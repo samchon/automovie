@@ -4,16 +4,16 @@ import {
   type IAutoMovieFurnishingPiece,
   type IAutoMoviePropSpec,
 } from "@automovie/interface";
+
 import { BEDROOM_CHEST_GAP } from "../internal/room-furnishing/BEDROOM_CHEST_GAP";
 import { LIVING_ROOM_TABLE_GAP } from "../internal/room-furnishing/LIVING_ROOM_TABLE_GAP";
+import { bedroomKitEnvironmentFurnishingArchetype } from "../internal/room-furnishing/bedroomKitEnvironmentFurnishingArchetype";
 import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
+import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
 import { createFurnishedRoom } from "../internal/room-furnishing/createFurnishedRoom";
 import { createGymKit } from "../internal/room-furnishing/createGymKit";
 import { createKitchenKit } from "../internal/room-furnishing/createKitchenKit";
 import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
-import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
-
-import { bedroomKitEnvironmentFurnishingArchetype } from "../internal/room-furnishing/bedroomKitEnvironmentFurnishingArchetype";
 import { livingRoomKitEnvironmentFurnishingArchetype } from "../internal/room-furnishing/livingRoomKitEnvironmentFurnishingArchetype";
 
 /** Public operations for Auto Movie Environment Furnishing. */

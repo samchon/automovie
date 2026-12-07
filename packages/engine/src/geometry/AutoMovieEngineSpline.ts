@@ -1,8 +1,8 @@
 import type { IAutoMovieSpline } from "@automovie/interface";
 
 import { TENSION_SPLINE_BOUND } from "../internal/tension-spline/TENSION_SPLINE_BOUND";
-import { fitTensionSpline } from "../internal/tension-spline/fitTensionSpline";
 import { evaluateTensionSpline } from "../internal/tension-spline/evaluateTensionSpline";
+import { fitTensionSpline } from "../internal/tension-spline/fitTensionSpline";
 
 /**
  * The interpolating spline under tension on caller-owned arrays: one shared

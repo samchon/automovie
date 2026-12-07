@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_TOUCH_ARM_REFERENCE_MARGIN } from "../HUMAN_TOUCH_ARM_REFERENCE_MARGIN";
 import { HUMAN_DRINKING_ARM_ABDUCTION } from "./HUMAN_DRINKING_ARM_ABDUCTION";
 import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
-import { HUMAN_TOUCH_ARM_REFERENCE_MARGIN } from "../HUMAN_TOUCH_ARM_REFERENCE_MARGIN";
 
 /**
  * The refusal of a vessel no candidate lets the arm drink with.

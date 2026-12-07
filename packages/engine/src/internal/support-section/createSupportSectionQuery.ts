@@ -1,4 +1,5 @@
 import type { IAutoMovieCreateSupportSectionQuery } from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
 import type { ICreateSupportSectionQueryEvaluateResult } from "./ICreateSupportSectionQueryEvaluateResult";
@@ -191,8 +192,7 @@ export function createSupportSectionQuery(
       vertices.clear();
       for (let index: number = 0; index < pairs.length; index++) {
         const vertex: ReturnType<typeof evaluate> = evaluate(index);
-        if (vertex !== undefined)
-          vertices.set(vertex.tight.join(":"), vertex);
+        if (vertex !== undefined) vertices.set(vertex.tight.join(":"), vertex);
       }
     }
     const result: ReturnType<IAutoMovieCreateSupportSectionQuery.IResult> = [

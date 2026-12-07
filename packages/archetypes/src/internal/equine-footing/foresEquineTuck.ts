@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IEquineTuckFores } from "./IEquineTuckFores";
-import { prepareEquineTuck } from "./prepareEquineTuck";
 import { hindEquineTuck } from "./hindEquineTuck";
+import { prepareEquineTuck } from "./prepareEquineTuck";
 
 /**
  * The four limbs' prepared tucks.

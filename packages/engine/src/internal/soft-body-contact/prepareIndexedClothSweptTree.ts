@@ -1,8 +1,8 @@
 import type { IndexedClothFeature } from "./IndexedClothFeature";
 import type { IndexedClothMoment } from "./IndexedClothMoment";
 import type { IndexedClothSweptQuery } from "./IndexedClothSweptQuery";
-import { readIndexedClothFeatureBounds } from "./readIndexedClothFeatureBounds";
 import type { RefitIndexedClothSweptTree } from "./RefitIndexedClothSweptTree";
+import { readIndexedClothFeatureBounds } from "./readIndexedClothFeatureBounds";
 
 /**
  * Refit fixed storage at the start of each projection pass.

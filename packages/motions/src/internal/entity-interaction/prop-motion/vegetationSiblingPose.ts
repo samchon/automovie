@@ -1,10 +1,14 @@
-import { AutoMovieEngineWind, type IAutoMovieEngineRefusal } from "@automovie/engine";
+import {
+  AutoMovieEngineWind,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
-import { prepareVegetationPose } from "../prepareVegetationPose";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import { prepareVegetationPose } from "../prepareVegetationPose";
 
 /**
  * Pose sibling branch hinges in one fixed entity and one shot wind field.

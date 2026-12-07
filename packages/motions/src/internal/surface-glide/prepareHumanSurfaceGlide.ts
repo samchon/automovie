@@ -1,20 +1,36 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSurface, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionHumanContactWindow, IAutoMovieHumanLimbGoal } from "@automovie/interface";
-import type { IGlideSlope } from "./IGlideSlope";
-import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSurface,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
+import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareGlideSlope } from "./prepareGlideSlope";
+import { FORWARD } from "../reference-frames/FORWARD";
+import { LEFT } from "../reference-frames/LEFT";
+import { UP } from "../reference-frames/UP";
+import type { IGlideSlope } from "./IGlideSlope";
 import type { ISurfaceGlideClock } from "./ISurfaceGlideClock";
-import { prepareSurfaceGlideClock } from "./prepareSurfaceGlideClock";
 import type { ISurfaceGlideTrajectory } from "./ISurfaceGlideTrajectory";
 import { SURFACE_GLIDE_ACQUIRE } from "./SURFACE_GLIDE_ACQUIRE";
 import { SURFACE_GLIDE_BRAKE } from "./SURFACE_GLIDE_BRAKE";
-import { UP } from "../reference-frames/UP";
-import { LEFT } from "../reference-frames/LEFT";
-import { FORWARD } from "../reference-frames/FORWARD";
+import { prepareGlideSlope } from "./prepareGlideSlope";
 import type { ILeg } from "./prepareHumanSurfaceGlide-operations/ILeg";
+import { prepareSurfaceGlideClock } from "./prepareSurfaceGlideClock";
 
 /**
  * Plan a straight glide or an arc on the bearing plane.
@@ -146,10 +162,7 @@ export function prepareHumanSurfaceGlide(
         : deck.enter(
             AutoMovieEngineVector3.add(
               entered.ankle,
-              AutoMovieEngineQuaternion.rotateVector(
-                entered.rotation,
-                offset,
-              ),
+              AutoMovieEngineQuaternion.rotateVector(entered.rotation, offset),
             ),
           );
     return AutoMovieEngineQuaternion.rotateVector(

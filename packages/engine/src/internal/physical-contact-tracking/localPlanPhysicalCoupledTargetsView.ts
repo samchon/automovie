@@ -1,4 +1,8 @@
-import type { IAutoMoviePoses, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePoses,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { qualifyPlanPhysicalCoupledTargets } from "./qualifyPlanPhysicalCoupledTargets";
 
 /**

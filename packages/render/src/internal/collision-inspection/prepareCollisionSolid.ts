@@ -1,15 +1,19 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieSceneCollision, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSceneCollision,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import * as THREE from "three";
+
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
+import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { ICollisionDepth } from "./ICollisionDepth";
 import type { ICollisionWitnessBudget } from "./ICollisionWitnessBudget";
 import type { IEdgeQueryResult } from "./IEdgeQueryResult";
-import { convexDeepest } from "./convexDeepest";
 import { closedDeepest } from "./closedDeepest";
 import { closedDistance } from "./closedDistance";
+import { convexDeepest } from "./convexDeepest";
 
 /**
  * Prepare the solid a collision part tests points against, or the reason it has

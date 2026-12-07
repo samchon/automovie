@@ -65,9 +65,7 @@ export function fanConstructionSplitBand(
   // A seam column reads no host jet unless it ends the arc before it.
   const jets: (IAutoMovieSolidSurface.IJet | null)[] = phases.map(
     (phase: number | null): IAutoMovieSolidSurface.IJet | null =>
-      phase === null
-        ? null
-        : input.host.surface.jet(input.host.station, phase),
+      phase === null ? null : input.host.surface.jet(input.host.station, phase),
   );
   /** Read a seam column's share along its seam, in seam direction. */
   function share(

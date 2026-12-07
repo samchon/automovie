@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3 } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
-import { refused } from "./refused";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";
+import { refused } from "./refused";
 
 /**
  * Solves the speed, leeway and heel a hull settles at on one heading.
@@ -25,9 +28,7 @@ export function sailSteady(
   const forward = Math.sin(yaw) * wind.x + Math.cos(yaw) * wind.z;
   const across = Math.cos(yaw) * wind.x - Math.sin(yaw) * wind.z;
   const angle =
-    forward === 0 && across === 0
-      ? 0
-      : Math.atan2(Math.abs(across), -forward);
+    forward === 0 && across === 0 ? 0 : Math.atan2(Math.abs(across), -forward);
   let area = 0;
   let moment = 0;
   let minLuff = 180;

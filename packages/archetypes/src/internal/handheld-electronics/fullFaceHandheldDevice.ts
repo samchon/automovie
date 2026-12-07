@@ -1,14 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
+import type { HandheldDeviceFaceAndGrip } from "./HandheldDeviceFaceAndGrip";
 import type { HandheldDeviceFaceContact } from "./HandheldDeviceFaceContact";
 import type { HandheldDeviceFullFaceKind } from "./HandheldDeviceFullFaceKind";
 import type { IHandheldDeviceParams } from "./IHandheldDeviceParams";
-import type { HandheldDeviceFaceAndGrip } from "./HandheldDeviceFaceAndGrip";
-import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
-import { drawHandheldDevice } from "./drawHandheldDevice";
 import { caseBodyHandheldDevice } from "./caseBodyHandheldDevice";
+import { drawHandheldDevice } from "./drawHandheldDevice";
 import { frontHandheldDevice } from "./frontHandheldDevice";
 
 /**

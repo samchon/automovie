@@ -3,6 +3,7 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { preparePhysicalSupportFootprint } from "../physical-balance/preparePhysicalSupportFootprint";

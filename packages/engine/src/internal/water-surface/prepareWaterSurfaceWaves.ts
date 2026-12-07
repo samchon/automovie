@@ -32,13 +32,17 @@ export function prepareWaterSurfaceWaves(
     wave.shiftX === 0 && wave.shiftZ === 0 ? [] : [i],
   );
   const phasesAt = (t: number): number[] =>
-    waves.map(({ phase, frequency }) => checkedWaterPhase(phase - frequency * t));
+    waves.map(({ phase, frequency }) =>
+      checkedWaterPhase(phase - frequency * t),
+    );
   const phasesOver = (
     x: number,
     z: number,
     phases: readonly number[],
   ): number[] =>
-    waves.map(({ kx, kz }, i) => checkedWaterPhase(kx * x + kz * z + phases[i]!));
+    waves.map(({ kx, kz }, i) =>
+      checkedWaterPhase(kx * x + kz * z + phases[i]!),
+    );
 
   function horizontal(
     offset: IWaterSurfacePlanPoint,

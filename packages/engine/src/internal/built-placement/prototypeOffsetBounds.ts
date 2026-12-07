@@ -4,6 +4,7 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { identity } from "../rotation/quaternion/identity";
 import { multiply } from "../rotation/quaternion/multiply";
 import { normalize } from "../rotation/quaternion/normalize";
@@ -63,10 +64,7 @@ export function prototypeOffsetBounds(
           order: "XYZ",
         });
   const rotation: IAutoMovieQuaternion = normalize(
-    multiply(
-      prepareAxisAngle(UP)(set.facingDeg),
-      variationRotation,
-    ),
+    multiply(prepareAxisAngle(UP)(set.facingDeg), variationRotation),
   );
   return boundWorldPoints(
     corners.flatMap((corner: IAutoMovieVector3): IAutoMovieVector3[] =>

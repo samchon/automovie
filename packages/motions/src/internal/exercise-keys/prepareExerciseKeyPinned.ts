@@ -1,9 +1,9 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
-  AutoMovieHumanoidBone,
-  IAutoMovieVector3,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareExerciseKeyPinnedHeading } from "./prepareExerciseKeyPinnedHeading";

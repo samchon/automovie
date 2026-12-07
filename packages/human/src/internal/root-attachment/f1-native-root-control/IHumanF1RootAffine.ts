@@ -1,5 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieViewAxis } from "@automovie/interface";
-
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
 
 /*
  * Original target arithmetic, affine path origins and qualified chart priors.

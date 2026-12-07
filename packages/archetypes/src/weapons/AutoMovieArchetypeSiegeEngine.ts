@@ -1,14 +1,17 @@
-import type { IAutoMovieMotionProp, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SIEGE_BANDS } from "../internal/siege-geometry/SIEGE_BANDS";
 import { SIEGE_ENGINE_KINDS } from "../internal/stage-mechanisms/SIEGE_ENGINE_KINDS";
 import { SIEGE_ENGINE_UNITS } from "../internal/stage-mechanisms/SIEGE_ENGINE_UNITS";
-
 import { createSiegeEngineArchetype } from "../internal/stage-mechanisms/createSiegeEngineArchetype";
-import { swingSiegeEngineArchetype } from "../internal/stage-mechanisms/swingSiegeEngineArchetype";
 import { launchSiegeEngineArchetype } from "../internal/stage-mechanisms/launchSiegeEngineArchetype";
+import { swingSiegeEngineArchetype } from "../internal/stage-mechanisms/swingSiegeEngineArchetype";
 
 /** Public operations for Auto Movie Archetype Siege Engine. */
 export namespace AutoMovieArchetypeSiegeEngine {

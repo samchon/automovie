@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanEntryState } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanEntryState,
+} from "@automovie/interface";
 
 /** The `entry` of `IBoarding`. */
 export interface IClimbStairsCarryBoardingEntry {

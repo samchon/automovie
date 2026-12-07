@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionChain, AutoMovieEngineMotionCycle } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionChain,
+  AutoMovieEngineMotionCycle,
+} from "@automovie/engine";
+
 import type { AutoMovieMotionInvertebrate } from "../../../legged/AutoMovieMotionInvertebrate";
 import { prepareStride } from "./prepareStride";
 

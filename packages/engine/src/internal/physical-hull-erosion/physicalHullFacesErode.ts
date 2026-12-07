@@ -41,15 +41,9 @@ export function physicalHullFacesErode(
           add(
             add(
               scale(bc, faces[i]!.offset - depth),
-              scale(
-                cross(c, a),
-                faces[j]!.offset - depth,
-              ),
+              scale(cross(c, a), faces[j]!.offset - depth),
             ),
-            scale(
-              cross(a, b),
-              faces[k]!.offset - depth,
-            ),
+            scale(cross(a, b), faces[k]!.offset - depth),
           ),
           1 / determinant,
         );

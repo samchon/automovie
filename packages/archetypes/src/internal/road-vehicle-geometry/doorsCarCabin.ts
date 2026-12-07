@@ -1,12 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
-import { addCarCabinDoor } from "./addCarCabinDoor";
-import { bulkheadCarBody } from "./bulkheadCarBody";
+import { UP } from "../world-axes/UP";
 import { CAR_DOOR_PAINT } from "./CAR_DOOR_PAINT";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
-import { UP } from "../world-axes/UP";
+import { addCarCabinDoor } from "./addCarCabinDoor";
+import { bulkheadCarBody } from "./bulkheadCarBody";
 
 /**
  * The doors: the front pair; the rear pair on a sedan, a hatchback and a

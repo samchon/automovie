@@ -1,7 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanPhases, IAutoMovieMotionEvent } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { planSelectiveSetDown } from "../prehension/planSelectiveSetDown";
 
 /**

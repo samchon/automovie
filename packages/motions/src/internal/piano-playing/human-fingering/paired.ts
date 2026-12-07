@@ -1,5 +1,5 @@
-import { max } from "./max";
 import { MAX_PRAC } from "./MAX_PRAC";
+import { max } from "./max";
 import { min } from "./min";
 import { spanPoints } from "./spanPoints";
 
@@ -17,8 +17,7 @@ export function paired(
 ): number {
   if (f === g) return Infinity;
   const i: number = sign * (pitches[k + 1]! - pitches[k]!);
-  if (i > max(MAX_PRAC, f, g) || i < min(MAX_PRAC, f, g))
-    return Infinity;
+  if (i > max(MAX_PRAC, f, g) || i < min(MAX_PRAC, f, g)) return Infinity;
   const thumb: boolean = f === 1 || g === 1;
   let points: number = spanPoints(f, g, i);
   // 8. Three-to-Four.

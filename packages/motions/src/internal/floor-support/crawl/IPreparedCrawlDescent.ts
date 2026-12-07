@@ -1,11 +1,12 @@
-import type { IFloorEntryStart } from "../IFloorEntryStart";
 import type {
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IFloorEntryStart } from "../IFloorEntryStart";
 import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
 
 /*

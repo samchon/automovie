@@ -1,5 +1,8 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 import { humanSkeletonChainStart } from "./humanSkeletonChainStart";
 import { humanSkeletonChainStop } from "./humanSkeletonChainStop";
@@ -11,6 +14,9 @@ export function humanSkeletonChainAxis(
 ): AutoMovieVector3Tuple {
   return AutoMovieEngineLoftChain.axis(
     chain,
-    Math.min(humanSkeletonChainStop(chain), Math.max(humanSkeletonChainStart(chain), s)),
+    Math.min(
+      humanSkeletonChainStop(chain),
+      Math.max(humanSkeletonChainStart(chain), s),
+    ),
   );
 }

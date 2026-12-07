@@ -1,11 +1,11 @@
 import type { IAutoMoviePathFrame } from "@automovie/interface";
 
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
-import { prepareMotionTrailRoute } from "../draw-session/prepareMotionTrailRoute";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import { prepareMotionTrailRoute } from "../draw-session/prepareMotionTrailRoute";
+import type { IRoutedFilmWalk } from "./IRoutedFilmWalk";
 import { filmRoutePoints } from "./filmRoutePoints";
 import { interpolatePathFrame } from "./interpolatePathFrame";
-import type { IRoutedFilmWalk } from "./IRoutedFilmWalk";
 
 /**
  * Read a film's baked path walks as the authored source of its motion trails.

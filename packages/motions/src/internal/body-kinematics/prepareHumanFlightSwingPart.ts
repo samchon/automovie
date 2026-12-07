@@ -23,30 +23,30 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
-import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { exerciseKeyShown } from "../exercise-keys/exerciseKeyShown";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
-import { humanPostureHeading } from "./humanPostureHeading";
-import { humanPostureHeadingAngles } from "./humanPostureHeadingAngles";
-import {
-  prepareAssembleHumanPosture,
-} from "./prepareAssembleHumanPosture";
-import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanSwingFlight as IPrepareHumanFlightSwingHumanSwingFlight } from "../airborne-motion/prepare-human-flight-swing/IHumanSwingFlight";
 import { prepare as prepareHumanFlightSwingPrepare } from "../airborne-motion/prepare-human-flight-swing/prepare";
+import { exerciseKeyShown } from "../exercise-keys/exerciseKeyShown";
+import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
+import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { UP } from "../reference-frames/UP";
+import { humanPostureHeading } from "./humanPostureHeading";
+import { humanPostureHeadingAngles } from "./humanPostureHeadingAngles";
 import type {
   ISwingAngle,
 } from "./prepare-human-flight-swing-part/ISwingAngle";
 import {
   prepareSwingAngle,
 } from "./prepare-human-flight-swing-part/prepareSwingAngle";
-import { UP } from "../reference-frames/UP";
+import {
+  prepareAssembleHumanPosture,
+} from "./prepareAssembleHumanPosture";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /** Prepare a virtual pivoted rope, the attached performer and the landing. */
 export function prepareHumanFlightSwingPart<Instant extends string>(

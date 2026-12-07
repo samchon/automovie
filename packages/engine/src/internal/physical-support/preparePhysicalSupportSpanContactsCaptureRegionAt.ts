@@ -1,9 +1,9 @@
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import type { AutoMovieEnginePhysicalSupportSpanContacts } from "../../physics/AutoMovieEnginePhysicalSupportSpanContacts";
-import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
-import { preparePlanarPolygonIntersect } from "../planar-polygon/preparePlanarPolygonIntersect";
 import { PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS } from "../physical-push-recovery/PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS";
 import { preparePhysicalCaptureRegionRawAt } from "../physical-push-recovery/preparePhysicalCaptureRegionRawAt";
+import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
+import { preparePlanarPolygonIntersect } from "../planar-polygon/preparePlanarPolygonIntersect";
 
 export function preparePhysicalSupportSpanContactsCaptureRegionAt<State>(
   polygon: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],

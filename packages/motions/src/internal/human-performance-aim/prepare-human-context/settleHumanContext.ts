@@ -1,9 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionJointTiming, IAutoMovieMotionMeeting } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionJointTiming,
+  IAutoMovieMotionMeeting,
+} from "@automovie/interface";
+
+import type { HumanMeetingIndex } from "../../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import { cast as humanPerformanceMeetingCast } from "../../human-performance-reading/human-performance-meeting/cast";
 import { plays as humanPerformanceMeetingPlays } from "../../human-performance-reading/human-performance-meeting/plays";
-import type { HumanMeetingIndex } from "../../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
-
 import type { Partner } from "./Partner";
 
 /**

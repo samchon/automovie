@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanExerciseKey, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Nominal shape of a pose at an explicit world root.

@@ -1,5 +1,8 @@
 import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLimbRootStrip } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLimbRootStrip,
+} from "@automovie/interface";
 
 /**
  * An owner ring's jet where the ray from a centre toward a point's level

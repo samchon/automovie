@@ -1,9 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import { ELEVATOR_BANDS } from "./ELEVATOR_BANDS";
 import { ELEVATOR_CARS } from "./ELEVATOR_CARS";
 import { ELEVATOR_DOORS } from "./ELEVATOR_DOORS";
@@ -177,11 +178,7 @@ export function createElevatorArchetype(
   const across: number = half + strip * ESTIMATES.across;
   builder.box(
     "call-station",
-    AutoMovieEngineVector3.create(
-      STATION.width,
-      STATION.height,
-      STATION.depth,
-    ),
+    AutoMovieEngineVector3.create(STATION.width, STATION.height, STATION.depth),
     AutoMovieEngineVector3.create(across, d.callHeight, station),
     { color: "#b9bec4" },
   );

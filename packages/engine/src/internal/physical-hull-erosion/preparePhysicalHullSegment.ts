@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import {
   prepareSolveHullSegment,
 } from "../convex-hull/physical-hull/prepareSolveHullSegment";
-import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 
 export function preparePhysicalHullSegment(
   points: readonly IAutoMovieVector3[],
@@ -17,7 +17,5 @@ export function preparePhysicalHullSegment(
    * @returns The parameter in [0, 1].
    * When the points span no volume.
    */
-  return prepareSolveHullSegment(
-    buildPhysicalHullFaces(points),
-  );
+  return prepareSolveHullSegment(buildPhysicalHullFaces(points));
 }

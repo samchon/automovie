@@ -1,7 +1,12 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanFootOffsetBody } from "../foot-support/IHumanFootOffsetBody";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
-import type { PrepareHumanFootPointPoint } from "./PrepareHumanFootPointPoint";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import type { PrepareHumanFootPointPoint } from "./PrepareHumanFootPointPoint";
 import { readHumanFootPointAt } from "./readHumanFootPointAt";
 
 /**

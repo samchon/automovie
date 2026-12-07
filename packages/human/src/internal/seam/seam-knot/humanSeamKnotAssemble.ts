@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanSeamKnot } from "@automovie/interface";
+
 import { humanSeamAdopt } from "../seam/humanSeamAdopt";
 import { humanSeamKnotControls } from "./humanSeamKnotControls";
-
 
 /**
  * A periodic section of N control points assembled from guides and the

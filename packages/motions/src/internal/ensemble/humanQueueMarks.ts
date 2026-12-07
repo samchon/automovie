@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanQueueAdvance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanQueueAdvance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IMember as IHumanQueueMarksMember } from "./human-queue-marks/IMember";
 import { half as humanCrowdHalf } from "../gait-admission/human-crowd/half";
 import { HUMAN_QUEUE_LINE_TOLERANCE as LINE_TOLERANCE } from "./HUMAN_QUEUE_LINE_TOLERANCE";
+import type { IMember as IHumanQueueMarksMember } from "./human-queue-marks/IMember";
 
 /**
  * Admit a single-file service queue's release (`humanQueueAdvance`): the queue

@@ -1,12 +1,13 @@
 import type { AutoMovieInspectionShade } from "@automovie/interface";
 import * as THREE from "three";
-import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
+
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
+import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
 import { applyRenderMode } from "../render-modes/applyRenderMode";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
-import { VERTEX } from "./VERTEX";
 import { FRAGMENT } from "./FRAGMENT";
 import type { IApplyInspectionShadeImplementationResult } from "./IApplyInspectionShadeImplementationResult";
+import { VERTEX } from "./VERTEX";
 
 /**
  * Colour every surface of a scene by an inspection shade, and return the call

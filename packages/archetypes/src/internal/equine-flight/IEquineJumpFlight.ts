@@ -1,5 +1,5 @@
-import type { IQuadrupedRideClockHold } from "../quadruped-placement/IQuadrupedRideClockHold";
 import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
+import type { IQuadrupedRideClockHold } from "../quadruped-placement/IQuadrupedRideClockHold";
 
 /**
  * The planned flight.

@@ -1,18 +1,24 @@
-import type { IAutoMovieMesh, IAutoMovieMeshQueryHierarchy, IAutoMovieSignedMeshQueryHit, IAutoMovieSignedMeshQueryOptions } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshQueryHierarchy,
+  IAutoMovieSignedMeshQueryHit,
+  IAutoMovieSignedMeshQueryOptions,
+} from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { boundMeshQueryPoint } from "../mesh-query-hierarchy/boundMeshQueryPoint";
 import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
 import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import { consider } from "./consider";
-import { createSignedMeshQueryVisit } from "./createSignedMeshQueryVisit";
-import { cross } from "./cross";
-import { dot } from "./dot";
 import type { IBest } from "./IBest";
 import type { IEdge } from "./IEdge";
 import type { ISignedMeshNormal } from "./ISignedMeshNormal";
 import type { ITriangle } from "./ITriangle";
 import type { ITriangleSegment } from "./ITriangleSegment";
+import { consider } from "./consider";
+import { createSignedMeshQueryVisit } from "./createSignedMeshQueryVisit";
+import { cross } from "./cross";
+import { dot } from "./dot";
 import { subtract } from "./subtract";
 import { unit } from "./unit";
 
@@ -210,8 +216,7 @@ export function createSignedMeshQuery(
       feature: "face",
       boundary: false,
     };
-    if (recent !== undefined)
-      consider(point, recent, vertexNormals, rim, best);
+    if (recent !== undefined) consider(point, recent, vertexNormals, rim, best);
     createSignedMeshQueryVisit(
       root,
       boundMeshQueryPoint(root, point),

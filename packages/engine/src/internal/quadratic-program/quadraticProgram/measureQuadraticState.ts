@@ -1,10 +1,11 @@
-import type { QuadraticData } from "./QuadraticData";
-import { measureQuadraticIterate } from "./measureQuadraticIterate";
-import { createQuadraticResiduals } from "./createQuadraticResiduals";
 import {
   type IAutoMovieMeasureQuadraticState,
   type IAutoMovieQuadraticState,
 } from "@automovie/interface";
+
+import type { QuadraticData } from "./QuadraticData";
+import { createQuadraticResiduals } from "./createQuadraticResiduals";
+import { measureQuadraticIterate } from "./measureQuadraticIterate";
 
 /**
  * Measure homogeneous residuals and original-coordinate termination quantities.

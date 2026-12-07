@@ -1,4 +1,8 @@
-import type { IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The body carried at a second: its root's frame, the turn about world +Y

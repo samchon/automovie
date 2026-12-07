@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
+
 import { moving } from "./human-reach-trajectory-tracked/moving";
 import { humanReachTrajectoryLive } from "./humanReachTrajectoryLive";
 

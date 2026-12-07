@@ -1,10 +1,11 @@
 import type { IAutoMovieSubdivisionRingEigenbasis } from "@automovie/interface";
+
 import { EIGEN_STEPS } from "./EIGEN_STEPS";
 import type { ISubdivisionRingEigenbasisReader } from "./ISubdivisionRingEigenbasisReader";
+import type { SubdivisionRingPoints } from "./SubdivisionRingPoints";
 import { normalise } from "./normalise";
 import { prepareSubdivisionRingStep } from "./prepareSubdivisionRingStep";
 import { subdivisionRingEigenbasisDot } from "./subdivisionRingEigenbasisDot";
-import type { SubdivisionRingPoints } from "./SubdivisionRingPoints";
 import { zeroSum } from "./zeroSum";
 
 export function prepareSubdivisionRingEigenbasis(
@@ -59,11 +60,7 @@ export function prepareSubdivisionRingEigenbasis(
   return (
     ring: SubdivisionRingPoints,
   ): IAutoMovieSubdivisionRingEigenbasis.IResult => {
-    const points: number[] = [
-      ...ring.centre,
-      ...ring.edges,
-      ...ring.diagonals,
-    ];
+    const points: number[] = [...ring.centre, ...ring.edges, ...ring.diagonals];
     function apply(weights: readonly number[]): number[] {
       return [0, 1, 2].map((axis: number): number =>
         weights.reduce(

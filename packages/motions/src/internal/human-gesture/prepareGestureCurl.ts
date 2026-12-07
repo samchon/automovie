@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanGestureStroke } from "@automovie/interface";
+
 import { ANGLES as GESTURE_JOINTS_ANGLES } from "./gesture-joints/ANGLES";
 
 /**

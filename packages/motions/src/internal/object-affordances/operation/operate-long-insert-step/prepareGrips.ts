@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { HumanHandShape } from "../../../hand-kinematics/presets/HumanHandShape";
 
+import { HumanHandShape } from "../../../hand-kinematics/presets/HumanHandShape";
 import { SIDES as HUMAN_HAND_SIDES } from "../../../reference-frames/SIDES";
 
 /**

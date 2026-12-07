@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareReadHumanDisplay } from "../../frame-composition/prepareReadHumanDisplay";
 import type { IHumanFramePerson } from "../../frame-composition/IHumanFramePerson";
 import type { IHumanFrameSegment } from "../../frame-composition/IHumanFrameSegment";
+import { prepareReadHumanDisplay } from "../../frame-composition/prepareReadHumanDisplay";
 import { encloseCurveRange } from "./encloseCurveRange";
 
 const ROOT_CHANNEL: readonly ["root"] = ["root"];

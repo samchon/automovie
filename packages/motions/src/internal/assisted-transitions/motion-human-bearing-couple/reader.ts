@@ -2,10 +2,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformerReader,
 } from "@automovie/interface";
-import type { CastRole } from "./CastRole";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { CastRole } from "./CastRole";
 
 /**
  * Another role's performer, refused on the role's axis when absent.

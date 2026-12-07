@@ -1,14 +1,28 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineKinematics, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAquaticCrew, IAutoMovieArticulatedRigReader, IAutoMovieAffordance, IAutoMovieMotionSlot, IAutoMovieSite, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieMotionEntityPlan, IAutoMovieMotionPose } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieArticulatedRigReader,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionHumanAquaticCrew,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionSlot,
+  IAutoMovieRigidTransform,
+  IAutoMovieSite,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
-import { instant } from "./instant";
-import { stationIdentity } from "./stationIdentity";
-import type { SiteRead } from "./SiteRead";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { Links } from "./Links";
+import type { SiteRead } from "./SiteRead";
 import type { StationRead } from "./StationRead";
-import { prepareStation } from "./prepareStation";
 import { admitReach } from "./admitReach";
+import { instant } from "./instant";
+import { prepareStation } from "./prepareStation";
+import { stationIdentity } from "./stationIdentity";
 
 /**
  * Bind both stations to one complete stroke of a placed vehicle plan.

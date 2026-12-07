@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanLegProfile, IAutoMovieHumanLegStations } from "@automovie/interface";
-import { humanLegProfileJoined } from "./humanLegProfileJoined";
-import { humanLegStationsHeightAt } from "../leg-stations/humanLegStationsHeightAt";
+import type {
+  IAutoMovieHumanLegProfile,
+  IAutoMovieHumanLegStations,
+} from "@automovie/interface";
 
+import { humanLegStationsHeightAt } from "../leg-stations/humanLegStationsHeightAt";
+import { humanLegProfileJoined } from "./humanLegProfileJoined";
 
 /**
  * The span a ring's difference from the table is carried over: from the ring

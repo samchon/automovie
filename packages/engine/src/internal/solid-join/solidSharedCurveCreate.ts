@@ -1,4 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieResult, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidRail, IAutoMovieSolidSharedCurve, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieResult,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidRail,
+  IAutoMovieSolidSharedCurve,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
@@ -12,9 +20,7 @@ import { solidSharedCurveRefuseFoot } from "./solidSharedCurveRefuseFoot";
 export function solidSharedCurveCreate(
   input: IAutoMovieSolidSharedCurve.IInput,
 ): IAutoMovieSolidSharedCurve.IResult {
-  const host: IAutoMovieSolidAtlas = solidIntersectionTraceAtlas(
-    input.host,
-  );
+  const host: IAutoMovieSolidAtlas = solidIntersectionTraceAtlas(input.host);
   const index: number = input.face ?? 0;
   const face: IAutoMovieSolidSurface = host.faces[index]!;
   const part: IAutoMovieSolidSurface = input.part;
@@ -54,12 +60,10 @@ export function solidSharedCurveCreate(
       );
 
     // The host's map of the loop: the curve's point and its two clock derivatives.
-    const tangent: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine(
-      [
-        [c.first[0], b.u],
-        [c.first[1], b.v],
-      ],
-    );
+    const tangent: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
+      [c.first[0], b.u],
+      [c.first[1], b.v],
+    ]);
     const second: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
       [c.first[0] * c.first[0], b.uu],
       [2 * c.first[0] * c.first[1], b.uv],
@@ -83,10 +87,7 @@ export function solidSharedCurveCreate(
         return solidSharedCurveRefuseFoot(
           `the part has no jet at [${s}, ${phi}] on the way to the loop point's foot`,
         );
-      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-        a.p,
-        b.p,
-      );
+      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(a.p, b.p);
       const move: [number, number] | null = AutoMovieEngineSolidVector.solve2(
         AutoMovieEngineSolidVector.dot(a.u, a.u) + AutoMovieEngineSolidVector.dot(a.uu, r),
         AutoMovieEngineSolidVector.dot(a.u, a.v) + AutoMovieEngineSolidVector.dot(a.uv, r),
@@ -115,11 +116,7 @@ export function solidSharedCurveCreate(
       return solidSharedCurveRefuseFoot(
         `the part's foot of the loop point did not settle in ${SOLID_SHARED_CURVE_STEPS} steps`,
       );
-    const a: IAutoMovieSolidSurface.IJet | null = solidDomainJet(
-      part,
-      s,
-      phi,
-    );
+    const a: IAutoMovieSolidSurface.IJet | null = solidDomainJet(part, s, phi);
     if (a === null)
       return solidSharedCurveRefuseFoot(
         `the part has no jet at the loop point's foot [${s}, ${phi}]`,
@@ -242,7 +239,10 @@ export function solidSharedCurveCreate(
   const gaps: number[] = [];
   for (let i: number = 0; i < input.count; ++i) {
     const t: number = (turn * i) / input.count;
-    const read: IAutoMovieResult<ISolidSharedCurveFootRead> = evaluate(t, guess);
+    const read: IAutoMovieResult<ISolidSharedCurveFootRead> = evaluate(
+      t,
+      guess,
+    );
     if (!read.success)
       return refuse("shared loop", `at clock ${t}: ${read.reason}`);
     const foot: ISolidSharedCurveFootRead = read.value;
@@ -276,7 +276,10 @@ export function solidSharedCurveCreate(
 
   // One turn must bring the foot back onto itself, the part's phase by whole periods.
   const first: IAutoMovieSolidIntersection.IPoint = points[0]!;
-  const closing: IAutoMovieResult<ISolidSharedCurveFootRead> = evaluate(turn, guess);
+  const closing: IAutoMovieResult<ISolidSharedCurveFootRead> = evaluate(
+    turn,
+    guess,
+  );
   if (!closing.success)
     return refuse("closed loop", `at the end of the turn: ${closing.reason}`);
   const closingPoint: IAutoMovieSolidIntersection.IPoint = closing.value.point;
@@ -332,19 +335,14 @@ export function solidSharedCurveCreate(
   ): IAutoMovieSolidRail.IToward | null => {
     const b: IAutoMovieSolidSurface.IJet = face.jet(p.y, p.theta);
     const a: IAutoMovieSolidSurface.IJet = part.jet(p.s, p.phi);
-    const along: number = AutoMovieEngineSolidVector.dot(
-      p.tangent,
-      p.tangent,
-    );
+    const along: number = AutoMovieEngineSolidVector.dot(p.tangent, p.tangent);
     if (along <= 0) return null;
 
     // The host's direction square to the curve on the loop's outside: the chart's outward normal mapped, less its part along the curve.
-    const outward: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine(
-      [
-        [sense * p.rate[3], b.u],
-        [-sense * p.rate[2], b.v],
-      ],
-    );
+    const outward: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
+      [sense * p.rate[3], b.u],
+      [-sense * p.rate[2], b.v],
+    ]);
     const hostSide: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
       AutoMovieEngineSolidVector.sub(
         outward,
@@ -413,10 +411,10 @@ export function solidSharedCurveCreate(
           const k: number = ((nearest % count) + count) % count;
           const base: IAutoMovieSolidIntersection.IPoint = points[k]!;
           if ((turn * nearest) / count === t && nearest === k) return base;
-          const read: IAutoMovieResult<ISolidSharedCurveFootRead> = evaluate(t, [
-            base.s,
-            base.phi + ((nearest - k) / count) * partWinding * period,
-          ]);
+          const read: IAutoMovieResult<ISolidSharedCurveFootRead> = evaluate(
+            t,
+            [base.s, base.phi + ((nearest - k) / count) * partWinding * period],
+          );
           return !read.success ? null : read.value.point;
         },
       },

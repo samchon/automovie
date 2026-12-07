@@ -1,6 +1,7 @@
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
-import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 
 /**
  * Bind a subject's marks to a picture request before reading the placed

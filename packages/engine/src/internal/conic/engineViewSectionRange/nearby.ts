@@ -1,7 +1,11 @@
-import type { IAutoMovieSource, IAutoMovieViewSection, IAutoMovieViewSectionRange } from "@automovie/interface";
-import { fault } from "../engineViewSectionConic/fault";
-import { ELLIPSE } from "../engineViewSection/ELLIPSE";
+import type {
+  IAutoMovieSource,
+  IAutoMovieViewSection,
+  IAutoMovieViewSectionRange,
+} from "@automovie/interface";
 
+import { ELLIPSE } from "../engineViewSection/ELLIPSE";
+import { fault } from "../engineViewSectionConic/fault";
 import { TOLERANCE } from "./TOLERANCE";
 import { measure } from "./measure";
 
@@ -54,9 +58,7 @@ export function nearby(
       if (Math.abs(anchor.source.girth - girth) <= TOLERANCE)
         return { range: null, accepted: anchor, at };
       const probe: number =
-        girth < anchor.source.girth
-          ? ELLIPSE / 2
-          : (ELLIPSE + 1) / 2;
+        girth < anchor.source.girth ? ELLIPSE / 2 : (ELLIPSE + 1) / 2;
       if (allowed(probe)) {
         const other: IAutoMovieViewSectionRange.ITrial = at(probe);
         const low: IAutoMovieViewSectionRange.ITrial =

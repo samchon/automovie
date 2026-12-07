@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-
 import { createMattressArchetype } from "../internal/bed-geometry/createMattressArchetype";
+import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
 /** Constructs a loose mattress with a UK catalogue footprint. */
 export namespace AutoMovieArchetypeMattress {

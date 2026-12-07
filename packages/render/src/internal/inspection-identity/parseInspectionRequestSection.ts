@@ -1,4 +1,8 @@
-import type { IAutoMovieSectionPlane, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSectionPlane,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { readInspectionNumber } from "./readInspectionNumber";
 import { readInspectionVector } from "./readInspectionVector";
 

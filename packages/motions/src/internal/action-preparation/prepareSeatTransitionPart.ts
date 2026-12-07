@@ -11,10 +11,10 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
+import { requireHumanKeyCurve } from "../prepared-tracks/requireHumanKeyCurve";
 import type { IHumanPlan } from "./IHumanPlan";
 import { planHumanAction } from "./planHumanAction";
 import { prepareHumanPlan } from "./prepareHumanPlan";
-import { requireHumanKeyCurve } from "../prepared-tracks/requireHumanKeyCurve";
 
 /**
  * Place the legacy grounded transition on its authored clock. The shared key

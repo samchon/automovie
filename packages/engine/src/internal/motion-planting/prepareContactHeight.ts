@@ -1,7 +1,7 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { ReadContactHeight } from "./ReadContactHeight";
 import type { IContactPoint } from "./IContactPoint";
+import type { ReadContactHeight } from "./ReadContactHeight";
 
 export function prepareContactHeight(
   index: number,

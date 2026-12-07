@@ -1,4 +1,8 @@
-import type { IAutoMovieJointPose, IAutoMovieJointAxes, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * One clinical axis of a joint on its rest frame.

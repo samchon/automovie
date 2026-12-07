@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanMountRider } from "@automovie/interface";
+
 import type { IPreparedRideReinPalm } from "../equestrian/IPreparedRideReinPalm";
 
 /*

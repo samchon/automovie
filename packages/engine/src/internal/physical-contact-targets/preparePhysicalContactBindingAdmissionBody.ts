@@ -1,7 +1,11 @@
-import type { IAutoMoviePhysicalContactBinding, IAutoMoviePhysicalPointBound, IAutoMoviePhysicalShape } from "@automovie/interface";
-import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
-import { isPhysicalActuatorChain } from "./isPhysicalActuatorChain";
+import type {
+  IAutoMoviePhysicalContactBinding,
+  IAutoMoviePhysicalPointBound,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
+
 import { admitPhysicalPointBounds } from "../physical-point-bounds/admitPhysicalPointBounds";
+import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
 import type { PhysicalContactBindingAdmissionAdmit } from "./PhysicalContactBindingAdmissionAdmit";
 import type { PhysicalContactBindingAdmissionBody } from "./PhysicalContactBindingAdmissionBody";
 import type { PhysicalContactBindingAdmissionCoordinates } from "./PhysicalContactBindingAdmissionCoordinates";
@@ -9,6 +13,7 @@ import type { PhysicalContactBindingAdmissionProfiles } from "./PhysicalContactB
 import { allowancePhysicalContactBindingAdmission } from "./allowancePhysicalContactBindingAdmission";
 import { colliderPhysicalContactBindingAdmission } from "./colliderPhysicalContactBindingAdmission";
 import { deferPhysicalContactPreparation } from "./deferPhysicalContactPreparation";
+import { isPhysicalActuatorChain } from "./isPhysicalActuatorChain";
 import { preparePhysicalContactBindingAdmissionCoordinates } from "./preparePhysicalContactBindingAdmissionCoordinates";
 import { witnessPhysicalContactBindingAdmissionRows } from "./witnessPhysicalContactBindingAdmissionRows";
 
@@ -25,7 +30,9 @@ export function preparePhysicalContactBindingAdmissionBody(
   const hasSelf: boolean = !!body.selfAvoidance;
   const budgeted: boolean = hasSelf || relationships;
   let fixedRows: (() => number) | undefined = budgeted
-    ? deferPhysicalContactPreparation(() => witnessPhysicalContactBindingAdmissionRows(body, hasSelf))
+    ? deferPhysicalContactPreparation(() =>
+        witnessPhysicalContactBindingAdmissionRows(body, hasSelf),
+      )
     : undefined;
   let coordinates: PhysicalContactBindingAdmissionCoordinates | undefined = budgeted
     ? preparePhysicalContactBindingAdmissionCoordinates(body, hasSelf)
@@ -39,7 +46,9 @@ export function preparePhysicalContactBindingAdmissionBody(
 
     const ids: string[] = [];
     for (const binding of bindings) {
-      const receiver: PhysicalContactBindingAdmissionBody | undefined = receivers.get(binding.target.body);
+      const receiver: PhysicalContactBindingAdmissionBody | undefined = receivers.get(
+        binding.target.body,
+      );
       const source: IAutoMoviePhysicalShape | undefined = colliderPhysicalContactBindingAdmission(
         body.profile,
         binding.source.bone,
@@ -90,12 +99,7 @@ export function preparePhysicalContactBindingAdmissionBody(
       )
         throw new Error(body.id + ": invalid contact binding surface normal");
     }
-    admitPhysicalPointBounds(
-      profiles,
-      body.id,
-      pointBounds,
-      ids,
-    );
+    admitPhysicalPointBounds(profiles, body.id, pointBounds, ids);
     if (!hasSelf && bindings.length + pointBounds.length === 0) return;
     // A live coupled member may supply rows not present in its stored targets.
     fixedRows ??= deferPhysicalContactPreparation(() => witnessPhysicalContactBindingAdmissionRows(body, hasSelf));

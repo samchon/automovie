@@ -1,7 +1,7 @@
-import { HUMAN_ARM_CHART_SCALE } from "./kinematics/HUMAN_ARM_CHART_SCALE";
-import { HUMAN_ARM_DIMENSIONS } from "./kinematics/HUMAN_ARM_DIMENSIONS";
 import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
+import { HUMAN_ARM_CHART_SCALE } from "./kinematics/HUMAN_ARM_CHART_SCALE";
+import { HUMAN_ARM_DIMENSIONS } from "./kinematics/HUMAN_ARM_DIMENSIONS";
 import type { IDisc as IHumanArmConnectDisc } from "./solver/human-arm-connect/IDisc";
 
 /**

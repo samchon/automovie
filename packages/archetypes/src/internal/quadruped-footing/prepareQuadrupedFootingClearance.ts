@@ -1,11 +1,11 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import type { QuadrupedRestFloorPartFloor } from "./QuadrupedRestFloorPartFloor";
-import { frameQuadrupedFootingPlane } from "./frameQuadrupedFootingPlane";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IQuadrupedFootingFramedPlane } from "./IQuadrupedFootingFramedPlane";
 import type { IQuadrupedFootingSource } from "./IQuadrupedFootingSource";
+import type { QuadrupedRestFloorPartFloor } from "./QuadrupedRestFloorPartFloor";
+import { frameQuadrupedFootingPlane } from "./frameQuadrupedFootingPlane";
 import { preparePoseQuadrupedRestFloor } from "./preparePoseQuadrupedRestFloor";
 import { prepareQuadrupedFootingOverlap } from "./prepareQuadrupedFootingOverlap";
 

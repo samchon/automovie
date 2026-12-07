@@ -4,11 +4,11 @@ import {
   type IAutoMovieTwoBoneChainArticulation,
 } from "@automovie/interface";
 
+import type { ICurlInput } from "../internal/kinematics/kinematic-chains/ICurlInput";
 import type { ITwoBoneChainPrepared } from "../internal/kinematics/kinematic-chains/ITwoBoneChainPrepared";
 import type { ITwoBoneChainPreparedTarget } from "../internal/kinematics/kinematic-chains/ITwoBoneChainPreparedTarget";
-import type { ICurlInput } from "../internal/kinematics/kinematic-chains/ICurlInput";
-import { prepareCurlChainUntilContact as prepareCurlChainUntilContactOwner } from "../internal/kinematics/kinematic-chains/prepareCurlChainUntilContact";
 import { curlChainContactResolution as curlChainContactResolutionOwner } from "../internal/kinematics/kinematic-chains/curlChainContactResolution";
+import { prepareCurlChainUntilContact as prepareCurlChainUntilContactOwner } from "../internal/kinematics/kinematic-chains/prepareCurlChainUntilContact";
 import { prepareTwoBoneChainArticulation as prepareTwoBoneChainArticulationOwner } from "../internal/kinematics/kinematic-chains/prepareTwoBoneChainArticulation";
 
 /** Contact-driven chain closure and two-bone articulation. */

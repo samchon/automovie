@@ -2,11 +2,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
-import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
 import { applyXpbdPositionPair } from "../xpbd-dynamics/applyXpbdPositionPair";
+import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
+import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 
 /**
  * A contact pair's row along a direction: its generalised inverse mass and the

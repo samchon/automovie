@@ -1,9 +1,23 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionVehicle } from "@automovie/engine";
-import type { IAutoMovieMotionTrajectory, IAutoMovieMotionVehicle, IAutoMovieMotionVehicleDrive, IAutoMovieMotionVehicleDriveFailure, IAutoMovieVector3, IAutoMovieVehicleAckermann } from "@automovie/interface";
-import { type IVehicleRollGridInput, sampleVehicleRollGrid } from "./vehicleRoll";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionVehicle,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieMotionVehicle,
+  IAutoMovieMotionVehicleDrive,
+  IAutoMovieMotionVehicleDriveFailure,
+  IAutoMovieVector3,
+  IAutoMovieVehicleAckermann,
+} from "@automovie/interface";
+
 import type { IFrame } from "./prepareVehicleSlides-operations/IFrame";
-import type { IWindow } from "./prepareVehicleSlides-operations/IWindow";
 import type { ISlides } from "./prepareVehicleSlides-operations/ISlides";
+import type { IWindow } from "./prepareVehicleSlides-operations/IWindow";
+import {
+  sampleVehicleRollGrid,
+  type IVehicleRollGridInput,
+} from "./vehicleRoll";
 
 /** Bind each slide to its trajectory knots and both ends of each entry ramp. */
 export function prepareVehicleSlides<Link extends string>(

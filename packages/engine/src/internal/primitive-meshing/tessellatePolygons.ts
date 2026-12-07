@@ -1,4 +1,9 @@
-import type { IAutoMovieSurface, IAutoMovieTessellation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSurface,
+  IAutoMovieTessellation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import { vertexNormals } from "./vertexNormals";
 

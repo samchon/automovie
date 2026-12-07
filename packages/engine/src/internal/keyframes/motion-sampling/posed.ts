@@ -1,4 +1,5 @@
 import type { IAutoMoviePose } from "@automovie/interface";
+
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { Angles } from "./Angles";
 import type { IPosed } from "./IPosed";

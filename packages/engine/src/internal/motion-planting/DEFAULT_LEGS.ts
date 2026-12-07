@@ -1,4 +1,8 @@
-import type { IAutoMovieFootLeg, IAutoMoviePlantChain } from "@automovie/interface";
+import type {
+  IAutoMovieFootLeg,
+  IAutoMoviePlantChain,
+} from "@automovie/interface";
+
 import { AutoMovieEngineHumanoidLegChains } from "../../motion/AutoMovieEngineHumanoidLegChains";
 
 /**

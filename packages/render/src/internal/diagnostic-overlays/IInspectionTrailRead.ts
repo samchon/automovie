@@ -1,5 +1,9 @@
-import type { IAutoMovieInspectionTrail, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionTrail,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
 
 /** The result owns numeric evidence and borrows the current support identity. */

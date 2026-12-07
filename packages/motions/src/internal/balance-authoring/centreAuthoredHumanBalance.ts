@@ -1,5 +1,9 @@
-import type { IAutoMovieMotionHumanBalance, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineGravity } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IAuthoredHumanBalanceRead } from "./IAuthoredHumanBalanceRead";
 
 /**

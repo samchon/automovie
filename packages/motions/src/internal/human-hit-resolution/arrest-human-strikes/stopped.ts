@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanSegment, IAutoMovieMotionWeaponContact, IAutoMovieResolveContactEvents } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionWeaponContact,
+  IAutoMovieResolveContactEvents,
+} from "@automovie/interface";
 
 import { composeHumanSegment } from "../../part-composition/composeHumanSegment";
 import { haltHumanMotion } from "../haltHumanMotion";

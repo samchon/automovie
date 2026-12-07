@@ -1,15 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import type { AutoMovieArchetypeCrowdBarrier } from "../../architecture/AutoMovieArchetypeCrowdBarrier";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { CROWD_BARRIER_ESTIMATES } from "./CROWD_BARRIER_ESTIMATES";
-
 import type { IObstacleDrawObstacle } from "../mounted-fixtures/IObstacleDrawObstacle";
 import { beginObstacleDraw } from "../mounted-fixtures/beginObstacleDraw";
-
-import type { AutoMovieArchetypeCrowdBarrier } from "../../architecture/AutoMovieArchetypeCrowdBarrier";
+import { CROWD_BARRIER_ESTIMATES } from "./CROWD_BARRIER_ESTIMATES";
 
 /** A steel crowd barrier with feet, pickets and an accessible upper rail. */
 export function createCrowdBarrierArchetype(
@@ -23,13 +19,7 @@ export function createCrowdBarrierArchetype(
     builder,
     d,
   }: IObstacleDrawObstacle<AutoMovieArchetypeCrowdBarrier.Affordance> =
-    beginObstacleDraw(
-      "crowdBarrier",
-      "crowd barrier",
-      "steel",
-      params,
-      seed,
-    );
+    beginObstacleDraw("crowdBarrier", "crowd barrier", "steel", params, seed);
   const length: number = d.length!;
   const height: number = d.height!;
   const r: number = d.tube! / 2;
@@ -90,11 +80,7 @@ export function createCrowdBarrierArchetype(
     builder.rod(
       `picket-${k}`,
       CROWD_BARRIER_ESTIMATES.picket / 2,
-      AutoMovieEngineVector3.create(
-        x,
-        CROWD_BARRIER_ESTIMATES.bottomRail,
-        z,
-      ),
+      AutoMovieEngineVector3.create(x, CROWD_BARRIER_ESTIMATES.bottomRail, z),
       AutoMovieEngineVector3.create(x, rail, z),
       {
         color: "#a7abb0",

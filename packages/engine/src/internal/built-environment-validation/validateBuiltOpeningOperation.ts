@@ -9,9 +9,9 @@ import type {
   IAutoMovieViolationAppendPositiveTextSink,
 } from "@automovie/interface";
 
+import { elementSubtree } from "../built-topology/elementSubtree";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
 import { validateBuiltTravelMotion } from "./validateBuiltTravelMotion";
-import { elementSubtree } from "../built-topology/elementSubtree";
 
 export function validateBuiltOpeningOperation(
   props: IAutoMovieValidateBuiltOpeningOperation.IProps,

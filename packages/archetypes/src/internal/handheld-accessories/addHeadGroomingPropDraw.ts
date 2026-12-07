@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { GroomingPropDrawAddHeadContact } from "./GroomingPropDrawAddHeadContact";
 import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import type { IGroomingPropDrawHead } from "./IGroomingPropDrawHead";

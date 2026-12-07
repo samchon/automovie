@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanCue, IAutoMovieScheduleCue } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanCue,
+  IAutoMovieScheduleCue,
+} from "@automovie/interface";
 
 import { sortIndexedHumanCues } from "./sortIndexedHumanCues";
 

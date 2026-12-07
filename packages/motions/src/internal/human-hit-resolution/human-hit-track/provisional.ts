@@ -1,15 +1,20 @@
 import { AutoMovieEngineCompositionContact } from "@automovie/engine";
-import type { IAutoMovieInteractionEvent, IAutoMovieMotionHumanPreparedWeapon, IAutoMovieResolveContactEvents, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInteractionEvent,
+  IAutoMovieMotionHumanPreparedWeapon,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { CONTACT } from "../../action-placement/human-segment-clock/CONTACT";
+import { findHumanPerson } from "../../action-placement/index";
 import { prepareHumanCollidersDistance } from "../../collider-distance/prepareHumanCollidersDistance";
 import { prepareHumanCollidersDistanceToSegment } from "../../collider-distance/prepareHumanCollidersDistanceToSegment";
 import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";
-import type { IHumanSweptWeapon } from "../IHumanSweptWeapon";
-import { findHumanPerson } from "../../action-placement/index";
-import { prepareSweepHumanWeapon } from "../prepareSweepHumanWeapon";
-
-import type { IProvisionalTarget } from "./IProvisionalTarget";
-import { CONTACT } from "../../action-placement/human-segment-clock/CONTACT";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IHumanSweptWeapon } from "../IHumanSweptWeapon";
+import { prepareSweepHumanWeapon } from "../prepareSweepHumanWeapon";
+import type { IProvisionalTarget } from "./IProvisionalTarget";
 
 /**
  * The melee hits on a person while placing: each placed weapon of another

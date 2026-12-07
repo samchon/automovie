@@ -1,9 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { minimumSiegeClearance } from "./minimumSiegeClearance";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { criticalSiegeClearance } from "./criticalSiegeClearance";
+import { minimumSiegeClearance } from "./minimumSiegeClearance";
 import { neighboursSiegeClearance } from "./neighboursSiegeClearance";
 
 /**

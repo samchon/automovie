@@ -1,11 +1,10 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { highQuadrupedPelvis as quadrupedPelvisHigh } from "./highQuadrupedPelvis";
-
-import type { IQuadrupedRootRangeConstraint } from "./IQuadrupedRootRangeConstraint";
 import type { IQuadrupedRootRangeBound } from "./IQuadrupedRootRangeBound";
+import type { IQuadrupedRootRangeConstraint } from "./IQuadrupedRootRangeConstraint";
+import { highQuadrupedPelvis as quadrupedPelvisHigh } from "./highQuadrupedPelvis";
 import { limbBoundsQuadrupedRootRange } from "./limbBoundsQuadrupedRootRange";
-import { slackQuadrupedRootRange } from "./slackQuadrupedRootRange";
 import { loadedQuadrupedRootRange } from "./loadedQuadrupedRootRange";
+import { slackQuadrupedRootRange } from "./slackQuadrupedRootRange";
 
 /**
  * Intersect the four limbs' bounds with the body floor, naming the binding
@@ -17,14 +16,16 @@ export function boundsQuadrupedRootRange(
   >,
   floorMinimum: number,
 ): IQuadrupedRootRangeBound {
-  const bound: IQuadrupedRootRangeBound = { minimum: floorMinimum, maximum: Infinity };
+  const bound: IQuadrupedRootRangeBound = {
+    minimum: floorMinimum,
+    maximum: Infinity,
+  };
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
     const [low, high] = limbBoundsQuadrupedRootRange(limb, constraints[limb]);
     // The planted hooves set the body's height and a swinging hoof adapts: the less a hoof bears, the less its reach caps the root.
     const capped: number = slackQuadrupedRootRange(high, constraints[limb]);
     if (low > bound.minimum) [bound.minimum, bound.lowest] = [low, limb];
-    if (capped < bound.maximum)
-      [bound.maximum, bound.highest] = [capped, limb];
+    if (capped < bound.maximum) [bound.maximum, bound.highest] = [capped, limb];
   }
   // Both hips ride one pelvis: the hinds bound the root jointly, exactly while either bears, since one turn of the pelvis serves both.
   const left: IQuadrupedRootRangeConstraint = constraints.leftHind;
@@ -35,7 +36,9 @@ export function boundsQuadrupedRootRange(
         { joint: left.pelvis, goal: left.goal, reach: left.reach },
         { joint: right.pelvis, goal: right.goal, reach: right.reach },
       ]),
-      loadedQuadrupedRootRange(left) >= loadedQuadrupedRootRange(right) ? left : right,
+      loadedQuadrupedRootRange(left) >= loadedQuadrupedRootRange(right)
+        ? left
+        : right,
     );
     if (shared < bound.maximum)
       [bound.maximum, bound.highest] = [

@@ -1,6 +1,10 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmF1Lines, IAutoMovieHumanHandPalm, IAutoMovieViewAxis } from "@automovie/interface";
-
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmF1Lines,
+  IAutoMovieHumanHandPalm,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
 
 /** Read the actual open capture edge and verify every directed mesh edge. */
 export function humanHandPalmOpenTerminal(

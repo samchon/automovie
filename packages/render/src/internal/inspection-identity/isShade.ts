@@ -1,4 +1,5 @@
 import type { AutoMovieInspectionShade } from "@automovie/interface";
+
 import { SHADE_NAMES } from "./SHADE_NAMES";
 
 /**

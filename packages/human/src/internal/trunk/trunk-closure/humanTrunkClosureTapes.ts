@@ -1,6 +1,14 @@
-import type { IAutoMovieHumanTrunkClosure, IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkContext, IAutoMovieHumanTrunkFeatures, IAutoMovieHumanTrunkInputs, IAutoMovieHumanTrunkKeys, IAutoMovieHumanTrunkState, IAutoMovieLoftRelief } from "@automovie/interface";
-import { humanTrunkClosureGirthAt } from "./humanTrunkClosureGirthAt";
-import { humanTrunkClosureOptional } from "./humanTrunkClosureOptional";
+import type {
+  IAutoMovieHumanTrunkClosure,
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkContext,
+  IAutoMovieHumanTrunkFeatures,
+  IAutoMovieHumanTrunkInputs,
+  IAutoMovieHumanTrunkKeys,
+  IAutoMovieHumanTrunkState,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { humanTrunkFeaturesBreasts } from "../trunk-features/humanTrunkFeaturesBreasts";
 import { humanTrunkFeaturesButtocks } from "../trunk-features/humanTrunkFeaturesButtocks";
 import { humanTrunkFeaturesScapulae } from "../trunk-features/humanTrunkFeaturesScapulae";
@@ -8,7 +16,8 @@ import { humanTrunkKeysHeights } from "../trunk-keys/humanTrunkKeysHeights";
 import { humanTrunkKeysSites } from "../trunk-keys/humanTrunkKeysSites";
 import { humanTrunkSolveBisect } from "../trunk-solve/humanTrunkSolveBisect";
 import { humanTrunkTapesSolve } from "../trunk-tapes/humanTrunkTapesSolve";
-
+import { humanTrunkClosureGirthAt } from "./humanTrunkClosureGirthAt";
+import { humanTrunkClosureOptional } from "./humanTrunkClosureOptional";
 
 /**
  * Close every tape at its site on its own section.
@@ -21,10 +30,7 @@ export function humanTrunkClosureTapes(
   st: IAutoMovieHumanTrunkState,
 ): void {
   const inputs: IAutoMovieHumanTrunkInputs = ctx.fixed.inputs;
-  const h: IAutoMovieHumanTrunkKeys.Heights = humanTrunkKeysHeights(
-    ctx,
-    st,
-  );
+  const h: IAutoMovieHumanTrunkKeys.Heights = humanTrunkKeysHeights(ctx, st);
   const none: IAutoMovieHumanTrunkClosure.Reliefs =
     (): IAutoMovieLoftRelief[] => [];
   function close(
@@ -96,10 +102,7 @@ export function humanTrunkClosureTapes(
     ctx.buttock,
     (col: IAutoMovieHumanTrunkColumn.IColumn): IAutoMovieLoftRelief[] =>
       humanTrunkClosureOptional("trunk.buttock", (): IAutoMovieLoftRelief[] =>
-        humanTrunkFeaturesButtocks(
-          col,
-          humanTrunkKeysSites(ctx, st, col),
-        ),
+        humanTrunkFeaturesButtocks(col, humanTrunkKeysSites(ctx, st, col)),
       ),
   );
 }

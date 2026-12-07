@@ -1,7 +1,11 @@
-import type { IAutoMovieRigidTransform, IAutoMovieAffordance, IAutoMovieMotionHumanOperateDrive } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import { surface as operateDriveSurface } from "./surface";
 import { contactFrame as operateDriveContactFrame } from "./contactFrame";
+import { surface as operateDriveSurface } from "./surface";
 
 /** The rigid contact frame used by both a moving drive and a fixed garment. */
 export function place(

@@ -1,15 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
 import { MOVING_WALKWAY_BANDS } from "./MOVING_WALKWAY_BANDS";
-import { MOVING_WALKWAY_RAIL_OFFSET } from "./MOVING_WALKWAY_RAIL_OFFSET";
-import { MOVING_WALKWAY_UNITS } from "./MOVING_WALKWAY_UNITS";
-
 import { MOVING_WALKWAY_LANDING as LANDING } from "./MOVING_WALKWAY_LANDING";
 import { MOVING_WALKWAY_PLATE } from "./MOVING_WALKWAY_PLATE";
+import { MOVING_WALKWAY_RAIL_OFFSET } from "./MOVING_WALKWAY_RAIL_OFFSET";
+import { MOVING_WALKWAY_UNITS } from "./MOVING_WALKWAY_UNITS";
 
 /**
  * A horizontal moving walkway (autowalk): a level pallet band between two
@@ -56,7 +56,11 @@ export function createMovingWalkwayArchetype(
   builder.box(
     "exitLanding",
     AutoMovieEngineVector3.create(2 * rail, MOVING_WALKWAY_PLATE, LANDING),
-    AutoMovieEngineVector3.create(0, -MOVING_WALKWAY_PLATE / 2, length + LANDING / 2),
+    AutoMovieEngineVector3.create(
+      0,
+      -MOVING_WALKWAY_PLATE / 2,
+      length + LANDING / 2,
+    ),
     { color: "#8a8f96" },
   );
   builder.box(

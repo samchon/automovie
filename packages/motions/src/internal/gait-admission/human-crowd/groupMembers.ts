@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanEnsemble } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Resolve each group once and reject ambiguous or unknown member references. */

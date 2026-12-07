@@ -2,9 +2,7 @@ import type { IAutoMovieSwivelNear } from "@automovie/interface";
 
 import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 
-export interface IHingedSwivelNearProps<
-  T extends IHingedSwivelScore,
-> {
+export interface IHingedSwivelNearProps<T extends IHingedSwivelScore> {
   /**
    * The seed's branch's scored candidate at a swivel, degrees.
    */

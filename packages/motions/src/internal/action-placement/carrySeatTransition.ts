@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPreparedContact, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
 import type { ITransitionWindow } from "./ITransitionWindow";
 import type { Offset } from "./Offset";
 

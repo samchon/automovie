@@ -3,8 +3,8 @@ import * as path from "node:path";
 import { stringify } from "yaml";
 
 import type { IAutoMovieTemplateWorkspaceRequest } from "../../scaffold/IAutoMovieTemplateWorkspaceRequest";
-import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
 import { SCAFFOLD_PACKAGE_ROOT } from "./SCAFFOLD_PACKAGE_ROOT";
+import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
 
 /** Read packaged catalog settings and apply them to the requested workspace. */
 export function renderScaffoldWorkspace(

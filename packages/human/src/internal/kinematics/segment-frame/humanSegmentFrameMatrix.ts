@@ -1,4 +1,8 @@
-import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieMatrix3Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 /** The axes as the columns of a matrix. */
 export function humanSegmentFrameMatrix(

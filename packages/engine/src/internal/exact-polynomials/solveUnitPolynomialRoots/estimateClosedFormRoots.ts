@@ -11,15 +11,21 @@ import {
  */
 export function estimateClosedFormRoots(p: readonly bigint[]): number[] {
   const leading: bigint = p.at(-1)!;
-  const constant: number = roundMotionKeyFraction(makeMotionKeyFraction(p[0]!, leading));
+  const constant: number = roundMotionKeyFraction(
+    makeMotionKeyFraction(p[0]!, leading),
+  );
   if (p.length === 2) return [-constant];
-  const linear: number = roundMotionKeyFraction(makeMotionKeyFraction(p[1]!, leading));
+  const linear: number = roundMotionKeyFraction(
+    makeMotionKeyFraction(p[1]!, leading),
+  );
   if (p.length === 3) {
     const half: number = linear / 2;
     const root: number = Math.sqrt(half * half - constant);
     return [-half + root, -half - root];
   }
-  const quadratic: number = roundMotionKeyFraction(makeMotionKeyFraction(p[2]!, leading));
+  const quadratic: number = roundMotionKeyFraction(
+    makeMotionKeyFraction(p[2]!, leading),
+  );
   const shift: number = quadratic / 3;
   const a: number = linear / 3 - shift * shift;
   const b: number = (constant + shift * (2 * shift * shift - linear)) / 2;

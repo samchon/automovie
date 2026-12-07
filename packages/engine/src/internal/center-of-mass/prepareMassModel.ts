@@ -1,10 +1,17 @@
-import type { AutoMovieHumanoidBone, IAutoMovieCombinePhysicalMassProperties, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IPosedBody } from "../body-momentum/IPosedBody";
 import { multiply } from "../rotation/quaternion";
+import type { IPreparedMassModel } from "./IPreparedMassModel";
 import { copyQuaternion } from "./copyQuaternion";
 import { copyVector } from "./copyVector";
-import type { IPreparedMassModel } from "./IPreparedMassModel";
 import { preparePosedSegmentBone } from "./preparePosedSegmentBone";
 import { prepareResolveCenterOfMassMean } from "./prepareResolveCenterOfMassMean";
 import { prepareResolveCenterOfMassPoint } from "./prepareResolveCenterOfMassPoint";

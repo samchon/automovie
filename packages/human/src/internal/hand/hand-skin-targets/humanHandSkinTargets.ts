@@ -1,19 +1,32 @@
-import { humanHandMapHandPoint } from "../hand-map/humanHandMapHandPoint";
-import { humanHandDigitChainFingerOf } from "../../digit/hand-digit-chain/humanHandDigitChainFingerOf";
-import { humanHandFingersDigitsOf } from "../../digit/hand-fingers/humanHandFingersDigitsOf";
-import { humanHandPalmPalmOf } from "../hand-palm/humanHandPalmPalmOf";
-import { humanHandSolve } from "../hand-solve/humanHandSolve";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanBranchEvent, IAutoMovieHumanHandDigit, IAutoMovieHumanHandFinger, IAutoMovieHumanHandForm, IAutoMovieHumanHandMeasures, IAutoMovieHumanHandSkinTargets, IAutoMovieHumanKnuckleSection, IAutoMovieHumanSurfacePole, IAutoMovieLoftChain } from "@automovie/interface";
-import { humanBodySurfaceGenerate } from "../../body-surface/body-surface/humanBodySurfaceGenerate";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { humanKnuckleSectionMeasure } from "../knuckle-section/humanKnuckleSectionMeasure";
-import { humanHandEvents } from "../hand-events/humanHandEvents";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanBranchEvent,
+  IAutoMovieHumanHandDigit,
+  IAutoMovieHumanHandFinger,
+  IAutoMovieHumanHandForm,
+  IAutoMovieHumanHandMeasures,
+  IAutoMovieHumanHandSkinTargets,
+  IAutoMovieHumanKnuckleSection,
+  IAutoMovieHumanSurfacePole,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import "../../../generation/AutoMovieHumanHandDigitChain";
 import "../../../generation/AutoMovieHumanHandEvents";
 import "../../../generation/AutoMovieHumanHandFingers";
 import "../../../generation/AutoMovieHumanHandMap";
 import "../../../generation/AutoMovieHumanHandPalm";
 import "../../../generation/AutoMovieHumanHandSolve";
+import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import { humanBodySurfaceGenerate } from "../../body-surface/body-surface/humanBodySurfaceGenerate";
+import { humanHandDigitChainFingerOf } from "../../digit/hand-digit-chain/humanHandDigitChainFingerOf";
+import { humanHandFingersDigitsOf } from "../../digit/hand-fingers/humanHandFingersDigitsOf";
+import { humanHandEvents } from "../hand-events/humanHandEvents";
+import { humanHandMapHandPoint } from "../hand-map/humanHandMapHandPoint";
+import { humanHandPalmPalmOf } from "../hand-palm/humanHandPalmPalmOf";
+import { humanHandSolve } from "../hand-solve/humanHandSolve";
+import { humanKnuckleSectionMeasure } from "../knuckle-section/humanKnuckleSectionMeasure";
 
 /**
  * What the solve's knuckle section, read on the palm's rings and the border
@@ -58,11 +71,7 @@ export function humanHandSkinTargets(
       calibration.diagnostics,
     );
     function map(q: readonly [number, number, number]): Vec3 {
-      return humanHandMapHandPoint(
-        q,
-        measures,
-        law.wrist,
-      );
+      return humanHandMapHandPoint(q, measures, law.wrist);
     }
     const fingers: IAutoMovieHumanHandFinger[] = humanHandFingersDigitsOf(
       hand,

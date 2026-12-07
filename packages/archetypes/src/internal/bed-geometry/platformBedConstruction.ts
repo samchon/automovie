@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
-
-import type { BedConstructionPlatformKind } from "./BedConstructionPlatformKind";
 import type { BedConstructionPlatformContact } from "./BedConstructionPlatformContact";
+import type { BedConstructionPlatformKind } from "./BedConstructionPlatformKind";
 import { drawBedConstruction } from "./drawBedConstruction";
 
 /**
@@ -37,11 +37,7 @@ export function platformBedConstruction(
     builder.box(
       "headboard",
       AutoMovieEngineVector3.create(width, height + 0.4, 0.04),
-      AutoMovieEngineVector3.create(
-        0,
-        (height + 0.4) / 2,
-        -length / 2 - 0.02,
-      ),
+      AutoMovieEngineVector3.create(0, (height + 0.4) / 2, -length / 2 - 0.02),
       { color: "#8a6a4a" },
     );
   }

@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { prepareAnnularFitting } from "../equine-equipment/prepareAnnularFitting";
 import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
 
@@ -70,7 +70,10 @@ export function prepareQuadrupedLeadPlan(
     ...centre,
     x: rig.neckRadius + tack.thickness,
   };
-  const end: IAutoMovieVector3 = { ...attached, x: attached.x + tack.leadLength };
+  const end: IAutoMovieVector3 = {
+    ...attached,
+    x: attached.x + tack.leadLength,
+  };
   return {
     from: AutoMovieEngineVector3.subtract(centre, half),
     to: AutoMovieEngineVector3.add(centre, half),
@@ -85,7 +88,10 @@ export function prepareQuadrupedLeadPlan(
     length: tack.leadLength,
     aperture: 2 * tack.leadRadius,
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(attached, end), 0.5),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(attached, end),
+        0.5,
+      ),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),

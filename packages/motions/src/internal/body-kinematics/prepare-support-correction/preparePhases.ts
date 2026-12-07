@@ -1,15 +1,16 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanJacobian,
 } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IContact } from "./IContact";
-import type { IPin } from "./IPin";
-import type { IPhase } from "./IPhase";
-import type { IMovable } from "./IMovable";
-import { movables } from "./movables";
+
 import { prepareHumanBodyFitFit } from "../../body-fit/prepareHumanBodyFitFit";
+import type { IContact } from "./IContact";
+import type { IMovable } from "./IMovable";
+import type { IPhase } from "./IPhase";
+import type { IPin } from "./IPin";
+import { movables } from "./movables";
 
 /**
  * Lay the half-open contact phases in normalized plan time. A phase with the
@@ -83,7 +84,11 @@ export function preparePhases(
     (_: number, phase: number): IPhase | undefined =>
       bearing[phase]!.length === 0
         ? undefined
-        : { active: active[phase]!, bearing: bearing[phase]!, fit: fits[phase]! },
+        : {
+            active: active[phase]!,
+            bearing: bearing[phase]!,
+            fit: fits[phase]!,
+          },
   );
   const after: (ratio: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(

@@ -1,4 +1,5 @@
 import { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+
 import { address } from "./address";
 
 export function createPartIndex(
@@ -16,11 +17,7 @@ export function createPartIndex(
       if (model === undefined) return undefined;
       parts = new Map();
       for (const part of model.parts) {
-        const key: string = address(
-          "prototype-part",
-          model.id,
-          part.id,
-        );
+        const key: string = address("prototype-part", model.id, part.id);
         if (!parts.has(key)) parts.set(key, part);
       }
       indexes.set(modelId, parts);

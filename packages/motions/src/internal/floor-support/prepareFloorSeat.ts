@@ -1,34 +1,35 @@
-import type { FloorSeatKind } from "./FloorSeatKind";
-import { FLOOR_SEAT_SIDE_BONES } from "./FLOOR_SEAT_SIDE_BONES";
-import { FLOOR_SEAT_LEG_BONES } from "./FLOOR_SEAT_LEG_BONES";
-import type { IFloorSeatTableEntryItem } from "./IFloorSeatTableEntryItem";
-import { FLOOR_SEAT_CROSSED } from "./FLOOR_SEAT_CROSSED";
-import { FLOOR_SEAT_SIDE } from "./FLOOR_SEAT_SIDE";
-import type { IFloorSeatPlace } from "./IFloorSeatPlace";
-import { FLOOR_SEAT_ANKLE } from "./FLOOR_SEAT_ANKLE";
-import { FLOOR_SEAT_REACH } from "./FLOOR_SEAT_REACH";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  AutoMovieHumanSide,
-  IAutoMovieVector3,
-  IAutoMovieResolvedBones,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
-import { prepareHumanFrame } from "./crawl/prepareHumanFrame";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
+import { FLOOR_SEAT_ANKLE } from "./FLOOR_SEAT_ANKLE";
+import { FLOOR_SEAT_CROSSED } from "./FLOOR_SEAT_CROSSED";
+import { FLOOR_SEAT_LEG_BONES } from "./FLOOR_SEAT_LEG_BONES";
+import { FLOOR_SEAT_REACH } from "./FLOOR_SEAT_REACH";
+import { FLOOR_SEAT_SIDE } from "./FLOOR_SEAT_SIDE";
+import { FLOOR_SEAT_SIDE_BONES } from "./FLOOR_SEAT_SIDE_BONES";
+import type { FloorSeatKind } from "./FloorSeatKind";
+import type { IFloorSeatPlace } from "./IFloorSeatPlace";
+import type { IFloorSeatTableEntryItem } from "./IFloorSeatTableEntryItem";
+import { prepareHumanFrame } from "./crawl/prepareHumanFrame";
 import { prepareLeg } from "./prepare-floor-seat/prepareLeg";
 
 /**

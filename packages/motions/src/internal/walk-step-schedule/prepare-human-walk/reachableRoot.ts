@@ -1,20 +1,30 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedRoot, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
-import { prepareHumanAdaptiveKnots } from "../../posture-curves/prepareHumanAdaptiveKnots";
-import { prepareHumanPostureShort } from "../../jump/prepareHumanPostureShort";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import { polynomialThroughReads } from "../../prepared-tracks/polynomialThroughReads";
-import { type IHumanWalkBearing } from "../IHumanWalkBearing";
-import { type IHumanWalkFootTracks } from "../IHumanWalkFootTracks";
-import type { IHumanWalkPlan } from "../../walk-footprints/IHumanWalkPlan";
-import type { IHumanWalkStep } from "../../walk-footprints/IHumanWalkStep";
+import { prepareHumanPostureShort } from "../../jump/prepareHumanPostureShort";
 import { PREPARE_WALK_REACH_SWING_EASE } from "../../locomotion/PREPARE_WALK_REACH_SWING_EASE";
-import { WALK_NATIVE_SWING_LIFT } from "../../walk-foot-contacts/WALK_NATIVE_SWING_LIFT";
 import { WALK_REACH_FADE } from "../../locomotion/WALK_REACH_FADE";
 import { WALK_REACH_SHORT_KNEE } from "../../locomotion/WALK_REACH_SHORT_KNEE";
 import { prepareWalkReachSwingSaturate } from "../../locomotion/prepareWalkReachSwingSaturate";
 import { walkRootDistalShare } from "../../locomotion/walkRootDistalShare";
+import { prepareHumanAdaptiveKnots } from "../../posture-curves/prepareHumanAdaptiveKnots";
+import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
+import { polynomialThroughReads } from "../../prepared-tracks/polynomialThroughReads";
+import { WALK_NATIVE_SWING_LIFT } from "../../walk-foot-contacts/WALK_NATIVE_SWING_LIFT";
+import type { IHumanWalkPlan } from "../../walk-footprints/IHumanWalkPlan";
+import type { IHumanWalkStep } from "../../walk-footprints/IHumanWalkStep";
+import { type IHumanWalkBearing } from "../IHumanWalkBearing";
+import { type IHumanWalkFootTracks } from "../IHumanWalkFootTracks";
 import { LEAST } from "./LEAST";
 
 /**

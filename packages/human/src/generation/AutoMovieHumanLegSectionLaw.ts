@@ -52,7 +52,14 @@ export namespace AutoMovieHumanLegSectionLaw {
     bones: IAutoMovieHumanLegStations.IBones,
     diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
   ): IAutoMovieHumanLegSectionLaw.ILaw {
-    return humanLegSectionLawOf(calibration, side, sign, inputs, bones, diagnostics);
+    return humanLegSectionLawOf(
+      calibration,
+      side,
+      sign,
+      inputs,
+      bones,
+      diagnostics,
+    );
   }
 
   /**

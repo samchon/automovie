@@ -1,7 +1,10 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieProductionCheckMeasurement } from "@automovie/interface";
-import { AutoMovieMotionHumanBody, AutoMovieMotionHumanObject } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanBody,
+  AutoMovieMotionHumanObject,
+} from "@automovie/motions";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 

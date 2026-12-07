@@ -1,24 +1,28 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineEnvelope } from "../../motion/AutoMovieEngineEnvelope";
+import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { bakeMotionPath } from "./bakeMotionPath";
-import { catmullRomSegment } from "./catmullRomSegment";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-import type { IPathCubic as ICatmullRomSegmentPathCubic } from "./catmull-rom-segment/IPathCubic";
-import { straightSegment } from "./catmull-rom-segment/straightSegment";
-import { prepareCubic as bakeMotionPathPrepareCubic } from "./bake-motion-path/prepareCubic";
+import type { IPlacedLeaf } from "./IPlacedLeaf";
 import type { IPathBake as IBakeMotionPathPathBake } from "./bake-motion-path/IPathBake";
 import type { IPathLeaf as IBakeMotionPathPathLeaf } from "./bake-motion-path/IPathLeaf";
-
-import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
-import { neighbour } from "./neighbour";
+import { prepareCubic as bakeMotionPathPrepareCubic } from "./bake-motion-path/prepareCubic";
+import { bakeMotionPath } from "./bakeMotionPath";
+import type { IPathCubic as ICatmullRomSegmentPathCubic } from "./catmull-rom-segment/IPathCubic";
+import { straightSegment } from "./catmull-rom-segment/straightSegment";
+import { catmullRomSegment } from "./catmullRomSegment";
 import { closingTwist } from "./closingTwist";
-import type { IPlacedLeaf } from "./IPlacedLeaf";
+import { neighbour } from "./neighbour";
 import { prepareLeafSample } from "./prepareLeafSample";
-import { prepareSample } from "./prepareSample";
 import { prepareNearest } from "./prepareNearest";
+import { prepareSample } from "./prepareSample";
 
 /**
  * Prepares a path through points, measured by arc length.

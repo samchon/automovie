@@ -1,10 +1,11 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { ISeatedAnkleCrossShape } from "../ISeatedAnkleCrossShape";
-import type { IUpperSurfaceResult } from "./IUpperSurfaceResult";
 import {
   SEATED_ANKLE_CROSS_SURFACE_PRECISION,
 } from "../SEATED_ANKLE_CROSS_SURFACE_PRECISION";
+import type { IUpperSurfaceResult } from "./IUpperSurfaceResult";
 
 export function upperSurface(
   rows: readonly ISeatedAnkleCrossShape[],

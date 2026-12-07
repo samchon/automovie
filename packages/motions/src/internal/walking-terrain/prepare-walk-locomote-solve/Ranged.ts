@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanWalkFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanWalkFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { type IPrepareWalkReachSwingReached } from "../../locomotion/IPrepareWalkReachSwingReached";
 import { type IWalkReachGround } from "../IWalkReachGround";
 

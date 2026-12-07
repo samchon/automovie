@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { prepareHumanCollidersPlaced } from "../../../../collider-placement/prepareHumanCollidersPlaced";
 import { projectShape } from "../projectShape";
 import { shapeFrame } from "../shapeFrame";

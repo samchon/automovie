@@ -1,5 +1,5 @@
-import type { IAutoMovieResolveBalanceOutcome } from "@automovie/interface";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
+import type { IAutoMovieResolveBalanceOutcome } from "@automovie/interface";
 
 /**
  * Prepare the balance outcome the engine decides from the impulse.

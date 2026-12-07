@@ -2,15 +2,18 @@ import {
   AutoMovieEngineAffordanceValidation,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { prepareArchetypeArticulationState } from "./prepareArchetypeArticulationState";
-import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
-
-import { prepareMotionArticulation } from "./prepareMotionArticulation";
-import type { IArticulationPosedState } from "./IArticulationPosedState";
 import { ARTICULATION_TURNING } from "./ARTICULATION_TURNING";
+import type { IArticulationPosedState } from "./IArticulationPosedState";
+import { prepareArchetypeArticulationState } from "./prepareArchetypeArticulationState";
+import { prepareMotionArticulation } from "./prepareMotionArticulation";
 
 /**
  * Index rest contacts and their part ownership for repeated articulation
@@ -25,7 +28,9 @@ export function prepareModelArticulation(archetype: string, rest: AutoMovieArche
   for (const [place, contact] of rest.affordances.entries()) {
     byId.set(contact.id, place);
     restById.set(contact.id, contact);
-    const driven: boolean = AutoMovieArchetypeArticulation.KINDS.includes(contact.kind);
+    const driven: boolean = AutoMovieArchetypeArticulation.KINDS.includes(
+      contact.kind,
+    );
     if (driven) drives.push(place);
     for (const part of contact.parts ?? [])
       partOwners.set(part, {

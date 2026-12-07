@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * The record of `IPrepareMovingResult`'s site.

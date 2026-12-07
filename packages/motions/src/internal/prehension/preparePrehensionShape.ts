@@ -1,5 +1,6 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { AutoMovieHumanoidBone } from "@automovie/interface";
+
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 
 /**
@@ -39,9 +40,7 @@ export function preparePrehensionShape(
   > => {
     const s: number = Math.min(1, Math.max(0, ratio));
     const opens: boolean = s <= peak;
-    const w: number = opens
-      ? share(s / peak)
-      : share((s - peak) / (1 - peak));
+    const w: number = opens ? share(s / peak) : share((s - peak) / (1 - peak));
     const blend: ReturnType<typeof prepareHumanShapeBlend> = opens
       ? opening
       : closing;

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryShapeOwnersOwner } from "../clearance/HumanArmTrajectoryShapeOwnersOwner";
 import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";

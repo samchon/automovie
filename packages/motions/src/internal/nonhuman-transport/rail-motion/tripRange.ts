@@ -1,4 +1,5 @@
 import type { IAutoMovieEngineRefusal } from "@automovie/engine";
+
 import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
 
 /** Admit both limits of the monotone trip on open track. */

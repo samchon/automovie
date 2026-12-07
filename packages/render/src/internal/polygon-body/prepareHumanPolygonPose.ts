@@ -1,9 +1,10 @@
 import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
 import type * as THREE from "three";
-import { validatePlacement } from "./validatePlacement";
-import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
+
 import type { IHumanPolygonPoseOutput } from "./IHumanPolygonPoseOutput";
 import type { IHumanPolygonPoseSlot } from "./IHumanPolygonPoseSlot";
+import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
+import { validatePlacement } from "./validatePlacement";
 
 /**
  * Bind each admitted opening slot to its surface and diagnostic groups.

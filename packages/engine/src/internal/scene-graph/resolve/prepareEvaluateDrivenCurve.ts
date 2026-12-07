@@ -1,6 +1,10 @@
-import { IAutoMovieDrivenCurve, IAutoMovieDrivenCurvePoint } from "@automovie/interface";
-import { deferPreparation } from "./deferPreparation";
+import {
+  IAutoMovieDrivenCurve,
+  IAutoMovieDrivenCurvePoint,
+} from "@automovie/interface";
+
 import { prepareFirstAtOrAfter } from "../../keyframes/keyframeSearch";
+import { deferPreparation } from "./deferPreparation";
 
 /** Prepare fixed driven keys and spans, deferring an invalid curve to use. */
 export function prepareEvaluateDrivenCurve(
@@ -23,10 +27,7 @@ export function prepareEvaluateDrivenCurve(
         read: (x: number) => value + change * ((x - start) / span),
       };
     });
-    const next = prepareFirstAtOrAfter(
-      spans.length,
-      (i) => spans[i]!.source,
-    );
+    const next = prepareFirstAtOrAfter(spans.length, (i) => spans[i]!.source);
     return (source: number | undefined): number => {
       const x = source ?? from;
       if (x <= from) return initial;

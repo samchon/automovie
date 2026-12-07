@@ -1,4 +1,10 @@
-import type { IAutoMovieProjectileFirstContact, IAutoMovieVector3, IAutoMovieProjectileFlight, IAutoMovieProjectileDragInterval } from "@automovie/interface";
+import type {
+  IAutoMovieProjectileDragInterval,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFlight,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { cubicHermiteSpeedBound } from "../motion-speed-bounds/cubicHermiteSpeedBound";
 import { toTuple } from "../vectors/vector3";
 

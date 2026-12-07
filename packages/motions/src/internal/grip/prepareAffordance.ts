@@ -1,25 +1,40 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieMotionHumanVariation, IAutoMovieMotionHumanDefault, IAutoMovieQuaternion, IAutoMovieMotionContactFreedom } from "@automovie/interface";
-import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
-import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
-import type { IHumanGripChoiceChosen } from "../grasp/IHumanGripChoiceChosen";
-import type { IHumanGripChoiceProps } from "../grasp/IHumanGripChoiceProps";
-import { motionHumanGripChoice } from "../grasp/motionHumanGripChoice";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import type { IHumanGripChoiceChosen } from "../grasp/IHumanGripChoiceChosen";
+import type { IHumanGripChoiceProps } from "../grasp/IHumanGripChoiceProps";
 import { alongGrip } from "../grasp/alongGrip";
 import { atGripPoint } from "../grasp/atGripPoint";
 import { gripSlide } from "../grasp/gripSlide";
-
+import { motionHumanGripChoice } from "../grasp/motionHumanGripChoice";
+import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
 import type { IGrasp } from "./IGrasp";
-import { preparePlacements } from "./preparePlacements";
-import { apertureMargin } from "./apertureMargin";
-import { prepareHeld } from "./prepareHeld";
-import { readGripSocket } from "./readGripSocket";
-import { calibrateGripCapsule } from "./calibrateGripCapsule";
 import type { IHeldGrasp } from "./IHeldGrasp";
+import { apertureMargin } from "./apertureMargin";
+import { calibrateGripCapsule } from "./calibrateGripCapsule";
+import { prepareHeld } from "./prepareHeld";
+import { preparePlacements } from "./preparePlacements";
+import { readGripSocket } from "./readGripSocket";
 
 /**
  * A grasp of a prop's affordance, read at the closing second: the wrist the grasp
@@ -67,7 +82,9 @@ export function prepareAffordance<Instant extends string>(
     });
   // The grip socket in the hand, and its turn whose +Y and +Z are the socket's
   // normal and forward, the alignment the reach reads a hand surface's goal by.
-  const gripSocket = prepareHeld(() => readGripSocket(context.body, props.side));
+  const gripSocket = prepareHeld(() =>
+    readGripSocket(context.body, props.side),
+  );
   const siteFrame: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
   const propFrame: (t: number) => IAutoMovieRigidTransform =

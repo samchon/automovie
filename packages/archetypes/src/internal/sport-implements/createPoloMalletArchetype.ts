@@ -1,14 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-
 import { AutoMovieArchetypePoloMallet } from "../../sport/AutoMovieArchetypePoloMallet";
 import { POLO_MALLET_BANDS } from "./POLO_MALLET_BANDS";
 import { POLO_MALLET_CANE } from "./POLO_MALLET_CANE";
@@ -58,11 +53,7 @@ export function createPoloMalletArchetype(
     "shaft",
     POLO_MALLET_CANE / 2,
     AutoMovieEngineVector3.create(0, 2 * r, 0),
-    AutoMovieEngineVector3.create(
-      0,
-      d.length - POLO_MALLET_GRIP_LENGTH,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, d.length - POLO_MALLET_GRIP_LENGTH, 0),
     {
       color: "#c8a86b",
     },
@@ -70,11 +61,7 @@ export function createPoloMalletArchetype(
   builder.rod(
     "grip",
     d.gripDiameter / 2,
-    AutoMovieEngineVector3.create(
-      0,
-      d.length - POLO_MALLET_GRIP_LENGTH,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, d.length - POLO_MALLET_GRIP_LENGTH, 0),
     AutoMovieEngineVector3.create(0, d.length, 0),
     {
       color: "#2b2622",
@@ -96,15 +83,9 @@ export function createPoloMalletArchetype(
     ),
   ];
   corners.forEach((from, k: number): void => {
-    builder.rod(
-      `sling${k}`,
-      0.004,
-      from,
-      corners[(k + 1) % corners.length]!,
-      {
-        color: "#4a3b2a",
-      },
-    );
+    builder.rod(`sling${k}`, 0.004, from, corners[(k + 1) % corners.length]!, {
+      color: "#4a3b2a",
+    });
   });
   builder.affordance({
     id: "grip",

@@ -1,5 +1,4 @@
 import {
-  type IMotionKeyFraction,
   absMotionKeyFraction,
   addMotionKeyFractions,
   divideMotionKeyFractions,
@@ -7,6 +6,7 @@ import {
   roundMotionKeyFraction,
   scaleMotionKeyFraction,
   subtractMotionKeyFractions,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 
 /**
@@ -23,7 +23,11 @@ export function makimaMotionKeyTangent(
   function weight(next: IMotionKeyFraction, prev: IMotionKeyFraction): IMotionKeyFraction {
     return addMotionKeyFractions(
       absMotionKeyFraction(subtractMotionKeyFractions(next, prev)),
-      scaleMotionKeyFraction(absMotionKeyFraction(addMotionKeyFractions(next, prev)), 1n, 2n),
+      scaleMotionKeyFraction(
+        absMotionKeyFraction(addMotionKeyFractions(next, prev)),
+        1n,
+        2n,
+      ),
     );
   }
   const left: IMotionKeyFraction = weight(d, c);
@@ -32,7 +36,13 @@ export function makimaMotionKeyTangent(
   const fitted: IMotionKeyFraction =
     weightSum.numerator === 0n
       ? scaleMotionKeyFraction(addMotionKeyFractions(b, c), 1n, 2n)
-      : divideMotionKeyFractions(addMotionKeyFractions(multiplyMotionKeyFractions(left, b), multiplyMotionKeyFractions(right, c)), weightSum);
+      : divideMotionKeyFractions(
+          addMotionKeyFractions(
+            multiplyMotionKeyFractions(left, b),
+            multiplyMotionKeyFractions(right, c),
+          ),
+          weightSum,
+        );
   const nearest: number = roundMotionKeyFraction(fitted);
   // Rounding the exact fit can overflow binary64.
   return Math.abs(nearest) === Infinity

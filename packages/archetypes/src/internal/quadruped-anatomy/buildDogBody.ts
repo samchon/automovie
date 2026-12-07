@@ -1,8 +1,8 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
-import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 import type { DogCohort } from "./DogCohort";
+import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 
 /**
  * A coarse Husky control rig from one whole morphometric cohort mean.

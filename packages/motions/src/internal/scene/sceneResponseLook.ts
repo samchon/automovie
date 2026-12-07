@@ -1,9 +1,15 @@
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLook, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 import { LOOK_HOLD } from "./LOOK_HOLD";
 
 /** Hear the cue, turn the eyes and head, then hold the speaker's face. */

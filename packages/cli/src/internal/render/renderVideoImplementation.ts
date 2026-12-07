@@ -15,6 +15,7 @@ import { createReadStream } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
 import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
 import { decodeDelivery } from "../delivery/decodeDelivery";
@@ -22,13 +23,12 @@ import { runDeliveryReferenceDecode } from "../delivery/runDeliveryReferenceDeco
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { readErrorCode } from "../file/readErrorCode";
 import { readProductionRevision } from "../production/readProductionRevision";
-import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
-import { releaseRenderOutput } from "./releaseRenderOutput";
-import { reserveRenderOutput } from "./reserveRenderOutput";
 import { auditAlphaSamples } from "./auditAlphaSamples";
 import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
 import { publishRenderAttempt } from "./publishRenderAttempt";
+import { releaseRenderOutput } from "./releaseRenderOutput";
+import { reserveRenderOutput } from "./reserveRenderOutput";
 
 /**
  * Renders one subject and publishes an approved film beside its shared report.

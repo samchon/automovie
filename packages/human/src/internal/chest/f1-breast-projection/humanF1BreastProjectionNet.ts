@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionPortLoop, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionPortLoop,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
 import { HUMAN_F1_BREAST_PROJECTION_MARGIN } from "./HUMAN_F1_BREAST_PROJECTION_MARGIN";
 import { HUMAN_F1_BREAST_PROJECTION_NET_MM } from "./HUMAN_F1_BREAST_PROJECTION_NET_MM";

@@ -1,15 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { drawStickBuild } from "./drawStickBuild";
-import { contactsStickBuild } from "./contactsStickBuild";
-
 import { AutoMovieArchetypeLacrosseCrosse } from "../../sport/AutoMovieArchetypeLacrosseCrosse";
+import { contactsStickBuild } from "./contactsStickBuild";
+import { drawStickBuild } from "./drawStickBuild";
 
 /** A lacrosse crosse with a mesh pocket, scoop and shaft grip. */
 export function createLacrosseCrosseArchetype(
@@ -87,11 +83,7 @@ export function createLacrosseCrosseArchetype(
     width,
     depth: section * 2,
   });
-  const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-    0,
-    head / 2,
-    0,
-  );
+  const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, head / 2, 0);
   const faceWidth: number = width;
   contactsStickBuild(builder, length, head, face, faceWidth, "round", depth);
   return builder.build(d.mass!);

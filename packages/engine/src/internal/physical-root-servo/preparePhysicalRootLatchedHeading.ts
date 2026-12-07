@@ -5,15 +5,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IPhysicalRootLatchedAnchor } from "./IPhysicalRootLatchedAnchor";
-import type { IPhysicalRootLatchedSeatingEntry } from "./IPhysicalRootLatchedSeatingEntry";
-import type { PhysicalRootLatchedHeading } from "./PhysicalRootLatchedHeading";
 import {
   inverse,
   multiply,
   prepareAxisAngle,
   rotateVector,
 } from "../rotation/quaternion";
+import type { IPhysicalRootLatchedAnchor } from "./IPhysicalRootLatchedAnchor";
+import type { IPhysicalRootLatchedSeatingEntry } from "./IPhysicalRootLatchedSeatingEntry";
+import type { PhysicalRootLatchedHeading } from "./PhysicalRootLatchedHeading";
 
 /** Prepare the mean yaw the latched stance feet have turned (Pratt et al., M2V2, Section VII-C). */
 export function preparePhysicalRootLatchedHeading(
@@ -33,10 +33,7 @@ export function preparePhysicalRootLatchedHeading(
       const goal: IAutoMovieRigidTransform | undefined = planted?.[limb.bone];
       if (swinging.includes(limb.bone) || !anchor || !goal) continue;
       const forward: IAutoMovieVector3 = rotateVector(
-        multiply(
-          anchor.rotation,
-          inverse(goal.rotation),
-        ),
+        multiply(anchor.rotation, inverse(goal.rotation)),
         { x: 0, y: 0, z: 1 },
       );
       if (Math.hypot(forward.x, forward.z) <= 0) continue;

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanPerformer } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanPerformer,
+} from "@automovie/interface";
 
 /**
  * The performers to spread into `AutoMovieMotionHumanPerformance.IInput.performers`: every

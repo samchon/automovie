@@ -6,20 +6,20 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { BUILDING_ROOT } from "./BUILDING_ROOT";
+import type { IBuildingAssembly } from "./IBuildingAssembly";
+import type { IBuildingPlansPlan } from "./IBuildingPlansPlan";
+import type { IBuildingWallJoints } from "./IBuildingWallJoints";
+import type { IBuildingWallsWall } from "./IBuildingWallsWall";
 import { addBuildingElement } from "./addBuildingElement";
 import { addBuildingWall } from "./addBuildingWall";
 import { addBuildingWallJoints } from "./addBuildingWallJoints";
-import { BUILDING_ROOT } from "./BUILDING_ROOT";
 import { buildingFrame } from "./buildingFrame";
 import { buildingHorizontalPlate } from "./buildingHorizontalPlate";
 import { buildingRegionModel } from "./buildingRegionModel";
 import { buildingWalls } from "./buildingWalls";
 import { emitBuildingRoom } from "./emitBuildingRoom";
 import { emitBuildingStair } from "./emitBuildingStair";
-import type { IBuildingAssembly } from "./IBuildingAssembly";
-import type { IBuildingPlansPlan } from "./IBuildingPlansPlan";
-import type { IBuildingWallJoints } from "./IBuildingWallJoints";
-import type { IBuildingWallsWall } from "./IBuildingWallsWall";
 import { planBuildingWallJoints } from "./planBuildingWallJoints";
 
 /**
@@ -108,7 +108,12 @@ export function assembleBuilding(
       addBuildingWallJoints(assembly, level, joints, plan.color);
     }
     for (const stair of plan.stairs) {
-      emitBuildingStair(assembly.environment, BUILDING_ROOT, context.frame, stair);
+      emitBuildingStair(
+        assembly.environment,
+        BUILDING_ROOT,
+        context.frame,
+        stair,
+      );
       assembly.anchors[`stairs/${stair.id}/from`] =
         AutoMovieArchetypeFrame.compose(
           context.frame,

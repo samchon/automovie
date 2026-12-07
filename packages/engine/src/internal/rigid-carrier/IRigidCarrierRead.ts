@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 export interface IRigidCarrierRead {
   /** The carrier's actual world placement at this film time. */

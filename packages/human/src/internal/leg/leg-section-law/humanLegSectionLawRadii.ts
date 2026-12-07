@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanLegTube } from "@automovie/interface";
-import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
+
 import { humanPolarSectionRadius } from "../../loft-curves/polar-section/humanPolarSectionRadius";
+import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
 
 /**
  * The tube's radius about its chart origin at every leg phase.

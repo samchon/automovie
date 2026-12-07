@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmCurveSpec } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmCurveSpec,
+} from "@automovie/interface";
 
 /** Apply a transform to a child point. */
 export function humanArmCurveSpecApply(

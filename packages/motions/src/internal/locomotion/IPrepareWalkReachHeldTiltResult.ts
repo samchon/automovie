@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface IPrepareWalkReachHeldTiltResult {
   rotation: IAutoMovieQuaternion;

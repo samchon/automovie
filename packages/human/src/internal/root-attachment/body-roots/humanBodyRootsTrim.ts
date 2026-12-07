@@ -1,6 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyRoots, IAutoMovieHumanLoftApertureConstruction, IAutoMovieLoftChain } from "@automovie/interface";
-import { humanBodyStripSurface } from "../../body-anatomy/body-strip/humanBodyStripSurface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyRoots,
+  IAutoMovieHumanLoftApertureConstruction,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
+import { humanBodyStripSurface } from "../../body-anatomy/body-strip/humanBodyStripSurface";
 
 /**
  * Chart points of a chain whose surface points project along an

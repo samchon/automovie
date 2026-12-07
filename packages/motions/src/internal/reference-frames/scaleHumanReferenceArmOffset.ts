@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { measureHumanReferenceDistance } from "./measureHumanReferenceDistance";
 
 /** Scale a landmark by arm length and orient its lateral coordinate outward. */

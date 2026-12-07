@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { INFANT_BANDS } from "../internal/handheld-accessories/INFANT_BANDS";
 import { INFANT_UNITS } from "../internal/handheld-accessories/INFANT_UNITS";
 import { createInfantArchetype } from "../internal/handheld-accessories/createInfantArchetype";

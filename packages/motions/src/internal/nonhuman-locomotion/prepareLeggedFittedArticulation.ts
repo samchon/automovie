@@ -7,8 +7,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { placeHumanFittedKeys } from "../prepared-tracks/placeHumanFittedKeys";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { placeHumanFittedKeys } from "../prepared-tracks/placeHumanFittedKeys";
 import { type LeggedArticulationGuide } from "./leggedArticulation-operations/LeggedArticulationGuide";
 import { prepareLeggedArticulation } from "./leggedArticulation-operations/prepareLeggedArticulation";
 import type { ILeggedFittedArticulationFailure } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationFailure";

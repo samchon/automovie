@@ -1,4 +1,5 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
+
 import { mirrored as humanArmMirrorMirrored } from "../arm-trajectory/human-arm-mirror/mirrored";
 
 /**

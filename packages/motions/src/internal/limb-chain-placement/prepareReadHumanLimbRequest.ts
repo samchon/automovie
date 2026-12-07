@@ -5,12 +5,12 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { IHumanLimbRead } from "./IHumanLimbRead";
-import type { IHumanLimbView } from "./IHumanLimbView";
+import { prepareAdmitHumanLimbPose } from "../body-kinematics/prepareAdmitHumanLimbPose";
 import { mirrorHumanLimb } from "../bone-symmetry/mirrorHumanLimb";
 import { mirrorHumanLimbGoal } from "../bone-symmetry/mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "../bone-symmetry/mirrorHumanPose";
-import { prepareAdmitHumanLimbPose } from "../body-kinematics/prepareAdmitHumanLimbPose";
+import type { IHumanLimbRead } from "./IHumanLimbRead";
+import type { IHumanLimbView } from "./IHumanLimbView";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { prepareHumanLimbRequest } from "./prepareHumanLimbRequest";
 import { prepareHumanLimbView } from "./prepareHumanLimbView";

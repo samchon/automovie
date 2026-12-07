@@ -1,4 +1,7 @@
-import type { IAutoMovieIntegrateMotionTrajectory, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 /** The completed fixed grid's knots, states and endpoint derivatives. */
 export interface IMotionTrajectoryFixedSamples {

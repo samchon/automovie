@@ -4,14 +4,14 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
+import { BALLET_STEP_TURNOUT } from "../../dance-choreography/BALLET_STEP_TURNOUT";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
-import { createWorkoutStep } from "../phase/createWorkoutStep";
 import { createWorkoutHeldPoseStep } from "../phase/createWorkoutHeldPoseStep";
-import { standingKind } from "../stance/standingKind";
+import { createWorkoutStep } from "../phase/createWorkoutStep";
+import { WORKOUT_STANDING_ANKLES } from "../stance/WORKOUT_STANDING_ANKLES";
 import { WORKOUT_STANDING_FEET } from "../stance/WORKOUT_STANDING_FEET";
 import { WORKOUT_STANDING_LEFT_FOOT } from "../stance/WORKOUT_STANDING_LEFT_FOOT";
-import { WORKOUT_STANDING_ANKLES } from "../stance/WORKOUT_STANDING_ANKLES";
-import { BALLET_STEP_TURNOUT } from "../../dance-choreography/BALLET_STEP_TURNOUT";
+import { standingKind } from "../stance/standingKind";
 
 /**
  * Provisional ballet, breaking and street-rock keys. The pli?, relev? and

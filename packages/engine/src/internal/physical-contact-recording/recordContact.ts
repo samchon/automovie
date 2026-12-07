@@ -4,12 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { scale } from "../vectors/vector3";
 import type {
   IRecordPhysicalContactActual,
 } from "./IRecordPhysicalContactActual";
 import { blendContactPoints } from "./blendContactPoints";
 import { sameContactSide } from "./sameContactSide";
-import { scale } from "../vectors/vector3";
 
 export function recordContact(
   left: IAutoMovieContactReceipt["a"],
@@ -19,10 +19,7 @@ export function recordContact(
   input: Omit<IAutoMovieRecordPhysicalContact.IInput, "a" | "b">,
 ): IAutoMovieContactReceipt {
   const forward: boolean = aKey < bKey;
-  const normal: IAutoMovieVector3 = scale(
-    input.normal,
-    forward ? 1 : -1,
-  );
+  const normal: IAutoMovieVector3 = scale(input.normal, forward ? 1 : -1);
   const actual: IRecordPhysicalContactActual | undefined = input.appliedImpulse;
   const appliedImpulse: IRecordPhysicalContactActual | undefined =
     actual === undefined

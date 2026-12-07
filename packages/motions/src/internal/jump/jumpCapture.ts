@@ -1,5 +1,10 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IJumpCaptureCapture } from "./IJumpCaptureCapture";

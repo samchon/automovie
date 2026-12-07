@@ -28,8 +28,7 @@ export function restoreConstructionState(
   state.chainSurfaces.length = s.chainSurfaces;
   state.blendSurfaces.length = s.blendSurfaces;
   if (state.profiles !== undefined) state.profiles.length = s.profiles;
-  if (state.profileEnds !== undefined)
-    state.profileEnds.length = s.profileEnds;
+  if (state.profileEnds !== undefined) state.profileEnds.length = s.profileEnds;
   if (state.fairs !== undefined) state.fairs.length = s.fairs;
   state.joins.length = s.joins;
   state.trims.length = s.trims;

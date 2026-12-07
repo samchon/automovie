@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
+
 import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
 
 /** One row's first distance and its state reader. */

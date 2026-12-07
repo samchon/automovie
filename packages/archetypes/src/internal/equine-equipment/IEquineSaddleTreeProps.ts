@@ -1,4 +1,5 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
+
 import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";
 
 /*

@@ -1,10 +1,16 @@
-import type { IAutoMovieJointPose, IAutoMovieQuaternion, IAutoMovieSolveDistalTwist, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+  IAutoMovieSolveDistalTwist,
+} from "@automovie/interface";
+
+import { distalTwistPrepare } from "../internal/motion-distal-twist/distalTwistPrepare";
+import { distalTwistPrepareSolve } from "../internal/motion-distal-twist/distalTwistPrepareSolve";
+import { distalTwistPrepareWithProjection } from "../internal/motion-distal-twist/distalTwistPrepareWithProjection";
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import type { IAutoMovieEngineMotionJointProjectionPairReader } from "./IAutoMovieEngineMotionJointProjectionPairReader";
 import type { IAutoMovieEngineMotionJointProjectionReader } from "./IAutoMovieEngineMotionJointProjectionReader";
-import { distalTwistPrepareSolve } from "../internal/motion-distal-twist/distalTwistPrepareSolve";
-import { distalTwistPrepareWithProjection } from "../internal/motion-distal-twist/distalTwistPrepareWithProjection";
-import { distalTwistPrepare } from "../internal/motion-distal-twist/distalTwistPrepare";
 
 /**
  * Fixed-source effector readers and one solve's paired candidate/result

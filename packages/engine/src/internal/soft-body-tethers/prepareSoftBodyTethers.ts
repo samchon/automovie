@@ -3,11 +3,11 @@ import type {
   IAutoMovieSoftTethers,
 } from "@automovie/interface";
 
-import { softBodyNeighbourOf } from "../soft-body-lattice/softBodyNeighbourOf";
-import { softBodyParticleDistance } from "../soft-body-lattice/softBodyParticleDistance";
-import { SOFT_BODY_NEIGHBOURS } from "../soft-body-lattice/SOFT_BODY_NEIGHBOURS";
 import { popBinaryMinHeap } from "../priority-queue/popBinaryMinHeap";
 import { pushBinaryMinHeap } from "../priority-queue/pushBinaryMinHeap";
+import { SOFT_BODY_NEIGHBOURS } from "../soft-body-lattice/SOFT_BODY_NEIGHBOURS";
+import { softBodyNeighbourOf } from "../soft-body-lattice/softBodyNeighbourOf";
+import { softBodyParticleDistance } from "../soft-body-lattice/softBodyParticleDistance";
 import type { ISoftBodyTetherState } from "./ISoftBodyTetherState";
 import type { ISoftTetherEdge } from "./ISoftTetherEdge";
 import type { ISoftTetherFrontierEntry } from "./ISoftTetherFrontierEntry";
@@ -53,21 +53,11 @@ export function prepareSoftBodyTethers(
       ++at
     ) {
       if (SOFT_BODY_NEIGHBOURS[at][2] === 2) continue;
-      const other: number = softBodyNeighbourOf(
-        columns,
-        rows,
-        column,
-        row,
-        at,
-      );
+      const other: number = softBodyNeighbourOf(columns, rows, column, row, at);
       if (other < 0) continue;
       around.push({
         other,
-        rest: softBodyParticleDistance(
-          domain.rest,
-          particle,
-          other,
-        ),
+        rest: softBodyParticleDistance(domain.rest, particle, other),
       });
     }
     edges.push(around);
@@ -85,10 +75,17 @@ export function prepareSoftBodyTethers(
       if (inverseMass[particle] === 0) {
         root[particle] = particle;
         distance[particle] = 0;
-        pushBinaryMinHeap(heap, { distance: 0, particle }, softTetherFrontierBefore);
+        pushBinaryMinHeap(
+          heap,
+          { distance: 0, particle },
+          softTetherFrontierBefore,
+        );
       }
     while (heap.length !== 0) {
-      const current: ISoftTetherFrontierEntry = popBinaryMinHeap(heap, softTetherFrontierBefore);
+      const current: ISoftTetherFrontierEntry = popBinaryMinHeap(
+        heap,
+        softTetherFrontierBefore,
+      );
       // A stale entry: the particle was reached by a shorter path after it was
       // pushed, and that path has already been relaxed.
       if (current.distance > distance[current.particle]) continue;
@@ -97,7 +94,11 @@ export function prepareSoftBodyTethers(
         if (next < distance[other]) {
           distance[other] = next;
           root[other] = root[current.particle];
-          pushBinaryMinHeap(heap, { distance: next, particle: other }, softTetherFrontierBefore);
+          pushBinaryMinHeap(
+            heap,
+            { distance: next, particle: other },
+            softTetherFrontierBefore,
+          );
         }
       }
     }

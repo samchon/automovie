@@ -1,7 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedInput, IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedLimb,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanLimbTrackKeys } from "../prepared-tracks/IHumanLimbTrackKeys";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Prepare the limb keys and name an exact reach failure on the authored input. */
 export function fitFootCommand(

@@ -1,5 +1,14 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanNeckSurface, IAutoMovieHumanSurfacePole, IAutoMovieLoftChain } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanNeckSurface,
+  IAutoMovieHumanSurfacePole,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import { humanNeckSurfaceSamplingSection } from "../neck-surface-sampling/humanNeckSurfaceSamplingSection";
 import type { IHumanNeckSurfacePath } from "./IHumanNeckSurfacePath";
 import { humanNeckSurfacePath } from "./humanNeckSurfacePath";
@@ -95,8 +104,14 @@ export function humanNeckSurfaceDerive(
   const middleHeight: number = lowerHeight + length / 2;
   const upperTubeHeight: number = lowerHeight + (3 * length) / 4;
   const topHeight: number = lowerHeight + length;
-  const middle: IHumanNeckSurfacePath = humanNeckSurfacePath(chains, middleHeight);
-  const upperTube: IHumanNeckSurfacePath = humanNeckSurfacePath(chains, upperTubeHeight);
+  const middle: IHumanNeckSurfacePath = humanNeckSurfacePath(
+    chains,
+    middleHeight,
+  );
+  const upperTube: IHumanNeckSurfacePath = humanNeckSurfacePath(
+    chains,
+    upperTubeHeight,
+  );
   const top: IHumanNeckSurfacePath = humanNeckSurfacePath(chains, topHeight);
   const sections: IAutoMovieHumanNeckSurface.ISection[] = [
     lower,
@@ -142,9 +157,7 @@ export function humanNeckSurfaceDerive(
 
   const headChains: IAutoMovieLoftChain[] = body.chains.filter(
     (chain: IAutoMovieLoftChain): boolean =>
-      ["head", "head.lower", "head.middle", "head.upper"].includes(
-        chain.name,
-      ),
+      ["head", "head.lower", "head.middle", "head.upper"].includes(chain.name),
   );
   const headSections: [
     IAutoMovieHumanNeckSurface.ISection,

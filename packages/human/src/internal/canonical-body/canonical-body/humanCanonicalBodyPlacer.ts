@@ -1,5 +1,18 @@
-import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanCanonicalBody, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieSkeletonTopology, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanCanonicalBody,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieSkeletonTopology,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 

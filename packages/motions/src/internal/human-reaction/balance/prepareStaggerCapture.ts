@@ -1,23 +1,24 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { StaggerPendulum } from "./StaggerPendulum";
-import type {
-  IStaggerRecoveryState,
-} from "./stagger-recover/IStaggerRecoveryState";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { humanTimingSeconds } from "./humanTimingSeconds";
-import { STAGGER_REACTION } from "./stagger-bounds/STAGGER_REACTION";
-import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
-import { STAGGER_STEP_TIME } from "./stagger-bounds/STAGGER_STEP_TIME";
-import { STAGGER_LATERAL } from "./stagger-bounds/STAGGER_LATERAL";
-import { STAGGER_STEP_LENGTH } from "./stagger-bounds/STAGGER_STEP_LENGTH";
-import { STAGGER_MAX_STEPS } from "./stagger-bounds/STAGGER_MAX_STEPS";
-import { staggerCaptureDistance } from "./staggerCaptureDistance";
 import type {
   IStaggerCaptureResult,
 } from "./prepare-stagger-capture/IStaggerCaptureResult";
+import { STAGGER_LATERAL } from "./stagger-bounds/STAGGER_LATERAL";
+import { STAGGER_MAX_STEPS } from "./stagger-bounds/STAGGER_MAX_STEPS";
+import { STAGGER_REACTION } from "./stagger-bounds/STAGGER_REACTION";
+import { STAGGER_STEP_LENGTH } from "./stagger-bounds/STAGGER_STEP_LENGTH";
+import { STAGGER_STEP_TIME } from "./stagger-bounds/STAGGER_STEP_TIME";
+import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
+import type {
+  IStaggerRecoveryState,
+} from "./stagger-recover/IStaggerRecoveryState";
+import { staggerCaptureDistance } from "./staggerCaptureDistance";
 
 /**
  * Prepare the N-step capture distances of a pushed body in closed form.

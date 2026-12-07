@@ -4,8 +4,10 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
@@ -14,7 +16,6 @@ import type { IFractureEnergySufficient } from "./IFractureEnergySufficient";
 import { fractureEnergyArchetype } from "./fractureEnergyArchetype";
 import { ofMassArchetype } from "./ofMassArchetype";
 import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
-import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 
 /** Split an archetype's rest record by a hit. */
 export function splitFractureArchetype<Id extends string, Dimension extends string>(
@@ -125,7 +126,9 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
     };
   }
   const broken: Set<string> = new Set(
-    rest.fractures.flatMap((s: AutoMovieArchetypeFracture.ISet): readonly string[] => s.parts),
+    rest.fractures.flatMap(
+      (s: AutoMovieArchetypeFracture.ISet): readonly string[] => s.parts,
+    ),
   );
   /**
    * One declared fragment's identity and independently built rest record.
@@ -299,8 +302,9 @@ function carried<Id extends string, Dimension extends string>(
   const parts: Set<string> = new Set(set.parts);
   const ids: Set<string> = new Set(set.affordances ?? []);
   const elsewhere: Set<string> = new Set(
-    rest.fractures.flatMap((other: AutoMovieArchetypeFracture.ISet): readonly string[] =>
-      other === set ? [] : (other.affordances ?? []),
+    rest.fractures.flatMap(
+      (other: AutoMovieArchetypeFracture.ISet): readonly string[] =>
+        other === set ? [] : (other.affordances ?? []),
     ),
   );
   for (const a of rest.affordances) {

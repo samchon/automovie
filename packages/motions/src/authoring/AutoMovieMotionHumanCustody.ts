@@ -1,40 +1,58 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieBodyMeasure,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanCustodyJuggled,
+  IAutoMovieMotionHumanCustodyPaced,
+  IAutoMovieMotionHumanCustodyPushed,
+  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPutDown,
+  IAutoMoviePhysicalShapeSphere,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieQuaternion, IAutoMovieMotionHumanCustody, IAutoMovieVector3, IAutoMoviePose, IAutoMovieMotionHumanProp, IAutoMoviePhysicalShapeSphere, IAutoMovieMotionHumanPutDown, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanPreparedPart, IAutoMovieBodyMeasure, IAutoMovieMotionHumanCustodyPushed, IAutoMovieMotionHumanMeasureFailure, IAutoMovieMotionHumanCustodyJuggled, IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
-import { prepareBallisticElevation } from "../internal/prop-flight/prepareBallisticElevation";
-import { measureCustodyJuggle } from "../internal/prop-custody/measureCustodyJuggle";
-import { prepareCustodyBend } from "../internal/reference-frames/prepareCustodyBend";
-import { prepareCustodyCradle } from "../internal/prop-custody/prepareCustodyCradle";
+import { ballistic } from "../internal/custody/ballistic";
+import { custodyCarry } from "../internal/custody/custodyCarry";
+import { custodyCede } from "../internal/custody/custodyCede";
+import { custodyDemands } from "../internal/custody/custodyDemands";
+import { custodyDepth } from "../internal/custody/custodyDepth";
+import { custodyGive } from "../internal/custody/custodyGive";
+import { custodyHaulLean } from "../internal/custody/custodyHaulLean";
+import { custodyHeld } from "../internal/custody/custodyHeld";
+import { custodyLaunch } from "../internal/custody/custodyLaunch";
+import { custodyLoose } from "../internal/custody/custodyLoose";
+import { custodyMass } from "../internal/custody/custodyMass";
+import { custodyMeasurePush } from "../internal/custody/custodyMeasurePush";
+import { custodyMove } from "../internal/custody/custodyMove";
+import { custodyPace } from "../internal/custody/custodyPace";
+import { custodyPlace } from "../internal/custody/custodyPlace";
+import { custodyPreparePalmGrip } from "../internal/custody/custodyPreparePalmGrip";
+import { custodyPreparePutDown } from "../internal/custody/custodyPreparePutDown";
+import { custodyPrepareSelectivePlacement } from "../internal/custody/custodyPrepareSelectivePlacement";
+import { custodyPrepareWristAttachment } from "../internal/custody/custodyPrepareWristAttachment";
+import { custodyReceive } from "../internal/custody/custodyReceive";
+import { custodyRegrip } from "../internal/custody/custodyRegrip";
+import { custodyRigidSphere } from "../internal/custody/custodyRigidSphere";
+import { custodySeize } from "../internal/custody/custodySeize";
+import { custodyStrike } from "../internal/custody/custodyStrike";
+import { custodyTool } from "../internal/custody/custodyTool";
+import { custodyToss } from "../internal/custody/custodyToss";
+import { custodyWristLaunchDirection } from "../internal/custody/custodyWristLaunchDirection";
+import { custodyWristRelease } from "../internal/custody/custodyWristRelease";
 import { prepareCustodyJuggle } from "../internal/prepared-tracks/prepareCustodyJuggle";
 import { prepareCustodyPush } from "../internal/prepared-tracks/prepareCustodyPush";
 import { prepareCustodyShare } from "../internal/prepared-tracks/prepareCustodyShare";
-import { ballistic } from "../internal/custody/ballistic";
-import { custodyPreparePalmGrip } from "../internal/custody/custodyPreparePalmGrip";
-import { custodyWristLaunchDirection } from "../internal/custody/custodyWristLaunchDirection";
-import { custodyPrepareWristAttachment } from "../internal/custody/custodyPrepareWristAttachment";
-import { custodyRigidSphere } from "../internal/custody/custodyRigidSphere";
-import { custodyWristRelease } from "../internal/custody/custodyWristRelease";
-import { custodyPreparePutDown } from "../internal/custody/custodyPreparePutDown";
-import { custodyPrepareSelectivePlacement } from "../internal/custody/custodyPrepareSelectivePlacement";
-import { custodyStrike } from "../internal/custody/custodyStrike";
-import { custodySeize } from "../internal/custody/custodySeize";
-import { custodyCede } from "../internal/custody/custodyCede";
-import { custodyDepth } from "../internal/custody/custodyDepth";
-import { custodyHaulLean } from "../internal/custody/custodyHaulLean";
-import { custodyMeasurePush } from "../internal/custody/custodyMeasurePush";
-import { custodyToss } from "../internal/custody/custodyToss";
-import { custodyPace } from "../internal/custody/custodyPace";
-import { custodyHeld } from "../internal/custody/custodyHeld";
-import { custodyMass } from "../internal/custody/custodyMass";
-import { custodyCarry } from "../internal/custody/custodyCarry";
-import { custodyPlace } from "../internal/custody/custodyPlace";
-import { custodyGive } from "../internal/custody/custodyGive";
-import { custodyReceive } from "../internal/custody/custodyReceive";
-import { custodyMove } from "../internal/custody/custodyMove";
-import { custodyRegrip } from "../internal/custody/custodyRegrip";
-import { custodyLaunch } from "../internal/custody/custodyLaunch";
-import { custodyLoose } from "../internal/custody/custodyLoose";
-import { custodyTool } from "../internal/custody/custodyTool";
-import { custodyDemands } from "../internal/custody/custodyDemands";
+import { measureCustodyJuggle } from "../internal/prop-custody/measureCustodyJuggle";
+import { prepareCustodyCradle } from "../internal/prop-custody/prepareCustodyCradle";
+import { prepareBallisticElevation } from "../internal/prop-flight/prepareBallisticElevation";
+import { prepareCustodyBend } from "../internal/reference-frames/prepareCustodyBend";
 
 /**
  * Who holds a prop and where it goes next: carried, set to rest, worn, mounted

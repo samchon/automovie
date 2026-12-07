@@ -14,29 +14,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
-import {
-  prepareHumanFootPivot,
-} from "../../foot-support/prepareHumanFootPivot";
-import {
-  prepareHumanFootPoint,
-} from "../../dance-choreography/prepareHumanFootPoint";
-import { prepareHumanFrame } from "./prepareHumanFrame";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../../body-kinematics/prepareResolveHumanPosture";
+import {
+  prepareHumanFootPoint,
+} from "../../dance-choreography/prepareHumanFootPoint";
+import {
+  prepareHumanFootPivot,
+} from "../../foot-support/prepareHumanFootPivot";
 import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
-import { CRAWL_CHAIN_MEASURED } from "./CRAWL_CHAIN_MEASURED";
-import type { ICrawlChain } from "./ICrawlChain";
-import { CRAWL_CHAIN_LEG } from "./CRAWL_CHAIN_LEG";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { CRAWL_ARM } from "./CRAWL_ARM";
-import type { ICrawlChainPlanar } from "./ICrawlChainPlanar";
-import type { ICrawlChainLeg } from "./ICrawlChainLeg";
+import { CRAWL_CHAIN_LEG } from "./CRAWL_CHAIN_LEG";
 import { CRAWL_CHAIN_LOWEST } from "./CRAWL_CHAIN_LOWEST";
-import type { ICrawlChainShape } from "./ICrawlChainShape";
+import { CRAWL_CHAIN_MEASURED } from "./CRAWL_CHAIN_MEASURED";
 import { CRAWL_CHAIN_REACH } from "./CRAWL_CHAIN_REACH";
-import { prepareCrawlTrunkPosture } from "./prepareCrawlTrunkPosture";
+import type { ICrawlChain } from "./ICrawlChain";
+import type { ICrawlChainLeg } from "./ICrawlChainLeg";
+import type { ICrawlChainPlanar } from "./ICrawlChainPlanar";
+import type { ICrawlChainShape } from "./ICrawlChainShape";
 import { findCrawlWristOffsets } from "./findCrawlWristOffsets";
 import type {
   IOfDescendNearest,
@@ -44,6 +42,8 @@ import type {
 import {
   prepareThighMeetsTrunk,
 } from "./prepare-crawl-chain/prepareThighMeetsTrunk";
+import { prepareCrawlTrunkPosture } from "./prepareCrawlTrunkPosture";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /**
  * Build the chain for a body.

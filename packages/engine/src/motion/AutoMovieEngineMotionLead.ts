@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionLead } from "@automovie/interface";
+
 import { leadPrepare } from "../internal/motion-lead/leadPrepare";
 
 /**

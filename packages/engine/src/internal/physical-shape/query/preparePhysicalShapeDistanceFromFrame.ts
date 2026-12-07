@@ -10,6 +10,8 @@ export function preparePhysicalShapeDistanceFromFrame(
 ): (
   frame: IPhysicalShapeFrame,
 ) => AutoMovieEnginePhysics.ISegmentDistance {
-  const query: ReturnType<typeof prepareShapeLocalQuery> = prepareShapeLocalQuery(shape);
+  const query: ReturnType<typeof prepareShapeLocalQuery> = prepareShapeLocalQuery(
+    shape,
+  );
   return (frame) => query(frame).distance;
 }

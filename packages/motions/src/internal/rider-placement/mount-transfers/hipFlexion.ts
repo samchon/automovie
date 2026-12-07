@@ -1,9 +1,17 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { prepareHumanMountPushKnee } from "./prepareHumanMountPushKnee";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 import { FORWARD } from "../../reference-frames/FORWARD";
 import { UP } from "../../reference-frames/UP";
+import { prepareHumanMountPushKnee } from "./prepareHumanMountPushKnee";
 
 /**
  * A seated thigh's flexion off its pelvis, degrees: the two-link knee

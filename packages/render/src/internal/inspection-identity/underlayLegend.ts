@@ -1,4 +1,8 @@
-import type { IAutoMovieInspectionLegendEntry, IAutoMovieInspectionRequest } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionRequest,
+} from "@automovie/interface";
+
 import type { IInspectionUnderlayPlacement } from "../diagnostic-overlays/IInspectionUnderlayPlacement";
 
 /**

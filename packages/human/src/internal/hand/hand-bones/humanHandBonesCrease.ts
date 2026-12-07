@@ -1,5 +1,9 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 
 /**

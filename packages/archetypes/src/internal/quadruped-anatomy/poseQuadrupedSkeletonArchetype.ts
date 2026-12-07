@@ -4,10 +4,10 @@ import type {
   IAutoMovieArticulatedRigReader,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { emitApplyQuadrupedCarrierPose } from "../quadruped-placement/emitApplyQuadrupedCarrierPose";
 
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { emitApplyQuadrupedCarrierPose } from "../quadruped-placement/emitApplyQuadrupedCarrierPose";
 import type { QuadrupedSkeletonRotation } from "./QuadrupedSkeletonRotation";
 import { prepareOfQuadrupedSkeletonArchetype } from "./prepareOfQuadrupedSkeletonArchetype";
 

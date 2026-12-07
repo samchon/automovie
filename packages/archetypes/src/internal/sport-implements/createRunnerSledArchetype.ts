@@ -1,15 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeRunnerSled } from "../../sport/AutoMovieArchetypeRunnerSled";
-
 import { RUNNER_SLED_BAR } from "./RUNNER_SLED_BAR";
 import { RUNNER_SLED_DECK } from "./RUNNER_SLED_DECK";
 import { RUNNER_SLED_INSET } from "./RUNNER_SLED_INSET";
@@ -30,7 +25,11 @@ export function createRunnerSledArchetype(
   seed?: number,
 ): AutoMovieArchetype<AutoMovieArchetypeRunnerSled.Affordance, AutoMovieArchetypeRunnerSled.Dimension> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRunnerSled.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRunnerSled.Dimension>("runnerSled", RUNNER_SLED_UNITS, seed);
+    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRunnerSled.Dimension>(
+      "runnerSled",
+      RUNNER_SLED_UNITS,
+      seed,
+    );
   const model: AutoMovieArchetypeDrawSession.IModelEntry<
     AutoMovieArchetypeRunnerSled.Model,
     Readonly<Record<AutoMovieArchetypeRunnerSled.Dimension, number>>
@@ -56,8 +55,16 @@ export function createRunnerSledArchetype(
     const x: number = sign * gauge;
     builder.box(
       `${side}Runner`,
-      AutoMovieEngineVector3.create(RUNNER_SLED_RUNNER, RUNNER_SLED_RUNNER_HEIGHT, front - rear),
-      AutoMovieEngineVector3.create(x, RUNNER_SLED_RUNNER_HEIGHT / 2, (front + rear) / 2),
+      AutoMovieEngineVector3.create(
+        RUNNER_SLED_RUNNER,
+        RUNNER_SLED_RUNNER_HEIGHT,
+        front - rear,
+      ),
+      AutoMovieEngineVector3.create(
+        x,
+        RUNNER_SLED_RUNNER_HEIGHT / 2,
+        (front + rear) / 2,
+      ),
       { color: "#b3261e", surface: "steel" },
     );
     builder.rod(

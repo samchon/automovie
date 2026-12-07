@@ -8,8 +8,18 @@ import { VAULTING_TABLE_NORMS_SOURCE } from "./VAULTING_TABLE_NORMS_SOURCE";
 export const VAULTING_TABLE_SHARED: Readonly<
   Record<"length" | "width" | "mass", IAutoMovieArchetypeBand>
 > = {
-  length: AutoMovieArchetypeBand.metres(1.19, 1.21, VAULTING_TABLE_NORMS_SOURCE, true),
-  width: AutoMovieArchetypeBand.metres(0.89, 0.91, VAULTING_TABLE_NORMS_SOURCE, true),
+  length: AutoMovieArchetypeBand.metres(
+    1.19,
+    1.21,
+    VAULTING_TABLE_NORMS_SOURCE,
+    true,
+  ),
+  width: AutoMovieArchetypeBand.metres(
+    0.89,
+    0.91,
+    VAULTING_TABLE_NORMS_SOURCE,
+    true,
+  ),
   mass: AutoMovieArchetypeBand.of(
     "kg",
     80,

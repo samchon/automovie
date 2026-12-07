@@ -20,8 +20,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionActionContext } from "../motionActionContext";
 import { nclose } from "../../numeric/nclose";
+import { motionActionContext } from "../motionActionContext";
 
 /** Shared entry posture, tool coordinates and assertions for the held-tool tests. */
 export namespace HeldToolPlan {

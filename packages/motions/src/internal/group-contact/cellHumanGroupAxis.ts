@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
-import type { HumanGroupCellAxis } from "./HumanGroupCellAxis";
+
 import { HUMAN_GROUP_WORLD_AXES } from "./HUMAN_GROUP_WORLD_AXES";
+import type { HumanGroupCellAxis } from "./HumanGroupCellAxis";
 
 /** Read the sole axis used by a cell's origin and polynomial. */
 export function cellHumanGroupAxis(

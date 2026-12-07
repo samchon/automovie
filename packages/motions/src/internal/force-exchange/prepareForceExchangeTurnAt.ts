@@ -1,5 +1,8 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The turn of the swing about its axis at an angle from the vertical, radians,

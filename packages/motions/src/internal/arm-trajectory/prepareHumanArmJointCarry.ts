@@ -6,11 +6,11 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import {
   prepareHumanArmCarryTrajectoryArms,
 } from "../arm-clearance/prepareHumanArmCarryTrajectoryArms";
 import { writeHumanArms } from "../arm-targeting/writeHumanArms";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /**
  * Deprecated: a carry's path is the planner's, so a law moves its arm with

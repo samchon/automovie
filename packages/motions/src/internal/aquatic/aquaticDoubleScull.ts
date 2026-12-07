@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanAquaticCrew } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAquaticCrew } from "../../authoring/AutoMovieMotionHumanAquaticCrew";
 import { AutoMovieMotionHumanCue } from "../../perform/index";
-
 import type { AutoMovieMotionHumanAquatic } from "../../sport/AutoMovieMotionHumanAquatic";
 
 /**

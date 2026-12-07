@@ -1,5 +1,6 @@
-import type { ILieOnSurfaceSeatKey } from "./ILieOnSurfaceSeatKey";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+
+import type { ILieOnSurfaceSeatKey } from "./ILieOnSurfaceSeatKey";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 
 /**

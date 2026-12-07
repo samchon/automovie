@@ -1,5 +1,6 @@
-import type { IMember as IManoeuvreCrossingsMember } from "./manoeuvre-crossings/IMember";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IMember as IManoeuvreCrossingsMember } from "./manoeuvre-crossings/IMember";
 
 /**
  * A part's way: its member, where it is at a time after the word, the places

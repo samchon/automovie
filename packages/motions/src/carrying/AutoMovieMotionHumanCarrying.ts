@@ -1,7 +1,14 @@
-import type { IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { carryingCarry } from "../internal/carrying/carryingCarry";
 import { carryingCarryBox } from "../internal/carrying/carryingCarryBox";
 import { carryingCarryTray } from "../internal/carrying/carryingCarryTray";
-import { carryingCarry } from "../internal/carrying/carryingCarry";
 
 /** Travel with a rigid prop already held in both hands. */
 export namespace AutoMovieMotionHumanCarrying {

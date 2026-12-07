@@ -11,24 +11,25 @@ import type {
   IAutoMovieMotionHumanSit,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareUnloadedFoot } from "./prepareUnloadedFoot";
-import { STAND_DROP } from "../locomotion/STAND_DROP";
+
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
+import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
+import { STAND_DROP } from "../locomotion/STAND_DROP";
 import { prepareStandRoot } from "../locomotion/prepareStandRoot";
-import { prepareStandingLegs } from "./prepareStandingLegs";
-import { prepareWalkFootSwing } from "../walk-foot-contacts/prepareWalkFootSwing";
 import { walkLongestStep } from "../locomotion/walkLongestStep";
 import { walkWalking } from "../locomotion/walkWalking";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
 import { band as sitPlaceBand } from "../vehicle-transfers/sit-place/band";
-import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
+import { prepareWalkFootSwing } from "../walk-foot-contacts/prepareWalkFootSwing";
+import type { AutoMovieFootShift } from "./AutoMovieFootShift";
 import type { Feet } from "./Feet";
 import type { IStep } from "./IStep";
-import type { AutoMovieFootShift } from "./AutoMovieFootShift";
 import type { IWorkingFeet } from "./IWorkingFeet";
+import { prepareStandingLegs } from "./prepareStandingLegs";
+import { prepareUnloadedFoot } from "./prepareUnloadedFoot";
 
 /**
  * A fixed work seat may need a short stance adjustment before lowering. Find

@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { TENT_BANDS } from "../internal/outdoor-structures/TENT_BANDS";
 import { TENT_SLAB } from "../internal/outdoor-structures/TENT_SLAB";
 import { TENT_UNITS } from "../internal/outdoor-structures/TENT_UNITS";
-
 import { createTentArchetype } from "../internal/outdoor-structures/createTentArchetype";
 
 /** Constructs the tent archetype from its recipe. */

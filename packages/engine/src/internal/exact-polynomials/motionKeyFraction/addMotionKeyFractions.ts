@@ -1,7 +1,7 @@
 import type { IMotionKeyFraction } from "./IMotionKeyFraction";
-import { makeMotionKeyFraction } from "./makeMotionKeyFraction";
-import { gcd } from "./gcd";
 import { MOTION_KEY_ZERO } from "./MOTION_KEY_ZERO";
+import { gcd } from "./gcd";
+import { makeMotionKeyFraction } from "./makeMotionKeyFraction";
 
 /** Add two fractions into a reduced fraction. */
 export function addMotionKeyFractions(

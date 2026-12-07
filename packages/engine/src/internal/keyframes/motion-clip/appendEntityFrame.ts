@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
 import type { ITransformKeys } from "./ITransformKeys";
 
 export function appendEntityFrame(

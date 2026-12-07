@@ -1,4 +1,5 @@
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCue } from "../../perform/AutoMovieMotionHumanCue";
 
 /** Read the claps of one fixed tempo up to the exclusive end. */

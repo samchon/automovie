@@ -223,7 +223,10 @@ export namespace AutoMovieEnginePopulationRuntime {
     explicit: string | undefined,
   ): | Choice
     | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight"> {
-    return prepareSelectInstancePrototypeImplementation(instanceSet)(slot, explicit);
+    return prepareSelectInstancePrototypeImplementation(instanceSet)(
+      slot,
+      explicit,
+    );
   }
 
   /**
@@ -251,7 +254,11 @@ export namespace AutoMovieEnginePopulationRuntime {
     chunkSize: number,
     position: (slot: number) => IAutoMovieVector3,
   ): IAutoMovieSummarizeCompiledSlotChunks.IResult {
-    return summarizeCompiledSlotChunksImplementation(count, chunkSize, position);
+    return summarizeCompiledSlotChunksImplementation(
+      count,
+      chunkSize,
+      position,
+    );
   }
 
   /**

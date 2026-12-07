@@ -1,7 +1,7 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import { prepareHumanCurve } from "../../../prepared-tracks/prepareHumanCurve";
-import { prepareReadPreparedScalar } from "../../../prepared-track-sampling/prepareReadPreparedScalar";
 
+import { prepareReadPreparedScalar } from "../../../prepared-track-sampling/prepareReadPreparedScalar";
+import { prepareHumanCurve } from "../../../prepared-tracks/prepareHumanCurve";
 import type { IAuthoredKeyStroke as IPrepareHumanHandVoiceTimingAuthoredKeyStroke } from "./IAuthoredKeyStroke";
 
 /** Give the key travel and fingertip clearance their separate prepared curves. */

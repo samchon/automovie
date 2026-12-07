@@ -1,9 +1,9 @@
+import type { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IServiceCabinetCabinet } from "./IServiceCabinetCabinet";
 import { atmFascia } from "./atmFascia";
 import { beginServiceCabinet } from "./beginServiceCabinet";
 import { facesServiceCabinet } from "./facesServiceCabinet";
-import type { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
 
 /**
  * A cash machine with a shelf, keypad button, card, cash and receipt sockets

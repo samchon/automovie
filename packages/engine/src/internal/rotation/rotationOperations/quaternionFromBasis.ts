@@ -2,8 +2,9 @@ import {
   IAutoMovieVector3,
   type IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { normalizedBasisRecord } from "./normalizedBasisRecord";
+
 import { readBasisQuaternion } from "../readBasisQuaternion";
+import { normalizedBasisRecord } from "./normalizedBasisRecord";
 
 /**
  * Unit quaternion of the rotation whose columns are the orthonormal vectors

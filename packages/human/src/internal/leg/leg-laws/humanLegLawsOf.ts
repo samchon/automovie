@@ -1,18 +1,23 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanLegMassPrior, IAutoMovieHumanLegWalk, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanLegMassPrior,
+  IAutoMovieHumanLegWalk,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
+
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
-import { HUMAN_LEG_BONES_HIP } from "../leg-bones/HUMAN_LEG_BONES_HIP";
-import { HUMAN_LEG_GIRTH_THIGH } from "../leg-girth/HUMAN_LEG_GIRTH_THIGH";
-import { HUMAN_LEG_LAWS_MIDPATELLA } from "./HUMAN_LEG_LAWS_MIDPATELLA";
-import { HUMAN_LEG_MASS_PRIOR_SHANK } from "../leg-mass-prior/HUMAN_LEG_MASS_PRIOR_SHANK";
-import { HUMAN_LEG_MASS_PRIOR_THIGH } from "../leg-mass-prior/HUMAN_LEG_MASS_PRIOR_THIGH";
 import { HUMAN_REFERENCE_OUTLINES_SHANK_SPLIT } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_SHANK_SPLIT";
 import { HUMAN_REFERENCE_OUTLINES_THIGH_SPLIT } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_THIGH_SPLIT";
-import { humanLegSectionProportionBox } from "../../root-attachment/leg-section-proportion/humanLegSectionProportionBox";
-import { humanLegSitesCalf } from "../../calibration/leg-sites/humanLegSitesCalf";
 import { humanReferenceOutlinesAt } from "../../body-anatomy/reference-outlines/humanReferenceOutlinesAt";
+import { humanLegSitesCalf } from "../../calibration/leg-sites/humanLegSitesCalf";
+import { humanLegSectionProportionBox } from "../../root-attachment/leg-section-proportion/humanLegSectionProportionBox";
+import { HUMAN_LEG_BONES_HIP } from "../leg-bones/HUMAN_LEG_BONES_HIP";
+import { HUMAN_LEG_GIRTH_THIGH } from "../leg-girth/HUMAN_LEG_GIRTH_THIGH";
+import { HUMAN_LEG_MASS_PRIOR_SHANK } from "../leg-mass-prior/HUMAN_LEG_MASS_PRIOR_SHANK";
+import { HUMAN_LEG_MASS_PRIOR_THIGH } from "../leg-mass-prior/HUMAN_LEG_MASS_PRIOR_THIGH";
 import { humanSuprapatellaHeight } from "../suprapatella/humanSuprapatellaHeight";
-
+import { HUMAN_LEG_LAWS_MIDPATELLA } from "./HUMAN_LEG_LAWS_MIDPATELLA";
 
 /**
  * One leg's site laws.
@@ -142,8 +147,7 @@ export function humanLegLawsOf(
     site: string,
   ): IAutoMovieHumanLegWalk.ISiteLaw => {
     const found: IAutoMovieHumanLegWalk.ISiteLaw | undefined = laws[site];
-    if (found === undefined)
-      throw new Error(`No leg law at the site ${site}`);
+    if (found === undefined) throw new Error(`No leg law at the site ${site}`);
     return found;
   };
   return Object.assign(resolve, { intermediate });

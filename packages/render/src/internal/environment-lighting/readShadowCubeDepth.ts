@@ -1,10 +1,11 @@
 import * as THREE from "three";
-import { isWebGLRenderTarget } from "../three-kinds/isWebGLRenderTarget";
+
 import type { IAutoMovieRenderFramebufferContext } from "../../scene/IAutoMovieRenderFramebufferContext";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { isWebGLRenderTarget } from "../three-kinds/isWebGLRenderTarget";
 
 /**
  * Read a native cube shadow target's owned depth handle through its

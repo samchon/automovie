@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieMotionHumanCarried,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanCarried,
 } from "@automovie/interface";
+
 import type { ISeated } from "./ISeated";
 
 /**

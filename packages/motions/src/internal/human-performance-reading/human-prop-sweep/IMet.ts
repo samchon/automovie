@@ -1,4 +1,9 @@
-import type { IAutoMovieProjectileFirstContact, IAutoMovieVector3, IAutoMovieMotionHumanPropFlight, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMoviePhysicalShape,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { Surface as HumanPropSweepCollidersSurface } from "../../prop-contact/human-prop-sweep-colliders/Surface";
 

@@ -1,4 +1,3 @@
-
 import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 
 /**

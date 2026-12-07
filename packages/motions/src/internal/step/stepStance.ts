@@ -1,11 +1,22 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanReach, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { ZERO } from "../reference-frames/ZERO";
-import { UP } from "../reference-frames/UP";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { UP } from "../reference-frames/UP";
+import { ZERO } from "../reference-frames/ZERO";
 import type { INeed } from "./INeed";
 import { limbOf } from "./limbOf";
 
@@ -19,9 +30,7 @@ export function stepStance(
 ): IAutoMovieMotionHumanStep.IStance {
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const rotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
-      entry.yaw,
-    );
+    AutoMovieEngineQuaternion.prepareAxisAngle(UP)(entry.yaw);
   const needs: INeed[] = props.goals.map(
     (goal: IAutoMovieMotionHumanEffectorGoal): INeed => {
       const limb: IAutoMovieMotionHumanReach.Limb = limbOf(
@@ -76,10 +85,7 @@ export function stepStance(
     let covered: boolean = true;
     for (const need of needs) {
       if (need.step === 0) continue;
-      const cosine: number = AutoMovieEngineVector3.dot(
-        along,
-        need.direction,
-      );
+      const cosine: number = AutoMovieEngineVector3.dot(along, need.direction);
       if (cosine <= 0) {
         covered = false;
         break;

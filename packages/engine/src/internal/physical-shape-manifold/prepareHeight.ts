@@ -3,13 +3,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 const LOW_SCALE: number = 2 ** -511;
 const HIGH_SCALE: number = 2 ** 511;
 
-function vecLen(x: number, y: number, z: number): number {
-  const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
-  return largest > 0 && (largest < LOW_SCALE || largest > HIGH_SCALE)
-    ? Math.hypot(x, y, z)
-    : Math.sqrt(x * x + y * y + z * z);
-}
-
 /*
  * The height along `n` at which the line through `p` along `n` meets a feature:
  * its plane for three or more points, the segment's line for two, the point's
@@ -99,4 +92,11 @@ export function prepareHeight(
   }
   const alone: number = fx * nx + fy * ny + fz * nz;
   return (): number => alone;
+}
+
+function vecLen(x: number, y: number, z: number): number {
+  const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  return largest > 0 && (largest < LOW_SCALE || largest > HIGH_SCALE)
+    ? Math.hypot(x, y, z)
+    : Math.sqrt(x * x + y * y + z * z);
 }

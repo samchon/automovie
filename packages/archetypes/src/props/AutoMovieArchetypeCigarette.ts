@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ISmokingPropDrawParams } from "../internal/handheld-accessories/ISmokingPropDrawParams";
-
 import { createCigaretteArchetype } from "../internal/handheld-accessories/createCigaretteArchetype";
 
 /** Public operations for Auto Movie Archetype Cigarette. */

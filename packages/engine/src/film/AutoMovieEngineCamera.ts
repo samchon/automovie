@@ -12,14 +12,14 @@ import {
   type IAutoMovieResolvedCamera,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import type { AutoMovieEngineFramingAimFraction } from "./AutoMovieEngineFramingAimFraction";
-import type { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
 import { compileCameraCoverage as compileCameraCoverageImplementation } from "../internal/camera-moves/compileCameraCoverage";
 import { compileCameraMove as compileCameraMoveImplementation } from "../internal/camera-moves/compileCameraMove";
 import { lookRotation as lookRotationImplementation } from "../internal/camera-moves/lookRotation";
 import { prepareResolveCameraAt as prepareResolveCameraAtImplementation } from "../internal/camera-moves/prepareResolveCameraAt";
 import { resolveLensAt } from "../internal/camera-moves/resolveLensAt";
+import type { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
+import type { AutoMovieEngineFramingAimFraction } from "./AutoMovieEngineFramingAimFraction";
+import type { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
 
 /** Compile camera moves and coverage and resolve a camera and its lens over time. */
 export namespace AutoMovieEngineCamera {

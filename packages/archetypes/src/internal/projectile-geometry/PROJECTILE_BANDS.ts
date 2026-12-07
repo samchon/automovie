@@ -1,8 +1,8 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { ROCK_GRAVITY } from "../rock-geometry/ROCK_GRAVITY";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
+import { ROCK_GRAVITY } from "../rock-geometry/ROCK_GRAVITY";
 import { PROJECTILE_ARROW_SOURCE } from "./PROJECTILE_ARROW_SOURCE";
 import { PROJECTILE_BALL_SOURCE } from "./PROJECTILE_BALL_SOURCE";
 import { PROJECTILE_BOLT_SOURCE } from "./PROJECTILE_BOLT_SOURCE";
@@ -44,11 +44,7 @@ export const PROJECTILE_BANDS: Readonly<
     ),
   },
   arrow: {
-    length: AutoMovieArchetypeBand.metres(
-      0.715,
-      0.854,
-      PROJECTILE_ARROW_SOURCE,
-    ),
+    length: AutoMovieArchetypeBand.metres(0.715, 0.854, PROJECTILE_ARROW_SOURCE),
     diameter: AutoMovieArchetypeBand.metres(
       0.011,
       0.013,

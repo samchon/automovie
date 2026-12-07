@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
 import { GOLF_CLUB_RANDA_SOURCE } from "./GOLF_CLUB_RANDA_SOURCE";
 import { MAKER_UNREAD_SOURCE } from "./MAKER_UNREAD_SOURCE";
 

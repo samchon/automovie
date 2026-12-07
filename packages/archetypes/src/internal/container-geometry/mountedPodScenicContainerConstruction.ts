@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
-
+import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
 import type { ScenicContainerConstructionMountedPodContact } from "./ScenicContainerConstructionMountedPodContact";
 import { drawScenicContainerConstruction } from "./drawScenicContainerConstruction";
 import { podScenicContainerConstruction } from "./podScenicContainerConstruction";
@@ -16,7 +16,11 @@ export function mountedPodScenicContainerConstruction(
   seed?: number,
 ): AutoMovieArchetype<ScenicContainerConstructionMountedPodContact, CreateScenicContainerDimension> {
   const { builder, dimensions }: ReturnType<typeof drawScenicContainerConstruction<ScenicContainerConstructionMountedPodContact>> =
-    drawScenicContainerConstruction<ScenicContainerConstructionMountedPodContact>("cargoPod", params, seed);
+    drawScenicContainerConstruction<ScenicContainerConstructionMountedPodContact>(
+      "cargoPod",
+      params,
+      seed,
+    );
   const {
     width,
     depth,

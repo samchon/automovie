@@ -1,10 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeEquineComfortCue } from "./AutoMovieArchetypeEquineComfortCue";
-import { AutoMovieArchetypeEquineExpression } from "./AutoMovieArchetypeEquineExpression";
-
 import { afterEquineComfortArchetype } from "../internal/equine-body-placement/afterEquineComfortArchetype";
 import { idleEquineComfortArchetype } from "../internal/equine-body-placement/idleEquineComfortArchetype";
+import type { AutoMovieArchetypeEquineComfortCue } from "./AutoMovieArchetypeEquineComfortCue";
+import { AutoMovieArchetypeEquineExpression } from "./AutoMovieArchetypeEquineExpression";
 
 /**
  * The standing horse's rest, comfort and elimination behaviours over a halt,

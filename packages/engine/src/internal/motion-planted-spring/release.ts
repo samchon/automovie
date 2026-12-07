@@ -1,5 +1,4 @@
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-
 import type { AutoMovieEngineMotionPlantedSpring } from "../../motion/AutoMovieEngineMotionPlantedSpring";
 import { advance } from "./advance";
 

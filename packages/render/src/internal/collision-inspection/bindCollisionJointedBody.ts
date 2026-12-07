@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { isMesh } from "../three-kinds/isMesh";
-import { bindCollisionGeometry } from "./bindCollisionGeometry";
+
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import { isMesh } from "../three-kinds/isMesh";
 import type { IJointedRecord } from "./IJointedRecord";
 import { JOINTED } from "./JOINTED";
+import { bindCollisionGeometry } from "./bindCollisionGeometry";
 
 /**
  * Record drawn parts and the owner's self-contact policy.
@@ -22,10 +23,7 @@ export function bindCollisionJointedBody(
 ): void {
   const index: Map<THREE.Object3D, number> = new Map(
     body.parts.map(
-      (part: THREE.Object3D, i: number): [THREE.Object3D, number] => [
-        part,
-        i,
-      ],
+      (part: THREE.Object3D, i: number): [THREE.Object3D, number] => [part, i],
     ),
   );
   const record: IJointedRecord = {
@@ -47,7 +45,6 @@ export function bindCollisionJointedBody(
     give: body.give,
   };
   for (const part of body.parts)
-    if (isMesh(part))
-      bindCollisionGeometry(part.geometry);
+    if (isMesh(part)) bindCollisionGeometry(part.geometry);
   root.userData[JOINTED] = record;
 }

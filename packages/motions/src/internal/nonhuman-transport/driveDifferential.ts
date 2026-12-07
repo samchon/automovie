@@ -5,9 +5,13 @@ import type {
   IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieVehicleDifferential,
 } from "@automovie/interface";
+
 import { admitVehicleRadius } from "./vehicleAdmission";
 import type { IVehicleRide } from "./vehicleRide";
-import { type IPreparedVehicleWheels, prepareVehicleWheels } from "./vehicleWheels";
+import {
+  prepareVehicleWheels,
+  type IPreparedVehicleWheels,
+} from "./vehicleWheels";
 
 /**
  * A wheelchair or a pram on a trajectory: its root on the path and its wheels

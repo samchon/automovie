@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+
 import { prepareHumanPlacedWrist } from "../body-placement/prepareHumanPlacedWrist";
 
 /** Read the supported wrist height above a flat palm in metres. */

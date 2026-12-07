@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";

@@ -2,6 +2,7 @@ import type {
   IAutoMovieGhoshConicApproximationBalance,
   IAutoMovieGhoshConicApproximationDisplacement,
 } from "@automovie/interface";
+
 import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshApproximation";
 
 /**
@@ -77,10 +78,7 @@ export function balanceRecoveryGhoshApproximation(
     const value: Coordinate | undefined = coordinate(t);
     return value === undefined
       ? undefined
-      : displaceRecoveryGhoshApproximation(
-          value,
-          rho,
-        );
+      : displaceRecoveryGhoshApproximation(value, rho);
   }
 
   /**
@@ -192,12 +190,7 @@ export function balanceRecoveryGhoshApproximation(
         (Math.abs(middle.d) > Math.abs(before.d) ||
           Math.abs(middle.d) > Math.abs(after.d))
       ) {
-        const found: Observation | undefined = peak(
-          before,
-          middle,
-          after,
-          rho,
-        );
+        const found: Observation | undefined = peak(before, middle, after, rho);
         if (found === undefined) return undefined;
         located.push(found);
         maximum = Math.max(maximum, Math.abs(found.d));

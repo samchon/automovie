@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFrame, IAutoMovieMotionFrameSample } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFrame,
+} from "@automovie/interface";
+
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 
 /**

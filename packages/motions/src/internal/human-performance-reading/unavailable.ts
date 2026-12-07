@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPerformance } from "@automovie/interface";
+
 import type { ContactPoint } from "./display/ContactPoint";
 
 /** Represent one display contact point whose geometry cannot be read. */

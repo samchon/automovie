@@ -8,17 +8,18 @@ import type {
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanShuffle } from "./prepareHumanShuffle";
-import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
 import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
 import type { IStepShuffleLocomotion } from "./prepare-step-shuffle-locomotion/IStepShuffleLocomotion";
 import { refuse } from "./prepare-step-shuffle-locomotion/refuse";
+import { prepareHumanShuffle } from "./prepareHumanShuffle";
 
 /**
  * Prepare a defensive slide as consecutive non-crossing stance steps. The
@@ -74,15 +75,24 @@ export function prepareStepShuffleLocomotion(
     throw refuse("lead", props.lead, "lead with the foot nearer the lateral destination");
   const width: number = Math.abs(along);
   AutoMovieMotionHumanRefusal.Bound.above("stance", width, 0, "m");
-  const stance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(context, {
-    key: "step.stanceShare",
-  });
-  const timing: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(context, {
-    key: "step.period",
-  });
-  const clearance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(context, {
-    key: "step.clearance",
-  });
+  const stance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+    context,
+    {
+      key: "step.stanceShare",
+    },
+  );
+  const timing: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+    context,
+    {
+      key: "step.period",
+    },
+  );
+  const clearance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+    context,
+    {
+      key: "step.clearance",
+    },
+  );
   const stride: number = AutoMovieMotionHumanRefusal.Bound.within(
     "stride",
     props.stride ?? 1,

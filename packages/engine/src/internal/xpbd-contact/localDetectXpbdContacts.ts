@@ -1,8 +1,12 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 const EXTREME_LOW: number = 2 ** -511;
 const EXTREME_HIGH: number = 2 ** 511;

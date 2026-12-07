@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { centreQuadrupedHoofTrack } from "./centreQuadrupedHoofTrack";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IQuadrupedHoofTrackStance } from "./IQuadrupedHoofTrackStance";
+import { centreQuadrupedHoofTrack } from "./centreQuadrupedHoofTrack";
 
 /**
  * The world point a stance plants its hoof at.

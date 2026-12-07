@@ -1,6 +1,9 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { FORWARD as SPATIAL_FRAME_FORWARD } from "./FORWARD";
 
 /**

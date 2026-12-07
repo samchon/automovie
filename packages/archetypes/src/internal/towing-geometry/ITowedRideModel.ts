@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 /** The posed model a line end is found on: the leader's or the trailer's. */
 export interface ITowedRideModel {

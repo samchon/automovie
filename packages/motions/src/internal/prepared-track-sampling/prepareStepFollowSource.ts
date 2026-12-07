@@ -15,19 +15,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import { walkClear } from "../locomotion/walkClear";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { walkClear } from "../locomotion/walkClear";
+import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
+import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
 import type { IFollowSource } from "../secondary-follow/IFollowSource";
 import type { IFollowWindow } from "../secondary-follow/IFollowWindow";
 import type { IPreparedStepFollow } from "../secondary-follow/IPreparedStepFollow";
-import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
+import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 
 /** Certify source tracks without depending on how the source was selected. */
 export function prepareStepFollowSource(

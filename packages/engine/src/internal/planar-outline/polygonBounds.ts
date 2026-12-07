@@ -1,4 +1,7 @@
-import type { IAutoMoviePlanarPoint, IAutoMoviePolygonBounds } from "@automovie/interface";
+import type {
+  IAutoMoviePlanarPoint,
+  IAutoMoviePolygonBounds,
+} from "@automovie/interface";
 
 export function polygonBounds(
   polygon: readonly IAutoMoviePlanarPoint[],

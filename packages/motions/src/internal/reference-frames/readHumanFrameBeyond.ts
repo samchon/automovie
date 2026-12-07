@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
@@ -11,9 +14,9 @@ import type {
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type { IExtent as ICrossingSurfaceExtent } from "../terrain/crossing-surface/IExtent";
-import { badHumanFrameBeyondClearance } from "./badHumanFrameBeyondClearance";
 import { HUMAN_FRAME_BEYOND_GAP } from "./HUMAN_FRAME_BEYOND_GAP";
 import { HUMAN_FRAME_BEYOND_LANE_MARGIN } from "./HUMAN_FRAME_BEYOND_LANE_MARGIN";
+import { badHumanFrameBeyondClearance } from "./badHumanFrameBeyondClearance";
 import { humanFrameTurn } from "./humanFrameTurn";
 import { missingHumanFrameBeyond } from "./missingHumanFrameBeyond";
 import { readHumanFrameBeyondDeck } from "./readHumanFrameBeyondDeck";

@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanBreastFootprint } from "@automovie/interface";
+
+import { humanTrunkFeatureProfileRho } from "../../trunk/trunk-feature-profile/humanTrunkFeatureProfileRho";
 import { HUMAN_BREAST_FOOTPRINT_REACH } from "./HUMAN_BREAST_FOOTPRINT_REACH";
 import { HUMAN_BREAST_FOOTPRINT_UPPER } from "./HUMAN_BREAST_FOOTPRINT_UPPER";
-import { humanTrunkFeatureProfileRho } from "../../trunk/trunk-feature-profile/humanTrunkFeatureProfileRho";
-
 
 /**
  * The footprint.

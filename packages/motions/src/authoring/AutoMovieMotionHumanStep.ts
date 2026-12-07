@@ -1,30 +1,39 @@
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanApproach,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProxemics,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanWalkParams,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanProxemics, IAutoMovieBodyMeasure, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanWalkParams, IAutoMovieMotionHumanApproach } from "@automovie/interface";
-
-import { measureStairClimb } from "../internal/stair-contact/measureStairClimb";
-import { prepareStairClimb } from "../internal/stair-contact/prepareStairClimb";
-import { walkApproachChest } from "../internal/locomotion/walkApproachChest";
 import { humanGap } from "../internal/approach-placement/humanGap";
+import { walkApproachChest } from "../internal/locomotion/walkApproachChest";
+import { measureStepOver } from "../internal/prepared-tracks/prepare-step-over/measureStepOver";
+import { prepare as prepareStepOverPrepare } from "../internal/prepared-tracks/prepare-step-over/prepare";
 import { prepareStepBoard } from "../internal/prepared-tracks/prepareStepBoard";
-import { prepareStepCross } from "../internal/step-authoring/prepareStepCross";
 import { prepareStepDock } from "../internal/prepared-tracks/prepareStepDock";
 import { prepareStepFollow } from "../internal/secondary-follow/prepareStepFollow";
+import { measureStairClimb } from "../internal/stair-contact/measureStairClimb";
+import { prepareStairClimb } from "../internal/stair-contact/prepareStairClimb";
+import { prepareStepCross } from "../internal/step-authoring/prepareStepCross";
 import { prepareStepLunge } from "../internal/step-authoring/prepareStepLunge";
-import { prepare as prepareStepOverPrepare } from "../internal/prepared-tracks/prepare-step-over/prepare";
-import { measureStepOver } from "../internal/prepared-tracks/prepare-step-over/measureStepOver";
-import { stepCuts } from "../internal/step/stepCuts";
-import { stepYields } from "../internal/step/stepYields";
-import { stepGait } from "../internal/step/stepGait";
-import { stepPrepareWalk } from "../internal/step/stepPrepareWalk";
 import { stepApproach } from "../internal/step/stepApproach";
-import { stepToward } from "../internal/step/stepToward";
 import { stepCapture } from "../internal/step/stepCapture";
-import { stepStance } from "../internal/step/stepStance";
-import { stepShuffle } from "../internal/step/stepShuffle";
+import { stepCuts } from "../internal/step/stepCuts";
+import { stepGait } from "../internal/step/stepGait";
 import { stepLocomote } from "../internal/step/stepLocomote";
-import { stepSlip } from "../internal/step/stepSlip";
-import { stepPrepareLocomote } from "../internal/step/stepPrepareLocomote";
 import { stepMeasureLocomote } from "../internal/step/stepMeasureLocomote";
+import { stepPrepareLocomote } from "../internal/step/stepPrepareLocomote";
+import { stepPrepareWalk } from "../internal/step/stepPrepareWalk";
+import { stepShuffle } from "../internal/step/stepShuffle";
+import { stepSlip } from "../internal/step/stepSlip";
+import { stepStance } from "../internal/step/stepStance";
+import { stepToward } from "../internal/step/stepToward";
+import { stepYields } from "../internal/step/stepYields";
 
 /**
  * Moves the body's support in whole steps: travelling to a root frame, catching

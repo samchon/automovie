@@ -10,6 +10,7 @@ import type {
   IAutoMovieTravelMotion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieEngineStaging } from "../../film/AutoMovieEngineStaging";
 import {
   environmentWorldMatrices,
@@ -41,9 +42,7 @@ export function environmentOpeningClearance(
       (candidate: IAutoMovieModel): boolean => candidate.id === piece.model,
     );
     const rest: IAutoMoviePropBox | null =
-      model === undefined
-        ? null
-        : modelRestExtent(model);
+      model === undefined ? null : modelRestExtent(model);
     if (rest === null) continue;
     const matrix: number[] = AutoMovieEngineStaging.setPieceMatrix(piece);
     const corners: IAutoMovieVector3[] = [];

@@ -10,10 +10,10 @@ import type {
 
 import { prepareHumanFootAnkle } from "../foot-support/prepareHumanFootAnkle";
 import { WALK_LEG_RISE_REACHED } from "./WALK_LEG_RISE_REACHED";
-import { walkLegHeelRoom } from "./walkLegHeelRoom";
 import { prepareWalkLegLeanBounded } from "./prepareWalkLegLeanBounded";
 import { prepareWalkLegRise } from "./prepareWalkLegRise";
 import { prepareWalkRockerReachBoundary } from "./prepareWalkRockerReachBoundary";
+import { walkLegHeelRoom } from "./walkLegHeelRoom";
 
 /**
  * Prepare a foot's rocker search: the pitch a planted foot takes about its

@@ -3,9 +3,10 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+
 import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";
-import { prepareMountTread } from "./prepareMountTread";
 import type { ITread } from "./ITread";
+import { prepareMountTread } from "./prepareMountTread";
 
 /**
  * Prefer the placement with the greatest margin to both ends of its interval.

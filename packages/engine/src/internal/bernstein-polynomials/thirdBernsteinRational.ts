@@ -14,8 +14,8 @@ export function thirdBernsteinRational(
   r: IAutoMovieRationalBernsteinVector64,
 ): IAutoMovieRationalBernsteinVector64[] {
   const ns: AutoMovieBernsteinPolynomial64[] = thirdBernsteinVector(
-      r.numerator,
-    ),
+    r.numerator,
+  ),
     qs: number[][] = thirdBernsteinScalar(r.denominator);
   return ns.map(
     (

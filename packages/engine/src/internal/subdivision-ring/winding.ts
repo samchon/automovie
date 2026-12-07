@@ -1,4 +1,5 @@
 import type { IAutoMovieSubdivisionRing } from "@automovie/interface";
+
 import { sub } from "../curve/engineCurveMath64/sub";
 import { add } from "./add";
 import { limitSubdivisionRingCross } from "./limitSubdivisionRingCross";

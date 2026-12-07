@@ -1,4 +1,10 @@
-import { IAutoMovieSkeleton, type IAutoMovieSkeletonTopology, AutoMovieHumanoidBone, IAutoMovieJointAxes, type IAutoMovieRestFrame } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
+  IAutoMovieSkeleton,
+  type IAutoMovieRestFrame,
+  type IAutoMovieSkeletonTopology,
+} from "@automovie/interface";
 
 import type { IContactEffector } from "./IContactEffector";
 

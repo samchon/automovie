@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
+} from "@automovie/interface";
+
 import { HUMANOID_HAND_AXIS_BONES } from "./HUMANOID_HAND_AXIS_BONES";
 
 export const HUMANOID_JOINT_AXES: Partial<

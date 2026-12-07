@@ -10,9 +10,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { readHumanBone } from "./readHumanBone";
-import { prepareSinking } from "./prepare-stand-clear-arms/prepareSinking";
 import type { ISinks } from "./prepare-stand-clear-arms/ISinks";
+import { prepareSinking } from "./prepare-stand-clear-arms/prepareSinking";
+import { readHumanBone } from "./readHumanBone";
 
 /**
  * The relaxed hanging arms of a body over the stance it actually stands in: the

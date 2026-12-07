@@ -1,7 +1,16 @@
-import { AutoMovieEngineLoftPoint, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple, IAutoMovieHumanConicLoft, IAutoMovieHumanF1, IAutoMovieHumanSegmentFrame, IAutoMovieViewLoft } from "@automovie/interface";
-import { HUMAN_F1_NEUTRAL_SHOULDER_BIN } from "./HUMAN_F1_NEUTRAL_SHOULDER_BIN";
-import { HUMAN_F1_NEUTRAL_SHOULDER_GAP_MM } from "./HUMAN_F1_NEUTRAL_SHOULDER_GAP_MM";
+import {
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieMatrix3Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1,
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieViewLoft,
+} from "@automovie/interface";
+
 import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
 import { humanSegmentFrameAbout } from "../../kinematics/segment-frame/humanSegmentFrameAbout";
 import { humanSegmentFrameMatrix } from "../../kinematics/segment-frame/humanSegmentFrameMatrix";
@@ -10,7 +19,8 @@ import { humanSegmentFrameMultiplyVector } from "../../kinematics/segment-frame/
 import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
 import { humanSegmentFrameTranspose } from "../../kinematics/segment-frame/humanSegmentFrameTranspose";
-
+import { HUMAN_F1_NEUTRAL_SHOULDER_BIN } from "./HUMAN_F1_NEUTRAL_SHOULDER_BIN";
+import { HUMAN_F1_NEUTRAL_SHOULDER_GAP_MM } from "./HUMAN_F1_NEUTRAL_SHOULDER_GAP_MM";
 
 /**
  * The humerus's neutral rotation on the thorax.
@@ -31,10 +41,19 @@ export function humanF1NeutralShoulderRotation(
   const femur: IAutoMovieHumanSegmentFrame = placed.frames.get("femur")!;
   const turn: AutoMovieMatrix3Tuple = humanSegmentFrameMultiply(
     humanSegmentFrameMatrix(placed.frames.get("pelvis")!),
-    humanSegmentFrameMultiply(hip, humanSegmentFrameTranspose(humanSegmentFrameMatrix(femur))),
+    humanSegmentFrameMultiply(
+      hip,
+      humanSegmentFrameTranspose(humanSegmentFrameMatrix(femur)),
+    ),
   );
   const turned = (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-    AutoMovieEngineSolidVector.add(femur.origin, humanSegmentFrameMultiplyVector(turn, AutoMovieEngineSolidVector.sub(p, femur.origin)));
+    AutoMovieEngineSolidVector.add(
+      femur.origin,
+      humanSegmentFrameMultiplyVector(
+        turn,
+        AutoMovieEngineSolidVector.sub(p, femur.origin),
+      ),
+    );
 
   // The arm below the elbow in its own frame, whose axes are the thorax's at the zero: how far it reaches toward the body in each bin.
   const reach: Map<string, number> = new Map();
@@ -58,7 +77,10 @@ export function humanF1NeutralShoulderRotation(
   )[1];
   for (const family of arms)
     for (const p of skin(family, layer)) {
-      const [x, y, z]: AutoMovieVector3Tuple = humanSegmentFrameToLocal(humerus, p);
+      const [x, y, z]: AutoMovieVector3Tuple = humanSegmentFrameToLocal(
+        humerus,
+        p,
+      );
       if (-y < elbow) continue;
       const bin: string = key(-y, x);
       reach.set(bin, Math.max(reach.get(bin) ?? -Infinity, -z));
@@ -75,7 +97,10 @@ export function humanF1NeutralShoulderRotation(
     for (const dy of [-1, 0, 1])
       for (const dx of [-1, 0, 1]) {
         const m: number | undefined = reach.get(
-          key(-y + dy * HUMAN_F1_NEUTRAL_SHOULDER_BIN[0], x + dx * HUMAN_F1_NEUTRAL_SHOULDER_BIN[1]),
+          key(
+            -y + dy * HUMAN_F1_NEUTRAL_SHOULDER_BIN[0],
+            x + dx * HUMAN_F1_NEUTRAL_SHOULDER_BIN[1],
+          ),
         );
         if (m !== undefined) widest = Math.max(widest, (z + m + HUMAN_F1_NEUTRAL_SHOULDER_GAP_MM) / -y);
       }

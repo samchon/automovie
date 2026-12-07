@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionOutlineParameter, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /**
  * Copy a root or angle map with finite endpoints in millimetres.

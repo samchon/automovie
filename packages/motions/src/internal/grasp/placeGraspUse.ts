@@ -1,10 +1,13 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 
 /**
  * Where a tool's grip is presented for a use ahead of the body: ahead of the

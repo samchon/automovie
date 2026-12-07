@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
+import { prepareFollowInput } from "./prepare-lay-prepared-limb/prepareFollowInput";
 import { prepareCarryPreparedFrame } from "./prepareCarryPreparedFrame";
 import { prepareClosePreparedLimb } from "./prepareClosePreparedLimb";
 import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
@@ -18,7 +19,6 @@ import { prepareReadPreparedLimbFrame } from "./prepareReadPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
-import { prepareFollowInput } from "./prepare-lay-prepared-limb/prepareFollowInput";
 
 /**
  * Close a limb of the posture read on its goal's live frame.

@@ -1,4 +1,5 @@
 import type { AutoMovieMotionHumanChannel } from "@automovie/interface";
+
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 
 /**

@@ -8,8 +8,8 @@ import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEng
 import type { IAutoMovieEngineMotionChainWavePeristaltic } from "../../motion/IAutoMovieEngineMotionChainWavePeristaltic";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-import { axialFrame } from "./axialFrame";
 import type { IAnchoredLink } from "./IAnchoredLink";
+import { axialFrame } from "./axialFrame";
 import { wrapTurns } from "./wrapTurns";
 
 /**

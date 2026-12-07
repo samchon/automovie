@@ -3,9 +3,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { drawTruncatedNormalHumanVariationDisc } from "../../seeded-variation/drawTruncatedNormalHumanVariationDisc";
-import type { IHumanAidWalkStepsContext } from "./IHumanAidWalkStepsContext";
 import { prepareScatter as humanSkillPrepareScatter } from "../../striking-timing/human-skill/prepareScatter";
+import type { IHumanAidWalkStepsContext } from "./IHumanAidWalkStepsContext";
 
 /**
  * Where a stepping foot lands: its authored mark moved by endpoint scatter,

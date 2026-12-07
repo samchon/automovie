@@ -11,9 +11,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { UP } from "../reference-frames/UP";
 import type { HangHoldAnchor } from "./HangHoldAnchor";
 import type { IHangStaged } from "./IHangStaged";
-import { readHangHoldAnchor } from "./readHangHoldAnchor";
 import { hangHoldPart } from "./hangHoldPart";
 import { hangStagedAt } from "./hangStagedAt";
+import { readHangHoldAnchor } from "./readHangHoldAnchor";
 import { stagedHangHoldName } from "./stagedHangHoldName";
 
 /**

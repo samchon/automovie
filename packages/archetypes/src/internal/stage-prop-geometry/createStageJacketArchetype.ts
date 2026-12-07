@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -75,7 +76,11 @@ export function createStageJacketArchetype(
     );
     builder.box(
       side + "-side",
-      AutoMovieEngineVector3.create(STAGE_JACKET_WALL, panelLength, front + back),
+      AutoMovieEngineVector3.create(
+        STAGE_JACKET_WALL,
+        panelLength,
+        front + back,
+      ),
       AutoMovieEngineVector3.create(
         sign * (half + STAGE_JACKET_WALL / 2),
         panelCenter,

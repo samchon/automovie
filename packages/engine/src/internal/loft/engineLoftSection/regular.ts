@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionConnect } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionConnect,
+} from "@automovie/interface";
 
 import { bounds } from "../engineLoftSectionConnect/bounds";
 import { regular as available } from "../engineLoftSectionSource/regular";

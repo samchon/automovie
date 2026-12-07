@@ -7,7 +7,11 @@ export function midPhysicalIcpPlannerToolsFeet(
   right: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
   fallback: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
 ): AutoMovieEnginePhysicalPlanarPolygon.IFrame {
-  const origin: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = interpolatePhysicalIcpPlannerTools(left.origin, right.origin, 0.5);
+  const origin: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = interpolatePhysicalIcpPlannerTools(
+    left.origin,
+    right.origin,
+    0.5,
+  );
 
   // The reference's x axis is (-v_y, v_x) for v = right - left in its z-up
   // frame, where y is left; on the floor that y is -z, so the axis is
@@ -16,7 +20,10 @@ export function midPhysicalIcpPlannerToolsFeet(
     x: right.origin.x - left.origin.x,
     z: right.origin.z - left.origin.z,
   };
-  const axis: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = { x: v.z, z: -v.x };
+  const axis: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = {
+    x: v.z,
+    z: -v.x,
+  };
   const length2: number = axis.x * axis.x + axis.z * axis.z;
   if (length2 < 1.0e-7) return { origin, forward: { ...fallback.forward } };
   const length: number = Math.sqrt(length2);

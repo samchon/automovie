@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import type { IHumanArmTrajectoryKnotWeight } from "./IHumanArmTrajectoryKnotWeight";
+
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
+import type { IHumanArmTrajectoryKnotWeight } from "./IHumanArmTrajectoryKnotWeight";
 
 /**
  * A grid subproblem carried onto the knots' steps.
@@ -95,8 +96,7 @@ export function prepareReduceHumanArmKnots(
           for (const [i, wi] of to) {
             const a: number = j + slot;
             const b: number = i + other;
-            if (b >= a)
-              upper[a]![b - a] = upper[a]![b - a]! + value * wj * wi;
+            if (b >= a) upper[a]![b - a] = upper[a]![b - a]! + value * wj * wi;
             if (off !== 0 && a >= b)
               upper[b]![a - b] = upper[b]![a - b]! + value * wj * wi;
           }

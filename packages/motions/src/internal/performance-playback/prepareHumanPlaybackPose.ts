@@ -5,9 +5,9 @@ import type {
 import {
   prepareHumanPerformancePose,
 } from "../human-performance-reading/prepareHumanPerformancePose";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Use the settled pose when the subject has no baked window. */
 export function prepareHumanPlaybackPose(

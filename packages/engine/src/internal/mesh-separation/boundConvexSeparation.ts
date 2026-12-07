@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
 import type { IPreparedClosestSegment } from "../segment-geometry/IPreparedClosestSegment";
+import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
 import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
 import { cross } from "../vectors/vector3/cross";
 import { subtract } from "../vectors/vector3/subtract";
@@ -70,9 +70,7 @@ export function boundConvexSeparation(
   // read both spans after charging each pair, as the unprepared query did.
   const resident: IPreparedClosestSegment[] | undefined =
     spend === undefined && sufficient === Infinity && aPairs.length > 1
-      ? bPairs.map(([r, s]) =>
-          prepareClosestSegment(b[r]!, b[s]!),
-        )
+      ? bPairs.map(([r, s]) => prepareClosestSegment(b[r]!, b[s]!))
       : undefined;
   for (const [p, q] of aPairs) {
     const first: IPreparedClosestSegment | undefined =

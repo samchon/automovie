@@ -1,13 +1,29 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanEar, IAutoMovieHumanHeadDome, IAutoMovieHumanHeadEarFrame, IAutoMovieHumanHeadEarPlate, IAutoMovieHumanHeadEarRidge, IAutoMovieHumanHeadFeatures, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadPrior, IAutoMovieHumanPair, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
-import { humanHeadEarRidgeOf } from "../head-ear-ridge/humanHeadEarRidgeOf";
-import { HUMAN_HEAD_EAR_PARTS_INSET } from "./HUMAN_HEAD_EAR_PARTS_INSET";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanEar,
+  IAutoMovieHumanHeadDome,
+  IAutoMovieHumanHeadEarFrame,
+  IAutoMovieHumanHeadEarPlate,
+  IAutoMovieHumanHeadEarRidge,
+  IAutoMovieHumanHeadFeatures,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadPrior,
+  IAutoMovieHumanPair,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanHeadDomeAttempt } from "../head-dome/humanHeadDomeAttempt";
 import { humanHeadEarFrameOf } from "../head-ear-frame/humanHeadEarFrameOf";
 import { humanHeadEarPlateOf } from "../head-ear-plate/humanHeadEarPlateOf";
+import { humanHeadEarRidgeOf } from "../head-ear-ridge/humanHeadEarRidgeOf";
 import { humanHeadEarRidgePort } from "../head-ear-ridge/humanHeadEarRidgePort";
-
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import { HUMAN_HEAD_EAR_PARTS_INSET } from "./HUMAN_HEAD_EAR_PARTS_INSET";
 
 /**
  * Both auricles and their parts.
@@ -354,8 +370,8 @@ function part(
   attempts?: IAutoMovieHumanHeadDome.IAttempt[],
 ): IAutoMovieHumanHeadFeatures.IFeature[] {
   const h: number = Math.max(HUMAN_HEAD_EAR_PARTS_INSET + 0.5, height);
-  const e: [number, number, number, number] = extents.map(
-    (x: number): number => Math.max(0.5, Math.abs(x)),
+  const e: [number, number, number, number] = extents.map((x: number): number =>
+    Math.max(0.5, Math.abs(x)),
   ) as [number, number, number, number];
   const source: IAutoMovieHumanHeadDome.IPart | null =
     humanHeadDomeAttempt(

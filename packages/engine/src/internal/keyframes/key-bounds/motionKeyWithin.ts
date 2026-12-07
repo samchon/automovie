@@ -1,13 +1,13 @@
-import {
-  type IMotionKeyFraction,
-  addMotionKeyFractions,
-  toMotionKeyFraction,
-  compareMotionKeyFractions,
-  scaleMotionKeyFraction,
-} from "../../exact-polynomials/motionKeyFraction";
 import type {
   AutoMovieEngineMotionKeyCurve as Curve,
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";
+import {
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  scaleMotionKeyFraction,
+  toMotionKeyFraction,
+  type IMotionKeyFraction,
+} from "../../exact-polynomials/motionKeyFraction";
 import type { IMotionKeyHull } from "./IMotionKeyHull";
 
 /** Compare the original hull, then both halves of one exact de Casteljau split. */

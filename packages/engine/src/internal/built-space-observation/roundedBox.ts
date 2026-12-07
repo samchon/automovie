@@ -2,6 +2,7 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IInterval } from "../built-space-slice/IInterval";
 import { between } from "./between";
 import { capsule } from "./capsule";

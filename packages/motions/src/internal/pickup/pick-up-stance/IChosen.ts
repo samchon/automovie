@@ -1,6 +1,6 @@
-import type { ISearched as IPickUpSearchSearched } from "../pick-up-search/ISearched";
-import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance";
 import type { IRaise as IPickUpLiftRaise } from "../pick-up-lift/IRaise";
+import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance";
+import type { ISearched as IPickUpSearchSearched } from "../pick-up-search/ISearched";
 
 /**
  * The body a pick up acts from.

@@ -1,8 +1,15 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPropFlight, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
 import { prepareHumanPerformanceProp } from "../prepareHumanPerformanceProp";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * The world frame of what a flight struck at a second: a bone's, a prop's, or

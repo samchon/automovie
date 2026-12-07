@@ -6,7 +6,6 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-
 import { PICKUP_CUTS } from "./PICKUP_CUTS";
 
 /** Prepare the displayed pickup with its custody and interruption rules. */

@@ -1,5 +1,5 @@
-import type { IMotionTrajectoryDenseStep } from "../sampling/IMotionTrajectoryDenseStep";
 import type { AutoMovieEngineMotionTrajectoryFailure } from "../../../motion/AutoMovieEngineMotionTrajectoryFailure";
+import type { IMotionTrajectoryDenseStep } from "../sampling/IMotionTrajectoryDenseStep";
 
 /** A dense extension and the physical defect that admits or rejects it. */
 export interface IMotionTrajectoryDenseResult {

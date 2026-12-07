@@ -4,11 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareSwingTwistProjection } from "./prepareSwingTwistProjection";
 import { identity } from "./quaternion/identity";
 import { inverse } from "./quaternion/inverse";
 import { multiply } from "./quaternion/multiply";
 import { normalize } from "./quaternion/normalize";
-import { prepareSwingTwistProjection } from "./prepareSwingTwistProjection";
 
 /**
  * Prepare the split of rotations into a twist about a given axis and the swing
@@ -42,12 +42,7 @@ export function prepareSplitSwingTwist(
         twist: identity(),
       };
     return {
-      swing: normalize(
-        multiply(
-          rotation,
-          inverse(twist),
-        ),
-      ),
+      swing: normalize(multiply(rotation, inverse(twist))),
       twist,
     };
   };

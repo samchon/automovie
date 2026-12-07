@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { createPhysicalHullShapeFactory } from "../internal/physical-shape/hull/createPhysicalHullShapeFactory";
 import { prepareReadPhysicalHullPoint } from "../internal/convex-hull/physical-hull/prepareReadPhysicalHullPoint";
+import { createPhysicalHullShapeFactory } from "../internal/physical-shape/hull/createPhysicalHullShapeFactory";
 
 /** Queries a convex hull in its shape-local frame. */
 export namespace AutoMovieEnginePhysicalHull {

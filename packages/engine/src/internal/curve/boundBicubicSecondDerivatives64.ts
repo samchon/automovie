@@ -1,8 +1,8 @@
 import type { AutoMovieBernsteinGrid64 } from "@automovie/interface";
 
 import { add as add64 } from "./engineCurveMath64/add";
-import { sub as sub64 } from "./engineCurveMath64/sub";
 import { scale as scale64 } from "./engineCurveMath64/scale";
+import { sub as sub64 } from "./engineCurveMath64/sub";
 
 /** Bound the second-derivative Taylor terms of a unit bicubic cell. */
 export function boundBicubicSecondDerivatives64(

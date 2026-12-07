@@ -3,6 +3,7 @@ import {
   type IAutoMovieRoomVisibility,
   type IAutoMovieRoomVisibilityQuery,
 } from "@automovie/interface";
+
 import { roomVisibility as roomVisibilityInternal } from "../internal/scene-visibility/roomVisibility";
 import { sceneFogTransmittance as sceneFogTransmittanceInternal } from "../internal/scene-visibility/sceneFogTransmittance";
 

@@ -1,4 +1,14 @@
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionOutlineParameter, IAutoMovieLoftSectionFrame, IAutoMovieResult, IAutoMovieViewAxis, IAutoMovieViewAxisJet, IAutoMovieViewOutline, IAutoMovieViewParallelAxis } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+  IAutoMovieViewOutline,
+  IAutoMovieViewParallelAxis,
+} from "@automovie/interface";
+
 import { AutoMovieEngineViewAxisJet } from "../../../geometry/AutoMovieEngineViewAxisJet";
 import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineViewOutline";
 import { AutoMovieEngineViewOutlineRead } from "../../../geometry/AutoMovieEngineViewOutlineRead";

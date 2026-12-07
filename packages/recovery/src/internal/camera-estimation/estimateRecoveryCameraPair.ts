@@ -8,12 +8,13 @@ import type {
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
+
 import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
   extractRecoveryImageFeatures,
 } from "../image-descriptors/extractRecoveryImageFeatures";
-import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
-import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { admitRecoveryCameraPair } from "./admitRecoveryCameraPair";
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 
@@ -80,11 +81,7 @@ export function estimateRecoveryCameraPair(
     checkpoint("image-features", 0, 2);
     for (const view of stable.views) {
       features.push(
-        extractRecoveryImageFeatures(
-          view,
-          stable.policy,
-          stable.budget,
-        ),
+        extractRecoveryImageFeatures(view, stable.policy, stable.budget),
       );
       checkpoint("image-features", features.length, 2);
     }

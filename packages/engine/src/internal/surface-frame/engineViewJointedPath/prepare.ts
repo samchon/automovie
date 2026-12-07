@@ -1,7 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieResult, IAutoMovieViewJointedPath } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieResult,
+  IAutoMovieViewJointedPath,
+} from "@automovie/interface";
+
 import { AutoMovieEngineAxisDirection } from "../../../geometry/AutoMovieEngineAxisDirection";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
-
 import { integrate } from "./integrate";
 
 /**
@@ -48,10 +52,7 @@ export function prepare(
     const b: AutoMovieVector3Tuple = directions[i]!;
     const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(a, b);
     const ln: number = Math.hypot(n[0], n[1], n[2]);
-    const angle: number = Math.atan2(
-      ln,
-      AutoMovieEngineSolidVector.dot(a, b),
-    );
+    const angle: number = Math.atan2(ln, AutoMovieEngineSolidVector.dot(a, b));
     if (angle >= Math.PI - 1e-9)
       return {
         success: false,

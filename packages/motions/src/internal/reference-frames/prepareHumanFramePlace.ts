@@ -17,7 +17,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
-import { readHumanPostureRootFrame } from "./readHumanPostureRootFrame";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
@@ -38,6 +37,7 @@ import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
 import { prepareHumanPresentedFrame } from "./prepareHumanPresentedFrame";
 import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
 import { prepareStillFrameTarget } from "./prepareStillFrameTarget";
+import { readHumanPostureRootFrame } from "./readHumanPostureRootFrame";
 import { readWorldFrameTarget } from "./readWorldFrameTarget";
 import { refuseHumanFramePlaceLeg } from "./refuseHumanFramePlaceLeg";
 import { refuseHumanFrameSide } from "./refuseHumanFrameSide";
@@ -57,7 +57,9 @@ export function prepareHumanFramePlace(
     return (binding: IEntityBinding): IEntityReader =>
       readWorldFrameTarget(prepareHumanLapFrame(context, target.entity, binding));
   if (target.name === "presented") {
-    const refusal: AutoMovieMotionHumanRefusal | undefined = refuseHumanFrameSide(target);
+    const refusal: AutoMovieMotionHumanRefusal | undefined = refuseHumanFrameSide(
+      target,
+    );
     if (refusal !== undefined)
       return (): IEntityReader => {
       throw refusal;
@@ -78,10 +80,15 @@ export function prepareHumanFramePlace(
         fix: "omit the side",
       });
     if (target.limb === "leg") throw refuseHumanFramePlaceLeg(target);
-    return prepareHumanFramePosedPlace(context, prepareHumanFrameBoxCarry(context));
+    return prepareHumanFramePosedPlace(
+      context,
+      prepareHumanFrameBoxCarry(context),
+    );
   }
   if (target.name === "shoulder" || target.name === "hipSeat") {
-    const refusal: AutoMovieMotionHumanRefusal | undefined = refuseHumanFrameSide(target);
+    const refusal: AutoMovieMotionHumanRefusal | undefined = refuseHumanFrameSide(
+      target,
+    );
     if (refusal !== undefined)
       return (): IEntityReader => {
       throw refusal;
@@ -122,7 +129,11 @@ export function prepareHumanFramePlace(
           : target.name === "chinOnFists"
             ? prepareHumanFrameChinOnFists(context, side)
             : target.name === "aboveKnee"
-              ? prepareHumanFrameAboveKnee(context, side, target.normal ?? "surface")
+              ? prepareHumanFrameAboveKnee(
+                  context,
+                  side,
+                  target.normal ?? "surface",
+                )
               : prepareHumanFrameLimbPlace(
                   context,
                   target.name,

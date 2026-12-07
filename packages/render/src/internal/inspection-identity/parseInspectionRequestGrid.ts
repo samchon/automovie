@@ -1,7 +1,8 @@
 import type { IAutoMovieInspectionGrid } from "@automovie/interface";
+
+import type { IFloorText } from "./IFloorText";
 import { MAXIMUM_GRID_STEPS } from "./MAXIMUM_GRID_STEPS";
 import { parseInspectionRequestFloor } from "./parseInspectionRequestFloor";
-import type { IFloorText } from "./IFloorText";
 
 /**
  * The grid a text spells: `x0,z0,x1,z1` with optional `@step=` and `@y=`.

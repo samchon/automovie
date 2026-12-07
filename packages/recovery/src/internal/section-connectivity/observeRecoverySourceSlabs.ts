@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceSlabsObservation,
 } from "@automovie/interface";
+
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
 import {
   findRecoveryCriticalVertices,
@@ -19,15 +20,13 @@ export function observeRecoverySourceSlabs(
   if (!input.pairs.length) return [];
   const region: (
     query: IAutoMovieRecoveryEventRegion.IQuery,
-  ) => IAutoMovieRecoveryEventRegion.IResult = createRecoveryEventRegion(
-    {
-      verticesMm: input.prepared.mesh.vertices,
-      triangles: input.prepared.mesh.triangles,
-      canon: input.prepared.canon,
-      heights: input.heights,
-      incidence: input.exactCoordinateAliases ? "canonical" : "raw",
-    },
-  );
+  ) => IAutoMovieRecoveryEventRegion.IResult = createRecoveryEventRegion({
+    verticesMm: input.prepared.mesh.vertices,
+    triangles: input.prepared.mesh.triangles,
+    canon: input.prepared.canon,
+    heights: input.heights,
+    incidence: input.exactCoordinateAliases ? "canonical" : "raw",
+  });
   const events: IAutoMovieMeshCriticalVertex[] = findRecoveryCriticalVertices(
     input.prepared.mesh,
     input.axis,

@@ -1,4 +1,5 @@
 import type { IAutoMovieMark, IAutoMovieVector3 } from "@automovie/interface";
+
 import { EDGES } from "./EDGES";
 import { placeInspectionCube } from "./placeInspectionCube";
 

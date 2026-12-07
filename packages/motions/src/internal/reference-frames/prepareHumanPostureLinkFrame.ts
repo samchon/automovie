@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { prepareReferencePostureBone } from "./prepareReferencePostureBone";
 import { readPosedBoneRigidFrame } from "./readPosedBoneRigidFrame";
 

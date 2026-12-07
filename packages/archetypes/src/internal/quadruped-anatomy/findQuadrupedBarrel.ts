@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
-
 import type { IQuadrupedBarrelAnimal } from "./IQuadrupedBarrelAnimal";
 import type { IQuadrupedBarrelBar } from "./IQuadrupedBarrelBar";
 import { posedQuadrupedBarrel } from "./posedQuadrupedBarrel";

@@ -1,12 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
 import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
 import {
   prepareHumanBendStrainSolver,
 } from "./prepareHumanBendStrainSolver";
-import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
-import type { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
 /**
  * Fit exact wrist keys with a shared prepared posture.
@@ -40,7 +41,10 @@ export function prepareHumanBendSolveKeys(
       rotation,
     }),
   );
-  const prepare: ReturnType<typeof prepareHumanBendStrainSolver> = prepareHumanBendStrainSolver(props, preparePreset);
+  const prepare: ReturnType<typeof prepareHumanBendStrainSolver> = prepareHumanBendStrainSolver(
+    props,
+    preparePreset,
+  );
   const hints: Map<number, IAutoMovieVector3> = new Map();
   for (let first: number = 0; first < moments.length;) {
     const placed: IMoment = moments[first]!;
@@ -51,10 +55,7 @@ export function prepareHumanBendSolveKeys(
       moments[end]!.trunk === placed.trunk
     )
       ++end;
-    const solve: ReturnType<typeof prepare> = prepare(
-      placed,
-      end - first > 1,
-    );
+    const solve: ReturnType<typeof prepare> = prepare(placed, end - first > 1);
     for (let i: number = first; i < end; ++i)
       hints.set(times[i]!, solve(moments[i]!));
     first = end;

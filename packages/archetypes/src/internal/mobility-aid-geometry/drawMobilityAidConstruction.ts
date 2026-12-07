@@ -2,13 +2,13 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
-import type { IMobilityAidConstructionDrawn } from "./IMobilityAidConstructionDrawn";
 import type { IMobilityAidConstructionDrawModel } from "./IMobilityAidConstructionDrawModel";
-import type { MobilityAidConstructionBuilder } from "./MobilityAidConstructionBuilder";
+import type { IMobilityAidConstructionDrawn } from "./IMobilityAidConstructionDrawn";
 import { MOBILITY_AID_BANDS } from "./MOBILITY_AID_BANDS";
 import { MOBILITY_AID_CONSTRUCTION_NAMES } from "./MOBILITY_AID_CONSTRUCTION_NAMES";
 import { MOBILITY_AID_MODELS } from "./MOBILITY_AID_MODELS";
 import { MOBILITY_AID_UNITS } from "./MOBILITY_AID_UNITS";
+import type { MobilityAidConstructionBuilder } from "./MobilityAidConstructionBuilder";
 import { WALKER_HANDLE_HEIGHTS } from "./WALKER_HANDLE_HEIGHTS";
 
 /**
@@ -35,9 +35,7 @@ export function drawMobilityAidConstruction<Id extends AutoMovieArchetypeMobilit
   );
   // The model's own range bands its height, so the author's height is checked in it.
   const range: IAutoMovieArchetypeBand | undefined =
-    model.name === undefined
-      ? undefined
-      : WALKER_HANDLE_HEIGHTS[model.name];
+    model.name === undefined ? undefined : WALKER_HANDLE_HEIGHTS[model.name];
   const d: Partial<Record<AutoMovieArchetypeMobilityAid.Dimension, number>> = {
     ...session.dimensions(
       range === undefined
@@ -47,12 +45,14 @@ export function drawMobilityAidConstruction<Id extends AutoMovieArchetypeMobilit
     ),
     ...model.figures,
   };
-  const builder: MobilityAidConstructionBuilder<Id> = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "wood",
-    id: params.id,
-    name: MOBILITY_AID_CONSTRUCTION_NAMES[kind],
-    draw: session,
-  });
+  const builder: MobilityAidConstructionBuilder<Id> = new AutoMovieArchetypeBuilder(
+    {
+      material: "composite",
+      acoustic: "wood",
+      id: params.id,
+      name: MOBILITY_AID_CONSTRUCTION_NAMES[kind],
+      draw: session,
+    },
+  );
   return { builder, d };
 }

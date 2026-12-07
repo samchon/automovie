@@ -16,6 +16,7 @@ import type {
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
+
 import {
   AutoMovieRecoveryFeasibleCapacityError,
 } from "../../observation/AutoMovieRecoveryFeasibleCapacityError";

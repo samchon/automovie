@@ -1,8 +1,16 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMoviePreparedChainPlant, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieFitChainToTargetProps } from "@automovie/interface";
-import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
-import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieJointAxes,
+  IAutoMoviePose,
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { chainTwistPrepareSplit } from "../internal/motion-chain-twist/chainTwistPrepareSplit";
 import { chainTwistPrepareWithProjection } from "../internal/motion-chain-twist/chainTwistPrepareWithProjection";
+import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
+import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
 
 /** A distal pose and its selected solve's completed effector projection. */
 export namespace AutoMovieEngineMotionChainTwist {

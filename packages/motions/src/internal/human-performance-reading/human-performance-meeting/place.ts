@@ -1,8 +1,7 @@
-import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
-import { preparePlaceDemandedHumanPerformer } from "../preparePlaceDemandedHumanPerformer";
-
-import type { IPartner } from "./IPartner";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { preparePlaceDemandedHumanPerformer } from "../preparePlaceDemandedHumanPerformer";
+import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
+import type { IPartner } from "./IPartner";
 
 /**
  * Place each partner's actions before a mutual act's record is computed, as

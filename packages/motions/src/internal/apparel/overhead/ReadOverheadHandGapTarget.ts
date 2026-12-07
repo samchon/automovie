@@ -1,4 +1,3 @@
-
 import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieRigidTransform,

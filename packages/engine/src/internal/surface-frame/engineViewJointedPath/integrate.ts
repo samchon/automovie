@@ -1,6 +1,9 @@
-import type { AutoMovieVector3Tuple, IAutoMovieViewJointedPath } from "@automovie/interface";
-import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieViewJointedPath,
+} from "@automovie/interface";
 
+import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { prepareSmoother } from "../../keyframes/envelopes/prepareSmoother";
 import { GAUSS } from "./GAUSS";
 import { PANELS } from "./PANELS";

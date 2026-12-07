@@ -9,19 +9,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AXES } from "../vectors/vector3/AXES";
 import { interpolateTrianglePoint } from "../interpolation/interpolation/interpolateTrianglePoint";
-import { finiteVertex } from "./finiteVertex";
+import { AXES } from "../vectors/vector3/AXES";
 import type { IPreparedSeparationNode } from "./IPreparedSeparationNode";
 import type { IResidentTriangle } from "./IResidentTriangle";
 import type { ISeparationProjection } from "./ISeparationProjection";
+import { UNIT_AXES } from "./UNIT_AXES";
 import { boundConvexSeparation } from "./boundConvexSeparation";
 import { boundTriangleAttachmentContact } from "./boundTriangleAttachmentContact";
 import { buildSeparationHierarchy } from "./buildSeparationHierarchy";
+import { finiteVertex } from "./finiteVertex";
 import { measureProjectionInterval } from "./measureProjectionInterval";
 import { prepareSeparationProjection } from "./prepareSeparationProjection";
 import { projectionSeparationGap } from "./projectionSeparationGap";
-import { UNIT_AXES } from "./UNIT_AXES";
 
 /**
  * Build the resident snapshot from an admitted triangle run.
@@ -123,10 +123,7 @@ export function buildMeshSeparationQuery(
         throw new Error("Mesh attachment source triangle is not resident.");
       spend();
       const expected: IAutoMovieVector3 = represent(
-        interpolateTrianglePoint(
-          primary.reference,
-          metadata.weights,
-        ),
+        interpolateTrianglePoint(primary.reference, metadata.weights),
       );
       const root: IAutoMovieVector3 = vertices[0]!;
       if (

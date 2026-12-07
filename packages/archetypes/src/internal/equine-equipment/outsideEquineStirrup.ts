@@ -4,10 +4,9 @@ import { cornerQuadrupedBarrel } from "../quadruped-anatomy/cornerQuadrupedBarre
 import { grownQuadrupedBarrel } from "../quadruped-anatomy/grownQuadrupedBarrel";
 import { tangentQuadrupedBarrel } from "../quadruped-anatomy/tangentQuadrupedBarrel";
 import { wrapQuadrupedBarrel } from "../quadruped-anatomy/wrapQuadrupedBarrel";
+import { EQUINE_STIRRUP_LEATHER_RADIUS } from "./EQUINE_STIRRUP_LEATHER_RADIUS";
 import type { IEquineStirrupOutsideProps } from "./IEquineStirrupOutsideProps";
 import type { IEquineStirrupSection } from "./IEquineStirrupSection";
-
-import { EQUINE_STIRRUP_LEATHER_RADIUS } from "./EQUINE_STIRRUP_LEATHER_RADIUS";
 
 /**
  * An exterior strap route from the saddle bar to the lower eye rail, its

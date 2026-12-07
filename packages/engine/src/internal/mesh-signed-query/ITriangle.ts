@@ -1,4 +1,5 @@
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
+
 import type { ISignedMeshNormal } from "./ISignedMeshNormal";
 import type { ITriangleSegment } from "./ITriangleSegment";
 

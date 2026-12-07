@@ -1,4 +1,10 @@
-import type { IAutoMovieAxisFrame, IAutoMovieJointAxes, IAutoMovieJointRotationFrame, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  IAutoMovieAxisFrame,
+  IAutoMovieJointAxes,
+  IAutoMovieJointRotationFrame,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
+
 import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 import { equals } from "../vectors/vector3";
 import { prepareSameAxis } from "./prepareSameAxis";

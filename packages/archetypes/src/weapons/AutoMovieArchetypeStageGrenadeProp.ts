@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-
 import { createStageGrenadePropArchetype } from "../internal/stage-prop-geometry/createStageGrenadePropArchetype";
+import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
 /** Public operations for Auto Movie Archetype Stage Grenade Prop. */
 export namespace AutoMovieArchetypeStageGrenadeProp {

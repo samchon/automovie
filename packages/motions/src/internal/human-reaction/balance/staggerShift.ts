@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { STAGGER_SHIFT_SHARE } from "./STAGGER_SHIFT_SHARE";
 
 /**
@@ -24,7 +25,9 @@ export function staggerShift(
   function summed(e0: number, e1: number): number {
     if (Math.abs(e0) <= 1e-9) return e0 + e1;
     const share: number = e1 / e0;
-    return share >= 0 && share <= STAGGER_SHIFT_SHARE ? e0 / (1 - share) : e0 + e1;
+    return share >= 0 && share <= STAGGER_SHIFT_SHARE
+      ? e0 / (1 - share)
+      : e0 + e1;
   }
   return { x: summed(first.x, second.x), y: 0, z: summed(first.z, second.z) };
 }

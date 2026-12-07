@@ -1,9 +1,10 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanCarryHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+
 import type { IGoal } from "./IGoal";
 import { prepareCarried } from "./prepareCarried";
 

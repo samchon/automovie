@@ -1,5 +1,11 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootGuide, IAutoMovieHumanFootWebLine, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootGuide,
+  IAutoMovieHumanFootWebLine,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
+
 import { humanFootFanPlane } from "../foot-fan/humanFootFanPlane";
 
 /** A guide's point in the plane at a station. */
@@ -38,10 +44,7 @@ export function humanFootGuideAt(
           6,
     ) as [number, number];
   }
-  const f: IAutoMovieLoftSectionFrame = humanFootFanPlane(
-    line,
-    station,
-  );
+  const f: IAutoMovieLoftSectionFrame = humanFootFanPlane(line, station);
 
   return AutoMovieEngineSolidVector.add(
     f.origin,

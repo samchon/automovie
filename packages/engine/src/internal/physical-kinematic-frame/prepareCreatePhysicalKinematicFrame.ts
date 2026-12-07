@@ -12,9 +12,7 @@ import { scale, subtract } from "../vectors/vector3";
 export function prepareCreatePhysicalKinematicFrame(
   input: IAutoMoviePhysicalSimulationInput.IInput,
 ): (step: number) => IAutoMoviePhysicalFrame {
-  const velocityBetween = preparePhysicalTargetVelocity(
-    input.rate,
-  );
+  const velocityBetween = preparePhysicalTargetVelocity(input.rate);
   return (step: number): IAutoMoviePhysicalFrame => {
   /*
    * Authored state remains first-class and uses finite differences only for

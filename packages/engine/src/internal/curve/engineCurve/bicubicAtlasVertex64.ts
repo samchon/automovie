@@ -1,9 +1,19 @@
-import { type AutoMovieBernsteinPolynomial64, type AutoMovieVector3Tuple, type IAutoMovieBicubicAtlas64, type IAutoMovieBicubicAtlasPlan64, type IAutoMovieBicubicAtlasRegistry64, type IAutoMovieBicubicAtlasTessellation64, type IAutoMovieBicubicAtlasVertex64, type IAutoMovieCanonicalBoundaryPhase64 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import {
+  type AutoMovieBernsteinPolynomial64,
+  type AutoMovieVector3Tuple,
+  type IAutoMovieBicubicAtlas64,
+  type IAutoMovieBicubicAtlasPlan64,
+  type IAutoMovieBicubicAtlasRegistry64,
+  type IAutoMovieBicubicAtlasTessellation64,
+  type IAutoMovieBicubicAtlasVertex64,
+  type IAutoMovieCanonicalBoundaryPhase64,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../../geometry/AutoMovieEngineBernsteinAlgebra64";
-import type { IBicubicAtlasVertex64Owner } from "./IBicubicAtlasVertex64Owner";
-import { scale as scale64 } from "../engineCurveMath64/scale";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { clone as clone64 } from "../engineCurveMath64/clone";
+import { scale as scale64 } from "../engineCurveMath64/scale";
+import type { IBicubicAtlasVertex64Owner } from "./IBicubicAtlasVertex64Owner";
 
 /**
  * Create a patch vertex owner.
@@ -85,9 +95,7 @@ export function bicubicAtlasVertex64(
       side >= 0 ? occurrences[p]![side]?.binding : undefined;
     if (declared && edge) {
       const phase: IAutoMovieCanonicalBoundaryPhase64 = requested!,
-        identity: string = root(
-          `authority:${declared.authority}:${phase.key}`,
-        );
+        identity: string = root(`authority:${declared.authority}:${phase.key}`);
       const fans: Map<string, IAutoMovieBicubicAtlas64.IVertex> =
         fanVertices.get(identity) ?? new Map();
       fanVertices.set(identity, fans);

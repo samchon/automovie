@@ -16,22 +16,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
+import { prepareHumanMaterialContactPoint } from "../material-contact/geometry/prepareHumanMaterialContactPoint";
 import type {
   IHumanPreparedMaterialContactSite,
 } from "../material-contact/site/IHumanPreparedMaterialContactSite";
 import {
   prepareHumanMaterialContact,
 } from "../material-contact/site/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactPoint } from "../material-contact/geometry/prepareHumanMaterialContactPoint";
+import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
+import type { IElevatedHeel } from "./IElevatedHeel";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportContactStance } from "./ISupportContactStance";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import type { IElevatedHeel } from "./IElevatedHeel";
 
 /** Bind one retained heel and its fixed receiving face before fitting stances. */
 export function prepareSupportElevatedHeel(

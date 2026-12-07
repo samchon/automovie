@@ -1,39 +1,52 @@
-import type { AutoMovieMotionHumanActionKey, IAutoMovieIntent, IAutoMovieIntentTiming, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanInterruptRow, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPlaying, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanSegment, IAutoMovieScheduleEntry } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanActionKey,
+  IAutoMovieIntent,
+  IAutoMovieIntentTiming,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPlaying,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieScheduleEntry,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { BLEND } from "./BLEND";
+import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
+import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
+import { cutHolds as humanPerformanceContactsCutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
+import { hold as humanPerformanceContactsHold } from "../human-contact-windows/human-performance-contacts/hold";
+import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
+import { prepareHumanContext } from "../human-performance-aim/prepareHumanContext";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
-import type { ICarrier } from "./ICarrier";
+import { place as humanPerformanceOverlaysPlace } from "../human-performance-reading/human-performance-overlays/place";
+import { params as humanPerformanceStyleParams } from "../human-performance-reading/human-performance-style/params";
+import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
+import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
+import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
+import { composeHumanSegment } from "../part-composition/composeHumanSegment";
+import { admitHumanEvents } from "../performance-cues/admitHumanEvents";
+import { prepareHumanPlacedTiming } from "../performance-schedule/prepareHumanPlacedTiming";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanPlacementDependency } from "../performance-state/IHumanPlacementDependency";
 import type { IHumanPlacementSession } from "../performance-state/IHumanPlacementSession";
 import type { IHumanRecordedPlacement } from "../performance-state/IHumanRecordedPlacement";
-import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
-import type { IEntered as IHumanSegmentCutEntered } from "./human-segment-cut/IEntered";
-import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
-import type { IPaced as IPreparePaceHumanMotionPaced } from "./prepare-pace-human-motion/IPaced";
-import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
+import { BLEND } from "./BLEND";
+import type { ICarrier } from "./ICarrier";
 import type { IPreparedPlacement } from "./IPreparedPlacement";
-import { admitHumanEvents } from "../performance-cues/admitHumanEvents";
-import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
-import { composeHumanSegment } from "../part-composition/composeHumanSegment";
-import { cutHolds as humanPerformanceContactsCutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
-import { hold as humanPerformanceContactsHold } from "../human-contact-windows/human-performance-contacts/hold";
-import { place as humanPerformanceOverlaysPlace } from "../human-performance-reading/human-performance-overlays/place";
-import { params as humanPerformanceStyleParams } from "../human-performance-reading/human-performance-style/params";
+import type { IEntered as IHumanSegmentCutEntered } from "./human-segment-cut/IEntered";
 import { entry as humanSegmentCutEntry } from "./human-segment-cut/entry";
 import { provisional as humanSegmentCutProvisional } from "./human-segment-cut/provisional";
 import { row as humanSegmentCutRow } from "./human-segment-cut/row";
 import { indexPlacedHumanAction } from "./index";
-import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
+import type { IPaced as IPreparePaceHumanMotionPaced } from "./prepare-pace-human-motion/IPaced";
+import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
 import { prepareAgain } from "./prepareAgain";
 import { prepareCarrier } from "./prepareCarrier";
-import { prepareHumanContext } from "../human-performance-aim/prepareHumanContext";
-import { prepareHumanPlacedTiming } from "../performance-schedule/prepareHumanPlacedTiming";
 import { prepareHumanTransition } from "./prepareHumanTransition";
 import { prepareLocate } from "./prepareLocate";
 import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
-import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
-import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 
 /**
  * The schedule's timing of one intent: its template prepared from the state its

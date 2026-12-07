@@ -1,6 +1,6 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
-import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 import type { IPrepareAlongHumanKnotTimingInterval as IInterval } from "./IPrepareAlongHumanKnotTimingInterval";
+import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 
 /**
  * The path parameter, its rate and its acceleration at `t` of a timed piece

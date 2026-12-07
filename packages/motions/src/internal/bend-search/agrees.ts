@@ -1,4 +1,9 @@
-import { AutoMovieEngineSwingTwistBasis, AutoMovieEngineMath, AutoMovieEngineSwivelJointReadings } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineSwingTwistBasis,
+  AutoMovieEngineSwivelJointReadings,
+} from "@automovie/engine";
+
 import { HUMAN_BEND_ENCLOSURE_FLOOR } from "../bend-enclosure/HUMAN_BEND_ENCLOSURE_FLOOR";
 import { HUMAN_BEND_ENCLOSURE_SLACK } from "../bend-enclosure/HUMAN_BEND_ENCLOSURE_SLACK";
 import { prepareHumanBendEnclosureAt } from "../bend-enclosure/prepareHumanBendEnclosureAt";

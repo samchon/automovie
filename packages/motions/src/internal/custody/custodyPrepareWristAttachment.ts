@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMoviePose, IAutoMovieMotionHumanCustody, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanWristAttachment } from "../object-grips/prepareHumanWristAttachment";
 

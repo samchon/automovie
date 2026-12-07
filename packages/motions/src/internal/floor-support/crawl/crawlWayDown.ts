@@ -1,9 +1,10 @@
-import type { IPreparedCrawlDescent } from "./IPreparedCrawlDescent";
-import type { ICrawlDescentInput } from "./ICrawlDescentInput";
-import { crawlDown } from "./crawlDown";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import { KNEEL_PHASE_SECONDS } from "../kneeling/KNEEL_PHASE_SECONDS";
 import { CRAWL_CYCLE } from "./CRAWL_CYCLE";
-import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type { ICrawlDescentInput } from "./ICrawlDescentInput";
+import type { IPreparedCrawlDescent } from "./IPreparedCrawlDescent";
+import { crawlDown } from "./crawlDown";
 
 /**
  * The way down from standing onto all fours (`crawlDown`), or none when the

@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanDigitProfile, IAutoMovieHumanNailPlate } from "@automovie/interface";
-import { humanDigitProfilePlateInput } from "./humanDigitProfilePlateInput";
-import { humanNailPlateSize } from "../nail-plate/humanNailPlateSize";
+import type {
+  IAutoMovieHumanDigitProfile,
+  IAutoMovieHumanNailPlate,
+} from "@automovie/interface";
 
+import { humanNailPlateSize } from "../nail-plate/humanNailPlateSize";
+import { humanDigitProfilePlateInput } from "./humanDigitProfilePlateInput";
 
 /**
  * The nail plate: its free edge at the cap's start, its root a plate length

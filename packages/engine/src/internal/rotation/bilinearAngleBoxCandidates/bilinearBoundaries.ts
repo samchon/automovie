@@ -1,7 +1,7 @@
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
-import type { IBilinearBoundary } from "./IBilinearBoundary";
 import { HALF_RADIANS } from "./HALF_RADIANS";
+import type { IBilinearBoundary } from "./IBilinearBoundary";
 
 /**
  * Share identical boundaries while keeping distinct signed zeros, each with its

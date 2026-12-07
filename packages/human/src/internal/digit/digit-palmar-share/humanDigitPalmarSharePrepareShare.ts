@@ -1,8 +1,8 @@
 import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type { IAutoMovieHumanArmPrior } from "@automovie/interface";
+
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { HUMAN_DIGIT_PALMAR_SHARE_HANDOVER } from "./HUMAN_DIGIT_PALMAR_SHARE_HANDOVER";
-
 
 /**
  * The share `r` of palmar depth over dorsal depth at a length along the digit.

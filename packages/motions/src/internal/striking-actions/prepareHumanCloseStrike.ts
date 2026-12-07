@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -71,9 +72,7 @@ export function prepareHumanCloseStrike(
   const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
     context,
   );
-  const side: AutoMovieHumanSide = p.arm === "lead"
-    ? stance.lead
-    : stance.rear;
+  const side: AutoMovieHumanSide = p.arm === "lead" ? stance.lead : stance.rear;
   const spinning: boolean =
     p.technique === "spinningElbow" || p.technique === "spinningBackfist";
   const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(

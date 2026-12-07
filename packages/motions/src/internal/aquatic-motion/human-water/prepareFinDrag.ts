@@ -1,5 +1,14 @@
-import { AutoMovieEngineMotionHydrodynamics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanWater, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieResolvedBone } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionHydrodynamics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanWater,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { ZERO } from "../../reference-frames/ZERO";
 import { FEET } from "./FEET";

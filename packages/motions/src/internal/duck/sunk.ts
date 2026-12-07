@@ -1,12 +1,24 @@
-import { type AutoMovieEngineMotionKeyCurve, AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanPosture, IAutoMoviePose, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieResolvedBone } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-
 import type { IKey } from "./IKey";
 
 /**

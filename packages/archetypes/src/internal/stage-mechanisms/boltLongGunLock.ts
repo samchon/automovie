@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
+import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
 import type { LongGunLockBuilder } from "./LongGunLockBuilder";
 import type { LongGunLockDrawn } from "./LongGunLockDrawn";
-import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
-import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
 
 /**
  * A bolt action's bolt and magazine: the `bolt` hinge lifts the handle about
@@ -49,7 +49,11 @@ export function boltLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn
     id: "boltSlide",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-LONG_GUN_LOCK_ESTIMATES.bolt.reach, 0, knob),
+      AutoMovieEngineVector3.create(
+        -LONG_GUN_LOCK_ESTIMATES.bolt.reach,
+        0,
+        knob,
+      ),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(0, 0, -1),
     ),

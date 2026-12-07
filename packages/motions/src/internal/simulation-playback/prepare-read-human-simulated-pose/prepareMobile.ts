@@ -1,8 +1,15 @@
-import type { AutoMovieHumanoidBone, IAutoMoviePhysicalJoint, IAutoMoviePhysicalFrame, IAutoMovieJointPose, AutoMovieClinicalAxis, IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  AutoMovieClinicalAxis,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalJoint,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
-import { rest } from "./rest";
 import { prepareComponent } from "./prepareComponent";
+import { rest } from "./rest";
 
 /**
  * A fewer-axis joint's clinical record from the solver's free coordinates: each

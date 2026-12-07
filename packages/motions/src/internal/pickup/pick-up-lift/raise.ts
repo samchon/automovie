@@ -1,15 +1,26 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { BEND_LOWER_REACH } from "../../arm-placement/BEND_LOWER_REACH";
-import { prepareBendLowerStance } from "../../bend-lowering/prepareBendLowerStance";
-import { prepareHumanTrunkResolve } from "../../trunk-pose/prepareHumanTrunkResolve";
-import { prepareBendLowerSolve } from "../../bend-lowering/prepareBendLowerSolve";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { BEND_LOWER_REACH } from "../../arm-placement/BEND_LOWER_REACH";
+import { prepareBendLowerSolve } from "../../bend-lowering/prepareBendLowerSolve";
+import { prepareBendLowerStance } from "../../bend-lowering/prepareBendLowerStance";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareHumanTrunkResolve } from "../../trunk-pose/prepareHumanTrunkResolve";
 import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance";
-import type { IRaise as IPickUpLiftRaise } from "./IRaise";
 import { ARM as PICK_UP_LIFT_ARM } from "./ARM";
+import type { IRaise as IPickUpLiftRaise } from "./IRaise";
 import { SCAN as PICK_UP_LIFT_SCAN } from "./SCAN";
 
 /*

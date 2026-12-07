@@ -1,8 +1,14 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanClimbStairsFlight, IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanClimbStairsFlight,
+  IAutoMovieMotionHumanFoot,
+} from "@automovie/interface";
+
+import type { IClimbStairsPrintsPrints } from "./IClimbStairsPrintsPrints";
 import type {
   IHumanFramePrepared,
 } from "./IHumanFramePrepared";
-import type { IClimbStairsPrintsPrints } from "./IClimbStairsPrintsPrints";
 import type { IFoot } from "./prepare-climb-stairs-prints/IFoot";
 import { prepareFoot } from "./prepare-climb-stairs-prints/prepareFoot";
 

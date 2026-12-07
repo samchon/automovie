@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanHeadLandmarks, IAutoMovieHumanHeadLayout } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadLandmarks,
+  IAutoMovieHumanHeadLayout,
+} from "@automovie/interface";
 
 /**
  * The taper of the cranium's front half, solved from the minimum frontal

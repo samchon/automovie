@@ -1,4 +1,8 @@
-import type { AutoMovieHumanDigit, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanDigit,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * One digit's joints in a hand shape.

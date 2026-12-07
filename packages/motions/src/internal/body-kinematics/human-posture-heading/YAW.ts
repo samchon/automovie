@@ -1,5 +1,5 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 /**
  * Private world-up yaw geometry.

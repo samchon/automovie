@@ -10,11 +10,11 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareDisplayHumanGoalKey } from "./prepareDisplayHumanGoalKey";
 import { prepareHumanGoalJoint } from "../action-preparation/prepareHumanGoalJoint";
 import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb";
 import type { IHumanGoalKey } from "./IHumanGoalKey";
 import type { IHumanShownGoalKey } from "./IHumanShownGoalKey";
+import { prepareDisplayHumanGoalKey } from "./prepareDisplayHumanGoalKey";
 
 /**
  * Fit the limb and digit goals of keyed postures into tracks.

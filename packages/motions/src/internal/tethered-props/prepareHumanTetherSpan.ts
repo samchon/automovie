@@ -5,17 +5,18 @@ import type {
   IAutoMovieMotionHumanTether,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { findHumanProp } from "../action-placement";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { HumanTetherPointReader } from "./HumanTetherPointReader";
 import { humanTetherCatenary } from "./humanTetherCatenary";
+import { prepareHumanTetherLength } from "./prepareHumanTetherLength";
+import { prepareHumanTetherPaid } from "./prepareHumanTetherPaid";
+import { prepareHumanTetherPoint } from "./prepareHumanTetherPoint";
 import {
   readDeclaredHumanTetherProp as declared,
 } from "./readDeclaredHumanTetherProp";
 import { refuseHumanTether as refuse } from "./refuseHumanTether";
-import type { HumanTetherPointReader } from "./HumanTetherPointReader";
-import { prepareHumanTetherLength } from "./prepareHumanTetherLength";
-import { prepareHumanTetherPaid } from "./prepareHumanTetherPaid";
-import { prepareHumanTetherPoint } from "./prepareHumanTetherPoint";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Read the displayed line between its named endpoints with its current paid-out length. */
 export function prepareHumanTetherSpan(
@@ -35,7 +36,10 @@ export function prepareHumanTetherSpan(
       id,
       `the prop ${subject} declares no line named ${id}`,
     );
-  const near: HumanTetherPointReader = prepareHumanTetherPoint(owner, tether.from);
+  const near: HumanTetherPointReader = prepareHumanTetherPoint(
+    owner,
+    tether.from,
+  );
   const target: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
     findHumanProp(self, tether.to.prop);
   const far: HumanTetherPointReader = prepareHumanTetherPoint(
@@ -81,6 +85,10 @@ function prepareHumanTetherOut(
   const read: (paid: number) => number = prepareHumanTetherLength(tether);
   const length: IAutoMovieMotionHumanTether.ILength = tether.length;
   if (length.kind === "free") return (): number => read(0);
-  const paid: (t: number) => number = prepareHumanTetherPaid(self, length, tied);
+  const paid: (t: number) => number = prepareHumanTetherPaid(
+    self,
+    length,
+    tied,
+  );
   return (t: number): number => read(paid(t));
 }

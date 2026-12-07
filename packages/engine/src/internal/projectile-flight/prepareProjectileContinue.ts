@@ -1,5 +1,11 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileContinue, IAutoMovieHit, IAutoMovieProjectileState, IAutoMovieVector3 } from "@automovie/interface";
-import { resolveProjectileTangent } from "./resolveProjectileTangent";
+import type {
+  IAutoMovieHit,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileContinue,
+  IAutoMovieProjectileState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import {
   add,
   dot,
@@ -13,6 +19,7 @@ import { PROJECTILE_CONTINUE_STILL } from "./PROJECTILE_CONTINUE_STILL";
 import { admitProjectileContinue } from "./admitProjectileContinue";
 import { prepareProjectileContinueState } from "./prepareProjectileContinueState";
 import { relaunchedProjectileContinue } from "./relaunchedProjectileContinue";
+import { resolveProjectileTangent } from "./resolveProjectileTangent";
 
 /**
  * What a projectile does after a contact, by the outcome the caller decided:
@@ -120,7 +127,10 @@ export function prepareProjectileContinue(
         admitProjectileContinue("friction", outcome.friction);
         if (outcome.roll !== undefined) {
           admitProjectileContinue("rolling radius", outcome.roll.radius);
-          admitProjectileContinue("rolling resistance", outcome.roll.resistance);
+          admitProjectileContinue(
+            "rolling resistance",
+            outcome.roll.resistance,
+          );
         }
         const surface: IAutoMovieVector3 = outcome.surface ?? PROJECTILE_CONTINUE_STILL;
         const ball: IAutoMovieProjectileContinue.IBall | undefined =
@@ -138,10 +148,7 @@ export function prepareProjectileContinue(
 
         // Newton's restitution and Coulomb's friction act on the velocity
         // relative to the struck surface.
-        const relative: IAutoMovieVector3 = subtract(
-          state.velocity,
-          surface,
-        );
+        const relative: IAutoMovieVector3 = subtract(state.velocity, surface);
         const approach: number = dot(relative, n);
         const across: IAutoMovieVector3 = subtract(
           relative,
@@ -155,23 +162,14 @@ export function prepareProjectileContinue(
             outcome.friction * (1 + outcome.restitution) * Math.abs(approach),
             ball,
           );
-        const kept: IAutoMovieVector3 = subtract(
-          across,
-          tangent.loss,
-        );
+        const kept: IAutoMovieVector3 = subtract(across, tangent.loss);
         const velocity: IAutoMovieVector3 = add(
           surface,
-          add(
-            scale(n, rebound),
-            kept,
-          ),
+          add(scale(n, rebound), kept),
         );
 
         // Only inward gravity can return the rebound to this surface.
-        const normalGravity: number = dot(
-          projectile.gravity,
-          n,
-        );
+        const normalGravity: number = dot(projectile.gravity, n);
         const pull: number = Math.max(0, -normalGravity);
         if (
           outcome.roll !== undefined &&
@@ -211,10 +209,7 @@ export function prepareProjectileContinue(
         };
       }
       case "roll": {
-        const normal = scale(
-          n,
-          dot(state.velocity, n),
-        );
+        const normal = scale(n, dot(state.velocity, n));
         return roll(
           subtract(state.velocity, normal),
           outcome.resistance,

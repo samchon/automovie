@@ -1,4 +1,10 @@
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedContact,
+} from "@automovie/interface";
 
 export function prepareHumanKeyedSupportContactOwner(
   context: IAutoMovieMotionHumanActionContext,

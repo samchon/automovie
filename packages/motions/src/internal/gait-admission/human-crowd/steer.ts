@@ -1,14 +1,26 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionCrowd } from "@automovie/engine";
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanCrowd, IAutoMovieCrowdAgent, IAutoMovieVector3, IAutoMovieMotionHumanObstacle, IAutoMovieSteerCrowd, IAutoMovieMotionHumanFormation, IAutoMovieMotionHumanFormationTrajectory } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionCrowd,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieCrowdAgent,
+  IAutoMovieMotionHumanCrowd,
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanFormationTrajectory,
+  IAutoMovieMotionHumanObstacle,
+  IAutoMovieSteerCrowd,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "../../ensemble/HUMAN_ATTRIBUTE_EFFECT_READERS";
 import { sampleCrowdTrajectories } from "../sampleCrowdTrajectories";
-
-import { groupMembers } from "./groupMembers";
-import { prepareDesired as humanCrowdPrepareDesired } from "./prepareDesired";
 import type { ICrowdPlacement } from "./ICrowdPlacement";
-import { prepareCrowdPlacement } from "./prepareCrowdPlacement";
 import { STEP as HUMAN_CROWD_STEP } from "./STEP";
+import { groupMembers } from "./groupMembers";
+import { prepareCrowdPlacement } from "./prepareCrowdPlacement";
+import { prepareDesired as humanCrowdPrepareDesired } from "./prepareDesired";
 
 /*
  * A crowd that keeps no formation, steered: each member (or each walking group,
@@ -91,15 +103,13 @@ export function steer(
       ...(o.motion === undefined ? {} : { motion: o.motion }),
     }),
   );
-  const pass: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer(
-    {
-      agents,
-      obstacles,
-      start: Math.min(request.start, request.end - 1e-3),
-      end: request.end,
-      ...(request.panic === undefined ? {} : { panic: request.panic }),
-    },
-  );
+  const pass: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
+    agents,
+    obstacles,
+    start: Math.min(request.start, request.end - 1e-3),
+    end: request.end,
+    ...(request.panic === undefined ? {} : { panic: request.panic }),
+  });
   const contact: IAutoMovieCrowdAgent.IContact | undefined = pass.contacts[0];
   if (contact !== undefined) {
     const other: string =

@@ -1,17 +1,28 @@
-import type { AutoMovieHumanoidBone, IAutoMovieAngleRange, IAutoMovieFlexedAbduction, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles, IAutoMovieSwingTwistRange } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieAngleRange,
+  IAutoMovieFlexedAbduction,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieSwingTwistRange,
+} from "@automovie/interface";
+
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
-import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
-import { gatedRange } from "./gatedRange";
-import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
-import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
-import { prepareSwingConeBlend } from "./prepareSwingConeBlend";
-import type { IJointRecord } from "./IJointRecord";
-import { prepareRecord } from "./prepareRecord";
-import { nearestNeutral } from "./nearestNeutral";
-import { swingConeAngle } from "./swingConeAngle";
+import { prepareProjectSwingTwist } from "../kinematics/swing-twist/prepareProjectSwingTwist";
 import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwingTwist";
 import { prepareSwingTwistOvershoot } from "../kinematics/swing-twist/prepareSwingTwistOvershoot";
-import { prepareProjectSwingTwist } from "../kinematics/swing-twist/prepareProjectSwingTwist";
+import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
+import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
+import type { IJointRecord } from "./IJointRecord";
+import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
+import { gatedRange } from "./gatedRange";
+import { nearestNeutral } from "./nearestNeutral";
+import { prepareRecord } from "./prepareRecord";
+import { prepareSwingConeBlend } from "./prepareSwingConeBlend";
+import { swingConeAngle } from "./swingConeAngle";
 
 /**
  * Prepare one joint, given as its bone and its range, for the projection of its
@@ -52,10 +63,7 @@ export function prepareClampJointRomValues(
   );
   if (range !== undefined) {
     const compose: IJointComposer =
-      prepareJointToQuaternion(
-        range.axes,
-        range.frame,
-      );
+      prepareJointToQuaternion(range.axes, range.frame);
     const readRotation: (
       q: IAutoMovieQuaternion,
     ) => IAutoMovieSwingTwistRange.IReading =
@@ -63,25 +71,18 @@ export function prepareClampJointRomValues(
     const overshoot: (
       q: IAutoMovieQuaternion,
       reading?: IAutoMovieSwingTwistRange.IReading,
-    ) => number = prepareSwingTwistOvershoot(
-      constraint,
-      range,
-    );
+    ) => number = prepareSwingTwistOvershoot(constraint, range);
     const project: (
       q: IAutoMovieQuaternion,
       reading?: IAutoMovieSwingTwistRange.IReading,
-    ) => IAutoMovieQuaternion = prepareProjectSwingTwist(
-      constraint,
-      range,
-    );
+    ) => IAutoMovieQuaternion = prepareProjectSwingTwist(constraint, range);
     const decompose: (
       q: IAutoMovieQuaternion,
     ) => IAutoMovieResolvedJointAngles =
-      prepareDecomposeJointRotation(
-        range.axes,
-        range.frame,
-        { bone, constraint },
-      );
+      prepareDecomposeJointRotation(range.axes, range.frame, {
+        bone,
+        constraint,
+      });
     return (
       flexion: number | null,
       abduction: number | null,
@@ -130,9 +131,13 @@ export function prepareClampJointRomValues(
   const hasSwing: boolean = swingDeg !== undefined && swingDeg !== null;
   const swingLimit: number = hasSwing ? swingDeg! : 0;
   const blendBoth: ((flexion: number, abduction: number) => number) | undefined =
-    hasSwing ? prepareSwingConeBlend(anchorFlexion, anchorAbduction, swingLimit) : undefined;
+    hasSwing
+      ? prepareSwingConeBlend(anchorFlexion, anchorAbduction, swingLimit)
+      : undefined;
   const blendZeroF: ((flexion: number, abduction: number) => number) | undefined =
-    hasSwing ? prepareSwingConeBlend(0, anchorAbduction, swingLimit) : undefined;
+    hasSwing
+      ? prepareSwingConeBlend(0, anchorAbduction, swingLimit)
+      : undefined;
   const blendZeroA: ((flexion: number, abduction: number) => number) | undefined =
     hasSwing ? prepareSwingConeBlend(anchorFlexion, 0, swingLimit) : undefined;
   const blendZeroBoth: ((flexion: number, abduction: number) => number) | undefined =

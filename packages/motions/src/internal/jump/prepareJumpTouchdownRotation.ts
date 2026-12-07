@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import type { IJumpLandingLanding } from "./IJumpLandingLanding";
 
 /**

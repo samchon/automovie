@@ -1,4 +1,9 @@
-import type { IAutoMovieJointConstraint, IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion, IAutoMovieSwingTwistChartPosition } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieSwingTwistChartPosition,
+} from "@automovie/interface";
 
 import { prepareSwingTwistChart } from "./prepareSwingTwistChart";
 import { prepareSwingTwistPlaced } from "./prepareSwingTwistPlaced";
@@ -12,7 +17,10 @@ export function prepareSwingTwistBlend(
 ) => (weight: number) => IAutoMovieQuaternion {
   const chart: (
     q: IAutoMovieQuaternion,
-  ) => IAutoMovieSwingTwistChartPosition = prepareSwingTwistChart(constraint, joint);
+  ) => IAutoMovieSwingTwistChartPosition = prepareSwingTwistChart(
+    constraint,
+    joint,
+  );
   const placed: (
     place: IAutoMovieSwingTwistChartPosition,
   ) => IAutoMovieQuaternion = prepareSwingTwistPlaced(joint);

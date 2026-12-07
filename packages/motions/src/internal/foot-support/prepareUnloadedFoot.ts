@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import {
+  HUMAN_MOUNT_PUSH_DORSAL,
   prepareHumanMountPushBend,
   type IHumanMountPushBend,
-  HUMAN_MOUNT_PUSH_DORSAL,
 } from "../../internal/rider-placement/mount-transfers/HumanMountPush";
 
 /**

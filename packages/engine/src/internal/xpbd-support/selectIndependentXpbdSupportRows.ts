@@ -21,22 +21,15 @@ export function selectIndependentXpbdSupportRows(
     const basis: number[][] = [];
     for (const r of [...patch.normals, ...patch.tangents]) {
       const row: AutoMovieEngineXpbdSupportRows.IRow = set.rows[r]!;
-      const functional: number[] = readXpbdSupportImpulse(
-        row,
-      );
+      const functional: number[] = readXpbdSupportImpulse(row);
       let rest: number[] = functional;
       for (const unit of basis) {
-        const share: number = dotXpbdSupportRows(
-          rest,
-          unit,
-        );
+        const share: number = dotXpbdSupportRows(rest, unit);
         rest = rest.map(
           (value: number, m: number): number => value - share * unit[m]!,
         );
       }
-      const left: number = Math.sqrt(
-        dotXpbdSupportRows(rest, rest),
-      );
+      const left: number = Math.sqrt(dotXpbdSupportRows(rest, rest));
       if (
         left >
         xpbdSupportRegularization *

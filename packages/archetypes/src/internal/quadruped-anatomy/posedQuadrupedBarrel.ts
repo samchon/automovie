@@ -4,12 +4,12 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
-
 import type { IQuadrupedBarrelAnimal } from "./IQuadrupedBarrelAnimal";
-import type { QuadrupedBarrelPart } from "./QuadrupedBarrelPart";
 import type { IQuadrupedBarrelBar } from "./IQuadrupedBarrelBar";
+import type { QuadrupedBarrelPart } from "./QuadrupedBarrelPart";
 
 /**
  * A barrel as posed: its part's current frame and the section and axis its

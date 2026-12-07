@@ -1,7 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3, IAutoMovieMotionHumanLimits } from "@automovie/interface";
-import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanLimits,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import type { IGap } from "./IGap";
 
 /**

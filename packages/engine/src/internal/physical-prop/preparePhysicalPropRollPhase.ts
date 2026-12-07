@@ -8,8 +8,8 @@ import type {
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
-import type { IPhysicalPropRollPhase } from "./IPhysicalPropRollPhase";
 import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
+import type { IPhysicalPropRollPhase } from "./IPhysicalPropRollPhase";
 
 /** Prepare a closed form for straight travel or dense output for a curved phase. */
 export function preparePhysicalPropRollPhase(

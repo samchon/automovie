@@ -1,10 +1,22 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanStep, AutoMovieMotionHumanPhases, AutoMovieMotionHumanCustody, AutoMovieMotionHumanAuthoring } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanStep,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
+import { INTERRUPTS } from "./INTERRUPTS";
 import type { Instant } from "./Instant";
 import { WORLD } from "./WORLD";
-import { INTERRUPTS } from "./INTERRUPTS";
 
 /**
  * Walk with a box or serve a level tray already in both hands.
@@ -24,9 +36,7 @@ export function carryingCarry(
     });
   const phases: IAutoMovieMotionHumanPhases<Instant> =
     AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "travel", length: walk.end, fixed: true, event: false },
-      ],
+      phases: [{ name: "travel", length: walk.end, fixed: true, event: false }],
       names: { end: "arrive" },
     });
   const base: IAutoMovieMotionHumanPreparedPart = walk.place({

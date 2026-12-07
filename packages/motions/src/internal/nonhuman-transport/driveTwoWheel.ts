@@ -1,13 +1,40 @@
-import { AutoMovieEngineMotionVehicle, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieJoint, IAutoMovieJointLimitRange, IAutoMovieMotionPose, IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDrive, IAutoMovieMotionVehicleDriveFailure, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVehicleTwoWheel } from "@automovie/interface";
-import { admitVehicleRadius, admitVehicleLean, admitVehicleSteps, admitVehicleForward, admitVehicleGears, admitVehicleCoasts } from "./vehicleAdmission";
-import { type IPreparedVehicleChain, prepareVehicleChain } from "./vehicleChain";
-import { type IVehicleRide, VEHICLE_FORWARD } from "./vehicleRide";
-import type { IVehicleRollSample } from "./vehicleRoll";
-import { type IPreparedVehicleWheels, prepareVehicleWheels } from "./vehicleWheels";
-import { prepareLean } from "./driveTwoWheel-operations/prepareLean";
-import { prepareContact } from "./driveTwoWheel-operations/prepareContact";
+import {
+  AutoMovieEngineMotionVehicle,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieJoint,
+  IAutoMovieJointLimitRange,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieMotionVehicleDrive,
+  IAutoMovieMotionVehicleDriveFailure,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVehicleTwoWheel,
+} from "@automovie/interface";
+
 import { CADENCE } from "./driveTwoWheel-operations/CADENCE";
+import { prepareContact } from "./driveTwoWheel-operations/prepareContact";
+import { prepareLean } from "./driveTwoWheel-operations/prepareLean";
+import {
+  admitVehicleCoasts,
+  admitVehicleForward,
+  admitVehicleGears,
+  admitVehicleLean,
+  admitVehicleRadius,
+  admitVehicleSteps,
+} from "./vehicleAdmission";
+import {
+  prepareVehicleChain,
+  type IPreparedVehicleChain,
+} from "./vehicleChain";
+import { VEHICLE_FORWARD, type IVehicleRide } from "./vehicleRide";
+import type { IVehicleRollSample } from "./vehicleRoll";
+import {
+  prepareVehicleWheels,
+  type IPreparedVehicleWheels,
+} from "./vehicleWheels";
 
 /**
  * A bicycle or a motorcycle on a trajectory: its root leaned into each bend, its

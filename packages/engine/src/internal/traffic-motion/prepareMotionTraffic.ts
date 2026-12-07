@@ -1,18 +1,18 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionPath as Path } from "../../motion/AutoMovieEngineMotionPath";
 import type { AutoMovieEngineMotionTraffic as Traffic } from "../../motion/AutoMovieEngineMotionTraffic";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { refuseKernel } from "../motion-validation/refuseKernel";
+import type { ITrafficChange as IPrepareMotionTrafficDriveTrafficChange } from "./prepare-motion-traffic-drive/ITrafficChange";
+import type { ITrafficKey as IPrepareMotionTrafficDriveTrafficKey } from "./prepare-motion-traffic-drive/ITrafficKey";
+import type { ITrafficInputs as IPrepareMotionTrafficInputsTrafficInputs } from "./prepare-motion-traffic-inputs/ITrafficInputs";
+import type { ITrafficLane as IPrepareMotionTrafficInputsTrafficLane } from "./prepare-motion-traffic-inputs/ITrafficLane";
+import type { ITrafficVehicle as IPrepareMotionTrafficInputsTrafficVehicle } from "./prepare-motion-traffic-inputs/ITrafficVehicle";
+import type { TrafficRefusal as PrepareMotionTrafficInputsTrafficRefusal } from "./prepare-motion-traffic-inputs/TrafficRefusal";
 import { prepareMotionTrafficDrive } from "./prepareMotionTrafficDrive";
 import { prepareMotionTrafficInputs } from "./prepareMotionTrafficInputs";
-import { refuseKernel } from "../motion-validation/refuseKernel";
-import type { TrafficRefusal as PrepareMotionTrafficInputsTrafficRefusal } from "./prepare-motion-traffic-inputs/TrafficRefusal";
-import type { ITrafficInputs as IPrepareMotionTrafficInputsTrafficInputs } from "./prepare-motion-traffic-inputs/ITrafficInputs";
-import type { ITrafficVehicle as IPrepareMotionTrafficInputsTrafficVehicle } from "./prepare-motion-traffic-inputs/ITrafficVehicle";
-import type { ITrafficChange as IPrepareMotionTrafficDriveTrafficChange } from "./prepare-motion-traffic-drive/ITrafficChange";
-import type { ITrafficLane as IPrepareMotionTrafficInputsTrafficLane } from "./prepare-motion-traffic-inputs/ITrafficLane";
-import type { ITrafficKey as IPrepareMotionTrafficDriveTrafficKey } from "./prepare-motion-traffic-drive/ITrafficKey";
 
 /** Integrate lane occupation and bake the street's drives once. */
 export function prepareMotionTraffic(

@@ -1,9 +1,9 @@
 import type { IAutoMoviePhysicalPlayback } from "@automovie/interface";
 
 import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
+import type { ReadPhysicalPlaybackSegment } from "./ReadPhysicalPlaybackSegment";
 import { decodePhysicalPlaybackRecords } from "./decodePhysicalPlaybackRecords";
 import type { preparePhysicalPlaybackSegment } from "./preparePhysicalPlaybackSegment";
-import type { ReadPhysicalPlaybackSegment } from "./ReadPhysicalPlaybackSegment";
 import { readPhysicalPlaybackRecord } from "./readPhysicalPlaybackRecord";
 
 /**

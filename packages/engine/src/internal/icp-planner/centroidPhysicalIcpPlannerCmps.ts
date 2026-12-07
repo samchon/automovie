@@ -6,8 +6,6 @@ import { preparePlanarPolygonWorld } from "../planar-polygon/preparePlanarPolygo
 
 export function centroidPhysicalIcpPlannerCmps(foot: AutoMovieEnginePhysicalIcpPlannerCmps.IFoot): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
   return preparePlanarPolygonWorld(foot.frame)(
-    planarPolygonCentroid(
-      planarPolygonHull(foot.polygon),
-    ),
+    planarPolygonCentroid(planarPolygonHull(foot.polygon)),
   );
 }

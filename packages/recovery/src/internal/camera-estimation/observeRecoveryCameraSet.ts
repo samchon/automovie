@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryImageFeaturesExtraction,
 } from "@automovie/interface";
+
 import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
 import {
   countRecoveryImageDescriptorComparisons,
@@ -27,9 +28,7 @@ export function observeRecoveryCameraSet(
   const features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[] = [];
   for (const view of views) {
     checkpoint("image-features", features.length, views.length);
-    features.push(
-      extractRecoveryImageFeatures(view, policy, budget),
-    );
+    features.push(extractRecoveryImageFeatures(view, policy, budget));
   }
   checkpoint("image-features", views.length, views.length);
   let descriptorComparisons: number = 0;

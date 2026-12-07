@@ -1,14 +1,18 @@
-import { AutoMovieEngineLoftRelief, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftRelief,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/AutoMovieHumanConicReliefRecentre";
+import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 import { humanConicReliefRecentreAngle } from "./humanConicReliefRecentreAngle";
 import { humanConicReliefRecentreComposed } from "./humanConicReliefRecentreComposed";
 import { humanConicReliefRecentreLay } from "./humanConicReliefRecentreLay";
 import { humanConicReliefRecentreRows } from "./humanConicReliefRecentreRows";
-
-import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
-
-type INet = AutoMovieHumanConicReliefRecentre.INet;
 
 /**
  * Every stored net re-expressed on the made wall, in the stored order (the namespace's text).
@@ -111,6 +115,8 @@ export function humanConicReliefRecentreConvert(props: AutoMovieHumanConicRelief
   });
   return out;
 }
+
+type INet = AutoMovieHumanConicReliefRecentre.INet;
 
 /**
  * Largest share of a direction along the path for it to count as lying in the section plane.
@@ -241,21 +247,41 @@ function design(parameters: readonly number[], count: number): IDesignResult {
  * stored chart angle; null when it does not settle or leaves the wall.
  */
 function skew(props: AutoMovieHumanConicReliefRecentre.IProps, index: number, station: number, phase: number, q: AutoMovieHumanConicReliefRecentre.V3, e: AutoMovieHumanConicReliefRecentre.V3): number | null {
-  const helper: AutoMovieHumanConicReliefRecentre.V3 = Math.abs(e[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
-  const p1: AutoMovieHumanConicReliefRecentre.V3 = unit(AutoMovieEngineSolidVector.cross(e, helper));
-  const p2: AutoMovieHumanConicReliefRecentre.V3 = AutoMovieEngineSolidVector.cross(e, p1);
+  const helper: AutoMovieHumanConicReliefRecentre.V3 = Math.abs(e[0]) < 0.9
+    ? [1, 0, 0]
+    : [0, 1, 0];
+  const p1: AutoMovieHumanConicReliefRecentre.V3 = unit(
+    AutoMovieEngineSolidVector.cross(e, helper),
+  );
+  const p2: AutoMovieHumanConicReliefRecentre.V3 = AutoMovieEngineSolidVector.cross(
+    e,
+    p1,
+  );
   const [from, to]: [number, number] = props.stored.stations;
   function offset(s: number, t: number): [number, number, AutoMovieHumanConicReliefRecentre.V3] {
     const d: AutoMovieHumanConicReliefRecentre.V3 = AutoMovieEngineSolidVector.sub(
-      humanConicReliefRecentreComposed(props.stored, props.reliefs, index + 1, s, t),
+      humanConicReliefRecentreComposed(
+        props.stored,
+        props.reliefs,
+        index + 1,
+        s,
+        t,
+      ),
       q,
     );
-    return [AutoMovieEngineSolidVector.dot(d, p1), AutoMovieEngineSolidVector.dot(d, p2), d];
+    return [
+      AutoMovieEngineSolidVector.dot(d, p1),
+      AutoMovieEngineSolidVector.dot(d, p2),
+      d,
+    ];
   }
   let [s, t]: [number, number] = [station, phase];
   for (let i: number = 0; i < 40; ++i) {
     if (s <= from || s >= to) return null;
-    const [f1, f2, d]: [number, number, AutoMovieHumanConicReliefRecentre.V3] = offset(s, t);
+    const [f1, f2, d]: [number, number, AutoMovieHumanConicReliefRecentre.V3] = offset(
+      s,
+      t,
+    );
     if (Math.hypot(f1, f2) < 1e-9) return AutoMovieEngineSolidVector.dot(d, e);
     const [hs, ht]: [number, number] = [
       Math.min(1e-3, (s - from) / 2, (to - s) / 2),

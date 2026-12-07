@@ -1,10 +1,13 @@
-import type { IAutoMovieLoftSectionPhase, IAutoMovieViewConic } from "@automovie/interface";
-import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
+import type {
+  IAutoMovieLoftSectionPhase,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
 
+import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 import type { Direction } from "./Direction";
 import { locate } from "./locate";
-import { direction } from "./types/direction";
 import { polarPhase } from "./polarPhase";
+import { direction } from "./types/direction";
 
 /** Prepare the phase reader of prepared conic geometry. */
 export function phaseFrom(

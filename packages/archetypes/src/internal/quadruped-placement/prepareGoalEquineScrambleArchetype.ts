@@ -9,14 +9,14 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
-import { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
 
+import { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { EquineScrambleReadLanding } from "./EquineScrambleReadLanding";
 import type { IEquineScrambleBound } from "./IEquineScrambleBound";
 import type { IEquineScramblePath } from "./IEquineScramblePath";
 import type { IEquineScrambleSpan } from "./IEquineScrambleSpan";
+import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 
 /**
  * A hoof's goal while the horse scrambles: standing on its world foothold, or
@@ -114,7 +114,9 @@ export function prepareGoalEquineScrambleArchetype(
     );
     const arc: number = Math.sin(Math.PI * Math.min(1, Math.max(0, ratio)));
     const lift: number = swinging ? height * arc : 0;
-    const fold: number = swinging ? AutoMovieArchetypeEquineScramble.FOLD * arc : 0;
+    const fold: number = swinging
+      ? AutoMovieArchetypeEquineScramble.FOLD * arc
+      : 0;
     const x: number = goal.x ?? neutral.x;
     return {
       ...goal,

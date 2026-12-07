@@ -1,9 +1,9 @@
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderSectionRenderer } from "../../scene/IAutoMovieRenderSectionRenderer";
+import type { IDialogueMouthRecord } from "../dialogue-audio/IDialogueMouthRecord";
 import type { IDrawFraming } from "./IDrawFraming";
 import type { IDrawSettledPlacement } from "./IDrawSettledPlacement";
-import type { IDialogueMouthRecord } from "../dialogue-audio/IDialogueMouthRecord";
 
 /**
  * The draw page's placement of its subject: the current inspection, the framing

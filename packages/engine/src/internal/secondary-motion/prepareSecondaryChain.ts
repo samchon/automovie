@@ -9,15 +9,14 @@ import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyfram
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
-import { prepareProjectSecondaryCollider } from "./prepareProjectSecondaryCollider";
-import type { ProjectSecondaryCollider } from "./prepare-project-secondary-collider/ProjectSecondaryCollider";
-
 import { ZERO } from "../vectors/vector3/ZERO";
+import type { ProjectSecondaryCollider } from "./prepare-project-secondary-collider/ProjectSecondaryCollider";
+import { prepareProjectSecondaryCollider } from "./prepareProjectSecondaryCollider";
 import type { ICentre } from "./secondary-chain/ICentre";
-import { INTERVALS } from "./secondary-chain/INTERVALS";
 import type { IJoint } from "./secondary-chain/IJoint";
 import type { IKnot } from "./secondary-chain/IKnot";
 import type { IKnotStep } from "./secondary-chain/IKnotStep";
+import { INTERVALS } from "./secondary-chain/INTERVALS";
 import { prepareAcceleration } from "./secondary-chain/prepareAcceleration";
 import { prepareDisplacement } from "./secondary-chain/prepareDisplacement";
 import { prepareOffset } from "./secondary-chain/prepareOffset";

@@ -1,9 +1,9 @@
 import type { IAutoMovieSwivelNear } from "@automovie/interface";
 
-import type { IHingedSwivelScore } from "./IHingedSwivelScore";
-import type { IHingedSwivelNearProps } from "./IHingedSwivelNearProps";
-import { HINGED_SWIVEL_GOLDEN } from "./HINGED_SWIVEL_GOLDEN";
 import { prepareRefineHingedSwivel } from "../../hinged-arm-fit/prepareRefineHingedSwivel";
+import { HINGED_SWIVEL_GOLDEN } from "./HINGED_SWIVEL_GOLDEN";
+import type { IHingedSwivelNearProps } from "./IHingedSwivelNearProps";
+import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import { hingedSwivelReach } from "./hingedSwivelReach";
 
 /**

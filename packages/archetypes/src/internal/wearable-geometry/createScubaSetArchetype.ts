@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeScubaSet } from "../../props/AutoMovieArchetypeScubaSet";
 import { SCUBA_SET_BANDS } from "./SCUBA_SET_BANDS";
 import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";

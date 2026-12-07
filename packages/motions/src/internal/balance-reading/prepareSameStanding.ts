@@ -1,5 +1,11 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanLeanInto, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanLeanInto,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { plant } from "./plant";
 import { samePoint } from "./samePoint";
 

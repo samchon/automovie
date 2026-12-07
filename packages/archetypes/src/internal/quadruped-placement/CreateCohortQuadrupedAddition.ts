@@ -1,6 +1,5 @@
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { CreateCohortQuadrupedAffordance } from "./CreateCohortQuadrupedAffordance";
 
 /**

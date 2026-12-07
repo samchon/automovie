@@ -1,5 +1,11 @@
-import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalJoint } from "@automovie/interface";
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalProfile,
+} from "@automovie/interface";
 
 import type { ILink } from "./ILink";
 import { boneIndex } from "./boneIndex";

@@ -1,4 +1,3 @@
-
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";

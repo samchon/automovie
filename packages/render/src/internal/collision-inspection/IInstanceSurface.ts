@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import type { ICollisionTopology } from "./ICollisionTopology";
 
 /** The shared topology and local bounds of an instanced batch's geometry. */

@@ -1,10 +1,10 @@
 import type { IAutoMoviePlanarPoint } from "@automovie/interface";
 
 import { AutoMovieEnginePlanarRegion } from "../../geometry/AutoMovieEnginePlanarRegion";
+import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { cornerTriangle } from "./cornerTriangle";
 import { coverAt } from "./coverAt";
 import { inTriangle } from "./inTriangle";
-import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { scoreCorner } from "./scoreCorner";
 import { turnAt } from "./turnAt";
 

@@ -21,35 +21,37 @@ export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IBody {
   const neck: number = 0.07;
   const head: number = 0.1258;
   const height: number = CAT_BODY_REFERENCE.withers;
-  const body: AutoMovieArchetypeQuadrupedBody.IBody = buildQuadrupedBodyProfile({
-    measures: {
-      withers: height,
-      girth: CAT_BODY_REFERENCE.girth,
-      body: 0.5577 - head - neck,
-      neck,
-      neckRadius: 0.035,
-      head,
-      headDiameter: 0.2304 / Math.PI,
-      tail: 0.2738,
+  const body: AutoMovieArchetypeQuadrupedBody.IBody = buildQuadrupedBodyProfile(
+    {
+      measures: {
+        withers: height,
+        girth: CAT_BODY_REFERENCE.girth,
+        body: 0.5577 - head - neck,
+        neck,
+        neckRadius: 0.035,
+        head,
+        headDiameter: 0.2304 / Math.PI,
+        tail: 0.2738,
+      },
+      fore: [0.1039, 0.1007, 0.032, 0.018],
+      hind: [0.1127, 0.1165, 0.043, 0.018],
+      construction: {
+        withersRadius: 0.08,
+        pelvisRun: 0.13,
+        neckRootDrop: 0.09,
+        neckPitch: 32,
+        headPitch: 12,
+        tailPitch: 20,
+        tailRadius: 0.04,
+        tailDock: 0.55,
+        inset: 0.32,
+        forePitch: [-23, 11, -10, 8],
+        hindPitch: [38, -38, 13, 8],
+        barRadii: [0.072, 0.05, 0.036, 0.047],
+      },
+      colors: { coat: "#79685c", tail: "#67564b" },
     },
-    fore: [0.1039, 0.1007, 0.032, 0.018],
-    hind: [0.1127, 0.1165, 0.043, 0.018],
-    construction: {
-      withersRadius: 0.08,
-      pelvisRun: 0.13,
-      neckRootDrop: 0.09,
-      neckPitch: 32,
-      headPitch: 12,
-      tailPitch: 20,
-      tailRadius: 0.04,
-      tailDock: 0.55,
-      inset: 0.32,
-      forePitch: [-23, 11, -10, 8],
-      hindPitch: [38, -38, 13, 8],
-      barRadii: [0.072, 0.05, 0.036, 0.047],
-    },
-    colors: { coat: "#79685c", tail: "#67564b" },
-  });
+  );
   return {
     ...body,
     head: {

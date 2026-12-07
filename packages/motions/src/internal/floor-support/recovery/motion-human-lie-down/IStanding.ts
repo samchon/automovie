@@ -1,7 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { LieDownPinsPins } from "../LieDownPinsPins";
 import type { prepareLieDownPelvis } from "../prepareLieDownPelvis";
 import type { prepareLieDownShift } from "../prepareLieDownShift";
-import type { LieDownPinsPins } from "../LieDownPinsPins";
 
 /**
  * What a standing entry's feet keep through the first stage.

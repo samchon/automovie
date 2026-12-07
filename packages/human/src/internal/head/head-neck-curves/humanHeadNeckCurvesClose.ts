@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanHeadNeckCurves } from "@automovie/interface";
+
 import { AutoMovieHumanHeadNeckBase } from "../../../generation/AutoMovieHumanHeadNeckBase";
 import { humanHeadNeckBaseCreate } from "../head-neck-base/humanHeadNeckBaseCreate";
 

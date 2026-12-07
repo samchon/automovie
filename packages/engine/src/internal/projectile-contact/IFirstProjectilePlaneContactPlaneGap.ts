@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { type IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 
 /** Signed distance polynomial to the plane, offset by the sphere radius. */

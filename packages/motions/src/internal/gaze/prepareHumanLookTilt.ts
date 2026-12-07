@@ -1,14 +1,14 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
-  IAutoMovieMotionHumanJoints,
 } from "@automovie/interface";
 
-import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
 
 /** Choose the seeded roll before preparing the joint track. */
 export function prepareHumanLookTilt<Instant extends string>(

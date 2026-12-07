@@ -1,11 +1,12 @@
 import * as THREE from "three";
+
+import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { CYCLE_NORMAL } from "./CYCLE_NORMAL";
 import { CYCLE_PARS } from "./CYCLE_PARS";
 import { CYCLE_POSITION } from "./CYCLE_POSITION";
 import { FORMATION_CYCLE_PATCH_KEY } from "./FORMATION_CYCLE_PATCH_KEY";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 
 /**
  * Teach one material to place its vertices at each member's own cycle

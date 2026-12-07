@@ -8,13 +8,14 @@ import type {
   IAutoMovieBuiltOpening,
   IAutoMovieBuiltSpace,
 } from "@automovie/interface";
+
 import { connectorStops } from "../built-connector/connectorStops";
+import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
+import { builtSpaceSubtree } from "../built-space-volume/builtSpaceSubtree";
 import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { envelopeFaceCorners } from "./envelopeFaceCorners";
 import { environmentEnvelopeFaces } from "./environmentEnvelopeFaces";
-import { builtSpaceSubtree } from "../built-space-volume/builtSpaceSubtree";
-import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 
 export function environmentBuildingCensus(
   environment: IAutoMovieBuiltEnvironment,

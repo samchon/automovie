@@ -1,4 +1,9 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { cross, dot, scale } from "../../vectors/vector3";
 import { swivelReadingRig } from "../swivel-readings/swivelReadingRig";
@@ -28,10 +33,7 @@ export function prepareDistalEndSwivelReadings(props: IDistalEndSwivelReadingsPr
     ) >= 0
       ? 1
       : -1;
-  const twist: IAutoMovieVector3 = scale(
-    basis.twist,
-    handed,
-  );
+  const twist: IAutoMovieVector3 = scale(basis.twist, handed);
 
   // The rest carries the mid segment's axis onto the joint's twist axis or
   // onto its opposite (a limb whose bones run against their own twist
@@ -46,20 +48,14 @@ export function prepareDistalEndSwivelReadings(props: IDistalEndSwivelReadingsPr
   const abduction: readonly [number, number] | null =
     abductionRange === null
       ? null
-      : swivelReadingRig(
-          abductionRange,
-          props.frame?.abduction,
-        );
+      : swivelReadingRig(abductionRange, props.frame?.abduction);
   if (abduction !== null && (abduction[0] < -90 || abduction[1] > 90))
     return null;
   const flexionRange: IAutoMovieAngleRange | null = constraint.flexion;
   const flexion: readonly [number, number] | null =
     flexionRange === null
       ? null
-      : swivelReadingRig(
-          flexionRange,
-          props.frame?.flexion,
-        );
+      : swivelReadingRig(flexionRange, props.frame?.flexion);
   if (flexion !== null && flexion[1] - flexion[0] > 180) return null;
   const onFlexion: IAlong = prepareAlong(sense, basis.flexion);
   const onAbduction: IAlong = prepareAlong(sense, basis.abduction);

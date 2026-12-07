@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { applyXpbdPositionPair } from "./applyXpbdPositionPair";
-import { solveXpbdCombinedMassMatrix } from "./solveXpbdCombinedMassMatrix";
 import { pointXpbdPointCorrectionMatrix } from "./pointXpbdPointCorrectionMatrix";
+import { solveXpbdCombinedMassMatrix } from "./solveXpbdCombinedMassMatrix";
 
 /** Close a point-attachment gap as one linearized block. */
 export function applyXpbdPointCorrection(

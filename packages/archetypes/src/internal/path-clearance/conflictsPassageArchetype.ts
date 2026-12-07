@@ -1,4 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 import type { IPassageSearchHull } from "./IPassageSearchHull";
 import type { IPassageSearchPair } from "./IPassageSearchPair";
 import { admitBodyPassageSearch } from "./admitBodyPassageSearch";
@@ -6,7 +8,6 @@ import { admitWindowPassageSearch } from "./admitWindowPassageSearch";
 import { placePassageSearch } from "./placePassageSearch";
 import { scanPassageSearch } from "./scanPassageSearch";
 import { separationPassageSearch } from "./separationPassageSearch";
-import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 
 /**
  * Every interval in which a pair of bodies comes inside its margin, in time
@@ -25,12 +26,7 @@ export function conflictsPassageArchetype(archetype: string, props: AutoMovieArc
         (participant: AutoMovieArchetypePassage.IParticipant): number => participant.plan.end,
       ),
     );
-  admitWindowPassageSearch(
-    archetype,
-    from,
-    to,
-    props.step,
-  );
+  admitWindowPassageSearch(archetype, from, to, props.step);
   const names: Set<string> = new Set();
   const moving: IHull[] = participants.map(
     (participant: AutoMovieArchetypePassage.IParticipant, index: number): IHull =>
@@ -43,12 +39,7 @@ export function conflictsPassageArchetype(archetype: string, props: AutoMovieArc
   );
   const fixed: IHull[] = obstacles.map(
     (obstacle: AutoMovieArchetypePassage.IObstacle, index: number): IHull =>
-      admitBodyPassageSearch(
-        archetype,
-        `obstacles[${index}]`,
-        obstacle,
-        names,
-      ),
+      admitBodyPassageSearch(archetype, `obstacles[${index}]`, obstacle, names),
   );
 
   // The instants: every step from the first second, and the last.
@@ -60,11 +51,7 @@ export function conflictsPassageArchetype(archetype: string, props: AutoMovieArc
     (seconds: number): IAutoMovieVector3[][] =>
       participants.map(
         (participant: AutoMovieArchetypePassage.IParticipant, index: number): IAutoMovieVector3[] =>
-          placePassageSearch(
-            participant.plan,
-            moving[index]!.points,
-            seconds,
-          ),
+          placePassageSearch(participant.plan, moving[index]!.points, seconds),
       ),
   );
 

@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalBalanceBracing, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalBalanceBracing,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export function preparePhysicalBalanceBracing(
   fixed: Pick<

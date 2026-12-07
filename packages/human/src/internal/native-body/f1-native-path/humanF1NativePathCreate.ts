@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanMaterialPath } from "../../../generation/AutoMovieHumanMaterialPath";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanMaterialPathCreate } from "../../kinematics/material-path/humanMaterialPathCreate";

@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftViewRead, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieLoftViewRead,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
 
 import { chained } from "./chained";
 

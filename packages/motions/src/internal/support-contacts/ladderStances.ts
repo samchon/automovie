@@ -1,10 +1,14 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanClimbLadder, IAutoMovieMotionHumanSupport } from "@automovie/interface";
-import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
+import type {
+  IAutoMovieMotionHumanClimbLadder,
+  IAutoMovieMotionHumanSupport,
+} from "@automovie/interface";
+
 import { BEAT as PLAN_LADDER_ACCESS_BOUNDS_BEAT } from "../climbing/plan-ladder-access-bounds/BEAT";
+import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
 import type { ILadderPlacing } from "./ILadderPlacing";
-import type { ILadderStep } from "./ILadderStep";
 import type { ILadderStanced } from "./ILadderStanced";
+import type { ILadderStep } from "./ILadderStep";
 
 /**
  * The stances of the steps in order: each step places its contacts on their

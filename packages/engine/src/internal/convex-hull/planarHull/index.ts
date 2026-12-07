@@ -1,3 +1,3 @@
-export { prepareVertices } from "./prepareVertices";
-export { preparePerimeter } from "./preparePerimeter";
 export { prepareBoundaryLength } from "./prepareBoundaryLength";
+export { preparePerimeter } from "./preparePerimeter";
+export { prepareVertices } from "./prepareVertices";

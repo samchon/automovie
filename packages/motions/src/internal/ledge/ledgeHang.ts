@@ -1,6 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase, AutoMovieMotionHumanCut } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCut,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
 import { GRIP } from "./GRIP";
 

@@ -2,8 +2,8 @@ import type { IAutoMovieProjectileFirstContact } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import type { ISceneFlightData } from "./ISceneFlightData";
-import { SCENE_FLIGHT } from "./SCENE_FLIGHT";
 import type { IStagedRound } from "./IStagedRound";
+import { SCENE_FLIGHT } from "./SCENE_FLIGHT";
 import { firstSceneContact } from "./firstSceneContact";
 
 export function ballisticTouch(
@@ -28,11 +28,5 @@ export function ballisticTouch(
     throw new RangeError(
       "Ball touch requires drag-free flight. Use contact for a drag sweep.",
     );
-  return firstSceneContact(
-    flight,
-    data,
-    [round.collider],
-    span,
-    round.radius,
-  );
+  return firstSceneContact(flight, data, [round.collider], span, round.radius);
 }

@@ -1,5 +1,5 @@
-import type { IEquineFootworkInstant } from "../equine-footing/IEquineFootworkInstant";
 import type { IEquinePitchPlan } from "../equine-body-placement/IEquinePitchPlan";
+import type { IEquineFootworkInstant } from "../equine-footing/IEquineFootworkInstant";
 
 /**
  * One assembly's flight events.

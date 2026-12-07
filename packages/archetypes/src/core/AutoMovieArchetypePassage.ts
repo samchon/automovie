@@ -3,14 +3,14 @@ import type {
   IAutoMovieModel,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { admitPassageArchetype } from "../internal/path-clearance/admitPassageArchetype";
+import { conflictsPassageArchetype } from "../internal/path-clearance/conflictsPassageArchetype";
+import { envelopePassageArchetype } from "../internal/path-clearance/envelopePassageArchetype";
+import { footprintPassageArchetype } from "../internal/path-clearance/footprintPassageArchetype";
+import { obstaclePassageArchetype } from "../internal/path-clearance/obstaclePassageArchetype";
 import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
-import { footprintPassageArchetype } from "../internal/path-clearance/footprintPassageArchetype";
-import { envelopePassageArchetype } from "../internal/path-clearance/envelopePassageArchetype";
-import { admitPassageArchetype } from "../internal/path-clearance/admitPassageArchetype";
-
-import { conflictsPassageArchetype } from "../internal/path-clearance/conflictsPassageArchetype";
-import { obstaclePassageArchetype } from "../internal/path-clearance/obstaclePassageArchetype";
 
 /**
  * Clearance between bodies that pass one another on planned trajectories: ridden or

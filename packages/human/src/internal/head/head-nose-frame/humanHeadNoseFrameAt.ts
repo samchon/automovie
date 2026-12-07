@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadNoseFrame, IAutoMovieHumanHeadPrior } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadNoseFrame,
+  IAutoMovieHumanHeadPrior,
+} from "@automovie/interface";
 
 /**
  * The nose's frame at a height.

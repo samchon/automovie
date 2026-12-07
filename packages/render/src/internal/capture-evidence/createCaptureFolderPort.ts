@@ -3,9 +3,9 @@ import type {
   IAutoMovieCaptureFolder,
 } from "@automovie/interface";
 
+import type { ICaptureFolder } from "./ICaptureFolder";
 import { claimCaptureFolder } from "./claimCaptureFolder";
 import { closeCaptureFolder } from "./closeCaptureFolder";
-import type { ICaptureFolder } from "./ICaptureFolder";
 import { readCaptureFolderFile } from "./readCaptureFolderFile";
 import { removeCaptureFolderFile } from "./removeCaptureFolderFile";
 import { writeCaptureFolder } from "./writeCaptureFolder";

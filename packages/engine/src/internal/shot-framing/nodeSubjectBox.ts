@@ -26,14 +26,11 @@ export function nodeSubjectBox(
   for (const x of [extent.min.x, extent.max.x])
     for (const y of [extent.min.y, extent.max.y])
       for (const z of [extent.min.z, extent.max.z]) {
-        const corner: IAutoMovieVector3 = placeTransformedPoint(
-          placement,
-          {
-            x,
-            y,
-            z,
-          },
-        );
+        const corner: IAutoMovieVector3 = placeTransformedPoint(placement, {
+          x,
+          y,
+          z,
+        });
         if (corner.x < min.x) min.x = corner.x;
         if (corner.y < min.y) min.y = corner.y;
         if (corner.z < min.z) min.z = corner.z;

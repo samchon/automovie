@@ -1,6 +1,7 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
-import { passExtension } from "./passExtension";
+
 import { frameName } from "./frameName";
+import { passExtension } from "./passExtension";
 
 /** Name a frame for a guide pass, keeping beauty untagged. */
 export function guidePassFrameName(

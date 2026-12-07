@@ -1,15 +1,17 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanConicLoft, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1Centres } from "../../../generation/AutoMovieHumanF1Centres";
-import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
-import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
+import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
+import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
 import { humanF1CentresDescribe } from "./humanF1CentresDescribe";
 import { humanF1CentresSection } from "./humanF1CentresSection";
-
-
-type IOffset = AutoMovieHumanF1Centres.IOffset;
 
 /**
  * How far a family's path stands from its sections' own centres and from its bone line, at every knot.
@@ -25,13 +27,10 @@ export function humanF1CentresOffsets(family: IAutoMovieHumanConicLoft.IFamily):
   const names: readonly string[] =
     BONES[family.name] ?? (HUMAN_F1_PLACING_PATHS[family.name] ?? []).filter((name: string): boolean => humanF1CentresDescribe(name).kind === "joint");
   const bones: AutoMovieVector3Tuple[] = names.map(
-    (name: string): AutoMovieVector3Tuple =>
-      humanF1PlacementPoint(name),
+    (name: string): AutoMovieVector3Tuple => humanF1PlacementPoint(name),
   );
   const axis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(family);
-  const read: (s: number) => number[] = humanConicLoftReader(
-    family,
-  );
+  const read: (s: number) => number[] = humanConicLoftReader(family);
 
   // The distance to one bone and the point's share along it; a share outside [0, 1] on an end bone lies past the bone line.
   function toSegment(p: AutoMovieVector3Tuple, a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): [number, number] {
@@ -68,6 +67,8 @@ export function humanF1CentresOffsets(family: IAutoMovieHumanConicLoft.IFamily):
     };
   });
 }
+
+type IOffset = AutoMovieHumanF1Centres.IOffset;
 
 /**
  * The bone line of a path: the joint centres its segments run between, by their names in the placing table. The arm's and the hand's

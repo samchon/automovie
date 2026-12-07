@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { CROWD_BARRIER_ESTIMATES } from "../internal/street-fixtures/CROWD_BARRIER_ESTIMATES";
-
 import { createCrowdBarrierArchetype } from "../internal/street-fixtures/createCrowdBarrierArchetype";
 
 /** Public operations for Auto Movie Archetype Crowd Barrier. */

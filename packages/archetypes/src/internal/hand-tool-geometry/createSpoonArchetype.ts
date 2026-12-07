@@ -1,16 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypeSpoon } from "../../props/AutoMovieArchetypeSpoon";
 import { HAND_TOOL_DRAW_BOWL } from "./HAND_TOOL_DRAW_BOWL";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-import { handleHandToolDraw } from "./handleHandToolDraw";
 import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
+import { handleHandToolDraw } from "./handleHandToolDraw";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
-
-import { AutoMovieArchetypeSpoon } from "../../props/AutoMovieArchetypeSpoon";
 
 /** Build a steel spoon from a cylindrical handle and a flat bowl proxy. */
 export function createSpoonArchetype(
@@ -28,10 +25,10 @@ export function createSpoonArchetype(
     d,
   }: IHandToolDrawPrepareResult<"spoon", AutoMovieArchetypeSpoon.Affordance> =
     prepareHandToolDraw<"spoon", AutoMovieArchetypeSpoon.Affordance>(
-    "spoon",
-    params,
-    seed,
-  );
+      "spoon",
+      params,
+      seed,
+    );
   const length: number = d.length;
   const radius: number = d.gripDiameter / 2;
 

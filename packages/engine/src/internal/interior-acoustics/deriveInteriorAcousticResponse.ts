@@ -1,4 +1,12 @@
-import { IAutoMovieAnalysisMetric, IAutoMovieAnalysisRun, IAutoMovieProductionAcousticResponse, type IAutoMovieAcousticReceiver, type IAutoMovieAcousticSource, type IAutoMovieDeriveInteriorAcousticResponse } from "@automovie/interface";
+import {
+  IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisRun,
+  IAutoMovieProductionAcousticResponse,
+  type IAutoMovieAcousticReceiver,
+  type IAutoMovieAcousticSource,
+  type IAutoMovieDeriveInteriorAcousticResponse,
+} from "@automovie/interface";
+
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { analyzeRoomAcoustics } from "../room-acoustics/analyzeRoomAcoustics";
 import { length } from "../vectors/vector3/length";
@@ -35,9 +43,7 @@ export function deriveInteriorAcousticResponse(
     IAutoMovieProductionAcousticResponse["path"],
     "outdoor" | null
   > =
-    props.sourceSpace === props.listenerSpace
-      ? "same-room"
-      : "different-room";
+    props.sourceSpace === props.listenerSpace ? "same-room" : "different-room";
   if (props.profile.kind === "adopted-response")
     return {
       success: false,

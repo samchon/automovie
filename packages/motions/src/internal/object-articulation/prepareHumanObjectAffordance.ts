@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import type { IHumanObjectAffordanceReader } from "./IHumanObjectAffordanceReader";
 
@@ -26,8 +30,7 @@ export function prepareHumanObjectAffordance(
           (site: IAutoMovieAffordance): boolean => site.id === id,
         );
   }
-  if (articulate === undefined)
-    return { rest, posed, articulated: undefined };
+  if (articulate === undefined) return { rest, posed, articulated: undefined };
   const narrow: IAutoMovieMotionHumanProp["articulateSite"] =
     AutoMovieMotionHumanObject.articulateSite(prop);
   return {

@@ -25,6 +25,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../internal/action-placement/human-segment-clock/FADE";
+import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../internal/action-placement/human-segment-clock/STEP";
+import { read as humanBallPlayRead } from "../internal/ball-play/human-ball-play/read";
+import { hits as humanPerformanceHitsHits } from "../internal/human-hit-resolution/human-performance-hits/hits";
+import { prepareHumanAimTarget } from "../internal/human-performance-aim/prepareHumanAimTarget";
+import {
+  prepareHumanPerformancePosture,
+} from "../internal/human-performance-reading/prepareHumanPerformancePosture";
+import {
+  prepareHumanPerformanceProp,
+} from "../internal/human-performance-reading/prepareHumanPerformanceProp";
+import { prepareHumanPerformanceSite } from "../internal/human-performance-reading/prepareHumanPerformanceSite";
+import {
+  readHumanPerformanceOverlays,
+} from "../internal/human-performance-reading/readHumanPerformanceOverlays";
+import {
+  readHumanPerformanceSegments,
+} from "../internal/human-performance-reading/readHumanPerformanceSegments";
+import {
+  readHumanPerformanceInstant,
+} from "../internal/performance-layers/readHumanPerformanceInstant";
 import { bakeHumanPlayback } from "../internal/performance-playback/bakeHumanPlayback";
 import { fractureHumanPerformanceProp } from "../internal/performance-playback/fractureHumanPerformanceProp";
 import { prepareHumanDisplayedPerformer } from "../internal/performance-playback/prepareHumanDisplayedPerformer";
@@ -35,35 +56,14 @@ import { prepareHumanPlaybackPropState } from "../internal/performance-playback/
 import { prepareHumanPlaybackState } from "../internal/performance-playback/prepareHumanPlaybackState";
 import { readHumanPlaybackFlights } from "../internal/performance-playback/readHumanPlaybackFlights";
 import { readHumanPlaybackSimulations } from "../internal/performance-playback/readHumanPlaybackSimulations";
-import { prepareHumanAimTarget } from "../internal/human-performance-aim/prepareHumanAimTarget";
-import {
-  readHumanPerformanceInstant,
-} from "../internal/performance-layers/readHumanPerformanceInstant";
-import {
-  prepareHumanPerformancePosture,
-} from "../internal/human-performance-reading/prepareHumanPerformancePosture";
-import {
-  prepareHumanPerformanceProp,
-} from "../internal/human-performance-reading/prepareHumanPerformanceProp";
-import {
-  readHumanPerformanceSegments,
-} from "../internal/human-performance-reading/readHumanPerformanceSegments";
-import {
-  readHumanPerformanceOverlays,
-} from "../internal/human-performance-reading/readHumanPerformanceOverlays";
+import type { IHumanPerformanceState } from "../internal/performance-state/IHumanPerformanceState";
 import type { IHumanSimulationReading } from "../internal/simulation-playback/IHumanSimulationReading";
+import { prepareHumanSoftGripLoad } from "../internal/soft-prop-display/prepareHumanSoftGripLoad";
 import {
   prepareHumanSoftParticlePositions,
 } from "../internal/soft-prop-display/prepareHumanSoftParticlePositions";
 import { prepareHumanSoftRim } from "../internal/soft-prop-display/prepareHumanSoftRim";
-import { prepareHumanSoftGripLoad } from "../internal/soft-prop-display/prepareHumanSoftGripLoad";
 import { prepareHumanTetherSpan } from "../internal/tethered-props/prepareHumanTetherSpan";
-import { prepareHumanPerformanceSite } from "../internal/human-performance-reading/prepareHumanPerformanceSite";
-import { read as humanBallPlayRead } from "../internal/ball-play/human-ball-play/read";
-import { hits as humanPerformanceHitsHits } from "../internal/human-hit-resolution/human-performance-hits/hits";
-import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../internal/action-placement/human-segment-clock/FADE";
-import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../internal/action-placement/human-segment-clock/STEP";
-import type { IHumanPerformanceState } from "../internal/performance-state/IHumanPerformanceState";
 
 /**
  * Resolves an authored performance and reads its people and props at film
@@ -160,7 +160,12 @@ export class AutoMovieMotionHumanPerformance
   ):
     | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionHumanPerformance.IDisplayReader>
     | IAutoMovieMotionHumanMeasureFailure {
-    return prepareHumanPlaybackFrame(this.resolved, this.windows, this.end, demand);
+    return prepareHumanPlaybackFrame(
+      this.resolved,
+      this.windows,
+      this.end,
+      demand,
+    );
   }
 
   /**
@@ -424,12 +429,7 @@ export class AutoMovieMotionHumanPerformance
     person: string,
     side: AutoMovieHumanSide,
   ): (t: number) => IAutoMovieVector3 {
-    return prepareHumanSoftGripLoad(
-      this.resolved,
-      subject,
-      person,
-      side,
-    );
+    return prepareHumanSoftGripLoad(this.resolved, subject, person, side);
   }
 
   /**

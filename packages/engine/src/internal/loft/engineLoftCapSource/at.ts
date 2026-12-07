@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftCapSource, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieLoftCapSource,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 /**
  * Find the retained cap source whose interval holds a station.

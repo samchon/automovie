@@ -1,16 +1,16 @@
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
-import { prepareHumanArmTrajectoryTiming } from "./prepareHumanArmTrajectoryTiming";
-import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
-import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
-import { optimiseHumanArmTrajectoryStretch } from "./optimiseHumanArmTrajectoryStretch";
-import type { IHumanArmTrajectoryStretchContext } from "./IHumanArmTrajectoryStretchContext";
-import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStretchAdmitted";
-import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
-import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
 import type { IMirrorTold as IHumanArmTrajectoryMirrorTold } from "../human-arm-trajectory/IMirrorTold";
+import type { IHumanArmTrajectoryStretchContext } from "./IHumanArmTrajectoryStretchContext";
+import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
+import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
+import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
+import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
+import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStretchAdmitted";
+import { optimiseHumanArmTrajectoryStretch } from "./optimiseHumanArmTrajectoryStretch";
+import { prepareHumanArmTrajectoryTiming } from "./prepareHumanArmTrajectoryTiming";
+import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 
 /**
  * The refusal for time of a span whose solve the law's own pace holds off: the

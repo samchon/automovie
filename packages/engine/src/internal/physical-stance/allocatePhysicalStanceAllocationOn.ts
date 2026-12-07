@@ -1,9 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalStanceAllocation } from "../../physics/AutoMovieEnginePhysicalStanceAllocation";
+import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 import { add, scale, subtract } from "../vectors/vector3";
 import type { IPhysicalStanceAllocationAllocateResultShape } from "./IPhysicalStanceAllocationAllocateResultShape";
 import type { preparePhysicalStanceSupportClip } from "./preparePhysicalStanceSupportClip";
-import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 
 /** Run one allocation with a prepared clip reader. */
 export function allocatePhysicalStanceAllocationOn(
@@ -62,14 +63,7 @@ export function allocatePhysicalStanceAllocationOn(
         (command.z - edge.z) * direction.z;
       const shift: number =
         strategy >= 0 ? Math.min(strategy, Math.max(0, along)) : strategy;
-      return result(
-        edge,
-        add(
-          edge,
-          scale(direction, shift),
-        ),
-        direction,
-      );
+      return result(edge, add(edge, scale(direction, shift)), direction);
     }
     return result(edge, subtract(edge, offset));
   }
@@ -83,10 +77,7 @@ export function allocatePhysicalStanceAllocationOn(
   const nearestRoom: (point: IAutoMovieVector3) => IAutoMovieVector3 = inward
     ? nearestShrunken
     : nearestSupport;
-  const away: IAutoMovieVector3 = subtract(
-    capture,
-    input.reference,
-  );
+  const away: IAutoMovieVector3 = subtract(capture, input.reference);
   const length: number = Math.hypot(away.x, away.z);
   const admissible: IAutoMovieVector3[] =
     room.length >= 3 && length > 1e-9
@@ -96,10 +87,7 @@ export function allocatePhysicalStanceAllocationOn(
           z: away.z / length,
         })
       : [];
-  const wanted: IAutoMovieVector3 = add(
-    command,
-    offset,
-  );
+  const wanted: IAutoMovieVector3 = add(command, offset);
   const pressure: IAutoMovieVector3 =
     admissible.length > 0
       ? preparePhysicalBalanceNearest(admissible)(wanted)
@@ -130,10 +118,7 @@ export function allocatePhysicalStanceAllocationOn(
     return result(
       pressure,
       excess > allowed
-        ? subtract(
-            command,
-            scale(outward, excess - allowed),
-          )
+        ? subtract(command, scale(outward, excess - allowed))
         : command,
     );
   }
@@ -141,20 +126,12 @@ export function allocatePhysicalStanceAllocationOn(
   // stays on the capture point's outer side, u . n >= xi . n, the condition
   // under which xi' = omega (xi - u) does not carry xi out (Hof et al. 2005;
   // Koolen et al., Corollary 3).
-  const pivot: IAutoMovieVector3 = subtract(
-    pressure,
-    offset,
-  );
+  const pivot: IAutoMovieVector3 = subtract(pressure, offset);
   const inside: number = outward
     ? (capture.x - pivot.x) * outward.x + (capture.z - pivot.z) * outward.z
     : 0;
   return result(
     pressure,
-    inside > 0
-      ? add(
-          pivot,
-          scale(outward!, inside),
-        )
-      : pivot,
+    inside > 0 ? add(pivot, scale(outward!, inside)) : pivot,
   );
 }

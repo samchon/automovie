@@ -15,5 +15,11 @@ export const TRAMPOLINE_BANDS: Readonly<
   ),
   width: AutoMovieArchetypeBand.metres(2.14, 2.14, TRAMPOLINE_FIG_SOURCE),
   length: AutoMovieArchetypeBand.metres(4.28, 4.28, TRAMPOLINE_FIG_SOURCE),
-  mass: AutoMovieArchetypeBand.of("kg", 80, 150, "an estimate; the norm states no mass", true),
+  mass: AutoMovieArchetypeBand.of(
+    "kg",
+    80,
+    150,
+    "an estimate; the norm states no mass",
+    true,
+  ),
 };

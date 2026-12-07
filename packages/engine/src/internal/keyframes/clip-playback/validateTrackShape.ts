@@ -1,4 +1,7 @@
-import type { IAutoMovieClipShapeFault, IAutoMovieTrack } from "@automovie/interface";
+import type {
+  IAutoMovieClipShapeFault,
+  IAutoMovieTrack,
+} from "@automovie/interface";
 
 import { clipTrackShapeFaults } from "../../motion-validation/clipTrackShapeFaults";
 

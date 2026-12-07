@@ -1,5 +1,5 @@
-import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiledChannel";
 import { HUMAN_RIG_CONTROLS_CATALOGUE } from "./HUMAN_RIG_CONTROLS_CATALOGUE";
+import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiledChannel";
 
 /**
  * Exact jaw entries use their table's millimetre unit and remain disjoint from angles.

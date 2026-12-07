@@ -1,8 +1,12 @@
-import type { IAutoMovieFilmShading, IAutoMovieIrradianceVolume } from "@automovie/interface";
+import type {
+  IAutoMovieFilmShading,
+  IAutoMovieIrradianceVolume,
+} from "@automovie/interface";
 import type * as THREE from "three";
-import type { IAutoMovieRenderFilmIndirectRenderer } from "./IAutoMovieRenderFilmIndirectRenderer";
+
 import type { IBakeFilmProbesImplementationProps } from "../internal/film-compositing/IBakeFilmProbesImplementationProps";
 import { bakeFilmLightProbes } from "../internal/film-compositing/bakeFilmLightProbes";
+import type { IAutoMovieRenderFilmIndirectRenderer } from "./IAutoMovieRenderFilmIndirectRenderer";
 
 /** Public operations for Auto Movie Render Film Shading. */
 export namespace AutoMovieRenderFilmShading {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 
 /** Whether the object is still the one the path resolves to in the scene. */

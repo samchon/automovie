@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { aerialCanopyDescent } from "../internal/aerial/aerialCanopyDescent";
 
 /** Airborne action templates that use the performer's current exit frame. */

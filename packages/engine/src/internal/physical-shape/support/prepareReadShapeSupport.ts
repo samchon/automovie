@@ -4,59 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
 
 const LOW_SCALE: number = 2 ** -511;
 const HIGH_SCALE: number = 2 ** 511;
-
-function vecLen(x: number, y: number, z: number): number {
-  const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
-  return largest > 0 && (largest < LOW_SCALE || largest > HIGH_SCALE)
-    ? Math.hypot(x, y, z)
-    : Math.sqrt(x * x + y * y + z * z);
-}
-
-/**
- * Rotate `(vx, vy, vz)` by `q` and add `(cx, cy, cz)` in exact `readRotatedVector`
- * order, falling back to `rotateVectorQuaternion` only on extreme overflow.
- */
-function rotateAndTranslate(
-  q: IAutoMovieQuaternion,
-  vx: number,
-  vy: number,
-  vz: number,
-  cx: number,
-  cy: number,
-  cz: number,
-): IAutoMovieVector3 {
-  const qx: number = q.x;
-  const qy: number = q.y;
-  const qz: number = q.z;
-  const qw: number = q.w;
-  const tx: number = 2 * (qy * vz - qz * vy);
-  const ty: number = 2 * (qz * vx - qx * vz);
-  const tz: number = 2 * (qx * vy - qy * vx);
-  const rx: number = vx + qw * tx + (qy * tz - qz * ty);
-  const ry: number = vy + qw * ty + (qz * tx - qx * tz);
-  const rz: number = vz + qw * tz + (qx * ty - qy * tx);
-  if (
-    Math.abs(rx) < Infinity &&
-    Math.abs(ry) < Infinity &&
-    Math.abs(rz) < Infinity
-  )
-    return { x: cx + rx, y: cy + ry, z: cz + rz };
-  const recovered: IAutoMovieVector3 = rotateVectorQuaternion(q, {
-    x: vx,
-    y: vy,
-    z: vz,
-  });
-  return {
-    x: cx + recovered.x,
-    y: cy + recovered.y,
-    z: cz + recovered.z,
-  };
-}
 
 /**
  * Prepare a placed collider's world support point along a world direction.
@@ -201,18 +153,58 @@ export function prepareReadShapeSupport(
             point = candidate;
           }
         }
-        return rotateAndTranslate(
-          rot,
-          point.x,
-          point.y,
-          point.z,
-          cx,
-          cy,
-          cz,
-        );
+        return rotateAndTranslate(rot, point.x, point.y, point.z, cx, cy, cz);
       };
     };
   }
   shape satisfies never;
   throw new Error("Unknown physical shape kind");
+}
+
+function vecLen(x: number, y: number, z: number): number {
+  const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  return largest > 0 && (largest < LOW_SCALE || largest > HIGH_SCALE)
+    ? Math.hypot(x, y, z)
+    : Math.sqrt(x * x + y * y + z * z);
+}
+
+/**
+ * Rotate `(vx, vy, vz)` by `q` and add `(cx, cy, cz)` in exact `readRotatedVector`
+ * order, falling back to `rotateVectorQuaternion` only on extreme overflow.
+ */
+function rotateAndTranslate(
+  q: IAutoMovieQuaternion,
+  vx: number,
+  vy: number,
+  vz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+): IAutoMovieVector3 {
+  const qx: number = q.x;
+  const qy: number = q.y;
+  const qz: number = q.z;
+  const qw: number = q.w;
+  const tx: number = 2 * (qy * vz - qz * vy);
+  const ty: number = 2 * (qz * vx - qx * vz);
+  const tz: number = 2 * (qx * vy - qy * vx);
+  const rx: number = vx + qw * tx + (qy * tz - qz * ty);
+  const ry: number = vy + qw * ty + (qz * tx - qx * tz);
+  const rz: number = vz + qw * tz + (qx * ty - qy * tx);
+  if (
+    Math.abs(rx) < Infinity &&
+    Math.abs(ry) < Infinity &&
+    Math.abs(rz) < Infinity
+  )
+    return { x: cx + rx, y: cy + ry, z: cz + rz };
+  const recovered: IAutoMovieVector3 = rotateVectorQuaternion(q, {
+    x: vx,
+    y: vy,
+    z: vz,
+  });
+  return {
+    x: cx + recovered.x,
+    y: cy + recovered.y,
+    z: cz + recovered.z,
+  };
 }

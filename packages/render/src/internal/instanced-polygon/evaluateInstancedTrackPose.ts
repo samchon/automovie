@@ -1,7 +1,7 @@
-import { INSTANCED_TRACK_ROW_STRIDE } from "./INSTANCED_TRACK_ROW_STRIDE";
 import type { IEvaluatedInstancedTrackPart } from "./IEvaluatedInstancedTrackPart";
 import type { IEvaluatedInstancedTrackPose } from "./IEvaluatedInstancedTrackPose";
 import type { IInstancedPolygonTrack } from "./IInstancedPolygonTrack";
+import { INSTANCED_TRACK_ROW_STRIDE } from "./INSTANCED_TRACK_ROW_STRIDE";
 import { evaluateInstancedTrackFrame } from "./evaluateInstancedTrackFrame";
 
 /**

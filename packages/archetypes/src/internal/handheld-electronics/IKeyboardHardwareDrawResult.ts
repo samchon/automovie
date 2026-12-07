@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import type { KeyboardHardwareDrawContact } from "./KeyboardHardwareDrawContact";
 import type { KeyboardHardwareDimension } from "./KeyboardHardwareDimension";
+import type { KeyboardHardwareDrawContact } from "./KeyboardHardwareDrawContact";
 
 /**
  * What draw prepares for its caller.

@@ -1,11 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { HANDHELD_DEVICE_KINDS } from "../internal/handheld-electronics/HANDHELD_DEVICE_KINDS";
-import { AutoMovieArchetypeCamera } from "./AutoMovieArchetypeCamera";
-import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
-import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
-import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
-import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
 import { HANDHELD_DEVICE_BANDS } from "../internal/handheld-electronics/HANDHELD_DEVICE_BANDS";
+import { HANDHELD_DEVICE_KINDS } from "../internal/handheld-electronics/HANDHELD_DEVICE_KINDS";
 import { HANDHELD_DEVICE_MODELS } from "../internal/handheld-electronics/HANDHELD_DEVICE_MODELS";
 import { HANDHELD_DEVICE_UNITS } from "../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import type { HandheldDeviceAffordance } from "../internal/handheld-electronics/HandheldDeviceAffordance";
@@ -14,8 +9,12 @@ import type { HandheldDeviceFigures } from "../internal/handheld-electronics/Han
 import type { HandheldDeviceKind } from "../internal/handheld-electronics/HandheldDeviceKind";
 import type { HandheldDeviceModel } from "../internal/handheld-electronics/HandheldDeviceModel";
 import type { IHandheldDeviceParams } from "../internal/handheld-electronics/IHandheldDeviceParams";
-
 import { createDeviceArchetype } from "../internal/seeded-parameters/createDeviceArchetype";
+import { AutoMovieArchetypeCamera } from "./AutoMovieArchetypeCamera";
+import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
+import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
+import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
+import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
 
 /** Replays saved handheld device recipes through their named producers. */
 export namespace AutoMovieArchetypeDevice {

@@ -1,5 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanTouchEffector, IAutoMovieMotionHumanTouchEffectorDirectionChoice, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieMotionHumanTouchEffectorDirectionChoice,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TOUCH_EFFECTOR_AXES } from "./prepare-human-touch-effector-direction/HUMAN_TOUCH_EFFECTOR_AXES";
 import { readDirection } from "./prepare-human-touch-effector-direction/readDirection";

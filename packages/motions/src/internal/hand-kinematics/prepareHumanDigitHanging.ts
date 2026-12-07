@@ -17,11 +17,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanBall } from "../ball-play/IHumanBall";
 import { prepareHumanGripChain } from "../grasp/prepareHumanGripChain";
+import { prepareHumanShapeFramingSphere } from "../pose-clearance/prepareHumanShapeFramingSphere";
 import { HUMAN_DIGIT_NAMES } from "./HUMAN_DIGIT_NAMES";
 import { HUMAN_HAND_OWN_BONES } from "./HUMAN_HAND_OWN_BONES";
-import type { IHumanBall } from "../ball-play/IHumanBall";
-import { prepareHumanShapeFramingSphere } from "../pose-clearance/prepareHumanShapeFramingSphere";
 import { prepareReadHumanDigitPhalanges } from "./prepareReadHumanDigitPhalanges";
 
 /**

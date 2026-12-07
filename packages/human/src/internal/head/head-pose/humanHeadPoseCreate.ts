@@ -1,10 +1,18 @@
-import type { AutoMovieHumanSex, IAutoMovieHumanEar, IAutoMovieHumanHeadInputs, IAutoMovieHumanHeadNeckLayout, IAutoMovieHumanHeadPlacement, IAutoMovieHumanNeckSource } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanEar,
+  IAutoMovieHumanHeadInputs,
+  IAutoMovieHumanHeadNeckLayout,
+  IAutoMovieHumanHeadPlacement,
+  IAutoMovieHumanNeckSource,
+} from "@automovie/interface";
+
 import { AutoMovieHumanHeadLayout } from "../../../generation/AutoMovieHumanHeadLayout";
-import { HUMAN_HEAD_MASS_PART_SPACING } from "../head-mass-part/HUMAN_HEAD_MASS_PART_SPACING";
 import { humanEarPlaceAboveTragion } from "../ear-place/humanEarPlaceAboveTragion";
 import { humanFacePlanExponent } from "../face-plan/humanFacePlanExponent";
 import { humanHeadArcsTragionDrop } from "../head-arcs/humanHeadArcsTragionDrop";
 import { humanHeadLayoutCreate } from "../head-layout/humanHeadLayoutCreate";
+import { HUMAN_HEAD_MASS_PART_SPACING } from "../head-mass-part/HUMAN_HEAD_MASS_PART_SPACING";
 import { humanHeadNeckLayoutCreate } from "../head-neck-layout/humanHeadNeckLayoutCreate";
 
 /**

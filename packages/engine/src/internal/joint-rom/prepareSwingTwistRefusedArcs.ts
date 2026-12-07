@@ -1,13 +1,23 @@
-import type { IAutoMovieAngleRange, IAutoMovieBoxExcludedSwivels, IAutoMovieJointConstraint, IAutoMovieJointRotationFrame, IAutoMovieQuaternion, IAutoMovieSwingTwistLimit, IAutoMovieSwivelArcs, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieBoxExcludedSwivels,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointRotationFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieSwingTwistLimit,
+  IAutoMovieSwivelArcs,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareSwingTwistRegion } from "../kinematics/swing-twist-region/prepareSwingTwistRegion";
+import { swingTwistBasisOf } from "../kinematics/swing-twist/swingTwistBasisOf";
+import { DEG2RAD, normalize, rotateVector } from "../rotation/quaternion";
+import { unionArcs } from "../swivel-arcs/unionArcs";
+import { dot } from "../vectors/vector3";
+import type { ISample } from "./ISample";
 import { prepareReadsSwingTwistFrame } from "./prepareReadsSwingTwistFrame";
 import { prepareToRigAngle } from "./prepareToRigAngle";
-import { DEG2RAD, normalize, rotateVector } from "../rotation/quaternion";
-import { dot } from "../vectors/vector3";
 import { refused } from "./refused";
-import type { ISample } from "./ISample";
-import { swingTwistBasisOf } from "../kinematics/swing-twist/swingTwistBasisOf";
-import { prepareSwingTwistRegion } from "../kinematics/swing-twist-region/prepareSwingTwistRegion";
-import { unionArcs } from "../swivel-arcs/unionArcs";
 
 /**
  * Prepare the arcs of swivels a joint's swing-twist range provably refuses, merged
@@ -66,25 +76,18 @@ export function prepareSwingTwistRefusedArcs(
     joint.region ?? prepareSwingTwistRegion(constraint, joint)
   ).greatest;
   const bounded: boolean = greatest < 180;
-  const greatestCosine: number = Math.cos(
-    greatest * DEG2RAD,
-  );
+  const greatestCosine: number = Math.cos(greatest * DEG2RAD);
   return (
     rotation: IAutoMovieBoxExcludedSwivels.IProps["rotation"],
   ): IAutoMovieSwivelArcs.IArc[] | "all" => {
     // The rotation's half-angle readings and its rest direction's cosine at
     // swivels 0, 90 and 180.
     const sampled: ISample[] = [0, 90, 180].map((swivel: number): ISample => {
-      const q: IAutoMovieQuaternion = normalize(
-        rotation(swivel),
-      );
+      const q: IAutoMovieQuaternion = normalize(rotation(swivel));
       return {
         s: q.x * u.x + q.y * u.y + q.z * u.z,
         w: q.w,
-        d: dot(
-          u,
-          rotateVector(q, u),
-        ),
+        d: dot(u, rotateVector(q, u)),
       };
     });
     const turned: IAutoMovieSwivelArcs.IArc | "all" | null = limited

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
-
 import { createPracticeBatonArchetype } from "../internal/stage-prop-geometry/createPracticeBatonArchetype";
+import { type AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
 
 /** Public operations for Auto Movie Archetype Practice Baton. */
 export namespace AutoMovieArchetypePracticeBaton {

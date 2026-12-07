@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanHand } from "@automovie/interface";
-import { prepareReadHumanHandFrame } from "../../hand-frame/prepareReadHumanHandFrame";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
-import { prepareOffset as humanHandPrepareOffset } from "./prepareOffset";
+import { prepareReadHumanHandFrame } from "../../hand-frame/prepareReadHumanHandFrame";
 import { digital as humanHandDigital } from "./digital";
+import { prepareOffset as humanHandPrepareOffset } from "./prepareOffset";
 
 /** Bind the same bone demand and world projection for a canonical pose. */
 export function prepareFrameRead(

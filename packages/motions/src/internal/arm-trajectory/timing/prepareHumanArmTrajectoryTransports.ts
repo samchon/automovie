@@ -1,12 +1,13 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
-import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
-import type { IHumanArmTrajectoryTransports } from "./IHumanArmTrajectoryTransports";
-import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
-import { prepareHumanArmTrajectoryTiming } from "./prepareHumanArmTrajectoryTiming";
-import { prepareRetimedHumanArmTrajectory } from "./prepareRetimedHumanArmTrajectory";
-import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
+
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
+import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
+import type { IHumanArmTrajectoryTransports } from "./IHumanArmTrajectoryTransports";
+import { prepareHumanArmTrajectoryTiming } from "./prepareHumanArmTrajectoryTiming";
+import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
+import { prepareRetimedHumanArmTrajectory } from "./prepareRetimedHumanArmTrajectory";
 
 /**
  * The trajectory's transports that take part in a failing reading, each retimed

@@ -1,4 +1,8 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+
 import type { IHumanWalkPrint } from "../../walk-footprints/IHumanWalkPrint";
 import type { IHumanWalkStep } from "../../walk-footprints/IHumanWalkStep";
 

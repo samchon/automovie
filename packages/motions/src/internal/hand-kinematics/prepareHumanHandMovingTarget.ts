@@ -12,6 +12,8 @@ import type {
 import {
   prepareHumanArmTargetTarget,
 } from "../arm-targeting/prepareHumanArmTargetTarget";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import type {
   IHumanHandTargetEmitter as ITargetEmitter,
 } from "./IHumanHandTargetEmitter";
@@ -25,8 +27,6 @@ import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
 import {
   prepareOrientedHumanHandTarget as prepareOriented,
 } from "./prepareOrientedHumanHandTarget";
-import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * Prepare one fixed surface for changing world places and headings. The

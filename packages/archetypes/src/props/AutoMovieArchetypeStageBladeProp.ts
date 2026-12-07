@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createStageBladePropArchetype } from "../internal/seeded-parameters/createStageBladePropArchetype";
 import { AutoMovieArchetypeStageFencingProp } from "./AutoMovieArchetypeStageFencingProp";
 import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeStagePracticeSwordProp";
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
-
-import { createStageBladePropArchetype } from "../internal/seeded-parameters/createStageBladePropArchetype";
 
 /** Constructs the stage blade prop archetype from its recipe. */
 export namespace AutoMovieArchetypeStageBladeProp {

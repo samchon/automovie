@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSourceBinding } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionSourceBinding,
+} from "@automovie/interface";
 
 import { same } from "./same";
 

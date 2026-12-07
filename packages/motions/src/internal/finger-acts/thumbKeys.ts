@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
 import type { IStroke } from "./IStroke";
 

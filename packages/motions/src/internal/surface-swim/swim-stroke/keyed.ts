@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSwimStroke } from "@automovie/interface";
-import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 
+import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 import { KEY_SECONDS as SWIM_STROKE_KEY_SECONDS } from "./KEY_SECONDS";
 import { back as swimStrokeBack } from "./back";
 

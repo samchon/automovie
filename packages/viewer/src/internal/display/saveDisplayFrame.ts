@@ -1,27 +1,5 @@
-import { createViewerDisplayPublication } from "./createViewerDisplayPublication";
 import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
-
-interface ICreateViewerDisplaySaveSnapshotResult {
-  surface: HTMLCanvasElement;
-  metadata: AutoMovieViewerDisplay.IDisplayMetadata & {
-    session?: string;
-    generation?: number;
-    width: number;
-    height: number;
-    displayedAt: string;
-  };
-}
-
-interface ICreateViewerDisplaySaveCompleted {
-  surface: HTMLCanvasElement;
-  metadata: AutoMovieViewerDisplay.IDisplayMetadata & {
-    session?: string;
-    generation?: number;
-    width: number;
-    height: number;
-    displayedAt: string;
-  };
-}
+import { createViewerDisplayPublication } from "./createViewerDisplayPublication";
 
 export function saveDisplayFrame(
   props: AutoMovieViewerDisplay.ISaveRequest,
@@ -188,4 +166,26 @@ export function saveDisplayFrame(
       },
     });
   return publication;
+}
+
+interface ICreateViewerDisplaySaveSnapshotResult {
+  surface: HTMLCanvasElement;
+  metadata: AutoMovieViewerDisplay.IDisplayMetadata & {
+    session?: string;
+    generation?: number;
+    width: number;
+    height: number;
+    displayedAt: string;
+  };
+}
+
+interface ICreateViewerDisplaySaveCompleted {
+  surface: HTMLCanvasElement;
+  metadata: AutoMovieViewerDisplay.IDisplayMetadata & {
+    session?: string;
+    generation?: number;
+    width: number;
+    height: number;
+    displayedAt: string;
+  };
 }

@@ -1,5 +1,11 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieAffordance } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** A contact's full world transform, including the frame's tangent turn. */
 export function contactFrame(

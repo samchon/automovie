@@ -1,4 +1,7 @@
-import type { IAutoMovieJointConstraint, IAutoMovieJointRotationFrame } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieJointRotationFrame,
+} from "@automovie/interface";
 
 import { raise } from "./raise";
 import { reach } from "./reach";

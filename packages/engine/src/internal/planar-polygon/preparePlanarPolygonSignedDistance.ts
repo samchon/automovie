@@ -24,7 +24,9 @@ export function preparePlanarPolygonSignedDistance(
     point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
   ) => AutoMovieEnginePhysicalPlanarPolygonEdges.IBoundaryResult =
     prepareBoundary(polygon);
-  const inside: (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => boolean = preparePlanarPolygonInside(polygon);
+  const inside: (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => boolean = preparePlanarPolygonInside(
+    polygon,
+  );
   return (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint): number => {
     const distance: number = boundary(point).distance;
     return inside(point) ? -distance : distance;

@@ -1,7 +1,8 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import type { IHumanArmTrajectoryKnotWeight } from "./IHumanArmTrajectoryKnotWeight";
-import { prepareHumanArmKnotSpan } from "./prepareHumanArmKnotSpan";
 import { prepareHumanArmKnotBasis } from "./prepareHumanArmKnotBasis";
+import { prepareHumanArmKnotSpan } from "./prepareHumanArmKnotSpan";
 
 /**
  * Prepare the interpolant's weights of knot values at a grid instant.
@@ -24,8 +25,12 @@ export function prepareHumanArmKnotWeights(
       (index: number): number => knots[index]!,
       "next",
     );
-  const scale: ReturnType<typeof prepareHumanArmKnotSpan> = prepareHumanArmKnotSpan(knots);
-  const basis: ReturnType<typeof prepareHumanArmKnotBasis> = prepareHumanArmKnotBasis(0);
+  const scale: ReturnType<typeof prepareHumanArmKnotSpan> = prepareHumanArmKnotSpan(
+    knots,
+  );
+  const basis: ReturnType<typeof prepareHumanArmKnotBasis> = prepareHumanArmKnotBasis(
+    0,
+  );
   // Each segment's knots, length and weights' factors. A knot's velocity and
   // acceleration are variables in its own time scale (`prepareSpan`): `span
   // v` and `span² a`, in the positions' units, so the three blocks are of one
@@ -49,10 +54,7 @@ export function prepareHumanArmKnotWeights(
   return (t: number): IHumanArmTrajectoryKnotWeight[] => {
     const i: number = segmentAt(t);
     const segment: ISegmentWeights = segments[i]!;
-    const u: number = Math.min(
-      1,
-      Math.max(0, (t - segment.start) / segment.h),
-    );
+    const u: number = Math.min(1, Math.max(0, (t - segment.start) / segment.h));
     const [h0, h1, h2, h3, h4, h5]: number[] = basis(u);
     return [
       { knot: i, block: 0, weight: h0! },

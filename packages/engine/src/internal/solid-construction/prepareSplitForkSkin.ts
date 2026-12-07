@@ -39,8 +39,17 @@ export function prepareSplitForkSkin(
   // Limit the continuation to the junction. The rest of the band uses its
   // authored strip. Use the length of this seam to scale the window.
   const radius: number = seam.length / 32;
-  const forks: IPrepareSplitForkSkinFork[] = phases.map((phase: number, i: number): IPrepareSplitForkSkinFork =>
-    prepareSplitForkSkinFork(host, station, inward, phase, seam, i === 0, radius),
+  const forks: IPrepareSplitForkSkinFork[] = phases.map(
+    (phase: number, i: number): IPrepareSplitForkSkinFork =>
+      prepareSplitForkSkinFork(
+        host,
+        station,
+        inward,
+        phase,
+        seam,
+        i === 0,
+        radius,
+      ),
   );
   return {
     carry(

@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieJointPose } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 /**
  * The chosen candidate, in the records the swivel pose and the score issued.

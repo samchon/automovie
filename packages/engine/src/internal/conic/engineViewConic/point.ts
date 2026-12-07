@@ -1,7 +1,7 @@
 import type { IAutoMovieViewConic } from "@automovie/interface";
+
 import { point as arcPoint } from "../engineConicArc/point";
 import { point as hermitePoint } from "../engineConicHermite/point";
-
 import type { Selection } from "./Selection";
 import { selectPiece } from "./selectPiece";
 
@@ -15,12 +15,7 @@ export function point(
   const { q, local, toEnd, arc, kind }: Selection = selected;
   const p: readonly [number, number] | null =
     kind === "conic"
-      ? arcPoint(
-          arc.extents[0],
-          arc.extents[1],
-          arc.shoulder,
-          local,
-        )
+      ? arcPoint(arc.extents[0], arc.extents[1], arc.shoulder, local)
       : hermitePoint(
           kind === "start" ? arc.start! : arc.end!,
           kind === "start" ? local : toEnd,

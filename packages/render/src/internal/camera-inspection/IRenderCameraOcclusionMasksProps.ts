@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
+
 import type { ICameraOcclusionDrawable } from "./ICameraOcclusionDrawable";
+import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
 
 /**
  * The admitted scene, its drawables and the subject's raster region.

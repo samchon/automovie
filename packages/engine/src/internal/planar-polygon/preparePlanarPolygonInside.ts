@@ -17,17 +17,12 @@ export function preparePlanarPolygonInside(
   if (polygon.length === 0) return (): boolean => false;
   if (polygon.length < 3) {
     const distance: (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => number =
-      prepareSegmentDistance(
-        polygon,
-      );
+      prepareSegmentDistance(polygon);
     return (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint): boolean => distance(point) <= 0;
   }
   const outer: readonly ((point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => boolean)[] = polygon.map(
     (a: AutoMovieEnginePhysicalPlanarPolygon.IPoint, i: number): ((point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => boolean) =>
-      prepareOuter(
-        a,
-        polygon[(i + 1) % polygon.length]!,
-      ),
+      prepareOuter(a, polygon[(i + 1) % polygon.length]!),
   );
   return (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint): boolean => {
     for (let i: number = 0; i < outer.length; i++)

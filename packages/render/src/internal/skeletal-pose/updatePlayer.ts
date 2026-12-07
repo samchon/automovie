@@ -3,8 +3,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { applySceneExpression } from "./applySceneExpression";
 import type { IPlayer } from "./IPlayer";
+import { applySceneExpression } from "./applySceneExpression";
 
 /**
  * Sample a player's clip at local seconds and apply its pose and expression.

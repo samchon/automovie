@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { sampledManoeuvre } from "./sampledManoeuvre";
 
 /**

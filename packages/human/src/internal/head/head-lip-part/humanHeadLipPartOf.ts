@@ -1,5 +1,21 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineViewParameter, AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieConstructionOutlineParameter, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadLipContact, IAutoMovieLoftSectionFrame, IAutoMovieNaturalCubicSpline, IAutoMovieViewAxis, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewParameter,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadLipContact,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMovieViewAxis,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanHeadLipContactCreate } from "../head-lip-contact/humanHeadLipContactCreate";
 
 /**

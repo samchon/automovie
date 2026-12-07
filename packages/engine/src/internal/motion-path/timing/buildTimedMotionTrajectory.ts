@@ -1,18 +1,23 @@
-import type { IAutoMovieMotionTrajectory, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { limitMonotoneTangents } from "./limitMonotoneTangents";
-import { MOTION_TRAJECTORY_TIMED_GAUSS } from "./MOTION_TRAJECTORY_TIMED_GAUSS";
-import { MOTION_TRAJECTORY_TIMED_PIECES } from "./MOTION_TRAJECTORY_TIMED_PIECES";
-import { refuseTrajectory } from "./refuseTrajectory";
-import { MOTION_TRAJECTORY_TIMED_FIX } from "./MOTION_TRAJECTORY_TIMED_FIX";
-import { DEG2RAD as DEGREE } from "../../rotation/quaternion/DEG2RAD";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { DEG2RAD as DEGREE } from "../../rotation/quaternion/DEG2RAD";
 import type { IMotionTrajectoryTimedEvaluation } from "./IMotionTrajectoryTimedEvaluation";
-import type { IMotionTrajectoryTimedSpan } from "./IMotionTrajectoryTimedSpan";
-import type { IMotionTrajectoryTimedPiece } from "./IMotionTrajectoryTimedPiece";
 import type { IMotionTrajectoryTimedFacing } from "./IMotionTrajectoryTimedFacing";
+import type { IMotionTrajectoryTimedPiece } from "./IMotionTrajectoryTimedPiece";
+import type { IMotionTrajectoryTimedSpan } from "./IMotionTrajectoryTimedSpan";
+import { MOTION_TRAJECTORY_TIMED_FIX } from "./MOTION_TRAJECTORY_TIMED_FIX";
+import { MOTION_TRAJECTORY_TIMED_GAUSS } from "./MOTION_TRAJECTORY_TIMED_GAUSS";
+import { MOTION_TRAJECTORY_TIMED_PIECES } from "./MOTION_TRAJECTORY_TIMED_PIECES";
+import { limitMonotoneTangents } from "./limitMonotoneTangents";
 import { prepareMotionTrajectoryTimedMix } from "./prepareMotionTrajectoryTimedMix";
+import { refuseTrajectory } from "./refuseTrajectory";
 
 /**
  * A timed trajectory made ready to sample, as
@@ -124,8 +129,7 @@ export function buildTimedMotionTrajectory(
             points[j + 1]!,
             points[j]!,
           );
-          if (Math.hypot(d.x, d.z) > 1e-9)
-            return Math.atan2(d.x, d.z) / DEGREE;
+          if (Math.hypot(d.x, d.z) > 1e-9) return Math.atan2(d.x, d.z) / DEGREE;
         }
       return 0;
     },
@@ -143,8 +147,7 @@ export function buildTimedMotionTrajectory(
       AutoMovieEngineVector3.scale(tangents[leaving ? i + 1 : i]!, duration),
     );
     if (Math.hypot(limit.x, limit.z) > 1e-9) return limit;
-    if (Math.hypot(displacement.x, displacement.z) > 1e-9)
-      return displacement;
+    if (Math.hypot(displacement.x, displacement.z) > 1e-9) return displacement;
     const heading: number = chordHeadings[i]! * DEGREE;
     return { x: Math.sin(heading), y: 0, z: Math.cos(heading) };
   }

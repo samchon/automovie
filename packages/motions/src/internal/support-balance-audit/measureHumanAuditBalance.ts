@@ -1,5 +1,11 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditMeasure,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { readHumanAuditContactWindows } from "../floor-contact-audit/readHumanAuditContactWindows";
 import { intervals as humanPhysicsIntervals } from "../law/human-physics/intervals";
 import { prepareJudged as humanPhysicsPrepareJudged } from "../law/human-physics/prepareJudged";
@@ -36,10 +42,7 @@ export function measureHumanAuditBalance(
       // Preserve the exact action-clock comparison at an endpoint even
       // when reversing the offset rounds onto the adjacent grid tick.
       const from: number = Math.max(0, locate(interval.start, false) - 1);
-      const to: number = Math.min(
-        times.length - 1,
-        locate(interval.end, true),
-      );
+      const to: number = Math.min(times.length - 1, locate(interval.end, true));
       if (from <= to)
         candidates.push({
           span,

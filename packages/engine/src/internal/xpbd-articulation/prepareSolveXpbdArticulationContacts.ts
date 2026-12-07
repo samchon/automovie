@@ -7,9 +7,9 @@ import { readXpbdSupportVelocity } from "../xpbd-support/readXpbdSupportVelocity
 import { solveXpbdSupportComplementarity } from "../xpbd-support/solveXpbdSupportComplementarity";
 import { xpbdSupportRegularization } from "../xpbd-support/xpbdSupportRegularization";
 import { combineXpbdArticulationContactResponse } from "./combineXpbdArticulationContactResponse";
+import { keepSolveXpbdArticulationContacts } from "./keepSolveXpbdArticulationContacts";
 import { prepareSolveXpbdArticulationTask } from "./prepareSolveXpbdArticulationTask";
 import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
-import { keepSolveXpbdArticulationContacts } from "./keepSolveXpbdArticulationContacts";
 
 /*
  * The pressed supports of an articulation held inside its motors' solve, by
@@ -72,11 +72,7 @@ export function prepareSolveXpbdArticulationContacts(
       ? undefined
       : keepSolveXpbdArticulationContacts(tree, supports, task.released, true);
     if (kept?.rows.length === 0) return { response: base, records: [] };
-    const propagate = prepareXpbdArticulationPropagation(
-      tree,
-      factored,
-      false,
-    );
+    const propagate = prepareXpbdArticulationPropagation(tree, factored, false);
     if (task !== undefined) {
       const tasked: AutoMovieEngineXpbdArticulation.IHeld | null =
         solveTask(
@@ -91,7 +87,9 @@ export function prepareSolveXpbdArticulationContacts(
       if (tasked !== null) return tasked;
     }
     const set: AutoMovieEngineXpbdArticulation.ISet =
-      task === undefined ? supports : keepSolveXpbdArticulationContacts(tree, supports, undefined, false);
+      task === undefined
+        ? supports
+        : keepSolveXpbdArticulationContacts(tree, supports, undefined, false);
     const responses: AutoMovieEngineXpbdArticulation.IResponse[] = set.rows.map(
       (
         row: AutoMovieEngineXpbdArticulation.IRow,
@@ -117,19 +115,12 @@ export function prepareSolveXpbdArticulationContacts(
       (row: AutoMovieEngineXpbdArticulation.IRow): number =>
         readXpbdSupportVelocity(row, base),
     );
-    const lambda: number[] | null = solveXpbdSupportComplementarity(
-      {
-        k,
-        u,
-        set,
-      },
-    );
-    if (lambda === null) return { response: base, records: [] };
-    return combineXpbdArticulationContactResponse(
-      base,
-      responses,
-      lambda,
+    const lambda: number[] | null = solveXpbdSupportComplementarity({
+      k,
+      u,
       set,
-    );
+    });
+    if (lambda === null) return { response: base, records: [] };
+    return combineXpbdArticulationContactResponse(base, responses, lambda, set);
   };
 }

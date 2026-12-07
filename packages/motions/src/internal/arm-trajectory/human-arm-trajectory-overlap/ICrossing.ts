@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+
 import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
 
 /**

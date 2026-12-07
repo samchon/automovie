@@ -7,6 +7,7 @@ import type {
   IAutoMovieFootprint,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import {
   environmentElementPartBounds,
@@ -45,17 +46,12 @@ export function resolveSupport(
       basis: "surface-height-rule",
     };
   }
-  const body: IAutoMovieBuiltPlacementBody | null = resolvePlacementBody(
-    {
-      environment,
-      target: locator,
-      parts: (elementId: string): IAutoMovieSubjectBox[] | null =>
-        environmentElementPartBounds(
-          environment,
-          elementId,
-        ),
-    },
-  );
+  const body: IAutoMovieBuiltPlacementBody | null = resolvePlacementBody({
+    environment,
+    target: locator,
+    parts: (elementId: string): IAutoMovieSubjectBox[] | null =>
+      environmentElementPartBounds(environment, elementId),
+  });
   if (body === null) return null;
   const { min, max }: IAutoMovieSubjectBox = bearingSolid(body, subject);
   return {

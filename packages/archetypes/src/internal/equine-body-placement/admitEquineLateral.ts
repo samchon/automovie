@@ -1,13 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
-import type { EquineLateralTechnique } from "./EquineLateralTechnique";
-import type { IEquineLateralWindow } from "./IEquineLateralWindow";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { DEGREES_PER_RADIAN } from "./DEGREES_PER_RADIAN";
 import { EQUINE_LATERAL_MAXIMUM } from "./EQUINE_LATERAL_MAXIMUM";
+import type { EquineLateralTechnique } from "./EquineLateralTechnique";
+import type { IEquineLateralWindow } from "./IEquineLateralWindow";
 
 /**
  * Admit one figure on its leg and fix its heading offset.
@@ -50,9 +50,7 @@ export function admitEquineLateral(
     if (leg.kind !== "turn")
       refuse("A pirouette needs a turn leg about the haunches");
     const left: boolean = leg.angle > 0;
-    const pivot: IAutoMovieVector3 = left
-      ? hooves.leftHind
-      : hooves.rightHind;
+    const pivot: IAutoMovieVector3 = left ? hooves.leftHind : hooves.rightHind;
     const reach: number = Math.hypot(pivot.x, pivot.z);
     const width: number = Math.abs(hooves.leftHind.x - hooves.rightHind.x);
     if (leg.radius < reach || leg.radius - reach > width)

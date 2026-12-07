@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import { prepareHumanFloorRestHeight } from "../../floor-support/prepareHumanFloorRestHeight";
 import { prepareExerciseKeyMean } from "../../exercise-keys/prepareExerciseKeyMean";
+import { prepareHumanFloorRestHeight } from "../../floor-support/prepareHumanFloorRestHeight";
 import { WORKOUT_EQUIPMENT_BACK_BONES } from "./WORKOUT_EQUIPMENT_BACK_BONES";
 import { prepareWorkoutEquipmentFlatBack } from "./prepareWorkoutEquipmentFlatBack";
 
@@ -9,7 +12,9 @@ import { prepareWorkoutEquipmentFlatBack } from "./prepareWorkoutEquipmentFlatBa
  * Height of the keyed back above its floor support, used by raised equipment.
  */
 export function readWorkoutEquipmentBackHeight(body: IAutoMovieMotionHumanBody): number {
-  const lying: IAutoMovieMotionHumanPosture = prepareWorkoutEquipmentFlatBack(body);
+  const lying: IAutoMovieMotionHumanPosture = prepareWorkoutEquipmentFlatBack(
+    body,
+  );
   return (
     prepareHumanFloorRestHeight(body)(lying) +
     prepareExerciseKeyMean(body, WORKOUT_EQUIPMENT_BACK_BONES)(lying).y

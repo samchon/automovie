@@ -10,5 +10,10 @@ export function humanLimbFrameOrthogonal(
   u: AutoMovieVector3Tuple,
   n: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  return humanLimbFrameUnit(AutoMovieEngineSolidVector.sub(u, AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(u, n))));
+  return humanLimbFrameUnit(
+    AutoMovieEngineSolidVector.sub(
+      u,
+      AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(u, n)),
+    ),
+  );
 }

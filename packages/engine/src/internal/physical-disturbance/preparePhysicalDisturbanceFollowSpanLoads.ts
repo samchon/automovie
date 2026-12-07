@@ -21,9 +21,7 @@ export function preparePhysicalDisturbanceFollowSpanLoads(
       for (const point of points) contacts.push({ bone, points: [point] });
       return { bone, first, end: contacts.length };
     });
-    const sharesAt = preparePhysicalSupportSpanContactsLoads(
-      contacts,
-    );
+    const sharesAt = preparePhysicalSupportSpanContactsLoads(contacts);
     return (pivot: AutoMovieEnginePhysicalIcpPlannerTools.IFloor) => {
       const shares = sharesAt(pivot);
       return Object.fromEntries(

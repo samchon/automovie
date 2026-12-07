@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildStageBowConstruction } from "./buildStageBowConstruction";
-
-import { buildCrossbow } from "../stage-mechanisms/buildCrossbow";
-
 import { AutoMovieArchetypeStageStockBowProp } from "../../weapons/AutoMovieArchetypeStageStockBowProp";
+import { buildCrossbow } from "../stage-mechanisms/buildCrossbow";
+import { buildStageBowConstruction } from "./buildStageBowConstruction";
 
 /** Stock-mounted bow silhouette for screen staging. */
 export function createStageStockBowPropArchetype(

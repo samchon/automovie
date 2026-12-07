@@ -1,6 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
-
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 /** A direction of the figure's frame in the segment's frame: `A^T d`. */
 export function humanSegmentFrameToLocalDirection(

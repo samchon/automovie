@@ -1,25 +1,31 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionInterval } from "@automovie/interface";
-import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
-import type { IHumanGroupEdge as IEdge } from "./IHumanGroupEdge";
-import { prepareHumanGroupEndpoint } from "./prepareHumanGroupEndpoint";
-import { alignHumanGroupRoots } from "./alignHumanGroupRoots";
-import type { IHumanGroupPlaced } from "./IHumanGroupPlaced";
-import type { IHumanGroupEndpoint as IEndpoint } from "./IHumanGroupEndpoint";
-import { requireHumanGroupSpan } from "./requireHumanGroupSpan";
+import type {
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
+
 import type { HumanGroupPreparedTranslation } from "./HumanGroupPreparedTranslation";
-import { prepareHumanGroupTranslation } from "./prepareHumanGroupTranslation";
-import { readHumanGroupTranslationCurve } from "./readHumanGroupTranslationCurve";
 import type { IHumanGroupArticulation } from "./IHumanGroupArticulation";
-import { admitHumanGroupArticulation } from "./admitHumanGroupArticulation";
-import type { IHumanGroupPose as IGroupPose } from "./IHumanGroupPose";
-import { prepareHumanGroupPose } from "./prepareHumanGroupPose";
-import type { IHumanGroupPlacedEdge as IPlacedEdge } from "./IHumanGroupPlacedEdge";
-import { indexGroupContactPairs } from "./indexGroupContactPairs";
-import { NO_EDGES } from "./NO_EDGES";
-import { admitHumanGroupPhases } from "./admitHumanGroupPhases";
+import type { IHumanGroupEdge as IEdge } from "./IHumanGroupEdge";
+import type { IHumanGroupEndpoint as IEndpoint } from "./IHumanGroupEndpoint";
 import type { IHumanGroupPairPhases } from "./IHumanGroupPairPhases";
+import type { IHumanGroupPlaced } from "./IHumanGroupPlaced";
+import type { IHumanGroupPlacedEdge as IPlacedEdge } from "./IHumanGroupPlacedEdge";
+import type { IHumanGroupPose as IGroupPose } from "./IHumanGroupPose";
+import { NO_EDGES } from "./NO_EDGES";
+import { admitHumanGroupArticulation } from "./admitHumanGroupArticulation";
+import { admitHumanGroupPhases } from "./admitHumanGroupPhases";
+import { alignHumanGroupRoots } from "./alignHumanGroupRoots";
+import { indexGroupContactPairs } from "./indexGroupContactPairs";
+import { prepareHumanGroupEndpoint } from "./prepareHumanGroupEndpoint";
+import { prepareHumanGroupPose } from "./prepareHumanGroupPose";
 import { prepareHumanGroupRoleSpeeds } from "./prepareHumanGroupRoleSpeeds";
+import { prepareHumanGroupTranslation } from "./prepareHumanGroupTranslation";
 import { readHumanGroupPhaseBoundaries } from "./readHumanGroupPhaseBoundaries";
+import { readHumanGroupTranslationCurve } from "./readHumanGroupTranslationCurve";
+import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
+import { requireHumanGroupSpan } from "./requireHumanGroupSpan";
 
 /** Stage the planar placement and bind the final display admission of each group. */
 export function prepareHumanGroupContacts(
@@ -152,13 +158,17 @@ export function prepareHumanGroupContacts(
           phases.push({ i, j, edges, boundaries });
         }
       }
-      const roles: IHumanGroupPlaced[] = participants.map(([, placement], i): IHumanGroupPlaced =>
-        placement.articulation === undefined
-          ? placement
-          : {
-              ...placement,
-              articulation: prepareHumanGroupRoleSpeeds(placement.articulation, incident[i]!),
-            },
+      const roles: IHumanGroupPlaced[] = participants.map(
+        ([, placement], i): IHumanGroupPlaced =>
+          placement.articulation === undefined
+            ? placement
+            : {
+                ...placement,
+                articulation: prepareHumanGroupRoleSpeeds(
+                  placement.articulation,
+                  incident[i]!,
+                ),
+              },
       );
       for (const { i, j, edges, boundaries } of phases)
         admitHumanGroupPhases(

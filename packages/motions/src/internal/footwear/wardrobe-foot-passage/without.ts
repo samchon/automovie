@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPosture, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * A posture's limb goals without the leg of a side's.

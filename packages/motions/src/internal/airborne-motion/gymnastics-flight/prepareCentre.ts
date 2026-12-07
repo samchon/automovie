@@ -1,5 +1,14 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolveCenterOfMass, IAutoMovieMotionHumanPosture, IAutoMovieVector3, AutoMovieHumanoidBone, IAutoMoviePose, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 

@@ -1,10 +1,24 @@
-import { AutoMovieEngineEntity, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieEntity, IAutoMovieModelPart, IAutoMovieMotionEntityVerdicts, IAutoMovieMotionHumanVerdicts, IAutoMovieMotionPose, IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineEntity,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieModelPart,
+  IAutoMovieMotionEntityVerdicts,
+  IAutoMovieMotionHumanVerdicts,
+  IAutoMovieMotionPose,
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
-import { prepareLowest } from "./readEntityMotionVerdicts-operations/prepareLowest";
 import { ORIGIN } from "../reference-frames/ORIGIN";
-import type { ISolid } from "./readEntityMotionVerdicts-operations/ISolid";
 import type { IOver } from "./readEntityMotionVerdicts-operations/IOver";
+import type { ISolid } from "./readEntityMotionVerdicts-operations/ISolid";
+import { prepareLowest } from "./readEntityMotionVerdicts-operations/prepareLowest";
 
 /** Keep each bound's worst reading while preserving the first violation's slot. */
 export function readEntityMotionVerdicts<Link extends string>(

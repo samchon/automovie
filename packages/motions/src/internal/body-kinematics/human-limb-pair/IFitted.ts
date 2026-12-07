@@ -1,4 +1,9 @@
-import type { IAutoMoviePose, AutoMovieHumanSide, IAutoMovieSwivelSeed, IAutoMovieSeededChainFit } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMoviePose,
+  IAutoMovieSeededChainFit,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
 /**
  * Both arms fitted, with the seed each arm's own fit was chosen at.

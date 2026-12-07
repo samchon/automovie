@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
-import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
 import { prepareResolveHumanTarget } from "../reference-frames/prepareResolveHumanTarget";
+import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
 
 /**
  * A region of a target as a frame: a person's region or a prop's point through

@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { motionHumanGetUp } from "../floor-support/recovery/motionHumanGetUp";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { motionHumanGetUp } from "../floor-support/recovery/motionHumanGetUp";
 
 /**
  * A transition from the floor to standing: the body rises from lying,

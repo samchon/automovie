@@ -1,12 +1,17 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieBone } from "@automovie/interface";
-import { personContactSupport } from "../../law/personContactSupport";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
+import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
 import { prepareHumanAuditWindowHold } from "../../floor-contact-audit/prepareHumanAuditWindowHold";
 import { readHumanAuditContactWindows } from "../../floor-contact-audit/readHumanAuditContactWindows";
 import type { IAutoMovieMotionHumanAuditExemption } from "../../human-motion-verdict/IAutoMovieMotionHumanAuditExemption";
-
 import type { Pair as IAutoMovieMotionHumanAuditExemptionPair } from "../../human-motion-verdict/i-auto-movie-motion-human-audit-exemption/Pair";
-import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
+import { personContactSupport } from "../../law/personContactSupport";
 
 /**
  * The declared contacts of a person with their own body, as bone pairs and
@@ -18,10 +23,7 @@ export function exemptions(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanAuditExemption[] {
   const out: IAutoMovieMotionHumanAuditExemption[] = [];
-  for (const window of readHumanAuditContactWindows(
-    motion,
-    subject,
-  )) {
+  for (const window of readHumanAuditContactWindows(motion, subject)) {
     const support: typeof window.contact.support = window.contact.support;
     if (support.kind !== "person" || support.subject !== subject) continue;
 

@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanBody, IAutoMoviePose, AutoMovieHumanSide, IAutoMovieResolvedBones } from "@automovie/interface";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareEntered as seatedHandsThighsPrepareEntered } from "../seated-hands-thighs/prepareEntered";
 
 /**

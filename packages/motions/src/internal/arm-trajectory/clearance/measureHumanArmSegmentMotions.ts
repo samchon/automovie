@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import type { IHumanArmMotionBoundChain } from "./IHumanArmMotionBoundChain";
 import type { IHumanArmSegmentMotion } from "./IHumanArmSegmentMotion";
 

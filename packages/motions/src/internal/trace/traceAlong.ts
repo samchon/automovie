@@ -1,22 +1,32 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTrace, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanEffectorHand, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieRigidTransform } from "@automovie/interface";
-import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
-import type { IHumanTraceTimed } from "../trace-timing/IHumanTraceTimed";
-import { humanTraceExtremes } from "../trace-placement/humanTraceExtremes";
-import { prepareHumanTraceSurfaceSpans } from "../trace-timing/prepareHumanTraceSurfaceSpans";
-import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
-import type { IHumanTracePathSpan } from "../trace-timing/IHumanTracePathSpan";
-import { prepareHumanTraceContacts } from "../trace-placement/prepareHumanTraceContacts";
-import { prepareHumanTraceTimed } from "../trace-timing/prepareHumanTraceTimed";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorHand,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanTrace,
+  IAutoMoviePose,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
+import { humanTraceExtremes } from "../trace-placement/humanTraceExtremes";
 import { prepareHumanHandTraceTrack } from "../trace-placement/prepareHumanHandTraceTrack";
 import { prepareHumanToolTrace } from "../trace-placement/prepareHumanToolTrace";
-
-import { handOf } from "./handOf";
+import { prepareHumanTraceContacts } from "../trace-placement/prepareHumanTraceContacts";
+import type { IHumanTracePathSpan } from "../trace-timing/IHumanTracePathSpan";
+import type { IHumanTraceTimed } from "../trace-timing/IHumanTraceTimed";
+import { prepareHumanTraceSurfaceSpans } from "../trace-timing/prepareHumanTraceSurfaceSpans";
+import { prepareHumanTraceTimed } from "../trace-timing/prepareHumanTraceTimed";
+import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
 import type { IHeld } from "./IHeld";
+import { handOf } from "./handOf";
 import { holdAt } from "./holdAt";
 
 /**
@@ -68,9 +78,7 @@ export function traceAlong<Instant extends string>(
     prepareHumanBeneath(context);
   const postures: Map<number, IAutoMovieMotionHumanPosture> = new Map();
   function beneath(time: number): IAutoMovieMotionHumanPosture {
-    const known: IAutoMovieMotionHumanPosture | undefined = postures.get(
-      time,
-    );
+    const known: IAutoMovieMotionHumanPosture | undefined = postures.get(time);
     if (known !== undefined) return known;
     const posture: IAutoMovieMotionHumanPosture = readBeneath(time);
     postures.set(time, posture);

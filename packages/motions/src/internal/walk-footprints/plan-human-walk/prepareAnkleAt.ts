@@ -1,5 +1,14 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
 /**

@@ -1,12 +1,13 @@
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
-
-import type { ScenicContainerConstructionDrawContact } from "./ScenicContainerConstructionDrawContact";
 import type { ScenicContainerConstructionBuilder } from "./ScenicContainerConstructionBuilder";
+import type { ScenicContainerConstructionDrawContact } from "./ScenicContainerConstructionDrawContact";
 
 /**
  * What draw prepares for its caller.
  */
-export interface IScenicContainerConstructionDrawResult<Id extends ScenicContainerConstructionDrawContact> {
+export interface IScenicContainerConstructionDrawResult<
+  Id extends ScenicContainerConstructionDrawContact,
+> {
   /**
    * The prepared `builder` this call returns.
    */

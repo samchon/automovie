@@ -1,11 +1,19 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanIntercept, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanSide, IAutoMovieMotionHumanReach, IAutoMovieMotionPropHold, IAutoMovieMotionHumanPreparedHold } from "@automovie/interface";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanIntercept,
+  IAutoMovieMotionHumanPreparedHold,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionPropHold,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-import { prepareHumanInterceptCapture } from "../capture/prepareHumanInterceptCapture";
-
 import { AutoMovieMotionHumanIntercept } from "../../authoring/AutoMovieMotionHumanIntercept";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanInterceptCapture } from "../capture/prepareHumanInterceptCapture";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /**
  * Take a spherical sporting ball out of flight with one hand.

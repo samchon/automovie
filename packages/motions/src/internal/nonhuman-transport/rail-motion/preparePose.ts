@@ -1,5 +1,8 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPose,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** Bind a model origin to its track frame. */
 export function preparePose<Link extends string>(

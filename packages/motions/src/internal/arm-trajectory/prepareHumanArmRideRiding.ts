@@ -15,8 +15,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 
 /**

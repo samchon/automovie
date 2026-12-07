@@ -4,14 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
-import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { STAND_NO_SWAY as NO_SWAY } from "../locomotion/STAND_NO_SWAY";
-import { SIDES } from "../reference-frames/SIDES";
-import { preparePoseStand } from "./preparePoseStand";
 import { prepareStandCarry } from "../locomotion/prepareStandCarry";
+import { SIDES } from "../reference-frames/SIDES";
+import type { IHumanStandSettle } from "./IHumanStandSettle";
+import type { IStandKeys } from "./IStandKeys";
+import { preparePoseStand } from "./preparePoseStand";
 import { prepareStandClock } from "./prepareStandClock";
 import { settleStand } from "./settleStand";
-import type { IStandKeys } from "./IStandKeys";
 
 /**
  * Read just the standing keys a caller uses. Sway vanishes at both endpoints,

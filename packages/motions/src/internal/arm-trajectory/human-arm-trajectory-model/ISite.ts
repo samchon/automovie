@@ -1,4 +1,9 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieHumanLimbGoal, IAutoMovieMotionContactFreedom } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISiteOn } from "./ISiteOn";
 

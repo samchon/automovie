@@ -1,14 +1,20 @@
-import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieResult, IAutoMovieViewOutline, IAutoMovieViewSectionField } from "@automovie/interface";
-import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineViewSection";
+import type {
+  IAutoMovieLoftViewRead,
+  IAutoMovieLoftViewSource,
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
 
+import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineViewSection";
 import type { CapReading } from "./CapReading";
-import { chained } from "./chained";
 import { SPLIT } from "./SPLIT";
-import { structure } from "./structure";
-import { jet } from "./jet";
-import { cap } from "./cap";
 import { blend } from "./blend";
+import { cap } from "./cap";
+import { chained } from "./chained";
 import { fault } from "./fault";
+import { jet } from "./jet";
+import { structure } from "./structure";
 
 /**
  * Read a view source's second-order station jets.

@@ -1,8 +1,18 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanDigitWalk, IAutoMovieHumanSectionSite, IAutoMovieHumanSectionSource, IAutoMovieHumanSourceDefinition, IAutoMovieHumanWalkPart, IAutoMovieResult, IAutoMovieViewPart } from "@automovie/interface";
-import { humanBendArcHalf } from "../../kinematics/bend-arc/humanBendArcHalf";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanDigitWalk,
+  IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanWalkPart,
+  IAutoMovieResult,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
 import { humanWalkPartSource } from "../../construction/walk-part/humanWalkPartSource";
+import { humanBendArcHalf } from "../../kinematics/bend-arc/humanBendArcHalf";
 
 /** Prepare the identical original digit, without constructing its raw loft. */
 export function humanDigitWalkDefine(
@@ -31,8 +41,7 @@ export function humanDigitWalkDefine(
     law: IAutoMovieHumanDigitWalk.ISiteLaw,
   ): IAutoMovieHumanWalkPart.ISite {
     if (law.shoulders !== undefined) quarters.set(name, law.shoulders);
-    if (law.shoulderJets !== undefined)
-      quarterJets.set(name, law.shoulderJets);
+    if (law.shoulderJets !== undefined) quarterJets.set(name, law.shoulderJets);
     return {
       site: name,
       bone,

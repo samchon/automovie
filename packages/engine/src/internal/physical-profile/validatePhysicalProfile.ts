@@ -12,9 +12,9 @@ import type {
 import {
   readPhysicalShapeHull,
 } from "../convex-hull/physical-hull/readPhysicalShapeHull";
-import type { IShapeList } from "./IShapeList";
-import { add, length, scale, subtract } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
+import { add, length, scale, subtract } from "../vectors/vector3";
+import type { IShapeList } from "./IShapeList";
 
 export function validatePhysicalProfile(
   profile: IAutoMoviePhysicalProfile,
@@ -230,17 +230,11 @@ export function validatePhysicalProfile(
     if (parent && child) {
       const first: IAutoMovieVector3 = add(
         parent.neutral.position,
-        rotateVector(
-          parent.neutral.rotation,
-          joint.parentFrame.position,
-        ),
+        rotateVector(parent.neutral.rotation, joint.parentFrame.position),
       );
       const second: IAutoMovieVector3 = add(
         child.neutral.position,
-        rotateVector(
-          child.neutral.rotation,
-          joint.childFrame.position,
-        ),
+        rotateVector(child.neutral.rotation, joint.childFrame.position),
       );
       errors.push(...fail(
         length(
@@ -277,9 +271,7 @@ export function validatePhysicalProfile(
         axis.passiveDamping === undefined || axis.passiveDamping >= 0,
         `${location}.passiveDamping`,
       ));
-      errors.push(
-        ...fail(axis.maximumTorque > 0, `${location}.maximumTorque`),
-      );
+      errors.push(...fail(axis.maximumTorque > 0, `${location}.maximumTorque`));
       errors.push(...fail(
         axis.reverseTorque === undefined || axis.reverseTorque > 0,
         `${location}.reverseTorque`,

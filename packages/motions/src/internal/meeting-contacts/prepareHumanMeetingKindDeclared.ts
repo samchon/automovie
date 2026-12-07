@@ -1,9 +1,18 @@
-import type { IAutoMovieMotionHumanMeeting, AutoMovieHumanSide, IAutoMovieMotionMeetingRole, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
 import type { IHumanMeetingKindDeclared } from "./IHumanMeetingKindDeclared";
 import type { IHumanMeetingKindPivot } from "./IHumanMeetingKindPivot";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import { humanMeetingKindSite } from "./humanMeetingKindSite";
-import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
 import { prepareHumanMeetingKindFacing } from "./prepareHumanMeetingKindFacing";
 
 /**

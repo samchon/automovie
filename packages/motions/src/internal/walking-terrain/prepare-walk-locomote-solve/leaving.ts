@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanWalkFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanWalkFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { type IWalkReachGround } from "../IWalkReachGround";
 import type { Ranged } from "./Ranged";
 

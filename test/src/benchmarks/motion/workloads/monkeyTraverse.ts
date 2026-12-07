@@ -27,8 +27,8 @@ import { strict as assert } from "node:assert";
 
 import { captureRefusal } from "../../../support/motions/captureRefusal";
 import { humanFixtureBody } from "../../../support/motions/humanFixtureBody";
-import { testAffordance } from "../../../support/motions/testAffordance";
 import { motionActionContext } from "../../../support/motions/motionActionContext";
+import { testAffordance } from "../../../support/motions/testAffordance";
 
 /**
  * Benchmark workload: a placed crawl along a level rope, its hanging

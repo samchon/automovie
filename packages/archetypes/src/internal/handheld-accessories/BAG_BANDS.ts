@@ -90,24 +90,9 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
     ),
   },
   briefcase: {
-    width: AutoMovieArchetypeBand.metres(
-      0.415,
-      0.452,
-      BAG_ATTACHE_SOURCE,
-      true,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.35,
-      0.394,
-      BAG_ATTACHE_SOURCE,
-      true,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      0.085,
-      0.147,
-      BAG_ATTACHE_SOURCE,
-      true,
-    ),
+    width: AutoMovieArchetypeBand.metres(0.415, 0.452, BAG_ATTACHE_SOURCE, true),
+    height: AutoMovieArchetypeBand.metres(0.35, 0.394, BAG_ATTACHE_SOURCE, true),
+    depth: AutoMovieArchetypeBand.metres(0.085, 0.147, BAG_ATTACHE_SOURCE, true),
     handleDiameter: BAG_NIOSH_HANDLE,
     mass: AutoMovieArchetypeBand.of("kg", 2.3, 2.95, BAG_ATTACHE_SOURCE, true),
   },
@@ -129,13 +114,7 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
       true,
     ),
     handleDiameter: BAG_NIOSH_HANDLE,
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.24,
-      0.24,
-      BAG_HANDBAG_SOURCE,
-      true,
-    ),
+    mass: AutoMovieArchetypeBand.of("kg", 0.24, 0.24, BAG_HANDBAG_SOURCE, true),
   },
   duffel: {
     width: AutoMovieArchetypeBand.metres(

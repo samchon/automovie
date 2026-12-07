@@ -1,8 +1,12 @@
-import type { IAutoMovieConicArc, IAutoMovieConicArcField, IAutoMoviePolarSector } from "@automovie/interface";
+import type {
+  IAutoMovieConicArc,
+  IAutoMovieConicArcField,
+  IAutoMoviePolarSector,
+} from "@automovie/interface";
+
 import { evaluate } from "../engineConicArcField/evaluate";
 import { orient } from "../engineConicArcField/orient";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
-
 import { guide } from "./guide";
 import { interiorGuide } from "./interiorGuide";
 import { inverse } from "./inverse";
@@ -19,13 +23,7 @@ export function locate(
   if (selected === null) return null;
   const { t, reverse, first, second, scale, x, y, w }: Inverse = selected;
   const normalized: IAutoMovieConicArcField.IGeometry<number> =
-    evaluate(
-      NUMBER,
-      x,
-      y,
-      w,
-      t,
-    );
+    evaluate(NUMBER, x, y, w, t);
   const guideValue: IAutoMoviePolarSector.IGuide =
     t === 0
       ? guide(first, second, r, t)

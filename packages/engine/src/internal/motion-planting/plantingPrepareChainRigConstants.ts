@@ -1,20 +1,34 @@
-import { type IAutoMovieFitChainToTargetProps, AutoMovieHumanoidBone, type IAutoMovieBone, type IAutoMovieJointRotationDomain, type IAutoMovieJointAxes, type IAutoMovieJointRotationFrame, type IAutoMovieRestFrame, type IAutoMoviePlantChain, type IAutoMovieQuaternion, type IAutoMoviePrepareJointRotationProjection, type IAutoMoviePrepareChainRigConstants, type IAutoMovieJointPose, type AutoMovieClinicalAxis } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  type AutoMovieClinicalAxis,
+  type IAutoMovieBone,
+  type IAutoMovieFitChainToTargetProps,
+  type IAutoMovieJointAxes,
+  type IAutoMovieJointPose,
+  type IAutoMovieJointRotationDomain,
+  type IAutoMovieJointRotationFrame,
+  type IAutoMoviePlantChain,
+  type IAutoMoviePrepareChainRigConstants,
+  type IAutoMoviePrepareJointRotationProjection,
+  type IAutoMovieQuaternion,
+  type IAutoMovieRestFrame,
+} from "@automovie/interface";
+
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
-import { prepareClampJointToSkeletonResolved } from "../joint-rom/prepareClampJointToSkeletonResolved";
-import { prepareJointRomOvershoot } from "../joint-rom/prepareJointRomOvershoot";
-import { prepareRotatedJointRomScan } from "../joint-rom/prepareRotatedJointRomScan";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
-import { prepareHingedArmSpan } from "../hinged-arm-fit/prepareHingedArmSpan";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
 import { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
-
 import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import { prepareHingedArmSpan } from "../hinged-arm-fit/prepareHingedArmSpan";
+import { prepareClampJointToSkeletonResolved } from "../joint-rom/prepareClampJointToSkeletonResolved";
+import { prepareJointRomOvershoot } from "../joint-rom/prepareJointRomOvershoot";
+import { prepareRotatedJointRomScan } from "../joint-rom/prepareRotatedJointRomScan";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
+import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import type { IChainRigJoint } from "./IChainRigJoint";
 import type { IPrepareChainRigConstantsHingeRangeReadResult } from "./IPrepareChainRigConstantsHingeRangeReadResult";
 import type { IPrepareChainRigConstantsHingeRangeResult } from "./IPrepareChainRigConstantsHingeRangeResult";
@@ -64,10 +78,7 @@ export function plantingPrepareChainRigConstants(
   }
   const clampAxes: Partial<
     Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
-  > = skeletonJointAxes(
-    props.skeleton,
-    AutoMovieEngineHumanoidJointAxes,
-  );
+  > = skeletonJointAxes(props.skeleton, AutoMovieEngineHumanoidJointAxes);
 
   /**
    * The swing-twist frame of a gated bone, prepared with its region.
@@ -95,10 +106,7 @@ export function plantingPrepareChainRigConstants(
     const record: IAutoMovieBone | undefined = recordOf(bone);
     const domain: IAutoMovieJointRotationDomain = domainOf(bone, record);
     const frame: IAutoMovieRestFrame | undefined = props.restFrames?.[bone];
-    const basis: IAutoMovieJointAxes = basisOf(
-      bone,
-      "jointToQuaternion axes",
-    );
+    const basis: IAutoMovieJointAxes = basisOf(bone, "jointToQuaternion axes");
     const range: IAutoMovieJointRotationFrame | undefined = rangeOf(
       bone,
       domain,

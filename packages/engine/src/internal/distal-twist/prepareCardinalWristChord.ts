@@ -7,8 +7,8 @@ import type {
 
 import type { IAutoMovieEngineMotionWristChord } from "../../motion/IAutoMovieEngineMotionWristChord";
 import { CARDINAL_COMPONENTS } from "./CARDINAL_COMPONENTS";
-import { cardinalCoordinate } from "./cardinalCoordinate";
 import { DOT_ROUNDOFF } from "./DOT_ROUNDOFF";
+import { cardinalCoordinate } from "./cardinalCoordinate";
 import { prepareChordArc } from "./prepareChordArc";
 
 /**

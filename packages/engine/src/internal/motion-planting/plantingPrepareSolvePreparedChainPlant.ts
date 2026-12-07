@@ -1,7 +1,12 @@
-import { type IAutoMovieSolvePreparedChainPlantProps, IAutoMovieVector3, type IAutoMovieSolvedChainPlant, type IAutoMovieTwoBoneArticulation } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieSolvePreparedChainPlantProps,
+  type IAutoMovieSolvedChainPlant,
+  type IAutoMovieTwoBoneArticulation,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKinematicsChains } from "../../kinematics/AutoMovieEngineKinematicsChains";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-
 import { preparePlantAngles } from "./preparePlantAngles";
 
 /**

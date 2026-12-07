@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanGraspUse, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanGraspUse,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 
 import type { HeldEntry } from "./HeldEntry";
 

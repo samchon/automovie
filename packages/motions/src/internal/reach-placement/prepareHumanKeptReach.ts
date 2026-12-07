@@ -1,5 +1,16 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmPlanned, IAutoMovieMotionHumanArmTrajectory, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPosture,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionGroundFit, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionGroundFit,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { FitReader } from "./FitReader";
 import { prepare } from "./prepare";

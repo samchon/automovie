@@ -12,6 +12,9 @@ export function humanPelvicShareTilt(left: number, right: number): number {
   // skeleton turns the pelvis back by this about its flexion axis.
   return Math.max(
     0,
-    Math.min(HUMAN_PELVIC_SHARE_SHARE * Math.max(left, right), Math.min(left, right) + HUMAN_PELVIC_SHARE_EXTENSION),
+    Math.min(
+      HUMAN_PELVIC_SHARE_SHARE * Math.max(left, right),
+      Math.min(left, right) + HUMAN_PELVIC_SHARE_EXTENSION,
+    ),
   );
 }

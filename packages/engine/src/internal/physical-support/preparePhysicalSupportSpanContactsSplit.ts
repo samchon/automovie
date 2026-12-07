@@ -1,7 +1,9 @@
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { solveXpbdDualActiveSet } from "../active-set-solver/solveXpbdDualActiveSet";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { preparePlanarPolygonInside } from "../planar-polygon/preparePlanarPolygonInside";
+import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
 import { preparePlanarPolygonSignedDistance } from "../planar-polygon/preparePlanarPolygonSignedDistance";
 import type { IPhysicalSupportSpanContactsSplitAtPlace } from "./IPhysicalSupportSpanContactsSplitAtPlace";
 import type { IPhysicalSupportSpanContactsSplitEdge } from "./IPhysicalSupportSpanContactsSplitEdge";
@@ -10,8 +12,6 @@ import type { IPhysicalSupportSpanContactsSplitPivot } from "./IPhysicalSupportS
 import type { IPhysicalSupportSpanContactsSplitPoint } from "./IPhysicalSupportSpanContactsSplitPoint";
 import { toPhysicalSupportSpanContactsLocal } from "./toPhysicalSupportSpanContactsLocal";
 import { toPhysicalSupportSpanContactsWorld } from "./toPhysicalSupportSpanContactsWorld";
-import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
-import { solveXpbdDualActiveSet } from "../active-set-solver/solveXpbdDualActiveSet";
 
 /**
  * Prepare least-norm nonnegative weights placing the points' mean at a pivot.
@@ -132,13 +132,17 @@ export function preparePhysicalSupportSpanContactsSplit(
     });
     const solve = prepareSolve([dx, dz]);
     return (pivot: IPhysicalSupportSpanContactsSplitPivot): number[] => {
-      const local: AutoMovieEnginePhysicalPlanarPolygon.IPoint = toPhysicalSupportSpanContactsLocal(pivot);
+      const local: AutoMovieEnginePhysicalPlanarPolygon.IPoint = toPhysicalSupportSpanContactsLocal(
+        pivot,
+      );
       const inside: IPhysicalSupportSpanContactsSplitInside = within(local)
         ? pivot
         : toPhysicalSupportSpanContactsWorld(project(local));
 
       // On the boundary: the face's points alone.
-      const q: AutoMovieEnginePhysicalPlanarPolygon.IPoint = toPhysicalSupportSpanContactsLocal(inside);
+      const q: AutoMovieEnginePhysicalPlanarPolygon.IPoint = toPhysicalSupportSpanContactsLocal(
+        inside,
+      );
       if (signed(q) > -tolerance) {
         const vertex: number[] | undefined = at(inside);
         if (vertex) return vertex;

@@ -12,6 +12,12 @@ export function preparePhysicalDisturbanceFollowSupportFollow(
   inside = preparePlanarPolygonInside(support),
 ): (reference: AutoMovieEnginePhysicalDisturbanceForm.IReference) => AutoMovieEnginePhysicalDisturbanceFollow.IPreparedFollow {
   const hold: IPhysicalDisturbanceFollowHold | undefined =
-    support.length < 3 ? undefined : preparePhysicalDisturbanceFollowHold(support, omega, inside);
-  return (reference) => preparePhysicalDisturbanceFollowReference(reference, omega, hold);
+    support.length < 3
+      ? undefined
+      : preparePhysicalDisturbanceFollowHold(support, omega, inside);
+  return (reference) => preparePhysicalDisturbanceFollowReference(
+    reference,
+    omega,
+    hold,
+  );
 }

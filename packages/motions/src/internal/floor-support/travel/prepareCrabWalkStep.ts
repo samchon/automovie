@@ -1,6 +1,7 @@
-import type { ICrabWalkClock } from "./ICrabWalkClock";
-import { CRAB_WALK_LIFT } from "./CRAB_WALK_LIFT";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+
+import { CRAB_WALK_LIFT } from "./CRAB_WALK_LIFT";
+import type { ICrabWalkClock } from "./ICrabWalkClock";
 
 /**
  * Where an end stands along the travel at a progress, in strides, and how

@@ -1,4 +1,8 @@
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
 /**
  * Prepare the contact windows beneath that bear or are planted as a window

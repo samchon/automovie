@@ -1,4 +1,7 @@
-import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanActionPlan,
+} from "@automovie/interface";
 
 import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
 

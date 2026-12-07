@@ -1,17 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-
-import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
-
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import { prepareShareEquineBankArchetype } from "../equine-body-placement/prepareShareEquineBankArchetype";
+import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 
 /**
  * A hind hoof's goal while the horse slides: held `TUCK` forward under the body

@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalSpanPose } from "../../physics/AutoMovieEnginePhysicalSpanPose";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
@@ -15,7 +16,11 @@ export function preparePhysicalSpanPosePlay(
   | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample
   | undefined {
   const at: number = bound.ids.indexOf(body.id);
-  const handable: () => boolean = preparePhysicalSpanPoseHandable(bound, body, at);
+  const handable: () => boolean = preparePhysicalSpanPoseHandable(
+    bound,
+    body,
+    at,
+  );
   return (
     state: IAutoMoviePhysicalRecoveryState | undefined,
     t: number,

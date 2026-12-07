@@ -34,7 +34,10 @@ export function readScaledPhaseLength(
       reason: `a reference ${length.by} of ${length.reference} m scales no length`,
       fix: "give the reference body's measure in positive metres",
     });
-  const duration: number = admitPhaseDuration(`${axis}.duration`, length.duration);
+  const duration: number = admitPhaseDuration(
+    `${axis}.duration`,
+    length.duration,
+  );
   if (duration === 0) return 0;
   const measure: IAutoMovieBodyMeasure = context.body.measure;
   const size: number =

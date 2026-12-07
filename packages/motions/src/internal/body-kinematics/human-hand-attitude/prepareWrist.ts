@@ -1,7 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineSwingTwistRange } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieQuaternion, IAutoMovieBone, IAutoMovieJointAxes, IAutoMovieJointRotationDomain, IAutoMovieJointPose, IAutoMovieJointRotationFrame } from "@automovie/interface";
-import { readHumanBone } from "../readHumanBone";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSwingTwistRange,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMovieJointRotationDomain,
+  IAutoMovieJointRotationFrame,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { humanJointTriple } from "../humanJointTriple";
+import { readHumanBone } from "../readHumanBone";
 
 /**
  * The wrist solve. The rest, axes, domain, decomposition and clamp are the

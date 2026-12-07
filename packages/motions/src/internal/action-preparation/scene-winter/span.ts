@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 // The deck's width across the sled: its declared width, or its footprint's
 // spread along the sled's X.

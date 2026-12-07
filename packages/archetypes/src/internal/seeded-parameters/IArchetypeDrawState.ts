@@ -1,5 +1,5 @@
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /** A draw session's seed, fixed inputs, values and provenance. */
 export interface IArchetypeDrawState<Dimension extends string> {

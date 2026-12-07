@@ -13,10 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanBeneath } from "../../../reference-frames/prepareHumanBeneath";
-import { prepareHumanFrame } from "../../../reference-frames/prepareHumanFrame";
 import { UP } from "../../../reference-frames/UP";
 import { ZERO } from "../../../reference-frames/ZERO";
+import { prepareHumanBeneath } from "../../../reference-frames/prepareHumanBeneath";
+import { prepareHumanFrame } from "../../../reference-frames/prepareHumanFrame";
 import type { IBoundContact } from "./IBoundContact";
 
 /** Record only holds whose relative wrist and target can be kept by a joint curve. */

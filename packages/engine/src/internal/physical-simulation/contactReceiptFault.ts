@@ -1,4 +1,5 @@
 import type { IAutoMovieContactReceipt } from "@automovie/interface";
+
 import type { ContactReceiptFaultKind } from "./ContactReceiptFaultKind";
 import { contactGeometryFault } from "./contactGeometryFault";
 import { contactSideNamed } from "./contactSideNamed";

@@ -1,8 +1,25 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMoviePose, IAutoMovieMotionHumanSegment, AutoMovieHumanLimb, IAutoMovieResolvedBones, IAutoMovieResolvedBone, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
-import { prepareHumanLimbReference } from "../../mobility-aids/crutches/prepareHumanLimbReference";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareHumanLimbReference } from "../../mobility-aids/crutches/prepareHumanLimbReference";
 
 /**
  * A holding arm in a bone's frame, with the grasp its hand keeps.

@@ -1,5 +1,5 @@
-import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
 import type { IArchetypeTowingFixedGroundSupport } from "./IArchetypeTowingFixedGroundSupport";
+import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
 
 /**
  * A two-axle tow whose rear and front axles both stay on the ground. The

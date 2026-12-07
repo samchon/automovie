@@ -5,9 +5,9 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import { channelKey } from "../scene-graph/resolve/channelKey";
 import { ISampleClip } from "../keyframes/clip-playback/ISampleClip";
 import { prepareSampleClip } from "../keyframes/clip-playback/prepareSampleClip";
+import { channelKey } from "../scene-graph/resolve/channelKey";
 
 export function prepareResolveCameraAt(
   base: IAutoMovieResolveCameraAt.IBase,

@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
+
 import type { IHumanReachTrajectoryGoal } from "../IHumanReachTrajectoryGoal";
 import { humanReachTrajectoryOwn } from "../humanReachTrajectoryOwn";
 

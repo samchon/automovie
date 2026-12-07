@@ -1,13 +1,17 @@
-import type { IAutoMovieSwivelArcs, IAutoMovieVector3 } from "@automovie/interface";
-import { DEG2RAD } from "../rotation/quaternion";
-import type { IDistalEndSwivelArcsProps } from "./IDistalEndSwivelArcsProps";
+import type {
+  IAutoMovieSwivelArcs,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IDistalEndSwivelReader } from "../kinematics/distal-swivel/IDistalEndSwivelReader";
-import { prepareDistalEndSwivelReadings } from "../kinematics/distal-swivel/prepareDistalEndSwivelReadings";
 import type { IDistalEndSwivelReadings } from "../kinematics/distal-swivel/IDistalEndSwivelReadings";
-import { scaledSinusoid } from "../swivel-arcs/scaledSinusoid";
-import { combinedSinusoids } from "../swivel-arcs/combinedSinusoids";
+import { prepareDistalEndSwivelReadings } from "../kinematics/distal-swivel/prepareDistalEndSwivelReadings";
+import { DEG2RAD } from "../rotation/quaternion";
 import { arcAboveMargin } from "../swivel-arcs/arcAboveMargin";
+import { combinedSinusoids } from "../swivel-arcs/combinedSinusoids";
+import { scaledSinusoid } from "../swivel-arcs/scaledSinusoid";
 import { unionArcs } from "../swivel-arcs/unionArcs";
+import type { IDistalEndSwivelArcsProps } from "./IDistalEndSwivelArcsProps";
 
 export function prepareDistalEndSwivelArcs(
   props: IDistalEndSwivelArcsProps,

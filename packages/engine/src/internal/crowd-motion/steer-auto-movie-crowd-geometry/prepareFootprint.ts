@@ -1,4 +1,7 @@
-import type { IAutoMovieCrowdAgent, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCrowdAgent,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A reader of an obstacle's footprint in the world at a second: as given when still,

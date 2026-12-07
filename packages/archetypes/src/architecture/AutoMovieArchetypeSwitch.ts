@@ -3,7 +3,6 @@ import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDr
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SWITCH_BANDS } from "../internal/mounted-fixtures/SWITCH_BANDS";
 import { SWITCH_UNITS } from "../internal/mounted-fixtures/SWITCH_UNITS";
-
 import { createSwitchArchetype } from "../internal/mounted-fixtures/createSwitchArchetype";
 
 /** Constructs the switch archetype from its recipe. */

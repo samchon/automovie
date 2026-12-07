@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -42,7 +43,11 @@ export function createIceSkateArchetype(
   const heel: number = -ICE_SKATE_FIT.foot / 4;
   builder.box(
     "boot",
-    AutoMovieEngineVector3.create(ICE_SKATE_GEOMETRY.width, ICE_SKATE_GEOMETRY.sole, ICE_SKATE_FIT.foot),
+    AutoMovieEngineVector3.create(
+      ICE_SKATE_GEOMETRY.width,
+      ICE_SKATE_GEOMETRY.sole,
+      ICE_SKATE_FIT.foot,
+    ),
     AutoMovieEngineVector3.create(0, sole + ICE_SKATE_GEOMETRY.sole / 2, 0),
     { color: "#182432" },
   );

@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -6,8 +10,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
+import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 
 /**
  * Prepare the roll of a rounded grip around the actual hand contact while the
@@ -26,7 +30,10 @@ export function prepareWardrobeGripRoll(
   ratio: number,
   displayed?: IAutoMovieRigidTransform,
 ) => IAutoMovieRigidTransform {
-  const shown: ReturnType<typeof prepareWardrobeGrip> = prepareWardrobeGrip(body, side);
+  const shown: ReturnType<typeof prepareWardrobeGrip> = prepareWardrobeGrip(
+    body,
+    side,
+  );
   const {
     share,
   }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =

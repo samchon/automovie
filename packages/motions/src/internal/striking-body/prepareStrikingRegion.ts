@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanStrikingBody,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { prepareStrikingRegionPlacement } from "./prepareStrikingRegionPlacement";
 import { readStrikingRegionFrame } from "./readStrikingRegionFrame";
 
@@ -19,5 +20,7 @@ export function prepareStrikingRegion(
 ): (
   bones: IAutoMovieResolvedBones,
 ) => IAutoMovieMotionHumanStrikingBody.IRegionResult {
-  return prepareStrikingRegionPlacement(readStrikingRegionFrame(body, region, tangent));
+  return prepareStrikingRegionPlacement(
+    readStrikingRegionFrame(body, region, tangent),
+  );
 }

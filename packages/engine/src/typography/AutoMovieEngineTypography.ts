@@ -10,6 +10,7 @@ import type {
   IAutoMovieTessellation,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import { buildRaisedLettering as buildRaisedLetteringInternal } from "../internal/typography-layout/buildRaisedLettering";
 import { buildTextGeometry as buildTextGeometryInternal } from "../internal/typography-layout/buildTextGeometry";
 import { flattenQuadratic as flattenQuadraticInternal } from "../internal/typography-layout/flattenQuadratic";

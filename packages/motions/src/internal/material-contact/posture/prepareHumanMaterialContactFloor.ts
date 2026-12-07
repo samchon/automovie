@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
-import { prepareHumanMaterialContactFloorBones } from "../geometry/prepareHumanMaterialContactFloorBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanMaterialContactFloorBones } from "../geometry/prepareHumanMaterialContactFloorBones";
 
 /**
  * Bind actual Human exterior geometry against a horizontal unbounded floor.

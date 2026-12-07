@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IClosestSegmentParameters } from "../IClosestSegmentParameters";
 import { prepareClosestSegment } from "../prepareClosestSegment";
 import { solveClosestSegmentParameters } from "../solveClosestSegmentParameters";

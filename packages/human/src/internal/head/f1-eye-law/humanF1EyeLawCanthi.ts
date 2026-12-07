@@ -7,6 +7,9 @@ export function humanF1EyeLawCanthi(eye: AutoMovieHumanF1EyeLaw.IEye): [AutoMovi
   const half: number = (eye.length * Math.cos(tilt)) / 2;
   return [
     [-half, -HUMAN_F1_EYE_LAW_MEDIAL_CANTHUS_DROP_MM],
-    [half, -HUMAN_F1_EYE_LAW_MEDIAL_CANTHUS_DROP_MM + eye.length * Math.sin(tilt)],
+    [
+      half,
+      -HUMAN_F1_EYE_LAW_MEDIAL_CANTHUS_DROP_MM + eye.length * Math.sin(tilt),
+    ],
   ];
 }

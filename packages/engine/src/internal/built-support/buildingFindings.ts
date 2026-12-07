@@ -5,6 +5,7 @@ import type {
   IAutoMovieEnvironmentSupportReport,
   IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
+
 import { buildingFinding } from "./buildingFinding";
 import { environmentSupportSweep } from "./environmentSupportSweep";
 

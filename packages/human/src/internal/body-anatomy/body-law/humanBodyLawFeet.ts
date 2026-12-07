@@ -1,8 +1,13 @@
-import type { IAutoMovieHumanFootConstruction, IAutoMovieHumanFootFrame, IAutoMovieHumanLegConstruction, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootConstruction,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
+
+import { humanFootConstructionExpected } from "../../foot/foot-construction/humanFootConstructionExpected";
 import type { HumanBodyLawFootGiven } from "./HumanBodyLawFootGiven";
 import { humanBodyLawStatureOf } from "./humanBodyLawStatureOf";
-import { humanFootConstructionExpected } from "../../foot/foot-construction/humanFootConstructionExpected";
-
 
 /**
  * The person's foot dimensions in calibration millimetres. A side without

@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import type { IPathCubic as ICatmullRomSegmentPathCubic } from "./catmull-rom-segment/IPathCubic";
-import type { IPathBake as IBakeMotionPathPathBake } from "./bake-motion-path/IPathBake";
-
-import type { IPlacedLeaf } from "./IPlacedLeaf";
 import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
+import type { IPlacedLeaf } from "./IPlacedLeaf";
 import type { ISegmentLine } from "./ISegmentLine";
+import type { IPathBake as IBakeMotionPathPathBake } from "./bake-motion-path/IPathBake";
+import type { IPathCubic as ICatmullRomSegmentPathCubic } from "./catmull-rom-segment/IPathCubic";
 import { prepareHullDistanceSquared } from "./prepareHullDistanceSquared";
 import { prepareNormalQuintic } from "./prepareNormalQuintic";
 

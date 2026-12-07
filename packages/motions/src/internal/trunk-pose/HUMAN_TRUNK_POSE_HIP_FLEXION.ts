@@ -1,4 +1,5 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+
 import { HUMAN_TRUNK_POSE_HIP_MARGIN } from "./HUMAN_TRUNK_POSE_HIP_MARGIN";
 
 /**

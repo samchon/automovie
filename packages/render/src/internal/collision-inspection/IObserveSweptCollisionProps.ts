@@ -1,6 +1,10 @@
-import type { IAutoMovieInspectionDiagnostics, IAutoMovieSceneCollision } from "@automovie/interface";
-import type { ISweptCollisionCell } from "./ISweptCollisionCell";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieSceneCollision,
+} from "@automovie/interface";
+
 import type { ISweptCollisionBudget } from "./ISweptCollisionBudget";
+import type { ISweptCollisionCell } from "./ISweptCollisionCell";
 
 /**
  * The cells, windows, groups, budget and report sinks of one layer.

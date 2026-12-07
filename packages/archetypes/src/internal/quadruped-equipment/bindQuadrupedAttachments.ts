@@ -1,11 +1,12 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { lateralQuadrupedBarrel } from "../quadruped-anatomy/lateralQuadrupedBarrel";
 import { normQuadrupedBarrel } from "../quadruped-anatomy/normQuadrupedBarrel";
-import { axisPointQuadrupedAttachments } from "./axisPointQuadrupedAttachments";
 import type { IQuadrupedAttachmentsAttachment } from "./IQuadrupedAttachmentsAttachment";
 import type { IQuadrupedAttachmentsParent } from "./IQuadrupedAttachmentsParent";
 import type { QuadrupedAttachmentsParent } from "./QuadrupedAttachmentsParent";
+import { axisPointQuadrupedAttachments } from "./axisPointQuadrupedAttachments";
 import { roundoffQuadrupedAttachments } from "./roundoffQuadrupedAttachments";
 
 /**
@@ -24,7 +25,10 @@ export function bindQuadrupedAttachments(
 ): IQuadrupedAttachmentsAttachment {
   if (point === undefined)
     throw new RangeError(`Missing actual ${parent} limb attachment`);
-  const nearest: IAutoMovieVector3 = axisPointQuadrupedAttachments(point, solid);
+  const nearest: IAutoMovieVector3 = axisPointQuadrupedAttachments(
+    point,
+    solid,
+  );
   const scaled: number = normQuadrupedBarrel(
     solid.section,
     {

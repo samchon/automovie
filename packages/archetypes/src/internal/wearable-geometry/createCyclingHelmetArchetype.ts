@@ -1,7 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeCyclingHelmet } from "../../props/AutoMovieArchetypeCyclingHelmet";
 import { CYCLING_HELMET_COLOR } from "./CYCLING_HELMET_COLOR";
 import { CYCLING_HELMET_LOWER_RISE } from "./CYCLING_HELMET_LOWER_RISE";
 import { CYCLING_HELMET_LOWER_SCALE } from "./CYCLING_HELMET_LOWER_SCALE";
@@ -14,7 +16,6 @@ import type { ICyclingHelmetScaleSection } from "./ICyclingHelmetScaleSection";
 import { WORN_PROP_DRAW_SHELL } from "./WORN_PROP_DRAW_SHELL";
 import { cyclingHelmetRing } from "./cyclingHelmetRing";
 import { prepareWornPropDraw } from "./prepareWornPropDraw";
-import type { AutoMovieArchetypeCyclingHelmet } from "../../props/AutoMovieArchetypeCyclingHelmet";
 
 /** Build a cycling helmet with its rim at model Y zero and front along `+Z`. */
 export function createCyclingHelmetArchetype(
@@ -40,8 +41,14 @@ export function createCyclingHelmetArchetype(
       (1 - CYCLING_HELMET_UPPER_RISE);
   const sections: readonly ICyclingHelmetScaleSection[] = [
     { height: 0, scale: 1 },
-    { height: CYCLING_HELMET_LOWER_RISE * d.height, scale: CYCLING_HELMET_LOWER_SCALE },
-    { height: CYCLING_HELMET_UPPER_RISE * d.height, scale: CYCLING_HELMET_UPPER_SCALE },
+    {
+      height: CYCLING_HELMET_LOWER_RISE * d.height,
+      scale: CYCLING_HELMET_LOWER_SCALE,
+    },
+    {
+      height: CYCLING_HELMET_UPPER_RISE * d.height,
+      scale: CYCLING_HELMET_UPPER_SCALE,
+    },
     { height: crown, scale: capScale },
   ];
   const outer: readonly IAutoMovieVector3[][] = sections.map(outerRing);
@@ -106,11 +113,20 @@ export function createCyclingHelmetArchetype(
     CYCLING_HELMET_SIDE_RISE <= CYCLING_HELMET_LOWER_RISE
       ? [
           { height: 0, scale: 1 },
-          { height: CYCLING_HELMET_LOWER_RISE, scale: CYCLING_HELMET_LOWER_SCALE },
+          {
+            height: CYCLING_HELMET_LOWER_RISE,
+            scale: CYCLING_HELMET_LOWER_SCALE,
+          },
         ]
       : [
-          { height: CYCLING_HELMET_LOWER_RISE, scale: CYCLING_HELMET_LOWER_SCALE },
-          { height: CYCLING_HELMET_UPPER_RISE, scale: CYCLING_HELMET_UPPER_SCALE },
+          {
+            height: CYCLING_HELMET_LOWER_RISE,
+            scale: CYCLING_HELMET_LOWER_SCALE,
+          },
+          {
+            height: CYCLING_HELMET_UPPER_RISE,
+            scale: CYCLING_HELMET_UPPER_SCALE,
+          },
         ];
   for (const [id, sign] of [
     ["hold", -1],
@@ -155,7 +171,12 @@ export function createCyclingHelmetArchetype(
   return builder.build(d.mass);
 
   function outerRing(section: ICyclingHelmetScaleSection): IAutoMovieVector3[] {
-    return cyclingHelmetRing(section.height, section.scale, halfWidth, halfDepth);
+    return cyclingHelmetRing(
+      section.height,
+      section.scale,
+      halfWidth,
+      halfDepth,
+    );
   }
 
   // Both rings at a section follow the same rays. Adjacent wall cells then

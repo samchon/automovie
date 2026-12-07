@@ -1,14 +1,15 @@
-import type { ILieDownHipsPrepared } from "./ILieDownHipsPrepared";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import type { ILieDownHipsPrepared } from "./ILieDownHipsPrepared";
 
 /**
  * The pelvis's floor place the body goes down over: the hips joint of the

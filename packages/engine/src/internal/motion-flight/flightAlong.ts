@@ -1,12 +1,12 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionFlight } from "../../motion/AutoMovieEngineMotionFlight";
 import { AutoMovieEngineMotionVehicle } from "../../motion/AutoMovieEngineMotionVehicle";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-
-import type { AutoMovieEngineMotionFlight } from "../../motion/AutoMovieEngineMotionFlight";
 
 /**
  * Banks a flyer along a trajectory already planned.

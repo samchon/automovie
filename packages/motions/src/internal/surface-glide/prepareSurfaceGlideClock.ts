@@ -1,10 +1,10 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { ISurfaceGlideClockInput } from "./ISurfaceGlideClockInput";
 import type { ISurfaceGlideClock } from "./ISurfaceGlideClock";
+import type { ISurfaceGlideClockInput } from "./ISurfaceGlideClockInput";
+import type { ISurfaceGlideSample } from "./ISurfaceGlideSample";
+import type { ISurfaceGlideTrajectory } from "./ISurfaceGlideTrajectory";
 import { SURFACE_GLIDE_ACQUIRE } from "./SURFACE_GLIDE_ACQUIRE";
 import { SURFACE_GLIDE_BRAKE } from "./SURFACE_GLIDE_BRAKE";
-import type { ISurfaceGlideTrajectory } from "./ISurfaceGlideTrajectory";
-import type { ISurfaceGlideSample } from "./ISurfaceGlideSample";
 import { rampIntegral } from "./prepareSurfaceGlideClock-operations/rampIntegral";
 
 /**

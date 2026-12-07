@@ -1,4 +1,5 @@
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
+
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
 
 /** Emit onset, full, offset, and end in display order, capping fade at half the window. */

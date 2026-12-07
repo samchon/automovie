@@ -1,15 +1,16 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import {
-  prepareHipJoints,
-} from "../../../rider-placement/equestrian/prepareHipJoints";
+
 import {
   humanPostureHeading,
 } from "../../../body-kinematics/humanPostureHeading";
+import {
+  prepareHipJoints,
+} from "../../../rider-placement/equestrian/prepareHipJoints";
 
 /**
  * Prepare the middle of a posture's hip joints, world metres.

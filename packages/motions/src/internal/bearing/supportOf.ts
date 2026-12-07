@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanContactWindow, AutoMovieHumanoidRegion, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
 import { isPerformer } from "./isPerformer";
 

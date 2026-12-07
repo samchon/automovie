@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanHand, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHand,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export type IWristBend = (
   wrist: IAutoMovieMotionHumanHand.IWrist,

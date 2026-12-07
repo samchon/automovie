@@ -4,25 +4,25 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
-import { hideSurfaceGraphic } from "../surface-graphics/hideSurfaceGraphic";
-import { DEPTH_NORMALIZATION_RANGE } from "./DEPTH_NORMALIZATION_RANGE";
-import { EDGE_WIDTH } from "./EDGE_WIDTH";
-import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
-import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
-import { isMaterial } from "../three-kinds/isMaterial";
 import type { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
+import { createAlbedoMaterial } from "../material-textures/createAlbedoMaterial";
+import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 import { applyGraphicsMode } from "../surface-graphics/applyGraphicsMode";
+import { hideSurfaceGraphic } from "../surface-graphics/hideSurfaceGraphic";
+import { isMaterial } from "../three-kinds/isMaterial";
+import { DEPTH_NORMALIZATION_RANGE } from "./DEPTH_NORMALIZATION_RANGE";
+import { EDGE_WIDTH } from "./EDGE_WIDTH";
 import { applyDepthMode } from "./applyDepthMode";
 import { applyEdgeMode } from "./applyEdgeMode";
 import { applyMaskMode } from "./applyMaskMode";
 import { applyPoseMode } from "./applyPoseMode";
 import { applySemanticMaskMode } from "./applySemanticMaskMode";
-import { createAlbedoMaterial } from "../material-textures/createAlbedoMaterial";
+import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { hideNonMeshRenderables } from "./hideNonMeshRenderables";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
 import { restoreRenderModeState } from "./restoreRenderModeState";
+import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 import { suspendEnvironment } from "./suspendEnvironment";
 import { suspendFog } from "./suspendFog";
 

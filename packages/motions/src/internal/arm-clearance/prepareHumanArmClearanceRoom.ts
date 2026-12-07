@@ -5,9 +5,10 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
 } from "@automovie/interface";
+
+import { NONE } from "./NONE";
 import type { RoomTerms } from "./RoomTerms";
 import { prepareRoomTerms } from "./prepareRoomTerms";
-import { NONE } from "./NONE";
 
 /**
  * A forearm's overshoot (`overshoot`) with the arm at given joint angles in a

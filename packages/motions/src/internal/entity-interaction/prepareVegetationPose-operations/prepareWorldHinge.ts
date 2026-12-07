@@ -1,5 +1,15 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineVector3, type IAutoMovieEngineRefusal } from "@automovie/engine";
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { ISelectedHinge } from "./ISelectedHinge";
 import type { IWorldHinge } from "./IWorldHinge";
 

@@ -12,8 +12,8 @@ import { prepareWardrobeHeadwear } from "../internal/wardrobe/prepareWardrobeHea
 import { prepareWardrobePlaceOverHead } from "../internal/wardrobe/prepareWardrobePlaceOverHead";
 import { prepareWardrobeThread } from "../internal/wardrobe/prepareWardrobeThread";
 import { prepareWardrobeZip } from "../internal/wardrobe/prepareWardrobeZip";
-import { wardrobeDressHat } from "../internal/wardrobe/wardrobeDressHat";
 import { wardrobeDressGlasses } from "../internal/wardrobe/wardrobeDressGlasses";
+import { wardrobeDressHat } from "../internal/wardrobe/wardrobeDressHat";
 
 /** Put on headwear, pass a sleeve or shoe, and work a staged zip. */
 export namespace AutoMovieMotionHumanWardrobe {

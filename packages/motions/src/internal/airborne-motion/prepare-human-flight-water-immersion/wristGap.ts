@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Measure a fixed entry shape's lowest wrist above the hips, metres. */

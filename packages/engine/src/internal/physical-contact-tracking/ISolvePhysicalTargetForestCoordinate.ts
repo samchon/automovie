@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalJointAxis } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalJointAxis,
+} from "@automovie/interface";
 
 export interface ISolvePhysicalTargetForestCoordinate {
   /**

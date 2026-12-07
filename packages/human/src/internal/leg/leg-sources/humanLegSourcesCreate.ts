@@ -1,11 +1,25 @@
-import type { IAutoMovieHumanBodyLane, IAutoMovieHumanBodyMeasures, IAutoMovieHumanFootInterim, IAutoMovieHumanFootSource, IAutoMovieHumanFootToeSources, IAutoMovieHumanLegSourceFamily, IAutoMovieHumanLegSources, IAutoMovieHumanLegWalk, IAutoMovieHumanLimbRest, IAutoMovieHumanSiteControls, IAutoMovieHumanSourceDefinition, IAutoMovieLoftContract } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyLane,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanFootInterim,
+  IAutoMovieHumanFootSource,
+  IAutoMovieHumanFootToeSources,
+  IAutoMovieHumanLegSourceFamily,
+  IAutoMovieHumanLegSources,
+  IAutoMovieHumanLegWalk,
+  IAutoMovieHumanLimbRest,
+  IAutoMovieHumanSiteControls,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
+
 import { AutoMovieHumanSiteViewPart } from "../../../generation/AutoMovieHumanSiteViewPart";
-import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
-import { humanFootInterimPrepare } from "../../foot/foot-interim/humanFootInterimPrepare";
-import { humanLegLawsOf } from "../leg-laws/humanLegLawsOf";
 import { humanLegSitesAnkle } from "../../calibration/leg-sites/humanLegSitesAnkle";
-import { humanLegSourceFamilyCreate } from "../leg-source-family/humanLegSourceFamilyCreate";
 import { humanToePartDefine } from "../../digit/toe-part/humanToePartDefine";
+import { humanFootInterimPrepare } from "../../foot/foot-interim/humanFootInterimPrepare";
+import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
+import { humanLegLawsOf } from "../leg-laws/humanLegLawsOf";
+import { humanLegSourceFamilyCreate } from "../leg-source-family/humanLegSourceFamilyCreate";
 
 /** Prepare this side without an arm, head, trunk source or complete skeleton. */
 export function humanLegSourcesCreate(

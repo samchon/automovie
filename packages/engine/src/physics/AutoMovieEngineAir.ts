@@ -6,13 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineGravity } from "./AutoMovieEngineGravity";
 import { AIR_DENSITY } from "../internal/physical-air/AIR_DENSITY";
+import { SOUND_SPEED } from "../internal/physical-air/SOUND_SPEED";
 import { bakeProjectileTrajectory } from "../internal/physical-air/bakeProjectileTrajectory";
 import { prepareAirProjectile } from "../internal/physical-air/prepareAirProjectile";
 import { prepareSolveBallisticLaunch as prepareSolveBallisticLaunchOwner } from "../internal/physical-air/prepareSolveBallisticLaunch";
 import { solveMovingLaunch as solveMovingLaunchOwner } from "../internal/physical-air/solveMovingLaunch";
-import { SOUND_SPEED } from "../internal/physical-air/SOUND_SPEED";
+import { AutoMovieEngineGravity } from "./AutoMovieEngineGravity";
 
 /**
  * Air properties and projectile flight through them.
@@ -96,7 +96,13 @@ export namespace AutoMovieEngineAir {
     arc: "direct" | "high" = "direct",
     iterations: number = 8,
   ): IAutoMovieBallisticSolution | null {
-    return solveMovingLaunchOwner(origin, targetAt, speed, gravity, arc, iterations);
+    return solveMovingLaunchOwner(
+      origin,
+      targetAt,
+      speed,
+      gravity,
+      arc,
+      iterations,
+    );
   }
 }
-

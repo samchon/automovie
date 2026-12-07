@@ -5,8 +5,8 @@ import {
   IAutoMovieVector3,
   type IAutoMovieConnectorSectionAt,
 } from "@automovie/interface";
-import { connectorSection } from "../built-connector/connectorSection";
 
+import { connectorSection } from "../built-connector/connectorSection";
 
 /**
  * Axis-aligned volumes a connector's route sweeps at its usable size.

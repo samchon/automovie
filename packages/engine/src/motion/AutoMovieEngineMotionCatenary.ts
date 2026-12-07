@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+
 import { catenaryPrepare } from "../internal/motion-catenary/catenaryPrepare";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /** Shapes an inextensible line under world −Y gravity. */
 export namespace AutoMovieEngineMotionCatenary {

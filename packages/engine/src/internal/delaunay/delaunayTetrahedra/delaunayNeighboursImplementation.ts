@@ -10,10 +10,7 @@ export function delaunayNeighboursImplementation(
   mesh: IAutoMovieTetrahedralizedMesh,
   n: number,
 ): number[][] {
-  const neighbours: number[][] = Array.from(
-    { length: n },
-    (): number[] => [],
-  );
+  const neighbours: number[][] = Array.from({ length: n }, (): number[] => []);
   for (const t of mesh.tetrahedra)
     for (let a: number = 0; a < 4; a++)
       for (let b: number = 0; b < 4; b++)

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
+
 import { SHAPES as HUMAN_HAND_SHAPES } from "../../hand-placement/human-hand/SHAPES";
 
 /**

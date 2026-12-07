@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { GroomingPropDrawModel } from "../internal/handheld-accessories/GroomingPropDrawModel";
-
 import { createSqueezeTubeArchetype } from "../internal/handheld-accessories/createSqueezeTubeArchetype";
 
 /** Constructs an Alltub squeeze tube with a body grip and rotating cap. */

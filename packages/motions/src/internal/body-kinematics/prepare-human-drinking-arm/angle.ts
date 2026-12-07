@@ -1,12 +1,13 @@
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { degrees } from "./degrees";
 
 /**

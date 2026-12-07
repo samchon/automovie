@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
 } from "@automovie/interface";
+
 import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
 
 export function environmentSpaceBoundaries(

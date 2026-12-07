@@ -1,7 +1,11 @@
-import type { IAutoMovieHumanSourceRealization, IAutoMovieHumanWalkPart, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSourceRealization,
+  IAutoMovieHumanWalkPart,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { humanSiteViewPartCreate } from "../../calibration/site-view-part/humanSiteViewPartCreate";
 import { humanWalkPartSource } from "./humanWalkPartSource";
-
 
 /**
  * Build and loft the walk.

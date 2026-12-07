@@ -1,4 +1,5 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 
 /**

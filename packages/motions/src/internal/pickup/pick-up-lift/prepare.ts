@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { prepareBendLowerLower } from "../../bend-lowering/prepareBendLowerLower";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import type { IRaise as IPickUpLiftRaise } from "./IRaise";
+import { prepareBendLowerLower } from "../../bend-lowering/prepareBendLowerLower";
 import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance";
+import type { IRaise as IPickUpLiftRaise } from "./IRaise";
 
 /**
  * The body at a share of the way down and a share of the trunk's inclination.

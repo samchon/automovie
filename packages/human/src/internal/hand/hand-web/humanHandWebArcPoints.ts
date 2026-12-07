@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanHandClear, IAutoMovieHumanHandWeb } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHandClear,
+  IAutoMovieHumanHandWeb,
+} from "@automovie/interface";
+
 import { HUMAN_HAND_VECTOR_TWO_PI } from "../hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
 
 /** A child's arcs of its parent's ring, sampled, each to stand behind its first section. */

@@ -13,6 +13,8 @@ import type {
 import {
   assembleHumanArmTarget,
 } from "../arm-targeting/assembleHumanArmTarget";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import type {
   IHumanHandTargetPosture as IPosture,
 } from "./IHumanHandTargetPosture";
@@ -23,8 +25,6 @@ import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
 import {
   prepareOrientedHumanHandTarget as prepareOriented,
 } from "./prepareOrientedHumanHandTarget";
-import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * Prepare fixed body/hand/surface/shape/options for changing world places.

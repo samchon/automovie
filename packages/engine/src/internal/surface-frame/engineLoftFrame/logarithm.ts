@@ -1,5 +1,4 @@
 import { readBasisQuaternion } from "../../rotation/readBasisQuaternion";
-
 import { scalarFirstQuaternion } from "./scalarFirstQuaternion";
 
 /** Rotation vector of a rotation matrix, its angle in `[0, π]`. */

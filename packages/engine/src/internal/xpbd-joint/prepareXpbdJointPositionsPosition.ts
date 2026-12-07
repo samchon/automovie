@@ -1,15 +1,19 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
-import { prepareXpbdJointAnchorArm } from "./prepareXpbdJointAnchorArm";
-import { add as addVector3 } from "../vectors/vector3/add";
+import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
-import { length as lengthVector3 } from "../vectors/vector3/length";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { length as lengthVector3 } from "../vectors/vector3/length";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import { applyXpbdPointCorrection } from "../xpbd-dynamics/applyXpbdPointCorrection";
 import { applyXpbdRotationCorrection } from "../xpbd-dynamics/applyXpbdRotationCorrection";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
+import { prepareXpbdJointAnchorArm } from "./prepareXpbdJointAnchorArm";
 
 /**
  * Prepare the block correction of a joint outside the forest.
@@ -55,10 +59,7 @@ export function prepareXpbdJointPositionsPosition(joint: AutoMovieEngineXpbdJoin
       rotateVectorQuaternion(
         base,
         rotationVectorLog(
-          multiplyQuaternion(
-            admitted,
-            inverseQuaternion(relative),
-          ),
+          multiplyQuaternion(admitted, inverseQuaternion(relative)),
         ),
       );
     if (lengthVector3(correction) > 0)

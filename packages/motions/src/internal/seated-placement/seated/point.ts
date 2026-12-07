@@ -1,12 +1,20 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanSeated, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-
-import type { IRest } from "./IRest";
-import { offset as seatedOffset } from "./offset";
-import { KNEE_CLEAR as SEATED_KNEE_CLEAR } from "./KNEE_CLEAR";
 import { DEPTH_CLEAR as SEATED_DEPTH_CLEAR } from "./DEPTH_CLEAR";
+import type { IRest } from "./IRest";
+import { KNEE_CLEAR as SEATED_KNEE_CLEAR } from "./KNEE_CLEAR";
+import { offset as seatedOffset } from "./offset";
 
 /*
  * The geometry every seat law shares: where on a seat the body's seat socket

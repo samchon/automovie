@@ -1,6 +1,10 @@
-import type { AutoMovieHumanoidBone, IAutoMovieRestFrame } from "@automovie/interface";
-import { REVERSED } from "./REVERSED";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
+
 import { LEFT_HAND } from "./LEFT_HAND";
+import { REVERSED } from "./REVERSED";
 import { RIGHT_LEG } from "./RIGHT_LEG";
 
 /** Clinical rest-frame calibration of the canonical humanoid. */

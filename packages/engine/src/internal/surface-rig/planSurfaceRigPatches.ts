@@ -249,8 +249,8 @@ export function planSurfaceRigPatches(
       const tension: number = patch.tension ?? 1;
       if (tension <= 0) throw new Error(`${what} tension must be positive`);
       const n: number = a.length;
-      const fromIndex: number[] = a.map(
-        (x: IAutoMovieSurfaceSample): number => joined(x, `${what} from loop`),
+      const fromIndex: number[] = a.map((x: IAutoMovieSurfaceSample): number =>
+        joined(x, `${what} from loop`),
       );
       const toIndex: number[] = b.map((x: IAutoMovieSurfaceSample): number =>
         joined(x, `${what} to loop`),

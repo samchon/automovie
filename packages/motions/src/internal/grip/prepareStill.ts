@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { prepareCarriedBy } from "./prepareCarriedBy";
 import { rests } from "./rests";

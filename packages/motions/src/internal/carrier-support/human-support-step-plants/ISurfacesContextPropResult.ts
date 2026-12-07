@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanProp, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanProp,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** The result of `ISurfacesContext.prop`. */
 export interface ISurfacesContextPropResult {

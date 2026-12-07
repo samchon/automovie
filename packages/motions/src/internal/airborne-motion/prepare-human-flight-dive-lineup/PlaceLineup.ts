@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IShapeKey as IPrepareHumanFlightDiveLineupShapeKey } from "./IShapeKey";
 

@@ -11,11 +11,11 @@ import type {
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { add, cross, scale, subtract } from "../vectors/vector3";
 import type {
   IPhysicalGravityTorquesJoint,
 } from "./IPhysicalGravityTorquesJoint";
-import { add, cross, scale, subtract } from "../vectors/vector3";
-import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 
 export function preparePhysicalGravityTorques(
   profile: IAutoMoviePhysicalProfile,
@@ -58,9 +58,7 @@ export function preparePhysicalGravityTorques(
    * physical mass or gravity.
    */
     const centers = masses.map((_, index) => segments[index]!.worldCom());
-    const moments = masses.map((mass, index) =>
-      scale(centers[index]!, mass),
-    );
+    const moments = masses.map((mass, index) => scale(centers[index]!, mass));
     const result: IAutoMovieVector3[] = [];
     const rotations: (IAutoMovieQuaternion | undefined)[] = [];
     function rotation(index: number): IAutoMovieQuaternion {
@@ -72,19 +70,10 @@ export function preparePhysicalGravityTorques(
       const mass: number = jointMasses[place]!;
       const point: IAutoMovieVector3 = add(
         child.translation(),
-        rotateVector(
-          rotation(link.child),
-          childFrame.position,
-        ),
+        rotateVector(rotation(link.child), childFrame.position),
       );
       const torque: IAutoMovieVector3 = scale(
-        cross(
-          subtract(
-            moments[link.child]!,
-            scale(point, mass),
-          ),
-          gravity,
-        ),
+        cross(subtract(moments[link.child]!, scale(point, mass)), gravity),
         -1,
       );
       result[index] = rotateVector(
@@ -107,10 +96,7 @@ export function preparePhysicalGravityTorques(
     );
     return {
       joints: result,
-      root: scale(
-        cross(moment, gravity),
-        -1,
-      ),
+      root: scale(cross(moment, gravity), -1),
     };
   };
 }

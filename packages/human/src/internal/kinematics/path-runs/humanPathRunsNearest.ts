@@ -1,6 +1,6 @@
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
 import type { IAutoMovieViewAxis } from "@automovie/interface";
 
+import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
 
 /**
  * The path station nearest a point: a scan every millimetre from 0 to `to`, refined by 60 golden-section steps within the best

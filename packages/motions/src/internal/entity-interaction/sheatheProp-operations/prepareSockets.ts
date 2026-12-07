@@ -1,9 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { SEAT } from "./SEAT";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { ENTRY } from "./ENTRY";
-import { SLIDER } from "./SLIDER";
+import { SEAT } from "./SEAT";
 import { SLIDE } from "./SLIDE";
+import { SLIDER } from "./SLIDER";
 
 /**
  * The seat on the mouth, turned half about its `X` so a blade's `+Y` runs into

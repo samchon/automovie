@@ -1,4 +1,8 @@
-import type { IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * One link prepared once: its rest, its swing reach in degrees, its hinge axis

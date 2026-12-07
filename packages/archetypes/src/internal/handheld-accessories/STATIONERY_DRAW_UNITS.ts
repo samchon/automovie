@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 
 /** Units shared by each kind's bands and catalogue measurements. */

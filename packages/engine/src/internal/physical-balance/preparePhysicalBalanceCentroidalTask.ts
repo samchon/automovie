@@ -1,10 +1,15 @@
-import type { IAutoMoviePhysicalSegment, IAutoMovieSamplePhysicalTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSegment,
+  IAutoMovieSamplePhysicalTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEnginePhysicalTracking";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { add, cross, length, scale, subtract } from "../vectors/vector3";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { preparePhysicalTrackingForce } from "../physical-tracking/preparePhysicalTrackingForce";
+import { add, cross, length, scale, subtract } from "../vectors/vector3";
 import type { IPhysicalBalanceCentroidalPart } from "./IPhysicalBalanceCentroidalPart";
 
 export function preparePhysicalBalanceCentroidalTask(
@@ -40,9 +45,7 @@ export function preparePhysicalBalanceCentroidalTask(
     (segment: IAutoMoviePhysicalSegment, index: number): IPhysicalBalanceCentroidalPart => ({
       segment,
       rigid: fixed.segments[index]!,
-      aim: preparePhysicalSupportPoint(
-        segment.centerOfMass,
-      ),
+      aim: preparePhysicalSupportPoint(segment.centerOfMass),
     }),
   );
   const mass: number = fixed.profile.segments.reduce(
@@ -97,17 +100,11 @@ export function preparePhysicalBalanceCentroidalTask(
       scale(plannedVelocity, 1 / mass),
       subtract(input.rootVelocity, root.velocity),
     );
-    const origin: IAutoMovieVector3 = scale(
-      center,
-      1 / mass,
-    );
+    const origin: IAutoMovieVector3 = scale(center, 1 / mass);
     let force: IAutoMovieVector3 = subtract(
       forceOf(
         subtract(reference, origin),
-        subtract(
-          scale(velocity, 1 / mass),
-          referenceVelocity,
-        ),
+        subtract(scale(velocity, 1 / mass), referenceVelocity),
         mass,
         input.stiffness,
         input.damping,

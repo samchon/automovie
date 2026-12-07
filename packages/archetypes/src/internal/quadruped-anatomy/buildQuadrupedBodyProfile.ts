@@ -1,10 +1,9 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
-
-import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
-import type { IQuadrupedBodyProfileMeasures } from "./IQuadrupedBodyProfileMeasures";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IQuadrupedBodyProfileConstruction } from "./IQuadrupedBodyProfileConstruction";
+import type { IQuadrupedBodyProfileMeasures } from "./IQuadrupedBodyProfileMeasures";
+import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
+import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 
 /**
  * Map one declared coarse shape into the quadruped's shared rigid-bar format.

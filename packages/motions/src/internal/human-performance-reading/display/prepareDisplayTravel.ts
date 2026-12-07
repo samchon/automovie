@@ -1,5 +1,6 @@
 import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
 import type { IAutoMovieAffordance } from "@automovie/interface";
+
 import type { Prop } from "../Prop";
 import { groupDisplayRows } from "../groupDisplayRows";
 

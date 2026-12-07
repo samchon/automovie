@@ -1,14 +1,23 @@
-import { AutoMovieEngineMath, AutoMovieEnginePhysics, AutoMovieEngineVector3, type AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { FORWARD } from "../../reference-frames/FORWARD";
-import { mountCastObstruction } from "./mountCastObstruction";
 import type { IPrepareMountSeatInput } from "./IPrepareMountSeatInput";
 import type { IPrepareMountSeatSeat } from "./IPrepareMountSeatSeat";
 import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
-import { seatPrecision } from "./seatPrecision";
 import type { Span } from "./Span";
-import { prepareBearsPatch } from "./prepareBearsPatch";
 import { boxFaces } from "./boxFaces";
+import { mountCastObstruction } from "./mountCastObstruction";
+import { prepareBearsPatch } from "./prepareBearsPatch";
+import { seatPrecision } from "./seatPrecision";
 import { without } from "./without";
 
 /**

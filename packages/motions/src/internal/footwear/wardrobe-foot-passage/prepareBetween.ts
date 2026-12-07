@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 
 import type { IFootPose } from "./IFootPose";
 

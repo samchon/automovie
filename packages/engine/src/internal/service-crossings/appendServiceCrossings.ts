@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import {
   environmentContainsPoint,
 } from "../built-space-volume/environmentContainsPoint";

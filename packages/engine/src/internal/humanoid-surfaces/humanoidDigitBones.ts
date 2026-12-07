@@ -1,4 +1,7 @@
-import type { AutoMovieHumanDigit, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanDigit,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
 export function humanoidDigitBones(
   digit: AutoMovieHumanDigit,

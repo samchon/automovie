@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanSourceDefinition, IAutoMovieHumanTrunkLegs, IAutoMovieHumanTrunkViews } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanTrunkLegs,
+  IAutoMovieHumanTrunkViews,
+} from "@automovie/interface";
 
 /** Bind both legs to the actual parent object; the regional factory owns retention and the unchanged measured distal spans. */
 export function humanTrunkLegsPair(

@@ -5,9 +5,9 @@ import type {
   IAutoMovieSampledFormationMotion,
 } from "@automovie/interface";
 
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { prepareLerp } from "../keyframes/envelopes/prepareLerp";
 import type { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
+import { prepareLerp } from "../keyframes/envelopes/prepareLerp";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { prepareFormationCueRatio } from "./prepareFormationCueRatio";
 import { prepareFormationVectorBlend } from "./prepareFormationVectorBlend";
 import { prepareHeldFormationSegments } from "./prepareHeldFormationSegments";

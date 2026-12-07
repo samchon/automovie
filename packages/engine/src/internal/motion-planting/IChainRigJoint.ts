@@ -1,4 +1,12 @@
-import type { IAutoMovieBone, IAutoMovieJointRotationDomain, IAutoMovieJointAxes, IAutoMovieRestFrame, IAutoMovieJointPose, AutoMovieClinicalAxis, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  AutoMovieClinicalAxis,
+  IAutoMovieBone,
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMovieJointRotationDomain,
+  IAutoMovieQuaternion,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 /**
  * One chain joint's rig-only members, prepared with the rig.

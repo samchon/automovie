@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieViolationCollector } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { surfaceCarrier } from "../affordance-admission/surfaceCarrier";
 import type { SurfaceGraphicModel } from "./SurfaceGraphicModel";
 

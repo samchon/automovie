@@ -1,12 +1,13 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
-import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
-import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION_BOUND_BUDGET_REASON";
-import { resolveCollisionHit } from "../collision-inspection/resolveCollisionHit";
-import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
+
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { ILayerState } from "./ILayerState";
+import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION_BOUND_BUDGET_REASON";
+import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
+import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
+import { resolveCollisionHit } from "../collision-inspection/resolveCollisionHit";
 import type { IAtOutcome } from "./IAtOutcome";
+import type { ILayerState } from "./ILayerState";
 import { snapshot } from "./snapshot";
 
 /** Resolve the saved broad pair, replaying only when it needs a drawn surface. */

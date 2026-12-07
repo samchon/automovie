@@ -1,15 +1,27 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanBonePlacement, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutral, IAutoMovieHumanPose, IAutoMovieHumanPoseClamp, IAutoMovieHumanPoseProjection, IAutoMovieHumanPreparedKinematics, IAutoMovieHumanSkeletonMath } from "@automovie/interface";
-import { HUMAN_NEUTRAL_WRIST_TWIST } from "../../rest-pose/neutral/HUMAN_NEUTRAL_WRIST_TWIST";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBonePlacement,
+  IAutoMovieHumanJointCentres,
+  IAutoMovieHumanNeutral,
+  IAutoMovieHumanPose,
+  IAutoMovieHumanPoseClamp,
+  IAutoMovieHumanPoseProjection,
+  IAutoMovieHumanPreparedKinematics,
+  IAutoMovieHumanSkeletonMath,
+} from "@automovie/interface";
+
 import { humanPelvicShareTilt } from "../../anatomical-support/pelvic-share/humanPelvicShareTilt";
+import { HUMAN_POSE_CHANNELS } from "../../joint/pose-channels/HUMAN_POSE_CHANNELS";
+import { HUMAN_NEUTRAL_WRIST_TWIST } from "../../rest-pose/neutral/HUMAN_NEUTRAL_WRIST_TWIST";
 import { humanRigControlsBounds } from "../rig-controls/humanRigControlsBounds";
 import { humanRigControlsChannel } from "../rig-controls/humanRigControlsChannel";
+import { humanSegmentFrameUnit } from "../segment-frame/humanSegmentFrameUnit";
 import { humanSkeletonMathBoneAxes } from "../skeleton-math/humanSkeletonMathBoneAxes";
 import { humanSkeletonMathFromAxisAngle } from "../skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../skeleton-math/humanSkeletonMathRotate";
-import { humanSegmentFrameUnit } from "../segment-frame/humanSegmentFrameUnit";
-import { HUMAN_POSE_CHANNELS } from "../../joint/pose-channels/HUMAN_POSE_CHANNELS";
 
 /**
  * Prepare forward kinematics for fixed neutral joints and their body scale.

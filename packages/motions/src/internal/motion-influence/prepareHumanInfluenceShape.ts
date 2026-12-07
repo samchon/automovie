@@ -1,6 +1,7 @@
-import type { IAutoMovieMotionPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { IAutoMovieMotionPhases } from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanInfluenceShapeKey } from "./IHumanInfluenceShapeKey";
 import { prepareHumanInfluenceQuintic } from "./prepareHumanInfluenceQuintic";
 

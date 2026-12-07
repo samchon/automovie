@@ -1,10 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPreparedPart, IAutoMovieRigidTransform } from "@automovie/interface";
-import type { IPlannedWalk } from "../walk-footprints/IPlannedWalk";
-import { planHumanWalk } from "../walk-footprints/planHumanWalk";
-import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { IPlannedWalk } from "../walk-footprints/IPlannedWalk";
+import { planHumanWalk } from "../walk-footprints/planHumanWalk";
+import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
 
 /**
  * Walks to a root frame in whole steps between two instants of the act and

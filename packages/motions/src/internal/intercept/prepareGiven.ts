@@ -1,16 +1,26 @@
-import { AutoMovieEngineVector3, AutoMovieEngineRigidTransform, AutoMovieEngineFilmTolerance, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import type { IHumanLimbBeneathGoal } from "../reach-placement/IHumanLimbBeneathGoal";
-import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
-
-import type { IHeld } from "./IHeld";
-import type { IGiven } from "./IGiven";
 import type { IGiveSample } from "./IGiveSample";
+import type { IGiven } from "./IGiven";
+import type { IHeld } from "./IHeld";
 
 /**
  * Prepare the displaced goal in its holding frame at the response's

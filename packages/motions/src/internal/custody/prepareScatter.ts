@@ -1,9 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanDefault, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionHumanVariation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-
-import type { IScatter } from "./IScatter";
 import { ZERO } from "../reference-frames/ZERO";
+import type { IScatter } from "./IScatter";
 import { defaulted } from "./defaulted";
 
 /**

@@ -1,10 +1,16 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import type { ISurfacesContext as IHumanSupportStepPlantsSurfacesContext } from "./ISurfacesContext";
+import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "../../reference-frames/UP";
 import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
 import type { ISurfaceSite as IHumanSupportStepPlantsSurfaceSite } from "./ISurfaceSite";
-import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "../../reference-frames/UP";
+import type { ISurfacesContext as IHumanSupportStepPlantsSurfacesContext } from "./ISurfacesContext";
 
 /**
  * A support's declared surfaces in the world at a second.
@@ -17,7 +23,9 @@ export function prepareSurfaces(
   prop: string,
 ): (t: number) => IHumanSupportStepPlantsSurface[] {
   const offset: number = context.offset;
-  const reader: ReturnType<IHumanSupportStepPlantsSurfacesContext["prop"]> = context.prop(prop);
+  const reader: ReturnType<IHumanSupportStepPlantsSurfacesContext["prop"]> = context.prop(
+    prop,
+  );
   const items: IHumanSupportStepPlantsSurfaceSite[] = (
     reader.prop.affordances ?? []
   ).flatMap((item: IAutoMovieAffordance): IHumanSupportStepPlantsSurfaceSite[] =>

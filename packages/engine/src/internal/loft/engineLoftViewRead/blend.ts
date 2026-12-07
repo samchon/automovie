@@ -1,5 +1,4 @@
 import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineViewSection";
-
 import type { CapReading } from "./CapReading";
 
 /**

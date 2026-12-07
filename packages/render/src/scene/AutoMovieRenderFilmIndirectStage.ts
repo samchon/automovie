@@ -1,10 +1,10 @@
 import type { IAutoMovieFilmShading } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IFilmIndirectStage } from "../internal/film-compositing/IFilmIndirectStage";
 import { createFilmIndirectStage } from "../internal/film-compositing/createFilmIndirectStage";
 import { disposeFilmIndirectStage } from "../internal/film-compositing/disposeFilmIndirectStage";
 import { drawFilmIndirectStage } from "../internal/film-compositing/drawFilmIndirectStage";
-import type { IFilmIndirectStage } from "../internal/film-compositing/IFilmIndirectStage";
 import type { IAutoMovieRenderFilmIndirectRenderer } from "./IAutoMovieRenderFilmIndirectRenderer";
 
 /**

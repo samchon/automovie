@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /**

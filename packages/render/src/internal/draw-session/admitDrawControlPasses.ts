@@ -1,4 +1,5 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
+
 import { isGuidePass } from "../capture-guides/isGuidePass";
 
 /**

@@ -1,4 +1,9 @@
-import type { IAutoMovieResult, IAutoMovieViewOutline, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
+
 import { at } from "../../curve/engineViewOutlineRead/at";
 
 /** Read an outline's required second-order station jet, never inferred. */

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInfluence, IAutoMovieMotionPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInfluence,
+  IAutoMovieMotionPhases,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_INFLUENCE_RAMP } from "./HUMAN_INFLUENCE_RAMP";
 

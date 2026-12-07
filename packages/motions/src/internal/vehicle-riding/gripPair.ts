@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanGrip } from "../../authoring/index";
 
 /** Take two distinct sites with no custody of the steering or tow prop. */

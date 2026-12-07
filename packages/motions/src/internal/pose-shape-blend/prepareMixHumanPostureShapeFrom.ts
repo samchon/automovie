@@ -1,10 +1,15 @@
-import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, IAutoMovieHumanDigitGoal, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanDigitGoal,
+  IAutoMovieHumanLimbGoal,
+} from "@automovie/interface";
 
 import { HUMAN_POSTURE_DIGITS } from "../hand-kinematics/HUMAN_POSTURE_DIGITS";
-import type { PrepareMixHumanPostureShapeFromShape as Shape } from "./PrepareMixHumanPostureShapeFromShape";
 import { PREPARE_MIX_HUMAN_POSTURE_SHAPE_FROM_ZERO_ANGLES as ZERO_ANGLES } from "./PREPARE_MIX_HUMAN_POSTURE_SHAPE_FROM_ZERO_ANGLES";
-import { prepareMixHumanPostureShapeFromLerp as lerp } from "./prepareMixHumanPostureShapeFromLerp";
+import type { PrepareMixHumanPostureShapeFromShape as Shape } from "./PrepareMixHumanPostureShapeFromShape";
 import { prepareMixHumanPostureShapeFromJoint as joint } from "./prepareMixHumanPostureShapeFromJoint";
+import { prepareMixHumanPostureShapeFromLerp as lerp } from "./prepareMixHumanPostureShapeFromLerp";
 import { prepareMixHumanPostureShapeFromMove as move } from "./prepareMixHumanPostureShapeFromMove";
 
 /** Blend a settled posture to a live target, retaining exact endpoints. */

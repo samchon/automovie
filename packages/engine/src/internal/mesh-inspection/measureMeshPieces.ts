@@ -1,15 +1,16 @@
 import type { IAutoMovieMesh, IAutoMovieMeshPiece } from "@automovie/interface";
-import type { IWeldMeshCornersResult } from "../mesh-topology/IWeldMeshCornersResult";
-import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
-import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
-import type { IPieceTally } from "./IPieceTally";
-import type { IVertexTally } from "./IVertexTally";
-import { measureMeshPieceBoundaryCycles } from "./measureMeshPieceBoundaryCycles";
-import type { IMeshPieceEdge } from "./IMeshPieceEdge";
-import { summarize } from "./summarize";
+
 import { createDisjointSet } from "../disjoint-set/createDisjointSet";
 import { findDisjointSet } from "../disjoint-set/findDisjointSet";
 import { joinDisjointSet } from "../disjoint-set/joinDisjointSet";
+import type { IWeldMeshCornersResult } from "../mesh-topology/IWeldMeshCornersResult";
+import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
+import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
+import type { IMeshPieceEdge } from "./IMeshPieceEdge";
+import type { IPieceTally } from "./IPieceTally";
+import type { IVertexTally } from "./IVertexTally";
+import { measureMeshPieceBoundaryCycles } from "./measureMeshPieceBoundaryCycles";
+import { summarize } from "./summarize";
 
 export function measureMeshPieces(
   mesh: IAutoMovieMesh,

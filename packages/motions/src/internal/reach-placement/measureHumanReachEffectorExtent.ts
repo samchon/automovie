@@ -5,13 +5,14 @@ import type {
   IAutoMovieMotionHumanEffectorFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import type { IHumanReachMeasuring as IMeasuring } from "./IHumanReachMeasuring";
 import {
   readHumanReachEntryEffector as effectorAtEntry,
 } from "./readHumanReachEntryEffector";
 import { readHumanReachEntryHand as handAtEntry } from "./readHumanReachEntryHand";
 import { readHumanReachSocketName as socketName } from "./readHumanReachSocketName";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * The effector's distance from the limb's end joint: a hand surface's from

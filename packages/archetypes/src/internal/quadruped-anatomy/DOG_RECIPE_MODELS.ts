@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { centimetreQuadrupedMeasures } from "./centimetreQuadrupedMeasures";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import type { DogCohort } from "./DogCohort";
+import { centimetreQuadrupedMeasures } from "./centimetreQuadrupedMeasures";
 
 /** Authored body dimensions for the supported dog cohorts. */
 export const DOG_RECIPE_MODELS: Readonly<

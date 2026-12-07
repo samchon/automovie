@@ -1,11 +1,12 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { prepareHips } from "../prepareHips";
+
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
+import { prepareHips } from "../prepareHips";
 
 /**
  * An upright stance at the entry, the reference a floor law measures its

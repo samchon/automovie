@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * A physical shape and the frame of its carrying bone.

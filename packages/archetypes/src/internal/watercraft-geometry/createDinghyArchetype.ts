@@ -26,12 +26,7 @@ export function createDinghyArchetype(
   AutoMovieArchetypeDinghy.Dimension
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDinghy.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "dinghy",
-      DINGHY_UNITS,
-      seed,
-      params,
-    );
+    new AutoMovieArchetypeDrawSession("dinghy", DINGHY_UNITS, seed, params);
   const dimensions: Record<AutoMovieArchetypeDinghy.Dimension, number> =
     draw.dimensions(DINGHY_BANDS);
   const builder: DinghyBuilder = new AutoMovieArchetypeBuilder({

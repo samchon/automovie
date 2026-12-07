@@ -1,9 +1,10 @@
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
+import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import type { IJointReach } from "./IJointReach";
 import type { JointAngles } from "./JointAngles";
-import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { SCAN } from "./SCAN";
-import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 
 /**
  * The shares a blend's scan reads, enough that no arm can sink, between two of

@@ -11,33 +11,34 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFrameHeading } from "../internal/reference-frames/humanFrameHeading";
+
+import { frameAffordanceDistance } from "../internal/frame/frameAffordanceDistance";
+import { frameBinding } from "../internal/frame/frameBinding";
+import { frameFormation } from "../internal/frame/frameFormation";
+import { framePrepareSample } from "../internal/frame/framePrepareSample";
 import { prepareHumanHandContactVerification } from "../internal/gesture-vocabulary/phrases/prepareHumanHandContactVerification";
+import { humanFrameHeading } from "../internal/reference-frames/humanFrameHeading";
+import { measureHumanReferenceDistance } from "../internal/reference-frames/measureHumanReferenceDistance";
 import { prepareHumanOnTop } from "../internal/reference-frames/prepareHumanOnTop";
+import { prepareHumanReferenceBodyHit } from "../internal/reference-frames/prepareHumanReferenceBodyHit";
+import { prepareHumanReferenceDistance } from "../internal/reference-frames/prepareHumanReferenceDistance";
+import { prepareHumanReferenceFace } from "../internal/reference-frames/prepareHumanReferenceFace";
+import { prepareHumanReferenceFloor } from "../internal/reference-frames/prepareHumanReferenceFloor";
+import { prepareHumanReferenceLevel } from "../internal/reference-frames/prepareHumanReferenceLevel";
+import { prepareHumanReferenceUnderFace } from "../internal/reference-frames/prepareHumanReferenceUnderFace";
+import { prepareReferenceBoardBindings } from "../internal/reference-frames/prepareReferenceBoardBindings";
+import { prepareReferenceBoardEdge } from "../internal/reference-frames/prepareReferenceBoardEdge";
+import { prepareReferenceFrameAt } from "../internal/reference-frames/prepareReferenceFrameAt";
+import { prepareRelativeReferenceFrame } from "../internal/reference-frames/prepareRelativeReferenceFrame";
 import { readHumanFrameBar } from "../internal/reference-frames/readHumanFrameBar";
 import { readHumanFrameBeyond } from "../internal/reference-frames/readHumanFrameBeyond";
 import { readHumanFrameDoorway } from "../internal/reference-frames/readHumanFrameDoorway";
 import { readHumanFrameWall } from "../internal/reference-frames/readHumanFrameWall";
-import { prepareHumanSurfacePatchTarget } from "../internal/seeded-variation/prepareHumanSurfacePatchTarget";
-import { prepareReferenceFrameAt } from "../internal/reference-frames/prepareReferenceFrameAt";
-import { prepareRelativeReferenceFrame } from "../internal/reference-frames/prepareRelativeReferenceFrame";
-import { prepareReferenceBoardBindings } from "../internal/reference-frames/prepareReferenceBoardBindings";
-import { prepareReferenceBoardEdge } from "../internal/reference-frames/prepareReferenceBoardEdge";
-import { measureHumanReferenceDistance } from "../internal/reference-frames/measureHumanReferenceDistance";
-import { scaleHumanReferenceArmOffset } from "../internal/reference-frames/scaleHumanReferenceArmOffset";
-import { resolveRelativeHumanReferencePoint } from "../internal/reference-frames/resolveRelativeHumanReferencePoint";
 import { readHumanPropReferenceConditions } from "../internal/reference-frames/readHumanPropReferenceConditions";
-import { prepareHumanReferenceFloor } from "../internal/reference-frames/prepareHumanReferenceFloor";
-import { prepareHumanReferenceDistance } from "../internal/reference-frames/prepareHumanReferenceDistance";
-import { prepareHumanReferenceLevel } from "../internal/reference-frames/prepareHumanReferenceLevel";
-import { prepareHumanReferenceUnderFace } from "../internal/reference-frames/prepareHumanReferenceUnderFace";
-import { prepareHumanReferenceFace } from "../internal/reference-frames/prepareHumanReferenceFace";
-import { prepareHumanReferenceBodyHit } from "../internal/reference-frames/prepareHumanReferenceBodyHit";
 import { resolveHumanReferenceTarget } from "../internal/reference-frames/resolveHumanReferenceTarget";
-import { frameAffordanceDistance } from "../internal/frame/frameAffordanceDistance";
-import { frameFormation } from "../internal/frame/frameFormation";
-import { framePrepareSample } from "../internal/frame/framePrepareSample";
-import { frameBinding } from "../internal/frame/frameBinding";
+import { resolveRelativeHumanReferencePoint } from "../internal/reference-frames/resolveRelativeHumanReferencePoint";
+import { scaleHumanReferenceArmOffset } from "../internal/reference-frames/scaleHumanReferenceArmOffset";
+import { prepareHumanSurfacePatchTarget } from "../internal/seeded-variation/prepareHumanSurfacePatchTarget";
 
 /**
  * Reads the frames an action is directed at, by what carries them, at a second

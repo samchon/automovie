@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
+
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
 import { prepareHumanTrunkPoseAddInclination } from "./prepareHumanTrunkPoseAddInclination";
 import { prepareHumanTrunkPoseIncline } from "./prepareHumanTrunkPoseIncline";

@@ -10,10 +10,10 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { prepareHumanPlan } from "./prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareBaseHangingSwingPlan as prepareSwing } from "../suspension-exercise/prepareBaseHangingSwingPlan";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareBaseHangingSwingPlan as prepareSwing } from "../suspension-exercise/prepareBaseHangingSwingPlan";
+import { prepareHumanPlan } from "./prepareHumanPlan";
 
 /** Sample the exact elliptic pendulum on the authored window. */
 export function prepareBaseHangingSwing<Instant extends string>(

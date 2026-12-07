@@ -1,11 +1,21 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieResolvedBones, IAutoMovieResolvedBone } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { readCatchSpherePalm } from "./readCatchSpherePalm";
-import { hasCatchSpherePalmCollider } from "./hasCatchSpherePalmCollider";
 import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
+import { hasCatchSpherePalmCollider } from "./hasCatchSpherePalmCollider";
 import { listResolvedBones } from "./listResolvedBones";
 import { CONTACT_PRECISION } from "./prepare-inspect-catch-sphere-hand/CONTACT_PRECISION";
+import { readCatchSpherePalm } from "./readCatchSpherePalm";
 
 /**
  * Read how directly a fitted palm faces the sphere at contact.
@@ -20,7 +30,10 @@ export function prepareInspectCatchSphereHand(
   radius: number,
   bones: IAutoMovieResolvedBones,
 ) => number | undefined {
-  const socket: ReturnType<typeof readCatchSpherePalm> = readCatchSpherePalm(body, side);
+  const socket: ReturnType<typeof readCatchSpherePalm> = readCatchSpherePalm(
+    body,
+    side,
+  );
   if (!hasCatchSpherePalmCollider(body, socket)) return (): undefined => undefined;
   const index: number = AutoMovieEngineBoneIndex[socket.bone];
   const place =

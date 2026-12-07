@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadMassSource, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadMassSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanHeadMassSourcePrepare } from "./humanHeadMassSourcePrepare";
 
@@ -12,5 +16,7 @@ export function humanHeadMassSourceOf(
   faceExponent?: number,
   bottom?: number,
 ): IAutoMovieViewPart {
-  return humanHeadMassSourcePrepare(plan, density, faceExponent, bottom)(plan.cranialTapePower);
+  return humanHeadMassSourcePrepare(plan, density, faceExponent, bottom)(
+    plan.cranialTapePower,
+  );
 }

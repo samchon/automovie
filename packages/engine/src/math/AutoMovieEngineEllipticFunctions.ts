@@ -1,7 +1,7 @@
 import {
   firstKind as firstKindElliptic,
-  secondKind as secondKindElliptic,
   prepareJacobi as prepareJacobiElliptic,
+  secondKind as secondKindElliptic,
 } from "../internal/special-functions/ellipticIntegrals";
 
 /**

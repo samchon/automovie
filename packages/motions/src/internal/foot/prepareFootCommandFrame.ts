@@ -1,8 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionFrameTarget } from "@automovie/interface";
-import { personContactSupport } from "../law/personContactSupport";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
-
+import { personContactSupport } from "../law/personContactSupport";
 import type { IFootCommandFrame } from "./IFootCommandFrame";
 
 /** Bind a foot's existing support as a live input when it has a scene frame. */

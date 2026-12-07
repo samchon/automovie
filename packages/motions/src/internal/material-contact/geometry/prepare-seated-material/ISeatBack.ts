@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /** The `back` of `ISeat`. */
 export interface ISeatBack {

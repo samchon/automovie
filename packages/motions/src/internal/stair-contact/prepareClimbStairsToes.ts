@@ -1,11 +1,12 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import {
-  prepareHumanSampledTracks,
-} from "../posture-curves/sampling/prepareHumanSampledTracks";
+
 import {
   HUMAN_ARM_TRAJECTORY_STEP,
 } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import {
+  prepareHumanSampledTracks,
+} from "../posture-curves/sampling/prepareHumanSampledTracks";
 import type { IClimbStairsToesScope } from "./IClimbStairsToesScope";
 import type { IToeSample } from "./prepare-climb-stairs-toes/IToeSample";
 import type { RockedFlexion } from "./prepare-climb-stairs-toes/RockedFlexion";

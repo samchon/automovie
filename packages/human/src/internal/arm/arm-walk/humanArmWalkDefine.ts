@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanArmWalk, IAutoMovieHumanSourceDefinition } from "@automovie/interface";
-import { humanArmWalkPrepare } from "./humanArmWalkPrepare";
-import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
+import type {
+  IAutoMovieHumanArmWalk,
+  IAutoMovieHumanSourceDefinition,
+} from "@automovie/interface";
 
+import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
+import { humanArmWalkPrepare } from "./humanArmWalkPrepare";
 
 /**
  * Publish this actual arm from its shared generating controls; callers

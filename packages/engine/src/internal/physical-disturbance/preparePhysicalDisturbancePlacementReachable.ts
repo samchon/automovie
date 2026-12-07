@@ -4,8 +4,8 @@ import type { AutoMovieEnginePhysicalDisturbanceResponse } from "../../physics/A
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import type { AutoMovieEnginePhysicalSupportSpanContacts } from "../../physics/AutoMovieEnginePhysicalSupportSpanContacts";
 import { preparePhysicalSupportSpanContactsCaptureRegionAt } from "../physical-support/preparePhysicalSupportSpanContactsCaptureRegionAt";
-import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
 import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
+import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
 
 export function preparePhysicalDisturbancePlacementReachable(
   scope: Pick<AutoMovieEnginePhysicalDisturbanceResponse.IResponse, "input" | "omega">,
@@ -17,9 +17,7 @@ export function preparePhysicalDisturbancePlacementReachable(
     AutoMovieEnginePhysicalDisturbanceForm.IState
   >[] = [
     {
-      center: toPhysicalSupportSpanContactsLocal(
-        swing.frame.origin,
-      ),
+      center: toPhysicalSupportSpanContactsLocal(swing.frame.origin),
       radius: scope.input.maximumStep,
     },
   ];

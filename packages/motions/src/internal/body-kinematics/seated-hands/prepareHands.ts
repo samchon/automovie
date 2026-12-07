@@ -1,11 +1,16 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
+import { SIDES as SEATED_HANDS_SIDES } from "../../reference-frames/SIDES";
 import type { PalmRests as SeatedHandsThighsPalmRests } from "../../seated-placement/seated-hands-thighs/PalmRests";
 import type { Slides as SeatedHandsThighsSlides } from "../../seated-placement/seated-hands-thighs/Slides";
-import { SIDES as SEATED_HANDS_SIDES } from "../../reference-frames/SIDES";
+import { prepareThighs as seatedHandsThighsPrepareThighs } from "../../seated-placement/seated-hands-thighs/prepareThighs";
 import { prepareResolved } from "./prepareResolved";
 import { thighBones as seatedHandsThighBones } from "./thighBones";
-import { prepareThighs as seatedHandsThighsPrepareThighs } from "../../seated-placement/seated-hands-thighs/prepareThighs";
 
 /**
  * Lay both palms on their own front thighs, fingers toward the knees, each

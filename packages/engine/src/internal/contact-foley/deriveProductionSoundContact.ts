@@ -1,14 +1,23 @@
-import type { IAutoMovieCompiledShotSource, IAutoMovieInteractionEvent, IAutoMovieModel, IAutoMovieProductionSoundEvent, IAutoMovieSampledChannel, IAutoMovieShotEventContract, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledShotSource,
+  IAutoMovieInteractionEvent,
+  IAutoMovieModel,
+  IAutoMovieProductionSoundEvent,
+  IAutoMovieSampledChannel,
+  IAutoMovieShotEventContract,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import type { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
 import { create } from "../vectors/vector3/create";
 import { scale } from "../vectors/vector3/scale";
 import { subtract } from "../vectors/vector3/subtract";
-import { closingSpeed } from "./closingSpeed";
 import { CONTACT_MODES } from "./CONTACT_MODES";
-import { recordedImpact } from "./recordedImpact";
 import { VELOCITY_STEP_SECONDS } from "./VELOCITY_STEP_SECONDS";
+import { closingSpeed } from "./closingSpeed";
+import { recordedImpact } from "./recordedImpact";
 
 /**
  * The physical quantities of one contact event: each subject's acoustic class
@@ -73,10 +82,7 @@ export function deriveProductionSoundContact(
       velocities.push(
         sampled
           ? scale(
-              subtract(
-                current.centroid,
-                previous.centroid,
-              ),
+              subtract(current.centroid, previous.centroid),
               1 / VELOCITY_STEP_SECONDS,
             )
           : create(),

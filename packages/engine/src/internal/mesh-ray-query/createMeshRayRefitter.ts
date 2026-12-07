@@ -1,7 +1,11 @@
-import type { IAutoMovieMesh, IAutoMovieMeshRayCaster } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshRayCaster,
+} from "@automovie/interface";
+
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
+import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import { castRayHierarchy } from "./castRayHierarchy";
 import { refitRayHierarchy } from "./refitRayHierarchy";
 

@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
-
-import type { ClubBuildContactsGrip } from "./ClubBuildContactsGrip";
 import { CLUB_BUILD_SWEET } from "./CLUB_BUILD_SWEET";
+import type { ClubBuildContactsGrip } from "./ClubBuildContactsGrip";
 
 /**
  * Attach the original grip and facing surface in the built model frame.

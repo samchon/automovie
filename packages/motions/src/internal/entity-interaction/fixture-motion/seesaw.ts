@@ -1,5 +1,14 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionFixture, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionFixture,
+  IAutoMovieMotionPose,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
 import type { IRock } from "./seesaw-operations/IRock";
 import { beamStops } from "./seesaw-operations/beamStops";

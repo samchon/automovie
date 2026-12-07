@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 import type { IResults as IPreparePaceHumanMotionResults } from "./IResults";
 

@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { clipPlanarPolygonEdge } from "../planar-region/clipPlanarPolygonEdge";
 import { CLIP_EPSILON } from "./CLIP_EPSILON";
 

@@ -3,19 +3,23 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
-import { readHumanArmShapeSegment, prepareHumanArmColliderReaders } from "../../arm-shape/HumanArmShapes";
-import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
-import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
-import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
-import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
+import {
+  prepareHumanArmColliderReaders,
+  readHumanArmShapeSegment,
+} from "../../arm-shape/HumanArmShapes";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { reference as autoMovieMotionHumanAuditTangleModelReference } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/reference";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IRest as IHumanArmTrajectoryModelRest } from "../human-arm-trajectory-model/IRest";
+import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
+import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
+import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
+import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
+import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
 
 /**
  * The pair readers of an arms' trajectory context

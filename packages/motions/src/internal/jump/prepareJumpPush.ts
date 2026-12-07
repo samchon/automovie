@@ -1,21 +1,34 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
-import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
-import { prepareHumanFrameFixedPoint } from "./prepareHumanFrameFixedPoint";
-import { JUMP_CARRY } from "./JUMP_CARRY";
-import { JUMP_PIVOTING } from "./JUMP_PIVOTING";
-import { prepareJumpPathLerp } from "./prepareJumpPathLerp";
-import { prepareJumpPushArms } from "./prepareJumpPushArms";
 import type { IJumpPushArmsArms } from "./IJumpPushArmsArms";
-import { prepareJumpPushPassing } from "./prepareJumpPushPassing";
-import type { JumpPushPassingPassing } from "./JumpPushPassingPassing";
-import { prepareJumpPushRocker } from "./prepareJumpPushRocker";
-import type { IJumpPushRockerRocker } from "./IJumpPushRockerRocker";
-import { prepareJumpPushEnd } from "./prepareJumpPushEnd";
 import type { IJumpPushPhase } from "./IJumpPushPhase";
 import type { IJumpPushProps } from "./IJumpPushProps";
 import type { IJumpPushPush } from "./IJumpPushPush";
+import type { IJumpPushRockerRocker } from "./IJumpPushRockerRocker";
+import { JUMP_CARRY } from "./JUMP_CARRY";
+import { JUMP_PIVOTING } from "./JUMP_PIVOTING";
+import type { JumpPushPassingPassing } from "./JumpPushPassingPassing";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
+import { prepareHumanFrameFixedPoint } from "./prepareHumanFrameFixedPoint";
+import { prepareJumpPathLerp } from "./prepareJumpPathLerp";
+import { prepareJumpPushArms } from "./prepareJumpPushArms";
+import { prepareJumpPushEnd } from "./prepareJumpPushEnd";
+import { prepareJumpPushPassing } from "./prepareJumpPushPassing";
+import { prepareJumpPushRocker } from "./prepareJumpPushRocker";
 
 /**
  * Build a jump's push-off.
@@ -160,9 +173,7 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
   // is the path's at `P`.
   const ended: Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> =
     prepareJumpPushEnd(props)(rootAt(P));
-  const arms: IJumpPushArmsArms = prepareJumpPushArms(
-    { entry },
-  );
+  const arms: IJumpPushArmsArms = prepareJumpPushArms({ entry });
 
   const {
     lowered,
@@ -171,30 +182,26 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
     heelContact,
     ballContact,
     pitchAt,
-  }: IJumpPushRockerRocker = prepareJumpPushRocker(
-    {
-      body,
-      takeoff,
-      heel,
-      ball,
-      supportHeading,
-      supportPitch,
-      P,
-      rolling,
-      sample,
-      CARRY: JUMP_CARRY,
-    },
-  );
+  }: IJumpPushRockerRocker = prepareJumpPushRocker({
+    body,
+    takeoff,
+    heel,
+    ball,
+    supportHeading,
+    supportPitch,
+    P,
+    rolling,
+    sample,
+    CARRY: JUMP_CARRY,
+  });
 
-  const passing: JumpPushPassingPassing = prepareJumpPushPassing(
-    {
-      body,
-      heading,
-      reaching,
-      support,
-      from: free.ankle,
-    },
-  );
+  const passing: JumpPushPassingPassing = prepareJumpPushPassing({
+    body,
+    heading,
+    reaching,
+    support,
+    from: free.ankle,
+  });
   const withdrawn: (
     b: IAutoMovieVector3,
     ratio: number,

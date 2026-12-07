@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
-import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
 
+import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
 import { join as prepareSitWorkingFeetJoin } from "./join";
 
 /**
@@ -14,5 +14,7 @@ export function prepend(
   prefix: IAutoMovieMotionHumanActionPlan,
   lowering: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanActionPlan {
-  return mapHumanActionPlan(lowering, (source) => prepareSitWorkingFeetJoin(prefix, source));
+  return mapHumanActionPlan(lowering, (source) =>
+    prepareSitWorkingFeetJoin(prefix, source),
+  );
 }

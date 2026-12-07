@@ -1,7 +1,8 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import { createInspectionMarkCoverageKey } from "./createInspectionMarkCoverageKey";
+
 import type { IMutableCoverage } from "./IMutableCoverage";
 import type { IOpenScope } from "./IOpenScope";
+import { createInspectionMarkCoverageKey } from "./createInspectionMarkCoverageKey";
 import { sameCoverage } from "./sameCoverage";
 
 /**

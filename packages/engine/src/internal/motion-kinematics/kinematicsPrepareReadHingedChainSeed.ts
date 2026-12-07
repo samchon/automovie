@@ -1,16 +1,24 @@
-import type { IAutoMovieFitChainToTargetProps, IAutoMovieVector3, IAutoMovieJointPose, IAutoMovieSwivelSeed, IAutoMovieHingedChainGeometry, IAutoMovieQuaternion, IAutoMovieHingedArmSwivel } from "@automovie/interface";
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedChainGeometry,
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { prepareChainFit } from "../motion-chain/prepareChainFit";
+import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
+import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
 import { prepareHingedChainSource } from "../hinged-arm-fit/prepareHingedChainSource";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/prepare-chain-fit/IWorkspace";
-import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
-import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
-
+import { prepareChainFit } from "../motion-chain/prepareChainFit";
 import type { IHingedChainPosed } from "./IHingedChainPosed";
-import { prepareHingedChainPosed } from "./prepareHingedChainPosed";
 import { hingedGeometryOf } from "./hingedGeometryOf";
+import { prepareHingedChainPosed } from "./prepareHingedChainPosed";
 
 /**
  * Prepare the swivel and bend branch of a posed hinged chain, in the frame the

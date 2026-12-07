@@ -1,14 +1,15 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import {
   prepareHumanSampledTracks,
 } from "../posture-curves/sampling/prepareHumanSampledTracks";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./WALK_LOCOMOTE_LOWERING_TOLERANCE";
+import type { ILowered } from "./prepare-walk-locomote-lowering/ILowered";
+import type { IRockers } from "./prepare-walk-locomote-lowering/IRockers";
 import { walkLocomoteLoweringMarks } from "./walkLocomoteLoweringMarks";
 import { walkLocomoteLoweringPitchTolerance } from "./walkLocomoteLoweringPitchTolerance";
-import type { IRockers } from "./prepare-walk-locomote-lowering/IRockers";
-import type { ILowered } from "./prepare-walk-locomote-lowering/ILowered";
 
 /**
  * Prepare a lowering's knot trajectory, every toe-off, heel strike and stance

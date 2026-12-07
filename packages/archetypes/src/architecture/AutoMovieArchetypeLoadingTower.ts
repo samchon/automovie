@@ -3,7 +3,6 @@ import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDr
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { LOADING_TOWER_BANDS } from "../internal/mounted-fixtures/LOADING_TOWER_BANDS";
 import { LOADING_TOWER_UNITS } from "../internal/mounted-fixtures/LOADING_TOWER_UNITS";
-
 import { createLoadingTowerArchetype } from "../internal/mounted-fixtures/createLoadingTowerArchetype";
 
 /**

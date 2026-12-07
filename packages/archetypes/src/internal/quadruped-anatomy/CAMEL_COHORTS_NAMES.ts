@@ -1,5 +1,5 @@
-import type { CamelCohortsName } from "./CamelCohortsName";
 import { CAMEL_COHORTS_DEFAULT } from "./CAMEL_COHORTS_DEFAULT";
+import type { CamelCohortsName } from "./CamelCohortsName";
 
 /**
  * Every explicit source-reference choice; the pooled mean is not a

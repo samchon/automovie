@@ -18,9 +18,9 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { IFootprintVoidGeometryProps } from "./IFootprintVoidGeometryProps";
 import { namedFacts } from "../archetypes/namedFacts";
 import { nclose } from "../numeric/nclose";
+import { IFootprintVoidGeometryProps } from "./IFootprintVoidGeometryProps";
 
 /**
  * Assert emitted triangles, area, degeneracy, relief, prop support and quantity

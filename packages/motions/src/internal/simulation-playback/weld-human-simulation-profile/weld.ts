@@ -1,8 +1,20 @@
-import type { IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieQuaternion, AutoMovieHumanoidBone, IAutoMovieCombinePhysicalMassProperties, IAutoMoviePhysicalShape } from "@automovie/interface";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineBoneIndex, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import type { IWelded } from "./IWelded";
 import type { IRider } from "./IRider";
+import type { IWelded } from "./IWelded";
 import { preparePlace } from "./preparePlace";
 
 /**

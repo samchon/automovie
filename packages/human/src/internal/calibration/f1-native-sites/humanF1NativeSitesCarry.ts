@@ -5,7 +5,6 @@ import { humanF1NativeSitesMaps } from "./humanF1NativeSitesMaps";
 import { humanF1NativeSitesRuns } from "./humanF1NativeSitesRuns";
 import { humanF1NativeSitesWindows } from "./humanF1NativeSitesWindows";
 
-
 /**
  * The reference sites carried to a person by their runs: each keeps its run and tau on the person's path. A person whose run ends are
  * the reference's numbers keeps every station bit for bit.
@@ -18,7 +17,9 @@ import { humanF1NativeSitesWindows } from "./humanF1NativeSitesWindows";
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh site records only.
  */
 export function humanF1NativeSitesCarry(reference: AutoMovieHumanF1NativeSites.ISites, person: AutoMovieHumanF1NativeSites.IInput): AutoMovieHumanF1NativeSites.ISites {
-  const own: AutoMovieHumanF1NativeSites.ISites["runs"] = humanF1NativeSitesRuns(person);
+  const own: AutoMovieHumanF1NativeSites.ISites["runs"] = humanF1NativeSitesRuns(
+    person,
+  );
   const forward: Record<keyof AutoMovieHumanF1NativeSites.ISites["runs"], AutoMovieHumanPathRuns.IMap> = humanF1NativeSitesMaps(
     reference,
     person,

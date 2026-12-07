@@ -1,4 +1,5 @@
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
+
 import type { IMotionSpeedMoving } from "./IMotionSpeedMoving";
 
 /**

@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
-
 import { createHandSawArchetype } from "../internal/hand-tool-geometry/createHandSawArchetype";
 
 /** Constructs a hand-saw proxy with a heel grip and a full-length tooth edge. */

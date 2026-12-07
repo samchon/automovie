@@ -17,28 +17,28 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
-import { humanJointsPulse } from "../authored-joint-motion/humanJointsPulse";
-import { motionClock } from "../phase-clock/motionClock";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
-import { touchPrimitive } from "../touch-placement/touchPrimitive";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { humanJointsPulse } from "../authored-joint-motion/humanJointsPulse";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHandToFaceHeldPhone } from "../collider-placement/prepareHandToFaceHeldPhone";
+import { ROWS as HAND_TO_FACE_ROWS_ROWS } from "../face-gestures/hand-to-face-rows/ROWS";
 import { handToFaceDrinkable } from "../face-gestures/handToFaceDrinkable";
 import { handToFacePhone } from "../face-gestures/handToFacePhone";
-import { prepareHandToFaceArm } from "../touch-placement/prepareHandToFaceArm";
-import { prepareHandToFaceHeldPhone } from "../collider-placement/prepareHandToFaceHeldPhone";
 import { prepareHandToFaceRegion } from "../face-gestures/prepareHandToFaceRegion";
+import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { motionClock } from "../phase-clock/motionClock";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHandToFaceArm } from "../touch-placement/prepareHandToFaceArm";
 import { prepareHandToFaceVessel } from "../touch-placement/prepareHandToFaceVessel";
+import { touchPrimitive } from "../touch-placement/touchPrimitive";
 import { keepHumanHeldContact } from "./keepHumanHeldContact";
 import { prepareHeldPropEffector } from "./prepareHeldPropEffector";
 import { readHumanHeldContactSides } from "./readHumanHeldContactSides";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { ROWS as HAND_TO_FACE_ROWS_ROWS } from "../face-gestures/hand-to-face-rows/ROWS";
 
 /**
  * Prepare one face reach using the daily hand-to-face placement and arm fit.

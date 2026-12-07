@@ -1,8 +1,13 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieMotionHumanColliders } from "@automovie/interface";
-import type { IHumanMeetingBearingShape } from "./IHumanMeetingBearingShape";
-import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
-import { meetingBearingRefusal } from "./meetingBearingRefusal";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import type { IHumanMeetingBearingShape } from "./IHumanMeetingBearingShape";
+import { meetingBearingRefusal } from "./meetingBearingRefusal";
 
 export function prepareMeetingBearingShapes(body: IAutoMovieMotionHumanBody, bones: IAutoMovieResolvedBones): IHumanMeetingBearingShape[] {
   const placed = prepareHumanColliderPlacement(body)(bones);

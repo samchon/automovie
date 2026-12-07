@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { KETTLEBELL_BANDS } from "../internal/load-models/KETTLEBELL_BANDS";
 import { KETTLEBELL_UNITS } from "../internal/load-models/KETTLEBELL_UNITS";
 import { KETTLEBELL_WINDOW } from "../internal/load-models/KETTLEBELL_WINDOW";
-
 import { createKettlebellArchetype } from "../internal/load-models/createKettlebellArchetype";
 
 /** Constructs the kettlebell archetype from its recipe. */

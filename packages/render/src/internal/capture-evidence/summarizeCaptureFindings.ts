@@ -1,8 +1,8 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import { compareInspectionFindings } from "../inspection-identity/compareInspectionFindings";
-import { captureFindingObligationKey } from "./captureFindingObligationKey";
 import type { ICaptureFindingSummary } from "./ICaptureFindingSummary";
+import { captureFindingObligationKey } from "./captureFindingObligationKey";
 
 /**
  * Group one round's episodes by identity, keeping the worst observation and

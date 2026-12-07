@@ -1,11 +1,12 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+
 import { HUMAN_MOUNT_PUSH_DORSAL } from "./HUMAN_MOUNT_PUSH_DORSAL";
-import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
-import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
 import { HUMAN_SWUNG_LEG_LEGS } from "./HUMAN_SWUNG_LEG_LEGS";
+import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
+import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
 import { humanSwungLegBounds } from "./humanSwungLegBounds";
-import type { IHumanSwungLegBoneKeys } from "./prepareHumanSwungLegAt-operations/IHumanSwungLegBoneKeys";
 import type { AtAngleAxis } from "./prepareHumanSwungLegAt-operations/AtAngleAxis";
+import type { IHumanSwungLegBoneKeys } from "./prepareHumanSwungLegAt-operations/IHumanSwungLegBoneKeys";
 
 /**
  * The leg's joints a share of the way through its window: each angle on the
@@ -26,7 +27,10 @@ export function prepareHumanSwungLegAt(
 ): (ratio: number) => IHumanSwungLegJoints {
   // Each bone the keys hold, with its keys and each axis's bounds, fixed by the keys.
   const bones: IHumanSwungLegBoneKeys[] = [];
-  for (const { bone, foot } of [...HUMAN_SWUNG_LEG_LEGS.left, ...HUMAN_SWUNG_LEG_LEGS.right]) {
+  for (const { bone, foot } of [
+    ...HUMAN_SWUNG_LEG_LEGS.left,
+    ...HUMAN_SWUNG_LEG_LEGS.right,
+  ]) {
     const first: readonly [number, number, number] | undefined =
       keys.from[bone];
     const last: readonly [number, number, number] | undefined =

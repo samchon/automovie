@@ -1,15 +1,24 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareFirstHumanBinding } from "../../reference-frames/prepareFirstHumanBinding";
-import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "./HUMAN_PERFORMANCE_PROP_MATERIAL";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanPerformancePropMaterial } from "../../human-performance-reading/IHumanPerformancePropMaterial";
-import type { IHumanPerformancePropMaterialReader } from "./IHumanPerformancePropMaterialReader";
+import { prepareFirstHumanBinding } from "../../reference-frames/prepareFirstHumanBinding";
 import type { IHumanMaterialContactFace } from "../geometry/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSnapshot } from "./IHumanMaterialContactSnapshot";
-import type { IHumanPreparedMaterialContactSite } from "./IHumanPreparedMaterialContactSite";
 import { humanMaterialContactPerimeter } from "../geometry/humanMaterialContactPerimeter";
-import { readHumanMaterialContactSnapshot } from "./readHumanMaterialContactSnapshot";
+import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "./HUMAN_PERFORMANCE_PROP_MATERIAL";
+import type { IHumanMaterialContactSnapshot } from "./IHumanMaterialContactSnapshot";
+import type { IHumanPerformancePropMaterialReader } from "./IHumanPerformancePropMaterialReader";
+import type { IHumanPreparedMaterialContactSite } from "./IHumanPreparedMaterialContactSite";
 import type { MaterialSite } from "./MaterialSite";
+import { readHumanMaterialContactSnapshot } from "./readHumanMaterialContactSnapshot";
 
 /**
  * Snapshot a named face's perimeter at the plan's chosen key. Later site

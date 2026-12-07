@@ -1,15 +1,18 @@
-import type { IAutoMoviePhysicalJointAxis, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJointAxis,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalRootServo } from "../../physics/AutoMovieEnginePhysicalRootServo";
 import type { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEnginePhysicalTracking";
+import { preparePhysicalJointInertia } from "../physical-mass-properties/preparePhysicalJointInertia";
+import { PHYSICAL_STANCE_BALANCE_TORSO_ERROR } from "../physical-stance/PHYSICAL_STANCE_BALANCE_TORSO_ERROR";
+import { saturatePhysicalStanceBalance } from "../physical-stance/saturatePhysicalStanceBalance";
 import { preparePhysicalTrackingTorque } from "../physical-tracking/preparePhysicalTrackingTorque";
+import { multiply } from "../rotation/quaternion";
+import { subtract } from "../vectors/vector3";
 import type { PhysicalRootLatchedHeading } from "./PhysicalRootLatchedHeading";
 import { preparePhysicalRootLatchedHeading } from "./preparePhysicalRootLatchedHeading";
-import { PHYSICAL_STANCE_BALANCE_TORSO_ERROR } from "../physical-stance/PHYSICAL_STANCE_BALANCE_TORSO_ERROR";
-import { multiply } from "../rotation/quaternion";
-import { preparePhysicalJointInertia } from "../physical-mass-properties/preparePhysicalJointInertia";
-import { saturatePhysicalStanceBalance } from "../physical-stance/saturatePhysicalStanceBalance";
-import { subtract } from "../vectors/vector3";
 
 /** Prepare the trunk's orientation servo: held attitude and step moment. */
 export function preparePhysicalRootServo(

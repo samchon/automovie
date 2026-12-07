@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { solveHumanHoldSeat } from "../../assisted-transitions/solveHumanHoldSeat";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 

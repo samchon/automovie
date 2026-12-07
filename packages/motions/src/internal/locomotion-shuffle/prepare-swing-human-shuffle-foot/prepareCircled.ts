@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareTurnHumanPlacement } from "../../action-preparation/prepareTurnHumanPlacement";
 import type { IHumanShuffle } from "../IHumanShuffle";
 

@@ -4,9 +4,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IPhysicalRestBone } from "./IPhysicalRestBone";
-import { add } from "../vectors/vector3";
 import { multiply, rotateVector } from "../rotation/quaternion";
+import { add } from "../vectors/vector3";
+import type { IPhysicalRestBone } from "./IPhysicalRestBone";
 
 export function physicalModelRestTransforms(
   model: IAutoMovieModel,
@@ -51,15 +51,9 @@ export function physicalModelRestTransforms(
       neutral: {
         position: add(
           parent.position,
-          rotateVector(
-            parent.rotation,
-            bone.rest.translation,
-          ),
+          rotateVector(parent.rotation, bone.rest.translation),
         ),
-        rotation: multiply(
-          parent.rotation,
-          bone.rest.rotation,
-        ),
+        rotation: multiply(parent.rotation, bone.rest.rotation),
       },
     });
   }

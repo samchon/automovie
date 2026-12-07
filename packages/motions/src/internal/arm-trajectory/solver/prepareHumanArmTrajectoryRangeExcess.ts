@@ -1,6 +1,6 @@
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
 import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * How far one arm's coordinates at a frame pass their hard ranges: each bounded

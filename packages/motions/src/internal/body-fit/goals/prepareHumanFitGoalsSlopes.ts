@@ -5,10 +5,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFitGoalsRays } from "./prepareHumanFitGoalsRays";
+
 import {
   prepareVelocity,
 } from "./prepare-human-fit-goals-slopes/prepareVelocity";
+import { prepareHumanFitGoalsRays } from "./prepareHumanFitGoalsRays";
 
 /**
  * The included angle's analytic derivative per posture-variable unit.

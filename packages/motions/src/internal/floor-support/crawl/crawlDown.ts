@@ -1,55 +1,56 @@
-import type { ICrawlDescentInput } from "./ICrawlDescentInput";
-import type { ICrawlDownProps } from "./ICrawlDownProps";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanArmAngles,
   IAutoMovieVector3,
-  IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
-import type { IKneelFootKey } from "../kneeling/IKneelFootKey";
-import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineMath,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineKeyframeSearch,
-} from "@automovie/engine";
+
 import {
   prepareHumanArmAnglesAngles,
 } from "../../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
-import { prepareCrawlFlatHands } from "./prepareCrawlFlatHands";
-import { prepareCrawlFootRoll } from "./prepareCrawlFootRoll";
-import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import {
-  prepareHumanFootOffset,
-} from "../../jump/prepareHumanFootOffset";
-import { prepareCrawlArmPosture } from "./prepareCrawlArmPosture";
-import { prepareCrawlDownResolution } from "./prepareCrawlDownResolution";
+  HUMAN_BALANCE_TOLERANCE,
+} from "../../balance-authoring/HUMAN_BALANCE_TOLERANCE";
+import {
+  prepareHumanBalanceCentre,
+} from "../../balance-reading/prepareHumanBalanceCentre";
+import {
+  prepareHumanBalanceShift,
+} from "../../balance-reading/prepareHumanBalanceShift";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import {
   prepareHumanFootPivotPlacement,
 } from "../../foot-support/prepareHumanFootPivotPlacement";
 import {
-  HUMAN_BALANCE_TOLERANCE,
-} from "../../balance-authoring/HUMAN_BALANCE_TOLERANCE";
-import { KNEEL_SIT_FLEXION } from "../kneeling/KNEEL_SIT_FLEXION";
-import { CRAWL_MAX_TRUNK_PITCH } from "./CRAWL_MAX_TRUNK_PITCH";
-import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
-import {
-  prepareHumanBalanceShift,
-} from "../../balance-reading/prepareHumanBalanceShift";
-import { humanFrameForward } from "./humanFrameForward";
-import {
-  prepareHumanBalanceCentre,
-} from "../../balance-reading/prepareHumanBalanceCentre";
-import { crawlDownTiming } from "./crawlDownTiming";
+  prepareHumanFootOffset,
+} from "../../jump/prepareHumanFootOffset";
 import {
   prepareHumanShapeBlend,
 } from "../../pose-shape-blend/prepareHumanShapeBlend";
-import { prepareHipsOf } from "./crawl-down/prepareHipsOf";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import type { IKneelFootKey } from "../kneeling/IKneelFootKey";
+import { KNEEL_SIT_FLEXION } from "../kneeling/KNEEL_SIT_FLEXION";
+import { CRAWL_MAX_TRUNK_PITCH } from "./CRAWL_MAX_TRUNK_PITCH";
+import type { ICrawlDescentInput } from "./ICrawlDescentInput";
+import type { ICrawlDownProps } from "./ICrawlDownProps";
 import type { IStatesBack } from "./crawl-down/IStatesBack";
+import { prepareHipsOf } from "./crawl-down/prepareHipsOf";
+import { crawlDownTiming } from "./crawlDownTiming";
+import { humanFrameForward } from "./humanFrameForward";
+import { prepareCrawlArmPosture } from "./prepareCrawlArmPosture";
+import { prepareCrawlDownResolution } from "./prepareCrawlDownResolution";
+import { prepareCrawlFlatHands } from "./prepareCrawlFlatHands";
+import { prepareCrawlFootRoll } from "./prepareCrawlFootRoll";
+import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 
 /**
  * Build the way down.

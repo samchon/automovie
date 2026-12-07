@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IGoal } from "./IGoal";
 import { NONE } from "./NONE";
 

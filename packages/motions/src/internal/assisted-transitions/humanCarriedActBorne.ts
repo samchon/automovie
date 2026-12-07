@@ -4,13 +4,14 @@ import type {
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanCarriedCouplingKey } from "./humanCarriedCouplingKey";
-import type { Rows } from "./Rows";
-import { paired } from "./paired";
 import type { Instant } from "./Instant";
+import type { Rows } from "./Rows";
+import { humanCarriedCouplingKey } from "./humanCarriedCouplingKey";
+import { paired } from "./paired";
 import { timed } from "./timed";
 import { window } from "./window";
 
@@ -55,9 +56,7 @@ export function humanCarriedActBorne(
   const carry: IAutoMovieMotionHumanCarried.Carry =
     params.carry ?? "piggyback";
   const other: IAutoMovieMotionHumanCarried.Carry | undefined =
-    params.with === undefined
-      ? undefined
-      : paired(carry, params.with, "with");
+    params.with === undefined ? undefined : paired(carry, params.with, "with");
   const phases: IAutoMovieMotionHumanPhases<Instant> = timed(
     context,
     params,

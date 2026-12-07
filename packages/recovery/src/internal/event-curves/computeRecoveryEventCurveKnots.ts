@@ -8,8 +8,7 @@ export function computeRecoveryEventCurveKnots(arc: IAutoMovieRecoveryEventCurve
   if (!arc.pieces.length)
     throw new Error("An arc requires positive piece widths");
   for (const p of arc.pieces)
-    if (p.width <= 0)
-      throw new Error("An arc requires positive piece widths");
+    if (p.width <= 0) throw new Error("An arc requires positive piece widths");
   if (arc.canonicalKnots) {
     const q: number[] = arc.canonicalKnots;
     if (q.length !== arc.pieces.length + 1 || q[0] !== 0 || q.at(-1) !== 1)

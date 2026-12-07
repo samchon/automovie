@@ -14,5 +14,8 @@ export function humanFootColumnLawPlan(
   along: readonly number[],
   across: readonly number[],
 ): IAutoMovieHumanFootColumnLaw.IPlan {
-  return { along: humanFootColumnLawFit(heights, along), across: humanFootColumnLawFit(heights, across) };
+  return {
+    along: humanFootColumnLawFit(heights, along),
+    across: humanFootColumnLawFit(heights, across),
+  };
 }

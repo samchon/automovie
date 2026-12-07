@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanFlightRotation } from "../airborne-motion/prepareHumanFlightRotation";

@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
-import { createWorkoutStep } from "../phase/createWorkoutStep";
-import { createWorkoutHeldPoseStep } from "../phase/createWorkoutHeldPoseStep";
-import { prepareWorkoutRolledPlank } from "../floor/prepareWorkoutRolledPlank";
-import { WORKOUT_SUPINE_SUPPORT } from "../floor/WORKOUT_SUPINE_SUPPORT";
 import { WORKOUT_SEATED_SUPPORT } from "../floor/WORKOUT_SEATED_SUPPORT";
+import { WORKOUT_SUPINE_SUPPORT } from "../floor/WORKOUT_SUPINE_SUPPORT";
+import { prepareWorkoutRolledPlank } from "../floor/prepareWorkoutRolledPlank";
+import { createWorkoutHeldPoseStep } from "../phase/createWorkoutHeldPoseStep";
+import { createWorkoutStep } from "../phase/createWorkoutStep";
 
 /**
  * Floor and furniture keys from ACSM's Guidelines (11th ed.) and NSCA's
@@ -405,8 +405,5 @@ function hook(
 function longSit(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanExerciseKey.IKey {
-  return prepareExerciseKeyFrom(body)(
-    {},
-    { hip: 90, shoulder: 30, elbow: 20 },
-  );
+  return prepareExerciseKeyFrom(body)({}, { hip: 90, shoulder: 30, elbow: 20 });
 }

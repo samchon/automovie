@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
+
 import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
+import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import { isBuiltRouteFloorSweepClear } from "./isBuiltRouteFloorSweepClear";
 
 /** Prepare each visible corner distance once; blocked pairs stay infinite. */

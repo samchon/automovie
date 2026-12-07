@@ -1,8 +1,11 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
-
 import type { IQuadrupedCarriageOfResult } from "./IQuadrupedCarriageOfResult";
 import { selectorsQuadrupedCarriage } from "./selectorsQuadrupedCarriage";
 

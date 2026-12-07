@@ -28,7 +28,9 @@ export function indexHumanGripSources(
         subject: person.performer.subject,
         sources,
       };
-      const entries: IHumanPersonGripSources[] | undefined = byProp.get(subject);
+      const entries: IHumanPersonGripSources[] | undefined = byProp.get(
+        subject,
+      );
       if (entries === undefined) byProp.set(subject, [entry]);
       else entries.push(entry);
     }

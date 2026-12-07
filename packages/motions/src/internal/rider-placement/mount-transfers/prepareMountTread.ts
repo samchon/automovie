@@ -20,20 +20,21 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
-import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { DOWN } from "../../reference-frames/DOWN";
 import { LEFT } from "../../reference-frames/LEFT";
-import { clearsMountTreadPlaced } from "./clearsMountTreadPlaced";
 import type { IMountTreadCell } from "./IMountTreadCell";
-import { mountCastObstruction } from "./mountCastObstruction";
-import type { IPrepareMountTreadInput } from "./IPrepareMountTreadInput";
 import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";
+import type { IPrepareMountTreadInput } from "./IPrepareMountTreadInput";
+import { MOUNT_FRAME_ROUNDOFF } from "./MOUNT_FRAME_ROUNDOFF";
+import type { Span } from "./Span";
+import { clearsMountTreadPlaced } from "./clearsMountTreadPlaced";
+import { mountCastObstruction } from "./mountCastObstruction";
 import { readMountFootTurn } from "./readMountFootTurn";
 import { readMountTreadWitness } from "./readMountTreadWitness";
-import type { Span } from "./Span";
-import { MOUNT_FRAME_ROUNDOFF } from "./MOUNT_FRAME_ROUNDOFF";
 
 /**
  * Prepare supported placements of a posed foot within a named stirrup. Carry

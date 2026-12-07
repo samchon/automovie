@@ -1,4 +1,9 @@
-import type { IAutoMovieProjectileFirstContact, IAutoMovieProjectileFirstContactShapePose, IAutoMovieRigidTransform, IAutoMovieProjectileFirstContactContinuousPose } from "@automovie/interface";
+import type {
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFirstContactContinuousPose,
+  IAutoMovieProjectileFirstContactShapePose,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * Admit the earlier untagged spellings once at the boundary; the tagged modes

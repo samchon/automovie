@@ -1,15 +1,19 @@
 import { AutoMovieEnginePlayback } from "@automovie/engine";
-import type { IAutoMovieClassifyPlaybackBoundary, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieClassifyPlaybackBoundary,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../../scene/IAutoMovieRenderSelectPlacedChecksContinuity";
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderSelectPlacedChecksTrack } from "../../scene/IAutoMovieRenderSelectPlacedChecksTrack";
-import type { IObservation } from "./IObservation";
 import type { IEnvelope } from "./IEnvelope";
-import { envelope } from "./envelope";
-import { admittedObservation } from "./admittedObservation";
+import type { IObservation } from "./IObservation";
 import type { ITrackChecksStep } from "./ITrackChecksStep";
 import type { ITrackChecksTolerance } from "./ITrackChecksTolerance";
+import { admittedObservation } from "./admittedObservation";
+import { envelope } from "./envelope";
 
 /**
  * A track's record check at the live shot clock and, after the first output

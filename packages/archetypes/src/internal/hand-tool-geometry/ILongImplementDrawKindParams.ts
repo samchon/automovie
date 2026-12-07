@@ -1,6 +1,6 @@
-import type { LongImplementDrawKind } from "./LongImplementDrawKind";
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { ILongImplementDrawKindModels } from "./ILongImplementDrawKindModels";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 
 /** One kind's parameters, offering only the models that kind reads. */
 export interface ILongImplementDrawKindParams<K extends LongImplementDrawKind> extends Partial<

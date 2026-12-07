@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -6,12 +9,13 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquineCare } from "../../animals/AutoMovieArchetypeEquineCare";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeEquineCare } from "../../animals/AutoMovieArchetypeEquineCare";
 import { UP } from "../world-axes/UP";
 import { ZERO } from "../world-axes/ZERO";
 import type { IEquineCareBinding } from "./IEquineCareBinding";

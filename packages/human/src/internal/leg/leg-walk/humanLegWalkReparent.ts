@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanLegProximal, IAutoMovieHumanLegWalk, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLegProximal,
+  IAutoMovieHumanLegWalk,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
 import { humanLegProximalCreate } from "../leg-proximal/humanLegProximalCreate";
 
@@ -42,12 +47,7 @@ export function humanLegWalkReparent(
         "Actual proximal leg source has no oriented lateral guide",
       );
     const proximal: IAutoMovieHumanLegProximal.IResult =
-      humanLegProximalCreate(
-        base.part,
-        thigh.station,
-        parent,
-        side,
-      );
+      humanLegProximalCreate(base.part, thigh.station, parent, side);
     const part: IAutoMovieViewPart = {
       ...base.part,
       side:

@@ -1,4 +1,10 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import { prepareJointRomScan } from "./prepareJointRomScan";
 

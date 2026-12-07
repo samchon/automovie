@@ -1,12 +1,16 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
+import { unavailable } from "../unavailable";
 import type { ContactPoint } from "./ContactPoint";
 import type { IPersonDemand } from "./IPersonDemand";
-import { unavailable } from "../unavailable";
 
 /** Read a material surface from its demanded bone, or report unsupported geometry. */
 export function prepareDisplaySurface(

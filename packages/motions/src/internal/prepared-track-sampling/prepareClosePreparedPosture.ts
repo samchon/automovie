@@ -11,13 +11,13 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import type { ISolved as IPrepareSolveHumanGoalsSolved } from "../action-preparation/prepare-solve-human-goals/ISolved";
+import { prepareSolveHumanGoals } from "../action-preparation/prepareSolveHumanGoals";
 import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
-import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
-import { prepareSolveHumanGoals } from "../action-preparation/prepareSolveHumanGoals";
-import type { ISolved as IPrepareSolveHumanGoalsSolved } from "../action-preparation/prepare-solve-human-goals/ISolved";
 import type { IClosed } from "./prepare-close-prepared-posture/IClosed";
 import type { Mix } from "./prepare-close-prepared-posture/Mix";
+import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 
 /**
  * Solve a laid motion's limb and digit goals on the body as the trunk's tracks

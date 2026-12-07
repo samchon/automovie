@@ -1,5 +1,6 @@
 import type { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCanineAttention } from "../../animals/AutoMovieArchetypeCanineAttention";
 
 /**

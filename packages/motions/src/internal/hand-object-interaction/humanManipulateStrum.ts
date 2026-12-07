@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { manipulateLaw } from "./manipulateLaw";
+
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
+import { manipulateLaw } from "./manipulateLaw";
 
 /**
  * Strumming or plucking: the right hand's digits across the string sites. The

@@ -17,11 +17,12 @@ import type {
   IAutoMovieRecoverySupportFitPolicy,
   IAutoMovieSupportSectionVertex,
 } from "@automovie/interface";
+
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
   prepareRecoveryImageSupports,
 } from "../image-observations/prepareRecoveryImageSupports";
-import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
-import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { fitRecoveryScalarProfiles } from "../profile-fitting/fitRecoveryScalarProfiles";
 
 /**
@@ -126,11 +127,7 @@ export function fitRecoveryImageSupportLoft(
           diagnostics: ["Cancelled between support candidates"],
         };
       const fit: IAutoMovieRecoveryScalarProfilesFitting.IResult =
-        fitRecoveryScalarProfiles(
-          samples,
-          count,
-          policy.minimumSplineRatio,
-        );
+        fitRecoveryScalarProfiles(samples, count, policy.minimumSplineRatio);
       const loft: IAutoMovieConvexSupportLoft = {
         planes: normals.map(
           (

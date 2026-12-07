@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineMotionFrame,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -6,16 +11,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineMotionFrame,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { prepareHumanFrameScope } from "../reference-frames/prepareHumanFrameScope";
+
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import {
   humanPostureHeadingAngles,
 } from "../body-kinematics/humanPostureHeadingAngles";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanFrameScope } from "../reference-frames/prepareHumanFrameScope";
 import { point as seatedPoint } from "../seated-placement/seated/point";
 import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
 

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * What the arms are fitted from.

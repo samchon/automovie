@@ -1,7 +1,15 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IRockerHeight } from "./IRockerHeight";
 import { rockerHeight } from "./rockerHeight";
 

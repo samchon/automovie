@@ -8,14 +8,13 @@ import { HOLSTER_SLOTS } from "../internal/costume-fittings/HOLSTER_SLOTS";
 import { HOLSTER_THROAT } from "../internal/costume-fittings/HOLSTER_THROAT";
 import { HOLSTER_THROAT_LIP } from "../internal/costume-fittings/HOLSTER_THROAT_LIP";
 import { HOLSTER_UNITS } from "../internal/costume-fittings/HOLSTER_UNITS";
+import { createHolsterArchetype } from "../internal/seeded-parameters/createHolsterArchetype";
 import { HOLSTER_BANDS } from "../internal/wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../internal/wearable-geometry/HOLSTER_BLADES";
 import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBladeCarrier";
 import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
 import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
 import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
-
-import { createHolsterArchetype } from "../internal/seeded-parameters/createHolsterArchetype";
 
 /** Constructs the holster archetype from its recipe. */
 export namespace AutoMovieArchetypeHolster {

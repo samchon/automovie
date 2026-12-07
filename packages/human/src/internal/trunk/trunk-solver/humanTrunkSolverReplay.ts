@@ -1,16 +1,29 @@
-import type { IAutoMovieHumanShoulderOutline, IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkContext, IAutoMovieHumanTrunkFeatures, IAutoMovieHumanTrunkInputs, IAutoMovieHumanTrunkKeys, IAutoMovieHumanTrunkSection, IAutoMovieHumanTrunkSolution, IAutoMovieHumanTrunkSolver, IAutoMovieHumanTrunkState, IAutoMovieLoftContract, IAutoMovieLoftRelief } from "@automovie/interface";
-import { humanShoulderDatumCreate } from "../../arm/shoulder-datum/humanShoulderDatumCreate";
-import { humanTrunkFeaturesAll } from "../trunk-features/humanTrunkFeaturesAll";
-import { humanTrunkPathsPoint } from "../trunk-paths/humanTrunkPathsPoint";
+import type {
+  IAutoMovieHumanShoulderOutline,
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkContext,
+  IAutoMovieHumanTrunkFeatures,
+  IAutoMovieHumanTrunkInputs,
+  IAutoMovieHumanTrunkKeys,
+  IAutoMovieHumanTrunkSection,
+  IAutoMovieHumanTrunkSolution,
+  IAutoMovieHumanTrunkSolver,
+  IAutoMovieHumanTrunkState,
+  IAutoMovieLoftContract,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { AutoMovieHumanShoulderDatum } from "../../../generation/AutoMovieHumanShoulderDatum";
 import { humanShoulderCapCreate } from "../../arm/shoulder-cap/humanShoulderCapCreate";
+import { humanShoulderDatumCreate } from "../../arm/shoulder-datum/humanShoulderDatumCreate";
 import { humanShoulderLineCreate } from "../../arm/shoulder-line/humanShoulderLineCreate";
+import { humanTrunkFeaturesAll } from "../trunk-features/humanTrunkFeaturesAll";
 import { humanTrunkKeysColumn } from "../trunk-keys/humanTrunkKeysColumn";
 import { humanTrunkKeysHeights } from "../trunk-keys/humanTrunkKeysHeights";
 import { humanTrunkKeysSites } from "../trunk-keys/humanTrunkKeysSites";
+import { humanTrunkPathsPoint } from "../trunk-paths/humanTrunkPathsPoint";
 import { humanTrunkSolverContext } from "./humanTrunkSolverContext";
 import { humanTrunkSolverRingPitch } from "./humanTrunkSolverRingPitch";
-
 
 /**
  * The pieces of a solved state, without solving again: what a saved state
@@ -40,10 +53,7 @@ function solution(
   const inputs: IAutoMovieHumanTrunkInputs = ctx.fixed.inputs;
   const col: IAutoMovieHumanTrunkColumn.IColumn =
     humanTrunkKeysColumn(ctx, st);
-  const h: IAutoMovieHumanTrunkKeys.Heights = humanTrunkKeysHeights(
-    ctx,
-    st,
-  );
+  const h: IAutoMovieHumanTrunkKeys.Heights = humanTrunkKeysHeights(ctx, st);
   const where: IAutoMovieHumanTrunkFeatures.ISites =
     humanTrunkKeysSites(ctx, st, col);
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [];

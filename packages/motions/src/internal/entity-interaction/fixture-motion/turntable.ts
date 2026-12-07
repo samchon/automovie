@@ -5,8 +5,9 @@ import type {
   IAutoMovieMotionProfile,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
+
 import { admitFixtureJoint } from "../fixtureAdmission-operations/admitFixtureJoint";
+import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
 
 /**
  * Push a turntable through an angle profile and let it coast at release.
@@ -19,9 +20,7 @@ export function turntable<Link extends string>(
 ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
   const root: IAutoMovieRigidTransform = props.placement;
   const refused: IAutoMovieMotionFixture.IFailure | null =
-    admitFixtureJoint(props.entity, props.spindle, "spindle", [
-      "continuous",
-    ]);
+    admitFixtureJoint(props.entity, props.spindle, "spindle", ["continuous"]);
   if (refused !== null) return refused;
   const push: IAutoMovieMotionProfile.IPlan =
     AutoMovieEngineMotionProfile.prepare(props.push);

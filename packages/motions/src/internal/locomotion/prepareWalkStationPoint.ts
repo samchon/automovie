@@ -9,13 +9,14 @@ import type {
   IAutoMovieRandom,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IPrepared as IHumanFormationPrepared } from "../ensemble/human-formation/IPrepared";
+import { local as humanFormationLocal } from "../ensemble/human-formation/local";
+import { place as humanFormationPlace } from "../ensemble/human-formation/place";
+import { prepare as humanFormationPrepare } from "../ensemble/human-formation/prepare";
 import type { IWalkStationWalkStationPointDress } from "./IWalkStationWalkStationPointDress";
 import { WALK_STATION_DRESS_FREQUENCY } from "./WALK_STATION_DRESS_FREQUENCY";
 import { walkStationRests } from "./walkStationRests";
-import type { IPrepared as IHumanFormationPrepared } from "../ensemble/human-formation/IPrepared";
-import { prepare as humanFormationPrepare } from "../ensemble/human-formation/prepare";
-import { local as humanFormationLocal } from "../ensemble/human-formation/local";
-import { place as humanFormationPlace } from "../ensemble/human-formation/place";
 
 /**
  * The point a walk's station keeps at a film second: its slot, moved by the

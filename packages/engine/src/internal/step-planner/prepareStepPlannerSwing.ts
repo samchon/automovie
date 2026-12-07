@@ -1,6 +1,7 @@
 import type { IAutoMovieStepPlanner } from "@automovie/interface";
-import { stepPlannerAngle } from "./stepPlannerAngle";
+
 import { prepareSmoother } from "../keyframes/motionEnvelopes";
+import { stepPlannerAngle } from "./stepPlannerAngle";
 
 export function prepareStepPlannerSwing(
   from: IAutoMovieStepPlanner.IPlacement,
@@ -20,10 +21,7 @@ export function prepareStepPlannerSwing(
     const weight: number = smoother(u);
     const lift: number = Math.sin(Math.PI * u);
     return {
-      point: [
-        from.point[0] + across * weight,
-        from.point[1] + along * weight,
-      ],
+      point: [from.point[0] + across * weight, from.point[1] + along * weight],
       yaw: from.yaw + turn * weight,
       pitch: from.pitch + tilt * weight + peakPitch * lift,
       clearance: height * lift,

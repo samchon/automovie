@@ -1,5 +1,4 @@
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
 import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
 
 /** Extend an endpoint on its tangent. */

@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
+import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import {
   findHumanPerson,
 } from "./index";
-import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * What the performer's next action on a prop demands of the grasp taken

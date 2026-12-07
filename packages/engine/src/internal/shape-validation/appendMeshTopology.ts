@@ -1,8 +1,8 @@
 import {
-  type IAutoMovieWeldMeshVertices,
   IAutoMovieMesh,
   type IAutoMovieResolvedPhysicalVertices,
   type IAutoMovieViolationAppendSink,
+  type IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
 
 import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";

@@ -1,7 +1,10 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
+} from "@automovie/interface";
 
-import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 import type { IPoseFrameTables } from "./IPoseFrameTables";
+import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 
 /** Snapshot the static rig independently of later skeleton edits. */

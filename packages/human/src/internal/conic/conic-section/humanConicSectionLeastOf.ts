@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanConicSection } from "@automovie/interface";
+
 import { admitHumanConicLeast } from "../admitHumanConicLeast";
 
 /** Reads the uniform or per-arc minimum shoulder, if set. */

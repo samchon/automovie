@@ -1,4 +1,13 @@
-import type { IAutoMovieMotionHumanAuditContact, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditContact,
+  IAutoMovieMotionHumanAuditMeasure,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
@@ -38,11 +47,7 @@ export function measureHumanAuditFootContact(
     loose: none(),
     afloat: none(),
   };
-  const times: number[] = readHumanAuditSampleTimes(
-    0,
-    motion.end,
-    rate,
-  );
+  const times: number[] = readHumanAuditSampleTimes(0, motion.end, rate);
   const windows: IAutoMovieMotionHumanAuditMotion.IWindow[] =
     readHumanAuditContactWindows(motion, subject);
   const skated: boolean[] = times.map((): boolean => false);
@@ -157,16 +162,13 @@ export function measureHumanAuditFootContact(
               out.afloat = { value: above, time: t, where };
           }
           if (!slip) continue;
-          const prior: IHumanAuditHeldSole = held(
-            previous!,
-          );
+          const prior: IHumanAuditHeldSole = held(previous!);
           if (prior.key !== low.key) continue;
           const here: IAutoMovieVector3 = framed ?? local(t, low.point);
           const past: IAutoMovieVector3 = local(last, prior.point);
           const v: number =
             Math.hypot(here.x - past.x, here.z - past.z) / span;
-          if (worse(v, t, out.loose))
-            out.loose = { value: v, time: t, where };
+          if (worse(v, t, out.loose)) out.loose = { value: v, time: t, where };
         }
       }
       before = sole;

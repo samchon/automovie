@@ -1,6 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLimbRest, IAutoMovieHumanTrunkInputs } from "@automovie/interface";
-import { HUMAN_TRUNK_SHAPES_SHOULDER } from "../../trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_SHOULDER";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLimbRest,
+  IAutoMovieHumanTrunkInputs,
+} from "@automovie/interface";
+
 import { humanTrunkLandmarksGlenohumeral } from "../../trunk/trunk-landmarks/humanTrunkLandmarksGlenohumeral";
+import { HUMAN_TRUNK_SHAPES_SHOULDER } from "../../trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_SHOULDER";
 
 /** Direct canonical-left acromion/GH definition; no trunk or arm curves are evaluated. */
 export function humanShoulderDatumCreate(

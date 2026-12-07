@@ -1,5 +1,15 @@
-import { AutoMovieEngineLoftViewFullSource, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1NativeRoot, IAutoMovieLoftViewFullSource, IAutoMovieViewAxis, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1NativeRoot,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieViewAxis,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import type { IHumanF1RootAffine } from "../f1-native-root-control/IHumanF1RootAffine";
 import { prepareHumanF1RootControls } from "../f1-native-root-control/prepareHumanF1RootControls";
 import { resolveHumanF1NativeRoot } from "../f1-native-root-resolve/resolveHumanF1NativeRoot";
@@ -21,11 +31,7 @@ export function humanF1NativeRootLawPrepare(
     anchor,
   );
   const mapper: IHumanF1RootAffine =
-    prepareHumanF1RootControls(
-      original.input.basis,
-      scale,
-      anchor,
-    );
+    prepareHumanF1RootControls(original.input.basis, scale, anchor);
   return {
     axis: mapper.axis(original.input.child.axis, delta),
     cutterAxis: (axis: IAutoMovieViewAxis.IAxis): IAutoMovieViewAxis.IAxis =>

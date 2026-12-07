@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGesture, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanGesture } from "../../authoring/AutoMovieMotionHumanGesture";
 import { GESTURE_INTERRUPTS } from "../human-gesture/GESTURE_INTERRUPTS";

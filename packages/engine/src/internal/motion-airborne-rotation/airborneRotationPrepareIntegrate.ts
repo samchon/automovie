@@ -1,16 +1,21 @@
-import type { IAutoMovieIntegrateAirborneRotation, IAutoMovieVector3, IAutoMovieIntegrateMotionTrajectory, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import { AutoMovieEngineMotionTrajectoryFailure } from "../../motion/AutoMovieEngineMotionTrajectoryFailure";
+import { prepareAirborneMomentumDefect } from "../airborne-motion/airborne-momentum-defect/prepareAirborneMomentumDefect";
+import { prepareFailure as airborneMomentumDefectPrepareFailure } from "../airborne-motion/airborne-momentum-defect/prepareFailure";
 import { airborneInstantFactor } from "../airborne-motion/airborneInstantFactor";
 import { isNativeAirborneHistory } from "../airborne-motion/isNativeAirborneHistory";
 import { prepareAirborneRotationFlight } from "../airborne-motion/prepareAirborneRotationFlight";
 import { solveAirborneInvariant } from "../airborne-motion/solveAirborneInvariant";
-import { prepareAirborneMomentumDefect } from "../airborne-motion/airborne-momentum-defect/prepareAirborneMomentumDefect";
-import { prepareFailure as airborneMomentumDefectPrepareFailure } from "../airborne-motion/airborne-momentum-defect/prepareFailure";
-
+import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
 import { prepareInverseTensor } from "./prepareInverseTensor";
 
 /**

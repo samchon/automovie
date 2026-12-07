@@ -1,5 +1,10 @@
 import { AutoMovieEngineViewLoft } from "@automovie/engine";
-import type { IAutoMovieHumanSourceDefinition, IAutoMovieHumanSourceRealization, IAutoMovieLoftContract, IAutoMovieViewLoft } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanSourceRealization,
+  IAutoMovieLoftContract,
+  IAutoMovieViewLoft,
+} from "@automovie/interface";
 
 /** Loft this exact prepared part once; copy diagnostics so the shared definition remains unchanged. */
 export function humanSiteViewPartLoft(

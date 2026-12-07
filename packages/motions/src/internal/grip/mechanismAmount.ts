@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanGrip } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IDriven } from "./IDriven";
 
 /**

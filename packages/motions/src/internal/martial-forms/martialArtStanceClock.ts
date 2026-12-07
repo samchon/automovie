@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
+import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import type { IForm } from "./martial-art-stance-forms/IForm";
 
 /**

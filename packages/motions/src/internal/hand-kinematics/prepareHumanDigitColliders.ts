@@ -7,6 +7,12 @@ import type {
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
+import {
+  prepareHumanColliderPlacementPlace,
+} from "../collider-placement/prepareHumanColliderPlacementPlace";
+import {
+  prepareHumanShapeFramingSphere,
+} from "../pose-clearance/prepareHumanShapeFramingSphere";
 import { HUMAN_HAND_OWN_BONES } from "./HUMAN_HAND_OWN_BONES";
 import type {
   IHumanDigitColliderShape as IDigitShape,
@@ -15,12 +21,6 @@ import type {
   IHumanDigitSegmentRead as IDigitSegmentRead,
 } from "./IHumanDigitSegmentRead";
 import type { PlaceHumanDigitColliders } from "./PlaceHumanDigitColliders";
-import {
-  prepareHumanColliderPlacementPlace,
-} from "../collider-placement/prepareHumanColliderPlacementPlace";
-import {
-  prepareHumanShapeFramingSphere,
-} from "../pose-clearance/prepareHumanShapeFramingSphere";
 
 /** The digit query's prepared geometry follows its segment through placement. */
 export function prepareHumanDigitColliders(

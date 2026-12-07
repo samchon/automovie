@@ -1,4 +1,7 @@
-import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
+} from "@automovie/interface";
 
 export function prepareMorphedPositions(
   mesh: IAutoMovieMesh,

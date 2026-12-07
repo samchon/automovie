@@ -16,8 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLimbChain } from "./humanLimbChain";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { humanLimbChain } from "./humanLimbChain";
 
 /**
  * A limb goal in world terms: unchanged when it has no `on` bone, otherwise

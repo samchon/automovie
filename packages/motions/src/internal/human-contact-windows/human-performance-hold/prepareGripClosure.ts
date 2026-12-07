@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
-import { prepareReadHumanGrips } from "../prepareReadHumanGrips";
+
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareReadHumanGrips } from "../prepareReadHumanGrips";
 
 /** Match a placed carrying hand's closure, independently of pose ownership. */
 export function prepareGripClosure(

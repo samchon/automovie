@@ -1,13 +1,13 @@
 import * as THREE from "three";
 
-import { accumulateFilmResponseSample } from "./accumulateFilmResponseSample";
-import { createFilmIndirectStage } from "./createFilmIndirectStage";
-import { createFilmResponseStage } from "./createFilmResponseStage";
-import { createTransitionDisplays } from "./createTransitionDisplays";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { ITransitionDisplays } from "./ITransitionDisplays";
+import { accumulateFilmResponseSample } from "./accumulateFilmResponseSample";
+import { createFilmIndirectStage } from "./createFilmIndirectStage";
+import { createFilmResponseStage } from "./createFilmResponseStage";
+import { createTransitionDisplays } from "./createTransitionDisplays";
 
 /**
  * Open the draw page's film picture on its renderer; every stage allocates

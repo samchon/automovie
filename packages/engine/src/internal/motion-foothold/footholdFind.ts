@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+
+import type { AutoMovieEngineMotionFoothold } from "../../motion/AutoMovieEngineMotionFoothold";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { prepareFootholdAtPoint } from "../motion-stance/prepareFootholdAtPoint";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-
-import type { AutoMovieEngineMotionFoothold } from "../../motion/AutoMovieEngineMotionFoothold";
 
 /**
  * Admit the requested point as the sole's origin.

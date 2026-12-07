@@ -5,8 +5,9 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { bindEntityRootMotion } from "../bindEntityRootMotion";
+
 import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
+import { bindEntityRootMotion } from "../bindEntityRootMotion";
 
 /**
  * Turn a spacecraft in place between two attitudes at rest.

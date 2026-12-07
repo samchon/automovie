@@ -1,13 +1,20 @@
-import { humanBodySurfacePhasesOwnPhases } from "../body-surface-phases/humanBodySurfacePhasesOwnPhases";
-import { humanBodySurfaceReadChain } from "../body-surface-read/humanBodySurfaceReadChain";
-import { humanBodySurfaceReadEndHeight } from "../body-surface-read/humanBodySurfaceReadEndHeight";
-import { humanBodySurfacePhasesArcVertices } from "../body-surface-phases/humanBodySurfacePhasesArcVertices";
-import { humanBodySurfaceReadRingVertices } from "../body-surface-read/humanBodySurfaceReadRingVertices";
-import type { IAutoMovieHumanBranchEvent, IAutoMovieHumanBranchSplit, IAutoMovieHumanSurfaceContext, IAutoMovieHumanWebResult, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBranchEvent,
+  IAutoMovieHumanBranchSplit,
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieHumanWebResult,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/AutoMovieHumanBodySurfaceContact";
 import { humanBodyWebBuild } from "../../body-anatomy/body-web/humanBodyWebBuild";
 import { humanLoftMeshPosition } from "../../loft-sampling/loft-mesh/humanLoftMeshPosition";
 import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
+import { humanBodySurfacePhasesArcVertices } from "../body-surface-phases/humanBodySurfacePhasesArcVertices";
+import { humanBodySurfacePhasesOwnPhases } from "../body-surface-phases/humanBodySurfacePhasesOwnPhases";
+import { humanBodySurfaceReadChain } from "../body-surface-read/humanBodySurfaceReadChain";
+import { humanBodySurfaceReadEndHeight } from "../body-surface-read/humanBodySurfaceReadEndHeight";
+import { humanBodySurfaceReadRingVertices } from "../body-surface-read/humanBodySurfaceReadRingVertices";
 import type { IHumanBodySurfaceContactChild } from "./IHumanBodySurfaceContactChild";
 
 /**
@@ -40,10 +47,7 @@ export function humanBodySurfaceContact(
   const childEnd: "bottom" | "top" =
     event.direction === "down" ? "top" : "bottom";
 
-  const phases: number[] = humanBodySurfacePhasesOwnPhases(
-    context,
-    parent,
-  );
+  const phases: number[] = humanBodySurfacePhasesOwnPhases(context, parent);
   const ring: number[] = humanBodySurfaceReadRingVertices(
     context,
     parent,
@@ -124,10 +128,7 @@ export function humanBodySurfaceContact(
       context.mesh,
       from,
     );
-    const b: [number, number, number] = humanLoftMeshPosition(
-      context.mesh,
-      to,
-    );
+    const b: [number, number, number] = humanLoftMeshPosition(context.mesh, to);
     const inner: number =
       Math.round(
         Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / spacing,
@@ -146,10 +147,7 @@ export function humanBodySurfaceContact(
     points.forEach((): void => {
       context.coordinates.push(Infinity, Infinity, Infinity);
     });
-    const vertices: number[] = humanLoftMeshVertices(
-      context.mesh,
-      points,
-    );
+    const vertices: number[] = humanLoftMeshVertices(context.mesh, points);
     bridges.set(`${from}:${to}`, vertices);
     return vertices;
   }

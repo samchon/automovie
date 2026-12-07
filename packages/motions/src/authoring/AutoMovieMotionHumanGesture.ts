@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGesture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGesture,
+} from "@automovie/interface";
+
 import { gesturePrepareStroke } from "../internal/gesture/gesturePrepareStroke";
 
 /** Commands for timing and fitting communicative strokes. */

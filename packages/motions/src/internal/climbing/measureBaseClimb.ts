@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareBaseClimbCourse } from "../action-preparation/prepareBaseClimbCourse";
 import { readBaseClimbArrivals } from "./readBaseClimbArrivals";
 
@@ -15,7 +15,11 @@ export function measureBaseClimb(
 ): IAutoMovieMotionHumanBase.IClimbMeasure {
   try {
     const plan: IHumanPlan = prepareBaseClimbCourse(context, props, 0);
-    return { success: true, duration: plan.end, moves: readBaseClimbArrivals(plan).length };
+    return {
+      success: true,
+      duration: plan.end,
+      moves: readBaseClimbArrivals(plan).length,
+    };
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
     const { kind, axis, value, feasible, reason, fix } = error;

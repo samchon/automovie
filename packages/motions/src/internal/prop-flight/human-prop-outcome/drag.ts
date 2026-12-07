@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanProp, IAutoMovieProjectile, IAutoMovieBody } from "@automovie/interface";
+import type {
+  IAutoMovieBody,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieProjectile,
+} from "@automovie/interface";
 
 /**
  * The quadratic drag a prop's body declares (`IAutoMovieBody.drag`), with its

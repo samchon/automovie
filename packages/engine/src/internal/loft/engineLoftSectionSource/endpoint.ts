@@ -1,7 +1,10 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSource } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionSource,
+} from "@automovie/interface";
 
-import { fits } from "./fits";
 import { family } from "./family";
+import { fits } from "./fits";
 import { same } from "./same";
 
 /**

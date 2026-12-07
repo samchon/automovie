@@ -35,13 +35,15 @@ export namespace AutoMovieHumanF1EyeConstruction {
     const gaze = gazeFrame(placed);
     const grown: number =
       (GLOBE_DIAMETER_MM / 2 + CONJUNCTIVAL_GAP_MM) / (GLOBE_DIAMETER_MM / 2);
-    const shape: Section[] = globeShape().map((row): Section => ({
-      station: row.station * grown,
-      upper: row.upper * grown,
-      lower: row.lower * grown,
-      lateral: row.lateral * grown,
-      medial: row.medial * grown,
-    }));
+    const shape: Section[] = globeShape().map(
+      (row): Section => ({
+        station: row.station * grown,
+        upper: row.upper * grown,
+        lower: row.lower * grown,
+        lateral: row.lateral * grown,
+        medial: row.medial * grown,
+      }),
+    );
     const positive = loft("eye.pocket", gaze, gaze.origin, 1, shape);
     const negative = loft("eye.pocket.mirror", gaze, gaze.origin, -1, shape);
     sources.set(positive.name, positive);

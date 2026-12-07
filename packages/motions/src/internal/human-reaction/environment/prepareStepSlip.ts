@@ -1,3 +1,10 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionFoothold,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -11,30 +18,24 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionFoothold,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { HUMAN_FOOT_SOCKETS } from "../../foot-support/HUMAN_FOOT_SOCKETS";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { UP } from "../../reference-frames/UP";
-import { continuedPlane } from "./step-slip/continuedPlane";
-import { prepareTranslation } from "./step-slip/prepareTranslation";
 import type { ISlideTranslation } from "./step-slip/ISlideTranslation";
-import { entryRefusal } from "./step-slip/entryRefusal";
-import { planeRefusal } from "./step-slip/planeRefusal";
-import { clockRefusal } from "./step-slip/clockRefusal";
 import { MINIMUM_NORMAL_COSINE } from "./step-slip/MINIMUM_NORMAL_COSINE";
 import { REFINEMENT_RADIANS } from "./step-slip/REFINEMENT_RADIANS";
+import { clockRefusal } from "./step-slip/clockRefusal";
+import { continuedPlane } from "./step-slip/continuedPlane";
+import { entryRefusal } from "./step-slip/entryRefusal";
+import { planeRefusal } from "./step-slip/planeRefusal";
+import { prepareTranslation } from "./step-slip/prepareTranslation";
 
 /** Carry an already flat-footed stance along the Engine's slip. */
 export function prepareStepSlip<Instant extends string>(

@@ -1,8 +1,8 @@
-import { createConstantMotionTransfer } from "./createConstantMotionTransfer";
-import { durationTransferProfile } from "./durationTransferProfile";
+import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
 import type { IMotionProfileTransferBlock } from "./IMotionProfileTransferBlock";
 import type { IMotionTransferSolution } from "./IMotionTransferSolution";
-import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
+import { createConstantMotionTransfer } from "./createConstantMotionTransfer";
+import { durationTransferProfile } from "./durationTransferProfile";
 
 /** Reuse a known extremal boundary or solve the selected longer interval. */
 export function prepareMotionTransferAtDuration(

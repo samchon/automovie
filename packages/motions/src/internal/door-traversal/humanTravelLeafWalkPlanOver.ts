@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
 import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
 

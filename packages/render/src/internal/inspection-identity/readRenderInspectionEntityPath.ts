@@ -1,5 +1,5 @@
-import { inspectionEntityPathOfImplementation } from "./inspectionEntityPathOfImplementation";
 import type { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
+import { inspectionEntityPathOfImplementation } from "./inspectionEntityPathOfImplementation";
 
 /**
  * Return a unique identity below root. Repeated named siblings take #k in

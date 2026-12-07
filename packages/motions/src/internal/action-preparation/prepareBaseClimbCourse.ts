@@ -5,18 +5,18 @@ import type {
   IAutoMovieMotionHumanClimbLadder,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanLadder } from "../climbing/HumanLadder";
-import { planLadderAccess } from "../support-contacts/planLadderAccess";
+import type { IBaseClimbCourse as IClimbPlan } from "../climbing/IBaseClimbCourse";
 import { planTreeClimb } from "../climbing/planTreeClimb";
 import { prepareLadderCourse } from "../climbing/prepareLadderCourse";
 import { prepareLadderDescent } from "../climbing/prepareLadderDescent";
+import { prepareBaseRopeCourse } from "../jump-rope/prepareBaseRopeCourse";
+import { planLadderAccess } from "../support-contacts/planLadderAccess";
 import { planHumanHang } from "../suspension-exercise/planHumanHang";
 import type { IHumanPlan } from "./IHumanPlan";
 import { planHumanAction } from "./planHumanAction";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IBaseClimbCourse as IClimbPlan } from "../climbing/IBaseClimbCourse";
 import { prepareBaseHandsCourse } from "./prepareBaseHandsCourse";
-import { prepareBaseRopeCourse } from "../jump-rope/prepareBaseRopeCourse";
 
 /** Bind the fixed geometry and use the existing access or branch course. */
 function prepareCourse(

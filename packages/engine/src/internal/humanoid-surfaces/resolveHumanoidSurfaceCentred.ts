@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanoidSurfaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export function resolveHumanoidSurfaceCentred(
   frame: IAutoMovieHumanoidSurfaces.IFrame,

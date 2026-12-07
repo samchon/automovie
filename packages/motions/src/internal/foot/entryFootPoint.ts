@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 
 /** Read a material sole or ball point on the displayed entry foot. */

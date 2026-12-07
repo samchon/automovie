@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSolidMesh,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { solidMeshLoopDistance } from "./solidMeshLoopDistance";

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanSeam, IAutoMovieHumanSeamConstruction } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSeam,
+  IAutoMovieHumanSeamConstruction,
+} from "@automovie/interface";
 
 /**
  * What a reading fails of its declared continuity: one line per failed

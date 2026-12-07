@@ -1,4 +1,12 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanHandToFaceArm, IAutoMovieMotionHumanTarget, IAutoMovieMotionHumanTouch, IAutoMovieMotionHumanTouchDrink, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanHandToFaceArm,
+  IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionHumanTouch,
+  IAutoMovieMotionHumanTouchDrink,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanDrinkingPool } from "./drinking/prepareHumanDrinkingPool";
 import { prepareHumanTouchDrinkDrinking } from "./drinking/prepareHumanTouchDrinkDrinking";

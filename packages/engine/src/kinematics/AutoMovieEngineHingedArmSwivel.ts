@@ -8,17 +8,17 @@ import {
 } from "@automovie/interface";
 
 import { HINGED_SWIVEL_GOLDEN } from "../internal/kinematics/hinged-swivel/HINGED_SWIVEL_GOLDEN";
-import { HINGED_SWIVEL_SWEEP_STEP } from "../internal/kinematics/hinged-swivel/HINGED_SWIVEL_SWEEP_STEP";
 import { HINGED_SWIVEL_REFINEMENTS } from "../internal/kinematics/hinged-swivel/HINGED_SWIVEL_REFINEMENTS";
 import { HINGED_SWIVEL_RESOLUTION } from "../internal/kinematics/hinged-swivel/HINGED_SWIVEL_RESOLUTION";
-import { hingedSwivelReach } from "../internal/kinematics/hinged-swivel/hingedSwivelReach";
-import { naturalHingedSwivel } from "../internal/kinematics/hinged-swivel/naturalHingedSwivel";
-import { prepareNearestAdmissibleSwivel } from "../internal/kinematics/hinged-swivel/prepareNearestAdmissibleSwivel";
-import { prepareSoftenHingedSwivel } from "../internal/kinematics/hinged-swivel/prepareSoftenHingedSwivel";
-import { prepareHingedArmSwivel } from "../internal/kinematics/hinged-swivel/prepareHingedArmSwivel";
-import { prepareReadHingedArmSwivel } from "../internal/kinematics/hinged-swivel/prepareReadHingedArmSwivel";
+import { HINGED_SWIVEL_SWEEP_STEP } from "../internal/kinematics/hinged-swivel/HINGED_SWIVEL_SWEEP_STEP";
 import type { IHingedArmSwivelChain } from "../internal/kinematics/hinged-swivel/IHingedArmSwivelChain";
 import type { IHingedArmSwivelPoseResult } from "../internal/kinematics/hinged-swivel/IHingedArmSwivelPoseResult";
+import { hingedSwivelReach } from "../internal/kinematics/hinged-swivel/hingedSwivelReach";
+import { naturalHingedSwivel } from "../internal/kinematics/hinged-swivel/naturalHingedSwivel";
+import { prepareHingedArmSwivel } from "../internal/kinematics/hinged-swivel/prepareHingedArmSwivel";
+import { prepareNearestAdmissibleSwivel } from "../internal/kinematics/hinged-swivel/prepareNearestAdmissibleSwivel";
+import { prepareReadHingedArmSwivel } from "../internal/kinematics/hinged-swivel/prepareReadHingedArmSwivel";
+import { prepareSoftenHingedSwivel } from "../internal/kinematics/hinged-swivel/prepareSoftenHingedSwivel";
 
 /**
  * The geometry of a two-bone chain whose mid joint bends only about its own

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionProp } from "@automovie/interface";
+
 import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
 import { announceStroke } from "./announceStroke";
 import { stroke } from "./stroke";

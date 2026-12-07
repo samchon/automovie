@@ -1,12 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { admitVariantOption } from "./admitVariantOption";
-
 import { AutoMovieArchetypeBaseballBat } from "../../sport/AutoMovieArchetypeBaseballBat";
-
-import { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetypePracticeBaton";
-
 import { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
+import { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetypePracticeBaton";
+import { admitVariantOption } from "./admitVariantOption";
 
 /** Reads a saved club recipe using its canonical producer. */
 export function createClubArchetype(

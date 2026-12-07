@@ -1,14 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import type { AutoMovieArchetypeSandbag } from "../../architecture/AutoMovieArchetypeSandbag";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { IObstacleDrawObstacle } from "./IObstacleDrawObstacle";
 import { beginObstacleDraw } from "./beginObstacleDraw";
 import { ledgeObstacleDraw } from "./ledgeObstacleDraw";
-
-import type { AutoMovieArchetypeSandbag } from "../../architecture/AutoMovieArchetypeSandbag";
 
 /** A filled sandbag with a low crossing surface and a grasp at each end. */
 export function createSandbagArchetype(
@@ -22,14 +19,7 @@ export function createSandbagArchetype(
     builder,
     d,
   }: IObstacleDrawObstacle<AutoMovieArchetypeSandbag.Affordance> =
-    beginObstacleDraw(
-      "sandbag",
-      "sandbag",
-      "composite",
-      params,
-      seed,
-      "soft",
-    );
+    beginObstacleDraw("sandbag", "sandbag", "composite", params, seed, "soft");
   const length: number = d.length!;
   const height: number = d.height!;
   const width: number = d.width!;

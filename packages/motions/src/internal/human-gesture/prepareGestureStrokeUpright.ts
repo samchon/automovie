@@ -10,22 +10,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { prepareSolveHumanHandDirection } from "../hand-kinematics/prepareSolveHumanHandDirection";
+import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human-hand/prepareFacing";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
+import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
+import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import { STOP_PLACE } from "./STOP_PLACE";
 import { WAVE_PLACE } from "./WAVE_PLACE";
-import type { IGestureStrokeInput } from "./IGestureStrokeInput";
+import { bump as gestureSignalBump } from "./gesture-signal/bump";
+import { prepareOscillation } from "./gesture-signal/prepareOscillation";
+import { PRAYER } from "./gesture-stroke-upright/PRAYER";
+import type { PutOffsetKey } from "./gesture-stroke-upright/PutOffsetKey";
 import { prepareGestureCurl } from "./prepareGestureCurl";
 import { prepareGesturePoint } from "./prepareGesturePoint";
 import { prepareGestureTouch } from "./prepareGestureTouch";
-import { prepareOscillation } from "./gesture-signal/prepareOscillation";
-import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
-import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human-hand/prepareFacing";
-import { bump as gestureSignalBump } from "./gesture-signal/bump";
-import type { PutOffsetKey } from "./gesture-stroke-upright/PutOffsetKey";
-import { PRAYER } from "./gesture-stroke-upright/PRAYER";
 
 /**
  * A hand's goal for an upright body, in its heading frame
@@ -158,16 +158,16 @@ export function prepareGestureStrokeUpright(
         };
       case "stopPalm":
         return {
-        surface: "palm",
-        shape: "flat",
-        point: put(
-          { at: STOP_PLACE, nudge: { forward: 0.05 * gestureSignalBump(u) } },
-          Math.min(1, e),
-          STOP_PLACE,
-        ),
-        rotation: facing("up", "forward"),
-        out: 0,
-      };
+          surface: "palm",
+          shape: "flat",
+          point: put(
+            { at: STOP_PLACE, nudge: { forward: 0.05 * gestureSignalBump(u) } },
+            Math.min(1, e),
+            STOP_PLACE,
+          ),
+          rotation: facing("up", "forward"),
+          out: 0,
+        };
       case "thumbsDown":
       // The fist ahead of the chest, the palm outward, so the thumb's side
       // is down. Under a hanging elbow that is half a turn of the forearm;

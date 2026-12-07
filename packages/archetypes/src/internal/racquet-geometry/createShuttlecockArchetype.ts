@@ -1,15 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeShuttlecock } from "../../sport/AutoMovieArchetypeShuttlecock";
 import { SHUTTLECOCK_BANDS } from "./SHUTTLECOCK_BANDS";
 import { SHUTTLECOCK_FEATHERS } from "./SHUTTLECOCK_FEATHERS";

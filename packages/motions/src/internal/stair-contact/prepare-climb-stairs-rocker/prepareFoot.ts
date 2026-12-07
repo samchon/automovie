@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import type { IHumanFootHeadingPitch } from "../../foot-support/IHumanFootHeadingPitch";
 import { humanFootHeadingPitch } from "../../foot-support/humanFootHeadingPitch";
 import { prepareHumanFootPivot } from "../../foot-support/prepareHumanFootPivot";
-import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { WALK_LEG_ROCKER } from "../../locomotion/WALK_LEG_ROCKER";
 import { prepareWalkLegHeelRise } from "../../locomotion/prepareWalkLegHeelRise";
 import type { IClimbStairsPrintsEntry } from "../IClimbStairsPrintsEntry";

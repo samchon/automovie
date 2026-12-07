@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
+
 import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
 
 /** A goal as a hinge keeps it within reach. */

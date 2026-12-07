@@ -1,4 +1,11 @@
-import type { IAutoMovieAdmitBicubicAtlas, IAutoMovieBicubicAtlasGeometry, IAutoMovieBicubicAtlasTessellation64, IAutoMovieMesh, IAutoMovieRealizeBicubicAtlas64 } from "@automovie/interface";
+import type {
+  IAutoMovieAdmitBicubicAtlas,
+  IAutoMovieBicubicAtlasGeometry,
+  IAutoMovieBicubicAtlasTessellation64,
+  IAutoMovieMesh,
+  IAutoMovieRealizeBicubicAtlas64,
+} from "@automovie/interface";
+
 import { tessellateBicubicAtlas64 } from "../curve/engineCurve/tessellateBicubicAtlas64";
 import { admitBicubicAtlas } from "./admitBicubicAtlas";
 

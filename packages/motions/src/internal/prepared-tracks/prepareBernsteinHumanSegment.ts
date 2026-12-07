@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-import { bernstein } from "./bernstein";
 import { preparePowerHumanSegment } from "../action-preparation/preparePowerHumanSegment";
+import { bernstein } from "./bernstein";
 
 /** Convert a prepared polynomial over a subinterval to its Bernstein controls. */
 export function prepareBernsteinHumanSegment(

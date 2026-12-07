@@ -1,8 +1,13 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
-import { type IHumanWalkBearing } from "../IHumanWalkBearing";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedContact,
+} from "@automovie/interface";
+
+import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 import type { IHumanWalkPlan } from "../../walk-footprints/IHumanWalkPlan";
 import type { IHumanWalkStep } from "../../walk-footprints/IHumanWalkStep";
-import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { type IHumanWalkBearing } from "../IHumanWalkBearing";
 
 /**
  * Emit the named socket and time window of each prepared rocker.

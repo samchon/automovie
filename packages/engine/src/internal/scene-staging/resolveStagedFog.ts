@@ -4,9 +4,9 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { validateColor } from "../validation-diagnostics/validateColor";
 import { AutoMovieEngineStaging } from "../../film/AutoMovieEngineStaging";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { validateColor } from "../validation-diagnostics/validateColor";
 
 /**
  * Admit the authored fog forms and produce the one canonical scene fog.

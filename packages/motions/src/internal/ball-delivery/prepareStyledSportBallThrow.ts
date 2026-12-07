@@ -7,17 +7,18 @@ import type {
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanThrowing,
-} from "../../sport/AutoMovieMotionHumanThrowing";
-import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
+
 import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanFrame,
 } from "../../authoring";
 import { AutoMovieMotionHumanRefusal } from "../../law";
-import type { IDelivery } from "./prepare-styled-sport-ball-throw/IDelivery";
+import type {
+  AutoMovieMotionHumanThrowing,
+} from "../../sport/AutoMovieMotionHumanThrowing";
+import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
 import { DELIVERY } from "./prepare-styled-sport-ball-throw/DELIVERY";
+import type { IDelivery } from "./prepare-styled-sport-ball-throw/IDelivery";
 
 /** Compose a planted sport-ball delivery from a style and an aim point. */
 export function prepareStyledSportBallThrow(

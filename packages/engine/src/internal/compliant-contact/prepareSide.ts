@@ -12,11 +12,11 @@ import type {
 import {
   readPhysicalShapeContactManifold,
 } from "../physical-shape-manifold/readPhysicalShapeContactManifold";
+import { scale, subtract } from "../vectors/vector3";
 import type {
   PhysicalContactFeatureAtBand,
 } from "./PhysicalContactFeatureAtBand";
 import { prepareLocal } from "./prepareLocal";
-import { scale, subtract } from "../vectors/vector3";
 
 export function prepareSide(
   featureA: PhysicalContactFeatureAtBand,

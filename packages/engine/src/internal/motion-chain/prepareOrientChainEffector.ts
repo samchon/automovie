@@ -11,17 +11,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionChainTwist } from "../../motion/AutoMovieEngineMotionChainTwist";
 import { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-import type { IOrientChainEffectorSource as IPrepareOrientChainEffectorOrientChainEffectorSource } from "./prepare-orient-chain-effector/IOrientChainEffectorSource";
-import type { IOrientChainEffector as IPrepareOrientChainEffectorOrientChainEffector } from "./prepare-orient-chain-effector/IOrientChainEffector";
+import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
+import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import type { ICaptured } from "./prepare-orient-chain-effector/ICaptured";
+import type { IOrientChainEffector as IPrepareOrientChainEffectorOrientChainEffector } from "./prepare-orient-chain-effector/IOrientChainEffector";
+import type { IOrientChainEffectorSource as IPrepareOrientChainEffectorOrientChainEffectorSource } from "./prepare-orient-chain-effector/IOrientChainEffectorSource";
 import type { IOrientPlaced } from "./prepare-orient-chain-effector/IOrientPlaced";
 import { prepareCaptured } from "./prepare-orient-chain-effector/prepareCaptured";
 import { prepareOrientPlaced } from "./prepare-orient-chain-effector/prepareOrientPlaced";
@@ -63,10 +63,7 @@ export function prepareOrientChainEffector(
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     prepared !== undefined && props.jointAxes !== undefined
       ? props.jointAxes
-      : skeletonJointAxes(
-          props.skeleton,
-          props.jointAxes,
-        );
+      : skeletonJointAxes(props.skeleton, props.jointAxes);
   const split: (
     pose: IAutoMoviePose,
     rotation: IAutoMovieQuaternion,

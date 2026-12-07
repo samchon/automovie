@@ -1,10 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPlaying, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanSegment, IAutoMovieMotionWeaponContact } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPlaying,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionWeaponContact,
+} from "@automovie/interface";
+
 import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
+import { release as stationarySeatAdmissionRelease } from "../locomotion/stationary-seat-admission/release";
 import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pace-human-motion/IHandover";
 import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
-import { prepareLocate } from "./prepareLocate";
 import { handover as preparePaceHumanMotionHandover } from "./prepare-pace-human-motion/handover";
-import { release as stationarySeatAdmissionRelease } from "../locomotion/stationary-seat-admission/release";
+import { prepareLocate } from "./prepareLocate";
 
 /**
  * A placed action's motion prepared again in its own context on the placed

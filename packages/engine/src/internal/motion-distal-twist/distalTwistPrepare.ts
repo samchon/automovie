@@ -1,9 +1,14 @@
-import type { IAutoMovieQuaternion, IAutoMovieJointAxes, IAutoMovieVector3, IAutoMovieSolveDistalTwist } from "@automovie/interface";
-import { prepareToRigAngle } from "../joint-rom/prepareToRigAngle";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieQuaternion,
+  IAutoMovieSolveDistalTwist,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
 import type { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
+import { prepareToRigAngle } from "../joint-rom/prepareToRigAngle";
 
 /** Prepare the effector axes and clinical-zero twist of a fixed base. */
 export function distalTwistPrepare(

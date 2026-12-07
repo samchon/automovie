@@ -1,9 +1,18 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { FORWARD } from "../../reference-frames/FORWARD";
 import { band as sitPlaceBand } from "../../vehicle-transfers/sit-place/band";
 import type { IAnchor } from "./IAnchor";
-import { FORWARD } from "../../reference-frames/FORWARD";
+import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
 
 /**
  * Choose the nearest supported station inside both anchored leg's reach shells.

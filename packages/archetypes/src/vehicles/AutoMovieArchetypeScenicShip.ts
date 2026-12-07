@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SCENIC_SHIP_KINDS } from "../internal/watercraft-geometry/SCENIC_SHIP_KINDS";
-
 import { createScenicShipArchetype } from "../internal/watercraft-geometry/createScenicShipArchetype";
 
 /** Public operations for Auto Movie Archetype Scenic Ship. */

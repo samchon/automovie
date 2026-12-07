@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSit, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanSit,
+} from "@automovie/interface";
 
 import { prepare as humanSeatingPrepare } from "../../locomotion/human-seating/prepare";
 

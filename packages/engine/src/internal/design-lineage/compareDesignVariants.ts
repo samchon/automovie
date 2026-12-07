@@ -23,17 +23,13 @@ export function compareDesignVariants(
     throw new Error(
       `design lineage "${lineage.id}" cannot compare variant "${left}" of revision "${first.base}" with variant "${right}" of revision "${second.base}"`,
     );
-  const leftValues: Map<string, IAutoMovieDesignChange> = keyed(
-    first.changes,
-  );
+  const leftValues: Map<string, IAutoMovieDesignChange> = keyed(first.changes);
   const rightValues: Map<string, IAutoMovieDesignChange> = keyed(
     second.changes,
   );
   const differences: IAutoMovieDesignDifference[] = [];
   for (const key of new Set([...leftValues.keys(), ...rightValues.keys()])) {
-    const leftChange: IAutoMovieDesignChange | undefined = leftValues.get(
-      key,
-    );
+    const leftChange: IAutoMovieDesignChange | undefined = leftValues.get(key);
     const rightChange: IAutoMovieDesignChange | undefined =
       rightValues.get(key);
     const leftValue: string | null =

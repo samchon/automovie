@@ -1,5 +1,6 @@
 import type { LineSegments2 } from "#three-addon/lines/LineSegments2";
 import type * as THREE from "three";
+
 import "../scene-assembly/declareThreeTypeFlags";
 
 /** Whether an object is a screen-space line, one widened quad per segment. */

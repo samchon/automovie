@@ -1,4 +1,9 @@
-import type { IAutoMovieResult, IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieSolidBody,
+  IAutoMovieSolidClip,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineSolidClip } from "../../geometry/AutoMovieEngineSolidClip";
 import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
@@ -25,10 +30,7 @@ export function solidClipRail(
     across?: [number, number],
   ): IAutoMovieSolidClip.IRailPoint {
     const surface: IAutoMovieSolidSurface = body.faces[face]!.surface;
-    const owner: number = solidMeshWriteOwner(
-      body.mesh,
-      surface,
-    );
+    const owner: number = solidMeshWriteOwner(body.mesh, surface);
     const vertex: number = solidMeshWriteVertex(
       body.mesh,
       surface.jet(chart[0], chart[1]).p,

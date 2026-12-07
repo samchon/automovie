@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import { SCENIC_CONTAINER_UNITS } from "./SCENIC_CONTAINER_UNITS";
 

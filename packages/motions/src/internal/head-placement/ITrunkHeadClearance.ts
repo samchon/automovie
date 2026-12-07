@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedBones, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { ITrunkHeadComparison } from "./ITrunkHeadComparison";
 
 /** One bound film-time head reader and both consumers of a displayed sample. */

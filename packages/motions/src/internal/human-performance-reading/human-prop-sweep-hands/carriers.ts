@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanTether } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanTether,
+} from "@automovie/interface";
+
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*

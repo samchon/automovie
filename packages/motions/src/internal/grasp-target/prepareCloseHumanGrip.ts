@@ -25,13 +25,14 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
+import { prepareHumanGripPhalanges } from "../../internal/body-kinematics/prepareHumanGripPhalanges";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { HUMAN_GRIP_CLOSING } from "../../internal/grasp/HUMAN_GRIP_CLOSING";
-import { prepareHumanGripBones } from "../../internal/pickup/prepareHumanGripBones";
 import { prepareHumanGripChain } from "../../internal/grasp/prepareHumanGripChain";
-import { prepareHumanGripPhalanges } from "../../internal/body-kinematics/prepareHumanGripPhalanges";
 import { prepareHumanGripRestOverlap } from "../../internal/grasp/prepareHumanGripRestOverlap";
+import { prepareHumanGripBones } from "../../internal/pickup/prepareHumanGripBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
@@ -748,7 +749,8 @@ function prepareKnuckle(
   }
   const read: typeof direction = bound === undefined
     ? direction
-    : (at, abduction) => onPalm(bound({ flexion: at[0], abduction, twist: at[2] }));
+    : (at, abduction) =>
+        onPalm(bound({ flexion: at[0], abduction, twist: at[2] }));
   return (
     square: IAutoMovieVector3,
     at: readonly [number, number, number] = [0, 0, 0],
@@ -764,9 +766,7 @@ function prepareKnuckle(
       observed = turn(finger, direction(at, at[1] + 1));
     }
     const toward: IAutoMovieVector3 =
-      facing >= 0
-        ? square
-        : AutoMovieEngineVector3.scale(square, -1);
+      facing >= 0 ? square : AutoMovieEngineVector3.scale(square, -1);
     const sense: number = Math.sign(observed) || 1;
     const asked: number = at[1] + sense * turn(finger, toward);
     return [

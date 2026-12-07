@@ -6,10 +6,11 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanFramePrepared } from "../IHumanFramePrepared";
+
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanLegPlacement } from "../../leg-placement/prepareHumanLegPlacement";
 import type { IClimbStairsPrintsPrint } from "../IClimbStairsPrintsPrint";
+import type { IHumanFramePrepared } from "../IHumanFramePrepared";
 import { prepareClimbStairsPrintsHeelOnTread } from "../prepareClimbStairsPrintsHeelOnTread";
 import type { IFoot } from "./IFoot";
 

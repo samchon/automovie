@@ -1,5 +1,21 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionChain, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieMotionChain, IAutoMovieMotionLeggedFailure, IAutoMovieMotionPose, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionChain,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieEntity,
+  IAutoMovieMotionChain,
+  IAutoMovieMotionLeggedFailure,
+  IAutoMovieMotionPose,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { ILimbKey } from "./ILimbKey";
 import type { IPostureFootKey } from "./IPostureFootKey";
 import type { IPostureLimb } from "./IPostureLimb";
@@ -8,9 +24,8 @@ import type { PostureBend } from "./PostureBend";
 import { prepareLeggedArticulationClosure } from "./leggedArticulation-operations/prepareLeggedArticulationClosure";
 import { readLeggedArticulationSide } from "./leggedArticulation-operations/readLeggedArticulationSide";
 import { LEGGED_POSE_SOLVER } from "./leggedPose-operations/LEGGED_POSE_SOLVER";
-import { refuseLeggedPosture } from "./refuseLeggedPosture";
 import { prepareBend } from "./prepareLeggedPostureLimb-operations/prepareBend";
-import { IDENTITY } from "../reference-frames/IDENTITY";
+import { refuseLeggedPosture } from "./refuseLeggedPosture";
 
 /** Fit every supported limb key before preparing its playback. */
 export function prepareLeggedPostureLimb<

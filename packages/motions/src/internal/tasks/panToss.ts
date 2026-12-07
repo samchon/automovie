@@ -18,8 +18,8 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 
 /**
  * Tossing food in a held sauté pan, standing at the stove (America's Test

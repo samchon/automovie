@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidMesh,
+} from "@automovie/interface";
 
 export function solidMeshWriteVertex(
   mesh: IAutoMovieSolidMesh.IMesh,

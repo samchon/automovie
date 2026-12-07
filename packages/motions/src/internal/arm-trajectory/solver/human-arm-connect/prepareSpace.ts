@@ -2,20 +2,19 @@ import type { IHumanMersenneTwisterDrawn } from "../IHumanMersenneTwisterDrawn";
 import type { IHumanMersenneTwisterState } from "../IHumanMersenneTwisterState";
 import { humanMersenneTwisterUniform01 } from "../humanMersenneTwisterUniform01";
 import { prepareHumanMersenneTwisterUniformReal } from "../prepareHumanMersenneTwisterUniformReal";
-
-import type { IQuery as IHumanArmConnectQuery } from "./IQuery";
-import type { ISpace as IHumanArmConnectSpace } from "./ISpace";
-import type { IDraw as IHumanArmConnectDraw } from "./IDraw";
-import type { Metric as HumanArmConnectMetric } from "./Metric";
-import { RADIANS } from "./RADIANS";
-import { LONGEST_VALID } from "./LONGEST_VALID";
-import type { IReading as IHumanArmConnectReading } from "./IReading";
-import type { Motion as HumanArmConnectMotion } from "./Motion";
-import { prepareLerp as humanArmConnectPrepareLerp } from "./prepareLerp";
 import type { Cover as HumanArmConnectCover } from "./Cover";
+import type { IDraw as IHumanArmConnectDraw } from "./IDraw";
 import type { IInterval as IHumanArmConnectInterval } from "./IInterval";
+import type { IQuery as IHumanArmConnectQuery } from "./IQuery";
+import type { IReading as IHumanArmConnectReading } from "./IReading";
 import type { ISampled as IHumanArmConnectSampled } from "./ISampled";
+import type { ISpace as IHumanArmConnectSpace } from "./ISpace";
+import { LONGEST_VALID } from "./LONGEST_VALID";
+import type { Metric as HumanArmConnectMetric } from "./Metric";
+import type { Motion as HumanArmConnectMotion } from "./Motion";
+import { RADIANS } from "./RADIANS";
 import { RANGE } from "./RANGE";
+import { prepareLerp as humanArmConnectPrepareLerp } from "./prepareLerp";
 
 /**
  * OMPL's compound space of the query: its metric, its uniform sampler, its
@@ -84,7 +83,10 @@ export function prepareSpace<State>(query: IHumanArmConnectQuery<State>): IHuman
       if (!query.valid(b)) return false;
       const nd: number = segments(a, b);
       if (nd < 2) return true;
-      const along: ReturnType<typeof humanArmConnectPrepareLerp> = humanArmConnectPrepareLerp(a, b);
+      const along: ReturnType<typeof humanArmConnectPrepareLerp> = humanArmConnectPrepareLerp(
+        a,
+        b,
+      );
       const queue: [number, number][] = [[1, nd - 1]];
       for (let next: number = 0; next < queue.length; ++next) {
         const [first, second]: [number, number] = queue[next]!;
@@ -104,7 +106,10 @@ export function prepareSpace<State>(query: IHumanArmConnectQuery<State>): IHuman
     if (end === null) return false;
     const nd: number = segments(a, b);
     if (nd < 2) return true;
-    const along: ReturnType<typeof humanArmConnectPrepareLerp> = humanArmConnectPrepareLerp(a, b);
+    const along: ReturnType<typeof humanArmConnectPrepareLerp> = humanArmConnectPrepareLerp(
+      a,
+      b,
+    );
     const queue: IHumanArmConnectInterval<State>[] = [
       {
         first: 1,
@@ -127,9 +132,7 @@ export function prepareSpace<State>(query: IHumanArmConnectQuery<State>): IHuman
       // The state is made at the first comparison, where a neighbour has a
       // cover to compare it with.
       const state: State | undefined =
-        near === undefined && far === undefined
-          ? undefined
-          : reading.state(q);
+        near === undefined && far === undefined ? undefined : reading.state(q);
       let cover: HumanArmConnectCover<State> | null | undefined;
       if (near?.(state!) !== true && far?.(state!) !== true) {
         cover = reading.cover(q);

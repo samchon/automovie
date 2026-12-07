@@ -1,8 +1,11 @@
-import type { IAutoMovieVector3, IAutoMovieProjectileFirstContact } from "@automovie/interface";
+import type {
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { normalize, scale, subtract } from "../vectors/vector3";
 import { prepareProjectilePlaneDeparture } from "./prepareProjectilePlaneDeparture";
 import { readProjectileColliderDeparture } from "./readProjectileColliderDeparture";
-import { normalize, scale, subtract } from "../vectors/vector3";
 
 /**
  * A fixed plane, solid on the side its normal points away from: the ground.
@@ -24,9 +27,7 @@ export function createProjectilePlaneCollider(
    * @param normal Its outward normal, non-zero.
    * @returns The collider.
    */
-  const n: IAutoMovieVector3 = Object.freeze(
-    normalize(normal),
-  );
+  const n: IAutoMovieVector3 = Object.freeze(normalize(normal));
   const fixedPoint: IAutoMovieVector3 = Object.freeze({ ...point });
   /**
    * The signed plane height of one endpoint.

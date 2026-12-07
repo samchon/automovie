@@ -1,12 +1,12 @@
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import type { AutoMovieEnginePhysicalPushRecovery } from "../../physics/AutoMovieEnginePhysicalPushRecovery";
-import { preparePlanarPolygonInside } from "../planar-polygon/preparePlanarPolygonInside";
-import { PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD } from "./PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD";
-import { PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW } from "./PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW";
 import { advanceGlitchFilter } from "../glitch-filter/advanceGlitchFilter";
 import { glitchFilterTicks } from "../glitch-filter/glitchFilterTicks";
 import { setGlitchFilter } from "../glitch-filter/setGlitchFilter";
+import { preparePlanarPolygonInside } from "../planar-polygon/preparePlanarPolygonInside";
 import type { IPhysicalPushRecoveryDoubleSupportClosest } from "./IPhysicalPushRecoveryDoubleSupportClosest";
+import { PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD } from "./PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD";
+import { PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW } from "./PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW";
 
 export function preparePhysicalPushRecoveryDoubleSupport(
   prepared: AutoMovieEnginePhysicalPushRecovery.IPeriods,

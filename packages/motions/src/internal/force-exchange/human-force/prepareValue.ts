@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanForceSustainedInput, IAutoMovieMotionHumanSustainedForceValue, IAutoMovieMotionHumanSustainedForce, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanForceSustainedInput,
+  IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieMotionHumanSustainedForceValue,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The tagged value of a sustained force. A bare rule of film time and a bare

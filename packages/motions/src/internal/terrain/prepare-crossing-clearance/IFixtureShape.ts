@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
+} from "@automovie/interface";
 
 /**
  * A fixture shape placed in the world with its bounds.

@@ -1,4 +1,5 @@
 import type { IAutoMoviePoses } from "@automovie/interface";
+
 import type { PlanPhysicalCoupledTargetsPlan } from "./PlanPhysicalCoupledTargetsPlan";
 
 export function hasPlanPhysicalCoupledTargetsPose(actual: PlanPhysicalCoupledTargetsPlan["actual"], body: string, bone: string): boolean {

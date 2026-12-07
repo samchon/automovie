@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { Points } from "./Points";
+
 import type { FixedSeatJoints } from "../FixedSeatJoints";
+import type { Points } from "./Points";
 
 /**
  * A single bearing station and the scapular assistance needed at each instant.

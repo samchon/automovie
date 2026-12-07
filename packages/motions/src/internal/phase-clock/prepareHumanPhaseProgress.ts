@@ -1,6 +1,7 @@
-import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Progress through a span of a scalar other than time: 0 at `from`, 1 at

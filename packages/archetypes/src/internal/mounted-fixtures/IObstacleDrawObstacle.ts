@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 
 /*
  * The draw and forward-facing ledge shared by ground obstacles with a

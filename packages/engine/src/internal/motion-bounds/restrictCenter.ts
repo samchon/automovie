@@ -1,15 +1,20 @@
-import { compareMotionKeyFractions, divideMotionKeyFractions, makeMotionKeyFraction, multiplyMotionKeyFractions, scaleMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-
-import { addScaled } from "./addScaled";
+import {
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  makeMotionKeyFraction,
+  multiplyMotionKeyFractions,
+  scaleMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { AnalyticCenterPath } from "./AnalyticCenterPath";
-import { cellFraction } from "./cellFraction";
 import type { Cubic } from "./Cubic";
-import { evaluateCubic } from "./evaluateCubic";
+import type { FractionVector } from "./FractionVector";
 import type { IHermiteCell } from "./IHermiteCell";
 import type { Scalar } from "./Scalar";
-import { scaleVector } from "./scaleVector";
-import type { FractionVector } from "./FractionVector";
 import { ZERO_VECTOR } from "./ZERO_VECTOR";
+import { addScaled } from "./addScaled";
+import { cellFraction } from "./cellFraction";
+import { evaluateCubic } from "./evaluateCubic";
+import { scaleVector } from "./scaleVector";
 
 /** Expresses a prepared centre on a merged cell's unit fraction. */
 export function restrictCenter(
@@ -34,10 +39,18 @@ export function restrictCenter(
   const s: Scalar = divideMotionKeyFractions(duration, source.duration);
   const s2: Scalar = multiplyMotionKeyFractions(s, s);
   const [, b, c, d]: Cubic = source.coefficients;
-  const shiftedC: FractionVector = addScaled(c, d, scaleMotionKeyFraction(u, 3n));
+  const shiftedC: FractionVector = addScaled(
+    c,
+    d,
+    scaleMotionKeyFraction(u, 3n),
+  );
   const shiftedB: FractionVector = addScaled(
     b,
-    addScaled(scaleVector(c, makeMotionKeyFraction(2n)), d, scaleMotionKeyFraction(u, 3n)),
+    addScaled(
+      scaleVector(c, makeMotionKeyFraction(2n)),
+      d,
+      scaleMotionKeyFraction(u, 3n),
+    ),
     u,
   );
   return [

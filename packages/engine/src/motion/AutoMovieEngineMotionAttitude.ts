@@ -1,9 +1,14 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { attitudePrepareCoordinated } from "../internal/motion-attitude/attitudePrepareCoordinated";
+import { attitudePrepareLimit } from "../internal/motion-attitude/attitudePrepareLimit";
+import { attitudePrepareSlew } from "../internal/motion-attitude/attitudePrepareSlew";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { attitudePrepareCoordinated } from "../internal/motion-attitude/attitudePrepareCoordinated";
-import { attitudePrepareSlew } from "../internal/motion-attitude/attitudePrepareSlew";
-import { attitudePrepareLimit } from "../internal/motion-attitude/attitudePrepareLimit";
 
 /**
  * How a body is turned: banked by its acceleration, slewed from one attitude to

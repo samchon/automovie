@@ -1,6 +1,10 @@
-import type { IAutoMovieJointPose, IAutoMovieQuaternion } from "@automovie/interface";
-import type { IJointProjectionClamp } from "./IJointProjectionClamp";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import type { IComposed } from "./IComposed";
+import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 
 /*
  * What one query's lines read.

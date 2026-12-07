@@ -1,12 +1,23 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHighFive, IAutoMovieMotionHumanPrepared, AutoMovieHumanSide, IAutoMovieMotionHumanMeeting, IAutoMovieRigidTransform, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
-import { HIGH_FIVE_KINDS } from "./HIGH_FIVE_KINDS";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanHighFive,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { HIGH_FIVE_KINDS } from "./HIGH_FIVE_KINDS";
 
 /**
  * Bring one hand, or the prop it holds, to one contact shared with a partner

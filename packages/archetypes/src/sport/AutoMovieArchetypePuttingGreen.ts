@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { PUTTING_GREEN_CUP_DEPTH } from "../internal/field-and-court/PUTTING_GREEN_CUP_DEPTH";
 import { PUTTING_GREEN_CUP_DIAMETER } from "../internal/field-and-court/PUTTING_GREEN_CUP_DIAMETER";
 import { createPuttingGreenArchetype } from "../internal/field-and-court/createPuttingGreenArchetype";

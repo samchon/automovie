@@ -10,15 +10,16 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
-import { planCatchObject } from "./catch-object/planCatchObject";
-import type { ICatchObjectInterception } from "./ICatchObjectInterception";
-import { stageCatchHands } from "./stageCatchHands";
 import type { IPlaced as IHumanBallPlaced } from "../ballStrike/human-ball/IPlaced";
 import { preparePlaced as humanBallPreparePlaced } from "../ballStrike/human-ball/preparePlaced";
+import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
+import type { ICatchObjectInterception } from "./ICatchObjectInterception";
+import { planCatchObject } from "./catch-object/planCatchObject";
+import { stageCatchHands } from "./stageCatchHands";
 
 /** The staged plan and the source prop and launch it admitted. */
 export function prepareStageCatch(

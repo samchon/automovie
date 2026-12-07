@@ -1,4 +1,10 @@
-import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
+
 import { humanMotionChannels } from "../action-channels/humanMotionChannels";
 
 /**

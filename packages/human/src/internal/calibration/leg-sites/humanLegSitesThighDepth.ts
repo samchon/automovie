@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
-import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 
+import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH } from "./HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH";
 
 /**
@@ -12,7 +12,9 @@ import { HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH } from "./HUMAN_LEG_SITES_THIGH_DE
  */
 export function humanLegSitesThighDepth(measures: IAutoMovieHumanBodyMeasures): number {
   const fit: IThighDepthFit =
-    HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH[measures.sex === AutoMovieHumanSex.Female ? 0 : 1];
+    HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH[measures.sex === AutoMovieHumanSex.Female
+      ? 0
+      : 1];
   return fit.a + fit.b * measures.thighCircumference;
 }
 

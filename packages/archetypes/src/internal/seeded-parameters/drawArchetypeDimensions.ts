@@ -1,8 +1,9 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
+
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { ownArchetypeRecordKeys } from "./ownArchetypeRecordKeys";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
+import { ownArchetypeRecordKeys } from "./ownArchetypeRecordKeys";
 
 /** Admit fixed and drawn dimensions against their declared bands and units. */
 export function drawArchetypeDimensions<Dimension extends string, Drawn extends Dimension>(

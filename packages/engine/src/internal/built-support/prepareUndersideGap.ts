@@ -1,4 +1,10 @@
-import type { IAutoMoviePropBox, IAutoMoviePropSupportFace, IAutoMovieSubjectBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePropBox,
+  IAutoMoviePropSupportFace,
+  IAutoMovieSubjectBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import {
   preparePropSupportProbes,
 } from "../prop-staging/preparePropSupportProbes";

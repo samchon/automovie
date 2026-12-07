@@ -1,6 +1,15 @@
-import { AutoMovieEngineLoftSection, AutoMovieEngineLoftStations } from "@automovie/engine";
-import type { IAutoMovieHumanSurfaceBoundary, IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftSection,
+  AutoMovieEngineLoftStations,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanSurfaceBoundary,
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/AutoMovieHumanBodySurfacePoles";
+import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
 import { humanBodyAperturesDetail } from "../../root-attachment/body-apertures/humanBodyAperturesDetail";
 import { humanBodyAperturesRefine } from "../../root-attachment/body-apertures/humanBodyAperturesRefine";
 import { humanBodySurfacePhasesInheritedPhases } from "../body-surface-phases/humanBodySurfacePhasesInheritedPhases";
@@ -14,7 +23,6 @@ import { humanBodySurfaceReadCapHeight } from "../body-surface-read/humanBodySur
 import { humanBodySurfaceReadEndHeight } from "../body-surface-read/humanBodySurfaceReadEndHeight";
 import { humanBodySurfaceReadInterval } from "../body-surface-read/humanBodySurfaceReadInterval";
 import { humanBodySurfaceReadRingVertices } from "../body-surface-read/humanBodySurfaceReadRingVertices";
-import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
 
 /**
  * Loft one chain between its resolved bottom and top boundaries.
@@ -38,10 +46,7 @@ export function humanBodySurfaceLoft(
   target: IAutoMovieLoftChain,
   domes: AutoMovieHumanBodySurfacePoles.DomeNormals,
 ): void {
-  const phases: number[] = humanBodySurfacePhasesOwnPhases(
-    context,
-    target,
-  );
+  const phases: number[] = humanBodySurfacePhasesOwnPhases(context, target);
   const bottom: IAutoMovieHumanSurfaceBoundary =
     humanBodySurfacePolesBoundary(context, target, "bottom");
   const top: IAutoMovieHumanSurfaceBoundary =
@@ -53,9 +58,7 @@ export function humanBodySurfaceLoft(
       ? humanBodySurfaceReadCapHeight(target, "bottom")
       : null;
   const topTip: number | null =
-    top.kind === "pole"
-      ? humanBodySurfaceReadCapHeight(target, "top")
-      : null;
+    top.kind === "pole" ? humanBodySurfaceReadCapHeight(target, "top") : null;
   const bottomY: number =
     bottomTip ??
     (bottom.kind === "pole"
@@ -148,11 +151,7 @@ export function humanBodySurfaceLoft(
   for (let k: number = 0; k + 1 < heights.length; k++) {
     humanLoftMeshGroup(
       context.mesh,
-      humanBodySurfaceReadInterval(
-        target,
-        heights[k]!,
-        heights[k + 1]!,
-      ),
+      humanBodySurfaceReadInterval(target, heights[k]!, heights[k + 1]!),
     );
     // Rings with one shared phase set join by a band, leaving out the
     // cells inside a root loop; inherited rings join by a zipper.

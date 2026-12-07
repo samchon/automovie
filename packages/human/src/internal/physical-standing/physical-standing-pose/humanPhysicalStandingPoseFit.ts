@@ -1,12 +1,27 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMath, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieFitHumanPhysicalStandingPose, IAutoMoviePhysicalJoint, IAutoMoviePhysicalJointAxis, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieFitHumanPhysicalStandingPose,
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalJointAxis,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { openHumanPhysicalArms } from "../physical-arms/openHumanPhysicalArms";
 import type { IHumanPhysicalSoleVertex } from "../physical-sole/IHumanPhysicalSoleVertex";
 import { findLowestHumanPhysicalSoleVertex } from "../physical-sole/findLowestHumanPhysicalSoleVertex";
 import { plantHumanPhysicalSole } from "../physical-sole/plantHumanPhysicalSole";
 import { readHumanPhysicalSoleLowering } from "../physical-sole/readHumanPhysicalSoleLowering";
 import { swingHumanPhysicalShank } from "../physical-sole/swingHumanPhysicalShank";
-
 
 /**
  * Fit authored standing targets to a horizontal floor in metres for native
@@ -269,12 +284,10 @@ export function humanPhysicalStandingPoseFit(
     if (!swingHumanPhysicalShank(profile, seeded, plan.side, plan.foot))
       return { success: false, reason: "fit" };
 
-  const solve = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets(
-    {
-      profile,
-      bones,
-    },
-  );
+  const solve = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({
+    profile,
+    bones,
+  });
   const fit = solve({
     targets: seeded,
     tolerance,
@@ -289,8 +302,7 @@ export function humanPhysicalStandingPoseFit(
       }),
   });
   const residual: number = fit.residual;
-  if (residual > tolerance)
-    return { success: false, reason: "fit", residual };
+  if (residual > tolerance) return { success: false, reason: "fit", residual };
   // A forearm resting on the waist is admitted as the skin's give in the
   // display but would start inside a rigid hull: each arm opens at the
   // shoulder by the least abduction that clears it. It opens after the

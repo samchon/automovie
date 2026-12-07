@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanEffector, IAutoMovieMotionSlot } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionSlot,
+} from "@automovie/interface";
 
 /**
  * The slot role a bearing part plays on a site.

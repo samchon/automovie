@@ -1,13 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import type { StorageConstructionBuilder } from "./StorageConstructionBuilder";
-import type { StorageConstructionDrawn } from "./StorageConstructionDrawn";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { STORAGE_CONSTRUCTION_ESTIMATES } from "./STORAGE_CONSTRUCTION_ESTIMATES";
 import { STORAGE_CONSTRUCTION_LAMINATE as LAMINATE } from "./STORAGE_CONSTRUCTION_LAMINATE";
 import { STORAGE_CONSTRUCTION_SHELVES } from "./STORAGE_CONSTRUCTION_SHELVES";
-import { rectangleStorageConstruction } from "./rectangleStorageConstruction";
+import type { StorageConstructionBuilder } from "./StorageConstructionBuilder";
+import type { StorageConstructionDrawn } from "./StorageConstructionDrawn";
 import { facesStorageConstruction } from "./facesStorageConstruction";
+import { rectangleStorageConstruction } from "./rectangleStorageConstruction";
 
 /**
  * An open bookcase: sides, roof and back round a hollow, a plinth at its

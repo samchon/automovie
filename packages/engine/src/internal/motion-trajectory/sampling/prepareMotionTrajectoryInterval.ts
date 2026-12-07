@@ -1,6 +1,6 @@
+import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import type { IMotionTrajectoryDenseStep } from "./IMotionTrajectoryDenseStep";
 import type { IMotionTrajectoryIntervalResult } from "./IMotionTrajectoryIntervalResult";
-import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 
 /**
  * Locate one completed dense interval for the full and quaternion-only readers.

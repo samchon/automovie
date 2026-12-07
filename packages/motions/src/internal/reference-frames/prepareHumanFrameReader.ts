@@ -53,7 +53,9 @@ export function prepareHumanFrameReader(
       },
     };
     const read: IEntityReader = entity({ before, scope, delay: delay ?? 0 });
-    const at = prepareFirstHumanBinding(() => prepareFrameTargetTransform(scope, read));
+    const at = prepareFirstHumanBinding(() =>
+      prepareFrameTargetTransform(scope, read),
+    );
     const sample = prepareFirstHumanBinding(() => {
       const motion = AutoMovieEngineMotionFrame.prepareSample(scope, read.shape);
       return motion(read.fixed ?? read.at);

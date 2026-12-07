@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IResidentTriangle } from "./IResidentTriangle";
 
 /** An outward box around one resident subtree and its ordered leaves. */

@@ -1,14 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type { IHumanBendChain } from "./IHumanBendChain";
+import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
+import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
 import type {
   IHumanBendSearchCandidate,
 } from "./IHumanBendSearchCandidate";
-import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
-import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
 import {
   prepareHumanBendLevelSolver,
 } from "./prepareHumanBendLevelSolver";
-import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 
 /** Place the elbow as close as admitted to shoulder height. */
 export function prepareHumanBendLevel(

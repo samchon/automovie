@@ -1,14 +1,18 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
-import { readXpbdJointAnchorArm } from "../xpbd-joint/readXpbdJointAnchorArm";
-import { add as addVector3 } from "../vectors/vector3/add";
-import { cross as crossVector3 } from "../vectors/vector3/cross";
-import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { cross as crossVector3 } from "../vectors/vector3/cross";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { readXpbdJointAnchorArm } from "../xpbd-joint/readXpbdJointAnchorArm";
 
 /**
  * An edge's free axes: columns, motors and present relative velocities.
@@ -45,10 +49,7 @@ export function prepareBuildXpbdArticulationTreeAxes(
           chart.nearest(
             multiplyQuaternion(
               inverseQuaternion(frame),
-              multiplyQuaternion(
-                joint.child.orientation,
-                childFrame.rotation,
-              ),
+              multiplyQuaternion(joint.child.orientation, childFrame.rotation),
             ),
           ),
         );

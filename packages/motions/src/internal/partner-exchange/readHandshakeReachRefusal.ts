@@ -1,12 +1,20 @@
-import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
-import type { IHandshakeReachMiss } from "./IHandshakeReachMiss";
-import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";
-import type { IAutoMovieMotionHumanRefusal, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IHandshakeReachRun } from "./IHandshakeReachRun";
-import { HANDSHAKE_REACH_REFUSAL_BAND } from "./HANDSHAKE_REACH_REFUSAL_BAND";
-import type { IHandshakeReachRefusalBand } from "./IHandshakeReachRefusalBand";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanRefusal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HANDSHAKE_REACH_REFUSAL_BAND } from "./HANDSHAKE_REACH_REFUSAL_BAND";
+import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
+import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";
+import type { IHandshakeReachMiss } from "./IHandshakeReachMiss";
+import type { IHandshakeReachRefusalBand } from "./IHandshakeReachRefusalBand";
+import type { IHandshakeReachRun } from "./IHandshakeReachRun";
 
 /**
  * The refusal of a missed meeting: the bound that failed with its measured

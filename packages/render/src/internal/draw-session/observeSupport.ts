@@ -1,12 +1,13 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 import * as THREE from "three";
-import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
+
+import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
 import { PLACED_FRAME_TOLERANCE } from "../collision-inspection/PLACED_FRAME_TOLERANCE";
 import { readNativeRigidFrame } from "../collision-inspection/readNativeRigidFrame";
-import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
-import { readPlacedMatrix } from "./readPlacedMatrix";
+import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
 import { pointOf } from "./pointOf";
+import { readPlacedMatrix } from "./readPlacedMatrix";
 
 /** Read one author-bound socket and its displayed support frame from the same pose. */
 export function observeSupport(

@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -20,10 +21,10 @@ import {
 } from "../../authoring";
 import { AutoMovieMotionHumanRefusal } from "../../law";
 import { AutoMovieMotionHumanObject } from "../../perform";
+import { HUMAN_BOW_LIFT } from "./HUMAN_BOW_LIFT";
 import { HUMAN_BOW_TILT } from "./HUMAN_BOW_TILT";
 import { HUMAN_BOW_TRAVEL } from "./HUMAN_BOW_TRAVEL";
 import type { HumanBowInstant } from "./HumanBowInstant";
-import { HUMAN_BOW_LIFT } from "./HUMAN_BOW_LIFT";
 
 /**
  * Stage violin contact, the sounding stroke and aerated recovery.

@@ -1,9 +1,22 @@
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineFraming, AutoMovieEngineText } from "@automovie/engine";
-import type { IAutoMovieBuiltElement, IAutoMovieBuiltEnvironment, IAutoMovieComputeModelRestExtent, IAutoMovieEnvironment, IAutoMovieModel, IAutoMovieSpaceObservationStation, IAutoMovieSubjectBox } from "@automovie/interface";
+import {
+  AutoMovieEngineBuiltEnvironment,
+  AutoMovieEngineFraming,
+  AutoMovieEngineText,
+} from "@automovie/engine";
+import type {
+  IAutoMovieBuiltElement,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieComputeModelRestExtent,
+  IAutoMovieEnvironment,
+  IAutoMovieModel,
+  IAutoMovieSpaceObservationStation,
+  IAutoMovieSubjectBox,
+} from "@automovie/interface";
+
 import type { IAutoMovieRenderDrawView } from "../../draw/IAutoMovieRenderDrawView";
 import type { IStationView } from "./IStationView";
-import { stagedBox } from "./stagedBox";
 import { isViewName } from "./isViewName";
+import { stagedBox } from "./stagedBox";
 
 /**
  * Plan fixed views for observation stations with a pose.

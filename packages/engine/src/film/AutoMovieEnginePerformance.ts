@@ -29,20 +29,6 @@ import {
   type IAutoMovieYawPitch,
 } from "@automovie/interface";
 
-import { indexPreviousActorSynthesis } from "../internal/actor-synthesis/indexPreviousActorSynthesis";
-import { resumeActorSynthesisRuntime } from "../internal/actor-synthesis/resumeActorSynthesisRuntime";
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionClip } from "../motion/AutoMovieEngineMotionClip";
-import { AutoMovieEngineMotionTrajectory } from "../motion/AutoMovieEngineMotionTrajectory";
-import { actorAimPoint } from "../internal/actor-synthesis/actorAimPoint";
-import { actorContextWorldFrame } from "../internal/actor-synthesis/actorContextWorldFrame";
-import { prepareActorPointInModelSpace } from "../internal/actor-synthesis/prepareActorPointInModelSpace";
-import { synthesizeActorReach } from "../internal/actor-synthesis/synthesizeActorReach";
-import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
-import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { GAIT_SAMPLES } from "../internal/actor-performance/GAIT_SAMPLES";
 import type { IActionDisplacement } from "../internal/actor-performance/IActionDisplacement";
 import type { IAutoMovieMaskedChannels } from "../internal/actor-performance/IAutoMovieMaskedChannels";
@@ -63,8 +49,22 @@ import { layerClips } from "../internal/actor-performance/layerClips";
 import { maskMotionToRegion } from "../internal/actor-performance/maskMotionToRegion";
 import { maskedAnything } from "../internal/actor-performance/maskedAnything";
 import { padRestLeadIn } from "../internal/actor-performance/padRestLeadIn";
-import { readTargetPoint } from "../internal/film-shared/readTargetPoint";
 import { seedRestArticulation } from "../internal/actor-performance/seedRestArticulation";
+import { actorAimPoint } from "../internal/actor-synthesis/actorAimPoint";
+import { actorContextWorldFrame } from "../internal/actor-synthesis/actorContextWorldFrame";
+import { indexPreviousActorSynthesis } from "../internal/actor-synthesis/indexPreviousActorSynthesis";
+import { prepareActorPointInModelSpace } from "../internal/actor-synthesis/prepareActorPointInModelSpace";
+import { resumeActorSynthesisRuntime } from "../internal/actor-synthesis/resumeActorSynthesisRuntime";
+import { synthesizeActorReach } from "../internal/actor-synthesis/synthesizeActorReach";
+import { readTargetPoint } from "../internal/film-shared/readTargetPoint";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineMotionClip } from "../motion/AutoMovieEngineMotionClip";
+import { AutoMovieEngineMotionTrajectory } from "../motion/AutoMovieEngineMotionTrajectory";
+import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
+import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 
 /** Synthesize actor performances and launches. */
 export namespace AutoMovieEnginePerformance {
@@ -121,7 +121,9 @@ export namespace AutoMovieEnginePerformance {
       context: IAutoMovieActorContext,
       prior: ReadonlyMap<string, IAutoMovieBeatEndActorState> | undefined,
     ): IAutoMovieMotion | null {
-      const previousActor: IAutoMovieBeatEndActorState | undefined = prior?.get(actor);
+      const previousActor: IAutoMovieBeatEndActorState | undefined = prior?.get(
+        actor,
+      );
       const ctx: IAutoMovieActorContext = resumeActorSynthesisRuntime(
         context,
         previousActor,

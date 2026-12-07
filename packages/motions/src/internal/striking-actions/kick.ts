@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanKick,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";

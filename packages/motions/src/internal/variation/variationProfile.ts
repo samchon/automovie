@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanVariationProfile, IAutoMovieMotionHumanVariationProfiled } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanVariationProfile,
+  IAutoMovieMotionHumanVariationProfiled,
+} from "@automovie/interface";
+
 import { prepareHumanVariationProfile } from "../seeded-variation/prepareHumanVariationProfile";
 
 /**

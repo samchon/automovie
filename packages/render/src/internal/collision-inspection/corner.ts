@@ -1,4 +1,7 @@
-import type { IAutoMovieSubjectBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSubjectBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The lowest `min` or the highest `max` corner of a set of boxes.

@@ -1,4 +1,8 @@
-import type { IAutoMovieInspectionRequest, IAutoMovieInspectionView } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionRequest,
+  IAutoMovieInspectionView,
+} from "@automovie/interface";
+
 import { formatInspectionRequest } from "../internal/inspection-identity/formatInspectionRequest";
 import { formatInspectionView } from "../internal/inspection-identity/formatInspectionView";
 import { listKindOptions as listKindOptionsInternal } from "../internal/inspection-identity/listKindOptions";

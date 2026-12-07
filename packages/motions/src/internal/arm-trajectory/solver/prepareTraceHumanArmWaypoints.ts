@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
+
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";

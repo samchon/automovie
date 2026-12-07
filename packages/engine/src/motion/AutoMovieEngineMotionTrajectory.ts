@@ -13,18 +13,18 @@ import type {
   IAutoMovieWarpRoot,
 } from "@automovie/interface";
 
+import { integrateMotionTrajectoryStepImplementation } from "../internal/motion-trajectory/integrateMotionTrajectoryStepImplementation";
 import { integrateMotionTrajectoryDynamics } from "../internal/motion-trajectory/integration/integrateMotionTrajectoryDynamics";
-import { prepareMotionSpeedProfile } from "../internal/motion-trajectory/speed-profile/prepareMotionSpeedProfile";
-import { readMotionSpeedProfileReach } from "../internal/motion-trajectory/speed-profile/readMotionSpeedProfileReach";
 import { prepareMotionSuperposedMinimumJerk } from "../internal/motion-trajectory/minimum-jerk/prepareMotionSuperposedMinimumJerk";
 import { prepareMotionSuperposedMinimumJerkPosition } from "../internal/motion-trajectory/minimum-jerk/prepareMotionSuperposedMinimumJerkPosition";
-import { prepareFollowPathMotion } from "../internal/motion-trajectory/root-motion/prepareFollowPathMotion";
-import { scaleMotionClipTime } from "../internal/motion-trajectory/root-motion/scaleMotionClipTime";
-import { prepareTravelMotion } from "../internal/motion-trajectory/root-motion/prepareTravelMotion";
-import { prepareMotionWarpRoot } from "../internal/motion-trajectory/root-motion/prepareMotionWarpRoot";
-import { prepareLocomoteMotion } from "../internal/motion-trajectory/root-motion/prepareLocomoteMotion";
 import { classifyMotionLocomoteGroundDisplacement } from "../internal/motion-trajectory/root-motion/classifyMotionLocomoteGroundDisplacement";
-import { integrateMotionTrajectoryStepImplementation } from "../internal/motion-trajectory/integrateMotionTrajectoryStepImplementation";
+import { prepareFollowPathMotion } from "../internal/motion-trajectory/root-motion/prepareFollowPathMotion";
+import { prepareLocomoteMotion } from "../internal/motion-trajectory/root-motion/prepareLocomoteMotion";
+import { prepareMotionWarpRoot } from "../internal/motion-trajectory/root-motion/prepareMotionWarpRoot";
+import { prepareTravelMotion } from "../internal/motion-trajectory/root-motion/prepareTravelMotion";
+import { scaleMotionClipTime } from "../internal/motion-trajectory/root-motion/scaleMotionClipTime";
+import { prepareMotionSpeedProfile } from "../internal/motion-trajectory/speed-profile/prepareMotionSpeedProfile";
+import { readMotionSpeedProfileReach } from "../internal/motion-trajectory/speed-profile/readMotionSpeedProfileReach";
 
 /** Public operations for Auto Movie Engine Motion Trajectory. */
 export namespace AutoMovieEngineMotionTrajectory {
@@ -83,7 +83,12 @@ export namespace AutoMovieEngineMotionTrajectory {
     acceleration: number,
     deceleration: number,
   ): IAutoMovieSpeedProfile.IReachResult {
-    return readMotionSpeedProfileReach(speed, length, acceleration, deceleration);
+    return readMotionSpeedProfileReach(
+      speed,
+      length,
+      acceleration,
+      deceleration,
+    );
   }
 
   /**
@@ -252,7 +257,14 @@ export namespace AutoMovieEngineMotionTrajectory {
     direction: IAutoMovieVector3,
     faceTravel: boolean | undefined = undefined,
   ): IAutoMovieMotion {
-    return prepareLocomoteMotion(id, gait, distance, speed, direction, faceTravel);
+    return prepareLocomoteMotion(
+      id,
+      gait,
+      distance,
+      speed,
+      direction,
+      faceTravel,
+    );
   }
 
   /**

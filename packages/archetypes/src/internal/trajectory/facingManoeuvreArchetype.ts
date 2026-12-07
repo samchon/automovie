@@ -1,8 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
 
 /**
  * The windows in which a body on a trajectory faces a target within a half

@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
+import { humanContactFreedomAxis } from "../contact-freedom/humanContactFreedomAxis";
 import type { HumanLimbFitPolicy } from "../limb-chain-placement/HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "../limb-chain-placement/HumanLimbVanishedRefusal";
-import { humanContactFreedomAxis } from "../contact-freedom/humanContactFreedomAxis";
 import { prepareAdmitHumanLimbGoal } from "../limb-chain-placement/prepareAdmitHumanLimbGoal";
 import { prepareAdmitHumanLimbReach } from "../limb-chain-placement/prepareAdmitHumanLimbReach";
 import { prepareSolveHumanLimbFit } from "../limb-chain-placement/prepareSolveHumanLimbFit";

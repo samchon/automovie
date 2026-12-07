@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /**
  * An arm moved through its stages as one trajectory: goals reached and held,

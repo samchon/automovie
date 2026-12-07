@@ -1,4 +1,9 @@
-import type { AutoMovieVector2Tuple, IAutoMovieResult, IAutoMovieSolidMeshConstraints, IAutoMovieSolidMeshPlan } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieResult,
+  IAutoMovieSolidMeshConstraints,
+  IAutoMovieSolidMeshPlan,
+} from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
 import { regionSolidMesh } from "../solid-construction/regionSolidMesh";
@@ -24,11 +29,7 @@ export function solidMeshPlanTriangulate(
 ): IAutoMovieSolidMeshPlan.IResult {
   const splitResult: IAutoMovieResult<
     IAutoMovieSolidMeshConstraints.IEdge[]
-  > = solidMeshConstraintsSplit(
-    vertices,
-    constraints,
-    period,
-  );
+  > = solidMeshConstraintsSplit(vertices, constraints, period);
   if (!splitResult.success) return solidMeshPlanRefused(splitResult.reason);
   const split: IAutoMovieSolidMeshConstraints.IEdge[] = splitResult.value;
   const edges: IAutoMovieSolidMeshConstraints.ISegment[] = [...split];
@@ -44,7 +45,9 @@ export function solidMeshPlanTriangulate(
   if (!initial.success) return solidMeshPlanRefused(initial.reason);
   let boundaries: ISolidMeshPlanComponent[] = initial.value;
   while (
-    boundaries.some((component: ISolidMeshPlanComponent): boolean => !component.outer)
+    boundaries.some(
+      (component: ISolidMeshPlanComponent): boolean => !component.outer,
+    )
   ) {
     const selected: number = boundaries.findIndex(
       (component: ISolidMeshPlanComponent): boolean => !component.outer,

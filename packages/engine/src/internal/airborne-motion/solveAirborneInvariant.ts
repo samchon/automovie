@@ -3,11 +3,12 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+
 import type { IPreparedPhysicalInertiaFactor } from "../../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
-import { constantAirborneFactor } from "./constantAirborneFactor";
 import { prepareAirborneMomentumDefect } from "./airborne-momentum-defect/prepareAirborneMomentumDefect";
+import { constantAirborneFactor } from "./constantAirborneFactor";
 import { prepareAirborneInvariantFlight } from "./prepareAirborneInvariantFlight";
 
 /**

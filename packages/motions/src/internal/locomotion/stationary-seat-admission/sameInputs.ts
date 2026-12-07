@@ -1,14 +1,14 @@
 import type { IInputs } from "./IInputs";
-import { sameInputsVector as vector } from "./sameInputsVector";
+import { sameInputsDigit as digit } from "./sameInputsDigit";
+import { sameInputsJoint as joint } from "./sameInputsJoint";
+import { sameInputsJoints as joints } from "./sameInputsJoints";
+import { sameInputsList as list } from "./sameInputsList";
+import { sameInputsOptional as optional } from "./sameInputsOptional";
 import { sameInputsQuaternion as quaternion } from "./sameInputsQuaternion";
+import { sameInputsRecord as record } from "./sameInputsRecord";
 import { sameInputsRigid as rigid } from "./sameInputsRigid";
 import { sameInputsTransform as transform } from "./sameInputsTransform";
-import { sameInputsJoint as joint } from "./sameInputsJoint";
-import { sameInputsDigit as digit } from "./sameInputsDigit";
-import { sameInputsJoints as joints } from "./sameInputsJoints";
-import { sameInputsOptional as optional } from "./sameInputsOptional";
-import { sameInputsList as list } from "./sameInputsList";
-import { sameInputsRecord as record } from "./sameInputsRecord";
+import { sameInputsVector as vector } from "./sameInputsVector";
 
 /**
  * Whether two seated arm admissions read the same inputs, so the earlier

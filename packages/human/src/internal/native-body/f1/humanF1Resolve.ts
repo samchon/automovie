@@ -1,20 +1,25 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanF1, IAutoMovieHumanF1Placement, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1,
+  IAutoMovieHumanF1Placement,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
+
+import { admitHumanChainTopology } from "../../body-surface/admitHumanChainTopology";
+import { HUMAN_F1_NOSTRIL } from "../../head/HUMAN_F1_NOSTRIL";
+import { HUMAN_F1_ROOT_CONTROLS } from "../../root-attachment/f1-root-controls/HUMAN_F1_ROOT_CONTROLS";
 import { humanF1PlacementDirection } from "../f1-placement/humanF1PlacementDirection";
 import { humanF1PlacementFrames } from "../f1-placement/humanF1PlacementFrames";
 import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
 import { humanF1PlacementRepose } from "../f1-placement/humanF1PlacementRepose";
+import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
 import { HUMAN_F1_BODY } from "./HUMAN_F1_BODY";
 import { HUMAN_F1_CROTCH } from "./HUMAN_F1_CROTCH";
 import { HUMAN_F1_DIGITS } from "./HUMAN_F1_DIGITS";
-import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
 import { humanF1Auricular } from "./humanF1Auricular";
 import { humanF1LegacyArmscye } from "./humanF1LegacyArmscye";
 import { humanF1LegacyMammary } from "./humanF1LegacyMammary";
 import { humanF1LegacyNostril } from "./humanF1LegacyNostril";
-import { HUMAN_F1_NOSTRIL } from "../../head/HUMAN_F1_NOSTRIL";
-import { HUMAN_F1_ROOT_CONTROLS } from "../../root-attachment/f1-root-controls/HUMAN_F1_ROOT_CONTROLS";
-import { admitHumanChainTopology } from "../../body-surface/admitHumanChainTopology";
-
 
 /**
  * Same frame/source composer; legacy compatibility and native prior stages
@@ -73,9 +78,7 @@ export function humanF1Resolve(
       family: place(digit.family),
     }),
   );
-  const nostril: IAutoMovieHumanConicLoft.IFamily = place(
-    HUMAN_F1_NOSTRIL,
-  );
+  const nostril: IAutoMovieHumanConicLoft.IFamily = place(HUMAN_F1_NOSTRIL);
   const assembled: IAutoMovieHumanF1.IAssembly = {
     crotchProfile: HUMAN_F1_CROTCH,
     frames,

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HUMAN_BALANCE_HAT_CENTRE } from "./HUMAN_BALANCE_HAT_CENTRE";
 import { HUMAN_BALANCE_HAT_MASS } from "./HUMAN_BALANCE_HAT_MASS";
 

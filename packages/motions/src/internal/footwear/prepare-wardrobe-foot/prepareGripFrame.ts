@@ -1,12 +1,26 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieAffordance, IAutoMovieMotionHumanGrasp, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IWardrobePropParams } from "../../apparel/hands/IWardrobePropParams";
+import { readWardrobeAffordance } from "../../apparel/hands/readWardrobeAffordance";
 import { HumanGraspTarget } from "../../grasp-target/HumanGraspTarget";
 import { prepareHumanGraspHand } from "../../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGripPalmClear } from "../../grasp/prepareHumanGripPalmClear";
 import { preparePickUpPostureShoulder } from "../../prop-handling/preparePickUpPostureShoulder";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
-import type { IWardrobePropParams } from "../../apparel/hands/IWardrobePropParams";
-import { readWardrobeAffordance } from "../../apparel/hands/readWardrobeAffordance";
 import type { IPreparedHeelGrip } from "./IPreparedHeelGrip";
 import type { IWardrobeFootGripFrame } from "./IWardrobeFootGripFrame";
 
@@ -43,7 +57,11 @@ export function prepareGripFrame(
   );
   function bindSide(id: "heelLeft" | "heelRight"): IPreparedHeelGrip {
     try {
-      const hold: IAutoMovieAffordance = readWardrobeAffordance(prop, id, "handle");
+      const hold: IAutoMovieAffordance = readWardrobeAffordance(
+        prop,
+        id,
+        "handle",
+      );
       const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGraspTarget(
         prop,
         hold.id,
@@ -83,7 +101,9 @@ export function prepareGripFrame(
     const bound: IPreparedHeelGrip = id === "heelLeft" ? heelLeft : heelRight;
     if (!bound.success) throw bound.error;
     return {
-      frame: AutoMovieEngineRigidTransform.prepareCompose(shoe)(bound.localFrame),
+      frame: AutoMovieEngineRigidTransform.prepareCompose(shoe)(
+        bound.localFrame,
+      ),
       site: id,
       grip: bound.grip,
     };

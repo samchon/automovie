@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSexPair, IAutoMovieHumanChestWall } from "@automovie/interface";
+import type {
+  AutoMovieHumanSexPair,
+  IAutoMovieHumanChestWall,
+} from "@automovie/interface";
 
 /**
  * Women's and men's lines, Heinz et al. 2003, mm on mm of girth: depth R2

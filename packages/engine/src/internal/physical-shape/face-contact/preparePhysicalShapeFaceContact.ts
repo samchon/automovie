@@ -5,25 +5,26 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieEngineDrawing } from "../../../drawing/AutoMovieEngineDrawing";
 import { AutoMovieEngineRigidTransform } from "../../../math/AutoMovieEngineRigidTransform";
 import type { AutoMovieEnginePhysicsFaceContactTypes } from "../../../physics/AutoMovieEnginePhysicsFaceContactTypes";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
-import { prepareReadShapeSupport } from "../support/prepareReadShapeSupport";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
-import { physicalShapeGjkWitness } from "../gjk/physicalShapeGjkWitness";
-import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
-import { UP } from "../../vectors/vector3/UP";
-import { addScaled as addScaledVector3 } from "../../vectors/vector3/addScaled";
-import { add as addVector3 } from "../../vectors/vector3/add";
-import { distance as distanceVector3 } from "../../vectors/vector3/distance";
-import { dot as dotVector3 } from "../../vectors/vector3/dot";
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
-import { prepareLerp as prepareLerpVector3 } from "../../vectors/vector3/prepareLerp";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { UP } from "../../vectors/vector3/UP";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { addScaled as addScaledVector3 } from "../../vectors/vector3/addScaled";
+import { distance as distanceVector3 } from "../../vectors/vector3/distance";
+import { dot as dotVector3 } from "../../vectors/vector3/dot";
+import { prepareLerp as prepareLerpVector3 } from "../../vectors/vector3/prepareLerp";
 import { scale as scaleVector3 } from "../../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
+import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
+import { physicalShapeGjkWitness } from "../gjk/physicalShapeGjkWitness";
+import { prepareReadShapeSupport } from "../support/prepareReadShapeSupport";
 
 /**
  * Prepare a face outline's contact with repeatedly placed shapes.
@@ -41,15 +42,10 @@ export function preparePhysicalShapeFaceContact(
 ) => (
   pose: IAutoMovieRigidTransform,
 ) => AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined {
-  const inverse: IAutoMovieQuaternion = inverseQuaternion(
-    face.rotation,
-  );
+  const inverse: IAutoMovieQuaternion = inverseQuaternion(face.rotation);
   const pieces: readonly (readonly ISide[])[] = partition(outline);
   if (pieces.length === 0) return () => () => undefined;
-  const axis: IAutoMovieVector3 = scaleVector3(
-    column,
-    1 / column.y,
-  );
+  const axis: IAutoMovieVector3 = scaleVector3(column, 1 / column.y);
   const orthogonal: boolean = axis.x === 0 && axis.z === 0;
   function project(point: IAutoMovieVector3): IAutoMovieVector3 {
     return {
@@ -76,9 +72,7 @@ export function preparePhysicalShapeFaceContact(
       shape.kind === "box"
         ? box(shape.halfExtents)
         : shape.kind === "hull"
-          ? readPhysicalShapeHull(shape).faces.map(
-              ({ loop }) => loop,
-            )
+          ? readPhysicalShapeHull(shape).faces.map(({ loop }) => loop)
           : undefined;
     const sphereRadiusSquared: number | undefined =
       shape.kind === "sphere" && orthogonal
@@ -145,11 +139,7 @@ export function preparePhysicalShapeFaceContact(
 
         // The columns clipped at height h form a convex prism. The intersection
         // predicate grows monotonically with h, including circular side contact.
-        return prisms[piece]!(
-          support,
-          bottom.y,
-          support(UP).y,
-        );
+        return prisms[piece]!(support, bottom.y, support(UP).y);
       }
       let best: Contact;
       for (let piece: number = 0; piece < pieces.length; ++piece) {
@@ -170,19 +160,12 @@ function projectTangent(
   capsule: ICapsule,
   project: (point: IAutoMovieVector3) => IAutoMovieVector3,
 ): readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined {
-  const tangent: IAutoMovieVector3 = rotateVectorQuaternion(
-    rotation,
-    UP,
-  );
+  const tangent: IAutoMovieVector3 = rotateVectorQuaternion(rotation, UP);
   if (!(Math.abs(tangent.y) <= 8 * Number.EPSILON)) return undefined;
   const lowest: IAutoMovieVector3 = { ...centre, y: centre.y - capsule.radius };
   return [
-    project(
-      addScaledVector3(lowest, tangent, -capsule.halfLength),
-    ),
-    project(
-      addScaledVector3(lowest, tangent, capsule.halfLength),
-    ),
+    project(addScaledVector3(lowest, tangent, -capsule.halfLength)),
+    project(addScaledVector3(lowest, tangent, capsule.halfLength)),
   ];
 }
 
@@ -270,10 +253,7 @@ function prepareOffset(
   inward: IAutoMovieVector3,
 ): (point: IAutoMovieVector3) => number {
   return (point) =>
-    dotVector3(
-      inward,
-      subtractVector3(point, a),
-    );
+    dotVector3(inward, subtractVector3(point, a));
 }
 
 /** Clip a tangent segment to the convex face without extending a point hold. */
@@ -328,11 +308,7 @@ function prepareSphere(
           ) / squares[index]!,
         ),
       );
-      const candidate: IAutoMovieVector3 = addScaledVector3(
-        a,
-        edge,
-        u,
-      );
+      const candidate: IAutoMovieVector3 = addScaledVector3(a, edge, u);
       const distance: number =
         (candidate.x - centre.x) ** 2 + (candidate.z - centre.z) ** 2;
       if (distance < squared) {
@@ -483,10 +459,7 @@ function prepareRoundSupport(
     const inverse: IAutoMovieQuaternion =
       inverseQuaternion(rotation);
     return (direction) => {
-      const d: IAutoMovieVector3 = rotateVectorQuaternion(
-        inverse,
-        direction,
-      );
+      const d: IAutoMovieVector3 = rotateVectorQuaternion(inverse, direction);
       const r: number = Math.hypot(d.x, d.z);
       const p: IAutoMovieVector3 = {
         x: r === 0 ? 0 : (d.x * radius) / r,
@@ -498,10 +471,7 @@ function prepareRoundSupport(
         p.y = -half;
         p.z = 0;
       }
-      return addVector3(
-        centre,
-        rotateVectorQuaternion(rotation, p),
-      );
+      return addVector3(centre, rotateVectorQuaternion(rotation, p));
     };
   };
 }

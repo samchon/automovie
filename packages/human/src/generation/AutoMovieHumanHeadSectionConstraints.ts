@@ -35,7 +35,12 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     forward: number,
     half: number,
   ): number {
-    return humanHeadSectionConstraintsLateral(extents, shoulders, forward, half);
+    return humanHeadSectionConstraintsLateral(
+      extents,
+      shoulders,
+      forward,
+      half,
+    );
   }
 
   /**
@@ -58,6 +63,11 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     forward: number,
     half: number,
   ): number {
-    return humanHeadSectionConstraintsFrontal(extents, posterior, forward, half);
+    return humanHeadSectionConstraintsFrontal(
+      extents,
+      posterior,
+      forward,
+      half,
+    );
   }
 }

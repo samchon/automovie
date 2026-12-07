@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 import { HINGED_CABINET_KINDS } from "../internal/storage-mechanisms/HINGED_CABINET_KINDS";
-
 import { createHingedCabinetArchetype } from "../internal/storage-mechanisms/createHingedCabinetArchetype";
+import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
 /** Constructs wardrobes with movable leaves and lockers with resting hinges. */
 export namespace AutoMovieArchetypeHingedCabinet {

@@ -1,9 +1,13 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { readHumanGuardStance } from "./readHumanGuardStance";
 
 /** Read the virtual partner's contact frame from the entry proportions. */

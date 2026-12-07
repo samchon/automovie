@@ -1,4 +1,5 @@
 import { IAutoMovieSemanticMask } from "@automovie/interface";
+
 import { canonicalSemanticMaskPayload } from "./canonicalSemanticMaskPayload";
 import { verifySemanticMask } from "./verifySemanticMask";
 

@@ -8,8 +8,8 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
 
 /** Hold the listener's displayed standing pose over the response window. */
 export function sceneResponseStill(

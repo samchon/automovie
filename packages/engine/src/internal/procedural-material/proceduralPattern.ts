@@ -1,4 +1,5 @@
 import type { IAutoMovieProceduralSurface } from "@automovie/interface";
+
 import { clampUnitInterval } from "../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 import { proceduralCells } from "./proceduralCells";
 import { proceduralFractal } from "./proceduralFractal";
@@ -28,9 +29,7 @@ export function proceduralPattern(
   switch (surface.kind) {
     case "plaster":
     case "clay":
-      return clampUnitInterval(
-        noise(x / s, y / s, z / s),
-      );
+      return clampUnitInterval(noise(x / s, y / s, z / s));
     case "stone": {
       const [f1, f2]: [number, number] = proceduralCells(
         seed,

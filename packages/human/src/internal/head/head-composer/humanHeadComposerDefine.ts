@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanEar, IAutoMovieHumanHeadComposer, IAutoMovieHumanPair } from "@automovie/interface";
+import type {
+  IAutoMovieHumanEar,
+  IAutoMovieHumanHeadComposer,
+  IAutoMovieHumanPair,
+} from "@automovie/interface";
+
 import { humanHeadOriginalSourcesCreate } from "../head-original-sources/humanHeadOriginalSourcesCreate";
 
 /**

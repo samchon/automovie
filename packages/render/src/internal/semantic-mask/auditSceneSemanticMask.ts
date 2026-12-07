@@ -1,10 +1,11 @@
 import type { IAutoMovieSemanticMaskCoverage } from "@automovie/interface";
 import * as THREE from "three";
+
+import type { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
 import { isMesh } from "../three-kinds/isMesh";
 import { maskRoots } from "./maskRoots";
 import { nearestSemanticMaskRoot } from "./nearestSemanticMaskRoot";
 import { unresolvedOf } from "./unresolvedOf";
-import type { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
 
 /**
  * Join a supplied palette to assembled scene roots in both directions without

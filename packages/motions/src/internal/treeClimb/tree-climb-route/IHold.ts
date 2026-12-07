@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSupport, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { HoldKind } from "./HoldKind";
 import type { ILoad } from "./ILoad";

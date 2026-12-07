@@ -1,7 +1,6 @@
 import type { IAutoMovieVehicleDifferential } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
 
 /**

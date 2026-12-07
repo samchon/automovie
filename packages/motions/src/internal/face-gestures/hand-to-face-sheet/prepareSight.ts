@@ -1,9 +1,18 @@
-import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { ISight } from "./ISight";
+import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
 import { SIGHT as HAND_TO_FACE_SHEET_DATA_SIGHT } from "../hand-to-face-sheet-data/SIGHT";
+import type { ISight } from "./ISight";
 
 /**
  * The bones a sheet's place reads on a posture, and the point between the eyes.

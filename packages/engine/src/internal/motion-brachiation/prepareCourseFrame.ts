@@ -1,6 +1,10 @@
-import type { IAutoMovieVector3, IAutoMovieMotionFrameSample, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { ICourseSample } from "./ICourseSample";
 
 /** Place prepared plane samples in world axes. */

@@ -1,10 +1,14 @@
-import type { IAutoMovieConicArc, IAutoMovieConicArcField, IAutoMovieConicFieldJet } from "@automovie/interface";
-import { AD } from "../engineConicFieldJet/AD";
+import type {
+  IAutoMovieConicArc,
+  IAutoMovieConicArcField,
+  IAutoMovieConicFieldJet,
+} from "@automovie/interface";
 
-import { weight } from "./weight";
+import { AD } from "../engineConicFieldJet/AD";
 import { evaluate } from "./evaluate";
-import { orient } from "./orient";
 import { finish } from "./finish";
+import { orient } from "./orient";
+import { weight } from "./weight";
 
 /** Read quadratic source partials at an already selected numeric clock. */
 export function read(
@@ -31,15 +35,6 @@ export function read(
   const a: IAutoMovieConicFieldJet.IJet = extents[ray.reverse ? 1 : 0];
   const b: IAutoMovieConicFieldJet.IJet = extents[ray.reverse ? 0 : 1];
   const geometry: IAutoMovieConicArcField.IGeometry<IAutoMovieConicFieldJet.IJet> =
-    evaluate(
-      AD,
-      a,
-      b,
-      weight(AD, shoulder),
-      AD.constant(ray.native),
-    );
-  return finish(
-    orient(AD, geometry, ray.reverse),
-    ray,
-  );
+    evaluate(AD, a, b, weight(AD, shoulder), AD.constant(ray.native));
+  return finish(orient(AD, geometry, ray.reverse), ray);
 }

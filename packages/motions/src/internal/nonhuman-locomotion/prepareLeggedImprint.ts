@@ -11,6 +11,7 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieMotionLegged } from "../../legged/AutoMovieMotionLegged";
 import { refuseImprintContact } from "../nonhuman-transport/imprint-refusal/refuseImprintContact";
 

@@ -1,5 +1,4 @@
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-
 import type { IContext as IHumanArmTrajectoryModelContext } from "./IContext";
 
 /**

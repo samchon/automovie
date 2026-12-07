@@ -1,4 +1,5 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
+
 import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
 
 /**

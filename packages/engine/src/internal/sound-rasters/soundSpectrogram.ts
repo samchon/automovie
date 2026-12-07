@@ -1,4 +1,5 @@
 import type { IAutoMovieProductionSoundRaster } from "@automovie/interface";
+
 import { AutoMovieEngineProductionSoundEvidenceRasters } from "../../sound/AutoMovieEngineProductionSoundEvidenceRasters";
 import { clamp } from "../scalar-arithmetic/scalarArithmetic/clamp";
 import { setPixel } from "../sound-limiting/setPixel";

@@ -3,14 +3,14 @@ import type {
   IAutoMovieMotionHumanWalkCadence,
 } from "@automovie/interface";
 
-import { HUMAN_ATTRIBUTE_EFFECTS } from "../ensemble/HUMAN_ATTRIBUTE_EFFECTS";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IWalkCadenceContext } from "./IWalkCadenceContext";
-import { WALK_TEMPO_HOLD } from "../walk-tempo/WALK_TEMPO_HOLD";
-import { walkCadenceBeats } from "./walkCadenceBeats";
-import { walkCadencePeriod } from "./walkCadencePeriod";
+import { HUMAN_ATTRIBUTE_EFFECTS } from "../ensemble/HUMAN_ATTRIBUTE_EFFECTS";
 import { prepareEffect as humanAttributePrepareEffect } from "../ensemble/human-attribute/prepareEffect";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
+import { WALK_TEMPO_HOLD } from "../walk-tempo/WALK_TEMPO_HOLD";
+import type { IWalkCadenceContext } from "./IWalkCadenceContext";
+import { walkCadenceBeats } from "./walkCadenceBeats";
+import { walkCadencePeriod } from "./walkCadencePeriod";
 
 /**
  * The film seconds a walker's heel strikes land at, entrained to a beat

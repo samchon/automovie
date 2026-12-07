@@ -8,15 +8,16 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
+
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { planHumanAction } from "../action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import {
   prepareReadHumanArmBeneath,
 } from "./prepareReadHumanArmBeneath";
-import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
-import { planHumanAction } from "../action-preparation/planHumanAction";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /** Prepare the arm trajectory for a live goal written by the underlying part. */
 export function prepareHumanTracedArmTrajectory(
@@ -25,9 +26,7 @@ export function prepareHumanTracedArmTrajectory(
 ): IAutoMovieMotionHumanPreparedPart {
   const left: boolean = props.side === "left";
   const limb: AutoMovieHumanLimb = left ? "leftArm" : "rightArm";
-  const spanEnd: number = [props.span, ...(props.transports ?? [])].at(
-    -1,
-  )!.end;
+  const spanEnd: number = [props.span, ...(props.transports ?? [])].at(-1)!.end;
   const over: IAutoMovieMotionHumanActionContext = {
     ...context,
     beneath: [...(context.beneath ?? []), props.part],

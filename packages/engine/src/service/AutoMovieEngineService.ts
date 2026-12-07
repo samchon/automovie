@@ -27,6 +27,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import {
   appendServiceCrossings as appendServiceCrossingsImplementation,
 } from "../internal/service-crossings/appendServiceCrossings";
@@ -119,7 +120,13 @@ export namespace AutoMovieEngineService {
     path: string,
     out: IAutoMovieViolationAppendSink,
   ): void {
-    return appendServiceCrossingsImplementation(network, environment, segment, path, out);
+    return appendServiceCrossingsImplementation(
+      network,
+      environment,
+      segment,
+      path,
+      out,
+    );
   }
 
   /**
@@ -187,7 +194,12 @@ export namespace AutoMovieEngineService {
       out: IAutoMovieViolationAppendSink,
     ) => void,
   ): void {
-    return appendServiceNetworkSystemsImplementation(network, root, out, positive);
+    return appendServiceNetworkSystemsImplementation(
+      network,
+      root,
+      out,
+      positive,
+    );
   }
 
   /**
@@ -206,7 +218,12 @@ export namespace AutoMovieEngineService {
     path: string,
     out: IAutoMovieViolationAppendSink,
   ): void {
-    return appendServiceSleeveOnFaceImplementation(environment, sleeve, path, out);
+    return appendServiceSleeveOnFaceImplementation(
+      environment,
+      sleeve,
+      path,
+      out,
+    );
   }
 
   /**

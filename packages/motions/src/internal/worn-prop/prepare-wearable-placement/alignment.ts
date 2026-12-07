@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanHandAlignment } from "../../hand-kinematics/prepareHumanHandAlignment";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { UP } from "../../reference-frames/UP";
 import { ZERO } from "../../reference-frames/ZERO";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 
 /**
  * The rotation that lays the wear socket on a region: the socket's `+Y` onto

@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /**
  * Units of the recorded appliance dimensions.

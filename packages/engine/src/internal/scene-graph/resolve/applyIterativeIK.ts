@@ -5,18 +5,19 @@ import {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { blendVector } from "../../animation-channels/blendVector";
+import { compose, decompose, position } from "../../matrix/matrix4";
+import {
+  multiply,
+  prepareSlerp,
+  rotateVector,
+} from "../../rotation/quaternion";
+import { shortestArcBetween } from "../../rotation/shortestArcBetween";
+import { add, length, normalize, scale, subtract } from "../../vectors/vector3";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
 import { validateInfluence } from "./validateInfluence";
-import { shortestArcBetween } from "../../rotation/shortestArcBetween";
-import { position, decompose, compose } from "../../matrix/matrix4";
-import {
-  rotateVector,
-  prepareSlerp,
-  multiply,
-} from "../../rotation/quaternion";
-import { length, subtract, normalize, add, scale } from "../../vectors/vector3";
 
 /**
  * Apply CCD or FABRIK to a world-space chain and update the caller's
@@ -52,9 +53,7 @@ export function applyIterativeIK(
   );
   const lengths: number[] = [];
   for (let i: number = 0; i + 1 < before.length; ++i) {
-    const span: number = length(
-      subtract(before[i + 1]!, before[i]!),
-    );
+    const span: number = length(subtract(before[i + 1]!, before[i]!));
     if (span <= 0)
       throw new Error(
         `world driver iterative IK segment ${i} length must be > 0, but was ${span}`,
@@ -127,12 +126,8 @@ function solveCcd(
       // the zero vector, and rotationBetween of a zero vector is the identity.
       // The pivot simply contributes nothing that sweep, no guard needed.
       const rot: IAutoMovieQuaternion = shortestArcBetween(
-        normalize(
-          subtract(p[tip]!, p[j]!),
-        ),
-        normalize(
-          subtract(goal, p[j]!),
-        ),
+        normalize(subtract(p[tip]!, p[j]!)),
+        normalize(subtract(goal, p[j]!)),
       );
       for (let k: number = j + 1; k <= tip; ++k)
         p[k] = add(
@@ -169,19 +164,13 @@ function solveFabrik(
     (sum: number, l: number): number => sum + l,
     0,
   );
-  const toGoal: IAutoMovieVector3 = subtract(
-    goal,
-    root,
-  );
+  const toGoal: IAutoMovieVector3 = subtract(goal, root);
   const goalDistance: number = length(toGoal);
 
   if (goalDistance >= total) {
     // Segment lengths are validated strictly positive, so total > 0 and the
     // division below is always safe here.
-    const dir: IAutoMovieVector3 = scale(
-      toGoal,
-      1 / goalDistance,
-    );
+    const dir: IAutoMovieVector3 = scale(toGoal, 1 / goalDistance);
     let cumulative: number = 0;
     for (let i: number = 1; i <= tip; ++i) {
       cumulative += lengths[i - 1]!;
@@ -228,9 +217,7 @@ function solveFabrik(
  * Unit vector of `v`, or the deterministic fallback when `v` is degenerate.
  */
 function unitOr(v: IAutoMovieVector3): IAutoMovieVector3 {
-  return length(v) < 1e-12
-    ? FALLBACK_DIR
-    : normalize(v);
+  return length(v) < 1e-12 ? FALLBACK_DIR : normalize(v);
 }
 
 // The exact shortest-arc rotation now lives in worldShared.rotationBetween,
@@ -275,11 +262,7 @@ function writeChain(
         : dec.rotation;
     world.set(
       d.chain[j]!,
-      compose(
-        blendVector(before[j]!, after[j]!, t),
-        rotation,
-        dec.scale,
-      ),
+      compose(blendVector(before[j]!, after[j]!, t), rotation, dec.scale),
     );
   }
   recompose(d.chain[tip]!, world, localById, childrenById);

@@ -1,12 +1,20 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanForceResponse, IAutoMovieResolveBalanceOutcome, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceResponse,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResolveBalanceOutcome,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanForce } from "../../../authoring/AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-
-import { fulcrum as humanForceResponseFulcrum } from "./fulcrum";
 import type { ResponseInstant } from "./ResponseInstant";
+import { fulcrum as humanForceResponseFulcrum } from "./fulcrum";
 
 /*
  * A partner's response to a pull through grips, the outcomes of `perturb` a

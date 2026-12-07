@@ -84,7 +84,11 @@ export function constructionBoundary(
     [first, fa, la],
     [last, fb, lb],
   ] as const) {
-    const fault: string | null = constructionBoundaryRegular(field, frame, displacement);
+    const fault: string | null = constructionBoundaryRegular(
+      field,
+      frame,
+      displacement,
+    );
     if (fault !== null) return fault;
   }
   return null;

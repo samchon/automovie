@@ -1,4 +1,7 @@
-import type { AutoMovieHumanLimb, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
 import type { IReading as IAquaticHeldReading } from "./IReading";
 

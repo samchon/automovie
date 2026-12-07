@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../../authoring/AutoMovieMotionHumanAuthoring";
@@ -24,12 +25,12 @@ import {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
-import { RISE } from "./give/RISE";
+import type { ContactResponseInstant } from "./ContactResponseInstant";
 import { HOLD } from "./give/HOLD";
 import { RETURN } from "./give/RETURN";
+import { RISE } from "./give/RISE";
 import { head } from "./give/head";
 import { trunk } from "./give/trunk";
-import type { ContactResponseInstant } from "./ContactResponseInstant";
 
 /**
  * A give's act: the rise, the hold and the return.

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanDive, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanDive,
+} from "@automovie/interface";
 
 /**
  * Each kind's joint angles at full extent, clinical degrees, for a dive to

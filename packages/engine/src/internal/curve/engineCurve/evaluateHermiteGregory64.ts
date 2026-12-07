@@ -1,7 +1,11 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieEvaluateHermiteGregory64 } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieEvaluateHermiteGregory64,
+} from "@automovie/interface";
+
 import { add as add64 } from "../engineCurveMath64/add";
-import { sub as sub64 } from "../engineCurveMath64/sub";
 import { scale as scale64 } from "../engineCurveMath64/scale";
+import { sub as sub64 } from "../engineCurveMath64/sub";
 
 /**
  * Evaluate a rational Hermite transfinite chart and its first partials.
@@ -74,10 +78,7 @@ export function evaluateHermiteGregory64(
       const side: AutoMovieVector3Tuple = vertical[x]![y]!.crossTangent;
       const bottom: AutoMovieVector3Tuple = horizontal[y]![x]!.crossTangent;
       const twist: AutoMovieVector3Tuple = scale64(
-        add64(
-          scale64(side, a),
-          scale64(bottom, b),
-        ),
+        add64(scale64(side, a), scale64(bottom, b)),
         1 / denominator,
       );
       const du: AutoMovieVector3Tuple = scale64(

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEffectorGoal } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorGoal,
+} from "@automovie/interface";
+
 import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
 import { humanReachTrajectoryPartner } from "../reach-placement/humanReachTrajectoryPartner";
 

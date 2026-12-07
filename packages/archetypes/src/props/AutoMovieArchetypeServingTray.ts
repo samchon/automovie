@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
-
 import { createServingTrayArchetype } from "../internal/tableware-geometry/createServingTrayArchetype";
+import { type AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
 
 /** Public operations for Auto Movie Archetype Serving Tray. */
 export namespace AutoMovieArchetypeServingTray {

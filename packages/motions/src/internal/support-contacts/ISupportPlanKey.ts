@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportTrajectoryLeg } from "../locomotion/ISupportTrajectoryLeg";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { SupportContactPlace } from "./SupportContactPlace";
 
 /*

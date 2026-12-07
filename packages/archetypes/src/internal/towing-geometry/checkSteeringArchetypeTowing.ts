@@ -1,8 +1,8 @@
 import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
 import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
 
 /**

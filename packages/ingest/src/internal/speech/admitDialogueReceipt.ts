@@ -10,8 +10,8 @@ import type {
   IAutoMovieProductionTtsReceipt,
 } from "@automovie/interface";
 
-import { resampleProductionAudio } from "../wave/resampleProductionAudio";
 import { decodeWaveAudio } from "../wave/decodeWaveAudio";
+import { resampleProductionAudio } from "../wave/resampleProductionAudio";
 
 export function admitDialogueReceipt(
   props: IAutoMovieAdmitProductionTtsReceipt.IProps,

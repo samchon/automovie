@@ -1,5 +1,5 @@
-import { initializePhysicalIcpPlannerSegments } from "../internal/icp-planner/initializePhysicalIcpPlannerSegments";
 import { PHYSICAL_ICP_PLANNER_SEGMENTS_MINIMUM_SPLINE_DURATION } from "../internal/icp-planner/PHYSICAL_ICP_PLANNER_SEGMENTS_MINIMUM_SPLINE_DURATION";
+import { initializePhysicalIcpPlannerSegments } from "../internal/icp-planner/initializePhysicalIcpPlannerSegments";
 import { preparePhysicalIcpPlannerSegmentsCompute } from "../internal/icp-planner/preparePhysicalIcpPlannerSegmentsCompute";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "./AutoMovieEnginePhysicalPlanarPolygon";

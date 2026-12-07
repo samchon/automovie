@@ -8,15 +8,15 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
-import type { IHumanPosturePreparationPrepared } from "../../posture-curves/IHumanPosturePreparationPrepared";
 import { humanPosturePreparationPrepare } from "../../body-kinematics/humanPosturePreparationPrepare";
 import { prepareHumanPosturePreparationRigid } from "../../body-kinematics/prepareHumanPosturePreparationRigid";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
+import type { IHumanPosturePreparationPrepared } from "../../posture-curves/IHumanPosturePreparationPrepared";
 import { CRAWL_MAX_TRUNK_PITCH } from "./CRAWL_MAX_TRUNK_PITCH";
-import { findCrawlTrunkPitch } from "./findCrawlTrunkPitch";
 import type { ICrawlPitchResult } from "./crawl-pitch/ICrawlPitchResult";
 import { MEASURED } from "./crawl-pitch/MEASURED";
+import { findCrawlTrunkPitch } from "./findCrawlTrunkPitch";
+import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 
 /**
  * Solve the crawl's trunk pitch with the hip joints at a fixed world point and

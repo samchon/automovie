@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandWeb } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandWeb,
+} from "@automovie/interface";
+
 import { HUMAN_HAND_VECTOR_TWO_PI } from "../hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
 
 /** A digit's first ring at its web: its arcs of the parent's ring, closed by bridges. */
@@ -8,9 +12,7 @@ export function humanHandWebRootOf(
   read: IAutoMovieHumanHandWeb.RootOfRead,
 ): AutoMovieVector3Tuple[] {
   function span([from, to]: [number, number]): number {
-    return to >= from
-      ? to - from
-      : to + HUMAN_HAND_VECTOR_TWO_PI - from;
+    return to >= from ? to - from : to + HUMAN_HAND_VECTOR_TWO_PI - from;
   }
   const points: AutoMovieVector3Tuple[] = [];
   arcs.forEach((arc: [number, number], i: number): void => {

@@ -5,6 +5,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "./HUMAN_ARM_CLEARANCE_DIGITS";
 
 /**

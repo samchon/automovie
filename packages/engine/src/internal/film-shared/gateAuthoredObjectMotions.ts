@@ -17,14 +17,14 @@ import {
 
 import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
 import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngineMotionValidation";
-import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { validateHonorableChannel } from "../motion-validation/validateHonorableChannel";
 import { authoredRotationCriticalTimes } from "../performance-gates/authoredRotationCriticalTimes";
-import { pushViolation } from "../validation-shared/pushViolation";
-import { sceneToNodes } from "../scene-graph/resolve/sceneToNodes";
 import { channelKey } from "../scene-graph/resolve/channelKey";
 import { placementNodePrefix } from "../scene-graph/resolve/placementNodePrefix";
 import { prepareResolveFrame } from "../scene-graph/resolve/prepareResolveFrame";
+import { sceneToNodes } from "../scene-graph/resolve/sceneToNodes";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import { pushViolation } from "../validation-shared/pushViolation";
 
 export function gateAuthoredObjectMotions(
   gate: IAutoMovieObjectMotionGate,

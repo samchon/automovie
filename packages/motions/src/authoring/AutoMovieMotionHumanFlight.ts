@@ -1,29 +1,33 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import { prepare as prepareHumanFlightTetherPrepare } from "../internal/airborne-motion/prepare-human-flight-tether/prepare";
 import { prepareHumanFlightArrest } from "../internal/airborne-motion/prepareHumanFlightArrest";
 import { prepareHumanFlightBouncePart } from "../internal/airborne-motion/prepareHumanFlightBouncePart";
 import { prepareHumanFlightImpact } from "../internal/airborne-motion/prepareHumanFlightImpact";
-import { measureHumanFlightLeap } from "../internal/jump/measureHumanFlightLeap";
-import { prepareHumanFlightLeap } from "../internal/jump/prepareHumanFlightLeap";
-import { prepareHumanFlightRebound } from "../internal/jump/prepareHumanFlightRebound";
 import { prepareHumanFlightSwingPart } from "../internal/body-kinematics/prepareHumanFlightSwingPart";
-import { prepareHumanFlightLanding } from "../internal/jump/prepareHumanFlightLanding";
-import { prepareHumanFlightTakeoff } from "../internal/jump/prepareHumanFlightTakeoff";
-import { prepare as prepareHumanFlightTetherPrepare } from "../internal/airborne-motion/prepare-human-flight-tether/prepare";
-import { flightPrepareWaterEntry } from "../internal/flight/flightPrepareWaterEntry";
-import { flightPrepareFeetFirstWaterEntry } from "../internal/flight/flightPrepareFeetFirstWaterEntry";
-import { flightSolve } from "../internal/flight/flightSolve";
 import { flightArc } from "../internal/flight/flightArc";
 import { flightBounced } from "../internal/flight/flightBounced";
-import { flightSwung } from "../internal/flight/flightSwung";
-import { flightLandOnMat } from "../internal/flight/flightLandOnMat";
-import { flightPrepareDive } from "../internal/flight/flightPrepareDive";
-import { flightRotate } from "../internal/flight/flightRotate";
-import { flightMeasureRotate } from "../internal/flight/flightMeasureRotate";
 import { flightFall } from "../internal/flight/flightFall";
-import { flightPrepareFall } from "../internal/flight/flightPrepareFall";
+import { flightLandOnMat } from "../internal/flight/flightLandOnMat";
 import { flightMeasureFall } from "../internal/flight/flightMeasureFall";
+import { flightMeasureRotate } from "../internal/flight/flightMeasureRotate";
 import { flightMeasureTether } from "../internal/flight/flightMeasureTether";
+import { flightPrepareDive } from "../internal/flight/flightPrepareDive";
+import { flightPrepareFall } from "../internal/flight/flightPrepareFall";
+import { flightPrepareFeetFirstWaterEntry } from "../internal/flight/flightPrepareFeetFirstWaterEntry";
+import { flightPrepareWaterEntry } from "../internal/flight/flightPrepareWaterEntry";
+import { flightRotate } from "../internal/flight/flightRotate";
+import { flightSolve } from "../internal/flight/flightSolve";
+import { flightSwung } from "../internal/flight/flightSwung";
+import { measureHumanFlightLeap } from "../internal/jump/measureHumanFlightLeap";
+import { prepareHumanFlightLanding } from "../internal/jump/prepareHumanFlightLanding";
+import { prepareHumanFlightLeap } from "../internal/jump/prepareHumanFlightLeap";
+import { prepareHumanFlightRebound } from "../internal/jump/prepareHumanFlightRebound";
+import { prepareHumanFlightTakeoff } from "../internal/jump/prepareHumanFlightTakeoff";
 
 /**
  * Moves the body through the air under gravity alone: a jump's rise and

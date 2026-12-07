@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
 import { CAR_BANDS_DATA_J1100 } from "./CAR_BANDS_DATA_J1100";
 
 /**

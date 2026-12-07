@@ -5,14 +5,14 @@ import type {
   IAutoMovieSupportSectionVertex,
 } from "@automovie/interface";
 
-import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../geometry/AutoMovieEngineBernsteinAlgebra64";
-import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
+import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
+import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
 import type {
+  IAutoMovieSupportLoftCurve64,
   IAutoMovieSupportLoftPlan64,
   IAutoMovieSupportLoftSpanPlan64,
-  IAutoMovieSupportLoftCurve64,
   IAutoMovieSupportLoftStation64,
 } from "./IAutoMovieSupportLoftPlan64";
 import type { ISupportLoftEvent } from "./ISupportLoftEvent";

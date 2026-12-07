@@ -7,12 +7,12 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareReadHumanBones } from "../frame-composition/prepareReadHumanBones";
 import {
   prepareHumanPerformancePoseOf,
 } from "../human-performance-reading/prepareHumanPerformancePoseOf";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
-import { prepareReadHumanBones } from "../frame-composition/prepareReadHumanBones";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
 
 /** Project a demand directly unless a bake needs the complete base pose. */

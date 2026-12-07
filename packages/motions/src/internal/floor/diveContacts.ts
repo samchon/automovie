@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+
 import type { IPrepared as IDiveContactsPrepared } from "./dive-contacts/IPrepared";
 import type { PlanContactsPart } from "./dive-contacts/PlanContactsPart";
 

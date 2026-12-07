@@ -7,9 +7,9 @@ import type {
 
 import { AutoMovieEngineDefaultKeypointBones } from "../../film/AutoMovieEngineDefaultKeypointBones";
 import type { AutoMovieEngineProjection } from "../../film/AutoMovieEngineProjection";
+import { transformPoint } from "../matrix/matrix4";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import type { IKeypointSlot } from "./IKeypointSlot";
-import { transformPoint } from "../matrix/matrix4";
 
 export function prepareKeypointProjection(
   demand: AutoMovieEngineProjection.IKeypointDemand,

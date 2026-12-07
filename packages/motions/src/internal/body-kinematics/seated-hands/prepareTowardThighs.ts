@@ -1,14 +1,27 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieHumanLimbGoal, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { PalmRests as SeatedHandsThighsPalmRests } from "../../seated-placement/seated-hands-thighs/PalmRests";
 import type { Slides as SeatedHandsThighsSlides } from "../../seated-placement/seated-hands-thighs/Slides";
+import { prepareClearThigh } from "../../seated-placement/seated-hands-thighs/prepareClearThigh";
 import { prepareThighs as seatedHandsThighsPrepareThighs } from "../../seated-placement/seated-hands-thighs/prepareThighs";
+import type { IToward } from "./IToward";
+import { prepareFlattened } from "./prepareFlattened";
 import { prepareResolved } from "./prepareResolved";
 import { thighBones as seatedHandsThighBones } from "./thighBones";
-import type { IToward } from "./IToward";
-import { prepareClearThigh } from "../../seated-placement/seated-hands-thighs/prepareClearThigh";
-import { prepareFlattened } from "./prepareFlattened";
 
 /**
  * Share the input's resolved wrist frames and thigh surfaces in the call.

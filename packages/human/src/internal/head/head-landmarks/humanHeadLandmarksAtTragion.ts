@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadPrior } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadPrior,
+} from "@automovie/interface";
+
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 
 /**

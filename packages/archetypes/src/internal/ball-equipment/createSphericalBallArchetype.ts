@@ -1,11 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeSphericalBall";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { SPHERICAL_BALL_GREEN } from "./SPHERICAL_BALL_GREEN";
 import { SPHERICAL_BALL_THIN_SHELL } from "./SPHERICAL_BALL_THIN_SHELL";
 import { contactsBallBuild } from "./contactsBallBuild";
 import { drawBallBuild } from "./drawBallBuild";
-import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeSphericalBall";
 
 /** A spherical ball with a centre grip and upper surface. */
 export function createSphericalBallArchetype(

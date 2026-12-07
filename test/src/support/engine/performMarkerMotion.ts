@@ -9,9 +9,9 @@ import {
   type IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { filmAttachSynthesizer } from "./filmAttachSynthesizer";
-import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
 import { createSkeleton } from "../archetypes/createSkeleton";
+import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
+import { filmAttachSynthesizer } from "./filmAttachSynthesizer";
 
 /** Perform a neutral studio shot with an attached tracking marker and caller-supplied staged pieces. */
 export function performMarkerMotion(

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { DIVE_MASK_BANDS } from "../internal/wearable-geometry/DIVE_MASK_BANDS";
 import { DIVE_MASK_UNITS } from "../internal/wearable-geometry/DIVE_MASK_UNITS";
 import { createDiveMaskArchetype } from "../internal/wearable-geometry/createDiveMaskArchetype";

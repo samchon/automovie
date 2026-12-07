@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanBodyLane, IAutoMovieHumanBodySources, IAutoMovieHumanNamedSource, IAutoMovieHumanSourceDefinition } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyLane,
+  IAutoMovieHumanBodySources,
+  IAutoMovieHumanNamedSource,
+  IAutoMovieHumanSourceDefinition,
+} from "@automovie/interface";
 
 import { humanBodyPreparationTrunkSource } from "./humanBodyPreparationTrunkSource";
 

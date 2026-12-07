@@ -1,4 +1,7 @@
-import type { IAutoMovieModelPart, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
 
 /** Resolve the current part solids, then read owned output records. */
 export type ArchetypeShapesReader = (

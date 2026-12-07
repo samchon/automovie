@@ -1,10 +1,10 @@
-import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
 
+import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
+import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 import type { IHumanFeatureTemplateLine } from "./IHumanFeatureTemplateLine";
 import { humanFeatureTemplateAdmit } from "./humanFeatureTemplateAdmit";
 import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
-import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 
 /**
  * The template's height over its footprint at a point of the footprint's plane, mm.
@@ -50,10 +50,10 @@ interface ISizes {
  * their arc length, read at the nearest point of the line (its ends past them).
  */
 function sized(template: AutoMovieHumanFeatureTemplate.ITemplate, x: number): ISizes {
-  const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(template.through!);
-  const arcs: number[] = centre.knots.map((u: number): number =>
-    centre.arc(u),
+  const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(
+    template.through!,
   );
+  const arcs: number[] = centre.knots.map((u: number): number => centre.arc(u));
   const varying: AutoMovieHumanFeatureTemplate.IVarying = template.varying!;
   function at(values: readonly number[]): number {
     return AutoMovieEngineNaturalSpline.evaluate(

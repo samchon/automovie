@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { compareInspectionFindings } from "../inspection-identity/compareInspectionFindings";
-import { captureFindingChangeOf } from "./captureFindingChangeOf";
-import { captureFindingIdentityOf } from "./captureFindingIdentityOf";
-import { findCaptureFindingUncovered } from "./findCaptureFindingUncovered";
 import type { ICaptureFindingCarriedObservations } from "./ICaptureFindingCarriedObservations";
 import type { ICaptureFindingSummary } from "./ICaptureFindingSummary";
 import type { ICaptureFindingUncovered } from "./ICaptureFindingUncovered";
+import { captureFindingChangeOf } from "./captureFindingChangeOf";
+import { captureFindingIdentityOf } from "./captureFindingIdentityOf";
+import { findCaptureFindingUncovered } from "./findCaptureFindingUncovered";
 
 /**
  * Compare two worst witnesses only across mutually checked episode spans.

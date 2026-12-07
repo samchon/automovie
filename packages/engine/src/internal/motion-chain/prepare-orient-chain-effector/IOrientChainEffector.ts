@@ -1,4 +1,8 @@
-import type { IAutoMoviePose, IAutoMovieFitChainToTargetProps } from "@automovie/interface";
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineMotionKinematics } from "../../../motion/AutoMovieEngineMotionKinematics";
 
 /**

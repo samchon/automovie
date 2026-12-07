@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, IAutoMovieViewChain } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
 /** Read an arc's point at a parameter in `[0, 1]`, in chart millimetres. */
 export function evaluate(

@@ -4,12 +4,12 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
-import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
 
 import { motionArticulationArchetype } from "../internal/articulated-placement/motionArticulationArchetype";
-import { preparePoseArticulationArchetype } from "../internal/articulated-placement/preparePoseArticulationArchetype";
 import { prepareArticulationArchetype } from "../internal/articulated-placement/prepareArticulationArchetype";
+import { preparePoseArticulationArchetype } from "../internal/articulated-placement/preparePoseArticulationArchetype";
+import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
+import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 
 /**
  * Resolves articulation travels and poses the model parts they carry.

@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanSegmentJoint,
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
-import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
+
 import { HUMAN_F1_TRUNK_LENGTH_ANCHORS } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_ANCHORS";
 import { HUMAN_F1_TRUNK_LENGTH_BITRAGION } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_BITRAGION";
 import { HUMAN_F1_TRUNK_LENGTH_END } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_END";
@@ -19,7 +19,7 @@ import { humanF1TrunkLengthMap } from "../internal/trunk/f1-trunk-length/humanF1
 import { humanF1TrunkLengthOffset } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthOffset";
 import { humanF1TrunkLengthPreimage } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthPreimage";
 import { humanF1TrunkLengthReliefs } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthReliefs";
-
+import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
 
 /**
  * How the trunk's length from the hip centres' midpoint to suprasternale

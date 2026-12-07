@@ -6,11 +6,12 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import {
   preparePlaceHumanHandSurface,
 } from "../hand-placement/preparePlaceHumanHandSurface";
-import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * The limb goal that puts a hand surface on its target: the wrist placed for

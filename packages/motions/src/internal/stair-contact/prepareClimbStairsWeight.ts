@@ -2,9 +2,10 @@ import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
+
 import type { IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
-import { prepareSegment } from "./prepare-climb-stairs-weight/prepareSegment";
 import type { IKnot } from "./prepare-climb-stairs-weight/IKnot";
+import { prepareSegment } from "./prepare-climb-stairs-weight/prepareSegment";
 
 /**
  * The fraction of body weight the right foot bears along the stair clock. A

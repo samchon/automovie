@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
 
-import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 
 /**

@@ -3,13 +3,14 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
 } from "@automovie/interface";
-import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
+
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
+import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { prepareSitHandMeet } from "../../body-kinematics/prepareSitHandMeet";
-import { humanSwungLegPlan } from "./humanSwungLegPlan";
-import type { IHumanMountOnTrajectoriesProps } from "./IHumanMountOnTrajectoriesProps";
-import type { IProps as ISitHandMeetProps } from "../../seated-placement/sit-hand-meet/IProps";
 import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/seated-hands/prepareArms";
+import type { IProps as ISitHandMeetProps } from "../../seated-placement/sit-hand-meet/IProps";
+import type { IHumanMountOnTrajectoriesProps } from "./IHumanMountOnTrajectoriesProps";
+import { humanSwungLegPlan } from "./humanSwungLegPlan";
 
 /**
  * The limb trajectories laid over a climb onto a high seat (`HumanMountOn`): a

@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { platformBedConstruction } from "./platformBedConstruction";
-
 import type { AutoMovieArchetypeMattress } from "../../furniture/AutoMovieArchetypeMattress";
+import { platformBedConstruction } from "./platformBedConstruction";
 
 /** Build a mattress resting directly on the floor. */
 export function createMattressArchetype(

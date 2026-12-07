@@ -1,4 +1,7 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
 
 /* Collect the clinical axis limits of an anatomical joint. */
 export function constraint(

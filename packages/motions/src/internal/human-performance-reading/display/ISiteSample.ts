@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
 import type { ContactPoint } from "./ContactPoint";
 
 /** A support site's data sampled in one displayed frame. */

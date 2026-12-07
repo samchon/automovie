@@ -9,16 +9,17 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../trunk-pose/prepareHumanTrunkPosePelvisLimit";
 import { BEND_LOWER_HEEL } from "./BEND_LOWER_HEEL";
 import { BEND_LOWER_KNEE } from "./BEND_LOWER_KNEE";
 import type { BendLowerStrategy } from "./BendLowerStrategy";
 import { bendLowerHipDrop } from "./bendLowerHipDrop";
 import { bendLowerRetreat } from "./bendLowerRetreat";
-import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "../trunk-pose/prepareHumanTrunkPosePelvisLimit";
 import { listed } from "./listed";
 import { prepareRaised } from "./prepareRaised";
 import { prepareStoop } from "./prepareStoop";

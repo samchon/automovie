@@ -3,8 +3,9 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { clearancePhysicalStanceSwing } from "../internal/physical-stance/clearancePhysicalStanceSwing";
+
 import { PHYSICAL_STANCE_SWING_LIFT_SHARE } from "../internal/physical-stance/PHYSICAL_STANCE_SWING_LIFT_SHARE";
+import { clearancePhysicalStanceSwing } from "../internal/physical-stance/clearancePhysicalStanceSwing";
 import { preparePhysicalStanceSwingLeg } from "../internal/physical-stance/preparePhysicalStanceSwingLeg";
 import { preparePhysicalStanceSwingMomentum } from "../internal/physical-stance/preparePhysicalStanceSwingMomentum";
 import { preparePhysicalStanceSwingReach } from "../internal/physical-stance/preparePhysicalStanceSwingReach";

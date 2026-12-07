@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBindingLimb } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBindingLimb,
+} from "@automovie/interface";
 
 /**
  * A point's height over a limb's capsule.

@@ -1,15 +1,15 @@
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
+import { EQUINE_JUMP_LONGEST } from "./EQUINE_JUMP_LONGEST";
+import { EQUINE_JUMP_SPOTS } from "./EQUINE_JUMP_SPOTS";
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";
 import type { IEquineJumpFlight } from "./IEquineJumpFlight";
 import type { IEquineJumpRequest } from "./IEquineJumpRequest";
 import type { IEquineJumpSpot } from "./IEquineJumpSpot";
 import type { IEquineJumpTrial } from "./IEquineJumpTrial";
-import type { IEquineObstacleSample } from "./IEquineObstacleSample";
 import type { IEquineObstacleObstacle } from "./IEquineObstacleObstacle";
-import { EQUINE_JUMP_LONGEST } from "./EQUINE_JUMP_LONGEST";
-import { EQUINE_JUMP_SPOTS } from "./EQUINE_JUMP_SPOTS";
+import type { IEquineObstacleSample } from "./IEquineObstacleSample";
 import { flownEquineJump } from "./flownEquineJump";
 import { leastEquineFlight } from "./leastEquineFlight";
 

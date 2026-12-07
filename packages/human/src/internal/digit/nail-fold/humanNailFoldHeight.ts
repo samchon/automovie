@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanNailPlate } from "@automovie/interface";
+
+import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
 import { HUMAN_NAIL_FOLD_BAND } from "./HUMAN_NAIL_FOLD_BAND";
 import { HUMAN_NAIL_FOLD_HEIGHT_SHARE } from "./HUMAN_NAIL_FOLD_HEIGHT_SHARE";
-import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
-
 
 /**
  * The fold's height over the dorsal skin at a plate chart point, mm.

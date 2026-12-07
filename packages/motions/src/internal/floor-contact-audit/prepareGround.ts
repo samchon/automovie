@@ -1,5 +1,9 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { prepareHumanGroundClearance } from "../law/prepareHumanGroundClearance";
 import type { HumanAuditFloor } from "./HumanAuditFloor";
 import { prepareHumanGroundFrame } from "./prepareHumanGroundFrame";

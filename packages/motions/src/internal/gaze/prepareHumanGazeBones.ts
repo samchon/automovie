@@ -1,5 +1,12 @@
 import { AutoMovieEngineTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTurnHumanPosture, IAutoMovieResolvedBones, IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTurnHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonPoseResolution,
+} from "@automovie/interface";
+
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 import { GAZE_BONE_NAMES } from "./GAZE_BONE_NAMES";
 import type { GazeBoneMode } from "./GazeBoneMode";

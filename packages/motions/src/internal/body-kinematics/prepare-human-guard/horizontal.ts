@@ -1,5 +1,5 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * A vector's horizontal unit direction, +Z when it has no horizontal length.

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBalance } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBalance,
+} from "@automovie/interface";
 
 import type { IJudged as IHumanPhysicsJudged } from "./IJudged";
 import { prepareWeightAt } from "./prepareWeightAt";

@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
+import { add } from "../vectors/vector3";
 
 /*
  * Apply a full TRS transform to a local point.

@@ -1,13 +1,17 @@
-import { UP } from "../../reference-frames/UP";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import { FORWARD } from "../../reference-frames/FORWARD";
+import { UP } from "../../reference-frames/UP";
 
 /** Read the heading and the turn about the body's long axis, in degrees. */
 export function readLyingOrientation(

@@ -1,4 +1,9 @@
-import type { IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieRestFrame, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieRestFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface IDistalEndSwivelReadingsProps {
   /**

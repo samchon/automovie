@@ -2,10 +2,14 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanWalkFootKey } from "../IHumanWalkFootKey";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanWalkPrint } from "../../walk-footprints/IHumanWalkPrint";
 import type { IHumanWalkStep } from "../../walk-footprints/IHumanWalkStep";
+import type { IHumanWalkFootKey } from "../IHumanWalkFootKey";
 import { WALK_NATIVE_SWING_LIFT } from "../WALK_NATIVE_SWING_LIFT";
 import { prepareTurnedWalkFootRotation as prepareTurned } from "../prepareTurnedWalkFootRotation";
 import { CLEARING } from "./CLEARING";

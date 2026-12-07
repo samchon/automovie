@@ -1,20 +1,12 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { IArchetypeDispatch } from "./IArchetypeDispatch";
-
-import { createBunkBedArchetype } from "../bed-geometry/createBunkBedArchetype";
-
-import { createCribArchetype } from "../bed-geometry/createCribArchetype";
-
-import { createGurneyArchetype } from "../bed-geometry/createGurneyArchetype";
-
-import { createHospitalBedArchetype } from "../bed-geometry/createHospitalBedArchetype";
-
-import { createMattressArchetype } from "../bed-geometry/createMattressArchetype";
-
-import { createPlatformBedArchetype } from "../bed-geometry/createPlatformBedArchetype";
-
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
+import { createBunkBedArchetype } from "../bed-geometry/createBunkBedArchetype";
+import { createCribArchetype } from "../bed-geometry/createCribArchetype";
+import { createGurneyArchetype } from "../bed-geometry/createGurneyArchetype";
+import { createHospitalBedArchetype } from "../bed-geometry/createHospitalBedArchetype";
+import { createMattressArchetype } from "../bed-geometry/createMattressArchetype";
+import { createPlatformBedArchetype } from "../bed-geometry/createPlatformBedArchetype";
+import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 
 /** Replay a stored platform bed, loose mattress, care bed, crib or bunk. */
 export function createBedArchetype(

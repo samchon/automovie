@@ -1,5 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 import { humanSegmentFrameFromYZ } from "./humanSegmentFrameFromYZ";
 import { humanSegmentFrameMid } from "./humanSegmentFrameMid";
@@ -14,5 +17,9 @@ export function humanSegmentFrameFemur(
   lateral: AutoMovieVector3Tuple,
   medial: AutoMovieVector3Tuple,
 ): IAutoMovieHumanSegmentFrame {
-  return humanSegmentFrameFromYZ(hip, AutoMovieEngineSolidVector.sub(hip, humanSegmentFrameMid(lateral, medial)), AutoMovieEngineSolidVector.sub(lateral, medial));
+  return humanSegmentFrameFromYZ(
+    hip,
+    AutoMovieEngineSolidVector.sub(hip, humanSegmentFrameMid(lateral, medial)),
+    AutoMovieEngineSolidVector.sub(lateral, medial),
+  );
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 export interface ILimbKey {
   time: number;

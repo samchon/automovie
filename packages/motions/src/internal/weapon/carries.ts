@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanEffector } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanEffector,
+} from "@automovie/interface";
 
 /**
  * Whether an effector is a surface of the striking limb.

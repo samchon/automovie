@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareSupportIntervalMaterialPoint } from "../locomotion/prepareSupportIntervalMaterialPoint";
 import type { IMaterial } from "./IMaterial";
 import type { IPoint } from "./IPoint";

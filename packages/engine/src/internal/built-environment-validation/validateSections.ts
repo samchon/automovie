@@ -1,4 +1,7 @@
-import type { IAutoMovieConnectorSection, IAutoMovieViolationAppendSink } from "@automovie/interface";
+import type {
+  IAutoMovieConnectorSection,
+  IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
 
 /*
  * A varying section: 2+ stations from 0 to 1, increasing, each positive.

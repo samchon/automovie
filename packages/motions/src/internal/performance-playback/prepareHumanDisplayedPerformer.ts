@@ -6,9 +6,9 @@ import type {
 import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareHumanPlaybackBoneDemand } from "./prepareHumanPlaybackBoneDemand";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind demand readers to a declared performer; refuse an unknown subject now. */
 export function prepareHumanDisplayedPerformer(

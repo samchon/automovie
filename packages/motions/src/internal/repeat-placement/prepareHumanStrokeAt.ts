@@ -1,4 +1,5 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import type { ICycle } from "./ICycle";
 import type { IHumanStrokeAt } from "./IHumanStrokeAt";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";

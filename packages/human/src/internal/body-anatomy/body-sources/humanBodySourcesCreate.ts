@@ -1,19 +1,36 @@
-import type { AutoMovieHumanSex, IAutoMovieHumanBodyFrame, IAutoMovieHumanBodySources, IAutoMovieHumanHeadLane, IAutoMovieHumanHeadPlacement, IAutoMovieHumanLimbRest, IAutoMovieHumanLimbSources, IAutoMovieHumanNeckBoundary, IAutoMovieHumanNeckConstruction, IAutoMovieHumanNeckSource, IAutoMovieHumanSkeletonLaw, IAutoMovieHumanTrunkSolution, IAutoMovieLoftChain, IAutoMovieLoftContract, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanBodyFrame,
+  IAutoMovieHumanBodySources,
+  IAutoMovieHumanHeadLane,
+  IAutoMovieHumanHeadPlacement,
+  IAutoMovieHumanLimbRest,
+  IAutoMovieHumanLimbSources,
+  IAutoMovieHumanNeckBoundary,
+  IAutoMovieHumanNeckConstruction,
+  IAutoMovieHumanNeckSource,
+  IAutoMovieHumanSkeletonLaw,
+  IAutoMovieHumanTrunkSolution,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftContract,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanShoulderDatumCreate } from "../../arm/shoulder-datum/humanShoulderDatumCreate";
-import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
-import { humanBodyAnatomySexOf } from "../body-anatomy/humanBodyAnatomySexOf";
-import { humanBodyBoxDiagnose } from "../body-box/humanBodyBoxDiagnose";
-import { humanBodyFrameCreate } from "../../kinematics/body-frame/humanBodyFrameCreate";
+import { humanNeckBoundaryCreate } from "../../body-surface/neck-boundary/humanNeckBoundaryCreate";
 import { humanHeadLanePrepare } from "../../head/head-lane/humanHeadLanePrepare";
 import { humanHeadNeckScalarsAxis } from "../../head/head-neck-scalars/humanHeadNeckScalarsAxis";
 import { humanHeadPoseCreate } from "../../head/head-pose/humanHeadPoseCreate";
 import { humanHeadSourceAxisOf } from "../../head/head-source-axis/humanHeadSourceAxisOf";
+import { humanBodyFrameCreate } from "../../kinematics/body-frame/humanBodyFrameCreate";
 import { humanLimbRestCreate } from "../../kinematics/limb-rest/humanLimbRestCreate";
-import { humanLimbSourcesCreate } from "../limb-sources/humanLimbSourcesCreate";
-import { humanNeckBoundaryCreate } from "../../body-surface/neck-boundary/humanNeckBoundaryCreate";
-import { humanNeckSourceOf } from "../../neck/neck-source/humanNeckSourceOf";
 import { humanSkeletonLawBody } from "../../kinematics/skeleton-law/humanSkeletonLawBody";
+import { humanNeckSourceOf } from "../../neck/neck-source/humanNeckSourceOf";
 import { humanTrunkSolverSolve } from "../../trunk/trunk-solver/humanTrunkSolverSolve";
+import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
+import { humanBodyAnatomySexOf } from "../body-anatomy/humanBodyAnatomySexOf";
+import { humanBodyBoxDiagnose } from "../body-box/humanBodyBoxDiagnose";
+import { humanLimbSourcesCreate } from "../limb-sources/humanLimbSourcesCreate";
 
 /**
  * Resolve source invocation inputs and expose explicit common/original requests.
@@ -31,9 +48,7 @@ import { humanTrunkSolverSolve } from "../../trunk/trunk-solver/humanTrunkSolver
 export function humanBodySourcesCreate(
   input: IAutoMovieHumanBodySources.IInput,
 ): IAutoMovieHumanBodySources.IOriginal {
-  const sex: AutoMovieHumanSex = humanBodyAnatomySexOf(
-    input.params,
-  );
+  const sex: AutoMovieHumanSex = humanBodyAnatomySexOf(input.params);
   const scale: number = input.limbs.legs.scale;
 
   // This is HeadLandmarks.layout's public stature arithmetic, before any
@@ -42,10 +57,7 @@ export function humanBodySourcesCreate(
     (input.headInputs.height - input.headInputs.head.height) * scale +
     input.headInputs.head.height * scale;
   const frame: IAutoMovieHumanBodyFrame.IOutput =
-    humanBodyFrameCreate(
-      humanBodyAnatomyResolve(input.params),
-      scale,
-    );
+    humanBodyFrameCreate(humanBodyAnatomyResolve(input.params), scale);
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
     ...humanBodyBoxDiagnose(
       humanBodyAnatomyResolve(input.params),
@@ -82,10 +94,7 @@ export function humanBodySourcesCreate(
       const began: number = performance.now();
       try {
         const neckSource: IAutoMovieHumanNeckSource.IOutput =
-          humanNeckSourceOf(
-            input.headInputs,
-            input.limbs.legs.scale,
-          );
+          humanNeckSourceOf(input.headInputs, input.limbs.legs.scale);
         const pose: IAutoMovieHumanHeadPlacement.IOutput =
           humanHeadPoseCreate(input.headInputs, sex, neckSource);
         const controls: typeof pose.neck.layout.neck.curves =

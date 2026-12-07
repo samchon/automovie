@@ -1,4 +1,8 @@
-import type { IAutoMovieSurfaceGraphicLayerText, IAutoMovieViolationCollector } from "@automovie/interface";
+import type {
+  IAutoMovieSurfaceGraphicLayerText,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { validateColor } from "../validation-diagnostics/validateColor";
 
 /**
@@ -42,11 +46,7 @@ export function appendTextLayer(
     layer.size,
     "text layer size (face heights)",
   );
-  validateColor(
-    layer.color,
-    `${path}.color`,
-    collector,
-  );
+  validateColor(layer.color, `${path}.color`, collector);
   if (layer.lineHeight !== undefined)
     collector.positive(
       `${path}.lineHeight`,

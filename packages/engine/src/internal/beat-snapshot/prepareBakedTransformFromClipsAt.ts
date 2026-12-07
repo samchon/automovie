@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieClip,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieClip, IAutoMovieTransform } from "@automovie/interface";
 
 import { prepareBakedTransform } from "../film-shared/prepareBakedTransform";
 import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";

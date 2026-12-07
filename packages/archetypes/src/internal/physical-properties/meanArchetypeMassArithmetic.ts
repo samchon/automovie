@@ -2,9 +2,9 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 
 import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
 import type { IArchetypeMassArithmeticDyadic } from "./IArchetypeMassArithmeticDyadic";
+import { addArchetypeMassArithmetic } from "./addArchetypeMassArithmetic";
 import { multiplyArchetypeMassArithmetic } from "./multiplyArchetypeMassArithmetic";
 import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmetic";
-import { addArchetypeMassArithmetic } from "./addArchetypeMassArithmetic";
 
 /**
  * The convex weighted mean of finite coordinates and nonnegative weights.
@@ -67,6 +67,8 @@ export function meanArchetypeMassArithmetic(
   );
   return quotientArchetypeMassArithmetic(
     addArchetypeMassArithmetic(products),
-    addArchetypeMassArithmetic(weights.map(AutoMovieEngineMath.decomposeFiniteBinary64)),
+    addArchetypeMassArithmetic(
+      weights.map(AutoMovieEngineMath.decomposeFiniteBinary64),
+    ),
   );
 }

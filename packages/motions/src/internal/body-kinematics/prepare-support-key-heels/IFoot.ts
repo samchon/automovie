@@ -1,10 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
 } from "@automovie/interface";
+
 import type {
   prepareHumanFootSockets,
 } from "../../foot-support/prepareHumanFootSockets";

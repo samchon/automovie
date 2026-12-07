@@ -1,6 +1,6 @@
 import {
-  prepareFirstAtOrAfter as prepareFirstAtOrAfterKeyframes,
   prepareFirstAfter as prepareFirstAfterKeyframes,
+  prepareFirstAtOrAfter as prepareFirstAtOrAfterKeyframes,
   prepareFirstContaining as prepareFirstContainingKeyframes,
   prepareSegment as prepareSegmentKeyframes,
 } from "../internal/keyframes/keyframeSearch";

@@ -1,6 +1,11 @@
-import { type AutoMovieCubicBezierControls3, type AutoMovieVector3Tuple, type IAutoMovieBernsteinCurvePiece64, type IAutoMovieCurvePrimitive64 } from "@automovie/interface";
-import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+import {
+  type AutoMovieCubicBezierControls3,
+  type AutoMovieVector3Tuple,
+  type IAutoMovieBernsteinCurvePiece64,
+  type IAutoMovieCurvePrimitive64,
+} from "@automovie/interface";
 
+import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { assertCurve64Count } from "./assertCurve64Count";
 
 /**

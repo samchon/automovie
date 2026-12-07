@@ -2,6 +2,7 @@ import type {
   IAutoMovieConnectorSectionAt,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IConnectorSpan } from "./IConnectorSpan";
 import type { IRouteStop } from "./IRouteStop";
 import { leastSection } from "./leastSection";

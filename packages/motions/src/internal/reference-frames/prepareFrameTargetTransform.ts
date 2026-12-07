@@ -1,8 +1,8 @@
 import { AutoMovieEngineMotionFrame } from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import type { IEntityBinding } from "./IEntityBinding";
 import type { HumanFrameAt } from "./HumanFrameAt";
+import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
 
 /** Bind the fixed target once or use its shape to read the current values. */

@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineBeat,
-  type AutoMovieEngineMotionSampling,
   AutoMovieEngineProjection,
   AutoMovieEngineScene,
+  type AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMoviePlanPoseKeypointSidecarProps,

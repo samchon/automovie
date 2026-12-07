@@ -18,10 +18,10 @@ import type {
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
 import { posePreparedLimb } from "./posePreparedLimb";
+import { ranged } from "./prepare-prepared-limb-geometry/ranged";
 import { prepareClampPreparedJoint } from "./prepareClampPreparedJoint";
 import { preparePreparedLimbGeometry } from "./preparePreparedLimbGeometry";
 import { preparePreparedLimbMiddle } from "./preparePreparedLimbMiddle";
-import { ranged } from "./prepare-prepared-limb-geometry/ranged";
 
 type ClosePreparedLimb = (
   parent: IAutoMovieRigidTransform,

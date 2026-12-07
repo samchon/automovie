@@ -40,7 +40,9 @@ export function prepareJointChartLed(
   const j: IAutoMoviePhysicalJointAxis["axis"] = order[1]!;
   const along: Readonly<IAutoMovieVector3> = jointChartUnit(k);
   const side: IAutoMovieVector3 = cross(jointChartUnit(j), along);
-  const turn: (angle: number) => IAutoMovieQuaternion = prepareJointChartTurn(j);
+  const turn: (angle: number) => IAutoMovieQuaternion = prepareJointChartTurn(
+    j,
+  );
   return (rotation: IAutoMovieQuaternion): number[] => {
     const aimed: IAutoMovieVector3 = rotateVector(rotation, along);
     const swing: number = Math.atan2(dot(aimed, side), dot(aimed, along));

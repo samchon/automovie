@@ -1,10 +1,11 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
-
-import { poseArchetypeSpanGrips } from "./poseArchetypeSpanGrips";
-
-import { prepareResolveArchetypeSpanParts } from "./prepareResolveArchetypeSpanParts";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { poseArchetypeSpanGrips } from "./poseArchetypeSpanGrips";
+import { prepareResolveArchetypeSpanParts } from "./prepareResolveArchetypeSpanParts";
 import { stateSpanArchetype } from "./stateSpanArchetype";
 
 /** Prepare the fixed line attachment order for the same model's poses. */

@@ -3,12 +3,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareBendLowerLower } from "./prepareBendLowerLower";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
-import { TRUNK } from "./TRUNK";
 import { THIGH } from "./THIGH";
+import { TRUNK } from "./TRUNK";
+import { prepareBendLowerLower } from "./prepareBendLowerLower";
 
 /**
  * How deep a solved key folds the trunk into the thighs, metres beyond the rest

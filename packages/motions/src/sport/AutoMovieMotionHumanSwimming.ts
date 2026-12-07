@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSwimImmersed, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { swimmingImmersed } from "../internal/swimming/swimmingImmersed";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSwimImmersed,
+} from "@automovie/interface";
+
 import { swimmingButterfly } from "../internal/swimming/swimmingButterfly";
+import { swimmingImmersed } from "../internal/swimming/swimmingImmersed";
 
 /** Action templates for swimming on a declared water plane. */
 export namespace AutoMovieMotionHumanSwimming {

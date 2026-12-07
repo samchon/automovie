@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanStrikingHeld, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareStrikingHeldHandOffset } from "./prepareStrikingHeldHandOffset";
 
 /**

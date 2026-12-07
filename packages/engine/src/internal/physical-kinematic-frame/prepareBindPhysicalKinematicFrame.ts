@@ -71,9 +71,7 @@ export function prepareBindPhysicalKinematicFrame(
   previous: IAutoMoviePhysicalFrame | undefined,
 ) => AutoMovieEnginePhysics.IBindPhysicalKinematicFrameResult {
   const floor: number = input.floor - input.contactTolerance!;
-  const velocityBetween = preparePhysicalTargetVelocity(
-    input.rate,
-  );
+  const velocityBetween = preparePhysicalTargetVelocity(input.rate);
   const prepared: readonly IBindPhysicalKinematicFrameBody[] =
     input.bodies.map((body): IBindPhysicalKinematicFrameBody => ({
       body,

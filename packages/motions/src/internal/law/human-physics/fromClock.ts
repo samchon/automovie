@@ -1,11 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBalance, IAutoMovieMotionEvent } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBalance,
+} from "@automovie/interface";
 
+import { shift as humanPhysicsShift } from "../human-physics-2/shift";
 import type { IBalanced as IHumanPhysicsBalanced } from "./IBalanced";
-import type { ILaw as IHumanPhysicsLaw } from "./ILaw";
 import type { IClock as IHumanPhysicsClock } from "./IClock";
+import type { ILaw as IHumanPhysicsLaw } from "./ILaw";
 import type { ITiming as IHumanPhysicsTiming } from "./ITiming";
 import { prepareWindow } from "./prepareWindow";
-import { shift as humanPhysicsShift } from "../human-physics-2/shift";
 
 /**
  * Borrow a named clock, materializing its events only if a positive request

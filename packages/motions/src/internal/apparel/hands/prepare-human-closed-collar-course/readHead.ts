@@ -1,7 +1,14 @@
-import { AutoMovieEngineRigidTransform, AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanColliders, IAutoMovieRigidTransform, IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
-import { createWardrobeRefusal } from "../createWardrobeRefusal";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { createWardrobeRefusal } from "../createWardrobeRefusal";
 import type { IHeadFootprint } from "./IHeadFootprint";
 
 /** Read the aperture-plane footprint and the farthest point along its normal. */

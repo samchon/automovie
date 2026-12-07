@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createLaptopArchetype } from "../internal/handheld-electronics/createLaptopArchetype";
 
 /** A laptop from the measured Air models and their input contacts. */

@@ -32,12 +32,10 @@ export function prepareOrientPlaced(
     pose: IAutoMoviePose,
     lower: IAutoMovieChainBone,
     end: IAutoMovieChainBone,
-  ) => IAutoMovieQuaternion = prepareResolveChainEffectorBaseRotation(
-    {
-      ...props,
-      jointAxes: axes,
-    },
-  );
+  ) => IAutoMovieQuaternion = prepareResolveChainEffectorBaseRotation({
+    ...props,
+    jointAxes: axes,
+  });
   return (pose: IAutoMoviePose): IOrientPlaced => {
     const resolved: IAutoMovieResolvedBones = resolve(pose);
     const lower: IAutoMovieChainBone = resolved[lowerIndex]!;

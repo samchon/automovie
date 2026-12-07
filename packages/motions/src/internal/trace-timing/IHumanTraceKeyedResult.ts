@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 
 /** Prepared key reads and the physical margin for the authored trace. */

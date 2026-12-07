@@ -1,7 +1,10 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
-import { prepareResolveArchetypeSpanParts } from "./prepareResolveArchetypeSpanParts";
-import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
+import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { prepareResolveArchetypeSpanParts } from "./prepareResolveArchetypeSpanParts";
 import { stateSpanArchetype } from "./stateSpanArchetype";
 
 /** The parts with every span laid straight between its ends in a pose. */

@@ -13,8 +13,8 @@ import { AutoMovieEngineEffect } from "../effectRuntime/AutoMovieEngineEffect";
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { clipAxisAlignedInterval } from "./segment-geometry/clipAxisAlignedInterval";
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import { clipAxisAlignedInterval } from "./segment-geometry/clipAxisAlignedInterval";
 
 /**
  * Sample one compiled effect cue at shot-local seconds and report analytic

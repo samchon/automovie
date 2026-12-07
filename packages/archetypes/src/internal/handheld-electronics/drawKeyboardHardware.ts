@@ -1,20 +1,20 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import type { IKeyboardHardwareModel } from "./IKeyboardHardwareModel";
-import type { KeyboardHardwareKind } from "./KeyboardHardwareKind";
-import type { IKeyboardHardwareParams } from "./IKeyboardHardwareParams";
 import type { IKeyboardHardwareDrawResult } from "./IKeyboardHardwareDrawResult";
-import type { KeyboardHardwareDimension } from "./KeyboardHardwareDimension";
-import { KEYBOARD_HARDWARE_UNITS } from "./KEYBOARD_HARDWARE_UNITS";
+import type { IKeyboardHardwareModel } from "./IKeyboardHardwareModel";
+import type { IKeyboardHardwareParams } from "./IKeyboardHardwareParams";
 import { KEYBOARD_HARDWARE_BANDS } from "./KEYBOARD_HARDWARE_BANDS";
-import type { KeyboardHardwareModel } from "./KeyboardHardwareModel";
-import { KEYBOARD_HARDWARE_MODELS } from "./KEYBOARD_HARDWARE_MODELS";
-import type { KeyboardHardwareDrawContact } from "./KeyboardHardwareDrawContact";
-import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_MARGIN } from "./KEYBOARD_HARDWARE_MARGIN";
+import { KEYBOARD_HARDWARE_MODELS } from "./KEYBOARD_HARDWARE_MODELS";
+import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
+import { KEYBOARD_HARDWARE_UNITS } from "./KEYBOARD_HARDWARE_UNITS";
+import type { KeyboardHardwareDimension } from "./KeyboardHardwareDimension";
+import type { KeyboardHardwareDrawContact } from "./KeyboardHardwareDrawContact";
+import type { KeyboardHardwareKind } from "./KeyboardHardwareKind";
+import type { KeyboardHardwareModel } from "./KeyboardHardwareModel";
 
 /**
  * Draws the original dimensions in metres and builds the base and key
@@ -85,7 +85,11 @@ export function drawKeyboardHardware<Id extends string>(
     id: "homeRow",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, front - 2.5 * KEYBOARD_HARDWARE_PITCH),
+      AutoMovieEngineVector3.create(
+        0,
+        d.height,
+        front - 2.5 * KEYBOARD_HARDWARE_PITCH,
+      ),
     ),
     extent: null,
     width: 10 * KEYBOARD_HARDWARE_PITCH,

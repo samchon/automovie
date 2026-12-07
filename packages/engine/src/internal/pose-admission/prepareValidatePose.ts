@@ -1,8 +1,14 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieValidatePose, IAutoMovieViolationAppendRotationSink } from "@automovie/interface";
-import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieValidatePose,
+  IAutoMovieViolationAppendRotationSink,
+} from "@automovie/interface";
+
 import { prepareValidateJointRom } from "../joint-rom/prepareValidateJointRom";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { IPreparedPoseInput } from "./IPreparedPoseInput";
 import type { IValidatePreparedPose } from "./IValidatePreparedPose";
 
@@ -14,18 +20,12 @@ export function prepareValidatePose(
   const byBone = new Map<AutoMovieHumanoidBone, Validate | null>();
   for (const bone of skeleton.bones) {
     try {
-      const constraint = readJointRomConstraint(
-        bone.bone,
-        bone.constraint,
-      );
+      const constraint = readJointRomConstraint(bone.bone, bone.constraint);
       byBone.set(
         bone.bone,
         constraint === null
           ? null
-          : prepareValidateJointRom(
-              bone.bone,
-              constraint,
-            ),
+          : prepareValidateJointRom(bone.bone, constraint),
       );
     } catch (error) {
       byBone.set(bone.bone, () => {

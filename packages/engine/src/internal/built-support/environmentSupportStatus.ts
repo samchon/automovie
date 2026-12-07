@@ -3,6 +3,7 @@ import type {
   IAutoMovieBuiltPlacementBounds,
   IAutoMovieBuiltSupportResult,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineSupportTolerance,
 } from "../../architecture/AutoMovieEngineSupportTolerance";

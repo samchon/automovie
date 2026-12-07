@@ -1,5 +1,5 @@
-import { PREHENSION_CARRY_PEAK } from "./PREHENSION_CARRY_PEAK";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
+import { PREHENSION_CARRY_PEAK } from "./PREHENSION_CARRY_PEAK";
 
 /**
  * The time of a direct transport with an object in the hand, seconds: the

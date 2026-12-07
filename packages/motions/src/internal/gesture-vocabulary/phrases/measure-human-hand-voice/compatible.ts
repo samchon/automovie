@@ -1,6 +1,6 @@
-import type { Instrument as MeasureHumanHandVoiceInstrument } from "./Instrument";
-import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
 import { spans as humanFingeringSpans } from "../../../piano-playing/human-fingering/spans";
+import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
+import type { Instrument as MeasureHumanHandVoiceInstrument } from "./Instrument";
 
 export function compatible(instrument: MeasureHumanHandVoiceInstrument, a: IMeasureHumanHandVoiceAssignment, b: IMeasureHumanHandVoiceAssignment): boolean {
   if (a.site === b.site) return false;

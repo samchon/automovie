@@ -1,15 +1,26 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedPosture, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
-import { prepareStandRoot } from "../locomotion/prepareStandRoot";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
+import { prepareStandRoot } from "../locomotion/prepareStandRoot";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import type { IFlightLanding } from "./IFlightLanding";
 import { admitFlightLegKeys } from "./admitFlightLegKeys";
+import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { refuseFlightLanding } from "./refuseFlightLanding";
 
 /** Adapt the existing swing's cubic landing absorption and minimum-jerk rise. */

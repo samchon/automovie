@@ -1,5 +1,4 @@
 import { prepareHumanCollidersReading } from "../../collider-distance/prepareHumanCollidersReading";
-
 import type { IPhalanx as IHumanClaspClearancePhalanx } from "./IPhalanx";
 
 /**

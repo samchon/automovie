@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordance, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import { atSiteArchetype } from "../internal/articulated-placement/atSiteArchetype";
 

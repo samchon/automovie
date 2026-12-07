@@ -1,4 +1,7 @@
-import type { IAutoMovieScript, IAutoMovieScriptNode } from "@automovie/interface";
+import type {
+  IAutoMovieScript,
+  IAutoMovieScriptNode,
+} from "@automovie/interface";
 
 import { renderFlatScreenplay } from "./renderFlatScreenplay";
 import { renderTreeScreenplay } from "./renderTreeScreenplay";

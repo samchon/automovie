@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanDrinkingArm, IAutoMovieMotionHumanTouchDrink } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanDrinkingArm,
+  IAutoMovieMotionHumanTouchDrink,
+} from "@automovie/interface";
+
 import { humanDrinkingArmRefused } from "../humanDrinkingArmRefused";
 
 /**

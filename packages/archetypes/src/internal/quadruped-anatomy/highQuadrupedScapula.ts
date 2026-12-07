@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 
+import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 import type { IQuadrupedScapulaJoint } from "./IQuadrupedScapulaJoint";
 import { QUADRUPED_SCAPULA_RANGE } from "./QUADRUPED_SCAPULA_RANGE";
-import { legQuadrupedScapula } from "./legQuadrupedScapula";
 import { clampQuadrupedScapula } from "./clampQuadrupedScapula";
-import { turnQuadrupedScapula } from "./turnQuadrupedScapula";
 import { glenoidQuadrupedScapula } from "./glenoidQuadrupedScapula";
+import { legQuadrupedScapula } from "./legQuadrupedScapula";
+import { turnQuadrupedScapula } from "./turnQuadrupedScapula";
 
 /**
  * The highest root translation at which the shoulder joint, on its arc within

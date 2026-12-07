@@ -4,6 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IWardrobeFootBendKey } from "./prepare-wardrobe-foot-bend/IWardrobeFootBendKey";
 
 /** Read guidance from the laid elbow keys while the trajectory fits each pose. */

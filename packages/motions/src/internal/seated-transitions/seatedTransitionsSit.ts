@@ -1,5 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSit, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanBase, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanCut } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSit,
+} from "@automovie/interface";
+
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCut,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
 
 /**
  * Lowers the performer onto a chair, bench or stool and holds the seat.
@@ -11,9 +23,7 @@ export function seatedTransitionsSit(
     AutoMovieMotionHumanBase.prepareSeating(context, context.params);
   const phases: IAutoMovieMotionHumanPhases<"sit" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "sit", length: seating.end, fixed: true, event: false },
-      ],
+      phases: [{ name: "sit", length: seating.end, fixed: true, event: false }],
     });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,

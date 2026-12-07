@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { ARCHETYPE_SHAPES_SIDES } from "../path-clearance/ARCHETYPE_SHAPES_SIDES";
 import type { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
-
-import type { IVesselConstructionDrawResult } from "./IVesselConstructionDrawResult";
+import { ARCHETYPE_SHAPES_SIDES } from "../path-clearance/ARCHETYPE_SHAPES_SIDES";
 import type { IVesselConstructionDrawModel } from "./IVesselConstructionDrawModel";
+import type { IVesselConstructionDrawResult } from "./IVesselConstructionDrawResult";
 import { VESSEL_BANDS } from "./VESSEL_BANDS";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { VESSEL_MODELS } from "./VESSEL_MODELS";

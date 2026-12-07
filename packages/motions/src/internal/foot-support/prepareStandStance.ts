@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareStandRoot } from "../locomotion/prepareStandRoot";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareStandingLegs } from "./prepareStandingLegs";
 
 /** Prepare a planted upright stance at a world floor point and yaw in degrees. */

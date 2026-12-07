@@ -88,12 +88,14 @@ export function materializeCompiledInstanceSet(
       projectionRadius: representation.projectionRadius,
     };
   }
-  const defaultPrototype: IAutoMovieCompiledInstancePrototype = compilePrototype({
-    id: "default",
-    model: instanceSet.model,
-    weight: 1,
-    lod: instanceSet.lod,
-  });
+  const defaultPrototype: IAutoMovieCompiledInstancePrototype = compilePrototype(
+    {
+      id: "default",
+      model: instanceSet.model,
+      weight: 1,
+      lod: instanceSet.lod,
+    },
+  );
   const prototypes: IAutoMovieCompiledInstancePrototype[] | undefined =
     instanceSet.prototypes === undefined
       ? undefined

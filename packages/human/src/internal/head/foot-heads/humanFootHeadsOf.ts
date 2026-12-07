@@ -1,4 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame, IAutoMovieHumanFootHeads, IAutoMovieHumanFootPrior } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootHeads,
+  IAutoMovieHumanFootPrior,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_PRIOR_CASCADE_FOOT } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_CASCADE_FOOT";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 

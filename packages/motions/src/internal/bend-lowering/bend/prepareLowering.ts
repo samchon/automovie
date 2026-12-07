@@ -1,9 +1,17 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanBend, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanBendLower } from "@automovie/interface";
-import type { BendLowerWristAt } from "../BendLowerWristAt";
-import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchStance";
-import { prepareBendLowerSolve } from "../prepareBendLowerSolve";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanBendLower,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchStance";
+import type { BendLowerWristAt } from "../BendLowerWristAt";
 import type { IInstant as IBendLowerSolveInstant } from "../bend-lower-solve/IInstant";
+import { prepareBendLowerSolve } from "../prepareBendLowerSolve";
 import { choose as bendChoose } from "./choose";
 
 /**

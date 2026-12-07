@@ -1,5 +1,5 @@
-import type { ITriangleTree } from "./ITriangleTree";
 import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
+import type { ITriangleTree } from "./ITriangleTree";
 import { overlaps } from "./overlaps";
 
 /*

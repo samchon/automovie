@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
-
 import { createPuckArchetype } from "../internal/ball-equipment/createPuckArchetype";
+import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
 
 /** Canonical producer and authoring contract for Puck. */
 export namespace AutoMovieArchetypePuck {

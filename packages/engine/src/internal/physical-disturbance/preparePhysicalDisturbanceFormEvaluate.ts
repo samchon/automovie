@@ -10,9 +10,12 @@ export function preparePhysicalDisturbanceFormEvaluate(
   const values: readonly ((
     t: number,
   ) => AutoMovieEnginePhysicalIcpPlannerTools.IState)[] = reference.map(
-    (form: AutoMovieEnginePhysicalDisturbanceForm.IForm) => preparePhysicalDisturbanceFormValue(form, omega),
+    (form: AutoMovieEnginePhysicalDisturbanceForm.IForm) =>
+      preparePhysicalDisturbanceFormValue(form, omega),
   );
-  const index: (t: number) => number = preparePhysicalDisturbanceFormIndex(reference);
+  const index: (t: number) => number = preparePhysicalDisturbanceFormIndex(
+    reference,
+  );
   return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IState =>
     values[index(t)]!(t);
 }

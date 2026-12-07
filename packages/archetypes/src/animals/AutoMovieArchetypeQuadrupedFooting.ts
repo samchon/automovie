@@ -1,9 +1,12 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareQuadrupedFootingArchetype } from "../internal/quadruped-footing/prepareQuadrupedFootingArchetype";
+import type { IQuadrupedFootingSource } from "../internal/quadruped-footing/IQuadrupedFootingSource";
 import type { QuadrupedFootingInterval } from "../internal/quadruped-footing/QuadrupedFootingInterval";
 import type { QuadrupedFootingVerify } from "../internal/quadruped-footing/QuadrupedFootingVerify";
-import type { IQuadrupedFootingSource } from "../internal/quadruped-footing/IQuadrupedFootingSource";
+import { prepareQuadrupedFootingArchetype } from "../internal/quadruped-footing/prepareQuadrupedFootingArchetype";
 
 /** Authored world footing evaluated against emitted rigid parts. */
 export namespace AutoMovieArchetypeQuadrupedFooting {

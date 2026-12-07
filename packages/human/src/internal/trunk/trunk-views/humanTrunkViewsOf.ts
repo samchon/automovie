@@ -1,8 +1,15 @@
 import { AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanBodyBox, IAutoMovieHumanBodyMeasures, IAutoMovieHumanTrunkConnection, IAutoMovieHumanTrunkViewLaws, IAutoMovieHumanTrunkViews } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyBox,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanTrunkConnection,
+  IAutoMovieHumanTrunkViewLaws,
+  IAutoMovieHumanTrunkViews,
+} from "@automovie/interface";
+
+import { humanBodyBoxOf } from "../../body-anatomy/body-box/humanBodyBoxOf";
 import { HUMAN_TRUNK_LANDMARKS_BUTTOCK } from "../trunk-landmarks/HUMAN_TRUNK_LANDMARKS_BUTTOCK";
 import { HUMAN_TRUNK_LANDMARKS_FOLD_DROP } from "../trunk-landmarks/HUMAN_TRUNK_LANDMARKS_FOLD_DROP";
-import { humanBodyBoxOf } from "../../body-anatomy/body-box/humanBodyBoxOf";
 import { humanTrunkLandmarksAt } from "../trunk-landmarks/humanTrunkLandmarksAt";
 
 /**

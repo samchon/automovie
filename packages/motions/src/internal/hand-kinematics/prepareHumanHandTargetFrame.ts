@@ -7,6 +7,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import type {
   IHumanHandTargetPosture as IPosture,
 } from "./IHumanHandTargetPosture";
@@ -15,8 +18,6 @@ import { prepareHumanHandSurface } from "./prepareHumanHandSurface";
 import {
   prepareOrientedHumanHandTarget as prepareOriented,
 } from "./prepareOrientedHumanHandTarget";
-import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * Prepare only the existing hand orientation and lazy wrist placement. Body

@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
+import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
 import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
 import { humanF1PlacementPoints } from "../native-body/f1-placement/humanF1PlacementPoints";
-import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
 
 /**
  * f1's auricle on the +Z side; the other side is its mirror image in the median plane.

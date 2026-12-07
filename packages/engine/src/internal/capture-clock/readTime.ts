@@ -1,9 +1,10 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { isCount } from "../capture-journal/isCount";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { readShotTime } from "./readShotTime";
 import { readTimeField } from "./readTimeField";
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 /**
  * Read a recorded film clock and any source-local address. Stored captures

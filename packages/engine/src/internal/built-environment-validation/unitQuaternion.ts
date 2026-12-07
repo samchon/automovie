@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieViolationAppendSink } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
 
 import { UNIT_QUATERNION_EPSILON } from "../validation-diagnostics/UNIT_QUATERNION_EPSILON";
 

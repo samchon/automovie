@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
-import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
 
 import type { AutoMovieEngineMotionMechanism } from "../../motion/AutoMovieEngineMotionMechanism";
+import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
 
 /**
  * Prepares the placing of a part along a path by its leader's value, such as a

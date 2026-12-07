@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { TabletopStackContact } from "../internal/handheld-accessories/TabletopStackContact";
-
 import { createPlayingCardArchetype } from "../internal/handheld-accessories/createPlayingCardArchetype";
 
 /** Constructs a flat red playing-card proxy with centered stacking sockets. */

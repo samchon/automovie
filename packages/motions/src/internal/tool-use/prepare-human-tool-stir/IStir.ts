@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Vessel geometry and reach needed for the stirring circle. */
 export interface IStir {

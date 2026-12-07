@@ -13,11 +13,11 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { preparePlace as clinchPreparePlace } from "../../internal/phase-clock/clinch/preparePlace";
+import { regions as clinchRegions } from "../../internal/phase-clock/clinch/regions";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { regions as clinchRegions } from "../../internal/phase-clock/clinch/regions";
-import { preparePlace as clinchPreparePlace } from "../../internal/phase-clock/clinch/preparePlace";
 
 /*
  * Capture cases of the grappling family: performer `a` takes a clinch grip on

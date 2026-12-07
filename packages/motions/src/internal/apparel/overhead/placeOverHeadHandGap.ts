@@ -5,27 +5,35 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShape, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
-import { prepareHumanHandFingers } from "../../hand-kinematics/prepareHumanHandFingers";
 import {
   prepareAssembleHumanPosture,
 } from "../../body-kinematics/prepareAssembleHumanPosture";
-import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import { prepareHumanHandFingers } from "../../hand-kinematics/prepareHumanHandFingers";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import type { IOverheadHandGap } from "./IOverheadHandGap";
-import type { IOverheadSweep } from "./IOverheadSweep";
 import type { IOverheadHandGapProps } from "./IOverheadHandGapProps";
+import type { IOverheadSweep } from "./IOverheadSweep";
 import type { IGripPart } from "./place-over-head-hand-gap/IGripPart";
 import type { IObstacle } from "./place-over-head-hand-gap/IObstacle";
 import type { IShapeReading } from "./place-over-head-hand-gap/IShapeReading";
-import { nearest } from "./place-over-head-hand-gap/nearest";
-import { prepareShape } from "./place-over-head-hand-gap/prepareShape";
-import { probes } from "./place-over-head-hand-gap/probes";
 import { SHAPE_ROUNDING } from "./place-over-head-hand-gap/SHAPE_ROUNDING";
 import { SHOULDERS } from "./place-over-head-hand-gap/SHOULDERS";
 import { UPPER } from "./place-over-head-hand-gap/UPPER";
+import { nearest } from "./place-over-head-hand-gap/nearest";
+import { prepareShape } from "./place-over-head-hand-gap/prepareShape";
+import { probes } from "./place-over-head-hand-gap/probes";
 
 /**
  * Clearance of both grip shapes against the recipient's upper body.

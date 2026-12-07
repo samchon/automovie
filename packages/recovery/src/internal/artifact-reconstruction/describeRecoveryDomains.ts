@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryReconstruction,
   IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
+
 import { describeRecoveryNamedDomains } from "./describeRecoveryNamedDomains";
 
 /**
@@ -85,9 +86,7 @@ export function describeRecoveryDomains(
       const afterSection: (typeof input.loft.sections)[number] | undefined =
         savedSections.get(slab.afterMm);
       const curves: string[] = [];
-      const local: string[] = declared.reason === null
-        ? []
-        : [declared.reason];
+      const local: string[] = declared.reason === null ? [] : [declared.reason];
       for (const side of [0, 1] as const) {
         const ids: readonly number[] =
           side === 0 ? declared.before : declared.after;

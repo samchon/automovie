@@ -1,9 +1,12 @@
 import { AutoMovieEngineLoftRelief } from "@automovie/engine";
-import type { IAutoMovieHumanLegReliefWindow, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLegReliefWindow,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
+import { humanLegStationsHeightAt } from "../leg-stations/humanLegStationsHeightAt";
 import { HUMAN_LEG_RELIEF_WINDOW_COUNT } from "./HUMAN_LEG_RELIEF_WINDOW_COUNT";
 import { humanLegReliefWindowBump } from "./humanLegReliefWindowBump";
-import { humanLegStationsHeightAt } from "../leg-stations/humanLegStationsHeightAt";
-
 
 /**
  * The relief of a window on one leg.

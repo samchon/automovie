@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { shortestArcBetween } from "../../rotation/shortestArcBetween";
@@ -20,8 +23,6 @@ export function alignedBasis(
   );
   return BASIS_AXES.map(
     (canonical: IAutoMovieVector3, at: number): IAutoMovieVector3 =>
-      at === axis
-        ? direction
-        : rotateVector(turn, canonical),
+      at === axis ? direction : rotateVector(turn, canonical),
   );
 }

@@ -1,4 +1,8 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanConicSection, IAutoMovieViewChain } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanConicSection,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
 import { HUMAN_CONIC_SECTION_EDGE } from "./HUMAN_CONIC_SECTION_EDGE";
 import { HUMAN_CONIC_SECTION_FAIR } from "./HUMAN_CONIC_SECTION_FAIR";
@@ -96,7 +100,10 @@ export function humanConicSectionMatchShoulders(
       share === 1 ? matched : original * (matched / original) ** share;
     return Math.min(
       HUMAN_CONIC_SECTION_FAIR,
-      Math.max(humanConicSectionLeastOf(layout, arc) ?? HUMAN_CONIC_SECTION_EDGE, w / (1 + w)),
+      Math.max(
+        humanConicSectionLeastOf(layout, arc) ?? HUMAN_CONIC_SECTION_EDGE,
+        w / (1 + w),
+      ),
     );
   }
   return [shoulder(before, previous), shoulder(after, k)];

@@ -1,20 +1,25 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieMotionTrajectory, IAutoMovieMotionFrameSample } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
-import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import type { AutoMovieEngineMotionBrachiation } from "../../motion/AutoMovieEngineMotionBrachiation";
-import { displacementRoundoff } from "./displacementRoundoff";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { refuseKernel } from "../motion-validation/refuseKernel";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import type { ICoursePhase } from "./ICoursePhase";
-import { prepareSwing } from "./prepareSwing";
-import { prepareFlight } from "./prepareFlight";
-import { prepareCourseFrame } from "./prepareCourseFrame";
-import type { ISegment } from "./ISegment";
-import { prepareSegment } from "./prepareSegment";
 import type { ICourseSample } from "./ICourseSample";
+import type { ISegment } from "./ISegment";
 import { copyFrame } from "./copyFrame";
+import { displacementRoundoff } from "./displacementRoundoff";
+import { prepareCourseFrame } from "./prepareCourseFrame";
+import { prepareFlight } from "./prepareFlight";
+import { prepareSegment } from "./prepareSegment";
+import { prepareSwing } from "./prepareSwing";
 
 /**
  * Prepare a straight, level course with equally spaced holds.
@@ -57,16 +62,8 @@ export function brachiationPrepare(
     "space the holds farther than " + swingSpan + " m or reduce the angle";
   if (mode === "ricochetal" && flightGap <= 0)
     return refuseKernel("reach", "holds[1]", spacing, reachFix);
-  const stepRoundoffX: number = displacementRoundoff(
-    first.x,
-    second.x,
-    stepX,
-  );
-  const stepRoundoffZ: number = displacementRoundoff(
-    first.z,
-    second.z,
-    stepZ,
-  );
+  const stepRoundoffX: number = displacementRoundoff(first.x, second.x, stepX);
+  const stepRoundoffZ: number = displacementRoundoff(first.z, second.z, stepZ);
   if (mode === "continuous") {
     if (spacing <= 0 || spacing >= 2 * arm)
       return refuseKernel(
@@ -169,9 +166,7 @@ export function brachiationPrepare(
   const flightSpeed: number =
     mode === "continuous"
       ? 0
-      : Math.sqrt(
-          (STANDARD_GRAVITY * flightGap) / (2 * sine * cosine),
-        );
+      : Math.sqrt((STANDARD_GRAVITY * flightGap) / (2 * sine * cosine));
   const swing: ICoursePhase = prepareSwing(arm, radians, flightSpeed / arm);
   const flight: ICoursePhase | null =
     mode === "continuous"

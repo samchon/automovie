@@ -1,9 +1,17 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMoviePose, IAutoMovieSkeletonTopology, IAutoMovieResolvedBone, IAutoMovieChainBone, IAutoMovieQuaternion } from "@automovie/interface";
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
-import { prepareResolveChainEffectorBaseRotation } from "../motion-chain/resolve-chain-effector-base-rotation/prepareResolveChainEffectorBaseRotation";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieChainBone,
+  IAutoMovieJointAxes,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieSkeletonTopology,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionChainTwist } from "../../motion/AutoMovieEngineMotionChainTwist";
+import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import { prepareResolveChainEffectorBaseRotation } from "../motion-chain/resolve-chain-effector-base-rotation/prepareResolveChainEffectorBaseRotation";
+import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import type { IPlaced } from "./IPlaced";
 
 /**
@@ -26,24 +34,16 @@ export function preparePlaced(
   const lowerIndex: number = demand.indexOf(chain.lower);
   const effectorIndex: number = demand.indexOf(chain.effector);
   const resolve: (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] =
-    prepareResolvePose(
-      skeleton,
-      axes,
-      props.restFrames,
-      topology,
-      demand,
-    );
+    prepareResolvePose(skeleton, axes, props.restFrames, topology, demand);
   const baseRotation: (
     pose: IAutoMoviePose,
     lower: IAutoMovieChainBone,
     end: IAutoMovieChainBone,
-  ) => IAutoMovieQuaternion = prepareResolveChainEffectorBaseRotation(
-    {
-      ...props,
-      topology,
-      jointAxes: axes,
-    },
-  );
+  ) => IAutoMovieQuaternion = prepareResolveChainEffectorBaseRotation({
+    ...props,
+    topology,
+    jointAxes: axes,
+  });
   return (pose: IAutoMoviePose): IPlaced => {
     const resolved: readonly IAutoMovieResolvedBone[] = resolve(pose);
     const lower: IAutoMovieResolvedBone = resolved[lowerIndex]!;

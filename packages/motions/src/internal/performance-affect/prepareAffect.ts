@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanAffect, IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanPreparedJoint, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import type {
+  IAutoMovieMotionHumanAffect,
+  IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { display } from "./prepare-affect/display";
 
 /**

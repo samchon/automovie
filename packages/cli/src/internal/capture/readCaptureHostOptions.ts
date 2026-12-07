@@ -1,7 +1,7 @@
+import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
 import { readPageBackend } from "../page/readPageBackend";
 import { readPageTimeout } from "../page/readPageTimeout";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
-import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
 import { CAPTURE_OPTIONS } from "./CAPTURE_OPTIONS";
 
 /** Admit capture host options and retain the capture request. */

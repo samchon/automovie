@@ -9,30 +9,31 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type {
+  Camera,
   Matrix4,
   Mesh,
   Object3D,
-  Plane,
-  Scene,
-  Camera,
   OrthographicCamera,
   PerspectiveCamera,
+  Plane,
+  Scene,
 } from "three";
+
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawView } from "../draw/IAutoMovieRenderDrawView";
-import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
 import type { CameraFrameEdgeSurface } from "../internal/camera-inspection/CameraFrameEdgeSurface";
+import { createInspectionProjectionKey } from "../internal/camera-inspection/createInspectionProjectionKey";
+import { createRecordedInspectionProjectionKey } from "../internal/camera-inspection/createRecordedInspectionProjectionKey";
+import { decodeRecordedInspectionCamera } from "../internal/camera-inspection/decodeRecordedInspectionCamera";
+import { measureInspectionFrameEdgeSurface } from "../internal/camera-inspection/measureInspectionFrameEdgeSurface";
 import { measureInspectionNearSurface } from "../internal/camera-inspection/measureInspectionNearSurface";
+import { measurePlacedInspectionPixels } from "../internal/camera-inspection/measurePlacedInspectionPixels";
 import { observeInspectionCamera } from "../internal/camera-inspection/observeInspectionCamera";
 import { observePlacedInspectionCamera } from "../internal/camera-inspection/observePlacedInspectionCamera";
-import { measurePlacedInspectionPixels } from "../internal/camera-inspection/measurePlacedInspectionPixels";
-import { measureInspectionFrameEdgeSurface } from "../internal/camera-inspection/measureInspectionFrameEdgeSurface";
-import { resolveInspectionCameraView } from "../internal/camera-inspection/resolveInspectionCameraView";
-import { prepareInspectionCameraViewResolver } from "../internal/camera-inspection/prepareInspectionCameraViewResolver";
 import { planInspectionStationViews } from "../internal/camera-inspection/planInspectionStationViews";
-import { createInspectionProjectionKey } from "../internal/camera-inspection/createInspectionProjectionKey";
-import { decodeRecordedInspectionCamera } from "../internal/camera-inspection/decodeRecordedInspectionCamera";
-import { createRecordedInspectionProjectionKey } from "../internal/camera-inspection/createRecordedInspectionProjectionKey";
+import { prepareInspectionCameraViewResolver } from "../internal/camera-inspection/prepareInspectionCameraViewResolver";
+import { resolveInspectionCameraView } from "../internal/camera-inspection/resolveInspectionCameraView";
+import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
 
 /** Public operations for Auto Movie Render Inspection Camera. */
 export namespace AutoMovieRenderInspectionCamera {

@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+
 import { prepareSupportTrajectoryHeel } from "../locomotion/prepareSupportTrajectoryHeel";
 import type { IFoot } from "./IFoot";
 

@@ -11,7 +11,10 @@ import type { IAutoMovieGaitTable } from "@automovie/interface";
  * linearly in speed between them (`AutoMovieEngineMotionCycle.fromDistance`).
  */
 /** A table read at one body. */
-export interface ILeggedTableReading<Gait extends string, Effector extends string> {
+export interface ILeggedTableReading<
+  Gait extends string,
+  Effector extends string,
+> {
   table: IAutoMovieGaitTable<Gait, Effector, string>;
   pairs: readonly string[];
   quadruped: boolean;

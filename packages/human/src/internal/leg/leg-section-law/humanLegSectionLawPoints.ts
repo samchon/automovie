@@ -1,7 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegAxis, IAutoMovieHumanLegSectionLaw } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegAxis,
+  IAutoMovieHumanLegSectionLaw,
+} from "@automovie/interface";
+
 import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
 import { humanLegSectionLawRadii } from "./humanLegSectionLawRadii";
-
 
 /**
  * World points of the law's section at a station, canonical, at the leg's

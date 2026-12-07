@@ -1,17 +1,28 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanGrasp, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
-import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareWearableSite } from "./prepareWearableSite";
+import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
+import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
 import { WORN_GRASP_TURN_STEP } from "./WORN_GRASP_TURN_STEP";
 import type { IKeyProps } from "./prepare-worn-grasp-key/IKeyProps";
+import { prepareWearableSite } from "./prepareWearableSite";
 
 /**
  * Prepare the key pose of a grasp taken to wear a thing.
@@ -48,9 +59,15 @@ export function prepareWornGraspKey(
   // shared chooser, tried every `ROUND` degrees round, nearest facing
   // the body's way first; any other is worn facing it.
   const seeds: number[] =
-    props.round === true ? humanFreedomChoiceTurns(WORN_GRASP_TURN_STEP, props.side) : [0];
+    props.round === true
+      ? humanFreedomChoiceTurns(WORN_GRASP_TURN_STEP, props.side)
+      : [0];
   const step: number =
-    props.round === true ? (props.side === "left" ? -WORN_GRASP_TURN_STEP : WORN_GRASP_TURN_STEP) : 0;
+    props.round === true
+      ? props.side === "left"
+        ? -WORN_GRASP_TURN_STEP
+        : WORN_GRASP_TURN_STEP
+      : 0;
   return (
     wrist: IAutoMovieMotionHumanHand.IWrist,
   ): IAutoMovieMotionHumanGrasp.IKey => {

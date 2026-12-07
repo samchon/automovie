@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVectorY as rotateVectorYQuaternion } from "../rotation/quaternion/rotateVectorY";
 import { prepareLowestFromShapeFrame } from "./prepareLowestFromShapeFrame";

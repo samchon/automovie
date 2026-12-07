@@ -1,11 +1,14 @@
 import "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
 
 /**
  * What draw prepares for its caller.
  */
-export interface IGoalBuildDrawResult<Id extends AutoMovieArchetypeGoal.Affordance> {
+export interface IGoalBuildDrawResult<
+  Id extends AutoMovieArchetypeGoal.Affordance,
+> {
   /**
    * The prepared `builder` this call returns.
    */

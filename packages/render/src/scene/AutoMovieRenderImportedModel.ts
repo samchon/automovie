@@ -1,9 +1,10 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import type * as THREE from "three";
-import type { IAutoMovieRenderImportedModelOptions } from "./IAutoMovieRenderImportedModelOptions";
-import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
+
 import { buildImportedModel } from "../internal/skeletal-pose/buildImportedModel";
 import { readImportedHumanoidBones } from "../internal/skeletal-pose/readImportedHumanoidBones";
+import type { IAutoMovieRenderImportedModelOptions } from "./IAutoMovieRenderImportedModelOptions";
+import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 
 /** Public operations for adopting host-loaded render models. */
 export namespace AutoMovieRenderImportedModel {

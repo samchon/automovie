@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
-import { valued } from "./valued";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { valued } from "./valued";
 
 /**
  * Replace defaults for one occurrence of an act, each with the study or

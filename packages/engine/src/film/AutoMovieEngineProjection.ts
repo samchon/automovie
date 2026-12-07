@@ -14,7 +14,6 @@ import {
   type IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineDefaultKeypointBones } from "./AutoMovieEngineDefaultKeypointBones";
 import { deliveryCropNdc as deliveryCropNdcImplementation } from "../internal/camera-projection/deliveryCropNdc";
 import { intersectsPerspectiveFrustumBox as intersectsPerspectiveFrustumBoxImplementation } from "../internal/camera-projection/intersectsPerspectiveFrustumBox";
 import { intersectsPerspectiveFrustumSegment as intersectsPerspectiveFrustumSegmentImplementation } from "../internal/camera-projection/intersectsPerspectiveFrustumSegment";
@@ -26,6 +25,7 @@ import { prepareScenePoseKeypoints as prepareScenePoseKeypointsImplementation } 
 import { projectToNdc as projectToNdcImplementation } from "../internal/camera-projection/projectToNdc";
 import { resolveDeliveryCrop } from "../internal/camera-projection/resolveDeliveryCrop";
 import { resolvePoseKeypoints as resolvePoseKeypointsImplementation } from "../internal/camera-projection/resolvePoseKeypoints";
+import type { AutoMovieEngineDefaultKeypointBones } from "./AutoMovieEngineDefaultKeypointBones";
 
 /** Project points and volumes through a perspective camera and its delivery crop. */
 export namespace AutoMovieEngineProjection {

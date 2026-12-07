@@ -1,21 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoodenDummy";
-
 import { WOODEN_DUMMY_BANDS } from "./WOODEN_DUMMY_BANDS";
-
 import { WOODEN_DUMMY_MIDDLE_TO_LEG } from "./WOODEN_DUMMY_MIDDLE_TO_LEG";
-
 import { WOODEN_DUMMY_UNITS } from "./WOODEN_DUMMY_UNITS";
-
 import { WOODEN_DUMMY_UPPER_TO_MIDDLE } from "./WOODEN_DUMMY_UPPER_TO_MIDDLE";
 
 /**
@@ -166,9 +158,7 @@ export function createWoodenDummyArchetype(
   face(
     "leg",
     AutoMovieEngineVector3.create(0, knee, 0.55 * legEnd + 1.4 * arm),
-    AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.create(0, 0.4, 1),
-    ),
+    AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.create(0, 0.4, 1)),
     2.8 * arm,
   );
   return builder.build(d.mass);

@@ -1,7 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftSurfaceJet,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
-
 import type { ILift } from "./ILift";
 import type { SectionJetRow } from "./SectionJetRow";
 

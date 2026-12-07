@@ -3,6 +3,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { ILerpJoint } from "./ILerpJoint";
 import type { IPoseJointIndex } from "./IPoseJointIndex";

@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -114,10 +115,7 @@ export function createMotorcycleArchetype(
   const under: number =
     kind === "scooter"
       ? board.y - 0.03
-      : Math.min(
-          radius,
-          d.footrestHeight - 2 * MOTORCYCLE_PEG,
-        );
+      : Math.min(radius, d.footrestHeight - 2 * MOTORCYCLE_PEG);
   const top: number = d.seatHeight - 0.06;
   builder.box(
     "body",

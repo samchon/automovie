@@ -40,21 +40,9 @@ export function insertSolidMeshPointsLocate(
         ],
       );
       const signs: [number, number, number] = [
-        orientSolidChart(
-          chart[0]!,
-          chart[1]!,
-          point,
-        ),
-        orientSolidChart(
-          chart[1]!,
-          chart[2]!,
-          point,
-        ),
-        orientSolidChart(
-          chart[2]!,
-          chart[0]!,
-          point,
-        ),
+        orientSolidChart(chart[0]!, chart[1]!, point),
+        orientSolidChart(chart[1]!, chart[2]!, point),
+        orientSolidChart(chart[2]!, chart[0]!, point),
       ];
       if (signs.some((sign: number): boolean => sign < 0)) continue;
       if (contained)

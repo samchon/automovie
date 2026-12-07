@@ -1,5 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanCalibrationBone, IAutoMovieHumanLegAxis } from "@automovie/interface";
-
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanLegAxis,
+} from "@automovie/interface";
 
 /** The hip, knee and ankle of a side, read in the canonical frame. */
 export function humanLegChainJoints(

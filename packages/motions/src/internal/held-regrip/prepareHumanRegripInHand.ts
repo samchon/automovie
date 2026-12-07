@@ -12,12 +12,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import type { IHumanRegripInHand } from "./IHumanRegripInHand";
 import { humanRegripRolled } from "./humanRegripRolled";
 import { humanRegripShifted } from "./humanRegripShifted";
 import { humanRegripStill } from "./humanRegripStill";
 import { prepareHumanRegripShape } from "./prepareHumanRegripShape";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * A shift's or a roll's in-hand displacement at a progress: the rigid

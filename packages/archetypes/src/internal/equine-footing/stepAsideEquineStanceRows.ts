@@ -3,12 +3,15 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
+import { EQUINE_STANCE_LIFT } from "./EQUINE_STANCE_LIFT";
+import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 import type { IEquineStanceRowsEvent } from "./IEquineStanceRowsEvent";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
 import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
@@ -18,9 +21,6 @@ import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
 import { prepareArcEquineStanceSupport } from "./prepareArcEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSupport";
 import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
-
-import { EQUINE_STANCE_LIFT } from "./EQUINE_STANCE_LIFT";
-import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 
 /**
  * A step aside: each hoof in turn, the weight moved off it first, then swung

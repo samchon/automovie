@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanGroup, IAutoMovieMotionHumanEnsemble } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanGroup,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**

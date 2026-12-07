@@ -1,13 +1,13 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import type { Pitch } from "./Pitch";
 import type { IFingered } from "./IFingered";
-import { isBlack } from "./isBlack";
-import { weak } from "./weak";
-import { onBlack } from "./onBlack";
+import type { Pitch } from "./Pitch";
 import { grid } from "./grid";
+import { isBlack } from "./isBlack";
+import { onBlack } from "./onBlack";
 import { paired } from "./paired";
 import { tripled } from "./tripled";
+import { weak } from "./weak";
 
 /*
  * The ergonomic model of keyboard fingering of Parncutt, Sloboda, Clarke,

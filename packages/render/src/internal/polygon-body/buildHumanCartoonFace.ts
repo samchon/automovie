@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { mountHumanCartoonFace } from "./mountHumanCartoonFace";
-import { createClosedSphereGeometry } from "../soft-surface/createClosedSphereGeometry";
+
 import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import { createClosedSphereGeometry } from "../soft-surface/createClosedSphereGeometry";
 import type { IBuildHumanCartoonFaceResult } from "./IBuildHumanCartoonFaceResult";
+import { mountHumanCartoonFace } from "./mountHumanCartoonFace";
 
 /**
  * Build an owned cartoon face for a polygon head attachment.

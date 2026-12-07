@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
@@ -12,16 +13,15 @@ import { ARMOUR_BANDS } from "../internal/costume-fittings/ARMOUR_BANDS";
 import { ARMOUR_GLANCE } from "../internal/costume-fittings/ARMOUR_GLANCE";
 import { ARMOUR_MODELS } from "../internal/costume-fittings/ARMOUR_MODELS";
 import { ARMOUR_UNITS } from "../internal/costume-fittings/ARMOUR_UNITS";
+import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "../internal/costume-fittings/assembleCostumeArmour";
+import { boneArmourArchetype } from "../internal/costume-fittings/boneArmourArchetype";
+import { createArmourArchetype } from "../internal/seeded-parameters/createArmourArchetype";
 import { AutoMovieArchetypeCostumeCuirass } from "./AutoMovieArchetypeCostumeCuirass";
 import { AutoMovieArchetypeCostumeGauntlet } from "./AutoMovieArchetypeCostumeGauntlet";
 import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGreave";
 import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelmet";
 import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
-import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "../internal/costume-fittings/assembleCostumeArmour";
-
-import { createArmourArchetype } from "../internal/seeded-parameters/createArmourArchetype";
-import { boneArmourArchetype } from "../internal/costume-fittings/boneArmourArchetype";
 
 /** Creates catalogue armour pieces and binds separate pieces to a wearer. */
 export namespace AutoMovieArchetypeArmour {

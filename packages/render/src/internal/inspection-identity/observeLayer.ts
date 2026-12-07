@@ -1,16 +1,21 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
-import type { IAutoMovieInspectionDiagnostics, IAutoMovieSceneCollision, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieSceneCollision,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
-import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
+import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION_BOUND_BUDGET_REASON";
+import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
 import type { CollisionSolidResult } from "../collision-inspection/CollisionSolidResult";
 import type { IFindCollisionWitnessProps } from "../collision-inspection/IFindCollisionWitnessProps";
-import { prepareCollisionSolidLookup } from "../collision-inspection/prepareCollisionSolidLookup";
+import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
 import { observeSweptCollision } from "../collision-inspection/observeSweptCollision";
-import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION_BOUND_BUDGET_REASON";
+import { prepareCollisionSolidLookup } from "../collision-inspection/prepareCollisionSolidLookup";
+import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
 import { resolveCollisionHit } from "../collision-inspection/resolveCollisionHit";
-import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 
 /**
  * Collect, search and witness one layer, then check its motion cells.
@@ -103,9 +108,7 @@ export function observeLayer(
     const reason: string = collected.reasons.get(id) ?? "no-displayed-geometry";
     report(
       key("part", id),
-      reason === COLLISION_BOUND_BUDGET_REASON
-        ? "deferred"
-        : "unsupported",
+      reason === COLLISION_BOUND_BUDGET_REASON ? "deferred" : "unsupported",
       reason,
       required,
       { paths: [id], basis: "static" },

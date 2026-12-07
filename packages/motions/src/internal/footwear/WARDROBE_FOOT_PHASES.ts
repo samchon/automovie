@@ -1,4 +1,3 @@
-
 import type { IWardrobeFootPhaseShares } from "./wardrobe-foot-phases/IWardrobeFootPhaseShares";/**
  * Shares of the hold, between the foot's rise and its set down, at which
  * the hand takes the footwear's place, the footwear passes, and the

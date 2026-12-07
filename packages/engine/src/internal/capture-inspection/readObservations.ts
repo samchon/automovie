@@ -1,9 +1,10 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { readCaptureValues } from "../capture-journal/readCaptureValues";
 import { readCoverage } from "./readCoverage";
 import { readEpisode } from "./readEpisode";
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 /**
  * Read ordered episodes and coverage before either consumer accesses them.

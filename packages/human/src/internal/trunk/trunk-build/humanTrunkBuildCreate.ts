@@ -1,8 +1,14 @@
-import type { IAutoMovieHumanBodyTree, IAutoMovieHumanNamedSource, IAutoMovieHumanSourceRealization, IAutoMovieHumanTrunkBuild, IAutoMovieLoftContract } from "@automovie/interface";
-import { HUMAN_TRUNK_VIEW_PART_NAME } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_NAME";
-import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
-import { humanTrunkBuildDefine } from "./humanTrunkBuildDefine";
+import type {
+  IAutoMovieHumanBodyTree,
+  IAutoMovieHumanNamedSource,
+  IAutoMovieHumanSourceRealization,
+  IAutoMovieHumanTrunkBuild,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
 
+import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import { HUMAN_TRUNK_VIEW_PART_NAME } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_NAME";
+import { humanTrunkBuildDefine } from "./humanTrunkBuildDefine";
 
 /**
  * Build the trunk subtree.

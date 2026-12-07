@@ -1,5 +1,6 @@
-import { bracketedRootSearch } from "./bracketedRootSearch";
 import { type IAutoMovieRootSearch } from "@automovie/interface";
+
+import { bracketedRootSearch } from "./bracketedRootSearch";
 
 /**
  * Find a root of a continuous function in a sign-changing bracket by Illinois

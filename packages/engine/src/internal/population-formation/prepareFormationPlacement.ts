@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ILocalFormationPoint } from "./ILocalFormationPoint";
 import { assertFormationSlot } from "./assertFormationSlot";
 import { blendLocalPoints } from "./blendLocalPoints";
-import type { ILocalFormationPoint } from "./ILocalFormationPoint";
 import { localFormationPoint } from "./localFormationPoint";
 import { prepareBlockPoint } from "./prepareBlockPoint";
 

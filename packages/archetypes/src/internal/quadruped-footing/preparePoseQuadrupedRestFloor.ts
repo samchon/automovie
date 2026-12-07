@@ -1,7 +1,10 @@
-import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
-
 import type { QuadrupedRestFloorPartFloor } from "./QuadrupedRestFloorPartFloor";
 import { prepareQuadrupedRestFloor } from "./prepareQuadrupedRestFloor";
 
@@ -13,7 +16,9 @@ export function preparePoseQuadrupedRestFloor(
   parts: readonly IAutoMovieModelPart[] = source.parts,
 ): readonly QuadrupedRestFloorPartFloor[] {
   const flexible: ReadonlySet<string> = new Set(
-    source.spans.map((span: Pick<AutoMovieArchetypeSpan.ISpan, "id">): string => span.id),
+    source.spans.map(
+      (span: Pick<AutoMovieArchetypeSpan.ISpan, "id">): string => span.id,
+    ),
   );
   return parts.map((part: IAutoMovieModelPart): QuadrupedRestFloorPartFloor => {
     if (flexible.has(part.id))

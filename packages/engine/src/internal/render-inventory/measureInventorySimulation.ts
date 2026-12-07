@@ -1,17 +1,29 @@
-import { gridAxisQuads } from "./gridAxisQuads";
-import type { IRenderSimulationBatch } from "./IRenderSimulationBatch";
-import { measurePrototypeBytes } from "./measurePrototypeBytes";
-import { readStatedPrototypeCost } from "./readStatedPrototypeCost";
+import type {
+  AutoMovieRenderMetric,
+  IAutoMovieFluidBudget,
+  IAutoMovieFluidGrid,
+  IAutoMovieMeasureRenderSimulation,
+  IAutoMoviePlantingBudget,
+  IAutoMovieRenderAnalysisGap,
+  IAutoMovieRenderOwnerCost,
+  IAutoMovieRenderSubject,
+  IAutoMovieRenderWaterBody,
+  IAutoMovieSoftBodyBudget,
+} from "@automovie/interface";
+
 import { AutoMovieEngineFlowBytes } from "../../render/AutoMovieEngineFlowBytes";
 import { AutoMovieEngineIndexBytes } from "../../render/AutoMovieEngineIndexBytes";
 import { AutoMovieEngineNormalBytes } from "../../render/AutoMovieEngineNormalBytes";
 import { AutoMovieEnginePositionBytes } from "../../render/AutoMovieEnginePositionBytes";
 import { AutoMovieEngineUvBytes } from "../../render/AutoMovieEngineUvBytes";
 import { AutoMovieEngineSoftBody } from "../../soft/AutoMovieEngineSoftBody";
-import type { AutoMovieRenderMetric, IAutoMovieFluidBudget, IAutoMovieFluidGrid, IAutoMovieMeasureRenderSimulation, IAutoMoviePlantingBudget, IAutoMovieRenderAnalysisGap, IAutoMovieRenderOwnerCost, IAutoMovieRenderSubject, IAutoMovieRenderWaterBody, IAutoMovieSoftBodyBudget } from "@automovie/interface";
 import { fluidDomainBudget } from "../fluid-budget/fluidDomainBudget";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { plantingBudget } from "../planting-budget/plantingBudget";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { IRenderSimulationBatch } from "./IRenderSimulationBatch";
+import { gridAxisQuads } from "./gridAxisQuads";
+import { measurePrototypeBytes } from "./measurePrototypeBytes";
+import { readStatedPrototypeCost } from "./readStatedPrototypeCost";
 
 /**
  * Extend prior counts with simulated drawable costs and explicit missing
@@ -161,12 +173,10 @@ export function measureInventorySimulation(
   for (const planting of subject.plantings ?? []) {
     const owner: string = `planting:${planting.cluster.id}`;
     const source: string = `plantings["${planting.cluster.id}"]`;
-    const budget: IAutoMoviePlantingBudget = plantingBudget(
-      {
-        domain: planting.domain,
-        cluster: planting.cluster,
-      },
-    );
+    const budget: IAutoMoviePlantingBudget = plantingBudget({
+      domain: planting.domain,
+      cluster: planting.cluster,
+    });
     // Two instanced batches, never two draws per member: that is the whole
     // reason a bed of forty ferns is affordable. A batch with no instance is
     // never built, or is hidden, so it submits nothing and binds nothing.

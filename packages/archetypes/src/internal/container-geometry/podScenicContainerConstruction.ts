@@ -1,5 +1,5 @@
-import type { ScenicContainerConstructionShapeWriter } from "./ScenicContainerConstructionShapeWriter";
 import type { ScenicContainerConstructionPodWriter } from "./ScenicContainerConstructionPodWriter";
+import type { ScenicContainerConstructionShapeWriter } from "./ScenicContainerConstructionShapeWriter";
 import { outlineScenicContainerConstruction } from "./outlineScenicContainerConstruction";
 import { surfaceScenicContainerConstruction } from "./surfaceScenicContainerConstruction";
 
@@ -17,13 +17,19 @@ export function podScenicContainerConstruction(
   const capScale: number = 0.7;
   builder.convex(
     "base",
-    [...outlineScenicContainerConstruction(width * 0.76, depth * 0.76, 0), ...outlineScenicContainerConstruction(width, depth, foot)],
+    [
+      ...outlineScenicContainerConstruction(width * 0.76, depth * 0.76, 0),
+      ...outlineScenicContainerConstruction(width, depth, foot),
+    ],
     undefined,
     { color: "#313c49" },
   );
   builder.convex(
     "shell",
-    [...outlineScenicContainerConstruction(width, depth, foot), ...outlineScenicContainerConstruction(width, depth, shoulder)],
+    [
+      ...outlineScenicContainerConstruction(width, depth, foot),
+      ...outlineScenicContainerConstruction(width, depth, shoulder),
+    ],
     undefined,
     { color: "#518287" },
   );

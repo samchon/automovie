@@ -1,8 +1,12 @@
-import type { IAutoMovieQuadraticRow, IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
-import { solveQuadraticProgram } from "../quadratic-program/quadraticProgram/solveQuadraticProgram";
+import type {
+  IAutoMovieQuadraticRow,
+  IAutoMovieSolveQuadraticProgram,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdSupportRows } from "../../physics/AutoMovieEngineXpbdSupportRows";
 import { solveXpbdDualActiveSet } from "../active-set-solver/solveXpbdDualActiveSet";
+import { solveQuadraticProgram } from "../quadratic-program/quadraticProgram/solveQuadraticProgram";
 import { XPBD_SUPPORT_LEVEL_ACCEPTANCE } from "./XPBD_SUPPORT_LEVEL_ACCEPTANCE";
 import { compareWarmPlace } from "./compareWarmPlace";
 
@@ -24,7 +28,9 @@ export function prepareXpbdSupportLevel(
     .map(({ place }, index) => ({ place, index }))
     .sort((a, b) => compareWarmPlace(a.place, b.place));
   return (diagonal, linear, equalities, warm) => {
-    const previous: AutoMovieEngineXpbdSupportRows.WarmPlace[] = [...warm].sort(compareWarmPlace);
+    const previous: AutoMovieEngineXpbdSupportRows.WarmPlace[] = [...warm].sort(
+      compareWarmPlace,
+    );
     const prefer: number[] = [];
     let next: number = 0;
     for (const { place, index } of byPlace) {

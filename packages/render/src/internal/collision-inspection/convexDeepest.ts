@@ -1,7 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
-import type { IDeepestPoint } from "./IDeepestPoint";
+
 import { COLLISION_DEEPEST } from "./COLLISION_DEEPEST";
+import type { IDeepestPoint } from "./IDeepestPoint";
 
 /**
  * The deepest point of a segment inside a convex solid. The Engine reads the

@@ -1,12 +1,13 @@
-import { required } from "./required";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
-  AutoMovieHumanSide,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { SPARE } from "./prepare-kneel-lean/SPARE";
+
 import { ROUND } from "./prepare-kneel-lean/ROUND";
+import { SPARE } from "./prepare-kneel-lean/SPARE";
+import { required } from "./required";
 
 /**
  * The forward tilt of the pelvis that keeps the legs inside the hips'

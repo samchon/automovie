@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-import type { IHarmonic } from "./IHarmonic";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { Harmonic } from "./Harmonic";
+import type { IHarmonic } from "./IHarmonic";
 
 /**
  * Factor the Rodrigues dot product into constant, cosine and sine terms.

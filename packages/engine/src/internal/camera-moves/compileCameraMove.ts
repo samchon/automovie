@@ -9,7 +9,17 @@ import {
 
 import { AutoMovieEngineFramingAimFraction } from "../../film/AutoMovieEngineFramingAimFraction";
 import { AutoMovieEngineFramingHeightFraction } from "../../film/AutoMovieEngineFramingHeightFraction";
+import { prepareEase } from "../keyframes/motionSampling";
 import { canonicalProductionFrameRate } from "../production-clock/canonicalProductionFrameRate";
+import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
+import {
+  add,
+  cross,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import { UP } from "../vectors/vector3/UP";
 import { FALLBACK_FRAME_RATE } from "./FALLBACK_FRAME_RATE";
 import type { ICameraKey } from "./ICameraKey";
@@ -24,16 +34,6 @@ import { WHIP_SECONDS } from "./WHIP_SECONDS";
 import { frameKeyTimes } from "./frameKeyTimes";
 import { lookRotation } from "./lookRotation";
 import { samePose } from "./samePose";
-import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
-import {
-  subtract,
-  length,
-  normalize,
-  cross,
-  add,
-  scale,
-} from "../vectors/vector3";
-import { prepareEase } from "../keyframes/motionSampling";
 
 export function compileCameraMove(
   props: IAutoMovieCompileCameraMove.IProps,

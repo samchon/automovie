@@ -1,4 +1,8 @@
-import { IAutoMovieCompiledShotSource, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  IAutoMovieCompiledShotSource,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import { add } from "../vectors/vector3/add";
 import { create } from "../vectors/vector3/create";
@@ -45,10 +49,7 @@ export function resolveSourceMass(
   const centroid: IAutoMovieVector3 = scale(
     resolved.reduce(
       (sum: IAutoMovieVector3, mass: ISoundMass): IAutoMovieVector3 =>
-        add(
-          sum,
-          scale(mass.centroid, mass.count),
-        ),
+        add(sum, scale(mass.centroid, mass.count)),
       create(),
     ),
     1 / count,

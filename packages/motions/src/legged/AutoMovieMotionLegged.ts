@@ -5,10 +5,11 @@ import type {
   IAutoMovieMotionLeggedMoved,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
-  plan as planImplementation,
-  move as moveImplementation,
   imprint as imprintImplementation,
+  move as moveImplementation,
+  plan as planImplementation,
   pose as poseImplementation,
 } from "../internal/nonhuman-locomotion/legged";
 

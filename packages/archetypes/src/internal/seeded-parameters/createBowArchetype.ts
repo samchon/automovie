@@ -1,12 +1,8 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { IArchetypeDispatch } from "./IArchetypeDispatch";
-
-import { AutoMovieArchetypeStageHandBowProp } from "../../weapons/AutoMovieArchetypeStageHandBowProp";
-
-import { AutoMovieArchetypeStageStockBowProp } from "../../weapons/AutoMovieArchetypeStageStockBowProp";
-
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeStageHandBowProp } from "../../weapons/AutoMovieArchetypeStageHandBowProp";
+import { AutoMovieArchetypeStageStockBowProp } from "../../weapons/AutoMovieArchetypeStageStockBowProp";
+import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 
 /**
  * A bow an archer braces, draws and looses: a longbow, an Olympic recurve or a

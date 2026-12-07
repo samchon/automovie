@@ -3,18 +3,18 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ESCALATOR_BANDS } from "../internal/passenger-conveyance/ESCALATOR_BANDS";
 import { ESCALATOR_UNITS } from "../internal/passenger-conveyance/ESCALATOR_UNITS";
+import { climbEscalatorArchetype } from "../internal/passenger-conveyance/climbEscalatorArchetype";
+import { createEscalatorArchetype } from "../internal/passenger-conveyance/createEscalatorArchetype";
 import { profileEscalatorArchetype } from "../internal/passenger-conveyance/profileEscalatorArchetype";
+import { rideEscalatorArchetype } from "../internal/passenger-conveyance/rideEscalatorArchetype";
 import { stationEscalatorArchetype } from "../internal/passenger-conveyance/stationEscalatorArchetype";
 import { treadEscalatorArchetype } from "../internal/passenger-conveyance/treadEscalatorArchetype";
-import { rideEscalatorArchetype } from "../internal/passenger-conveyance/rideEscalatorArchetype";
-
-import { createEscalatorArchetype } from "../internal/passenger-conveyance/createEscalatorArchetype";
-import { climbEscalatorArchetype } from "../internal/passenger-conveyance/climbEscalatorArchetype";
 
 /**
  * Creates a deterministic escalator fixture and exposes its construction

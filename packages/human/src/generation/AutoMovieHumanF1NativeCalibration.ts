@@ -1,4 +1,12 @@
-import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple, IAutoMovieHumanF1, IAutoMovieHumanF1NativeLaw, IAutoMovieHumanNativeProjectionPath, IAutoMovieViewAxis, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1,
+  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeProjectionPath,
+  IAutoMovieViewAxis,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { HUMAN_F1_NATIVE_CALIBRATION_ARM } from "../internal/calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_ARM";
 import { HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES } from "../internal/calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES";

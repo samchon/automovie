@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanVariation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * An endpoint's scatter, with the variations it used.

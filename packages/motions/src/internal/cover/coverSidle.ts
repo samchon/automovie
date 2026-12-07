@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import type { ICoverFace } from "./ICoverFace";
 import { coverLane } from "./coverLane";
 import { coverTravel } from "./coverTravel";
-import type { ICoverFace } from "./ICoverFace";
 import { readCoverWall } from "./readCoverWall";
 import { refuseCoverWall } from "./refuseCoverWall";
 

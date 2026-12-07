@@ -1,7 +1,6 @@
 import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
-
-import type { RangeContext as HumanArmTrajectoryModelRangeContext } from "./RangeContext";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./IContext";
+import type { RangeContext as HumanArmTrajectoryModelRangeContext } from "./RangeContext";
 
 /*
  * The objective and the constraints of an arms' trajectory

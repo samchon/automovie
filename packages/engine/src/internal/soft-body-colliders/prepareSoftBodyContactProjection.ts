@@ -3,16 +3,16 @@ import type {
   IAutoMovieSoftCollider,
 } from "@automovie/interface";
 
-import { prepareEscapeBox } from "./prepareEscapeBox";
-import { prepareEscapeCapsule } from "./prepareEscapeCapsule";
-import { prepareEscapePlane } from "./prepareEscapePlane";
-import { prepareEscapeSphere } from "./prepareEscapeSphere";
 import type { SoftBodyCapsuleReaction } from "./SoftBodyCapsuleReaction";
 import type {
   SoftBodyCapsuleSpatialReaction,
 } from "./SoftBodyCapsuleSpatialReaction";
 import type { SoftBodyContactProjection } from "./SoftBodyContactProjection";
 import type { SoftBodyEscape } from "./SoftBodyEscape";
+import { prepareEscapeBox } from "./prepareEscapeBox";
+import { prepareEscapeCapsule } from "./prepareEscapeCapsule";
+import { prepareEscapePlane } from "./prepareEscapePlane";
+import { prepareEscapeSphere } from "./prepareEscapeSphere";
 
 /**
  * Prepare the static colliders' escapes once, then bind each step's resolved

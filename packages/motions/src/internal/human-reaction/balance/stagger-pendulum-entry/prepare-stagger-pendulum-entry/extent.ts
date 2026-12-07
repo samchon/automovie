@@ -1,10 +1,11 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IStaggerPendulumEntry } from "../IStaggerPendulumEntry";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /**
  * Each entry sole's ankle-relative extent along an axis, the larger of the

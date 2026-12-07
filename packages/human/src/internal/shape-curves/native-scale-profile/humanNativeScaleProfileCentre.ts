@@ -1,9 +1,7 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
-
-
-type ICentre = AutoMovieHumanNativeScaleProfile.ICentre;
 
 /**
  * The natural cubic through a centre line's knot samples, continued past its first and last knot along its end tangent.
@@ -60,3 +58,5 @@ export function humanNativeScaleProfileCentre(
     breaks: [...knots],
   };
 }
+
+type ICentre = AutoMovieHumanNativeScaleProfile.ICentre;

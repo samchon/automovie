@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import { prepareSeatedPairDepth } from "../seated-placement/prepareSeatedPairDepth";
 
 /**

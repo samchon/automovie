@@ -1,7 +1,11 @@
-import type { AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import type { PrepareHumanFreeCurveFitSeeds as Seeds } from "./PrepareHumanFreeCurveFitSeeds";
 import type { PrepareHumanFreeCurveFitSeed as Seed } from "./PrepareHumanFreeCurveFitSeed";
+import type { PrepareHumanFreeCurveFitSeeds as Seeds } from "./PrepareHumanFreeCurveFitSeeds";
 
 /**
  * A leg: its bones, their indices, and its goal and seed among a posture's.

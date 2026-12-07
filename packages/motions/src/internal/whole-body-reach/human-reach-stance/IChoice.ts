@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { ITested as IHumanReachStanceTested } from "./ITested";
 import type { IStance as IPickUpPostureStance } from "../../pickup/pick-up-posture/IStance";
+import type { ITested as IHumanReachStanceTested } from "./ITested";
 
 /**
  * What a law's reach asks of the chooser.

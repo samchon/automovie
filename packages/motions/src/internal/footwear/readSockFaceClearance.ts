@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   IAutoMovieRigidTransform,
@@ -46,9 +46,8 @@ export function readSockFaceClearance(
   );
   const cloud: AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined =
     queries.admit({
-      points: points.map(
-        (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(position, point),
+      points: points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.add(position, point),
       ),
       radius: 0,
     });

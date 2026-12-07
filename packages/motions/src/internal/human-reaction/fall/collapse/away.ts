@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCollapse,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../../authoring/AutoMovieMotionHumanFrame";

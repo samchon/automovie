@@ -38,5 +38,11 @@ export const WOODEN_DUMMY_BANDS: Readonly<
     "provisional: a trainee's shoulder height, which the listings leave to the stand",
     true,
   ),
-  mass: AutoMovieArchetypeBand.of("kg", 25, 45, "provisional: no listing read gives a mass", true),
+  mass: AutoMovieArchetypeBand.of(
+    "kg",
+    25,
+    45,
+    "provisional: no listing read gives a mass",
+    true,
+  ),
 };

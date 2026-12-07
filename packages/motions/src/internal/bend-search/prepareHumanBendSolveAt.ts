@@ -1,11 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
-import type { IHumanBendPlaced as IPlaced } from "./IHumanBendPlaced";
 import type { IHumanBendGoal as IGoal } from "./IHumanBendGoal";
+import type { IHumanBendPlaced as IPlaced } from "./IHumanBendPlaced";
 import {
   prepareHumanBendStrainSolver,
 } from "./prepareHumanBendStrainSolver";
-import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 
 /**
  * Prepare a single posture for several candidate wrist goals.
@@ -17,6 +18,9 @@ export function prepareHumanBendSolveAt(
   props: IFixed,
   preparePreset: IHumanBendArmPreset,
 ): (placed: IPlaced) => (goal: IGoal) => IAutoMovieVector3 {
-  const solve: ReturnType<typeof prepareHumanBendStrainSolver> = prepareHumanBendStrainSolver(props, preparePreset);
+  const solve: ReturnType<typeof prepareHumanBendStrainSolver> = prepareHumanBendStrainSolver(
+    props,
+    preparePreset,
+  );
   return (placed: IPlaced) => solve(placed, true);
 }

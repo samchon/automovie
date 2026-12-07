@@ -2,6 +2,7 @@ import type {
   IAutoMovieProjectionIntervals,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { measureProjectionInterval } from "./measureProjectionInterval";
 import { measureProjectionNormUpper } from "./measureProjectionNormUpper";
 

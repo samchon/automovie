@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
 import type { AutoMovieMotionCloth } from "../../../entity/AutoMovieMotionCloth";
 import type { IClearAxisKey } from "./IClearAxisKey";
 

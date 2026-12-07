@@ -1,24 +1,40 @@
 import { AutoMovieEngineSchedule } from "@automovie/engine";
-import type { IAutoMovieComposition, IAutoMovieIntent, IAutoMovieIntentTiming, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanRefusal, IAutoMovieMotionHumanSegment, IAutoMovieSchedule, IAutoMovieScheduleAlignment, IAutoMovieScheduleContext, IAutoMovieScheduleCue, IAutoMovieScheduleEntry } from "@automovie/interface";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieIntent,
+  IAutoMovieIntentTiming,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieSchedule,
+  IAutoMovieScheduleAlignment,
+  IAutoMovieScheduleContext,
+  IAutoMovieScheduleCue,
+  IAutoMovieScheduleEntry,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { recordPlacedHumanActionEvents } from "../performance-cues/recordPlacedHumanActionEvents";
-import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandonedHumanActionEvent";
-import { describeUnplayedHumanActionEvent } from "../performance-cues/describeUnplayedHumanActionEvent";
-import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
-import { findHumanAnchor, readHumanPerformanceWhere } from "../action-placement";
-import { createHumanScheduleRefusal } from "./createHumanScheduleRefusal";
+import {
+  findHumanAnchor,
+  readHumanPerformanceWhere,
+} from "../action-placement";
 import { preparePlaceHumanIntent } from "../action-placement/preparePlaceHumanIntent";
-import type { IHumanScheduleActiveSpan } from "./IHumanScheduleActiveSpan";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
+import { cutHolds as humanPerformanceContactsCutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
+import { instants as humanHitTrackInstants } from "../human-hit-resolution/human-hit-track/instants";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
+import { finish as humanPerformanceOverlaysFinish } from "../human-performance-reading/human-performance-overlays/finish";
+import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
+import { describeUnplayedHumanActionEvent } from "../performance-cues/describeUnplayedHumanActionEvent";
+import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandonedHumanActionEvent";
+import { recordPlacedHumanActionEvents } from "../performance-cues/recordPlacedHumanActionEvents";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { IHumanScheduleActiveSpan } from "./IHumanScheduleActiveSpan";
+import { createHumanScheduleRefusal } from "./createHumanScheduleRefusal";
 import { prepareHumanScheduleAlignment } from "./prepareHumanScheduleAlignment";
 import { readHumanScheduleLatency } from "./readHumanScheduleLatency";
 import { readHumanScheduleProximity } from "./readHumanScheduleProximity";
-import { finish as humanPerformanceOverlaysFinish } from "../human-performance-reading/human-performance-overlays/finish";
-import { cutHolds as humanPerformanceContactsCutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
-import { instants as humanHitTrackInstants } from "../human-hit-resolution/human-hit-track/instants";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-
 import { cuedLayers } from "./resolve-human-performance-schedule/cuedLayers";
 import { prepareAdditionalDisplay } from "./resolve-human-performance-schedule/prepareAdditionalDisplay";
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieArcLengthJet, IAutoMovieHumanSeamConstruction } from "@automovie/interface";
+import type {
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanSeamConstruction,
+} from "@automovie/interface";
 
 import { humanSeamScale } from "./humanSeamScale";
 

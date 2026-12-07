@@ -7,9 +7,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import type { IHumanArmTrajectoryDetour } from "../clearance/IHumanArmTrajectoryDetour";
 import { prepareHumanArmDetourWeight } from "../clearance/prepareHumanArmDetourWeight";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import { UNIT as HUMAN_ARM_TRAJECTORY_MODEL_UNIT } from "../human-arm-trajectory-model/UNIT";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
+import {
+  prepareHumanArmTrajectoryBridge,
+} from "../solver/prepareHumanArmTrajectoryBridge";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
 import type {
   IHumanArmTrajectoryLayScope,
 } from "./IHumanArmTrajectoryLayScope";
@@ -17,15 +24,8 @@ import type {
   IHumanArmTrajectoryLayTransport,
 } from "./IHumanArmTrajectoryLayTransport";
 import {
-  prepareHumanArmTrajectoryBridge,
-} from "../solver/prepareHumanArmTrajectoryBridge";
-import {
   prepareHumanArmTrajectoryEffector,
 } from "./prepareHumanArmTrajectoryEffector";
-import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
-import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
-import { UNIT as HUMAN_ARM_TRAJECTORY_MODEL_UNIT } from "../human-arm-trajectory-model/UNIT";
 
 /**
  * One transport of a laid trajectory between two waypoints already laid

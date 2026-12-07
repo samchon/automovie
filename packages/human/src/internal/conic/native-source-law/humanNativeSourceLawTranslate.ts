@@ -1,8 +1,8 @@
 import type { IAutoMovieViewPart } from "@automovie/interface";
+
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 import { humanNativeScaleProfileConstant } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
 import { humanNativeSourceLawVarying } from "./humanNativeSourceLawVarying";
-
 
 /**
  * Translate each complete section of a native top source in its own plane.

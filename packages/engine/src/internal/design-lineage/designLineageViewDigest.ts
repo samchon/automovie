@@ -24,9 +24,7 @@ export function designLineageViewDigest(
     view.phase,
   );
   const variant: IAutoMovieDesignVariant | null =
-    view.variant === null
-      ? null
-      : requireDesignVariant(lineage, view.variant);
+    view.variant === null ? null : requireDesignVariant(lineage, view.variant);
   const revisionId: string = variant === null ? lineage.head : variant.base;
   const revision: IAutoMovieDesignRevision = lineage.revisions.find(
     (candidate: IAutoMovieDesignRevision): boolean =>

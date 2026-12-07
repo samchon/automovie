@@ -1,4 +1,8 @@
-import type { IAutoMovieJointConstraint, IAutoMovieJointRotationFrame, IAutoMovieSwingTwistRegion } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieJointRotationFrame,
+  IAutoMovieSwingTwistRegion,
+} from "@automovie/interface";
 
 import { build } from "./build";
 

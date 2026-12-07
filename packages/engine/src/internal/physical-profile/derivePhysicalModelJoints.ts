@@ -17,12 +17,12 @@ import {
 import {
   AutoMovieEngineHumanoidJointAxes,
 } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { derivePhysicalActuators } from "./derivePhysicalActuators";
-import { cross, dot, normalize, subtract } from "../vectors/vector3";
-import { inverse, multiply, rotateVector } from "../rotation/quaternion";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { quaternionFromBasis } from "../rotation/rotationOperations";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { quaternionFromBasis } from "../rotation/rotationOperations";
+import { cross, dot, normalize, subtract } from "../vectors/vector3";
+import { derivePhysicalActuators } from "./derivePhysicalActuators";
 
 export function derivePhysicalModelJoints(
   model: IAutoMovieModel,
@@ -140,9 +140,5 @@ export function derivePhysicalModelJoints(
         axes,
       };
     });
-  return derivePhysicalActuators(
-    segments,
-    joints,
-    actuator,
-  );
+  return derivePhysicalActuators(segments, joints, actuator);
 }

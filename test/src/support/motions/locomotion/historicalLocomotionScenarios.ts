@@ -12,9 +12,9 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
+import { nclose } from "../../numeric/nclose";
 import { humanFixtureBody } from "../humanFixtureBody";
 import { motionActionContext } from "../motionActionContext";
-import { nclose } from "../../numeric/nclose";
 
 /**
  * Preserve the six historical named walking and running rows.

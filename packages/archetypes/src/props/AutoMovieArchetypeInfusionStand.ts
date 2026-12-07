@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
-
 import { createInfusionStandArchetype } from "../internal/mobility-aid-geometry/createInfusionStandArchetype";
+import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
 
 /** Public operations for Auto Movie Archetype Infusion Stand. */
 export namespace AutoMovieArchetypeInfusionStand {

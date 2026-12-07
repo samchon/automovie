@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShapeNearest, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeNearest,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A shape's nearest-point reader, prepared with its segment.

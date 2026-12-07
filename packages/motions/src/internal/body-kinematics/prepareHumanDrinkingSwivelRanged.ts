@@ -12,17 +12,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { prepareHumanSwivelBoundAdmits } from "../limb-swivel/prepareHumanSwivelBoundAdmits";
+import { prepareHumanSwivelBoundBounded } from "../limb-swivel/prepareHumanSwivelBoundBounded";
 import { HUMAN_DRINKING_ARM_ABDUCTION } from "../touch-placement/drinking/HUMAN_DRINKING_ARM_ABDUCTION";
 import { HUMAN_DRINKING_ARM_FLEXION } from "../touch-placement/drinking/HUMAN_DRINKING_ARM_FLEXION";
 import type { IHumanDrinkingSwivelRanged } from "../touch-placement/drinking/IHumanDrinkingSwivelRanged";
-import { prepareHumanSwivelBoundAdmits } from "../limb-swivel/prepareHumanSwivelBoundAdmits";
-import { prepareHumanSwivelBoundBounded } from "../limb-swivel/prepareHumanSwivelBoundBounded";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 import {
   prepareNormals,
 } from "./prepare-human-drinking-swivel-ranged/prepareNormals";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /**
  * The drinking range's two readers on one posture's arm (`IRanged`), the

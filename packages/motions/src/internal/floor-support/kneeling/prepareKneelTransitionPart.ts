@@ -5,12 +5,13 @@ import type {
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
-import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { planHumanAction } from "../../action-preparation/planHumanAction";
-import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+
 import {
   AutoMovieMotionHumanPhases,
 } from "../../../authoring/AutoMovieMotionHumanPhases";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { planKneel } from "./planKneel";
 
 /** Fit the kneel on its own clock and leave its events on the prepared base. */

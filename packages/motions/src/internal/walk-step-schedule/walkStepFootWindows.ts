@@ -1,8 +1,8 @@
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
+import type { IWindowsEvent } from "./walk-step-foot-windows/IWindowsEvent";
+import type { IWindowsLanding } from "./walk-step-foot-windows/IWindowsLanding";
 import type { IWindowsResult } from "./walk-step-foot-windows/IWindowsResult";
 import type { IWindowsStance } from "./walk-step-foot-windows/IWindowsStance";
-import type { IWindowsLanding } from "./walk-step-foot-windows/IWindowsLanding";
-import type { IWindowsEvent } from "./walk-step-foot-windows/IWindowsEvent";
 
 /**
  * Lists each foot's events and stance intervals in action seconds.

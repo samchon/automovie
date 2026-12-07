@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanScene, IAutoMovieMotionHumanPutDown } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPutDown,
+  IAutoMovieMotionHumanScene,
+} from "@automovie/interface";
 
 /** The put-down parameters that place a held prop at a deposit. */
 export function deposit(

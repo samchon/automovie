@@ -1,12 +1,19 @@
-import type { IAutoMovieMesh, IAutoMovieMeshPhysicalSource, IAutoMovieMeshTransform, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshPhysicalSource,
+  IAutoMovieMeshTransform,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { representableVector } from "../geometry-admission/representableVector";
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { UNIT_QUATERNION_EPSILON } from "../validation-diagnostics/UNIT_QUATERNION_EPSILON";
 import { normalize } from "../vectors/vector3/normalize";
-import { inverseScaleDirection } from "./inverseScaleDirection";
 import { MINIMUM_NORMAL } from "./MINIMUM_NORMAL";
+import { inverseScaleDirection } from "./inverseScaleDirection";
 
 export function transformMesh(
   mesh: IAutoMovieMesh,
@@ -54,10 +61,7 @@ export function transformMesh(
     // terms would turn it into an unreadable coordinate.
     if (!representableVector(scaled))
       throw new Error("mesh transform positions must remain finite");
-    const placed: IAutoMovieVector3 = rotateVector(
-      rotation,
-      scaled,
-    );
+    const placed: IAutoMovieVector3 = rotateVector(rotation, scaled);
     const x: number = placed.x + translation.x,
       y: number = placed.y + translation.y,
       z: number = placed.z + translation.z;
@@ -88,9 +92,7 @@ export function transformMesh(
       (normal.z !== 0 && Math.abs(inverse.z) < MINIMUM_NORMAL)
     )
       inverse = inverseScaleDirection(normal, scale);
-    let turned: IAutoMovieVector3 = normalize(
-      rotateVector(rotation, inverse),
-    );
+    let turned: IAutoMovieVector3 = normalize(rotateVector(rotation, inverse));
     // Both checks detect overflow of this code's own rotation, not an invalid
     // input; the first retries from the prenormalized direction.
     if (!representableVector(turned))

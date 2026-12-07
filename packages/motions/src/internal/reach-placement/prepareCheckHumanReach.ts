@@ -1,5 +1,14 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanReach, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";

@@ -1,17 +1,17 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineRandom } from "../../random/AutoMovieEngineRandom";
 import type { AutoMovieEngineMotionTraffic as Traffic } from "../../motion/AutoMovieEngineMotionTraffic";
-import { refuseKernel } from "../motion-validation/refuseKernel";
+import { AutoMovieEngineRandom } from "../../random/AutoMovieEngineRandom";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
-import type { ITrafficInputs as IPrepareMotionTrafficInputsTrafficInputs } from "./prepare-motion-traffic-inputs/ITrafficInputs";
-import type { TrafficRefusal as PrepareMotionTrafficInputsTrafficRefusal } from "./prepare-motion-traffic-inputs/TrafficRefusal";
-import type { ITrafficLane as IPrepareMotionTrafficInputsTrafficLane } from "./prepare-motion-traffic-inputs/ITrafficLane";
-import type { ITrafficVehicle as IPrepareMotionTrafficInputsTrafficVehicle } from "./prepare-motion-traffic-inputs/ITrafficVehicle";
-import type { ITrafficSignal as IPrepareMotionTrafficInputsTrafficSignal } from "./prepare-motion-traffic-inputs/ITrafficSignal";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { ITrafficCrossing as IPrepareMotionTrafficInputsTrafficCrossing } from "./prepare-motion-traffic-inputs/ITrafficCrossing";
+import type { ITrafficInputs as IPrepareMotionTrafficInputsTrafficInputs } from "./prepare-motion-traffic-inputs/ITrafficInputs";
+import type { ITrafficLane as IPrepareMotionTrafficInputsTrafficLane } from "./prepare-motion-traffic-inputs/ITrafficLane";
+import type { ITrafficSignal as IPrepareMotionTrafficInputsTrafficSignal } from "./prepare-motion-traffic-inputs/ITrafficSignal";
 import type { ITrafficSpan as IPrepareMotionTrafficInputsTrafficSpan } from "./prepare-motion-traffic-inputs/ITrafficSpan";
+import type { ITrafficVehicle as IPrepareMotionTrafficInputsTrafficVehicle } from "./prepare-motion-traffic-inputs/ITrafficVehicle";
+import type { TrafficRefusal as PrepareMotionTrafficInputsTrafficRefusal } from "./prepare-motion-traffic-inputs/TrafficRefusal";
 
 /** Admit the network geometry and bind each name to a preparation slot. */
 export function prepareMotionTrafficInputs(

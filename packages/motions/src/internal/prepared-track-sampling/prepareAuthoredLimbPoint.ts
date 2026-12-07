@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { ISegment as IComposeHumanSegmentSegment } from "../part-composition/compose-human-segment/ISegment";
-import { authoredLimbPoint } from "./prepare-authored-limb-point/authoredLimbPoint";
 import type { IAuthoredLimbPoint } from "./prepare-authored-limb-point/IAuthoredLimbPoint";
+import { authoredLimbPoint } from "./prepare-authored-limb-point/authoredLimbPoint";
 
 /**
  * A placed action's own world-space limb point before fitting, for a reader

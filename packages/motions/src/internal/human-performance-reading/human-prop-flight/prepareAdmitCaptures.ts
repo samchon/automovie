@@ -1,10 +1,17 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionHumanProp, IAutoMovieMotionPropHold, IAutoMovieRigidTransform, IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
-import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionPropHold,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import { prepareCloses as humanPropCatchHandsPrepareCloses } from "../../prop-interception/human-prop-catch-hands/prepareCloses";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
+import { prepareCloses as humanPropCatchHandsPrepareCloses } from "../../prop-interception/human-prop-catch-hands/prepareCloses";
+import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 
 /**
  * Check each staged grip against the completed, still uncached flight list.

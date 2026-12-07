@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+
 import { humanF1PlacementFrame } from "../../native-body/f1-placement/humanF1PlacementFrame";
 import { humanF1PlacementFrames } from "../../native-body/f1-placement/humanF1PlacementFrames";
 import { HUMAN_F1_PLACING_CHAIN } from "../../native-body/f1-placing/HUMAN_F1_PLACING_CHAIN";
@@ -25,11 +26,7 @@ export function humanF1SegmentLengthsStand(
       joint.parent === null
         ? {
             ...joint,
-            offset: [
-              joint.offset[0],
-              joint.offset[1] + drop,
-              joint.offset[2],
-            ],
+            offset: [joint.offset[0], joint.offset[1] + drop, joint.offset[2]],
           }
         : joint,
   );

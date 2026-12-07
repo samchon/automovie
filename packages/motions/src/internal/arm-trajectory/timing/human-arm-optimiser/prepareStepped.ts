@@ -1,11 +1,10 @@
-import { prepareHumanArmKnotSpan } from "../prepareHumanArmKnotSpan";
+import type { IHolds as IHumanArmSeedHolds } from "../../clearance/human-arm-seed/IHolds";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
 import { prepareHumanArmTrajectoryRateProjection } from "../../solver/prepareHumanArmTrajectoryRateProjection";
 import { prepareHumanArmTrajectoryStep } from "../../solver/prepareHumanArmTrajectoryStep";
-
-import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
-import type { IHolds as IHumanArmSeedHolds } from "../../clearance/human-arm-seed/IHolds";
+import { prepareHumanArmKnotSpan } from "../prepareHumanArmKnotSpan";
 import type { IIterate as IHumanArmOptimiserIterate } from "./IIterate";
-import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
 
 /**
  * An iterate moved by a subproblem's solution: the positions by
@@ -31,8 +30,7 @@ export function prepareStepped(
     typeof prepareHumanArmTrajectoryRateProjection
   > = prepareHumanArmTrajectoryRateProjection(c);
   return (it: IHumanArmOptimiserIterate, solved: Float64Array): IHumanArmOptimiserIterate => {
-    if (!knotted || it.rates === undefined)
-      return { x: stepped(it.x, solved) };
+    if (!knotted || it.rates === undefined) return { x: stepped(it.x, solved) };
     const count: number = solved.length / (3 * width);
     const positions: Float64Array = new Float64Array(count * width);
     for (let k: number = 0; k < count; ++k)

@@ -1,9 +1,16 @@
-import type { IAutoMovieFootfallPattern, IAutoMoviePlanPhysicalFloorSupportTargets, IAutoMoviePlanPhysicalSupportTargets, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFootfallPattern,
+  IAutoMoviePlanPhysicalFloorSupportTargets,
+  IAutoMoviePlanPhysicalSupportTargets,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
+import { prepareRebasePhysicalTargets } from "../physical-joint-targets/prepareRebasePhysicalTargets";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { preparePhysicalSupportRootDrop } from "../physical-support-planning/preparePhysicalSupportRootDrop";
 import { preparePlanPhysicalFloorSupportTargets } from "../physical-support-planning/preparePlanPhysicalFloorSupportTargets";
-import { prepareRebasePhysicalTargets } from "../physical-joint-targets/prepareRebasePhysicalTargets";
 import type { IPhysicalBalancePlanTargetsLimb } from "./IPhysicalBalancePlanTargetsLimb";
 
 export function preparePhysicalBalancePlanTargets(
@@ -21,9 +28,7 @@ export function preparePhysicalBalancePlanTargets(
   const limbs: IPhysicalBalancePlanTargetsLimb[] = pattern.limbs.map(
     (limb: IAutoMovieFootfallPattern["limbs"][number]): IPhysicalBalancePlanTargetsLimb => ({
       bone: limb.bone,
-      endpoint: preparePhysicalSupportPoint(
-        limb.localPoint,
-      ),
+      endpoint: preparePhysicalSupportPoint(limb.localPoint),
     }),
   );
   const drop: ReturnType<

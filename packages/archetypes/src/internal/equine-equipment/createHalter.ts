@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeHalter } from "../../animals/AutoMovieArchetypeHalter";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeHalter } from "../../animals/AutoMovieArchetypeHalter";
 import { EQUINE_HALTER_MASS } from "./EQUINE_HALTER_MASS";
 import { EQUINE_HALTER_NOSEBAND } from "./EQUINE_HALTER_NOSEBAND";
 import { EQUINE_HALTER_STRAP } from "./EQUINE_HALTER_STRAP";
@@ -51,13 +51,21 @@ export function createHalter(
     for (const sign of [1, -1]) {
       builder.box(
         `${name}-${sign > 0 ? "ventral" : "dorsal"}`,
-        AutoMovieEngineVector3.create(side, EQUINE_HALTER_STRAP.width, EQUINE_HALTER_STRAP.thickness),
+        AutoMovieEngineVector3.create(
+          side,
+          EQUINE_HALTER_STRAP.width,
+          EQUINE_HALTER_STRAP.thickness,
+        ),
         AutoMovieEngineVector3.create(0, y, sign * a),
         { color: "#5a3a22" },
       );
       builder.box(
         `${name}-${sign > 0 ? "left" : "right"}`,
-        AutoMovieEngineVector3.create(EQUINE_HALTER_STRAP.thickness, EQUINE_HALTER_STRAP.width, 2 * a),
+        AutoMovieEngineVector3.create(
+          EQUINE_HALTER_STRAP.thickness,
+          EQUINE_HALTER_STRAP.width,
+          2 * a,
+        ),
         AutoMovieEngineVector3.create(sign * a, y, 0),
         { color: "#5a3a22" },
       );

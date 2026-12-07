@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolveMutualGoal,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HANDSHAKE_AMPLITUDE } from "./HANDSHAKE_AMPLITUDE";
 import { HANDSHAKE_OFFER_ELBOW } from "./HANDSHAKE_OFFER_ELBOW";
 import { readHandshakeForearm } from "./readHandshakeForearm";

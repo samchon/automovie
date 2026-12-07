@@ -1,4 +1,8 @@
-import type { IAutoMovieVector3, IAutoMovieProjectileContinue } from "@automovie/interface";
+import type {
+  IAutoMovieProjectileContinue,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { addScaled, copy, cross, length, scale } from "../vectors/vector3";
 import type { IProjectileTangentResponse } from "./IProjectileTangentResponse";
 import { PROJECTILE_TANGENT_STILL } from "./PROJECTILE_TANGENT_STILL";
@@ -21,11 +25,7 @@ export function resolveProjectileTangent(
   const slide: IAutoMovieVector3 =
     ball === undefined
       ? across
-      : addScaled(
-          across,
-          cross(spin, normal),
-          -ball.radius,
-        );
+      : addScaled(across, cross(spin, normal), -ball.radius);
   const speed: number = length(slide);
   if (speed === 0 || frictionLimit === 0)
     return {
@@ -35,10 +35,7 @@ export function resolveProjectileTangent(
   const stop: number =
     ball === undefined ? speed : speed / (1 + 1 / ball.gyration);
   const impulse: number = Math.min(frictionLimit, stop);
-  const along: IAutoMovieVector3 = scale(
-    slide,
-    1 / speed,
-  );
+  const along: IAutoMovieVector3 = scale(slide, 1 / speed);
   return {
     loss: scale(along, impulse),
     spin:

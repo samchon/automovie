@@ -1,5 +1,6 @@
 import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
 import * as THREE from "three";
+
 import { SCENE_MASK_KEY } from "./SCENE_MASK_KEY";
 
 /**

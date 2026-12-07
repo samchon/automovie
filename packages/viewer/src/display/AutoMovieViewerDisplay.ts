@@ -1,12 +1,13 @@
 import * as THREE from "three";
-import "../internal/display/declareCompletedFrameEvent";
-import { createDisplayClock } from "../internal/display/createDisplayClock";
-import { saveDisplayFrame } from "../internal/display/saveDisplayFrame";
+
+import { applyCaptureCanvasSize as applyCaptureCanvasSizeInternal } from "../internal/display/applyCaptureCanvasSize";
 import { controlDisplayFrame } from "../internal/display/controlDisplayFrame";
+import { createDisplayClock } from "../internal/display/createDisplayClock";
+import { createViewportResize as createViewportResizeInternal } from "../internal/display/createViewportResize";
+import "../internal/display/declareCompletedFrameEvent";
 import { publishDisplayFrame } from "../internal/display/publishDisplayFrame";
 import { redrawDisplayFrame } from "../internal/display/redrawDisplayFrame";
-import { createViewportResize as createViewportResizeInternal } from "../internal/display/createViewportResize";
-import { applyCaptureCanvasSize as applyCaptureCanvasSizeInternal } from "../internal/display/applyCaptureCanvasSize";
+import { saveDisplayFrame } from "../internal/display/saveDisplayFrame";
 
 /** Track, publish and save completed display frames. */
 export namespace AutoMovieViewerDisplay {

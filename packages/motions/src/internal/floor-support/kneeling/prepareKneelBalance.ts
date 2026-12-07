@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
-import { prepareHumanBalanceCentre } from "../../balance-reading/prepareHumanBalanceCentre";
 import { prepareHumanTrajectorySolver } from "../../balance-authoring/trajectory/prepareHumanTrajectorySolver";
+import { prepareHumanBalanceCentre } from "../../balance-reading/prepareHumanBalanceCentre";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanFootPivotPlacement";
 import type { IKneelFootKey } from "./IKneelFootKey";
 import type { KneelWriter } from "./KneelWriter";
 import type { IFixed } from "./prepare-kneel-balance/IFixed";

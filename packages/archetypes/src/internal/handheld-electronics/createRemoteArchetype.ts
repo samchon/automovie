@@ -1,12 +1,10 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
+import { AutoMovieArchetypeRemote } from "../../props/AutoMovieArchetypeRemote";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 import { caseBodyHandheldDevice } from "./caseBodyHandheldDevice";
 import { drawHandheldDevice } from "./drawHandheldDevice";
 import { frontHandheldDevice } from "./frontHandheldDevice";
 import { smallGripsHandheldDevice } from "./smallGripsHandheldDevice";
-
-import { AutoMovieArchetypeRemote } from "../../props/AutoMovieArchetypeRemote";
 
 /** Build the remote upright on its bottom edge, facing model `+Z`. */
 export function createRemoteArchetype(

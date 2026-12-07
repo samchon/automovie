@@ -50,26 +50,14 @@ export function createAxillaryCrutchArchetype(
     "shaft",
     r,
     AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(
-      0,
-      length - AXILLARY_CRUTCH_PAD_HEIGHT,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, length - AXILLARY_CRUTCH_PAD_HEIGHT, 0),
     { color: "#b8bcc2" },
   );
   builder.rod(
     "handgrip",
     r,
-    AutoMovieEngineVector3.create(
-      0,
-      grip,
-      -AXILLARY_CRUTCH_GRIP_LENGTH / 2,
-    ),
-    AutoMovieEngineVector3.create(
-      0,
-      grip,
-      AXILLARY_CRUTCH_GRIP_LENGTH / 2,
-    ),
+    AutoMovieEngineVector3.create(0, grip, -AXILLARY_CRUTCH_GRIP_LENGTH / 2),
+    AutoMovieEngineVector3.create(0, grip, AXILLARY_CRUTCH_GRIP_LENGTH / 2),
     { color: "#2c2f33" },
   );
   builder.box(

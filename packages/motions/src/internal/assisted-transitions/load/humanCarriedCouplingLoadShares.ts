@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { leastNorm } from "./human-carried-coupling-load-shares/leastNorm";
 
 /**

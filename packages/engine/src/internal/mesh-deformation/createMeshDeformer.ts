@@ -1,15 +1,23 @@
-import type { IAutoMovieJacobianCofactor, IAutoMovieMesh, IAutoMovieMeshDeformationField, IAutoMovieMeshDeformationInfluence, IAutoMovieMeshPhysicalSource, IAutoMovieVector3 } from "@automovie/interface";
-import { create } from "../vectors/vector3/create";
+import type {
+  IAutoMovieJacobianCofactor,
+  IAutoMovieMesh,
+  IAutoMovieMeshDeformationField,
+  IAutoMovieMeshDeformationInfluence,
+  IAutoMovieMeshPhysicalSource,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { cofactorJacobian } from "../matrix/matrixDifferentials/cofactorJacobian";
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { add } from "../vectors/vector3/add";
+import { create } from "../vectors/vector3/create";
 import { normalize } from "../vectors/vector3/normalize";
 import { scale } from "../vectors/vector3/scale";
 import { toTuple } from "../vectors/vector3/toTuple";
-import { assertDeformedTriangles } from "./assertDeformedTriangles";
 import type { IPackedField } from "./IPackedField";
+import { assertDeformedTriangles } from "./assertDeformedTriangles";
 
 export function createMeshDeformer(
   fields: readonly IAutoMovieMeshDeformationField[],
@@ -36,8 +44,7 @@ export function createMeshDeformer(
     mesh: IAutoMovieMesh,
     influence?: readonly IAutoMovieMeshDeformationInfluence[],
   ): IAutoMovieMesh => {
-    if (mesh.physicalVertices !== undefined)
-      resolveMeshPhysicalVertices(mesh);
+    if (mesh.physicalVertices !== undefined) resolveMeshPhysicalVertices(mesh);
     const indices: number[] = triangleIndicesOf(mesh, "Mesh deformation");
     if (
       mesh.normals !== null &&
@@ -120,9 +127,7 @@ export function createMeshDeformer(
       if (influence !== undefined) {
         const sample: IAutoMovieMeshDeformationInfluence =
           influence[vertex / 3]!;
-        const gradient: number[] = toTuple(
-          sample.gradient,
-        );
+        const gradient: number[] = toTuple(sample.gradient);
         for (let row: number = 0; row < 3; row++) {
           const displacement: number = target[row]! - point[row]!;
           target[row] = point[row]! + sample.weight * displacement;

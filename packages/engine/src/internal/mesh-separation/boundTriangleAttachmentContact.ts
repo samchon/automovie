@@ -3,6 +3,7 @@ import type {
   IAutoMovieTriangleAttachmentContactBound,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { cross } from "../vectors/vector3/cross";
@@ -31,14 +32,8 @@ export function boundTriangleAttachmentContact(
     throw new Error(
       "Attachment contact needs complete fan and support triangles.",
     );
-  const u: IAutoMovieVector3 = subtract(
-    support[1]!,
-    support[0]!,
-  );
-  const v: IAutoMovieVector3 = subtract(
-    support[2]!,
-    support[0]!,
-  );
+  const u: IAutoMovieVector3 = subtract(support[1]!, support[0]!);
+  const v: IAutoMovieVector3 = subtract(support[2]!, support[0]!);
   const scale: number = Math.max(
     Math.abs(u.x),
     Math.abs(u.y),
@@ -66,10 +61,7 @@ export function boundTriangleAttachmentContact(
   // Intervals follow `vertices`: three support corners, the root, two corners.
   const slab: [number, number][] = measured.intervals;
   const top: number = Math.max(slab[0]![1], slab[1]![1], slab[2]![1]);
-  const deficit: number = Math.max(
-    0,
-    adjacentFloat64(top - slab[3]![0], true),
-  );
+  const deficit: number = Math.max(0, adjacentFloat64(top - slab[3]![0], true));
   const gap: number = adjacentFloat64(
     Math.min(slab[4]![0], slab[5]![0]) - top,
     false,
@@ -78,10 +70,7 @@ export function boundTriangleAttachmentContact(
     return { proved: false, cap: 0, cornerGap: gap, rootDeficit: deficit };
   const fraction: number = Math.min(
     1,
-    adjacentFloat64(
-      deficit / adjacentFloat64(deficit + gap, false),
-      true,
-    ),
+    adjacentFloat64(deficit / adjacentFloat64(deficit + gap, false), true),
   );
   let length: number = 0;
   for (const corner of [fan[1]!, fan[2]!]) {

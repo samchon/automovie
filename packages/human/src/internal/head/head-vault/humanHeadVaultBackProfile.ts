@@ -1,5 +1,12 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
-import type { IAutoMovieHumanHeadBackProfile, IAutoMovieHumanHeadLayout, IAutoMovieViewOutline } from "@automovie/interface";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadBackProfile,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieViewOutline,
+} from "@automovie/interface";
 
 /** The back profile's owners for a person. */
 export function humanHeadVaultBackProfile(

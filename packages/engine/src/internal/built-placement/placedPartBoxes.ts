@@ -2,6 +2,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { preparePlacedPartBoxes } from "./preparePlacedPartBoxes";
 
 export function placedPartBoxes(

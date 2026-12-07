@@ -1,5 +1,9 @@
 import { AutoMovieEngineViewAxis } from "@automovie/engine";
-import type { IAutoMovieHumanArmWalk, IAutoMovieHumanHandParent, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmWalk,
+  IAutoMovieHumanHandParent,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Read the common original scalar/frame definition directly, before an arm

@@ -1,4 +1,7 @@
-import type { IAutoMovieBuiltElement, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltElement,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 

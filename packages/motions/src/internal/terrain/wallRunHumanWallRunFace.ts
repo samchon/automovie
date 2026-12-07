@@ -1,13 +1,25 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPropReader, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { LEFT } from "../reference-frames/LEFT";
 import type { IWallRunHumanWallRunWall as IWall } from "./IWallRunHumanWallRunWall";
-import { wallRunHumanWallRunUpTo as upTo } from "./wallRunHumanWallRunUpTo";
 import { wallRunHumanWallRunFlat as flat } from "./wallRunHumanWallRunFlat";
+import { wallRunHumanWallRunUpTo as upTo } from "./wallRunHumanWallRunUpTo";
 
 /**
  * A wall's named face, read from its frame at the act's start.

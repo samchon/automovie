@@ -7,10 +7,11 @@ import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_CONTACT_HOOK_DIAGONAL } from "../touch-placement/HUMAN_CONTACT_HOOK_DIAGONAL";
-import type { IHumanContactFreedomProps } from "./IHumanContactFreedomProps";
+
 import { halfBreadth as humanHandHalfBreadth } from "../hand-placement/human-hand/halfBreadth";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { HUMAN_CONTACT_HOOK_DIAGONAL } from "../touch-placement/HUMAN_CONTACT_HOOK_DIAGONAL";
+import type { IHumanContactFreedomProps } from "./IHumanContactFreedomProps";
 
 /**
  * The freedom of a hand holding an affordance.

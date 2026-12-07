@@ -1,5 +1,14 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanPerformanceAim, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { HumanAimReader } from "../HumanAimReader";
 

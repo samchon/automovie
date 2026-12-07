@@ -1,6 +1,6 @@
-import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";
-import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 import type { IPlaceRideFeetRetained } from "./IPlaceRideFeetRetained";
+import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
+import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";
 
 /**
  * A ride's acquired, retained stirrup, and part-relative pedal supports.

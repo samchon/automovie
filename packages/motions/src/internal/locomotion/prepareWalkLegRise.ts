@@ -4,9 +4,9 @@ import { LEG_RISE_HALVINGS } from "./LEG_RISE_HALVINGS";
 import { LEG_RISE_RESOLVED } from "./LEG_RISE_RESOLVED";
 import { LEG_RISE_SCAN } from "./LEG_RISE_SCAN";
 import { LEG_RISE_STEEPEST } from "./LEG_RISE_STEEPEST";
-import { walkLegLow } from "./walkLegLow";
-import { prepareWalkLegRiseReachBracket as reachBracket } from "./prepareWalkLegRiseReachBracket";
 import type { PrepareWalkLegRiseStale as RiseStale } from "./PrepareWalkLegRiseStale";
+import { prepareWalkLegRiseReachBracket as reachBracket } from "./prepareWalkLegRiseReachBracket";
+import { walkLegLow } from "./walkLegLow";
 
 /**
  * The pitch a planted foot's heel rises to so that a room it must keep, which

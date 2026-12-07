@@ -1,8 +1,7 @@
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
-
-import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
 import type { IEquineStanceRowsEvent } from "./IEquineStanceRowsEvent";
+import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
 
 /**
  * One response planned from a state.

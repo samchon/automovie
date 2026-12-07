@@ -1,30 +1,21 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
+import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
 import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
-import { attachQuadrupedHeadAttachmentArchetype } from "./attachQuadrupedHeadAttachmentArchetype";
-
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
+import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
+import { DEER_ANTLERS } from "./DEER_ANTLERS";
 import { DEER_COHORTS_DEFAULT } from "./DEER_COHORTS_DEFAULT";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
 import { DEER_COHORTS_NAMES } from "./DEER_COHORTS_NAMES";
-import type { DeerCohortsName } from "./DeerCohortsName";
-
-import { buildDeerBody } from "./buildDeerBody";
-
-import { DEER_ANTLERS } from "./DEER_ANTLERS";
 import { DEER_CONSTRUCTION } from "./DEER_CONSTRUCTION";
-
-import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
-import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
-import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
-
-import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
+import type { DeerCohortsName } from "./DeerCohortsName";
+import { attachQuadrupedHeadAttachmentArchetype } from "./attachQuadrupedHeadAttachmentArchetype";
+import { buildDeerBody } from "./buildDeerBody";
 
 /**
  * A coarse adult Boso sika reference with sex-matched controls and male

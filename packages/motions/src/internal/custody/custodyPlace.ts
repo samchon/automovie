@@ -1,19 +1,29 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanHeld, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanProp, IAutoMovieTransform, IAutoMovieAffordance, IAutoMovieMotionHumanEffectorGoal } from "@automovie/interface";
-import { humanCustodyFrame } from "../prop-custody/humanCustodyFrame";
-import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareHumanCustodyPlaced } from "../prop-custody/prepareHumanCustodyPlaced";
-import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { admitCustodyRest } from "../prop-custody/admitCustodyRest";
 import { custodySiteExtent } from "../prop-custody/custodySiteExtent";
-
+import { humanCustodyFrame } from "../prop-custody/humanCustodyFrame";
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
+import { prepareHumanCustodyPlaced } from "../prop-custody/prepareHumanCustodyPlaced";
 import { defaulted } from "./defaulted";
 
 /**

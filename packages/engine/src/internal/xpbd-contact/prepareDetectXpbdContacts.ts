@@ -1,19 +1,25 @@
-import type { IAutoMoviePhysicalShapeBounds, IAutoMoviePhysicalShapePairContact, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePhysicalShapePairContact,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { AutoMovieEnginePhysicsContactTypes } from "../../physics/AutoMovieEnginePhysicsContactTypes";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { physicalContactPatchRadius } from "./physicalContactPatchRadius";
-import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
-import { physicalShapePenetration } from "../physical-shape/penetration/physicalShapePenetration";
-import type { IPhysicalShapePenetration } from "../physical-shape/penetration/IPhysicalShapePenetration";
-import { preparePlaceShapeSupport } from "../physical-shape/support/preparePlaceShapeSupport";
-import { prepareReadShapeSupport } from "../physical-shape/support/prepareReadShapeSupport";
+import { readShapePairContact } from "../physical-pair-contact/readShapePairContact";
 import { preparePhysicalShapeContactFeature } from "../physical-shape-manifold/preparePhysicalShapeContactFeature";
 import { readPhysicalShapeContactManifold } from "../physical-shape-manifold/readPhysicalShapeContactManifold";
-import { readShapePairContact } from "../physical-pair-contact/readShapePairContact";
+import type { IPhysicalShapePenetration } from "../physical-shape/penetration/IPhysicalShapePenetration";
+import { physicalShapePenetration } from "../physical-shape/penetration/physicalShapePenetration";
+import { preparePlaceShapeSupport } from "../physical-shape/support/preparePlaceShapeSupport";
+import { prepareReadShapeSupport } from "../physical-shape/support/prepareReadShapeSupport";
 import { localDetectXpbdContacts } from "./localDetectXpbdContacts";
+import { physicalContactPatchRadius } from "./physicalContactPatchRadius";
 import { prepareDetectXpbdContactsContact } from "./prepareDetectXpbdContactsContact";
+import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
 
 /**
  * Find the overlapping pairs at the predicted poses and their manifolds: each

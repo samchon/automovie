@@ -4,9 +4,9 @@ import {
   IAutoMovieSceneNode,
 } from "@automovie/interface";
 
+import { createSkeleton } from "../archetypes/createSkeleton";
 import type { IGeometryFormationTestCompiledShotProps } from "./IGeometryFormationTestCompiledShotProps";
 import { createModel } from "./createModel";
-import { createSkeleton } from "../archetypes/createSkeleton";
 import { joint } from "./joint";
 import { keyframe } from "./keyframe";
 import { makeMotion } from "./makeMotion";

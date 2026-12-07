@@ -1,7 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepare as prepareHumanFallPrepare } from "../human-reaction/fall/prepare-human-fall/prepare";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
 /**
  * Measure opening and touchdown from the exit, in seconds.

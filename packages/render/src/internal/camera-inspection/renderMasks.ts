@@ -1,11 +1,12 @@
 import * as THREE from "three";
+
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
-import { countCameraOcclusionPixels } from "./countCameraOcclusionPixels";
-import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 import type { ICameraOcclusionMasks } from "./ICameraOcclusionMasks";
+import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 import type { IRenderCameraOcclusionMasksProps } from "./IRenderCameraOcclusionMasksProps";
+import { countCameraOcclusionPixels } from "./countCameraOcclusionPixels";
 
 export function renderMasks(
   props: IRenderCameraOcclusionMasksProps,
@@ -31,10 +32,7 @@ export function renderMasks(
     target: renderTarget,
     white,
     black,
-  }: ICameraOcclusionMasks = scratch.masks(
-    region.width,
-    region.height,
-  );
+  }: ICameraOcclusionMasks = scratch.masks(region.width, region.height);
 
   // The delivered raster's viewport, shifted so the region's corner is the origin.
   renderTarget.viewport.set(-region.x, -region.y, sampleWidth, sampleHeight);

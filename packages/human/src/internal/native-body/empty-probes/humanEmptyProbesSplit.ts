@@ -2,12 +2,9 @@ import type { AutoMovieHumanEmptyProbes } from "../../../generation/AutoMovieHum
 import type { IHumanProbeWall } from "../../conic/empty-probe-walls/IHumanProbeWall";
 import type { IHumanProbeWallGap } from "../../conic/empty-probe-walls/IHumanProbeWallGap";
 import type { IHumanProbeWallSide } from "../../conic/empty-probe-walls/IHumanProbeWallSide";
-import { humanEmptyProbesRound } from "./humanEmptyProbesRound";
 import { prepareHumanProbeWall } from "../../conic/empty-probe-walls/prepareHumanProbeWall";
 import { readFacingHumanProbeWallGap } from "../../conic/empty-probe-walls/readFacingHumanProbeWallGap";
-
-
-type ISide = AutoMovieHumanEmptyProbes.ISide;
+import { humanEmptyProbesRound } from "./humanEmptyProbesRound";
 
 /**
  * The probe between two sides that part along a path from a common root,
@@ -36,9 +33,7 @@ export function humanEmptyProbesSplit(name: string, a: ISide, b: ISide): AutoMov
   const aWall: IHumanProbeWall =
     prepareHumanProbeWall(a.family);
   const bWall: IHumanProbeWall =
-    a.family === b.family
-      ? aWall
-      : prepareHumanProbeWall(b.family);
+    a.family === b.family ? aWall : prepareHumanProbeWall(b.family);
   const left: IHumanProbeWallSide = {
     wall: aWall,
     reflected: a.reflected,
@@ -90,6 +85,8 @@ export function humanEmptyProbesSplit(name: string, a: ISide, b: ISide): AutoMov
         : `no station's walls stand far enough apart; the widest stand ${humanEmptyProbesRound(widest.gap)} mm apart against ${humanEmptyProbesRound(widest.required)} mm required`,
   };
 }
+
+type ISide = AutoMovieHumanEmptyProbes.ISide;
 
 /**
  * Station step, mm, at which a gap's walls are first sought along a path

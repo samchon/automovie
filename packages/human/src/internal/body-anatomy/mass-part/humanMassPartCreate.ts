@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanMassPart, IAutoMovieHumanSourceRealization } from "@automovie/interface";
-import { humanMassPartDefine } from "./humanMassPartDefine";
-import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import type {
+  IAutoMovieHumanMassPart,
+  IAutoMovieHumanSourceRealization,
+} from "@automovie/interface";
 
+import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import { humanMassPartDefine } from "./humanMassPartDefine";
 
 /**
  * Build the mass.

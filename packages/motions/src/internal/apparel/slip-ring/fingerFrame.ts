@@ -1,5 +1,12 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The ring's socket declares its hole along +Y. A finger bone's rest +Y

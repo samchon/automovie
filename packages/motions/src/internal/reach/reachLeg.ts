@@ -1,13 +1,19 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanVariation } from "@automovie/interface";
-import { prepareHumanReachLegShift } from "../reach-placement/prepareHumanReachLegShift";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanReachAnkleCross } from "../reach-placement/prepareHumanReachAnkleCross";
+import { prepareHumanReachLegShift } from "../reach-placement/prepareHumanReachLegShift";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
 import type { ITrajectory } from "./ITrajectory";
-import { stages } from "./stages";
 import { keyedLimb } from "./keyedLimb";
+import { stages } from "./stages";
 
 /**
  * A leg moved through its stages (a kick, a step onto a rung, a knee to a

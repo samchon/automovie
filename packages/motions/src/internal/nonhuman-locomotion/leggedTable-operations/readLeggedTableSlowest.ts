@@ -1,4 +1,5 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
+
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 import { readLeggedTableGait } from "./readLeggedTableGait";
 
@@ -7,6 +8,9 @@ export function readLeggedTableSlowest<Gait extends string, Effector extends str
   reading: ILeggedTableReading<Gait, Effector>,
   name: Gait,
 ): number {
-  const row: IAutoMovieGaitTable.IRow<string> = readLeggedTableGait(reading, name).rows[0]!;
+  const row: IAutoMovieGaitTable.IRow<string> = readLeggedTableGait(
+    reading,
+    name,
+  ).rows[0]!;
   return (row.stride + reading.tempo * row.deviation) * reading.scale;
 }

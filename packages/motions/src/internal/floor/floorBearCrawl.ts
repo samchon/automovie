@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCrawl, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCrawl,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 import { floorCrawl } from "./floorCrawl";
 
@@ -8,5 +12,8 @@ import { floorCrawl } from "./floorCrawl";
 export function floorBearCrawl(
   context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
 ): IAutoMovieMotionHumanPrepared {
-  return floorCrawl({ ...context, params: { ...context.params, kind: "bear" } });
+  return floorCrawl({
+    ...context,
+    params: { ...context.params, kind: "bear" },
+  });
 }

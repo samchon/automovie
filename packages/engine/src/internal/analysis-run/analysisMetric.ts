@@ -1,4 +1,10 @@
-import { IAutoMovieAnalysisMetric, IAutoMovieAnalysisMetricGap, IAutoMovieAnalysisTarget, type IAutoMovieAnalysisMetricInput } from "@automovie/interface";
+import {
+  IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisMetricGap,
+  IAutoMovieAnalysisTarget,
+  type IAutoMovieAnalysisMetricInput,
+} from "@automovie/interface";
+
 import { analysisTargetMet } from "./analysisTargetMet";
 
 export function analysisMetric(

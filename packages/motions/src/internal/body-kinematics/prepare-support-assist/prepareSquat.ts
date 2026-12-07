@@ -1,16 +1,17 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  prepareSupportContactOnFloors,
-} from "../../support-contacts/prepareSupportContactOnFloors";
+
+import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
 import {
   prepareSupportKeyPreferred,
 } from "../../locomotion/prepareSupportKeyPreferred";
-import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
+import {
+  prepareSupportContactOnFloors,
+} from "../../support-contacts/prepareSupportContactOnFloors";
 
 /**
  * Lower or rise about the foot locations established in the preceding stance.

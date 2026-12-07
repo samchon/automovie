@@ -3,6 +3,7 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { centroidPhysicalStanceSupport } from "../internal/physical-stance/centroidPhysicalStanceSupport";
 import { preparePhysicalStanceSupport } from "../internal/physical-stance/preparePhysicalStanceSupport";
 import { preparePhysicalStanceSupportClip } from "../internal/physical-stance/preparePhysicalStanceSupportClip";

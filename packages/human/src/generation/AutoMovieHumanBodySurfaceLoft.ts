@@ -4,13 +4,13 @@ import type {
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
 } from "@automovie/interface";
-import type { AutoMovieHumanBodySurfacePoles } from "./AutoMovieHumanBodySurfacePoles";
+
 import { HUMAN_BODY_SURFACE_LOFT_LOOP } from "../internal/body-surface/body-surface-loft/HUMAN_BODY_SURFACE_LOFT_LOOP";
 import { humanBodySurfaceLoft } from "../internal/body-surface/body-surface-loft/humanBodySurfaceLoft";
 import { humanBodySurfaceLoftBoundaryLoops } from "../internal/body-surface/body-surface-loft/humanBodySurfaceLoftBoundaryLoops";
 import { humanBodySurfaceLoftHoleEdge } from "../internal/body-surface/body-surface-loft/humanBodySurfaceLoftHoleEdge";
 import { humanBodySurfaceLoftJoin } from "../internal/body-surface/body-surface-loft/humanBodySurfaceLoftJoin";
-
+import type { AutoMovieHumanBodySurfacePoles } from "./AutoMovieHumanBodySurfacePoles";
 
 /**
  * A chain lofted between its owned and inherited rings and poles, its holes,
@@ -66,7 +66,12 @@ export namespace AutoMovieHumanBodySurfaceLoft {
     loopPolygon: IAutoMovieHumanBodySurfaceLoft.HoleEdgeLoopPolygon,
     winding: boolean | undefined = undefined,
   ): IAutoMovieHumanBodySurfaceLoft.HoleEdgeResult {
-    return humanBodySurfaceLoftHoleEdge(context, baseName, loopPolygon, winding);
+    return humanBodySurfaceLoftHoleEdge(
+      context,
+      baseName,
+      loopPolygon,
+      winding,
+    );
   }
 
   /**

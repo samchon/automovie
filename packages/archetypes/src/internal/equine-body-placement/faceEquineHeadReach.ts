@@ -1,12 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { DEGREES_PER_RADIAN } from "./DEGREES_PER_RADIAN";
 import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
-import { toBodyEquineHeadReach } from "./toBodyEquineHeadReach";
 import { axisEquineHeadReach } from "./axisEquineHeadReach";
+import { toBodyEquineHeadReach } from "./toBodyEquineHeadReach";
 import { toModelEquineHeadReach } from "./toModelEquineHeadReach";
-import { DEGREES_PER_RADIAN } from "./DEGREES_PER_RADIAN";
 
 /**
  * Turn the neck about the vertical so the head faces a target, keeping both
@@ -20,7 +26,10 @@ export function faceEquineHeadReach(bars: IEquineHeadReachBars, target: IAutoMov
     bars,
     AutoMovieEngineVector3.subtract(target, bars.root),
   );
-  const current: IAutoMovieVector3 = toBodyEquineHeadReach(bars, axisEquineHeadReach(bars.neck));
+  const current: IAutoMovieVector3 = toBodyEquineHeadReach(
+    bars,
+    axisEquineHeadReach(bars.neck),
+  );
   const yaw: number =
     Math.atan2(local.x, local.z) - Math.atan2(current.x, current.z);
   const turn: IAutoMovieQuaternion = toModelEquineHeadReach(

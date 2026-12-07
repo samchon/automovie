@@ -18,12 +18,8 @@ export function rotationArcMargin(
   second: IAutoMovieTransform,
   center: IAutoMovieVector3,
 ): number {
-  const a: IAutoMovieQuaternion = normalize(
-    first.rotation,
-  );
-  const b: IAutoMovieQuaternion = normalize(
-    second.rotation,
-  );
+  const a: IAutoMovieQuaternion = normalize(first.rotation);
+  const b: IAutoMovieQuaternion = normalize(second.rotation);
   const dot: number = Math.min(
     1,
     Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w),

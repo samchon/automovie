@@ -1,7 +1,8 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import type { IPrepared as IDiveLiftPrepared } from "./dive-lift/IPrepared";
+
 import type { Lift as DiveLift } from "../body-kinematics/dive/Lift";
 import { SECANT as DIVE_SECANT } from "../body-kinematics/dive/SECANT";
+import type { IPrepared as IDiveLiftPrepared } from "./dive-lift/IPrepared";
 
 /**
  * Each foot's toe-off roll, solved by secant steps on the planted take-off

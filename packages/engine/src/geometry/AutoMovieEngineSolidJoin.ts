@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidJoin, IAutoMovieSolidRail } from "@automovie/interface";
+import type {
+  IAutoMovieSolidJoin,
+  IAutoMovieSolidRail,
+} from "@automovie/interface";
 
 import { SOLID_JOIN_FOLD_SHARES } from "../internal/solid-join/SOLID_JOIN_FOLD_SHARES";
 import { solidJoinCreate } from "../internal/solid-join/solidJoinCreate";

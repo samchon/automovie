@@ -1,13 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypeCigarette } from "../../props/AutoMovieArchetypeCigarette";
 import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
 import { prepareSmokingPropDraw } from "./prepareSmokingPropDraw";
-
-import { AutoMovieArchetypeCigarette } from "../../props/AutoMovieArchetypeCigarette";
 
 /** Inert cigarette proxy with a pinch, filter contact and lit-end locator. */
 export function createCigaretteArchetype(

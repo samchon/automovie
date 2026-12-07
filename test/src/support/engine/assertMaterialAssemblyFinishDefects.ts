@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { namedFacts } from "../archetypes/namedFacts";
 import { materialFixtureAssembly as assembly } from "./materialFixtureAssembly";
 import { materialFixtureLayer as layer } from "./materialFixtureLayer";
-import { namedFacts } from "../archetypes/namedFacts";
 
 /**
  * Assert the existing multi-layer and single-layer finish cases owned by

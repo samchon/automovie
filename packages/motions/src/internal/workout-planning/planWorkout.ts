@@ -1,55 +1,55 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanWorkout,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanWorkoutKind,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionManner,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionClock,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPrimitive,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieMotionHumanWorkoutLoad,
-  IAutoMovieMotionHumanContactWindow,
-} from "@automovie/interface";
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanWorkout,
+  IAutoMovieMotionHumanWorkoutKind,
+  IAutoMovieMotionHumanWorkoutLoad,
+  IAutoMovieMotionManner,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { WORKOUT_KINDS } from "./WORKOUT_KINDS";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareWorkoutKeptFeet } from "./stance/prepareWorkoutKeptFeet";
-import { placeWorkout } from "./stance/placeWorkout";
+import { prepareFreeze as gymnasticsFlightPrepareFreeze } from "../airborne-motion/gymnastics-flight/prepareFreeze";
+import { exerciseKeyPosed } from "../exercise-keys/exerciseKeyPosed";
+import { exerciseKeyStanding } from "../exercise-keys/exerciseKeyStanding";
+import { prepareExerciseKeyPinned } from "../exercise-keys/prepareExerciseKeyPinned";
+import { prepareFloorEntryDescent } from "../floor-support/prepareFloorEntryDescent";
+import { prepareStandKeys } from "../foot-support/prepareStandKeys";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { motionClockSequence } from "../phase-clock/motionClockSequence";
+import { motionManner } from "../phase-clock/motionManner";
+import { motionMannerTime } from "../phase-clock/motionMannerTime";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
+import { hangRings } from "../suspension-exercise/hangRings";
+import { prepareWorkoutEmptyBar } from "../workout-programming/apparatus/prepareWorkoutEmptyBar";
+import { WORKOUT_KINDS } from "./WORKOUT_KINDS";
+import type { IPlannedWorkoutSpans } from "./contact-timing/IPlannedWorkoutSpans";
+import type { IWorkoutSpan } from "./contact-timing/IWorkoutSpan";
 import { prepareWorkoutContacts } from "./contact-timing/prepareWorkoutContacts";
+import { prepareWorkoutLaidHands } from "./contact-timing/prepareWorkoutLaidHands";
+import { prepareWorkoutSpans } from "./contact-timing/prepareWorkoutSpans";
+import type { IWorkoutFloorEntry } from "./floor/IWorkoutFloorEntry";
 import { prepareWorkoutFloorClearance } from "./floor/prepareWorkoutFloorClearance";
 import { prepareWorkoutFloorStance } from "./floor/prepareWorkoutFloorStance";
-import type { IWorkoutFloorEntry } from "./floor/IWorkoutFloorEntry";
-import { prepareWorkoutSpans } from "./contact-timing/prepareWorkoutSpans";
-import type { IWorkoutSpan } from "./contact-timing/IWorkoutSpan";
-import type { IPlannedWorkoutSpans } from "./contact-timing/IPlannedWorkoutSpans";
-import { prepareWorkoutWallSit } from "./wall-sit/prepareWorkoutWallSit";
-import { motionManner } from "../phase-clock/motionManner";
-import { prepareStandKeys } from "../foot-support/prepareStandKeys";
-import { prepareWorkoutEmptyBar } from "../workout-programming/apparatus/prepareWorkoutEmptyBar";
-import { readWorkoutSupportPoint } from "./prop-support/readWorkoutSupportPoint";
-import { exerciseKeyStanding } from "../exercise-keys/exerciseKeyStanding";
-import { motionMannerTime } from "../phase-clock/motionMannerTime";
-import { motionClockSequence } from "../phase-clock/motionClockSequence";
-import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
-import { prepareExerciseKeyPinned } from "../exercise-keys/prepareExerciseKeyPinned";
-import { exerciseKeyPosed } from "../exercise-keys/exerciseKeyPosed";
-import { prepareFloorEntryDescent } from "../floor-support/prepareFloorEntryDescent";
 import { prepareWorkoutLoad } from "./loaded-props/prepareWorkoutLoad";
-import { prepareWorkoutLaidHands } from "./contact-timing/prepareWorkoutLaidHands";
-import { hangRings } from "../suspension-exercise/hangRings";
-import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
-import { humanBaseStill } from "../stance-preparation/humanBaseStill";
-import { prepareFreeze as gymnasticsFlightPrepareFreeze } from "../airborne-motion/gymnastics-flight/prepareFreeze";
+import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
+import { readWorkoutSupportPoint } from "./prop-support/readWorkoutSupportPoint";
+import { placeWorkout } from "./stance/placeWorkout";
+import { prepareWorkoutKeptFeet } from "./stance/prepareWorkoutKeptFeet";
+import { prepareWorkoutWallSit } from "./wall-sit/prepareWorkoutWallSit";
 
 /**
  * Plan an exercise.
@@ -134,7 +134,11 @@ export function planWorkout(
   const yaw: number = standing.yaw;
   const footed: (
     placed: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieMotionHumanPosture = prepareWorkoutKeptFeet(context, kind, yaw);
+  ) => IAutoMovieMotionHumanPosture = prepareWorkoutKeptFeet(
+    context,
+    kind,
+    yaw,
+  );
   const at: IAutoMovieVector3 = placeWorkout(
     { context, kind, standing, first: first.key, borne },
     heldFloorStance,
@@ -385,16 +389,18 @@ export function planWorkout(
         );
     for (const { at } of inside) admit(write(standing, at, undefined, project));
   }
-  const contacts: IAutoMovieMotionHumanContactWindow[] = prepareWorkoutContacts({
-    kind,
-    prop: p.on?.prop,
-    starts,
-    between,
-    clock,
-    from,
-    to,
-    recovers: recovery !== null,
-  });
+  const contacts: IAutoMovieMotionHumanContactWindow[] = prepareWorkoutContacts(
+    {
+      kind,
+      prop: p.on?.prop,
+      starts,
+      between,
+      clock,
+      from,
+      to,
+      recovers: recovery !== null,
+    },
+  );
   const hung: typeof write = hangRings(write, context, contacts, duration);
   const primitives: IAutoMovieMotionHumanPrimitive[] = [
     { channels, reads: [], start: 0, end: duration, write: hung },

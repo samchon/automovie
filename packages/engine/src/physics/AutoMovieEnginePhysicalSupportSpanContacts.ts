@@ -1,5 +1,5 @@
-import { hullPhysicalSupportSpanContacts } from "../internal/physical-support/hullPhysicalSupportSpanContacts";
 import { PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD } from "../internal/physical-support/PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD";
+import { hullPhysicalSupportSpanContacts } from "../internal/physical-support/hullPhysicalSupportSpanContacts";
 import { preparePhysicalSupportSpanContactsCaptureRegion } from "../internal/physical-support/preparePhysicalSupportSpanContactsCaptureRegion";
 import { preparePhysicalSupportSpanContactsCaptureRegionAt } from "../internal/physical-support/preparePhysicalSupportSpanContactsCaptureRegionAt";
 import { preparePhysicalSupportSpanContactsLoads } from "../internal/physical-support/preparePhysicalSupportSpanContactsLoads";
@@ -99,7 +99,11 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
     capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
     state: State,
   ) => (remaining: number) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
-    return preparePhysicalSupportSpanContactsCaptureRegionAt<State>(polygon, omega, reach);
+    return preparePhysicalSupportSpanContactsCaptureRegionAt<State>(
+      polygon,
+      omega,
+      reach,
+    );
   }
 
   /**

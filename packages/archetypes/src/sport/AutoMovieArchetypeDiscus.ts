@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { DISCUS_BANDS } from "../internal/sport-implements/DISCUS_BANDS";
 import { DISCUS_UNITS } from "../internal/sport-implements/DISCUS_UNITS";
 import { createDiscusArchetype } from "../internal/sport-implements/createDiscusArchetype";

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
+
 import type { GripPoint } from "./GripPoint";
 
 /**

@@ -9,12 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
+import { IDENTITY } from "../reference-frames/IDENTITY";
+import { composeHumanPropSite } from "./composeHumanPropSite";
 import {
   prepareHumanObjectAffordance,
 } from "./prepareHumanObjectAffordance";
-import { composeHumanPropSite } from "./composeHumanPropSite";
-import { IDENTITY } from "../reference-frames/IDENTITY";
-import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
 
 /** One named site, with each sample sharing a single articulation state. */
 export function prepareHumanPropSite(
@@ -82,6 +82,10 @@ export function prepareHumanPropSite(
         fix: "name one of the prop's own points",
       });
     }
-    return composeHumanPropSite(world, translation, site?.frame.rotation ?? IDENTITY);
+    return composeHumanPropSite(
+      world,
+      translation,
+      site?.frame.rotation ?? IDENTITY,
+    );
   };
 }

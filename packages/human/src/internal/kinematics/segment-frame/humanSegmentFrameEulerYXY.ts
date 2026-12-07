@@ -1,4 +1,7 @@
-import type { AutoMovieMatrix3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieMatrix3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 /**
  * The ISB shoulder angles, a Y-X-Y Euler sequence (Wu et al. 2005 2.4.7, the humerus relative to the thorax): `R = Ry(a) Rx(b) Ry(c)`

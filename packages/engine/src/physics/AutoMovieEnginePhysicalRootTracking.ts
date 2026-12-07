@@ -7,13 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { physicalRootMoment } from "../internal/physical-root-tracking/physicalRootMoment";
+import { preparePhysicalRootTracking } from "../internal/physical-root-tracking/preparePhysicalRootTracking";
 import { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
 import type { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
 import type { IAutoMovieEnginePhysicalBinding } from "./IAutoMovieEnginePhysicalBinding";
-import { physicalRootMoment } from "../internal/physical-root-tracking/physicalRootMoment";
-import { preparePhysicalRootTracking } from "../internal/physical-root-tracking/preparePhysicalRootTracking";
 
 /** The root tracker's stance moment and input. */
 export namespace AutoMovieEnginePhysicalRootTracking {

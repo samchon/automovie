@@ -1,9 +1,14 @@
-import type { IAutoMovieCurlChainUntilContact, AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
-import type { DigitColliderGap } from "./DigitColliderGap";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { type AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
 import { preparePhysicalShapeDistanceRead } from "../../physical-shape/query/preparePhysicalShapeDistanceRead";
 import { rotateVector } from "../../rotation/quaternion";
 import { addScaled, dot, prepareLerp } from "../../vectors/vector3";
+import type { DigitColliderGap } from "./DigitColliderGap";
 import { ROUND_OFF } from "./ROUND_OFF";
 
 /** Prepare a collider's signed gap to a phalanx, its shape and rest overlap
@@ -24,21 +29,18 @@ export function prepareCurlColliderGap(
       frame: IAutoMovieCurlChainUntilContact.ICollider["frame"],
     ): ((bone: AutoMovieHumanoidBone, radius: number) => DigitColliderGap) => {
     const distance: AutoMovieEnginePhysics.ISegmentDistance =
-        preparePhysicalShapeDistanceRead(shape)(
-          frame,
-        );
+        preparePhysicalShapeDistanceRead(shape)(frame);
     return (_bone: AutoMovieHumanoidBone, radius: number): DigitColliderGap =>
         (from: IAutoMovieVector3, to: IAutoMovieVector3): number =>
           distance(from, to) - radius;
   };
 
-  const axis: IAutoMovieVector3 = rotateVector(
-    shape.transform.rotation,
-    { x: 0, y: 1, z: 0 },
-  );
-  const away: number = Math.sign(
-    dot(shape.transform.position, axis),
-  );
+  const axis: IAutoMovieVector3 = rotateVector(shape.transform.rotation, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
+  const away: number = Math.sign(dot(shape.transform.position, axis));
   const shortened:
     | IAutoMovieCurlChainUntilContact.ICollider["shape"]
     | undefined =
@@ -64,9 +66,7 @@ export function prepareCurlColliderGap(
     const after: AutoMovieEnginePhysics.ISegmentDistance | undefined =
       shortened === undefined
         ? undefined
-        : preparePhysicalShapeDistanceRead(shortened)(
-            frame,
-          );
+        : preparePhysicalShapeDistanceRead(shortened)(frame);
     return (bone: AutoMovieHumanoidBone, radius: number): DigitColliderGap => {
       if (bone !== restOverlap.bone)
         return (from: IAutoMovieVector3, to: IAutoMovieVector3): number =>

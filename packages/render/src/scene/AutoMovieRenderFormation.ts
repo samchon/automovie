@@ -1,6 +1,6 @@
-import type { IAutoMovieRenderFormationViewerObject } from "./IAutoMovieRenderFormationViewerObject";
 import type { IBuildInstancedFormationProps } from "../internal/formation-instancing/IBuildInstancedFormationProps";
 import { buildInstancedFormation as buildInstancedFormationInternal } from "../internal/formation-instancing/buildInstancedFormation";
+import type { IAutoMovieRenderFormationViewerObject } from "./IAutoMovieRenderFormationViewerObject";
 
 /** Public operations for Auto Movie Render Formation. */
 export namespace AutoMovieRenderFormation {

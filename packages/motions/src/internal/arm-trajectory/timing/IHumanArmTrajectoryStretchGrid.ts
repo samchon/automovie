@@ -1,7 +1,6 @@
-
-import type { IReadHumanArmTrajectoryStretch } from "./IReadHumanArmTrajectoryStretch";
-import type { IHumanArmTrajectoryStretchContext } from "./IHumanArmTrajectoryStretchContext";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IHumanArmTrajectoryStretchContext } from "./IHumanArmTrajectoryStretchContext";
+import type { IReadHumanArmTrajectoryStretch } from "./IReadHumanArmTrajectoryStretch";
 
 /**
  * What a solve reads its knots on.

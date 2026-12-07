@@ -1,9 +1,8 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
 import { SMOKING_CIGARETTE_SOURCE } from "./SMOKING_CIGARETTE_SOURCE";
-import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
 import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
+import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
 
 /**
  * The band of each free dimension, by kind; a lighter's are its model's.

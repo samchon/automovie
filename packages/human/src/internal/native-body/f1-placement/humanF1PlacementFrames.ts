@@ -1,8 +1,11 @@
-import type { IAutoMovieHumanF1Placement, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
-import { HUMAN_F1_PLACEMENT_REFERENCE } from "./HUMAN_F1_PLACEMENT_REFERENCE";
-import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
-import { humanSegmentFrameWorld } from "../../kinematics/segment-frame/humanSegmentFrameWorld";
+import type {
+  IAutoMovieHumanF1Placement,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
 
+import { humanSegmentFrameWorld } from "../../kinematics/segment-frame/humanSegmentFrameWorld";
+import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
+import { HUMAN_F1_PLACEMENT_REFERENCE } from "./HUMAN_F1_PLACEMENT_REFERENCE";
 
 /**
  * The invocation's segment chain in the figure's frame, with its pose applied once.
@@ -24,8 +27,5 @@ export function humanF1PlacementFrames(
 ): IAutoMovieHumanF1Placement.IFrames {
   return pose === undefined && chain === HUMAN_F1_PLACING_CHAIN
     ? HUMAN_F1_PLACEMENT_REFERENCE
-    : humanSegmentFrameWorld(
-        chain,
-        pose ?? ((): undefined => undefined),
-      );
+    : humanSegmentFrameWorld(chain, pose ?? ((): undefined => undefined));
 }

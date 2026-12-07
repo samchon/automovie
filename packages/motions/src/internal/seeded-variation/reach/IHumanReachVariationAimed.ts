@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanVariation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
 
 /**
  * An aimed move's progress, with the defaults and the variations it used.

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SPINNING_ROD_BANDS } from "../internal/handheld-accessories/SPINNING_ROD_BANDS";
 import { SPINNING_ROD_UNITS } from "../internal/handheld-accessories/SPINNING_ROD_UNITS";
 import { createSpinningRodArchetype } from "../internal/handheld-accessories/createSpinningRodArchetype";

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanHeadNoseBase, IAutoMovieHumanHeadPrior } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadNoseBase,
+  IAutoMovieHumanHeadPrior,
+} from "@automovie/interface";
 
 /**
  * Height where the nose's base meets the face, at a distance from the

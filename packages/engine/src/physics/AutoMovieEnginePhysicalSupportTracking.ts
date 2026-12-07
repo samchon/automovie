@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { preparePhysicalSupportTracking } from "../internal/physical-support-tracking/preparePhysicalSupportTracking";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
 /**
  * Support tracking: bounded forces pulling support endpoints to their goals.

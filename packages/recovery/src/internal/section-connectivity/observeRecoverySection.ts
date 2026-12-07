@@ -8,6 +8,7 @@ import type {
   IAutoMovieRecoverySectionObservation,
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
+
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceSupport";
@@ -97,9 +98,7 @@ export function observeRecoverySection(
             points[(i + points.length - 1) % points.length]!,
           b: Readonly<AutoMovieVector3Tuple> = points[i]!,
           c: Readonly<AutoMovieVector3Tuple> = points[(i + 1) % points.length]!;
-        const u: number[] = b.map(
-          (x: number, k: number): number => x - a[k]!,
-        ),
+        const u: number[] = b.map((x: number, k: number): number => x - a[k]!),
           v: number[] = c.map((x: number, k: number): number => x - b[k]!);
         const cosine: number =
           u.reduce(
@@ -159,9 +158,10 @@ export function observeRecoverySection(
         report.fits.push(quality);
         supports.push(
           new Set(
-            contour.pts.flatMap(
-              (p: (typeof contour.pts)[number]): number[] => [p.a, p.b],
-            ),
+            contour.pts.flatMap((p: (typeof contour.pts)[number]): number[] => [
+              p.a,
+              p.b,
+            ]),
           ),
         );
         faces.push(faceSupport);

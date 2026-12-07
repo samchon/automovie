@@ -1,15 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-import { handleHandToolDraw } from "./handleHandToolDraw";
-import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
-import { prepareHandToolDraw } from "./prepareHandToolDraw";
-
 import { AutoMovieArchetypeHammer } from "../../props/AutoMovieArchetypeHammer";
+import type { IHandToolDrawParams } from "./IHandToolDrawParams";
+import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
+import { handleHandToolDraw } from "./handleHandToolDraw";
+import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 /** Build a hammer with its shaft along model `+Y`. */
 export function createHammerArchetype(
@@ -27,10 +24,10 @@ export function createHammerArchetype(
     d,
   }: IHandToolDrawPrepareResult<"hammer", AutoMovieArchetypeHammer.Affordance> =
     prepareHandToolDraw<"hammer", AutoMovieArchetypeHammer.Affordance>(
-    "hammer",
-    params,
-    seed,
-  );
+      "hammer",
+      params,
+      seed,
+    );
   const length: number = d.length;
   const radius: number = d.gripDiameter / 2;
 

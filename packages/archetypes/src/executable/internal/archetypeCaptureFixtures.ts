@@ -25,8 +25,8 @@ import { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWal
 import { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
 /**
  * The capture catalog's building subjects: doors and the windows, switches and

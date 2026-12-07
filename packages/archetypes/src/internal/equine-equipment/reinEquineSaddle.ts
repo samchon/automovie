@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import type { EquineTackDimensions } from "./EquineTackDimensions";
-
 import { EQUINE_SADDLE_HELD } from "./EQUINE_SADDLE_HELD";
+import type { EquineTackDimensions } from "./EquineTackDimensions";
 
 /**
  * Lay one rein from the corner of the mouth back to where the hand holds it

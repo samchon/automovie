@@ -1,15 +1,14 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import type { IEquineObstacleObstacle } from "./IEquineObstacleObstacle";
-import { readEquineObstacle } from "./readEquineObstacle";
-
-import type { EquineJumpTechnique } from "./EquineJumpTechnique";
-import type { IEquineJumpRequest } from "./IEquineJumpRequest";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { EQUINE_JUMP_DITCH } from "./EQUINE_JUMP_DITCH";
 import { EQUINE_JUMP_HEIGHT } from "./EQUINE_JUMP_HEIGHT";
 import { EQUINE_JUMP_SPREAD } from "./EQUINE_JUMP_SPREAD";
-import { EQUINE_JUMP_DITCH } from "./EQUINE_JUMP_DITCH";
+import type { EquineJumpTechnique } from "./EquineJumpTechnique";
+import type { IEquineJumpRequest } from "./IEquineJumpRequest";
+import type { IEquineObstacleObstacle } from "./IEquineObstacleObstacle";
+import { readEquineObstacle } from "./readEquineObstacle";
 
 /**
  * Admit a jump or a baulk on its leg.

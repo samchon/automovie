@@ -1,12 +1,30 @@
-import type { IAutoMovieCaptureSubject, AutoMovieInspectionShade, IAutoMovieDrawCall, IAutoMovieDrawnPass, IAutoMovieDialogueMouthTrack, IAutoMovieLoudnessMeter, IAutoMovieDrawnVideoResult, IAutoMovieProductionVideoProfile, IAutoMovieProductionAudioProbe, IAutoMovieAssertProductionVideoProfileProps, IAutoMovieResolveProductionVideoProfileProps, IAutoMovieDeliveryContentAudit, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import type { IAutoMovieRenderDrawActivity, IAutoMovieRenderDrawnVideoProps } from "@automovie/render";
+import type {
+  AutoMovieInspectionShade,
+  IAutoMovieAssertProductionVideoProfileProps,
+  IAutoMovieCaptureSubject,
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieDialogueMouthTrack,
+  IAutoMovieDrawCall,
+  IAutoMovieDrawnPass,
+  IAutoMovieDrawnVideoResult,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieLoudnessMeter,
+  IAutoMovieProductionAudioProbe,
+  IAutoMovieProductionVideoProfile,
+  IAutoMovieResolveProductionVideoProfileProps,
+} from "@automovie/interface";
+import type {
+  IAutoMovieRenderDrawActivity,
+  IAutoMovieRenderDrawnVideoProps,
+} from "@automovie/render";
+
 import type { IAutoMovieCliCaptureSessionInput } from "../capture/IAutoMovieCliCaptureSessionInput";
 import type { AutoMovieCliFfmpeg } from "../ffmpeg/AutoMovieCliFfmpeg";
-import type { AutoMovieCliRenderTypes } from "./AutoMovieCliRenderTypes";
-import { renderVideoImplementation } from "../internal/render/renderVideoImplementation";
 import { RENDER_OPTIONS } from "../internal/render/RENDER_OPTIONS";
 import { readRenderOptions } from "../internal/render/readRenderOptions";
+import { renderVideoImplementation } from "../internal/render/renderVideoImplementation";
 import { runRenderCommand } from "../internal/render/runRenderCommand";
+import type { AutoMovieCliRenderTypes } from "./AutoMovieCliRenderTypes";
 
 /** Public operations for the `automovie render` command. */
 export namespace AutoMovieCliRender {

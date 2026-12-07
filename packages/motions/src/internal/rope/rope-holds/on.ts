@@ -1,7 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionFrameTargetSite, IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieMotionHumanBase } from "@automovie/interface";
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import type { IOn } from "./IOn";
 import { prepareTurnUp } from "./prepareTurnUp";
 

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
 
 /**

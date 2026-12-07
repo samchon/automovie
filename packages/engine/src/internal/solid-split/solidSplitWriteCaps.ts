@@ -1,4 +1,8 @@
-import type { IAutoMoviePlanarPoint, IAutoMovieRegionTriangulation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePlanarPoint,
+  IAutoMovieRegionTriangulation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEnginePlanarArea } from "../../geometry/AutoMovieEnginePlanarArea";

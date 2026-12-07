@@ -1,7 +1,8 @@
 import type { IAutoMovieJointCoupling } from "@automovie/interface";
-import { prepareInterpolateCoupling } from "./prepareInterpolateCoupling";
+
 import { DEG2RAD } from "../rotation/quaternion";
 import { prepareCrankSliderTurn } from "./prepareCrankSliderTurn";
+import { prepareInterpolateCoupling } from "./prepareInterpolateCoupling";
 
 /**
  * Prepare the leader's value from a reversible follower's: the inverse ratio, or

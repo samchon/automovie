@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanGrasp, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanGraspPlacements } from "../../grasp/prepareHumanGraspPlacements";
-import { prepareGraspUse } from "../../grasp/prepareGraspUse";
+import type {
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { prepareGraspUse } from "../../grasp/prepareGraspUse";
+import { prepareHumanGraspPlacements } from "../../grasp/prepareHumanGraspPlacements";
 import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance";
 
 /**

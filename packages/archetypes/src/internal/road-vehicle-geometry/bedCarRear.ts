@@ -1,11 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import { UP } from "../world-axes/UP";
 import { CAR_BODY_PAINT } from "./CAR_BODY_PAINT";
 import { CAR_RECIPE_TAILGATE } from "./CAR_RECIPE_TAILGATE";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
-import { UP } from "../world-axes/UP";
 
 /**
  * A pickup's bed behind its cab: the floor at the lift-in height, the sides

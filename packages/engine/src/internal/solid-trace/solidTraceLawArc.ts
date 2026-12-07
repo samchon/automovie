@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidTraceLaw } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidTraceLaw,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { AutoMovieEngineSplineCurve } from "../../geometry/AutoMovieEngineSplineCurve";

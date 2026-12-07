@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeEquineEncounterCue } from "./AutoMovieArchetypeEquineEncounterCue";
-
-import { stageEquineEncounterArchetype } from "../internal/quadruped-anatomy/stageEquineEncounterArchetype";
 import type { EquineEncounterPair } from "../internal/quadruped-anatomy/EquineEncounterPair";
+import { stageEquineEncounterArchetype } from "../internal/quadruped-anatomy/stageEquineEncounterArchetype";
+import type { AutoMovieArchetypeEquineEncounterCue } from "./AutoMovieArchetypeEquineEncounterCue";
 
 /**
  * Two horses' agonistic encounter on one scene clock: threats, bites, rearing

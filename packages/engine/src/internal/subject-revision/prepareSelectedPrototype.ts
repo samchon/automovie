@@ -1,4 +1,5 @@
 import { IAutoMovieCompiledInstanceSet } from "@automovie/interface";
+
 import { AutoMovieEnginePopulationRuntime } from "../../populationRuntime/AutoMovieEnginePopulationRuntime";
 import type { ISelectedPrototypeResult } from "./ISelectedPrototypeResult";
 

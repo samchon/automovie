@@ -1,8 +1,9 @@
-import type { IPreparedCrawlNominal } from "./IPreparedCrawlNominal";
 import type {
   IAutoMovieMotionHumanCrawl,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IPreparedCrawlNominal } from "./IPreparedCrawlNominal";
 
 /**
  * Each limb's nominal place relative to the hips' travel, floor frame: each

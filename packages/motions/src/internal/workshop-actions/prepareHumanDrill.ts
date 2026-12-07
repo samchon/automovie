@@ -3,9 +3,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanUtensilTasks,
-} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -14,6 +12,9 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
+import type {
+  AutoMovieMotionHumanUtensilTasks,
+} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 
 /**
@@ -37,10 +38,7 @@ export function prepareHumanDrill(
         { name: "withdrawn", length: releaseSeconds, fixed: true },
       ],
     });
-  const ratio: (seconds: number) => number = phases.linear(
-    "feed",
-    "withdrawn",
-  );
+  const ratio: (seconds: number) => number = phases.linear("feed", "withdrawn");
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

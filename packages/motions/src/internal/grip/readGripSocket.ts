@@ -1,9 +1,14 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-
-import { UP } from "../reference-frames/UP";
 import { FORWARD } from "../reference-frames/FORWARD";
+import { UP } from "../reference-frames/UP";
 
 /** The grip socket and its normal-and-forward turn in the hand's rest frame. */
 export function readGripSocket(

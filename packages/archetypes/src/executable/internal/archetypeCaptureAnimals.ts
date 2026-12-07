@@ -32,7 +32,10 @@ export function archetypeCaptureAnimals(): Readonly<
       ): string => bone.bone,
     ),
   );
-  const head: readonly string[] = [...EQUINE_HARNESS_HEAD, ...EQUINE_SADDLE_HEAD];
+  const head: readonly string[] = [
+    ...EQUINE_HARNESS_HEAD,
+    ...EQUINE_SADDLE_HEAD,
+  ];
   // The carrier of each part and contact at its place; a bone part has none.
   const parts: (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[] =
     horse.parts.map(

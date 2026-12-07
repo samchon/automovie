@@ -1,11 +1,15 @@
-import type { IAutoMovieMeasureMeshDefects, IAutoMovieMeshDefect } from "@automovie/interface";
+import type {
+  IAutoMovieMeasureMeshDefects,
+  IAutoMovieMeshDefect,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMeshWeldGrid } from "../../constants/AutoMovieEngineMeshWeldGrid";
-import { aspectOf } from "./aspectOf";
 import { DEGENERATE } from "./DEGENERATE";
-import { edgeKindOf } from "./edgeKindOf";
-import { intern } from "./intern";
 import { SLIVER } from "./SLIVER";
 import { SOUND } from "./SOUND";
+import { aspectOf } from "./aspectOf";
+import { edgeKindOf } from "./edgeKindOf";
+import { intern } from "./intern";
 import { weldCells } from "./weldCells";
 
 export function measureMeshDefects(

@@ -1,16 +1,17 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type * as THREE from "three";
-import { bindCollisionInstances } from "../internal/collision-inspection/bindCollisionInstances";
-import { bindCollisionCord } from "../internal/collision-inspection/bindCollisionCord";
+
 import { bindCollisionAssembly } from "../internal/collision-inspection/bindCollisionAssembly";
-import { readCollisionAssemblyContacts } from "../internal/collision-inspection/readCollisionAssemblyContacts";
-import { readCollisionAssembly } from "../internal/collision-inspection/readCollisionAssembly";
-import { readCollisionAssemblyGroups } from "../internal/collision-inspection/readCollisionAssemblyGroups";
-import { buildCollisionAssemblySource } from "../internal/collision-inspection/buildCollisionAssemblySource";
+import { bindCollisionCord } from "../internal/collision-inspection/bindCollisionCord";
+import { bindCollisionInstances } from "../internal/collision-inspection/bindCollisionInstances";
 import { bindCollisionJointedBody } from "../internal/collision-inspection/bindCollisionJointedBody";
-import { readCollisionJointedBody } from "../internal/collision-inspection/readCollisionJointedBody";
-import { readBoundCollisionInstances } from "../internal/collision-inspection/readBoundCollisionInstances";
+import { buildCollisionAssemblySource } from "../internal/collision-inspection/buildCollisionAssemblySource";
 import { readBoundCollisionCord } from "../internal/collision-inspection/readBoundCollisionCord";
+import { readBoundCollisionInstances } from "../internal/collision-inspection/readBoundCollisionInstances";
+import { readCollisionAssembly } from "../internal/collision-inspection/readCollisionAssembly";
+import { readCollisionAssemblyContacts } from "../internal/collision-inspection/readCollisionAssemblyContacts";
+import { readCollisionAssemblyGroups } from "../internal/collision-inspection/readCollisionAssemblyGroups";
+import { readCollisionJointedBody } from "../internal/collision-inspection/readCollisionJointedBody";
 
 /**
  * Collision identities that a scene generator attaches to the native objects it

@@ -1,6 +1,6 @@
+import { AutoMovieEngineSwingTwistBasis } from "@automovie/engine";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import { AutoMovieEngineSwingTwistBasis } from "@automovie/engine";
 import { HUMAN_BEND_ENCLOSURE_FLOOR } from "./HUMAN_BEND_ENCLOSURE_FLOOR";
 import { HUMAN_BEND_ENCLOSURE_SLACK } from "./HUMAN_BEND_ENCLOSURE_SLACK";
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";

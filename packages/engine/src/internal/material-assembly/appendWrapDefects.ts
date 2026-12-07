@@ -1,4 +1,7 @@
-import type { IAutoMovieMaterialLayer, IAutoMovieViolationCollector } from "@automovie/interface";
+import type {
+  IAutoMovieMaterialLayer,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
 
 /*
  * Refuse a wrapping layer that sits behind a layer stopping at the jamb.

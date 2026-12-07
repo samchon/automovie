@@ -1,7 +1,10 @@
-import type { AutoMovieHumanSide, IAutoMovieBodyMeasure } from "@automovie/interface";
-import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
-import { HUMAN_POSTURE_KNEE } from "../../body-kinematics/HUMAN_POSTURE_KNEE";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieBodyMeasure,
+} from "@automovie/interface";
 
+import { HUMAN_POSTURE_KNEE } from "../../body-kinematics/HUMAN_POSTURE_KNEE";
+import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import type { IBandBody as ISitPlaceBandBody } from "./IBandBody";
 
 /**

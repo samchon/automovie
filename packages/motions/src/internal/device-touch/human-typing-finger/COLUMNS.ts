@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
 /** Each finger's columns, top row first, and its home key. */
 export const COLUMNS: readonly (readonly [

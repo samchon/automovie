@@ -1,19 +1,26 @@
-import type { IAutoMovieConicArcField, IAutoMovieLoftSectionJet, IAutoMovieLoftViewRead, IAutoMovieViewChain, IAutoMovieViewConic, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieConicArcField,
+  IAutoMovieLoftSectionJet,
+  IAutoMovieLoftViewRead,
+  IAutoMovieViewChain,
+  IAutoMovieViewConic,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
+
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineViewSectionField } from "../../../geometry/AutoMovieEngineViewSectionField";
 import { AutoMovieEngineViewSectionReading } from "../../../geometry/AutoMovieEngineViewSectionReading";
-
 import type { Reader } from "./Reader";
+import { cartesianJet } from "./cartesianJet";
+import { controls } from "./controls";
 import { declares } from "./declares";
 import { lists } from "./lists";
-import { need } from "./need";
-import { controls } from "./controls";
-import { reader } from "./types/reader";
-import { met } from "./met";
-import { towards } from "./towards";
 import { locate } from "./locate";
+import { met } from "./met";
+import { need } from "./need";
+import { towards } from "./towards";
 import { direction } from "./types/direction";
-import { cartesianJet } from "./cartesianJet";
+import { reader } from "./types/reader";
 
 /** Prepare a native section's second-order jet reader. */
 export function jet(

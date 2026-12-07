@@ -1,28 +1,54 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanMeeting, IAutoMovieMotionHumanPropReader, IAutoMovieMotionMeeting, IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole, IAutoMovieMotionMeetingTiming, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieSeededChainFit, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionMeeting,
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionMeetingTiming,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieSeededChainFit,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import { prepareHumanArmObstacles } from "../../arm-clearance/HumanArmClearance";
-import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHumanColliderPlacementPlaced";
-import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 import { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
 import { prepareHumanArmOvershoot } from "../../arm-trajectory/kinematics/prepareHumanArmOvershoot";
-import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanJointRom } from "../../body-kinematics/prepareHumanJointRom";
-import { prepareHumanMaterialContact } from "../site/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
-import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
-import { prepareHumanMaterialContactWorld } from "./prepareHumanMaterialContactWorld";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { prepareReach as humanHandPrepareReach } from "../../hand-placement/human-hand/prepareReach";
+import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHumanColliderPlacementPlaced";
+import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
+import { prepareReach as humanHandPrepareReach } from "../../hand-placement/human-hand/prepareReach";
+import { prepareHumanMaterialContact } from "../site/prepareHumanMaterialContact";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
+import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 import type { ITabletopArm } from "./ITabletopArm";
 import type { ITabletopRole } from "./ITabletopRole";
 import { TABLETOP_COSINE } from "./TABLETOP_COSINE";
 import { clearTabletopArm } from "./clearTabletopArm";
 import { nearTabletopEdge } from "./nearTabletopEdge";
+import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
+import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
+import { prepareHumanMaterialContactWorld } from "./prepareHumanMaterialContactWorld";
 import { refuseTabletopCast } from "./refuseTabletopCast";
 import { refuseTabletopReach } from "./refuseTabletopReach";
 
@@ -286,9 +312,7 @@ export function prepareHumanMeetingTabletop(
         bones = read(pose);
         palm = readPalm(bones);
       }
-      const obstacles = prepareHumanArmObstacles(body, [opposite])(
-        entered,
-      );
+      const obstacles = prepareHumanArmObstacles(body, [opposite])(entered);
       const obstruction = prepareHumanArmOvershoot(body, side)(
         obstacles,
         undefined,

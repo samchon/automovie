@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SCENIC_STANDARD_BANDS } from "../internal/handheld-accessories/SCENIC_STANDARD_BANDS";
 import { SCENIC_STANDARD_UNITS } from "../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
 import { createScenicStandardArchetype } from "../internal/handheld-accessories/createScenicStandardArchetype";

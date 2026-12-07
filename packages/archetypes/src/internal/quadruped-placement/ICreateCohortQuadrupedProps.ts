@@ -1,9 +1,8 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { IQuadrupedAnimalProps } from "./IQuadrupedAnimalProps";
-
-import type { ICreateCohortQuadrupedReference } from "./ICreateCohortQuadrupedReference";
-import type { ICreateCohortQuadrupedParams } from "./ICreateCohortQuadrupedParams";
 import type { CreateCohortQuadrupedAddition } from "./CreateCohortQuadrupedAddition";
+import type { ICreateCohortQuadrupedParams } from "./ICreateCohortQuadrupedParams";
+import type { ICreateCohortQuadrupedReference } from "./ICreateCohortQuadrupedReference";
+import type { IQuadrupedAnimalProps } from "./IQuadrupedAnimalProps";
 
 /**
  * The producer's closed whole-reference catalogue and selected-body

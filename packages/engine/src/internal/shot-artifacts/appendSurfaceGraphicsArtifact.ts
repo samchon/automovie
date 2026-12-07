@@ -1,8 +1,13 @@
-import type { IAutoMovieSceneNode, IAutoMovieSurfaceGraphicTrack, IAutoMovieViolationCollector } from "@automovie/interface";
-import { appendSurface } from "./appendSurface";
-import { appendSurfaceGraphicArtifact } from "./appendSurfaceGraphicArtifact";
+import type {
+  IAutoMovieSceneNode,
+  IAutoMovieSurfaceGraphicTrack,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import type { IAppendSurfaceGraphicsArtifactCameras } from "./IAppendSurfaceGraphicsArtifactCameras";
 import type { SurfaceGraphicModel } from "./SurfaceGraphicModel";
+import { appendSurface } from "./appendSurface";
+import { appendSurfaceGraphicArtifact } from "./appendSurfaceGraphicArtifact";
 
 /**
  * Check shot-local surface graphic tracks, appending findings under

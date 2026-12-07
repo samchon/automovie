@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, IAutoMovieViewChain } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
 import { cross } from "./cross";
 

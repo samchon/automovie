@@ -1,7 +1,8 @@
 import type { IAutoMoviePhysicalCoupledTargetFit } from "@automovie/interface";
+
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../../physics/AutoMovieEnginePhysicalCoupledTargetError";
-import { preparePlanPhysicalCoupledTargets } from "./preparePlanPhysicalCoupledTargets";
 import type { IFitPhysicalCoupledTargetGroupResult } from "./IFitPhysicalCoupledTargetGroupResult";
+import { preparePlanPhysicalCoupledTargets } from "./preparePlanPhysicalCoupledTargets";
 
 /**
  * Fit the declared members against one scene snapshot. Failure carries the

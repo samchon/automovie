@@ -1,40 +1,53 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineVector3, type AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieMotionHumanAuditTangleModel, IAutoMovieVector3, IAutoMoviePhysicalShapePairContact } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
-import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
-import type { HumanArmPart } from "../kinematics/HumanArmPart";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMoviePhysicalShapePairContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
-import { type IPlacedHumanArmColliders, preparePlacedHumanArmColliders, prepareFixedArmCollisionSolid } from "../../arm-shape/HumanArmShapes";
+import {
+  prepareFixedArmCollisionSolid,
+  preparePlacedHumanArmColliders,
+  type IPlacedHumanArmColliders,
+} from "../../arm-shape/HumanArmShapes";
+import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
+import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import { HumanArmTrajectoryShapeOwners } from "../clearance/HumanArmTrajectoryShapeOwners";
 import type { HumanArmTrajectoryShapeOwnersOwner } from "../clearance/HumanArmTrajectoryShapeOwnersOwner";
-import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
-import type { IHumanArmTrajectoryClustersCluster } from "../solver/IHumanArmTrajectoryClustersCluster";
 import { emptyHumanArmTrajectoryBox } from "../clearance/emptyHumanArmTrajectoryBox";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
 import { includeHumanArmTrajectoryBall } from "../clearance/includeHumanArmTrajectoryBall";
-import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
-import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
-import { prepareReachesHumanArmCluster } from "../kinematics/prepareReachesHumanArmCluster";
-import { readHumanArmExcessBucket } from "../solver/readHumanArmExcessBucket";
-
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { IEmbedded as IHumanArmTrajectoryOverlapEmbedded } from "./IEmbedded";
-import { prepareBodyContacts } from "./prepareBodyContacts";
-import { prepareExact as humanArmTrajectoryOverlapPrepareExact } from "./prepareExact";
-import { OWNERS } from "./OWNERS";
-import { indexOf } from "./indexOf";
-import { partOf } from "./partOf";
-import { boundsOf } from "./boundsOf";
-import { prepareCentres } from "./prepareCentres";
-import type { IReverseFrame } from "./IReverseFrame";
-import { prepareReverseFrame } from "./prepareReverseFrame";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
+import type { HumanArmPart } from "../kinematics/HumanArmPart";
+import { prepareReachesHumanArmCluster } from "../kinematics/prepareReachesHumanArmCluster";
+import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
+import type { IHumanArmTrajectoryClustersCluster } from "../solver/IHumanArmTrajectoryClustersCluster";
+import { readHumanArmExcessBucket } from "../solver/readHumanArmExcessBucket";
 import type { BodyContacts } from "./BodyContacts";
 import type { IClusterPart } from "./IClusterPart";
-import { note } from "./note";
+import type { IEmbedded as IHumanArmTrajectoryOverlapEmbedded } from "./IEmbedded";
+import type { IReverseFrame } from "./IReverseFrame";
+import { OWNERS } from "./OWNERS";
+import { boundsOf } from "./boundsOf";
+import { indexOf } from "./indexOf";
 import { keep } from "./keep";
+import { note } from "./note";
 import { noteExact } from "./noteExact";
+import { partOf } from "./partOf";
+import { prepareBodyContacts } from "./prepareBodyContacts";
+import { prepareCentres } from "./prepareCentres";
+import { prepareExact as humanArmTrajectoryOverlapPrepareExact } from "./prepareExact";
+import { prepareReverseFrame } from "./prepareReverseFrame";
 
 /*
  * Collision pairs against moving arm colliders: the two solved arms against

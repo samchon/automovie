@@ -1,6 +1,11 @@
 import { AutoMovieEngineSound } from "@automovie/engine";
 import { AutoMovieIngestAudio } from "@automovie/ingest";
-import type { IAutoMovieAdmitProductionTtsReceipt, IAutoMovieMixFilmSound, IAutoMovieProductionSoundPlan } from "@automovie/interface";
+import type {
+  IAutoMovieAdmitProductionTtsReceipt,
+  IAutoMovieMixFilmSound,
+  IAutoMovieProductionSoundPlan,
+} from "@automovie/interface";
+
 import { SAMPLE_RATE } from "./SAMPLE_RATE";
 import { spokenLineSpan } from "./spokenLineSpan";
 

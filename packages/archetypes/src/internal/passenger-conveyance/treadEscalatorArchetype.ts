@@ -1,18 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
-import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
-import { ESCALATOR_PLATE } from "./ESCALATOR_PLATE";
-
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
+import { ESCALATOR_PLATE } from "./ESCALATOR_PLATE";
+import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
 
 /**
  * One moving step as its own rigid model: a tread one pitch deep whose `tread`
@@ -42,16 +37,8 @@ export function treadEscalatorArchetype(
     });
   builder.box(
     "tread",
-    AutoMovieEngineVector3.create(
-      width,
-      ESCALATOR_PLATE,
-      ESCALATOR_PITCH,
-    ),
-    AutoMovieEngineVector3.create(
-      0,
-      -ESCALATOR_PLATE / 2,
-      0,
-    ),
+    AutoMovieEngineVector3.create(width, ESCALATOR_PLATE, ESCALATOR_PITCH),
+    AutoMovieEngineVector3.create(0, -ESCALATOR_PLATE / 2, 0),
     { color: "#3a3f46" },
   );
   builder.affordance({

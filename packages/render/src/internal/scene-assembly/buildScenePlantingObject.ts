@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+
 import type { IAutoMovieRenderPlantingObject } from "../../scene/IAutoMovieRenderPlantingObject";
 import type { IBuildPlantingObjectProps } from "../formation-instancing/IBuildPlantingObjectProps";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import type { IPlantingFoliage } from "./IPlantingFoliage";
 
 /**
@@ -38,11 +39,9 @@ export function buildScenePlantingObject(
 ): IAutoMovieRenderPlantingObject {
   const geometryDisposals: (() => void)[] = [];
   const instanceDisposals: (() => void)[] = [];
-  const dispose: () => void = restoreSceneRenderModeOnce(
-    (): void => {
-      restoreRenderModeState([...geometryDisposals, ...instanceDisposals]);
-    },
-  );
+  const dispose: () => void = restoreSceneRenderModeOnce((): void => {
+    restoreRenderModeState([...geometryDisposals, ...instanceDisposals]);
+  });
   try {
     const group: THREE.Group = new THREE.Group();
     group.name = `planting:${props.arrangement.cluster}`;
@@ -198,10 +197,7 @@ export function buildScenePlantingObject(
           ),
           scale.set(leaf.scale.x, leaf.scale.y, leaf.scale.z),
         );
-        leaves.setMatrixAt(
-          leafSlot,
-          world.multiplyMatrices(placement, local),
-        );
+        leaves.setMatrixAt(leafSlot, world.multiplyMatrices(placement, local));
         ++leafSlot;
       }
     }

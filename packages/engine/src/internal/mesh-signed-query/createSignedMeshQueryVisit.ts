@@ -1,9 +1,10 @@
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
+
 import { boundMeshQueryPoint } from "../mesh-query-hierarchy/boundMeshQueryPoint";
-import { consider } from "./consider";
 import type { IBest } from "./IBest";
 import type { ISignedMeshNormal } from "./ISignedMeshNormal";
 import type { ITriangle } from "./ITriangle";
+import { consider } from "./consider";
 
 /*
  * Nearest-first traversal of the hierarchy. A node is entered whenever its box
@@ -34,14 +35,8 @@ export function createSignedMeshQueryVisit(
         consider(point, triangle, vertexNormals, rim, best);
     return;
   }
-  const left: number = boundMeshQueryPoint(
-    node.left,
-    point,
-  );
-  const right: number = boundMeshQueryPoint(
-    node.right,
-    point,
-  );
+  const left: number = boundMeshQueryPoint(node.left, point);
+  const right: number = boundMeshQueryPoint(node.right, point);
   if (left <= right) {
     createSignedMeshQueryVisit(
       node.left,

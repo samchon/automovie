@@ -20,30 +20,30 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { humanHeldGrip } from "../../held-prop/humanHeldGrip";
-import { humanHeldHold } from "../../held-prop/humanHeldHold";
-import { motionHumanHeld } from "../../compose/motionHumanHeld";
-import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
-import { prepareAlignHumanHandSurface } from "../../hand-kinematics/prepareAlignHumanHandSurface";
-import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { motionHumanHeld } from "../../compose/motionHumanHeld";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
+import { prepareAlignHumanHandSurface } from "../../hand-kinematics/prepareAlignHumanHandSurface";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
+import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
+import { humanHeldGrip } from "../../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../../held-prop/humanHeldHold";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
+import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";
 import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
 import { prepareStrikingHeldPoint } from "../../striking-held/prepareStrikingHeldPoint";
-import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
 import { readStrikingHeldGrips } from "../../striking-held/readStrikingHeldGrips";
 import { readStrikingHeldProps } from "../../striking-held/readStrikingHeldProps";
 import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
-import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import type { IWorkoutBarLevel } from "./IWorkoutBarLevel";
 import { prepareWorkoutBarLevel } from "./prepareWorkoutBarLevel";
-import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
-import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 
 /**
  * Prepare the workout's held load, contacts, and arm goals.

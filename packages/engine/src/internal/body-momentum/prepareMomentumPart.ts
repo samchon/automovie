@@ -1,4 +1,10 @@
-import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { preparePosedSegmentBone } from "../center-of-mass/preparePosedSegmentBone";
 import { prepareResolveCenterOfMassPoint } from "../center-of-mass/prepareResolveCenterOfMassPoint";
@@ -26,10 +32,7 @@ export function prepareMomentumPart(
       mass: segment.mass,
       centerOfMass: point(bone),
       inertia: segment.inertia,
-      inertiaRotation: multiply(
-        bone.worldRotation,
-        segment.axes,
-      ),
+      inertiaRotation: multiply(bone.worldRotation, segment.axes),
     };
   };
 }

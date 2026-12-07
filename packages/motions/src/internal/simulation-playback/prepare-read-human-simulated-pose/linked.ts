@@ -1,5 +1,16 @@
-import type { IAutoMovieMotionHumanBody, IAutoMoviePhysicalProfile, IAutoMovieBone, IAutoMoviePhysicalSegment, IAutoMoviePhysicalJoint, AutoMovieHumanoidBone } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+} from "@automovie/interface";
 
 import type { ILink } from "./ILink";
 import { prepareMobile } from "./prepareMobile";

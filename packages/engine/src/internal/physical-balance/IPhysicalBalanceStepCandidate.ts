@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalSupportPatch, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSupportPatch,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** One limb's planned step and its capture and unloading results. */
 

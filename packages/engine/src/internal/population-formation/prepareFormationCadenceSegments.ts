@@ -3,8 +3,8 @@ import type {
   IAutoMovieFormationMotion,
 } from "@automovie/interface";
 
-import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
 import type { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
+import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
 import type { IFormationCadenceCue } from "./IFormationCadenceCue";
 import { prepareFormationCueRatio } from "./prepareFormationCueRatio";
 

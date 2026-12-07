@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
+
 import { validatePlacement } from "./validatePlacement";
 
 /** Index a complete borrowed pose by name, admitting extra joints. */

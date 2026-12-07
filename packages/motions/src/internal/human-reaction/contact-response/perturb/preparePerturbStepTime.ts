@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { STAGGER_STEP_TIME } from "../../balance/stagger-bounds/STAGGER_STEP_TIME";
 
 /**

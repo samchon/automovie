@@ -1,7 +1,8 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { readTimeField } from "./readTimeField";
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 /**
  * Read one ordered witness or uncovered interval on the film clock.

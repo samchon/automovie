@@ -6,8 +6,9 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanArmSetup } from "../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSetup";
+
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import { prepareHumanArmSetup } from "../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSetup";
 
 /** Straight, axis-aligned arms and spherical colliders with dyadic lengths. */
 export namespace armTrajectoryReading {

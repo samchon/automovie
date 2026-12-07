@@ -1,9 +1,9 @@
 import type { IPrepare } from "./IPrepare";
-import { prepareOverdamped } from "./prepareOverdamped";
 import type { IResponse } from "./IResponse";
-import { prepareResponse } from "./prepareResponse";
 import type { IState as IDampedOscillatorState } from "./IState";
 import { assemble } from "./assemble";
+import { prepareOverdamped } from "./prepareOverdamped";
+import { prepareResponse } from "./prepareResponse";
 
 /**
  * Prepare the exact state of `x'' + 2ζω x' + ω² x = α + β t` per axis.

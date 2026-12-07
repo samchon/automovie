@@ -1,13 +1,20 @@
-import { AutoMovieEngineProduction, AutoMovieEngineText } from "@automovie/engine";
-import type { IAutoMovieFilmTimeline, IAutoMovieProductionFrameRate } from "@automovie/interface";
+import {
+  AutoMovieEngineProduction,
+  AutoMovieEngineText,
+} from "@automovie/engine";
+import type {
+  IAutoMovieFilmTimeline,
+  IAutoMovieProductionFrameRate,
+} from "@automovie/interface";
+
 import type { IFilmCaptionCue } from "./IFilmCaptionCue";
 import type { IMillisecondInterval } from "./IMillisecondInterval";
 import { serializeWebVttCueTextImplementation } from "./serializeWebVttCueTextImplementation";
+import { serializeWebVttIdentifier } from "./serializeWebVttIdentifier";
 import { serializeWebVttSingleLineTextImplementation } from "./serializeWebVttSingleLineTextImplementation";
 import { webVttCaptionLanguage } from "./webVttCaptionLanguage";
 import { webVttLineSetting } from "./webVttLineSetting";
 import { webVttTime } from "./webVttTime";
-import { serializeWebVttIdentifier } from "./serializeWebVttIdentifier";
 
 /**
  * Serialize a compiled timeline's caption track as the one canonical WebVTT

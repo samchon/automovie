@@ -1,5 +1,5 @@
-import type { IArchetypeTowingSingleAxleSupport } from "./IArchetypeTowingSingleAxleSupport";
 import type { ArchetypeTowingGround } from "./ArchetypeTowingGround";
+import type { IArchetypeTowingSingleAxleSupport } from "./IArchetypeTowingSingleAxleSupport";
 
 /**
  * A single-axle tow over authored ground. It is `singleAxle`, but the wheels

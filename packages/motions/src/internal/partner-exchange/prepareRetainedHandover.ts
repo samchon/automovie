@@ -9,7 +9,6 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
-
 import { RETAINED_OFFER_CUTS } from "./RETAINED_OFFER_CUTS";
 import { prepareRetainedOfferMeeting } from "./prepareRetainedOfferMeeting";
 import { prepareRetainedOfferPhases } from "./prepareRetainedOfferPhases";

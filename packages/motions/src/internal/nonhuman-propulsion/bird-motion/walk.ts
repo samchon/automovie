@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
-import { AutoMovieMotionLegged } from "../../../legged";
+
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
+import { AutoMovieMotionLegged } from "../../../legged";
 
 /**
  * Walk a bird along its course with alternating planted feet.
@@ -12,18 +13,20 @@ export function walk<Link extends string>(
   props: AutoMovieMotionBird.IWalk<Link>,
 ): IAutoMovieMotionLegged.IMoveResult<"walk", AutoMovieMotionBird.WalkFoot, Link> {
   const { gait, reference, ...motion }: AutoMovieMotionBird.IWalk<Link> = props;
-  return AutoMovieMotionLegged.move<"walk", AutoMovieMotionBird.WalkFoot, Link>({
-    ...motion,
-    table: {
-      reference,
-      order: ["walk"],
-      limbs: [
-        { effector: "leftFoot", pair: "legs", side: "left" },
-        { effector: "rightFoot", pair: "legs", side: "right" },
-      ],
-      gaits: { walk: { ...gait, phases: { leftFoot: 0, rightFoot: 0.5 } } },
-      follow: { legs: 0 },
-      hysteresis: 0,
+  return AutoMovieMotionLegged.move<"walk", AutoMovieMotionBird.WalkFoot, Link>(
+    {
+      ...motion,
+      table: {
+        reference,
+        order: ["walk"],
+        limbs: [
+          { effector: "leftFoot", pair: "legs", side: "left" },
+          { effector: "rightFoot", pair: "legs", side: "right" },
+        ],
+        gaits: { walk: { ...gait, phases: { leftFoot: 0, rightFoot: 0.5 } } },
+        follow: { legs: 0 },
+        hysteresis: 0,
+      },
     },
-  });
+  );
 }

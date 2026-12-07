@@ -11,9 +11,7 @@ import { SLOPE } from "./SLOPE";
  * read and each value equals what all rays would give.
  */
 export function raise(table: Float64Array): Float64Array {
-  const raised: Float64Array = new Float64Array(
-    SWING_TWIST_RAYS,
-  );
+  const raised: Float64Array = new Float64Array(SWING_TWIST_RAYS);
   const width: number = 360 / SWING_TWIST_RAYS;
   let top: number = 0;
   for (let ray: number = 0; ray < SWING_TWIST_RAYS; ++ray) top = Math.max(top, table[ray]!);

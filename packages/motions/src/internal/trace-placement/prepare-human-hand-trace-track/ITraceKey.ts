@@ -1,4 +1,7 @@
-import type { IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface ITraceKey {
   time: number;

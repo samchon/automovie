@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanSignature } from "@automovie/interface";
-import { prepareHumanSignatureTimes } from "./prepareHumanSignatureTimes";
-import { prepareHumanSignatureBearing } from "./prepareHumanSignatureBearing";
+
 import { HUMAN_SIGNATURE_STRIDE } from "./HUMAN_SIGNATURE_STRIDE";
+import { prepareHumanSignatureBearing } from "./prepareHumanSignatureBearing";
+import { prepareHumanSignatureTimes } from "./prepareHumanSignatureTimes";
 
 /** The gait over a window of steady travel. */
 export function measureHumanSignatureGait(

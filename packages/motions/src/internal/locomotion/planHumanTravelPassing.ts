@@ -1,11 +1,18 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { prepareHumanTravelArrived as prepareArrived } from "./prepareHumanTravelArrived";
+import { prepareHumanTravelPosture as prepareTravelPosture } from "./prepareHumanTravelPosture";
 import { preparePlanHumanRoute } from "./preparePlanHumanRoute";
 import { prepareStand } from "./prepareStand";
-import { prepareHumanTravelPosture as prepareTravelPosture } from "./prepareHumanTravelPosture";
-import { prepareHumanTravelArrived as prepareArrived } from "./prepareHumanTravelArrived";
 
 /**
  * A travel that stands on a frame at an instant (`ITravel.pass`): the entry

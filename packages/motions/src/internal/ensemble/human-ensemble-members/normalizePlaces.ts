@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanEnsemblePlaces } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanEnsemblePlaces,
+} from "@automovie/interface";
 
 import type { Refuse } from "./Refuse";
 

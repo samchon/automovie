@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
-import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
-import type { ITrajectoryKey } from "./ITrajectoryKey";
+import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import type { ITraced } from "./ITraced";
+import type { ITrajectoryKey } from "./ITrajectoryKey";
 
 /**
  * A limb's goal trajectory over the action and the four instants of its weight:

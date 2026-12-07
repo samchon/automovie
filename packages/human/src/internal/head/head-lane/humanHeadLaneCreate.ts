@@ -1,8 +1,17 @@
-import type { AutoMovieHumanSex, IAutoMovieHumanHeadComposer, IAutoMovieHumanHeadInputs, IAutoMovieHumanHeadLane, IAutoMovieHumanHermiteCurve, IAutoMovieHumanNeckSource, IAutoMovieLoftSectionFrame, IAutoMovieViewPart } from "@automovie/interface";
-import { humanHeadComposerCompose } from "../head-composer/humanHeadComposerCompose";
-import { humanHeadLanePrepare } from "./humanHeadLanePrepare";
-import { humanHeadTreeOf } from "../head-tree/humanHeadTreeOf";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanHeadComposer,
+  IAutoMovieHumanHeadInputs,
+  IAutoMovieHumanHeadLane,
+  IAutoMovieHumanHermiteCurve,
+  IAutoMovieHumanNeckSource,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
+import { humanHeadComposerCompose } from "../head-composer/humanHeadComposerCompose";
+import { humanHeadTreeOf } from "../head-tree/humanHeadTreeOf";
+import { humanHeadLanePrepare } from "./humanHeadLanePrepare";
 
 /**
  * The head lane of a person.

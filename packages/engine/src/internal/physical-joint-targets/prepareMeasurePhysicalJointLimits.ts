@@ -16,21 +16,21 @@ import type { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type {
   AutoMovieEnginePhysicalJointChart,
 } from "../../physics/AutoMovieEnginePhysicalJointChart";
-import type {
-  IMeasurePhysicalJointLimitsAxis,
-} from "./IMeasurePhysicalJointLimitsAxis";
-import { prepareComponent } from "./prepareComponent";
+import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwingTwist";
+import { prepareSwingTwistRadius } from "../kinematics/swing-twist/prepareSwingTwistRadius";
+import { prepareJointChartCompose } from "../physical-joint-chart/prepareJointChartCompose";
+import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";
+import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import {
   inverse as inverseQuaternion,
   multiply,
   normalize,
 } from "../rotation/quaternion";
-import { prepareJointChartCompose } from "../physical-joint-chart/prepareJointChartCompose";
-import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";
 import { prepareNearestAngleAlias } from "../rotation/rotationOperations";
-import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwingTwist";
-import { prepareSwingTwistRadius } from "../kinematics/swing-twist/prepareSwingTwistRadius";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
+import type {
+  IMeasurePhysicalJointLimitsAxis,
+} from "./IMeasurePhysicalJointLimitsAxis";
+import { prepareComponent } from "./prepareComponent";
 
 export function prepareMeasurePhysicalJointLimits(
   joint: IAutoMovieMotionGeometry["joints"][number] &
@@ -61,16 +61,8 @@ export function prepareMeasurePhysicalJointLimits(
     child: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform["rotation"] {
     return multiply(
-      inverseQuaternion(
-        multiply(
-          parent.rotation,
-          joint.parentFrame.rotation,
-        ),
-      ),
-      multiply(
-        child.rotation,
-        joint.childFrame.rotation,
-      ),
+      inverseQuaternion(multiply(parent.rotation, joint.parentFrame.rotation)),
+      multiply(child.rotation, joint.childFrame.rotation),
     );
   }
   if (joint.range !== undefined) {
@@ -93,10 +85,7 @@ export function prepareMeasurePhysicalJointLimits(
     ): IAutoMovieMeasurePhysicalJointLimits.IResult => {
       const own: IAutoMovieRigidTransform["rotation"] =
       multiply(
-        multiply(
-          gate.basis,
-          normalize(relativeTo(parent, child)),
-        ),
+        multiply(gate.basis, normalize(relativeTo(parent, child))),
         inverse,
       );
       const reading: IAutoMovieSwingTwistRange.IReading = readAt(own);
@@ -148,10 +137,7 @@ export function prepareMeasurePhysicalJointLimits(
     // What the chart's reading leaves of the rotation turns the locked axes:
     // a locked axis reads its own angle plus that turn's component about it.
       const left: IAutoMovieVector3 = rotationVectorLog(
-        multiply(
-          unit,
-          inverseQuaternion(compose(values)),
-        ),
+        multiply(unit, inverseQuaternion(compose(values))),
       );
       return ranges.map(
       ({

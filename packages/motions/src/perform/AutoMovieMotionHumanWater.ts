@@ -8,10 +8,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareImmersedSwim } from "../internal/surface-swim/prepareImmersedSwim";
-import { prepareSum as humanWaterPrepareSum } from "../internal/aquatic-motion/human-water/prepareSum";
+
 import { prepareFloat as humanWaterPrepareFloat } from "../internal/aquatic-motion/human-water/prepareFloat";
 import { prepareStroke as humanWaterPrepareStroke } from "../internal/aquatic-motion/human-water/prepareStroke";
+import { prepareSum as humanWaterPrepareSum } from "../internal/aquatic-motion/human-water/prepareSum";
+import { prepareImmersedSwim } from "../internal/surface-swim/prepareImmersedSwim";
 
 /**
  * Prepare buoyancy, drag, float height and stroke travel in still water.

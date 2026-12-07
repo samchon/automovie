@@ -1,4 +1,8 @@
-import type { IAutoMovieLoftSectionLegacy, IAutoMovieLoftSectionPhase } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionLegacy,
+  IAutoMovieLoftSectionPhase,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
 
 /** Read a prepared basis section's point and phase derivatives at a phase. */

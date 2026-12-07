@@ -1,6 +1,9 @@
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
 import { IDENTITY } from "./IDENTITY";
 
 export function prepareRestWave(

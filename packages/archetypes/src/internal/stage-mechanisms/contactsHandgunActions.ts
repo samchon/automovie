@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { gripHandgunActions } from "./gripHandgunActions";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 import type { HandgunActionsBuilder } from "./HandgunActionsBuilder";
 import type { HandgunActionsDrawn } from "./HandgunActionsDrawn";
-import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
+import { gripHandgunActions } from "./gripHandgunActions";
 
 /**
  * The contacts the firearm laws read: the `grip` from behind, the `trigger`'s

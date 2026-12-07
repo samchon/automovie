@@ -1,11 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanBody, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IPrepareWalkLegCapsulesBones as IBones } from "./IPrepareWalkLegCapsulesBones";
 import type { IWalkLegCapsulesCapsule } from "./IWalkLegCapsulesCapsule";
 import { WALK_LEG_CAPSULES_DEGENERATE } from "./WALK_LEG_CAPSULES_DEGENERATE";
 import { WALK_LEG_CAPSULES_POWER_STEPS } from "./WALK_LEG_CAPSULES_POWER_STEPS";
 import { WALK_LEG_CAPSULES_SEED } from "./WALK_LEG_CAPSULES_SEED";
-import type { IPrepareWalkLegCapsulesBones as IBones } from "./IPrepareWalkLegCapsulesBones";
 
 /**
  * A leg segment's bounding capsule at rest: a thigh's or a shank's about

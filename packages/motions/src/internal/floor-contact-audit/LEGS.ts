@@ -1,5 +1,8 @@
 import { AutoMovieEngineBoneNames } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
 /** Select each leg's floor by canonical bone index. */
 export const LEGS: readonly (AutoMovieHumanSide | undefined)[] =

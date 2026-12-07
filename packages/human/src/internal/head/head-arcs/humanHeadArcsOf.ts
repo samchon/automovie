@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSex, IAutoMovieAffineCoefficients, IAutoMovieHumanHeadArcs, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieAffineCoefficients,
+  IAutoMovieHumanHeadArcs,
+  IAutoMovieHumanHeadIdentity,
+} from "@automovie/interface";
 
 import { HUMAN_HEAD_ARCS_ARCS } from "./HUMAN_HEAD_ARCS_ARCS";
 import { HUMAN_HEAD_ARCS_ON_CIRCUMFERENCE } from "./HUMAN_HEAD_ARCS_ON_CIRCUMFERENCE";

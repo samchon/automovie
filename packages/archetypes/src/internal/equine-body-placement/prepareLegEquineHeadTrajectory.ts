@@ -1,5 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
 
 /** Prepare the fixed neck and head endpoints for a candidate leg. */

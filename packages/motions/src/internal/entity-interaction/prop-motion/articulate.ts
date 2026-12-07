@@ -1,11 +1,24 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineKinematics, AutoMovieEngineMotionCycle, AutoMovieEngineMotionProfile } from "@automovie/engine";
-import type { IAutoMovieArticulatedRigReader, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionPose, IAutoMovieMotionProfile, IAutoMovieMotionProp } from "@automovie/interface";
-import type { IPlanned } from "./articulate-operations/IPlanned";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionCycle,
+  AutoMovieEngineMotionProfile,
+} from "@automovie/engine";
+import type {
+  IAutoMovieArticulatedRigReader,
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionProp,
+} from "@automovie/interface";
+
 import { GRID } from "./articulate-operations/GRID";
-import { settled } from "./articulate-operations/settled";
+import type { IMoved } from "./articulate-operations/IMoved";
+import type { IPlanned } from "./articulate-operations/IPlanned";
 import { JOIN } from "./articulate-operations/JOIN";
 import { launch } from "./articulate-operations/launch";
-import type { IMoved } from "./articulate-operations/IMoved";
+import { settled } from "./articulate-operations/settled";
 
 /**
  * Plan an entity's own joint movements.
@@ -117,9 +130,7 @@ export function articulate<Link extends string>(
   }
   const plans: IAutoMovieMotionProfile.IPlan[] = moved.flatMap(
     ({ list }: IMoved<Link>): IAutoMovieMotionProfile.IPlan[] =>
-      list.map(
-        (entry: IPlanned): IAutoMovieMotionProfile.IPlan => entry.plan,
-      ),
+      list.map((entry: IPlanned): IAutoMovieMotionProfile.IPlan => entry.plan),
   );
   // The track each moved link is on, found by the track starts once its list
   // is whole.
@@ -160,8 +171,8 @@ export function articulate<Link extends string>(
   );
   const whole: IAutoMovieArticulatedRigReader.IDemand = rig.demand();
   // The places of the moved links' values, in the rig's order.
-  const order: number[] = slots.flatMap(
-    (slot: number, at: number): number[] => slot < 0 ? [] : [at],
+  const order: number[] = slots.flatMap((slot: number, at: number): number[] =>
+    slot < 0 ? [] : [at],
   );
   // The track ends once each, in time order.
   const ends: number[] = moved

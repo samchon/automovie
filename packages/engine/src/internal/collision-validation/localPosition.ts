@@ -15,8 +15,5 @@ export function localPosition(
   origin: IAutoMovieVector3,
   inverseOrientation: IAutoMovieQuaternion,
 ): IAutoMovieVector3 {
-  return rotateVector(
-    inverseOrientation,
-    subtract(point, origin),
-  );
+  return rotateVector(inverseOrientation, subtract(point, origin));
 }

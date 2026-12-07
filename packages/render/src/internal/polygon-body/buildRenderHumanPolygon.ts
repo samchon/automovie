@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanSkeleton } from "@automovie/interface";
-import { buildHumanPolygon } from "./buildHumanPolygon";
+
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import { buildHumanPolygon } from "./buildHumanPolygon";
 
 /**
  * Build a rigid polygon drawing from Human-frame rest bones and placements.

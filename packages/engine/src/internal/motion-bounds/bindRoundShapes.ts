@@ -1,40 +1,54 @@
-import type { IAutoMovieMotionInterval, IAutoMovieMotionPreparationSuccess, IAutoMovieResolveContactEventsContinuousInvalidTime, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
-import { addMotionKeyFractions, compareMotionKeyFractions, divideMotionKeyFractions, MOTION_KEY_ONE, multiplyMotionKeyFractions, roundMotionKeyFraction, scaleMotionKeyFraction, sqrtMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-import { vectorOverflows } from "../motion-validation/vectorOverflows";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResolveContactEventsContinuousInvalidTime,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
+import {
+  MOTION_KEY_ONE,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  sqrtMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
+import { vectorOverflows } from "../motion-validation/vectorOverflows";
+import type { AxisReader } from "./AxisReader";
+import type { FractionVector } from "./FractionVector";
+import type { Hit } from "./Hit";
+import type { IAffineEntry } from "./IAffineEntry";
+import type { IAxis } from "./IAxis";
+import type { IPolynomialEntry } from "./IPolynomialEntry";
+import type { IRoundShape } from "./IRoundShape";
+import type { IRoundState } from "./IRoundState";
+import type { Path } from "./Path";
+import type { RefusedPath } from "./RefusedPath";
+import type { Result } from "./Result";
+import type { Sample } from "./Sample";
+import type { Scalar } from "./Scalar";
 import { advanceContact } from "./advanceContact";
 import { asVector } from "./asVector";
-import type { AxisReader } from "./AxisReader";
 import { closestAxisPoints } from "./closestAxisPoints";
 import { difference } from "./difference";
 import { dot } from "./dot";
 import { encloseContact } from "./encloseContact";
 import { firstEndingAfter } from "./firstEndingAfter";
 import { gap } from "./gap";
-import type { Hit } from "./Hit";
-import type { IAffineEntry } from "./IAffineEntry";
-import type { IAxis } from "./IAxis";
 import { invalidTime } from "./invalidTime";
-import type { IPolynomialEntry } from "./IPolynomialEntry";
-import type { IRoundShape } from "./IRoundShape";
-import type { IRoundState } from "./IRoundState";
-import type { Path } from "./Path";
 import { pathRefusal } from "./pathRefusal";
-import type { RefusedPath } from "./RefusedPath";
 import { prepareAffineEntry } from "./prepareAffineEntry";
 import { prepareAxis } from "./prepareAxis";
 import { prepareCenter } from "./prepareCenter";
 import { preparePairTravel } from "./preparePairTravel";
 import { preparePolynomialEntries } from "./preparePolynomialEntries";
-import type { Result } from "./Result";
-import type { Sample } from "./Sample";
-import type { Scalar } from "./Scalar";
 import { scaleVector } from "./scaleVector";
 import { support } from "./support";
 import { unresolved } from "./unresolved";
 import { vector } from "./vector";
-import type { FractionVector } from "./FractionVector";
 
 /** Bind two admitted round shapes at common path and query stages. */
 export function bindRoundShapes(

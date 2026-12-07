@@ -1,4 +1,11 @@
-import { IAutoMovieSubjectReviewUnit, IAutoMovieSubjectReviewViewpoint, type IAutoMovieCurrentSubjectReviewObservation, type IAutoMovieSubjectReviewCoverage, type IAutoMovieSubjectReviewCurrentContext } from "@automovie/interface";
+import {
+  IAutoMovieSubjectReviewUnit,
+  IAutoMovieSubjectReviewViewpoint,
+  type IAutoMovieCurrentSubjectReviewObservation,
+  type IAutoMovieSubjectReviewCoverage,
+  type IAutoMovieSubjectReviewCurrentContext,
+} from "@automovie/interface";
+
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { isComplete } from "./isComplete";
 import { isCurrentObservationContext } from "./isCurrentObservationContext";

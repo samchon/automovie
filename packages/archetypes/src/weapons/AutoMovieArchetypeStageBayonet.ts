@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
-import { galleryStageBayonetParams } from "../internal/stage-prop-geometry/galleryStageBayonetParams";
-
 import { createStageBayonetArchetype } from "../internal/stage-prop-geometry/createStageBayonetArchetype";
+import { galleryStageBayonetParams } from "../internal/stage-prop-geometry/galleryStageBayonetParams";
+import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 
 /** Public operations for Auto Movie Archetype Stage Bayonet. */
 export namespace AutoMovieArchetypeStageBayonet {

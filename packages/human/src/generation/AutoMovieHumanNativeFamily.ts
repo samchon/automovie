@@ -5,11 +5,11 @@ import type {
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+
+import { humanNativeFamilyCreate } from "../internal/conic/native-family/humanNativeFamilyCreate";
+import type { IHumanNativeSourceSpec } from "../internal/conic/native-source-authority/IHumanNativeSourceSpec";
 import type { AutoMovieHumanNativeControlLaw } from "./AutoMovieHumanNativeControlLaw";
 import type { AutoMovieHumanNativeScaleProfile } from "./AutoMovieHumanNativeScaleProfile";
-import type { IHumanNativeSourceSpec } from "../internal/conic/native-source-authority/IHumanNativeSourceSpec";
-import { humanNativeFamilyCreate } from "../internal/conic/native-family/humanNativeFamilyCreate";
-
 
 /** A full native source generated from qualified F1 controls, independently of any loft. */
 export namespace AutoMovieHumanNativeFamily {

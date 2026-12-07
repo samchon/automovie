@@ -1,5 +1,6 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IBlend } from "./IBlend";
 
 export function prepareBlend(ta: number, tb: number): IBlend {

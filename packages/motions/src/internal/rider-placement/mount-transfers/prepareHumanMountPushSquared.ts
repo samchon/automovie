@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanMountPushTwist } from "./prepareHumanMountPushTwist";
+
 import type { IHumanMountPushTwist } from "./IHumanMountPushTwist";
+import { prepareHumanMountPushTwist } from "./prepareHumanMountPushTwist";
 
 /**
  * A leg's goal with its foot turned about the shank to a given turn out of
@@ -25,7 +26,9 @@ export function prepareHumanMountPushSquared(
   goal: IAutoMovieHumanLimbGoal,
   degrees: number,
 ) => IAutoMovieHumanLimbGoal {
-  const twist: ReturnType<typeof prepareHumanMountPushTwist> = prepareHumanMountPushTwist(body);
+  const twist: ReturnType<typeof prepareHumanMountPushTwist> = prepareHumanMountPushTwist(
+    body,
+  );
   return (
     hip: IAutoMovieVector3,
     goal: IAutoMovieHumanLimbGoal,

@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanMouthArch } from "@automovie/interface";
+
 import { HUMAN_MOUTH_PRIOR_ARCH_POWER } from "../mouth-prior/HUMAN_MOUTH_PRIOR_ARCH_POWER";
 
 /**

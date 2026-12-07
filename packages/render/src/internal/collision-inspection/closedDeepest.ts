@@ -1,12 +1,13 @@
 import * as THREE from "three";
+
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import { readCrossingCollisionTriangles } from "./readCrossingCollisionTriangles";
 import type { ICollisionDepth } from "./ICollisionDepth";
 import type { ICollisionWitnessBudget } from "./ICollisionWitnessBudget";
-import type { IEdgeQueryResult } from "./IEdgeQueryResult";
 import type { IDeepestPoint } from "./IDeepestPoint";
-import { spendTriangles } from "./spendTriangles";
+import type { IEdgeQueryResult } from "./IEdgeQueryResult";
 import { closedDistance } from "./closedDistance";
+import { readCrossingCollisionTriangles } from "./readCrossingCollisionTriangles";
+import { spendTriangles } from "./spendTriangles";
 
 /**
  * The deepest point of a segment inside a closed drawn surface. The segment

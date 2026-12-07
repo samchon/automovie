@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingView as drawingView } from "./canonicalDrawingView";
 import { namedFacts } from "../archetypes/namedFacts";
+import { canonicalDrawingView as drawingView } from "./canonicalDrawingView";
 
 /**
  * Original SVG scenario 7, including its existing empty-attribute and

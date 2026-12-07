@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanActionIndex } from "./IHumanActionIndex";

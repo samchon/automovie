@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { ISprintSetBridge } from "./ISprintSetBridge";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /** Place the sprinter's hand support at the line from the selected stance frame. */
 export function sprintStartSetHands(

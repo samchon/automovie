@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanGlutealFrame, IAutoMovieHumanTrunkFeatureFrame } from "@automovie/interface";
+import type {
+  IAutoMovieHumanGlutealFrame,
+  IAutoMovieHumanTrunkFeatureFrame,
+} from "@automovie/interface";
+
 import { humanTrunkFeatureFrameCreate } from "../trunk-feature-frame/humanTrunkFeatureFrameCreate";
 import { HUMAN_GLUTEAL_FRAME_TILT } from "./HUMAN_GLUTEAL_FRAME_TILT";
-
 
 /**
  * The frame of the left buttock.

@@ -1,4 +1,9 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftRelief,
+  IAutoMovieLoftSurfaceJet,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { bearing } from "../engineLoftRelief/bearing";
 import { direction } from "../engineLoftRelief/direction";
@@ -16,11 +21,7 @@ export function jet(
     if (h.every((x: number): boolean => x === 0)) continue;
     if (relief.bearing !== undefined) {
       // A direction field varies along the station as well: the product rule over `h e` with every partial of `e`.
-      const [e, es, et, ess, est, ett] = bearing(
-        relief,
-        s,
-        t,
-      ) as [
+      const [e, es, et, ess, est, ett] = bearing(relief, s, t) as [
         AutoMovieVector3Tuple,
         AutoMovieVector3Tuple,
         AutoMovieVector3Tuple,

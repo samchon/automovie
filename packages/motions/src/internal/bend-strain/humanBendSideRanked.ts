@@ -1,6 +1,6 @@
-import { HUMAN_BEND_SIDE_SIDE } from "./HUMAN_BEND_SIDE_SIDE";
 import type { IHumanBendSearchCandidate } from "../bend-search/IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "../bend-search/IHumanBendSearchScore";
+import { HUMAN_BEND_SIDE_SIDE } from "./HUMAN_BEND_SIDE_SIDE";
 
 /**
  * Rank elbow candidates by the requested bend side and clinical strain.

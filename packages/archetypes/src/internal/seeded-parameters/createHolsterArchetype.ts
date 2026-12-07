@@ -1,16 +1,10 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { IArchetypeDispatch } from "./IArchetypeDispatch";
-
-import { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
-
-import { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
-
-import { AutoMovieArchetypeStagePouch } from "../../weapons/AutoMovieArchetypeStagePouch";
-
-import { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
-
 import { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
+import { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
+import { AutoMovieArchetypeStagePouch } from "../../weapons/AutoMovieArchetypeStagePouch";
+import { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
+import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 
 /**
  * A container worn on the body that a weapon or its ammunition is drawn from

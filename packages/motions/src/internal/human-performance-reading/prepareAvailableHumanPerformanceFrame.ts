@@ -1,14 +1,15 @@
 import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
+
 import {
   prepareAvailableHumanReadTime,
 } from "../frame-composition/prepareAvailableHumanReadTime";
-import type { IHumanFrame } from "./IHumanFrame";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader";
 import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { IHumanFrame } from "./IHumanFrame";
 
 /** The displayed frame after any placement a time read demands. */
 export function prepareAvailableHumanPerformanceFrame(

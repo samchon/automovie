@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieResolveMutualGoal } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolveMutualGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The record of `IKindProps`'s site.

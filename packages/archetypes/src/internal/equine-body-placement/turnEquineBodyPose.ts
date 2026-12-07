@@ -1,7 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 
 /**
  * A rigid motion: a pitch and a roll about a pivot, then a shift.

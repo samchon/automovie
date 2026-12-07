@@ -1,8 +1,8 @@
 import { AutoMovieEngineSchedule } from "@automovie/engine";
 
-import { NANOMETRE } from "./auto-movie-motion-human-audit-tangle-margin/NANOMETRE";
 import type { IHumanAuditPartnerPlaced } from "./IHumanAuditPartnerPlaced";
 import type { IHumanAuditPartnerRecord } from "./IHumanAuditPartnerRecord";
+import { NANOMETRE } from "./auto-movie-motion-human-audit-tangle-margin/NANOMETRE";
 
 /**
  * A directed pair's first record: due now, the nanometre a first depth must

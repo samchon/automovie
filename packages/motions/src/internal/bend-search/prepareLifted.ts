@@ -1,4 +1,5 @@
 import type { IAutoMovieAxisFrame } from "@automovie/interface";
+
 import type { IHumanBendEnclosureInterval } from "../bend-enclosure/IHumanBendEnclosureInterval";
 import type { ILifted } from "./ILifted";
 

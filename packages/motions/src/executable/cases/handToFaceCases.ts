@@ -13,6 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { ROWS as HAND_TO_FACE_ROWS } from "../../internal/held-prop/hand-to-face/ROWS";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../internal/touch-placement/HUMAN_TOUCH_FORM_FORMS";
 import { prepareHumanTouchEffectorAxis } from "../../internal/touch-placement/prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
@@ -24,7 +25,6 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { ROWS as HAND_TO_FACE_ROWS } from "../../internal/held-prop/hand-to-face/ROWS";
 
 /*
  * Capture cases of the hand-to-face tasks on the polygon man, one per task,

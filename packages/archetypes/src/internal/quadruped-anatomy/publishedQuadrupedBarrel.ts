@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
 import type { QuadrupedBarrelPart } from "./QuadrupedBarrelPart";
 
 /**

@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -117,9 +118,7 @@ export function createNecklaceArchetype(
     height: 2 * (a - thread),
   });
   const at: number =
-    kind === "chain"
-      ? NECKLACE_CLASP
-      : NECKLACE_SIDE;
+    kind === "chain" ? NECKLACE_CLASP : NECKLACE_SIDE;
   for (const [id, theta] of [
     ["holdLeft", at],
     ["holdRight", -at],

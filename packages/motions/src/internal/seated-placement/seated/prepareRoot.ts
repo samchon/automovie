@@ -1,7 +1,13 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { IRest } from "./IRest";
 import type { RootHeading } from "./RootHeading";
 import { offset as seatedOffset } from "./offset";

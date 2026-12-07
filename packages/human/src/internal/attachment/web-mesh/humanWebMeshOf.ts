@@ -1,5 +1,18 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanConstructionPath, IAutoMovieHumanWebChild, IAutoMovieHumanWebColumn, IAutoMovieHumanWebColumns, IAutoMovieHumanWebCrests, IAutoMovieHumanWebInput, IAutoMovieHumanWebResult } from "@automovie/interface";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanConstructionPath,
+  IAutoMovieHumanWebChild,
+  IAutoMovieHumanWebColumn,
+  IAutoMovieHumanWebColumns,
+  IAutoMovieHumanWebCrests,
+  IAutoMovieHumanWebInput,
+  IAutoMovieHumanWebResult,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanWebSurface } from "../../../generation/AutoMovieHumanWebSurface";
 import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
 import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
@@ -62,9 +75,7 @@ export function humanWebMeshOf(
   for (const c of children) {
     const index: number = input.index(c.name);
     for (const web of webs.values()) {
-      const own: IAutoMovieHumanWebChild | undefined = web.children.get(
-        c.name,
-      );
+      const own: IAutoMovieHumanWebChild | undefined = web.children.get(c.name);
       if (own === undefined) continue;
       const ids: number[] = [web.crest];
       const points: Vec3[] = [web.S];
@@ -178,8 +189,7 @@ export function humanWebMeshOf(
     for (let i: number = 0; i < n; i++) {
       const X: IAutoMovieHumanWebColumn = c.columns[i]!;
       const Y: IAutoMovieHumanWebColumn = c.columns[(i + 1) % n]!;
-      if (X.kind === "pinch" && Y.kind === "pinch" && X.web === Y.web)
-        continue;
+      if (X.kind === "pinch" && Y.kind === "pinch" && X.web === Y.web) continue;
       const x: number[] = lists[i]!;
       const y: number[] = lists[(i + 1) % n]!;
       for (let r: number = 0; r < rows; r++) {

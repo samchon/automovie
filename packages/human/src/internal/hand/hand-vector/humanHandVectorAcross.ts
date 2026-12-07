@@ -1,4 +1,7 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** The part of a vector across a unit heading, as a unit vector. */

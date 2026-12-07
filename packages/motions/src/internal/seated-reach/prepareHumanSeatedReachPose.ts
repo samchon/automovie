@@ -1,8 +1,9 @@
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanSeatedReach,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSeatedReach,
 } from "@automovie/interface";
+
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
 
 /**

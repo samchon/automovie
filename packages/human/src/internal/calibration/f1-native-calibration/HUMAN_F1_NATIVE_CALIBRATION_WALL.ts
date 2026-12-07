@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
+
 import "../../../generation/AutoMovieHumanF1NativeSites";
 import { HUMAN_F1_CALIBRATION_SITES } from "../f1-native-calibration-data/HUMAN_F1_CALIBRATION_SITES";
-
 
 /**
  * The trunk wall's caliper sites on the trunk path, mm, from the site owner
@@ -13,14 +13,8 @@ import { HUMAN_F1_CALIBRATION_SITES } from "../f1-native-calibration-data/HUMAN_
  */
 export const HUMAN_F1_NATIVE_CALIBRATION_WALL: readonly [keyof IAutoMovieHumanF1NativeLaw.IFields["wall"], number][] = [
   ["hipSkin", HUMAN_F1_CALIBRATION_SITES.wall.hip.station],
-  [
-    "omphalionWall",
-    HUMAN_F1_CALIBRATION_SITES.wall.omphalion.station,
-  ],
-  [
-    "underbustWall",
-    HUMAN_F1_CALIBRATION_SITES.wall.underbust.station,
-  ],
+  ["omphalionWall", HUMAN_F1_CALIBRATION_SITES.wall.omphalion.station],
+  ["underbustWall", HUMAN_F1_CALIBRATION_SITES.wall.underbust.station],
   ["bustWall", HUMAN_F1_CALIBRATION_SITES.wall.bust.station],
   ["neckSkin", HUMAN_F1_CALIBRATION_SITES.wall.neck.station],
   ["headSkin", HUMAN_F1_CALIBRATION_SITES.wall.head.station],

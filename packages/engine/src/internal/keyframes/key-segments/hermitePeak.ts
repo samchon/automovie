@@ -1,20 +1,20 @@
 import {
-  type IMotionKeyFraction,
+  MOTION_KEY_ONE,
+  MOTION_KEY_ZERO,
   addMotionKeyFractions,
   compareMotionKeyFractions,
   divideMotionKeyFractions,
   maxMotionKeyFraction,
-  MOTION_KEY_ONE,
-  MOTION_KEY_ZERO,
   multiplyMotionKeyFractions,
   scaleMotionKeyFraction,
   sqrtMotionKeyFraction,
   subtractMotionKeyFractions,
   toMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 import {
-  type IUnitPolynomialRootInterval,
   solveUnitPolynomialRoots,
+  type IUnitPolynomialRootInterval,
 } from "../../exact-polynomials/solveUnitPolynomialRoots";
 import type { IHermiteRate } from "./IHermiteRate";
 import { dotMotionKeyFractions } from "./dotMotionKeyFractions";
@@ -26,20 +26,31 @@ import { squareMotionKeyFraction } from "./squareMotionKeyFraction";
  */
 export function hermitePeak(rates: readonly IHermiteRate[]): number | undefined {
   const evaluate = ({ a, b, c }: IHermiteRate, u: IMotionKeyFraction): IMotionKeyFraction =>
-    addMotionKeyFractions(c, multiplyMotionKeyFractions(u, addMotionKeyFractions(b, multiplyMotionKeyFractions(a, u))));
+    addMotionKeyFractions(
+      c,
+      multiplyMotionKeyFractions(
+        u,
+        addMotionKeyFractions(b, multiplyMotionKeyFractions(a, u)),
+      ),
+    );
   const normSquared = (values: readonly IMotionKeyFraction[]): IMotionKeyFraction =>
     dotMotionKeyFractions(values, values);
   const endpoint: IMotionKeyFraction = maxMotionKeyFraction(
     normSquared(rates.map(({ c }: IHermiteRate): IMotionKeyFraction => c)),
     normSquared(
-      rates.map((v: IHermiteRate): IMotionKeyFraction => evaluate(v, MOTION_KEY_ONE)),
+      rates.map((v: IHermiteRate): IMotionKeyFraction =>
+        evaluate(v, MOTION_KEY_ONE),
+      ),
     ),
   );
   const vertices: (IMotionKeyFraction | undefined)[] = rates.map(
     ({ a, b }: IHermiteRate): IMotionKeyFraction | undefined =>
       a.numerator === 0n
         ? undefined
-        : divideMotionKeyFractions(scaleMotionKeyFraction(b, -1n), scaleMotionKeyFraction(a, 2n)),
+        : divideMotionKeyFractions(
+            scaleMotionKeyFraction(b, -1n),
+            scaleMotionKeyFraction(a, 2n),
+          ),
   );
   if (rates.length === 1) {
     const vertex: IMotionKeyFraction | undefined = vertices[0];
@@ -51,7 +62,12 @@ export function hermitePeak(rates: readonly IHermiteRate[]): number | undefined 
         : endpoint;
     return sqrtMotionKeyFraction(maximum, 0);
   }
-  const stationarity: IMotionKeyFraction[] = [MOTION_KEY_ZERO, MOTION_KEY_ZERO, MOTION_KEY_ZERO, MOTION_KEY_ZERO];
+  const stationarity: IMotionKeyFraction[] = [
+    MOTION_KEY_ZERO,
+    MOTION_KEY_ZERO,
+    MOTION_KEY_ZERO,
+    MOTION_KEY_ZERO,
+  ];
   for (const { a, b, c } of rates) {
     stationarity[0] = addMotionKeyFractions(stationarity[0]!, multiplyMotionKeyFractions(b, c));
     stationarity[1] = addMotionKeyFractions(

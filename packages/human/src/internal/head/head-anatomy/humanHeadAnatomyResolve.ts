@@ -1,5 +1,15 @@
-import type { IAutoMovieAffineCoefficients, IAutoMovieHumanBodyMeasures, IAutoMovieHumanEar, IAutoMovieHumanEye, IAutoMovieHumanHeadAnatomy, IAutoMovieHumanHeadIdentity, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  IAutoMovieAffineCoefficients,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanEar,
+  IAutoMovieHumanEye,
+  IAutoMovieHumanHeadAnatomy,
+  IAutoMovieHumanHeadIdentity,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
+
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { HUMAN_HEAD_ANATOMY_EAR } from "./HUMAN_HEAD_ANATOMY_EAR";
 import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
 import { HUMAN_HEAD_ANATOMY_FACE_WIDTH_ON_STATURE } from "./HUMAN_HEAD_ANATOMY_FACE_WIDTH_ON_STATURE";
@@ -7,8 +17,6 @@ import { HUMAN_HEAD_ANATOMY_HEAD_BREADTH_ON_STATURE } from "./HUMAN_HEAD_ANATOMY
 import { HUMAN_HEAD_ANATOMY_HEAD_CIRCUMFERENCE_ON_STATURE } from "./HUMAN_HEAD_ANATOMY_HEAD_CIRCUMFERENCE_ON_STATURE";
 import { HUMAN_HEAD_ANATOMY_HEAD_LENGTH_ON_STATURE } from "./HUMAN_HEAD_ANATOMY_HEAD_LENGTH_ON_STATURE";
 import { HUMAN_HEAD_ANATOMY_STATURE_OVER_HEAD_HEIGHT } from "./HUMAN_HEAD_ANATOMY_STATURE_OVER_HEAD_HEIGHT";
-import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
-
 
 /**
  * Every head measure of a person, supplied or derived.

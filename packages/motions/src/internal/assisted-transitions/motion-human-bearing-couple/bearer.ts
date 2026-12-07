@@ -1,87 +1,88 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBearing,
-  IAutoMovieMotionCoupling,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanCarried,
-  IAutoMovieMotionHumanCarriedCouplingPose,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-  IAutoMovieResolvedBones,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieVector3,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieResolvedBone,
-  IAutoMovieMotionHumanContactWindow,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanCarriedCouplingLoad,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
   AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
   AutoMovieEngineMotionStack,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IWindow } from "./IWindow";
-import type { IMembers } from "./IMembers";
-import type { ICoupled } from "./ICoupled";
-import { row } from "./row";
-import { prepareCarriedHoldGeometry } from "../prepareCarriedHoldGeometry";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionCoupling,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCarriedCouplingLoad,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import {
-  prepareHumanCarriedCouplingPoseStance,
-} from "../placement/prepareHumanCarriedCouplingPoseStance";
+  prepareHumanChannelMerge,
+} from "../../action-channels/prepareHumanChannelMerge";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import {
-  prepareHumanCarriedCouplingPoseBones,
-} from "../placement/prepareHumanCarriedCouplingPoseBones";
-import { seated } from "./seated";
-import {
-  prepareHumanCarriedCouplingPoseStood,
-} from "../placement/prepareHumanCarriedCouplingPoseStood";
-import type { Surface } from "./Surface";
-import type { ILocal } from "./ILocal";
-import { prepareLocal } from "./prepareLocal";
-import type { IHand } from "./IHand";
-import {
-  prepareHumanCarriedGrip,
-} from "../../body-kinematics/prepareHumanCarriedGrip";
-import {
-  prepareHumanHandGoal,
-} from "../../hand-kinematics/prepareHumanHandGoal";
+  prepareHumanArmAnglesAngles,
+} from "../../arm-placement/prepareHumanArmAnglesAngles";
 import {
   humanArmCarryCarried,
 } from "../../arm-trajectory/humanArmCarryCarried";
 import {
-  prepareHumanArmAnglesAngles,
-} from "../../arm-placement/prepareHumanArmAnglesAngles";
-import { subjectOf } from "./subjectOf";
+  prepareBendLowerLower,
+} from "../../bend-lowering/prepareBendLowerLower";
+import {
+  prepareHumanCarriedGrip,
+} from "../../body-kinematics/prepareHumanCarriedGrip";
+import {
+  prepareReadHumanStance,
+} from "../../foot-support/prepareReadHumanStance";
 import { humanHandShape } from "../../hand-kinematics/humanHandShape";
+import {
+  prepareHumanHandGoal,
+} from "../../hand-kinematics/prepareHumanHandGoal";
 import {
   composeMotionHumanAction,
 } from "../../phase-clock/composeMotionHumanAction";
 import {
-  prepareReadHumanStance,
-} from "../../foot-support/prepareReadHumanStance";
-import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
+  prepareMixHumanPosture,
+} from "../../rider-placement/equestrian/prepareMixHumanPosture";
 import {
   prepareHumanCarriedCouplingLoadLean,
 } from "../load/prepareHumanCarriedCouplingLoadLean";
 import {
-  prepareBendLowerLower,
-} from "../../bend-lowering/prepareBendLowerLower";
+  prepareHumanCarriedCouplingPoseBones,
+} from "../placement/prepareHumanCarriedCouplingPoseBones";
+import {
+  prepareHumanCarriedCouplingPoseStance,
+} from "../placement/prepareHumanCarriedCouplingPoseStance";
+import {
+  prepareHumanCarriedCouplingPoseStood,
+} from "../placement/prepareHumanCarriedCouplingPoseStood";
+import { prepareCarriedHoldGeometry } from "../prepareCarriedHoldGeometry";
 import {
   prepareHumanCarriedLeanTipped,
 } from "../prepareHumanCarriedLeanTipped";
-import {
-  prepareHumanChannelMerge,
-} from "../../action-channels/prepareHumanChannelMerge";
+import type { ICoupled } from "./ICoupled";
+import type { IHand } from "./IHand";
+import type { ILocal } from "./ILocal";
+import type { IMembers } from "./IMembers";
+import type { IWindow } from "./IWindow";
 import { STANCE } from "./STANCE";
-import {
-  prepareMixHumanPosture,
-} from "../../rider-placement/equestrian/prepareMixHumanPosture";
+import type { Surface } from "./Surface";
+import { prepareLocal } from "./prepareLocal";
+import { row } from "./row";
+import { seated } from "./seated";
+import { subjectOf } from "./subjectOf";
 
 /**
  * A bearer's part: each holding palm on its held region in the anchor bone's

@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftSectionJet, IAutoMovieLoftSectionPhase } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionJet,
+  IAutoMovieLoftSectionPhase,
+} from "@automovie/interface";
 
 import type { Direction } from "./Direction";
 import { polarPhase } from "./polarPhase";

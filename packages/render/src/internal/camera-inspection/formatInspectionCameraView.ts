@@ -1,4 +1,5 @@
 import type { IAutoMovieInspectionCamera } from "@automovie/interface";
+
 import { formatInspectionView } from "../inspection-identity/formatInspectionView";
 import { SAME } from "./SAME";
 

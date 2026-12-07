@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanInputSpeed } from "../action-preparation/IHumanInputSpeed";
+import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 import type { IHumanTravelSpan } from "./IHumanTravelSpan";
 import { prepareTravelHumanPart } from "./prepareTravelHumanPart";
-import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 
 /**
  * The first pair's travel bound that its room at the span's start cannot

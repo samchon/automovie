@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootPlacedHeight } from "./prepareHumanFootPlacedHeight";
 import type { PrepareHumanFootHeightArticulatedPoint } from "./PrepareHumanFootHeightArticulatedPoint";
+import { prepareHumanFootPlacedHeight } from "./prepareHumanFootPlacedHeight";
 
 /**
  * Bind unchanged body/socket geometry once; each actual toe angle creates one

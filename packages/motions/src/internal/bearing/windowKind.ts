@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanPreparedContact,
+} from "@automovie/interface";
 
 /**
  * The kind of contact a bearing part makes: a foot plants, the pelvis sits,

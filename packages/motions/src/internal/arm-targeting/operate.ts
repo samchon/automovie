@@ -1,8 +1,7 @@
-
-import { name as operateName } from "./operate/name";
 import { balance as operateBalance } from "./operate/balance";
-import { overlay as operateOverlay } from "./operate/overlay";
 import { interrupts as operateInterrupts } from "./operate/interrupts";
+import { name as operateName } from "./operate/name";
+import { overlay as operateOverlay } from "./operate/overlay";
 import { plan as operatePlan } from "./operate/plan";
 
 /** Register the shared mechanism operation with the stock cuts. */

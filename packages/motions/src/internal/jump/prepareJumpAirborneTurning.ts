@@ -1,5 +1,12 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieHumanPostureRotation, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanJumpAirborne, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieHumanPostureRotation,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanJumpAirborne,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { prepareHumanPosturePreparationTurned } from "../body-kinematics/prepareHumanPosturePreparationTurned";
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 import type { IJumpAirborneTurningReaders } from "./IJumpAirborneTurningReaders";

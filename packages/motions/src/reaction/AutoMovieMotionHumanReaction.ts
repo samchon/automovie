@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   balanceRecovery as balanceRecoveryImplementation,
   knockdown as knockdownImplementation,

@@ -13,12 +13,12 @@ import type {
 
 import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
+import { prepare as operateStatePrepare } from "../../internal/object-affordances/operation/operate-state/prepare";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
-import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
-import { prepare as operateStatePrepare } from "../../internal/object-affordances/operation/operate-state/prepare";
 
 /*
  * Capture cases of the articulated affordances family, each from quiet standing

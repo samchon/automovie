@@ -34,14 +34,18 @@ export function partConstructionViews(
       };
     return { success: true, value: source };
   }
-  const axis: IAutoMovieResult<IAutoMovieViewAxis.IAxis> = frameConstructionViews(view.axis);
+  const axis: IAutoMovieResult<IAutoMovieViewAxis.IAxis> = frameConstructionViews(
+    view.axis,
+  );
   if (!axis.success) return axis;
   return {
     success: true,
     value: {
       name: view.name,
       axis: axis.value,
-      stations: view.stations.map((s: number): number => s * CONSTRUCTION_VIEWS_SCALE),
+      stations: view.stations.map(
+        (s: number): number => s * CONSTRUCTION_VIEWS_SCALE,
+      ),
       front: partConstructionViewsPair(view.front),
       side: partConstructionViewsPair(view.side),
       fullness: partConstructionViewsFullness(view.fullness),

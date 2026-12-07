@@ -1,5 +1,8 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * Bind signed distances for every carrying and moving collider pair.

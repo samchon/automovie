@@ -1,4 +1,10 @@
-import type { IAutoMoviePhysicalContactBinding, IAutoMoviePhysicalPointBound, IAutoMoviePhysicalProfile, IAutoMoviePlanPhysicalContactTargets } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalContactBinding,
+  IAutoMoviePhysicalPointBound,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePlanPhysicalContactTargets,
+} from "@automovie/interface";
+
 import type { IPhysicalContactTargetBonesContactChains } from "./IPhysicalContactTargetBonesContactChains";
 
 /**

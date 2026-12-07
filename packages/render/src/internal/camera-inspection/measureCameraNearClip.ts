@@ -1,16 +1,25 @@
-import { Box3, BufferAttribute, Frustum, Matrix4, Plane, Vector3, WebGLCoordinateSystem } from "three";
+import {
+  Box3,
+  BufferAttribute,
+  Frustum,
+  Matrix4,
+  Plane,
+  Vector3,
+  WebGLCoordinateSystem,
+} from "three";
+
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import { clipInspectionPolygon } from "./clipInspectionPolygon";
-import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
-import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
 import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
-import { readDrawnRanges } from "./readDrawnRanges";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
-import { leastDistance } from "./leastDistance";
-import { flipCameraPlane } from "./flipCameraPlane";
-import type { IMeasureCameraNearClipDeepest } from "./IMeasureCameraNearClipDeepest";
 import type { IMeasureCameraFrameEdgeSurfaceSelectedItem } from "./IMeasureCameraFrameEdgeSurfaceSelectedItem";
+import type { IMeasureCameraNearClipDeepest } from "./IMeasureCameraNearClipDeepest";
+import { clipInspectionPolygon } from "./clipInspectionPolygon";
+import { flipCameraPlane } from "./flipCameraPlane";
+import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
+import { leastDistance } from "./leastDistance";
+import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
+import { readDrawnRanges } from "./readDrawnRanges";
 
 /**
  * Measure how far a required subject's drawn surface reaches in front of the
@@ -83,13 +92,10 @@ export function measureCameraNearClip(
   const selected: IMeasureCameraFrameEdgeSurfaceSelectedItem[] = [];
   let triangles: number = 0;
   for (const mesh of meshes) {
-    if (isAutoMovieSkinnedMesh(mesh))
-      mesh.computeBoundingBox();
+    if (isAutoMovieSkinnedMesh(mesh)) mesh.computeBoundingBox();
     else if (mesh.geometry.boundingBox === null)
       mesh.geometry.computeBoundingBox();
-    const local: Box3 | null = isAutoMovieSkinnedMesh(
-      mesh,
-    )
+    const local: Box3 | null = isAutoMovieSkinnedMesh(mesh)
       ? mesh.boundingBox
       : mesh.geometry.boundingBox;
     if (local === null || local.isEmpty()) continue;

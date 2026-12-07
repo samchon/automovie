@@ -4,10 +4,10 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVelocityDt } from "../../film/AutoMovieEngineVelocityDt";
+import { channelKey } from "../scene-graph/resolve/channelKey";
+import { scale, subtract } from "../vectors/vector3";
 import { ZERO } from "../vectors/vector3/ZERO";
 import { vectorOf } from "./vectorOf";
-import { scale, subtract } from "../vectors/vector3";
-import { channelKey } from "../scene-graph/resolve/channelKey";
 
 /**
  * Prepare the trailing world velocity of the baked object-authority sequence,

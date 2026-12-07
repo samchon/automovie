@@ -14,17 +14,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPropTrack } from "../prepareHumanPropTrack";
+import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { uprightHumanPropFrame } from "../../partner-exchange/uprightHumanPropFrame";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { isFixedWorldFrameTarget } from "../../reference-frames/isFixedWorldFrameTarget";
 import { prepareCustodyFixtureFrame } from "../../prop-custody/prepareCustodyFixtureFrame";
+import { isFixedWorldFrameTarget } from "../../reference-frames/isFixedWorldFrameTarget";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
-import { uprightHumanPropFrame } from "../../partner-exchange/uprightHumanPropFrame";
-import type { IShareKey } from "./IShareKey";
-import type { IShareHolder } from "./IShareHolder";
+import { prepareHumanPropTrack } from "../prepareHumanPropTrack";
 import type { IShareCourse } from "./IShareCourse";
+import type { IShareHolder } from "./IShareHolder";
+import type { IShareKey } from "./IShareKey";
 
 /** Compile each pose as a stop and read it against the independent course frame. */
 export function prepareCourse<Instant extends string>(

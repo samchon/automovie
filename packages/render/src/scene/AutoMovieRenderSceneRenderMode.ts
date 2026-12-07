@@ -1,11 +1,12 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import type * as THREE from "three";
-import type { IAutoMovieRenderModeHandle } from "./IAutoMovieRenderModeHandle";
-import { applyRenderMode } from "../internal/render-modes/applyRenderMode";
+
 import type { IGuardRenderModeRetirementAttempt } from "../internal/render-modes/IGuardRenderModeRetirementAttempt";
-import { restoreRenderModeState } from "../internal/render-modes/restoreRenderModeState";
+import { applyRenderMode } from "../internal/render-modes/applyRenderMode";
 import { guardRenderModeRetirement } from "../internal/render-modes/guardRenderModeRetirement";
+import { restoreRenderModeState } from "../internal/render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../internal/render-modes/restoreSceneRenderModeOnce";
+import type { IAutoMovieRenderModeHandle } from "./IAutoMovieRenderModeHandle";
 
 /** Public operations for Auto Movie Scene Render Mode. */
 export namespace AutoMovieRenderSceneRenderMode {

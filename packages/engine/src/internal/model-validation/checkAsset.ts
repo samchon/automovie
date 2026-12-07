@@ -5,8 +5,8 @@ import {
 } from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { MAX_TEXTURE_EDGE } from "./MAX_TEXTURE_EDGE";
 import type { ICheckAssetProps } from "./ICheckAssetProps";
+import { MAX_TEXTURE_EDGE } from "./MAX_TEXTURE_EDGE";
 
 /**
  * Check registration, exact production/consumer authorization, allowed header

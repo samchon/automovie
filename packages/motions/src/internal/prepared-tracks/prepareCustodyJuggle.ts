@@ -24,27 +24,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
-import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
-import { prepareHumanBeneathLimbTrack } from "./prepareHumanBeneathLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
-import { measureCustodyJuggle } from "../prop-custody/measureCustodyJuggle";
-import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
+import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
+import { measureCustodyJuggle } from "../prop-custody/measureCustodyJuggle";
+import { SIDES } from "../reference-frames/SIDES";
 import { UP } from "../reference-frames/UP";
-import type { IHand } from "./prepare-custody-juggle/IHand";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
+import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IBall } from "./prepare-custody-juggle/IBall";
 import type { IBeat } from "./prepare-custody-juggle/IBeat";
+import type { IHand } from "./prepare-custody-juggle/IHand";
 import { refuse } from "./prepare-custody-juggle/refuse";
-import { SIDES } from "../reference-frames/SIDES";
+import { prepareHumanBeneathLimbTrack } from "./prepareHumanBeneathLimbTrack";
 
 /** Bind the periodic schedule to the balls, palms and ballistic releases. */
 export function prepareCustodyJuggle<Instant extends string>(

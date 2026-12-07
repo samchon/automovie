@@ -1,15 +1,21 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IHumanSettle } from "../../posture-settle/IHumanSettle";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
+import { prepareMixHumanPosture } from "../../rider-placement/equestrian/prepareMixHumanPosture";
 import type { IHumanMinimumJerkSplineDerivatives } from "../IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "../humanMinimumJerkSplineDerivatives";
+import type { IPrepareHumanSettlePiece as IPiece } from "./IPrepareHumanSettlePiece";
+import type { IPrepareHumanSettleStop as IStop } from "./IPrepareHumanSettleStop";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
 import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
-import { prepareMixHumanPosture } from "../../rider-placement/equestrian/prepareMixHumanPosture";
-import type { IHumanSettle } from "../../posture-settle/IHumanSettle";
-import type { IPrepareHumanSettleStop as IStop } from "./IPrepareHumanSettleStop";
-import type { IPrepareHumanSettlePiece as IPiece } from "./IPrepareHumanSettlePiece";
 import { prepareHumanSettleCoordinates as coordinates } from "./prepareHumanSettleCoordinates";
 import { prepareHumanSettleExpressed as prepareExpressed } from "./prepareHumanSettleExpressed";
 

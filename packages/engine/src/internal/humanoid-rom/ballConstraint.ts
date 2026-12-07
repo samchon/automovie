@@ -1,4 +1,7 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
 
 /* Extend the clinical intervals with optional rest-relative swing and twist limits. */
 export function ballConstraint(

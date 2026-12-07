@@ -1,11 +1,19 @@
 import { type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedJoint, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanStep } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
+
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
 import type { IHumanWalkPlan } from "../../walk-footprints/IHumanWalkPlan";
 import type { IHumanWalkStep } from "../../walk-footprints/IHumanWalkStep";
-import { SHOULDER } from "./SHOULDER";
 import { ELBOW } from "./ELBOW";
 import { ELBOW_SWING } from "./ELBOW_SWING";
+import { SHOULDER } from "./SHOULDER";
 
 /**
  * An arm's swing against the legs, from the entry's angles to the relaxed

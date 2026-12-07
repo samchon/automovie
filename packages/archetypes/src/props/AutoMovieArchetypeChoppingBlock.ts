@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { CHOPPING_BLOCK_BANDS } from "../internal/handheld-accessories/CHOPPING_BLOCK_BANDS";
 import { CHOPPING_BLOCK_UNITS } from "../internal/handheld-accessories/CHOPPING_BLOCK_UNITS";
 import { createChoppingBlockArchetype } from "../internal/handheld-accessories/createChoppingBlockArchetype";

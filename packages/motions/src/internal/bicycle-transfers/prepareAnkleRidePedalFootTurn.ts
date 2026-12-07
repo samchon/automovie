@@ -9,9 +9,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import type { IAnkleRidePedalFootTurn } from "./IAnkleRidePedalFootTurn";
 import { LEFT } from "../reference-frames/LEFT";
+import type { IAnkleRidePedalFootTurn } from "./IAnkleRidePedalFootTurn";
 
 /**
  * The turn `ankleRidePedalFoot` gives a foot goal, with the shortfall of the

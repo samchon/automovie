@@ -1,9 +1,10 @@
 import { AutoMovieEngineMaterial } from "@automovie/engine";
 import type { IAutoMovieProceduralSurface } from "@automovie/interface";
 import * as THREE from "three";
+
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 import { proceduralPatternGlsl } from "./proceduralPatternGlsl";
 
 /**

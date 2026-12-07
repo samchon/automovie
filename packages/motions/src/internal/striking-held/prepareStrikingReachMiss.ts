@@ -8,12 +8,13 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareStrikingHeldGoal } from "./prepareStrikingHeldGoal";
-import { prepareStrikingHeldDeviation } from "./prepareStrikingHeldDeviation";
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { prepareStrikingHeldDeviation } from "./prepareStrikingHeldDeviation";
+import { prepareStrikingHeldGoal } from "./prepareStrikingHeldGoal";
 
 /**
  * Bind the hand fit and measure in metres its largest kept- or working-point

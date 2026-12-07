@@ -9,6 +9,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { UP } from "../world-axes/UP";
 import type { IEquineExpressionPoseEar } from "./IEquineExpressionPoseEar";
 import { aboutEquineExpressionPose } from "./aboutEquineExpressionPose";

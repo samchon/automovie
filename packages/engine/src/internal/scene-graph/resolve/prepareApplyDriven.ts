@@ -3,6 +3,7 @@ import {
   IAutoMovieDrivenDriver,
   type IAutoMovieSampledChannel,
 } from "@automovie/interface";
+
 import { channelKey } from "./channelKey";
 import { prepareEvaluateDrivenCurve } from "./prepareEvaluateDrivenCurve";
 import { setChannel } from "./setChannel";

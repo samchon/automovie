@@ -1,11 +1,14 @@
-import type { IAutoMovieJointConstraint, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 import { DEG2RAD } from "../../rotation/quaternion";
 import type { ISwivelJointRead } from "./ISwivelJointRead";
 import type { ISwivelReadingCone } from "./ISwivelReadingCone";
-import { readAngle } from "./readAngle";
-import type { SwivelReadingAxis } from "./SwivelReadingAxis";
 import type { SwivelReadInput } from "./SwivelReadInput";
+import type { SwivelReadingAxis } from "./SwivelReadingAxis";
+import { readAngle } from "./readAngle";
 
 export function prepareSwivelReadingCone(
   constraint: IAutoMovieJointConstraint,

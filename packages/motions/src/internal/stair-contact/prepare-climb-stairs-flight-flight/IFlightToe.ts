@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The world point of a foot's toe.

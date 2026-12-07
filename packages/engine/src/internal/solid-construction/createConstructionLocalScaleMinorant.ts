@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interface";
 
-import { createConstructionLocalScaleMinorantRefuse } from "./createConstructionLocalScaleMinorantRefuse";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { createConstructionLocalScaleMinorantRefuse } from "./createConstructionLocalScaleMinorantRefuse";
 
 export function createConstructionLocalScaleMinorant(
   lastField: readonly number[],

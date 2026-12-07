@@ -9,16 +9,16 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { readStagedHangHold } from "../suspension-exercise/readStagedHangHold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  prepareHumanPerformanceProp,
-} from "./prepareHumanPerformanceProp";
 import {
   findHumanProp,
 } from "../action-placement";
 import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { readStagedHangHold } from "../suspension-exercise/readStagedHangHold";
+import {
+  prepareHumanPerformanceProp,
+} from "./prepareHumanPerformanceProp";
 
 /**
  * A named point of a prop as a world frame at a film second: where the prop

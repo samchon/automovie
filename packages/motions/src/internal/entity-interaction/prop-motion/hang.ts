@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanSheath,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { hangProp } from "../hangProp";
 
 /**

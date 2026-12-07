@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotion,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { boneTargetTimes } from "./boneTargetTimes";
 import { prepareKey } from "./prepareKey";
 

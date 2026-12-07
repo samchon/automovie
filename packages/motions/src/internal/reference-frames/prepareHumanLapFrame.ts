@@ -13,12 +13,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_LAP_LEGS } from "./HUMAN_LAP_LEGS";
 import type { HumanFrameBefore } from "./HumanFrameBefore";
 import type { HumanFrameDelay } from "./HumanFrameDelay";
-import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
+import type { HumanPostureAt } from "./HumanPostureAt";
 import { humanFrameTurn } from "./humanFrameTurn";
 import { humanLapMidpoint } from "./humanLapMidpoint";
 import { humanLapSitePoint } from "./humanLapSitePoint";
-import type { HumanPostureAt } from "./HumanPostureAt";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
+import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
 
 /** Read the midpoint of the displayed thigh fronts in their horizontal heading. */
 export function prepareHumanLapFrame(
@@ -73,8 +73,14 @@ export function prepareHumanLapFrame(
       });
     return {
       position: humanLapMidpoint(
-        humanLapSitePoint(left.point, bones[AutoMovieEngineBoneIndex[left.bone]]!),
-        humanLapSitePoint(right.point, bones[AutoMovieEngineBoneIndex[right.bone]]!),
+        humanLapSitePoint(
+          left.point,
+          bones[AutoMovieEngineBoneIndex[left.bone]]!,
+        ),
+        humanLapSitePoint(
+          right.point,
+          bones[AutoMovieEngineBoneIndex[right.bone]]!,
+        ),
       ),
       rotation: humanFrameTurn((Math.atan2(dx, dz) * 180) / Math.PI),
     };

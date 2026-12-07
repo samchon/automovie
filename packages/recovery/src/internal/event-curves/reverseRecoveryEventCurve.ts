@@ -2,6 +2,7 @@ import type {
   IAutoMovieRecoveryEventCurveArc,
   IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
+
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";
 
 /** Reverse path order and the orientation of every native occurrence. */

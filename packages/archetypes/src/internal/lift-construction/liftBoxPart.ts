@@ -1,4 +1,7 @@
-import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import type { ILiftBoxPart } from "./ILiftBoxPart";
 

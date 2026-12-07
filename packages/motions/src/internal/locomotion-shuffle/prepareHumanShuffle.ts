@@ -10,21 +10,21 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
+import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
+import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";
+import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 import { keyHumanShuffleFoot } from "./keyHumanShuffleFoot";
 import { placeRangedShuffleLeg } from "./placeRangedShuffleLeg";
 import { planHumanShuffle } from "./planHumanShuffle";
 import { plantHumanShuffleFoot } from "./plantHumanShuffleFoot";
-import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanShuffleRoot } from "./prepareHumanShuffleRoot";
 import { prepareRangedShuffleFoot } from "./prepareRangedShuffleFoot";
 import { prepareRangedShuffleToes } from "./prepareRangedShuffleToes";
 import { prepareStepHumanShuffle } from "./prepareStepHumanShuffle";
 import { prepareWindowHumanShuffle } from "./prepareWindowHumanShuffle";
-import type { IHumanShuffle } from "./IHumanShuffle";
-import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";
-import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
 /**
  * Prepare rigid fighting-stance steps as root and foot tracks.

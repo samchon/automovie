@@ -1,4 +1,5 @@
 import type { AutoMovieFurnishingWall } from "@automovie/interface";
+
 import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";
 
 /**

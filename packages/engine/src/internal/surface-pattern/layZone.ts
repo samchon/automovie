@@ -5,11 +5,11 @@ import type {
   IAutoMovieSurfacePatternZone,
 } from "@automovie/interface";
 
-import { MAX_PATTERN_CELLS } from "./MAX_PATTERN_CELLS";
 import { AREA_EPSILON } from "./AREA_EPSILON";
-import { clipPatternPolygon } from "./clipPatternPolygon";
 import type { ILatticeRange } from "./ILatticeRange";
 import type { IPatternSpan } from "./IPatternSpan";
+import { MAX_PATTERN_CELLS } from "./MAX_PATTERN_CELLS";
+import { clipPatternPolygon } from "./clipPatternPolygon";
 import { latticeRange } from "./latticeRange";
 import { overlapArea } from "./overlapArea";
 import { patternPolygonArea } from "./patternPolygonArea";
@@ -66,9 +66,7 @@ export function layZone(
           validateCandidate(zone, candidate, origin, seen),
           region,
         );
-        const clipped: number = patternPolygonArea(
-          outline,
-        );
+        const clipped: number = patternPolygonArea(outline);
         if (clipped <= AREA_EPSILON) continue;
         const removed: number = exclusions.reduce(
           (sum: number, exclusion: IAutoMoviePatternPoint[]): number =>

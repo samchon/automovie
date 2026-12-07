@@ -1,6 +1,6 @@
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { prepareXpbdBodyInverseInertia } from "./prepareXpbdBodyInverseInertia";
 import { freezeXpbdInertiaMap } from "../xpbd-dynamics/freezeXpbdInertiaMap";
+import { prepareXpbdBodyInverseInertia } from "./prepareXpbdBodyInverseInertia";
 
 /** Capture the current inverse inertia for the substep. */
 export function freezeXpbdBodyInverseInertia(

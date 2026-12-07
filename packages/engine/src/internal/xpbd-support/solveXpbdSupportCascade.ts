@@ -5,6 +5,8 @@ import { prepareXpbdSupportCascade } from "./prepareXpbdSupportCascade";
 export function solveXpbdSupportCascade(
   input: AutoMovieEngineXpbdSupportRows.IInput,
 ): number[] | null {
-  const cascade: (relaxed: boolean) => number[] | null = prepareXpbdSupportCascade(input);
+  const cascade: (relaxed: boolean) => number[] | null = prepareXpbdSupportCascade(
+    input,
+  );
   return cascade(false) ?? cascade(true);
 }

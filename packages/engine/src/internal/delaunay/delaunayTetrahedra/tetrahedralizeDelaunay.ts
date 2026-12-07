@@ -2,6 +2,7 @@ import type {
   IAutoMovieTetrahedralizedMesh,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { seededValue } from "../../numeric-seeds/seedMixing/seededValue";
 import { add } from "../../vectors/vector3/add";
 import { length } from "../../vectors/vector3/length";

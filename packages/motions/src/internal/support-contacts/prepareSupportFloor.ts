@@ -1,18 +1,24 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { Entered } from "./Entered";
 import type { IFloor } from "./IFloor";
 import type { INamed } from "./INamed";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { Point } from "./Point";
+import { SAME_PLACE } from "./SAME_PLACE";
+import type { SupportFloorLaid } from "./SupportFloorLaid";
 import { prepareSupportContactOnFloors } from "./prepareSupportContactOnFloors";
 import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
 import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
-import { SAME_PLACE } from "./SAME_PLACE";
 import { sameFrame } from "./sameFrame";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import type { SupportFloorLaid } from "./SupportFloorLaid";
 
 /**
  * Identify inherited support at entry and record unnamed floor placements.

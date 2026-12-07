@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
 /** Include the palm and digit bones that can grip the sphere. */
 export function catchSphereHandPart(

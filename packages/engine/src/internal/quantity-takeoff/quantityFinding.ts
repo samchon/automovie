@@ -1,9 +1,14 @@
-import type { AutoMovieQuantityBasis, AutoMovieQuantitySubject, IAutoMovieQuantityContributor, IAutoMovieQuantityFinding } from "@automovie/interface";
+import type {
+  AutoMovieQuantityBasis,
+  AutoMovieQuantitySubject,
+  IAutoMovieQuantityContributor,
+  IAutoMovieQuantityFinding,
+} from "@automovie/interface";
 
+import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { QUANTITY_CELL_UNION_APPROXIMATION } from "./QUANTITY_CELL_UNION_APPROXIMATION";
 import { QUANTITY_UNITS } from "./QUANTITY_UNITS";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
 import { sumContributors } from "./sumContributors";
 
 /*

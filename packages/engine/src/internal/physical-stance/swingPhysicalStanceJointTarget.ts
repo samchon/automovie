@@ -2,6 +2,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { inverse, multiply } from "../rotation/quaternion";
 
 export function swingPhysicalStanceJointTarget(
@@ -17,8 +18,5 @@ export function swingPhysicalStanceJointTarget(
     z: (axis.z * along) / size,
     w: q.w / size,
   };
-  return multiply(
-    q,
-    inverse(twist),
-  );
+  return multiply(q, inverse(twist));
 }

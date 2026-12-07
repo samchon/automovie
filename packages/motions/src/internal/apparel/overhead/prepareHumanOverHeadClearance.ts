@@ -6,8 +6,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IOverheadSweep } from "./IOverheadSweep";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
+import type { IOverheadSweep } from "./IOverheadSweep";
 
 /** Bind the stationary shape pairs and the sweep radius about the prop origin. */
 export function prepareHumanOverHeadClearance(

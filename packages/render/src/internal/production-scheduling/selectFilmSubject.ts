@@ -1,4 +1,7 @@
-import { AutoMovieEngineEditorial, AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePhysicalGeometry,
+} from "@automovie/engine";
 import type {
   IAutoMovieDialogueMouths,
   IAutoMovieFilmOptics,
@@ -11,13 +14,13 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
-import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
-import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import { clampProductionSeconds } from "./clampProductionSeconds";
+import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
+import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
+import { clampProductionSeconds } from "./clampProductionSeconds";
 import { traceFilmPath } from "./traceFilmPath";
 
 /**

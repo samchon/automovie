@@ -1,16 +1,15 @@
+import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPreparedStride } from "../quadruped-gait/IQuadrupedStridePlanPreparedStride";
 import type { IQuadrupedStridePlanStride } from "../quadruped-gait/IQuadrupedStridePlanStride";
-import { spotEquineTakeoff } from "./spotEquineTakeoff";
-
-import type { IEquineJumpRequest } from "./IEquineJumpRequest";
-import type { IEquineJumpFlight } from "./IEquineJumpFlight";
-import type { IEquineJumpTrial } from "./IEquineJumpTrial";
-import type { IEquineJumpSpot } from "./IEquineJumpSpot";
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";
+import type { IEquineJumpFlight } from "./IEquineJumpFlight";
+import type { IEquineJumpRequest } from "./IEquineJumpRequest";
+import type { IEquineJumpSpot } from "./IEquineJumpSpot";
+import type { IEquineJumpTrial } from "./IEquineJumpTrial";
+import { spotEquineTakeoff } from "./spotEquineTakeoff";
 import { takeoffEquineJump } from "./takeoffEquineJump";
 
 /**

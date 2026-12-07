@@ -1,5 +1,12 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionFrameTargetSite, IAutoMovieRigidTransform, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IGrasp } from "./IGrasp";
 import type { readGripSocket } from "./readGripSocket";

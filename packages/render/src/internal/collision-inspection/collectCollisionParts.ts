@@ -1,30 +1,31 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
+import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
+import { isMesh } from "../three-kinds/isMesh";
+import type { AddCollisionPart } from "./AddCollisionPart";
+import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
+import type { ICollectCollisionPartsAssembly } from "./ICollectCollisionPartsAssembly";
+import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
+import type { ICollectCollisionPartsDeclaration } from "./ICollectCollisionPartsDeclaration";
+import type { ICollectCollisionPartsHinged } from "./ICollectCollisionPartsHinged";
+import type { ICollectCollisionPartsMember } from "./ICollectCollisionPartsMember";
+import type { ICollectCollisionPartsMesh } from "./ICollectCollisionPartsMesh";
+import type { ICollectCollisionPartsPendingItem } from "./ICollectCollisionPartsPendingItem";
+import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
+import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import type { ICollisionPartLayer } from "./ICollisionPartLayer";
+import type { ICollisionPartOwner } from "./ICollisionPartOwner";
+import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import { readBoundCollisionCord } from "./readBoundCollisionCord";
 import { readCollisionAssemblyContacts } from "./readCollisionAssemblyContacts";
 import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
-import { readCollisionJointedBody } from "./readCollisionJointedBody";
-import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
-import { isMesh } from "../three-kinds/isMesh";
 import { readCollisionCord } from "./readCollisionCord";
 import { readCollisionInstances } from "./readCollisionInstances";
+import { readCollisionJointedBody } from "./readCollisionJointedBody";
 import { readCollisionMesh } from "./readCollisionMesh";
-import type { AddCollisionPart } from "./AddCollisionPart";
-import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
-import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
-import type { ICollisionPartLayer } from "./ICollisionPartLayer";
-import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
-import type { ICollisionPartSurface } from "./ICollisionPartSurface";
-import type { ICollisionPartOwner } from "./ICollisionPartOwner";
-import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
-import type { ICollectCollisionPartsDeclaration } from "./ICollectCollisionPartsDeclaration";
-import type { ICollectCollisionPartsMesh } from "./ICollectCollisionPartsMesh";
-import type { ICollectCollisionPartsHinged } from "./ICollectCollisionPartsHinged";
-import type { ICollectCollisionPartsMember } from "./ICollectCollisionPartsMember";
-import type { ICollectCollisionPartsAssembly } from "./ICollectCollisionPartsAssembly";
-import type { ICollectCollisionPartsPendingItem } from "./ICollectCollisionPartsPendingItem";
 
 /**
  * Read every visible drawn object of one placed layer as collision parts.
@@ -131,8 +132,7 @@ export function collectCollisionParts(
     if (surface !== undefined) surfaces.set(part.id, surface);
     if (reason !== undefined) {
       reasons.set(part.id, reason);
-      if (reason === COLLISION_BOUND_BUDGET_REASON)
-        boundsDeferred = true;
+      if (reason === COLLISION_BOUND_BUDGET_REASON) boundsDeferred = true;
     }
   };
   let truncated: boolean = false;
@@ -141,9 +141,7 @@ export function collectCollisionParts(
     const cord: AutoMovieRenderCollisionSource.ICord | undefined =
       readBoundCollisionCord(mesh);
     const instances: THREE.InstancedMesh | undefined =
-      cord === undefined && isInstancedMesh(mesh)
-        ? mesh
-        : undefined;
+      cord === undefined && isInstancedMesh(mesh) ? mesh : undefined;
     const exhausted: boolean = budget.parts !== undefined && budget.parts <= 0;
     // An ordinary mesh always reports a part. A batch or cord may have none.
     if (exhausted && cord === undefined && instances === undefined) {

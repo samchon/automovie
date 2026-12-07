@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanRegripSite } from "./humanRegripSite";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { humanRegripSite } from "./humanRegripSite";
 
 /**
  * Where a roll across the fingers leaves the prop, in the grip frame: carried

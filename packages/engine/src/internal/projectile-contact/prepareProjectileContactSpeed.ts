@@ -1,4 +1,10 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieVector3, IAutoMovieProjectileFlight } from "@automovie/interface";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFlight,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareBallisticProjectileKinematics } from "../projectile-flight/prepareBallisticProjectileKinematics";
 import { prepareProjectileDragFlight } from "../projectile-flight/prepareProjectileDragFlight";
 import { prepareProjectileDragSearch } from "../projectile-flight/prepareProjectileDragSearch";
@@ -18,9 +24,7 @@ export function prepareProjectileContactSpeed(
         prepareProjectileDragFlight(projectile));
   const flightBound: number | undefined = flight?.fastest;
   const reach: number =
-    options.tail === undefined
-      ? 0
-      : length(options.tail);
+    options.tail === undefined ? 0 : length(options.tail);
   const turning: number =
     projectile.attitude?.kind === "spin"
       ? ((Math.abs(projectile.attitude.rate) * Math.PI) / 180) * reach

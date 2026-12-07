@@ -4,7 +4,10 @@ import { pathToFileURL } from "node:url";
 
 import { discoverScenarioInventory } from "./discoverScenarioInventory";
 import { runScenarioEntries } from "./runScenarioEntries";
-import { parseScenarioSelection, selectScenarioNames } from "./scenarioSelection";
+import {
+  parseScenarioSelection,
+  selectScenarioNames,
+} from "./scenarioSelection";
 
 /** Select from the common inventory before importing any source test. */
 async function main(): Promise<void> {

@@ -16,19 +16,20 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
+
 import { humanFootBones } from "../foot-support/humanFootBones";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareIntersects } from "../law/human-physics/prepareIntersects";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IContact } from "./prepare-support-correction/IContact";
-import { prepareContact } from "./prepare-support-correction/prepareContact";
-import type { IPin } from "./prepare-support-correction/IPin";
-import { preparePin } from "./prepare-support-correction/preparePin";
 import type { IPhase } from "./prepare-support-correction/IPhase";
+import type { IPin } from "./prepare-support-correction/IPin";
+import { prepareContact } from "./prepare-support-correction/prepareContact";
 import { preparePhases } from "./prepare-support-correction/preparePhases";
+import { preparePin } from "./prepare-support-correction/preparePin";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /**
  * Fit the requested mass displacement while preserving a support key's active

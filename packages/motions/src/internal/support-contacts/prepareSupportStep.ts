@@ -13,29 +13,29 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareShankTilt } from "../foot-support/prepareShankTilt";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareSupportTrajectoryFootHeading } from "../body-kinematics/prepareSupportTrajectoryFootHeading";
 import { CRAWL_LIFT } from "../floor-support/crawl/CRAWL_LIFT";
+import { prepareShankTilt } from "../foot-support/prepareShankTilt";
+import type { ISupportStepKey } from "../locomotion/ISupportStepKey";
+import type { ISupportStepped } from "../locomotion/ISupportStepped";
+import { SUPPORT_STEP_DORSAL_MARGIN } from "../locomotion/SUPPORT_STEP_DORSAL_MARGIN";
+import type { ICrossing } from "./ICrossing";
+import type { IFoot } from "./IFoot";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportContactPoint } from "./ISupportContactPoint";
 import type { ISupportStepFixed } from "./ISupportStepFixed";
-import type { ISupportStepKey } from "../locomotion/ISupportStepKey";
 import type { ISupportStepProps } from "./ISupportStepProps";
-import type { ISupportStepped } from "../locomotion/ISupportStepped";
-import { SUPPORT_STEP_DORSAL_MARGIN } from "../locomotion/SUPPORT_STEP_DORSAL_MARGIN";
 import { type SupportContactPlace } from "./SupportContactPlace";
 import type { SupportFloorLaid } from "./SupportFloorLaid";
+import { footOf } from "./footOf";
+import { heelTarget } from "./heelTarget";
 import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
 import { prepareSupportContactSwing } from "./prepareSupportContactSwing";
-import { prepareSupportTrajectoryFootHeading } from "../body-kinematics/prepareSupportTrajectoryFootHeading";
 import { prepareSupportTrajectorySwings } from "./prepareSupportTrajectorySwings";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { up } from "./up";
-import { heelTarget } from "./heelTarget";
-import { footOf } from "./footOf";
-import type { IFoot } from "./IFoot";
-import type { ICrossing } from "./ICrossing";
 
 /**
  * The keys of one step: the stepping limbs let go and swing while the rest
@@ -273,11 +273,7 @@ export function prepareSupportStep(
       landed: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanBodyFitTypes.ITarget {
       const bones: IAutoMovieResolvedBones = bonesOf(resolve(landed).pose);
-      return heelTarget(
-        foot,
-        foot.heel(bones[foot.heelIndex]!),
-        CRAWL_LIFT,
-      );
+      return heelTarget(foot, foot.heel(bones[foot.heelIndex]!), CRAWL_LIFT);
     }
     const keys: ISupportStepKey[] = [];
     let time: number = props.time;

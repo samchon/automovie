@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPreparedCuts } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/index";
 
 /** The trail foot must land before either standing or walking can take over. */

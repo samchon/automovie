@@ -4,9 +4,10 @@ import type {
   IAutoMovieRecoveryChartFitSolve,
   IAutoMovieRecoveryChartFitSystem,
 } from "@automovie/interface";
-import { prepareRecoveryChartFit } from "./prepareRecoveryChartFit";
+
 import { createRecoveryChartFitReport } from "./createRecoveryChartFitReport";
 import { createRecoveryChartFitSystem } from "./createRecoveryChartFitSystem";
+import { prepareRecoveryChartFit } from "./prepareRecoveryChartFit";
 import { solveRecoveryChartFit } from "./solveRecoveryChartFit";
 
 /**
@@ -26,10 +27,5 @@ export function fitRecoveryChart(
     createRecoveryChartFitSystem(input, prepared);
   const solution: IAutoMovieRecoveryChartFitSolve.IResult =
     solveRecoveryChartFit(input, prepared, system);
-  return createRecoveryChartFitReport(
-    input,
-    prepared,
-    system,
-    solution,
-  );
+  return createRecoveryChartFitReport(input, prepared, system, solution);
 }

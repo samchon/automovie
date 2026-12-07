@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineGravity } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 
 import type { IState } from "./IState";
 

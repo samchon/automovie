@@ -1,19 +1,23 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieMotionFrameSample } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { holdOrbitalFrame as hold } from "../orbit/holdOrbitalFrame";
-import { copyOrbitalFrame as copyFrame } from "../orbit/copyOrbitalFrame";
-import { DEG2RAD as DEGREE } from "../rotation/quaternion/DEG2RAD";
-import { refuseKernel } from "../motion-validation/refuseKernel";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionOrbit } from "../../motion/AutoMovieEngineMotionOrbit";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import { vectorOverflows } from "../motion-validation/vectorOverflows";
-import { landingClearanceSign } from "./landingClearanceSign";
+import { copyOrbitalFrame as copyFrame } from "../orbit/copyOrbitalFrame";
+import { holdOrbitalFrame as hold } from "../orbit/holdOrbitalFrame";
+import { DEG2RAD as DEGREE } from "../rotation/quaternion/DEG2RAD";
 import type { IRange } from "./IRange";
+import { landingClearanceSign } from "./landingClearanceSign";
 import { polynomialRange } from "./polynomialRange";
 import { squaredQuadratic } from "./squaredQuadratic";
-import { zero } from "./zero";
 import { thrustFrame } from "./thrustFrame";
+import { zero } from "./zero";
 
 /**
  * Plans a powered landing onto a pad.
@@ -139,11 +143,7 @@ export function orbitLand(
       end,
       "choose a touchdown second that keeps thrust inside its limits",
     );
-  const rise: IRange | null = polynomialRange([
-    gravity,
-    linear.y,
-    quadratic.y,
-  ]);
+  const rise: IRange | null = polynomialRange([gravity, linear.y, quadratic.y]);
   const tangent: number = Math.tan(tilt * DEGREE);
   const horizontal: number[] = squaredQuadratic(
     zero(),
@@ -174,14 +174,8 @@ export function orbitLand(
     quadratic,
     -2 * inverse,
   );
-  const v3: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    b3,
-    -3 * inverse,
-  );
-  const v4: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    b4,
-    -4 * inverse,
-  );
+  const v3: IAutoMovieVector3 = AutoMovieEngineVector3.scale(b3, -3 * inverse);
+  const v4: IAutoMovieVector3 = AutoMovieEngineVector3.scale(b4, -4 * inverse);
   if (
     vectorOverflows(v3) ||
     vectorOverflows(v4) ||
@@ -270,10 +264,7 @@ export function orbitLand(
         const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           terminal,
           AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(
-              v3,
-              AutoMovieEngineVector3.scale(v4, u),
-            ),
+            AutoMovieEngineVector3.add(v3, AutoMovieEngineVector3.scale(v4, u)),
             u2,
           ),
         );

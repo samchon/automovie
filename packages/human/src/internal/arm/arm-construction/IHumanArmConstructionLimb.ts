@@ -1,4 +1,10 @@
-import type { IAutoMovieHumanArmConstruction, IAutoMovieHumanNailWindow, IAutoMovieHumanSurfacePole, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmConstruction,
+  IAutoMovieHumanNailWindow,
+  IAutoMovieHumanSurfacePole,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import "../../../generation/AutoMovieHumanHandEvents";
 import "../../../generation/AutoMovieHumanHandSide";
 

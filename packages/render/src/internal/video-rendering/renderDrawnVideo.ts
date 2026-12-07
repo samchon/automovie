@@ -1,25 +1,36 @@
-import type { AutoMovieGuidePass, IAutoMovieDeliveredCutEntry, IAutoMovieDialogueMouthTrack, IAutoMovieDrawnMouth, IAutoMovieDrawnPass, IAutoMovieDrawnVideoResult, IAutoMovieInspectionDiagnostics, IAutoMovieMixFilmSound, IAutoMovieRenderSpec } from "@automovie/interface";
+import type {
+  AutoMovieGuidePass,
+  IAutoMovieDeliveredCutEntry,
+  IAutoMovieDialogueMouthTrack,
+  IAutoMovieDrawnMouth,
+  IAutoMovieDrawnPass,
+  IAutoMovieDrawnVideoResult,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieMixFilmSound,
+  IAutoMovieRenderSpec,
+} from "@automovie/interface";
+
+import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { frameName } from "../capture-guides/frameName";
+import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
+import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
+import { finishControlChannels } from "../delivery-verification/finishControlChannels";
+import { planDeliveredCut } from "../delivery-verification/planDeliveredCut";
+import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { admitFilmDialogue } from "../dialogue-audio/admitFilmDialogue";
 import { measureDialogueLipSync } from "../dialogue-audio/measureDialogueLipSync";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { planDialogueMouths } from "../dialogue-audio/planDialogueMouths";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
-import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
-import { hashRasterImage } from "../raster-processing/hashRasterImage";
-import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
-import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
-import { finishControlChannels } from "../delivery-verification/finishControlChannels";
-import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
-import { planDeliveredCut } from "../delivery-verification/planDeliveredCut";
-import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
-import { planVideoEncoding } from "./planVideoEncoding";
-import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
-import type { ISpeech } from "./ISpeech";
+import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
+import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
+import type { ISpeech } from "./ISpeech";
+import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
+import { planVideoEncoding } from "./planVideoEncoding";
 
 /**
  * Draw and encode every native frame on the subject's clock.
@@ -56,15 +67,13 @@ export async function renderDrawnVideo(
     : subject.sound === undefined
       ? props.audio
       : `${props.frameDir}/soundtrack.wav`;
-  const plan: ReturnType<typeof planVideoEncoding> = planVideoEncoding(
-    {
-      spec,
-      durationSeconds: subject.durationSeconds,
-      frameDir: props.frameDir,
-      outputPath: props.outputPath,
-      audio: soundtrack,
-    },
-  );
+  const plan: ReturnType<typeof planVideoEncoding> = planVideoEncoding({
+    spec,
+    durationSeconds: subject.durationSeconds,
+    frameDir: props.frameDir,
+    outputPath: props.outputPath,
+    audio: soundtrack,
+  });
 
   // The sound list is mixed before any frame is drawn, so a refused receipt
   // or a missing file costs no drawing. A transparent layer writes no
@@ -197,9 +206,7 @@ export async function renderDrawnVideo(
   } catch (cause) {
     if (props.incompleteAudit !== undefined && packets.length !== 0) {
       try {
-        props.incompleteAudit(
-          reduceInspectionEpisodes(packets, times.length),
-        );
+        props.incompleteAudit(reduceInspectionEpisodes(packets, times.length));
       } catch (auditFailure) {
         throw new AggregateError(
           [cause, auditFailure],

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IWalkFootEnd } from "./IWalkFootEnd";
 import type { ISwingRates } from "./i-walk-foot-swing/ISwingRates";
 

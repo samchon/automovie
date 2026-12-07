@@ -1,6 +1,5 @@
 import type { IHumanMersenneTwisterDrawn } from "../IHumanMersenneTwisterDrawn";
 import type { IHumanMersenneTwisterState } from "../IHumanMersenneTwisterState";
-
 import type { IDisc as IHumanArmConnectDisc } from "./IDisc";
 
 /**

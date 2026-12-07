@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
-import { prepareSplitHumanGaze } from "./prepareSplitHumanGaze";
+
 import { prepareGazeLayerTransition } from "./prepareGazeLayerTransition";
+import { prepareSplitHumanGaze } from "./prepareSplitHumanGaze";
 
 /**
  * One authored gaze and what no moment of it changes.

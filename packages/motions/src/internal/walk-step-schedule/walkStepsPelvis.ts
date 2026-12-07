@@ -4,19 +4,20 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { WALK_STEP_FOOT_PUSH } from "../locomotion/WALK_STEP_FOOT_PUSH";
+import { prepareWalkRoot } from "../locomotion/prepareWalkRoot";
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
+import { walkFootStanceLanding } from "../walk-foot-contacts/walkFootStanceLanding";
 import { type IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
 import { type IWalkStepFootStep } from "./IWalkStepFootStep";
 import type { IWalkStepsPelvisPelvis } from "./IWalkStepsPelvisPelvis";
 import type { IWalkStepsPelvisScope } from "./IWalkStepsPelvisScope";
-import { WALK_STEP_FOOT_PUSH } from "../locomotion/WALK_STEP_FOOT_PUSH";
-import { prepareWalkRoot } from "../locomotion/prepareWalkRoot";
 import { prepareWalkStepFootSchedule } from "./prepareWalkStepFootSchedule";
 import { prepareWalkStrideFlying } from "./prepareWalkStrideFlying";
-import { walkFootStanceLanding } from "../walk-foot-contacts/walkFootStanceLanding";
+import type { IPlanGaitBob } from "./walk-steps-pelvis/IPlanGaitBob";
 import { walkStepFootPushed } from "./walkStepFootPushed";
 import { walkStepFootRockers } from "./walkStepFootRockers";
-import type { IPlanGaitBob } from "./walk-steps-pelvis/IPlanGaitBob";
 
 /**
  * A walk's feet and pelvis (`walkSteps.plan`): each footfall's straight push,

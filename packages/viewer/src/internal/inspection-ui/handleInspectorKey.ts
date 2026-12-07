@@ -1,6 +1,7 @@
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
-import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
+
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
+import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 
 /**
  * The elements that take a key themselves: fields, buttons, disclosure
@@ -75,7 +76,10 @@ export function handleInspectorKey(
     Home: (): number => seek(0),
     End: (): number => seek(playhead.getSnapshot().durationSeconds),
   };
-  const move: (() => number | null) | undefined = Object.hasOwn(moves, event.key)
+  const move: (() => number | null) | undefined = Object.hasOwn(
+    moves,
+    event.key,
+  )
     ? moves[event.key]
     : undefined;
   return move === undefined

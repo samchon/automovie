@@ -1,18 +1,27 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineBoneNames } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPerformer, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import type { IHumanFrame } from "../IHumanFrame";
 import { prepareReadHumanBones } from "../../frame-composition/prepareReadHumanBones";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
 import { prepareReadSettledHumanPose } from "../../frame-composition/prepareReadSettledHumanPose";
+import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
 import type { HumanPerformanceFrameReader } from "../HumanPerformanceFrameReader";
+import type { IHumanFrame } from "../IHumanFrame";
 import type { IPersonDemand } from "./IPersonDemand";
 import type { IPersonSample } from "./IPersonSample";
 import type { Show } from "./Show";
-import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
-
 import type { DisplayedFrame } from "./prepare-display-person/DisplayedFrame";
 import type { IDisplayPersonReader } from "./prepare-display-person/IDisplayPersonReader";
 import { canonicalBoneSlots } from "./prepare-display-person/canonicalBoneSlots";
@@ -83,7 +92,9 @@ export function prepareDisplayPerson(
     ? undefined
     : prepareReadHumanBones(
         demand.person,
-        demand.all ? undefined : baseSlots.map((index) => AutoMovieEngineBoneNames[index]!),
+        demand.all
+          ? undefined
+          : baseSlots.map((index) => AutoMovieEngineBoneNames[index]!),
         bones,
       );
   const directContacts = contactBones === bones

@@ -1,4 +1,5 @@
 import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+
 import { AutoMovieEnginePlanarEpsilon } from "../../geometry/AutoMovieEnginePlanarEpsilon";
 import { planarCross } from "./planarCross";
 import { straddles } from "./straddles";

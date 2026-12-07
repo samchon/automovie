@@ -1,16 +1,36 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineHingedArmSwivel, AutoMovieEngineKeyframeSearch, AutoMovieEngineMath, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieQuaternion, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
-import { prepareBlendHumanJointBetween } from "../../joint-interpolation/prepareBlendHumanJointBetween";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import type { IPrepareMountOffFloorRead } from "./IPrepareMountOffFloorRead";
-import type { IPrepareMountOffFloorPlaced } from "./IPrepareMountOffFloorPlaced";
-import type { IKnot } from "./IKnot";
-import type { JointRead } from "./JointRead";
+import { prepareBlendHumanJointBetween } from "../../joint-interpolation/prepareBlendHumanJointBetween";
 import type { IInterval } from "./IInterval";
+import type { IKnot } from "./IKnot";
+import type { IPrepareMountOffFloorPlaced } from "./IPrepareMountOffFloorPlaced";
+import type { IPrepareMountOffFloorRead } from "./IPrepareMountOffFloorRead";
+import type { JointRead } from "./JointRead";
 
 /**
  * The ground plant after a dismount. At touchdown a leg acquires its own

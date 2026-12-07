@@ -3,10 +3,10 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { humanTimingSeconds } from "../../human-reaction/balance/humanTimingSeconds";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
+import { prepareHumanClosedCollarCourse as course } from "../hands/prepareHumanClosedCollarCourse";
 import type { HumanThreadInput } from "./HumanThreadInput";
 import type { IHumanClosedCollarCourse as ICollarCourse } from "./IHumanClosedCollarCourse";
 import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
-import { prepareHumanClosedCollarCourse as course } from "../hands/prepareHumanClosedCollarCourse";
 
 /** Measure a level held collar's approach and straight head passage. */
 export function measureHumanReachClosedCollar(

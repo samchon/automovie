@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { offset as seatedOffset } from "./seated/offset";
 import type {
   PrepareSeatedRootHeading,
 } from "./prepare-seated-root/PrepareSeatedRootHeading";
+import { offset as seatedOffset } from "./seated/offset";
 
 /**
  * Prepare a fixed body's seat socket under an unchanged rigid heading: its rest

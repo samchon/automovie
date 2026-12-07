@@ -1,15 +1,16 @@
 import type { IAutoMovieHumanEffectorPointLimit } from "@automovie/interface";
+
 import type { IHumanArmBase } from "../../internal/arm-trajectory/kinematics/IHumanArmBase";
 import { prepareHumanContactFreedomMirrored } from "../../internal/contact-freedom/prepareHumanContactFreedomMirrored";
-import type { IProblem as IHumanArmTrajectoryProblem } from "./human-arm-trajectory/IProblem";
 import { flip as humanArmMirrorFlip } from "./human-arm-mirror/flip";
 import { framed as humanArmMirrorFramed } from "./human-arm-mirror/framed";
 import { mirrored as humanArmMirrorMirrored } from "./human-arm-mirror/mirrored";
 import { opposite as humanArmMirrorOpposite } from "./human-arm-mirror/opposite";
-import type { IArm as IHumanArmTrajectoryArm } from "./human-arm-trajectory/IArm";
-import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
-import type { IRest as IHumanArmTrajectoryModelRest } from "./human-arm-trajectory-model/IRest";
 import { turn as humanArmMirrorTurn } from "./human-arm-mirror/turn";
+import type { IRest as IHumanArmTrajectoryModelRest } from "./human-arm-trajectory-model/IRest";
+import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
+import type { IArm as IHumanArmTrajectoryArm } from "./human-arm-trajectory/IArm";
+import type { IProblem as IHumanArmTrajectoryProblem } from "./human-arm-trajectory/IProblem";
 
 /**
  * A problem in the mirror image of its world: every arm on the other side,

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionCycle, IAutoMovieMotionLegged } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionLegged,
+} from "@automovie/interface";
+
 import type { ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
 
 /**

@@ -6,8 +6,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GESTURE_STROKE_HANDS } from "./GESTURE_STROKE_HANDS";
 import type { GestureHands } from "./GestureHands";
-import type { IGestureStrokeRhythm } from "./IGestureStrokeRhythm";
 import type { IAdmittedGesture } from "./IAdmittedGesture";
+import type { IGestureStrokeRhythm } from "./IGestureStrokeRhythm";
 import { BOW } from "./gesture-admit/BOW";
 import { DEEPEST_BOW } from "./gesture-admit/DEEPEST_BOW";
 

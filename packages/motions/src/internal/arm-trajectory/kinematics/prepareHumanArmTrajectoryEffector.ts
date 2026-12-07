@@ -16,14 +16,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanArmTrajectoryEffectorEnd } from "./IHumanArmTrajectoryEffectorEnd";
 import { prepareDecodeHumanArm } from "../../arm-placement/prepareDecodeHumanArm";
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
-import { prepareHumanArmTrajectoryDistal } from "../prepareHumanArmTrajectoryDistal";
-import { prepareHumanArmTrajectoryLiftTurn } from "../solver/prepareHumanArmTrajectoryLiftTurn";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import { prepareSolveHumanArmShoulder } from "../../arm-placement/prepareSolveHumanArmShoulder";
+import { prepareHumanArmTrajectoryDistal } from "../prepareHumanArmTrajectoryDistal";
+import { prepareHumanArmTrajectoryLiftTurn } from "../solver/prepareHumanArmTrajectoryLiftTurn";
+import type { IHumanArmTrajectoryEffectorEnd } from "./IHumanArmTrajectoryEffectorEnd";
 
 /**
  * Prepare a straight wrist path in the shoulder parent's moving frame. A hand

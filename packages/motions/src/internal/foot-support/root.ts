@@ -1,14 +1,25 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedTrack, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { STAND_SWAY_FREQUENCY } from "../locomotion/STAND_SWAY_FREQUENCY";
+import { prepareSwayStand } from "../locomotion/prepareSwayStand";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { STAND_SWAY_FREQUENCY } from "../locomotion/STAND_SWAY_FREQUENCY";
-import { preparePoseStand } from "./preparePoseStand";
-import { prepareSwayStand } from "../locomotion/prepareSwayStand";
 import type { IStandPartProps } from "./IStandPartProps";
 import type { IWindow } from "./IWindow";
 import { SHARES } from "./SHARES";
+import { preparePoseStand } from "./preparePoseStand";
 
 /**
  * The root, on its way over the feet while it settles and on its sway

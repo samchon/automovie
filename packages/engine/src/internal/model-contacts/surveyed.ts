@@ -1,10 +1,14 @@
-import type { IAutoMovieMesh, IAutoMovieMeshWinding } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshWinding,
+} from "@automovie/interface";
+
 import { prepareMeshGapSurface } from "../mesh-separation/prepareMeshGapSurface";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
-import { bounds } from "./bounds";
 import type { IBoundsResult } from "./IBoundsResult";
 import type { IPlacedContactPart } from "./IPlacedContactPart";
+import { bounds } from "./bounds";
 
 /*
  * Survey one placed part, refusing it, by name, when it has no triangle.
@@ -14,10 +18,7 @@ export function surveyed(
   label: string,
   mesh: IAutoMovieMesh,
 ): IPlacedContactPart {
-  const indices: number[] = triangleIndicesOf(
-    mesh,
-    label,
-  );
+  const indices: number[] = triangleIndicesOf(mesh, label);
   if (indices.length === 0) throw new Error(`${label} has no triangle`);
   const p: number[] = mesh.positions;
   const { low, high }: IBoundsResult = bounds(mesh);

@@ -1,11 +1,12 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+
 import type {
   IHumanCarriedCouplingSeatSeat,
 } from "../../seat/IHumanCarriedCouplingSeatSeat";
-import type { IPalmSeat } from "./IPalmSeat";
 import {
   prepareHumanCarriedCouplingSeatReach,
 } from "../../seat/prepareHumanCarriedCouplingSeatReach";
+import type { IPalmSeat } from "./IPalmSeat";
 
 /**
  * A hand seat's locks, each with its palm's place on the standing bearer.

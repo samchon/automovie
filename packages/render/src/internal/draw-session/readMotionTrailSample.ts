@@ -1,14 +1,18 @@
-import type { IAutoMovieInspectionTrail, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionTrail,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import * as THREE from "three";
-import type { IInspectionTrailRead } from "../diagnostic-overlays/IInspectionTrailRead";
+
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
+import type { IInspectionTrailRead } from "../diagnostic-overlays/IInspectionTrailRead";
+import type { IReadMotionTrailSampleSubject } from "./IReadMotionTrailSampleSubject";
 import type { IRouteAdmission } from "./IRouteAdmission";
 import { ROUTE_ADMISSION } from "./ROUTE_ADMISSION";
 import { admitsRoute } from "./admitsRoute";
-import { projectDrawPoint } from "./projectDrawPoint";
 import { observeSupport } from "./observeSupport";
 import { pointOf } from "./pointOf";
-import type { IReadMotionTrailSampleSubject } from "./IReadMotionTrailSampleSubject";
+import { projectDrawPoint } from "./projectDrawPoint";
 
 /** Read optional source facts and the selected native node without another pose solve. */
 export function readMotionTrailSample(

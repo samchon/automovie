@@ -1,6 +1,6 @@
 import type { ClipSequenceSelection } from "./ClipSequenceSelection";
-import type { IClipStartFamily } from "./IClipStartFamily";
 import type { IClipSequenceSelections } from "./IClipSequenceSelections";
+import type { IClipStartFamily } from "./IClipStartFamily";
 import type { IClipStartSchedule } from "./IClipStartSchedule";
 import type { ITimedClipCandidate } from "./ITimedClipCandidate";
 import { prepareClipStartSchedule } from "./prepareClipStartSchedule";
@@ -50,7 +50,9 @@ export function prepareClipSequenceSelections<Candidate extends ITimedClipCandid
       family = starts.get(start);
     }
     if (family === undefined) {
-      const schedule: IClipStartSchedule<Candidate> = prepareClipStartSchedule(ordered);
+      const schedule: IClipStartSchedule<Candidate> = prepareClipStartSchedule(
+        ordered,
+      );
       starts.set(start, schedule);
       return schedule;
     }
@@ -61,7 +63,9 @@ export function prepareClipSequenceSelections<Candidate extends ITimedClipCandid
 
       // A differing key separates the schedules. Later schedules with a new
       // value at that key can bind without walking another schedule.
-      const schedule: IClipStartSchedule<Candidate> = prepareClipStartSchedule(ordered);
+      const schedule: IClipStartSchedule<Candidate> = prepareClipStartSchedule(
+        ordered,
+      );
       starts.set(start, {
         index: i,
         choices: new Map([

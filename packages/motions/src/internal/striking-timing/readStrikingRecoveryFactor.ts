@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanSkill } from "@automovie/interface";
+
 import { quantity } from "./human-skill/quantity";
 
 /** Read the skill factor shared by staged chamber and recovery durations. */

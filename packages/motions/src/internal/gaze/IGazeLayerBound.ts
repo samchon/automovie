@@ -1,6 +1,6 @@
+import type { IGazeLayerRequest } from "./IGazeLayerRequest";
 import type { IHumanGazeContext } from "./IHumanGazeContext";
 import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
-import type { IGazeLayerRequest } from "./IGazeLayerRequest";
 
 /**
  * A request with what the person it is applied to fixes: its target's reader

@@ -1,12 +1,16 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSharedCarry } from "@automovie/interface";
-import type { IHumanCustody } from "../../prop-custody/IHumanCustody";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSharedCarry,
+} from "@automovie/interface";
+
 import { findHumanProp } from "../../action-placement/index";
 import { prepareGuideHumanSharedCarry } from "../../assisted-transitions/prepareGuideHumanSharedCarry";
-
-import type { MountResult } from "./MountResult";
-import { prepareCustody } from "./prepareCustody";
 import { prepareActive as humanPropFlightPrepareActive } from "../../human-performance-reading/human-prop-flight/prepareActive";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IHumanCustody } from "../../prop-custody/IHumanCustody";
+import type { MountResult } from "./MountResult";
+import { prepareCustody } from "./prepareCustody";
 
 /**
  * The active mounted carrier, provided no newer flight has taken custody.

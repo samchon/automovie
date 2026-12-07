@@ -1,7 +1,16 @@
-import { IAutoMovieContextOccluder, IAutoMovieEnvironmentContext, IAutoMovieEnvironmentInstant, IAutoMovieVector3, type IAutoMovieValidateEnvironmentContext, type IAutoMovieValidation, type IAutoMovieViolationCollector } from "@automovie/interface";
-import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import {
+  IAutoMovieContextOccluder,
+  IAutoMovieEnvironmentContext,
+  IAutoMovieEnvironmentInstant,
+  IAutoMovieVector3,
+  type IAutoMovieValidateEnvironmentContext,
+  type IAutoMovieValidation,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { validateSolidPlanes } from "../analysis-run/validateSolidPlanes";
 import { directionLength } from "../direction-admission/directionLength";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { dot } from "../vectors/vector3/dot";
 import { normalize } from "../vectors/vector3/normalize";
 
@@ -29,11 +38,7 @@ export function validateEnvironmentContext(
       context.units,
     );
   out.direction(`${root}.north`, context.north, "site north");
-  out.direction(
-    `${root}.ground.up`,
-    context.ground.up,
-    "reference ground up",
-  );
+  out.direction(`${root}.ground.up`, context.ground.up, "reference ground up");
   const up: IAutoMovieVector3 | null =
     directionLength(context.ground.up) === null
       ? null
@@ -144,12 +149,7 @@ export function validateEnvironmentContext(
       );
     occluderIds.add(occluder.id);
     owned(occluder.id, `${path}.id`, "occluder id");
-    validateSolidPlanes(
-      occluder.planes,
-      `${path}.planes`,
-      "occluder",
-      out,
-    );
+    validateSolidPlanes(occluder.planes, `${path}.planes`, "occluder", out);
   }
 
   return out.toValidation();

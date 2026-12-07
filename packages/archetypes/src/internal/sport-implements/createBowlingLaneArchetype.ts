@@ -1,17 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
 import type { AutoMovieArchetypeBowlingLane } from "../../sport/AutoMovieArchetypeBowlingLane";
 import { BOWLING_LANE_PINS } from "./BOWLING_LANE_PINS";
 
@@ -24,12 +18,7 @@ export function createBowlingLaneArchetype(
   seed?: number,
 ): AutoMovieArchetype<AutoMovieArchetypeBowlingLane.Affordance, "width"> {
   const draw: AutoMovieArchetypeDrawSession<"width"> =
-    new AutoMovieArchetypeDrawSession(
-      "bowlingLane",
-      { width: "m" },
-      seed,
-      {},
-    );
+    new AutoMovieArchetypeDrawSession("bowlingLane", { width: "m" }, seed, {});
   const { width }: Record<"width", number> = draw.dimensions({
     width: AutoMovieArchetypeBand.metres(
       41 * AutoMovieArchetypeUnits.INCH,

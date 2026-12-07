@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanHandFrame } from "../../../authoring/AutoMovieMotionHumanHandFrame";
 import { humanTimingSeconds } from "../../human-reaction/balance/humanTimingSeconds";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
-import { AutoMovieMotionHumanHandFrame } from "../../../authoring/AutoMovieMotionHumanHandFrame";
 import type { IHelmetRoute } from "./IHelmetRoute";
 import type { IHumanOverHeadMeasure } from "./IHumanOverHeadMeasure";
 import type { RigidOverHeadInput } from "./RigidOverHeadInput";

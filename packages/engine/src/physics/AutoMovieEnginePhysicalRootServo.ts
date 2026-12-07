@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { preparePhysicalRootServo } from "../internal/physical-root-servo/preparePhysicalRootServo";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
 /** The servo {@link physicalRootServo} sets. */
 export namespace AutoMovieEnginePhysicalRootServo {

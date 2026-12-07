@@ -1,14 +1,19 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysicalRotationVector, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysicalRotationVector,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
-import { prepareHumanAdaptiveKnots } from "../../posture-curves/prepareHumanAdaptiveKnots";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import { polynomialThroughReads } from "../../prepared-tracks/polynomialThroughReads";
+
 import { prepareRelateHumanRotation } from "../../action-preparation/prepareRelateHumanRotation";
-import type { IHumanWalkFootTracks } from "../IHumanWalkFootTracks";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareHumanAdaptiveKnots } from "../../posture-curves/prepareHumanAdaptiveKnots";
+import { polynomialThroughReads } from "../../prepared-tracks/polynomialThroughReads";
 import { type IWalkFootEnd } from "../../walk-foot-contacts/IWalkFootEnd";
+import type { IHumanWalkFootTracks } from "../IHumanWalkFootTracks";
 import type { IWalkFootSpan } from "./IWalkFootSpan";
-import { quaternion } from "./quaternion";
 import { ZERO_TAIL } from "./ZERO_TAIL";
+import { quaternion } from "./quaternion";
 
 /**
  * Fit the shared ankle, attitude and toe path at preparation only, using the

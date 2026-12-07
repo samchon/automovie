@@ -1,16 +1,17 @@
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 import * as THREE from "three";
+
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
-import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "./MAXIMUM_INSPECTION_TRAIL_SAMPLES";
 import type { IInspectionTrailRead } from "./IInspectionTrailRead";
-import { TRAIL_STILL_DISTANCE } from "./TRAIL_STILL_DISTANCE";
-import { compatibleRemount } from "./compatibleRemount";
-import { selectTracks } from "./selectTracks";
-import type { ITrack } from "./ITrack";
-import { stillPlacedAtPath } from "./stillPlacedAtPath";
-import { ancestors } from "./ancestors";
-import { sameAncestors } from "./sameAncestors";
 import type { ISampleInspectionTrailsProps } from "./ISampleInspectionTrailsProps";
+import type { ITrack } from "./ITrack";
+import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "./MAXIMUM_INSPECTION_TRAIL_SAMPLES";
+import { TRAIL_STILL_DISTANCE } from "./TRAIL_STILL_DISTANCE";
+import { ancestors } from "./ancestors";
+import { compatibleRemount } from "./compatibleRemount";
+import { sameAncestors } from "./sameAncestors";
+import { selectTracks } from "./selectTracks";
+import { stillPlacedAtPath } from "./stillPlacedAtPath";
 
 /**
  * Read the selected paths after each awaited placement. The seek may return

@@ -1,4 +1,16 @@
-import type { IAutoMovieCollectPhysicalSupports, IAutoMovieContactReceipt, IAutoMovieFootfallPattern, IAutoMoviePhysicalGravityTorques, IAutoMoviePhysicalRecoveryState, IAutoMoviePhysicalSegment, IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform, IAutoMovieSamplePhysicalTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCollectPhysicalSupports,
+  IAutoMovieContactReceipt,
+  IAutoMovieFootfallPattern,
+  IAutoMoviePhysicalGravityTorques,
+  IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieRigidTransform,
+  IAutoMovieSamplePhysicalTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalRootTracking } from "../../physics/AutoMovieEnginePhysicalRootTracking";
@@ -11,43 +23,43 @@ import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysic
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
-import { preparePhysicalBodyWithdrawn } from "../physical-settling/preparePhysicalBodyWithdrawn";
-import type { prepareReadPhysicalScene } from "./prepareReadPhysicalScene";
+import { createPhysicalIcpController } from "../icp-controller/createPhysicalIcpController";
 import { prepareSamplePhysicalAuthoredTargets } from "../physical-contact-targets/prepareSamplePhysicalAuthoredTargets";
 import type { IPhysicalContactTrackingBody } from "../physical-contact-tracking/IPhysicalContactTrackingBody";
 import type { prepareTrackPhysicalCoupledTargets } from "../physical-contact-tracking/prepareTrackPhysicalCoupledTargets";
-import { add as addVector3 } from "../vectors/vector3/add";
-import { scale as scaleVector3 } from "../vectors/vector3/scale";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
-import { PHYSICAL_SPAN_POSE_KINEMATIC } from "../physical-span/PHYSICAL_SPAN_POSE_KINEMATIC";
+import { preparePhysicalGravityTorques } from "../physical-joint-actuation/preparePhysicalGravityTorques";
 import { copyPhysicalTarget } from "../physical-joint-targets/copyPhysicalTarget";
-import { createPhysicalIcpController } from "../icp-controller/createPhysicalIcpController";
+import { prepareAdvancePhysicalOwnership } from "../physical-ownership/prepareAdvancePhysicalOwnership";
 import { physicalRecoveryLifted } from "../physical-recovery-steps/physicalRecoveryLifted";
 import { physicalRecoveryRequested } from "../physical-recovery-steps/physicalRecoveryRequested";
-import { physicalTrackingWithdrawn } from "../physical-tracking/physicalTrackingWithdrawn";
-import { prepareAdvancePhysicalOwnership } from "../physical-ownership/prepareAdvancePhysicalOwnership";
-import { preparePhysicalGravityTorques } from "../physical-joint-actuation/preparePhysicalGravityTorques";
 import { preparePhysicalRootTracking } from "../physical-root-tracking/preparePhysicalRootTracking";
+import { preparePhysicalBodyWithdrawn } from "../physical-settling/preparePhysicalBodyWithdrawn";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { PHYSICAL_SPAN_POSE_KINEMATIC } from "../physical-span/PHYSICAL_SPAN_POSE_KINEMATIC";
 import { preparePhysicalSpanPose } from "../physical-span/preparePhysicalSpanPose";
 import { preparePhysicalSpanPoseHand } from "../physical-span/preparePhysicalSpanPoseHand";
 import { preparePhysicalSpanPosePlay } from "../physical-span/preparePhysicalSpanPosePlay";
-import { preparePhysicalSupportCollectorCollect } from "../physical-support/preparePhysicalSupportCollectorCollect";
-import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { preparePhysicalSupportTracking } from "../physical-support-tracking/preparePhysicalSupportTracking";
-import { preparePhysicalTrackingRelease } from "../physical-tracking/preparePhysicalTrackingRelease";
-import { preparePhysicalWorldBalanceTracking } from "../physical-world-balance-tracking/preparePhysicalWorldBalanceTracking";
-import { preparePhysicalWorldJointTracking } from "../physical-world-joint-tracking/preparePhysicalWorldJointTracking";
+import { preparePhysicalSupportCollectorCollect } from "../physical-support/preparePhysicalSupportCollectorCollect";
 import { prepareTrackPhysicalBalanceTargets } from "../physical-target-tracking/prepareTrackPhysicalBalanceTargets";
 import { prepareTrackPhysicalContactTargets } from "../physical-target-tracking/prepareTrackPhysicalContactTargets";
 import { prepareTrackPhysicalRootSupportTargets } from "../physical-target-tracking/prepareTrackPhysicalRootSupportTargets";
+import { physicalTrackingWithdrawn } from "../physical-tracking/physicalTrackingWithdrawn";
+import { preparePhysicalTrackingRelease } from "../physical-tracking/preparePhysicalTrackingRelease";
+import { preparePhysicalWorldBalanceTracking } from "../physical-world-balance-tracking/preparePhysicalWorldBalanceTracking";
+import { preparePhysicalWorldJointTracking } from "../physical-world-joint-tracking/preparePhysicalWorldJointTracking";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import type { IPhysicalBodyCenterPoint } from "./IPhysicalBodyCenterPoint";
 import type { IPhysicalBodyPoint } from "./IPhysicalBodyPoint";
 import type { PhysicalBodyTrack } from "./PhysicalBodyTrack";
 import { TRACK_PHYSICAL_WORLD_NO_POSTURE } from "./TRACK_PHYSICAL_WORLD_NO_POSTURE";
 import type { TrackPhysicalWorldPhysicalScene } from "./TrackPhysicalWorldPhysicalScene";
 import type { TrackPhysicalWorldSupportReceipts } from "./TrackPhysicalWorldSupportReceipts";
+import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
 import { preparePlantedPoses } from "./preparePlantedPoses";
+import type { prepareReadPhysicalScene } from "./prepareReadPhysicalScene";
 
 /**
  * Prepare the tracker of one body, given its position in the input.
@@ -88,9 +100,7 @@ export function prepareTrackPhysicalBody(
   const centers: IPhysicalBodyCenterPoint[] = body.profile.segments.map(
     (segment: IAutoMoviePhysicalSegment): IPhysicalBodyCenterPoint => ({
       bone: segment.bone,
-      point: preparePhysicalSupportPoint(
-        segment.centerOfMass,
-      ),
+      point: preparePhysicalSupportPoint(segment.centerOfMass),
       share: segment.mass / body.profile.mass,
     }),
   );
@@ -210,8 +220,7 @@ export function prepareTrackPhysicalBody(
   });
   const impulseSteps = new Set<number>();
   for (const impulse of input.impulses)
-    if (impulse.body === body.id)
-      impulseSteps.add(impulse.step);
+    if (impulse.body === body.id) impulseSteps.add(impulse.step);
   return (step: number): PhysicalBodyTrack => {
     const pushed = impulseSteps.has(step);
     const declared: IAutoMoviePhysicalSimulationInput.ITarget =
@@ -402,9 +411,7 @@ export function prepareTrackPhysicalBody(
         );
       }
       if (assessment && trackBalanceTargets) {
-        const lifted = physicalRecoveryLifted(
-          assessment.state,
-        );
+        const lifted = physicalRecoveryLifted(assessment.state);
         const lowering = trackBalanceTargets({
           step,
           seconds: t,
@@ -428,9 +435,7 @@ export function prepareTrackPhysicalBody(
       trackSupports({
         target: effort,
         goals: endpointGoals,
-        recoveryBones: physicalRecoveryLifted(
-          recovery[body.id],
-        ),
+        recoveryBones: physicalRecoveryLifted(recovery[body.id]),
         actuation,
         constrained: endpointSupports.map(
           (support: (typeof endpointSupports)[number]): string => support.bone,

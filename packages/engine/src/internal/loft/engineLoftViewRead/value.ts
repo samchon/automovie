@@ -1,4 +1,7 @@
-import type { IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+} from "@automovie/interface";
 
 import { value as read } from "../../curve/engineViewOutlineRead/value";
 

@@ -1,5 +1,6 @@
 import type { IAutoMovieLight } from "@automovie/interface";
 import * as THREE from "three";
+
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { isPointLight } from "../three-kinds/isPointLight";
 import { isRectAreaLight } from "../three-kinds/isRectAreaLight";

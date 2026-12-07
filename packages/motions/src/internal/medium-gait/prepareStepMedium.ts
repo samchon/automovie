@@ -13,15 +13,16 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
-import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanWater } from "../../perform/AutoMovieMotionHumanWater";
+import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { ZERO } from "../reference-frames/ZERO";
+import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
+import type { IStepMedium } from "./IStepMedium";
 import { CLEARANCE as HUMAN_MEDIUM_WALK_DATA_CLEARANCE } from "./human-medium-walk-data/CLEARANCE";
 import { humanMediumTerrainPace } from "./humanMediumTerrainPace";
-import type { IStepMedium } from "./IStepMedium";
 import { keepStepMediumPlan } from "./keepStepMediumPlan";
 import { prepareHumanWadePace } from "./prepareHumanWadePace";
 
@@ -77,14 +78,18 @@ export function prepareStepMedium(
   const bones: IAutoMovieResolvedBones | undefined = water.length === 0
     ? undefined
     : body.poseResolution.resolveMap(entry.pose);
-  const wet: readonly ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>[] = water.map(({ depth: level }) =>
-    AutoMovieMotionHumanWater.prepareForces(body, { surface: floor + level }),
+  const wet: readonly ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>[] = water.map(
+    ({ depth: level }) =>
+      AutoMovieMotionHumanWater.prepareForces(body, { surface: floor + level }),
   );
   const wade: ((drag: number) => number) | undefined =
     bones === undefined ? undefined : prepareHumanWadePace(body, bones, floor);
   const pace: number = wet.reduce(
     (current: number, forces: ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>): number =>
-      Math.min(current, wade!(AutoMovieEngineVector3.length(forces(bones!, FORWARD).drag))),
+      Math.min(
+        current,
+        wade!(AutoMovieEngineVector3.length(forces(bones!, FORWARD).drag)),
+      ),
     groundPace,
   );
   const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> = prepareHumanTrunkPosePivot(

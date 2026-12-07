@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanTrunkGroinWidth } from "@automovie/interface";
+
 import { HUMAN_TRUNK_SHAPES_CROTCH_WIDTH } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_CROTCH_WIDTH";
 import { humanTrunkTapesSolve } from "../trunk-tapes/humanTrunkTapesSolve";
 

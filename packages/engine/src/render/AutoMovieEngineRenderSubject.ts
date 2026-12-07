@@ -3,6 +3,7 @@ import {
   type IAutoMovieRenderSubjectOfCompiledShot,
   type IAutoMovieRenderSubjectOfShot,
 } from "@automovie/interface";
+
 import { renderSubjectOfCompiledShot as renderSubjectOfCompiledShotInternal } from "../internal/render-subject/renderSubjectOfCompiledShot";
 import { renderSubjectOfShot as renderSubjectOfShotInternal } from "../internal/render-subject/renderSubjectOfShot";
 

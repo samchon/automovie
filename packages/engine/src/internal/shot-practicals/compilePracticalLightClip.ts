@@ -60,10 +60,7 @@ export function compilePracticalLightClip(
         normalize(
           multiply(
             world.rotation,
-            multiply(
-              shortestArcBetween(forward, scaled),
-              emitterRotation,
-            ),
+            multiply(shortestArcBetween(forward, scaled), emitterRotation),
           ),
         );
       rotations.push(rotation.x, rotation.y, rotation.z, rotation.w);

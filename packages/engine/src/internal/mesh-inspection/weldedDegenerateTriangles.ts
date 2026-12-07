@@ -1,4 +1,8 @@
-import type { IAutoMovieMesh, IAutoMovieWeldMeshVertices } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieWeldMeshVertices,
+} from "@automovie/interface";
+
 import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMeshVertices";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 

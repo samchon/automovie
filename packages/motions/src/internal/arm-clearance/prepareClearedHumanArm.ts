@@ -5,12 +5,13 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { prepareHumanJointRom } from "../body-kinematics/prepareHumanJointRom";
+
 import { prepareSolveHumanArmClearing } from "../../internal/arm-clearance/prepareSolveHumanArmClearing";
+import { prepareHumanJointRom } from "../body-kinematics/prepareHumanJointRom";
 import type { IArmBones } from "./IArmBones";
+import { NONE } from "./NONE";
 import { armBones } from "./armBones";
 import { prepareHumanArmClearanceRoom } from "./prepareHumanArmClearanceRoom";
-import { NONE } from "./NONE";
 
 /**
  * An arm turned at the shoulder and the elbow until its room (`room`) is

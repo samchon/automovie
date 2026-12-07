@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IFilmPropUtilityInputs } from "./IFilmPropUtilityInputs";
-import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
-import { createModel } from "./createModel";
 import { namedFacts } from "../archetypes/namedFacts";
 import { nclose } from "../numeric/nclose";
+import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
+import type { IFilmPropUtilityInputs } from "./IFilmPropUtilityInputs";
+import { createModel } from "./createModel";
 import { propRegistry } from "./propPlacementFixtures/propRegistry";
 import { propSet } from "./propPlacementFixtures/propSet";
 

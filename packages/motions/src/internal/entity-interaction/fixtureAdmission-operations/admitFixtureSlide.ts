@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
+
 import { admitFixtureJoint } from "./admitFixtureJoint";
 
 export function admitFixtureSlide<Link extends string>(

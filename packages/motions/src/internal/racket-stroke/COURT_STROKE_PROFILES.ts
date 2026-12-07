@@ -1,5 +1,4 @@
 import type { CourtStrokeKind } from "./CourtStrokeKind";
-
 import type { ICourtStrokeProfile } from "./ICourtStrokeProfile";
 
 /**

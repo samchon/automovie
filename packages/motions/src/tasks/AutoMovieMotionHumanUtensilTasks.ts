@@ -8,26 +8,27 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanSnip } from "../internal/utensil-actions/prepareHumanSnip";
+
+import {
+  prepareHumanBottleOpening,
+} from "../internal/container-opening/prepareHumanBottleOpening";
+import {
+  prepareHumanJarOpening,
+} from "../internal/container-opening/prepareHumanJarOpening";
+import { prepareHumanMop } from "../internal/floor-cleaning/prepareHumanMop";
+import { prepareHumanSweep } from "../internal/floor-cleaning/prepareHumanSweep";
+import { prepareHumanVacuum } from "../internal/floor-cleaning/prepareHumanVacuum";
 import {
   prepareHumanChopstickPinch,
 } from "../internal/utensil-actions/prepareHumanChopstickPinch";
 import {
   prepareHumanCutWithKnifeAndFork,
 } from "../internal/utensil-actions/prepareHumanCutWithKnifeAndFork";
-import { prepareHumanSweep } from "../internal/floor-cleaning/prepareHumanSweep";
-import { prepareHumanMop } from "../internal/floor-cleaning/prepareHumanMop";
-import { prepareHumanVacuum } from "../internal/floor-cleaning/prepareHumanVacuum";
-import {
-  prepareHumanJarOpening,
-} from "../internal/container-opening/prepareHumanJarOpening";
-import {
-  prepareHumanBottleOpening,
-} from "../internal/container-opening/prepareHumanBottleOpening";
+import { prepareHumanSnip } from "../internal/utensil-actions/prepareHumanSnip";
+import { prepareHumanDrill } from "../internal/workshop-actions/prepareHumanDrill";
 import {
   prepareHumanWrenchTurn,
 } from "../internal/workshop-actions/prepareHumanWrenchTurn";
-import { prepareHumanDrill } from "../internal/workshop-actions/prepareHumanDrill";
 
 /** Action templates for utensils, cleaning implements and workshop tools. */
 export namespace AutoMovieMotionHumanUtensilTasks {

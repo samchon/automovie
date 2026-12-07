@@ -5,10 +5,10 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
+import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
-import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 
 /**

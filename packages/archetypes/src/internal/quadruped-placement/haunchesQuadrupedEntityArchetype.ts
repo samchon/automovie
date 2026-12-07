@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieEffector,
@@ -7,9 +10,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-
 import { QUADRUPED_ENTITY_SOLE } from "./QUADRUPED_ENTITY_SOLE";
 import { localQuadrupedEntityFrame } from "./localQuadrupedEntityFrame";
 

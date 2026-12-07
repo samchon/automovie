@@ -3,12 +3,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import type { Bones } from "./prepare-lie-down-foot-pins/Bones";
-import type { Write } from "./prepare-lie-down-foot-pins/Write";
-import type { Pin } from "./prepare-lie-down-foot-pins/Pin";
-import { preparePin } from "./prepare-lie-down-foot-pins/preparePin";
 import type { IPinned } from "./prepare-lie-down-foot-pins/IPinned";
+import type { Pin } from "./prepare-lie-down-foot-pins/Pin";
+import type { Write } from "./prepare-lie-down-foot-pins/Write";
+import { preparePin } from "./prepare-lie-down-foot-pins/preparePin";
 
 /**
  * Keep both soles fixed while a standing body lowers before it lies down. Each

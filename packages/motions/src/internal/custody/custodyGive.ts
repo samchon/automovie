@@ -1,15 +1,23 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault, IAutoMovieRigidTransform, IAutoMovieMotionHumanHeld, IAutoMovieMotionHumanEffectorGoal } from "@automovie/interface";
-import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
-import { humanHeldHold } from "../held-prop/humanHeldHold";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { handoverContact } from "../partner-exchange/handoverContact";
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareCustodyOffer } from "../prop-custody/prepareCustodyOffer";
-
 import { defaulted } from "./defaulted";
 import { frameOf } from "./frameOf";
 

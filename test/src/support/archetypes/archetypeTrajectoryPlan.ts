@@ -20,7 +20,10 @@ export function archetypeTrajectoryPlan(
   speed: number = 2,
 ): AutoMovieArchetypeTrajectory.IPlan {
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const clamp = (seconds: number): number => Math.min(end, Math.max(0, seconds));
+  const clamp = (seconds: number): number => Math.min(
+    end,
+    Math.max(0, seconds),
+  );
   return {
     kind: "plan",
     trajectory: {

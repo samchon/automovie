@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanGaze,
+  IAutoMovieMotionHumanLook,
 } from "@automovie/interface";
 
 /**

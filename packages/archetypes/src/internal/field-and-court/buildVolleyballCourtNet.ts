@@ -35,7 +35,11 @@ export function buildVolleyballCourtNet(builder: VolleyballNetBuilder, d: Volley
     );
   builder.box(
     "net",
-    AutoMovieEngineVector3.create(d.width!, depth, VOLLEYBALL_NET_ESTIMATES.mesh),
+    AutoMovieEngineVector3.create(
+      d.width!,
+      depth,
+      VOLLEYBALL_NET_ESTIMATES.mesh,
+    ),
     AutoMovieEngineVector3.create(0, top - depth / 2, 0),
     {
       color: "#1d1d1d",

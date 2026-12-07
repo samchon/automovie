@@ -1,10 +1,17 @@
-import type { IAutoMovieFitChainToTargetProps, IAutoMoviePreparedChainPlant, IAutoMovieJointPose, IAutoMoviePose, IAutoMovieVector3, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKinematicsChains } from "../../../kinematics/AutoMovieEngineKinematicsChains";
 import type { AutoMovieEngineMotionKinematics } from "../../../motion/AutoMovieEngineMotionKinematics";
-
+import type { IOrientChainEffector as IPrepareOrientChainEffectorOrientChainEffector } from "../prepare-orient-chain-effector/IOrientChainEffector";
 import type { IArticulation as IPrepareChainFitArticulation } from "./IArticulation";
 import type { IStage } from "./IStage";
-import type { IOrientChainEffector as IPrepareOrientChainEffectorOrientChainEffector } from "../prepare-orient-chain-effector/IOrientChainEffector";
 
 /**
  * Fixed source request and readings; callers keep all dependencies

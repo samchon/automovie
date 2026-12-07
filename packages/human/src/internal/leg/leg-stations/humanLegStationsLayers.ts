@@ -31,7 +31,9 @@ export function humanLegStationsLayers(input: IAutoMovieHumanLegStations.IInput)
   }
 
   // Simpson's rule for the cumulative density on a fine grid.
-  const steps: number = Math.ceil((top - bottom) / HUMAN_LEG_STATIONS_DENSITY_STEP);
+  const steps: number = Math.ceil(
+    (top - bottom) / HUMAN_LEG_STATIONS_DENSITY_STEP,
+  );
   const h: number = (top - bottom) / steps;
   const sums: number[] = [0];
   for (let i: number = 0; i < steps; i++) {

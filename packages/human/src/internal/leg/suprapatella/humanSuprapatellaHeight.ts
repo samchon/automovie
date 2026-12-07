@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
-import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 
+import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { HUMAN_SUPRAPATELLA_MIDPATELLA } from "./HUMAN_SUPRAPATELLA_MIDPATELLA";
 import { HUMAN_SUPRAPATELLA_PATELLA_LENGTH } from "./HUMAN_SUPRAPATELLA_PATELLA_LENGTH";
 

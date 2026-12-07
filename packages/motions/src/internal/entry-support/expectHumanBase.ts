@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ENTERED_BY } from "./expectHumanBase-operations/ENTERED_BY";
 
@@ -7,9 +11,9 @@ export function expectHumanBase(
 context: IAutoMovieMotionHumanActionContext,
 kind: "standing" | "seated" | "kneeling" | "lying",
 ): void {
-const entered: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
-if (entered === kind) return;
-throw new AutoMovieMotionHumanRefusal({
+  const entered: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
+  if (entered === kind) return;
+  throw new AutoMovieMotionHumanRefusal({
   kind: "base",
   axis: "base",
   value: entered,

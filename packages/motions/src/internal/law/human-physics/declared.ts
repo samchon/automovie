@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
+} from "@automovie/interface";
 
 import type { IBalanced as IHumanPhysicsBalanced } from "./IBalanced";
 

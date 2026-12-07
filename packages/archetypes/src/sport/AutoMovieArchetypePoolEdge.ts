@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { POOL_EDGE_BANDS } from "../internal/field-and-court/POOL_EDGE_BANDS";
 import { POOL_EDGE_ESTIMATES } from "../internal/field-and-court/POOL_EDGE_ESTIMATES";
 import { POOL_EDGE_UNITS } from "../internal/field-and-court/POOL_EDGE_UNITS";

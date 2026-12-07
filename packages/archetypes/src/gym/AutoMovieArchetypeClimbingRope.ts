@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { CLIMBING_ROPE_BANDS } from "../internal/suspended-apparatus/CLIMBING_ROPE_BANDS";
 import { CLIMBING_ROPE_UNITS } from "../internal/suspended-apparatus/CLIMBING_ROPE_UNITS";
 import { createClimbingRope } from "../internal/suspended-apparatus/createClimbingRope";

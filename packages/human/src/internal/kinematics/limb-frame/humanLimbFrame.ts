@@ -1,5 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
 
 import { humanLimbFrameOrthogonal } from "./humanLimbFrameOrthogonal";
 import { humanLimbFrameUnit } from "./humanLimbFrameUnit";

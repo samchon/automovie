@@ -1,5 +1,10 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanLegAxis, IAutoMovieHumanLegCentreLine, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLegAxis,
+  IAutoMovieHumanLegCentreLine,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
+
 import { humanLegAxisFrameAt } from "../leg-axis/humanLegAxisFrameAt";
 
 /**
@@ -17,11 +22,7 @@ export function humanLegCentreLineOf(
       input.frames,
       a.at,
     );
-    const d: number[] = [
-      a.point[0] - f.origin[0],
-      0,
-      a.point[1] - f.origin[2],
-    ];
+    const d: number[] = [a.point[0] - f.origin[0], 0, a.point[1] - f.origin[2]];
     return [d[0]! * f.u[0] + d[2]! * f.u[2], d[0]! * f.v[0] + d[2]! * f.v[2]];
   }
   const low: [number, number] = offset(input.ankle);

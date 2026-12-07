@@ -18,24 +18,24 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
-import { prepareMixHumanPosture } from "../../rider-placement/equestrian/prepareMixHumanPosture";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { HUMAN_CRAB_WALK_SHAPES } from "./HUMAN_CRAB_WALK_SHAPES";
-import { HUMAN_CRAB_WALK_SKIN } from "./HUMAN_CRAB_WALK_SKIN";
-import type { IShape } from "./IShape";
-import { prepareCrabWalkBoundsHeight } from "./prepareCrabWalkBoundsHeight";
-import { crabWalkBoundsArch } from "./crabWalkBoundsArch";
-import type { ICrabWalkRoute } from "./ICrabWalkRoute";
-import { measureCrabWalkRoute } from "./measureCrabWalkRoute";
-import type { ICrabWalkClock } from "./ICrabWalkClock";
-import { prepareCrabWalkClock } from "./prepareCrabWalkClock";
-import { prepareCrabWalkStep } from "./prepareCrabWalkStep";
-import { planCrabWalkContacts } from "./planCrabWalkContacts";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
-import type { ILimb } from "./ILimb";
 import { DOWN } from "../../reference-frames/DOWN";
+import { prepareMixHumanPosture } from "../../rider-placement/equestrian/prepareMixHumanPosture";
+import { HUMAN_CRAB_WALK_SHAPES } from "./HUMAN_CRAB_WALK_SHAPES";
+import { HUMAN_CRAB_WALK_SKIN } from "./HUMAN_CRAB_WALK_SKIN";
+import type { ICrabWalkClock } from "./ICrabWalkClock";
+import type { ICrabWalkRoute } from "./ICrabWalkRoute";
+import type { ILimb } from "./ILimb";
+import type { IShape } from "./IShape";
+import { crabWalkBoundsArch } from "./crabWalkBoundsArch";
+import { measureCrabWalkRoute } from "./measureCrabWalkRoute";
+import { planCrabWalkContacts } from "./planCrabWalkContacts";
+import { prepareCrabWalkBoundsHeight } from "./prepareCrabWalkBoundsHeight";
+import { prepareCrabWalkClock } from "./prepareCrabWalkClock";
+import { prepareCrabWalkStep } from "./prepareCrabWalkStep";
 
 /**
  * Plan a crab walk.

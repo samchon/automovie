@@ -3,11 +3,11 @@ import type {
   IAutoMovieHumanF1Placement,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
-import type { AutoMovieHumanMaterialPath } from "./AutoMovieHumanMaterialPath";
+
 import { humanF1NativePathCreate } from "../internal/native-body/f1-native-path/humanF1NativePathCreate";
 import { humanF1NativePathTrunk } from "../internal/native-body/f1-native-path/humanF1NativePathTrunk";
 import { humanF1NativePathUnchanged } from "../internal/native-body/f1-native-path/humanF1NativePathUnchanged";
-
+import type { AutoMovieHumanMaterialPath } from "./AutoMovieHumanMaterialPath";
 
 /**
  * How a person's segment lengths enter the native path's families: through each family's path, never through its stations.

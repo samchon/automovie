@@ -7,7 +7,6 @@ import { CREATE_SWORD_SHAPES_NAMES } from "../internal/stage-prop-geometry/CREAT
 import { CREATE_SWORD_SHAPES_SHAPES } from "../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_SHAPES";
 import type { CreateSwordShapesKind } from "../internal/stage-prop-geometry/CreateSwordShapesKind";
 import type { ICreateSwordShapesShape } from "../internal/stage-prop-geometry/ICreateSwordShapesShape";
-
 import { SWORD_GRIP } from "../internal/stage-prop-geometry/SWORD_GRIP";
 import { SWORD_GUARD } from "../internal/stage-prop-geometry/SWORD_GUARD";
 import { SWORD_SEGMENTS } from "../internal/stage-prop-geometry/SWORD_SEGMENTS";

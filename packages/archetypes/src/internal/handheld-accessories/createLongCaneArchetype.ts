@@ -54,21 +54,13 @@ export function createLongCaneArchetype(
     "white",
     r,
     AutoMovieEngineVector3.create(0, 0.25, 0),
-    AutoMovieEngineVector3.create(
-      0,
-      d.length - LONG_CANE_GRIP,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, d.length - LONG_CANE_GRIP, 0),
     { color: "#f2f2f2" },
   );
   builder.rod(
     "handle",
     r * 1.4,
-    AutoMovieEngineVector3.create(
-      0,
-      d.length - LONG_CANE_GRIP,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, d.length - LONG_CANE_GRIP, 0),
     AutoMovieEngineVector3.create(0, d.length, 0),
     { color: "#202020" },
   );

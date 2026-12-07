@@ -1,7 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceAim, IAutoMovieMotionHumanPosture, IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
-import type { HumanAimReader } from "../HumanAimReader";
+import type {
+  IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { HumanAimReader } from "../HumanAimReader";
 import { heading } from "./heading";
 import { turned } from "./turned";
 

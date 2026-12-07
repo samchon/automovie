@@ -1,5 +1,11 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { IAutoMovieHumanFootBody, IAutoMovieHumanFootFrame, IAutoMovieHumanFootPrior, IAutoMovieHumanFootWebRing } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootBody,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootPrior,
+  IAutoMovieHumanFootWebRing,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /** The web ring's arcs from the clefts' places across it. */

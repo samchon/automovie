@@ -66,9 +66,13 @@ export function planCaptureLayout(
   const least: number = Math.min(1, budget.smallest / Math.min(width, height));
   const columnsMost: number = Math.max(
     1,
-    Math.floor(budget.longest / Math.ceil(width * least - CAPTURE_LAYOUT_EPSILON)),
+    Math.floor(
+      budget.longest / Math.ceil(width * least - CAPTURE_LAYOUT_EPSILON),
+    ),
   );
-  const leastHeight: number = Math.ceil(height * least - CAPTURE_LAYOUT_EPSILON);
+  const leastHeight: number = Math.ceil(
+    height * least - CAPTURE_LAYOUT_EPSILON,
+  );
 
   // The caption strip under a cell: as many lines as the longest caption wraps to at the cell's width.
   function strip(cell: number): ICaptureLayoutStrip {
@@ -129,7 +133,10 @@ export function planCaptureLayout(
     throw new Error("A capture layout found no grid; this is a defect");
   return {
     cell: {
-      width: Math.max(1, Math.floor(width * best.scale + CAPTURE_LAYOUT_EPSILON)),
+      width: Math.max(
+        1,
+        Math.floor(width * best.scale + CAPTURE_LAYOUT_EPSILON),
+      ),
       height: best.cell,
     },
     caption: strip(best.cell).height,

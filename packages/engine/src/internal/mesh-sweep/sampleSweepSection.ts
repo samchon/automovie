@@ -3,12 +3,12 @@ import type {
   IAutoMovieSweepSection,
 } from "@automovie/interface";
 
-import { interpolateSpline } from "./interpolateSpline";
 import type { ISampleSweepSectionCurve } from "./ISampleSweepSectionCurve";
-import { parameterizeSweepSection } from "./parameterizeSweepSection";
 import { SWEEP_POLAR_BISECTIONS } from "./SWEEP_POLAR_BISECTIONS";
 import { SWEEP_POLAR_BRACKET_DENSITY } from "./SWEEP_POLAR_BRACKET_DENSITY";
 import { SWEEP_POLAR_MINIMUM_SAMPLES } from "./SWEEP_POLAR_MINIMUM_SAMPLES";
+import { interpolateSpline } from "./interpolateSpline";
+import { parameterizeSweepSection } from "./parameterizeSweepSection";
 
 /** Sample positive radii in metres at evenly spaced polar angles. */
 export function sampleSweepSection(

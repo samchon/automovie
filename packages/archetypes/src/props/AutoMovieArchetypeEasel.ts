@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createEaselArchetype } from "../internal/handheld-accessories/createEaselArchetype";
 
 /** Public operations for Auto Movie Archetype Easel. */

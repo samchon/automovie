@@ -1,7 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
-import { direction } from "./direction";
 import { bearing } from "./bearing";
+import { direction } from "./direction";
 
 /** Read the direction a relief displaces along at a station and phase. */
 export function along(

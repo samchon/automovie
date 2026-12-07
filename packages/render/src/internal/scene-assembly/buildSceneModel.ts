@@ -6,6 +6,7 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderTextureResolver } from "../../scene/IAutoMovieRenderTextureResolver";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
@@ -15,13 +16,13 @@ import { createDefaultRenderMaterial } from "../material-textures/createDefaultR
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
+import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterialWearResult";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { applyWearShading } from "../surface-shaders/applyWearShading";
-import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterialWearResult";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+import type { IOwnedResource } from "./IOwnedResource";
 import { buildGeometry } from "./buildGeometry";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
-import type { IOwnedResource } from "./IOwnedResource";
 
 /**
  * Build a renderable `three.js` object from an {@link IAutoMovieModel}.
@@ -180,8 +181,7 @@ export function buildSceneModel(
           // part gets its own material and its non-indexed geometry.
           mat = own(buildRenderMaterial(definition, resolveTexture));
           mat.vertexColors = colored;
-          if (weighted && mat.normalMap !== null)
-            applyReliefWeightShading(mat);
+          if (weighted && mat.normalMap !== null) applyReliefWeightShading(mat);
           if (dualQuaternion) applyDualQuaternionSkinning(mat);
           const worn: IApplyMaterialWearResult = applyWearShading(
             geo,
@@ -211,8 +211,7 @@ export function buildSceneModel(
             mat.vertexColors = colored;
             if (weighted && mat.normalMap !== null)
               applyReliefWeightShading(mat);
-            if (dualQuaternion)
-              applyDualQuaternionSkinning(mat);
+            if (dualQuaternion) applyDualQuaternionSkinning(mat);
             variants.set(key, mat);
           } else mat = cached;
         }
@@ -352,8 +351,7 @@ export function buildSceneModel(
 
       // Without a skeleton every part is fixed to the root: one rigid assembly
       // for placed collision checks while its parts keep their built placement.
-      if (model.skeleton === null)
-        bindCollisionAssembly(group, parts.values());
+      if (model.skeleton === null) bindCollisionAssembly(group, parts.values());
 
       return {
         object: group,

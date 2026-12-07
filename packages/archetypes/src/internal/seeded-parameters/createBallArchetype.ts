@@ -1,14 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { IArchetypeDispatch } from "./IArchetypeDispatch";
-
-import { AutoMovieArchetypeOvalBall } from "../../sport/AutoMovieArchetypeOvalBall";
-
-import { AutoMovieArchetypePuck } from "../../sport/AutoMovieArchetypePuck";
-
-import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeSphericalBall";
-
 import { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
+import { AutoMovieArchetypeOvalBall } from "../../sport/AutoMovieArchetypeOvalBall";
+import { AutoMovieArchetypePuck } from "../../sport/AutoMovieArchetypePuck";
+import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeSphericalBall";
+import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 
 /** Reads a saved ball recipe using its canonical producer. */
 export function createBallArchetype(

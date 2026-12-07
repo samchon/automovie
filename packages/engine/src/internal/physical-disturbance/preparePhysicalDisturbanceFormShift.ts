@@ -29,20 +29,8 @@ export function preparePhysicalDisturbanceFormShift(
   }
   return (start: number): AutoMovieEnginePhysicalDisturbanceForm.IForm => {
     const u: number = start - origin;
-    const x: [number, number, number, number] = axis(
-      u,
-      a0.x,
-      a1.x,
-      a2.x,
-      a3.x,
-    );
-    const z: [number, number, number, number] = axis(
-      u,
-      a0.z,
-      a1.z,
-      a2.z,
-      a3.z,
-    );
+    const x: [number, number, number, number] = axis(u, a0.x, a1.x, a2.x, a3.x);
+    const z: [number, number, number, number] = axis(u, a0.z, a1.z, a2.z, a3.z);
     return {
       kind: "poly",
       start,

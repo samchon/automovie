@@ -1,6 +1,11 @@
-import type { IAutoMovieLinkBody, IAutoMovieTransform, IAutoMovieMotionSupport, IAutoMovieVector3 } from "@automovie/interface";
-import { preparePoint as spatialFramePreparePoint } from "../motion-frame/spatial-frame/preparePoint";
+import type {
+  IAutoMovieLinkBody,
+  IAutoMovieMotionSupport,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { preparePoint as spatialFramePreparePoint } from "../motion-frame/spatial-frame/preparePoint";
 import type { ILinkMass } from "./ILinkMass";
 
 /**

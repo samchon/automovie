@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 import type { HandgunActionsBuilder } from "./HandgunActionsBuilder";
 import type { HandgunActionsDrawn } from "./HandgunActionsDrawn";
-import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 
 /**
  * The trigger's part, its face at the read reach from the backstrap and

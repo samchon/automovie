@@ -1,12 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFork } from "./AutoMovieArchetypeFork";
-import { AutoMovieArchetypeHammer } from "./AutoMovieArchetypeHammer";
-import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
-import { AutoMovieArchetypeLadle } from "./AutoMovieArchetypeLadle";
-import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
-import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
-import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
-import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
 import { HAND_TOOL_DRAW_BANDS } from "../internal/hand-tool-geometry/HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_BLADE_DEPTH } from "../internal/hand-tool-geometry/HAND_TOOL_DRAW_BLADE_DEPTH";
 import { HAND_TOOL_DRAW_BOWL } from "../internal/hand-tool-geometry/HAND_TOOL_DRAW_BOWL";
@@ -22,8 +14,15 @@ import type { HandToolDrawFigures } from "../internal/hand-tool-geometry/HandToo
 import type { HandToolDrawKind } from "../internal/hand-tool-geometry/HandToolDrawKind";
 import type { HandToolDrawModel } from "../internal/hand-tool-geometry/HandToolDrawModel";
 import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
-
 import { createToolArchetype } from "../internal/hand-tool-geometry/createToolArchetype";
+import { AutoMovieArchetypeFork } from "./AutoMovieArchetypeFork";
+import { AutoMovieArchetypeHammer } from "./AutoMovieArchetypeHammer";
+import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
+import { AutoMovieArchetypeLadle } from "./AutoMovieArchetypeLadle";
+import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
+import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
+import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
+import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
 
 /** Constructs the tool archetype from its recipe. */
 export namespace AutoMovieArchetypeTool {

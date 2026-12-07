@@ -10,17 +10,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BALANCE_TOLERANCE } from "../balance-authoring/HUMAN_BALANCE_TOLERANCE";
-import { motionClock } from "../phase-clock/motionClock";
 import { prepareHumanBalanceCentre } from "../balance-reading/prepareHumanBalanceCentre";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
+import { motionClock } from "../phase-clock/motionClock";
+import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
+import type { Event } from "./prepare-sit-balance/Event";
 import type { ISeatDescent } from "./prepare-sit-balance/ISeatDescent";
 import type { ISeatTrajectory } from "./prepare-sit-balance/ISeatTrajectory";
-import type { Event } from "./prepare-sit-balance/Event";
 
 /**
  * Prepare the backward socket travel that precedes seat contact. The absolute

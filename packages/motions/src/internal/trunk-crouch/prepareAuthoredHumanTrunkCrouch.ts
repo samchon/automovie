@@ -8,23 +8,24 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanTrunkKnee,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import type { IHumanTrunkPoseKneeAngles } from "../trunk-pose/IHumanTrunkPoseKneeAngles";
-import { prepareHumanTrunkPoseKneeAngles } from "../trunk-pose/prepareHumanTrunkPoseKneeAngles";
-import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
-import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
-import { prepareHumanTrunkPoseCrouch } from "../trunk-pose/prepareHumanTrunkPoseCrouch";
-import { prepareHumanTrunkPoseKneeLegs } from "../trunk-pose/prepareHumanTrunkPoseKneeLegs";
-import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
+import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
+import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
+import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
+import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import { prepareHumanTrunkLedInfluence } from "../trunk-authoring/prepareHumanTrunkLedInfluence";
+import type { IHumanTrunkPoseKneeAngles } from "../trunk-pose/IHumanTrunkPoseKneeAngles";
+import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
+import { prepareHumanTrunkPoseCrouch } from "../trunk-pose/prepareHumanTrunkPoseCrouch";
+import { prepareHumanTrunkPoseKneeAngles } from "../trunk-pose/prepareHumanTrunkPoseKneeAngles";
+import { prepareHumanTrunkPoseKneeLegs } from "../trunk-pose/prepareHumanTrunkPoseKneeLegs";
 import { admitHumanTrunkCrouchKnee } from "./admitHumanTrunkCrouchKnee";
-import { prepareHumanTrunkCrouchLowering } from "./prepareHumanTrunkCrouchLowering";
 import { prepareHumanTrunkCrouchBend } from "./prepareHumanTrunkCrouchBend";
+import { prepareHumanTrunkCrouchLowering } from "./prepareHumanTrunkCrouchLowering";
 
 /**
  * Lower the hips into a crouch over planted legs.

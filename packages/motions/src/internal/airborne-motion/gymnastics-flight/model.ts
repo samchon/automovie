@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolveCenterOfMass } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolveCenterOfMass,
+} from "@automovie/interface";
 
 /**
  * The mass model of a body.

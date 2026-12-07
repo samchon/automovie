@@ -2,11 +2,11 @@ import { AutoMovieEngineFilmResponse } from "@automovie/engine";
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { allocateFilmTargets } from "./allocateFilmTargets";
-import { filmCurveIndex } from "./filmCurveIndex";
 import type { IFilmKernelTargets } from "./IFilmKernelTargets";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { IFilmTargets } from "./IFilmTargets";
+import { allocateFilmTargets } from "./allocateFilmTargets";
+import { filmCurveIndex } from "./filmCurveIndex";
 import { releaseFilmResponseTargets } from "./releaseFilmResponseTargets";
 
 /**
@@ -35,7 +35,17 @@ export function prepareFilmResponseTargets(
     AutoMovieEngineFilmResponse.autoMovieFilmResponseMatrix(optics);
   uniforms.tLinear!.value = targets.linear.texture;
   uniforms.tDepth!.value = targets.linear.depthTexture;
-  stage.response.set(m[0]!, m[1]!, m[2]!, m[3]!, m[4]!, m[5]!, m[6]!, m[7]!, m[8]!);
+  stage.response.set(
+    m[0]!,
+    m[1]!,
+    m[2]!,
+    m[3]!,
+    m[4]!,
+    m[5]!,
+    m[6]!,
+    m[7]!,
+    m[8]!,
+  );
   uniforms.uCurve!.value = filmCurveIndex(optics.toneMapping);
   uniforms.uGlareStrength!.value = optics.glare?.strength ?? 0;
   targets.kernels.forEach((kernel: IFilmKernelTargets, index: number): void => {

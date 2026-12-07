@@ -2,14 +2,15 @@ import {
   type IAutoMovieQuadraticRow,
   type IAutoMovieSolveBoundedDisplacement,
 } from "@automovie/interface";
-import {
-  admitQuadraticProgram,
-  solveQuadraticProgram,
-} from "./quadraticProgram";
+
 import type { IBoundedDisplacementBound } from "./boundedDisplacement/IBoundedDisplacementBound";
 import type { IBoundedDisplacementColumn } from "./boundedDisplacement/IBoundedDisplacementColumn";
 import type { IBoundedDisplacementProblem } from "./boundedDisplacement/IBoundedDisplacementProblem";
 import type { IBoundedDisplacementRowError } from "./boundedDisplacement/IBoundedDisplacementRowError";
+import {
+  admitQuadraticProgram,
+  solveQuadraticProgram,
+} from "./quadraticProgram";
 
 /**
  * Minimize mass-weighted squared travel within bounds and rows.

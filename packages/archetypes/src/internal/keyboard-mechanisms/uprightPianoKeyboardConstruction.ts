@@ -1,14 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { pedalPianoConstruction } from "./pedalPianoConstruction";
-
 import { KEYBOARD_CONSTRUCTION_ESTIMATES } from "./KEYBOARD_CONSTRUCTION_ESTIMATES";
+import { KEYBOARD_CONSTRUCTION_FALL } from "./KEYBOARD_CONSTRUCTION_FALL";
 import { KEYBOARD_CONSTRUCTION_KEYS } from "./KEYBOARD_CONSTRUCTION_KEYS";
 import type { UprightPianoKeyboardBuilder } from "./UprightPianoKeyboardBuilder";
 import type { UprightPianoKeyboardDrawn } from "./UprightPianoKeyboardDrawn";
 import { blackKeyboardConstruction as black } from "./blackKeyboardConstruction";
-import { KEYBOARD_CONSTRUCTION_FALL } from "./KEYBOARD_CONSTRUCTION_FALL";
+import { pedalPianoConstruction } from "./pedalPianoConstruction";
 
 /**
  * An upright piano: the case behind the keys from the floor to its height,
@@ -63,7 +62,11 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
     );
   builder.box(
     "key-bed",
-    AutoMovieEngineVector3.create(width - 2 * KEYBOARD_CONSTRUCTION_ESTIMATES.cheek, 0.04, length),
+    AutoMovieEngineVector3.create(
+      width - 2 * KEYBOARD_CONSTRUCTION_ESTIMATES.cheek,
+      0.04,
+      length,
+    ),
     AutoMovieEngineVector3.create(0, bed - 0.02, back + length / 2),
     { color: "#1d1b1a" },
   );
@@ -132,7 +135,11 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
   // The fallboard stands open against the case over the keys' back ends; its travel lays it forward over them.
   builder.box(
     "fallboard",
-    AutoMovieEngineVector3.create(whites * white, length, KEYBOARD_CONSTRUCTION_ESTIMATES.fallboard),
+    AutoMovieEngineVector3.create(
+      whites * white,
+      length,
+      KEYBOARD_CONSTRUCTION_ESTIMATES.fallboard,
+    ),
     AutoMovieEngineVector3.create(
       0,
       top + rise + KEYBOARD_CONSTRUCTION_ESTIMATES.fallboard + length / 2,
@@ -144,7 +151,11 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
     id: "lid",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top + rise + KEYBOARD_CONSTRUCTION_ESTIMATES.fallboard, back),
+      AutoMovieEngineVector3.create(
+        0,
+        top + rise + KEYBOARD_CONSTRUCTION_ESTIMATES.fallboard,
+        back,
+      ),
       AutoMovieEngineVector3.create(1, 0, 0),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),

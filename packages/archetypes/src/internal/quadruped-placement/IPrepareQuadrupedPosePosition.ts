@@ -7,8 +7,7 @@ import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
 export interface IPrepareQuadrupedPosePosition<
   Id extends string,
   Dimension extends string,
->
-  extends IQuadrupedPosePlanState {
+> extends IQuadrupedPosePlanState {
   /**
    * Apply admitted frames to parts and contacts in a fresh model.
    */

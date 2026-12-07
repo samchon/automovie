@@ -1,13 +1,19 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionPropHold, IAutoMovieRigidTransform } from "@automovie/interface";
-import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
-import { findHumanProp } from "../../action-placement/index";
-import { prepareSelectHumanFlight } from "../../prop-custody/prepareSelectHumanFlight";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionPropHold,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { findHumanProp } from "../../action-placement/index";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
+import { prepareSelectHumanFlight } from "../../prop-custody/prepareSelectHumanFlight";
 import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
 import type { Flights as HumanPropFlightFlights } from "./Flights";
-import { prepareFlights as humanPropFlightPrepareFlights } from "./prepareFlights";
 import { prepareActive as humanPropFlightPrepareActive } from "./prepareActive";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareFlights as humanPropFlightPrepareFlights } from "./prepareFlights";
 
 /*
  * Props that fly: every launch an action publishes
@@ -62,7 +68,10 @@ export function prepareApproach(
   function prepareReserved(): (
     t: number,
   ) => IAutoMovieMotionHumanPropFlight.IFlight | undefined {
-    const flights: HumanPropFlightFlights = humanPropFlightPrepareFlights(self, subject);
+    const flights: HumanPropFlightFlights = humanPropFlightPrepareFlights(
+      self,
+      subject,
+    );
     const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
       findHumanProp(self, subject);
     return (t: number): IAutoMovieMotionHumanPropFlight.IFlight | undefined => {
@@ -111,7 +120,9 @@ export function prepareApproach(
     };
   }
   const active =
-    reserved.length === 0 ? humanPropFlightPrepareActive(self, subject) : prepareReserved();
+    reserved.length === 0
+      ? humanPropFlightPrepareActive(self, subject)
+      : prepareReserved();
   return (
     t: number,
     before: number,

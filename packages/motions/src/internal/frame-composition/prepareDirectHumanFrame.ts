@@ -88,206 +88,6 @@ const BODY_DIRECT_FRAME_CACHE: WeakMap<
   IBodyDirectFrameCache
 > = new WeakMap();
 
-/** Reuse immutable per-body direct-frame output tables across performers. */
-function readDirectFrameLayout(
-  body: IAutoMovieMotionHumanBody,
-  requested: readonly AutoMovieHumanoidBone[],
-): IDirectFrameLayout {
-  let cache: IBodyDirectFrameCache | undefined =
-    BODY_DIRECT_FRAME_CACHE.get(body);
-  if (
-    cache === undefined ||
-    cache.skeleton !== body.skeleton ||
-    cache.topology !== body.topology ||
-    cache.settled !== body.settled ||
-    cache.projection !== body.projection ||
-    cache.projectionJoints !== body.projection.joints ||
-    cache.projectionJointsValues !== body.projection.joints.values ||
-    cache.projectionValues !== body.projection.values
-  ) {
-    cache = {
-      skeleton: body.skeleton,
-      topology: body.topology,
-      settled: body.settled,
-      projection: body.projection,
-      projectionJoints: body.projection.joints,
-      projectionJointsValues: body.projection.joints.values,
-      projectionValues: body.projection.values,
-      reachable: new Set(body.topology.reachableBones),
-      settledSet: new Set(body.settled),
-      layouts: new Map<string, IDirectFrameLayout>(),
-    };
-    BODY_DIRECT_FRAME_CACHE.set(body, cache);
-  }
-  const key: string = requested.join(",");
-  let layout: IDirectFrameLayout | undefined = cache.layouts.get(key);
-  if (layout !== undefined) return layout;
-  const output: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
-  for (let i: number = 0; i < requested.length; ++i) {
-    const bone: AutoMovieHumanoidBone = requested[i]!;
-    if (cache.reachable.has(bone)) include(body, output, bone);
-  }
-  const { id, bones }: IAutoMovieMotionHumanBody["skeleton"] = body.skeleton;
-  const projectValues: IAutoMovieClampPose.IJoints["values"] =
-    body.projection.joints.values;
-  const standardProjection: boolean =
-    body.projection.joints.values === body.projection.values;
-  const rowBones: AutoMovieHumanoidBone[] = [];
-  const rowSettledList: number[] = [];
-  for (let i: number = 0; i < bones.length; ++i) {
-    const bone: AutoMovieHumanoidBone = bones[i]!.bone;
-    if (output.has(bone)) {
-      rowBones.push(bone);
-      rowSettledList.push(cache.settledSet.has(bone) ? 1 : 0);
-    }
-  }
-  const rowCount: number = rowBones.length;
-  const rowSettled: Uint8Array = Uint8Array.from(rowSettledList);
-  const zeroF: Float64Array = new Float64Array(rowCount);
-  const zeroA: Float64Array = new Float64Array(rowCount);
-  const zeroT: Float64Array = new Float64Array(rowCount);
-  if (standardProjection) {
-    for (let i: number = 0; i < rowCount; ++i) {
-      if (rowSettled[i] === 1) continue;
-      const clamped: IAutoMovieJointPose = projectValues(
-        rowBones[i]!,
-        0,
-        0,
-        0,
-      );
-      zeroF[i] = clamped.flexion ?? 0;
-      zeroA[i] = clamped.abduction ?? 0;
-      zeroT[i] = clamped.twist ?? 0;
-    }
-  }
-  layout = {
-    skeletonId: id,
-    output,
-    rowBones,
-    rowCount,
-    rowSettled,
-    standardProjection,
-    projectValues,
-    zeroF,
-    zeroA,
-    zeroT,
-  };
-  cache.layouts.set(key, layout);
-  return layout;
-}
-
-/**
- * Bind an in-place world-space limb writer for `prepareDirectHumanFrame`, which
- * owns its transient posture dictionary exclusively.
- */
-function prepareDirectLimbApply(
-  body: IAutoMovieMotionHumanBody,
-  track: IAutoMovieMotionHumanPreparedLimb,
-): (t: number, posture: IAutoMovieMotionHumanPosture) => void {
-  const read: (t: number) => IAutoMovieRigidTransform =
-    prepareReadPreparedLimbFrame(track);
-  const swivel: (t: number) => number = prepareReadPreparedScalar(track.swivel);
-  const twist: (t: number) => number = prepareReadPreparedScalar(track.twist);
-  const wrist: ((t: number) => IAutoMovieVector3) | undefined =
-    track.wrist === undefined
-      ? undefined
-      : prepareReadPreparedVector(track.wrist);
-  const constants: IAutoMoviePrepareChainConstants.IConstants =
-    body.chains[track.limb]!;
-  const parent: ReturnType<typeof preparePlacePreparedBone> =
-    preparePlacePreparedBone(body, constants.parent!);
-  const close: ReturnType<typeof prepareClosePreparedLimb> =
-    prepareClosePreparedLimb(body, track.limb);
-  const chain: IAutoMoviePlantChain = constants.chain;
-  const upperBone: IAutoMoviePlantChain["upper"] = chain.upper;
-  const lowerBone: IAutoMoviePlantChain["lower"] = chain.lower;
-  const endBone: IAutoMoviePlantChain["effector"] = chain.effector;
-  const mixes: boolean = track.weight !== undefined || track.mask !== undefined;
-  if (wrist === undefined && !mixes) {
-    return (t: number, posture: IAutoMovieMotionHumanPosture): void => {
-      const goal: IAutoMovieRigidTransform = read(t);
-      const closed: IPreparedLimbJoints = close(parent(posture), {
-        position: goal.position,
-        rotation: goal.rotation,
-        swivel: swivel(t),
-        twist: twist(t),
-      });
-      const joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
-      joints[upperBone] = [
-        closed.upper.flexion ?? 0,
-        closed.upper.abduction ?? 0,
-        closed.upper.twist ?? 0,
-      ];
-      joints[lowerBone] = [
-        closed.lower.flexion ?? 0,
-        closed.lower.abduction ?? 0,
-        closed.lower.twist ?? 0,
-      ];
-      joints[endBone] = [
-        closed.end.flexion ?? 0,
-        closed.end.abduction ?? 0,
-        closed.end.twist ?? 0,
-      ];
-    };
-  }
-  const weight: (t: number) => number = prepareReadPreparedWeight(track);
-  const upper: ReturnType<typeof prepareMixPreparedJoint> =
-    prepareMixPreparedJoint(body, upperBone, mixes);
-  const lower: ReturnType<typeof prepareMixPreparedJoint> =
-    prepareMixPreparedJoint(body, lowerBone, mixes);
-  const end: ReturnType<typeof prepareMixPreparedJoint> =
-    prepareMixPreparedJoint(body, endBone, mixes);
-  return (t: number, posture: IAutoMovieMotionHumanPosture): void => {
-    const goal: IAutoMovieRigidTransform = read(t);
-    const closed: IPreparedLimbJoints = close(
-      parent(posture),
-      wrist === undefined
-        ? {
-            position: goal.position,
-            rotation: goal.rotation,
-            swivel: swivel(t),
-            twist: twist(t),
-          }
-        : {
-            position: goal.position,
-            rotation: goal.rotation,
-            swivel: swivel(t),
-            twist: twist(t),
-            wrist: wrist(t),
-          },
-    );
-    const whole: number = weight(t);
-    const joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
-    joints[upperBone] = upper(
-      joints[upperBone],
-      [
-        closed.upper.flexion ?? 0,
-        closed.upper.abduction ?? 0,
-        closed.upper.twist ?? 0,
-      ],
-      whole,
-    );
-    joints[lowerBone] = lower(
-      joints[lowerBone],
-      [
-        closed.lower.flexion ?? 0,
-        closed.lower.abduction ?? 0,
-        closed.lower.twist ?? 0,
-      ],
-      whole,
-    );
-    joints[endBone] = end(
-      joints[endBone],
-      [
-        closed.end.flexion ?? 0,
-        closed.end.abduction ?? 0,
-        closed.end.twist ?? 0,
-      ],
-      whole,
-    );
-  };
-}
-
 /**
  * Bind a direct world-space motion's exact track and joint dependencies for
  * any explicit bone demand, including full-skeleton demands, bypassing segment
@@ -477,5 +277,200 @@ export function prepareDirectHumanFrame(
         busy = false;
       }
     }
+  };
+}
+
+/** Reuse immutable per-body direct-frame output tables across performers. */
+function readDirectFrameLayout(
+  body: IAutoMovieMotionHumanBody,
+  requested: readonly AutoMovieHumanoidBone[],
+): IDirectFrameLayout {
+  let cache: IBodyDirectFrameCache | undefined =
+    BODY_DIRECT_FRAME_CACHE.get(body);
+  if (
+    cache === undefined ||
+    cache.skeleton !== body.skeleton ||
+    cache.topology !== body.topology ||
+    cache.settled !== body.settled ||
+    cache.projection !== body.projection ||
+    cache.projectionJoints !== body.projection.joints ||
+    cache.projectionJointsValues !== body.projection.joints.values ||
+    cache.projectionValues !== body.projection.values
+  ) {
+    cache = {
+      skeleton: body.skeleton,
+      topology: body.topology,
+      settled: body.settled,
+      projection: body.projection,
+      projectionJoints: body.projection.joints,
+      projectionJointsValues: body.projection.joints.values,
+      projectionValues: body.projection.values,
+      reachable: new Set(body.topology.reachableBones),
+      settledSet: new Set(body.settled),
+      layouts: new Map<string, IDirectFrameLayout>(),
+    };
+    BODY_DIRECT_FRAME_CACHE.set(body, cache);
+  }
+  const key: string = requested.join(",");
+  let layout: IDirectFrameLayout | undefined = cache.layouts.get(key);
+  if (layout !== undefined) return layout;
+  const output: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
+  for (let i: number = 0; i < requested.length; ++i) {
+    const bone: AutoMovieHumanoidBone = requested[i]!;
+    if (cache.reachable.has(bone)) include(body, output, bone);
+  }
+  const { id, bones }: IAutoMovieMotionHumanBody["skeleton"] = body.skeleton;
+  const projectValues: IAutoMovieClampPose.IJoints["values"] =
+    body.projection.joints.values;
+  const standardProjection: boolean =
+    body.projection.joints.values === body.projection.values;
+  const rowBones: AutoMovieHumanoidBone[] = [];
+  const rowSettledList: number[] = [];
+  for (let i: number = 0; i < bones.length; ++i) {
+    const bone: AutoMovieHumanoidBone = bones[i]!.bone;
+    if (output.has(bone)) {
+      rowBones.push(bone);
+      rowSettledList.push(cache.settledSet.has(bone) ? 1 : 0);
+    }
+  }
+  const rowCount: number = rowBones.length;
+  const rowSettled: Uint8Array = Uint8Array.from(rowSettledList);
+  const zeroF: Float64Array = new Float64Array(rowCount);
+  const zeroA: Float64Array = new Float64Array(rowCount);
+  const zeroT: Float64Array = new Float64Array(rowCount);
+  if (standardProjection) {
+    for (let i: number = 0; i < rowCount; ++i) {
+      if (rowSettled[i] === 1) continue;
+      const clamped: IAutoMovieJointPose = projectValues(rowBones[i]!, 0, 0, 0);
+      zeroF[i] = clamped.flexion ?? 0;
+      zeroA[i] = clamped.abduction ?? 0;
+      zeroT[i] = clamped.twist ?? 0;
+    }
+  }
+  layout = {
+    skeletonId: id,
+    output,
+    rowBones,
+    rowCount,
+    rowSettled,
+    standardProjection,
+    projectValues,
+    zeroF,
+    zeroA,
+    zeroT,
+  };
+  cache.layouts.set(key, layout);
+  return layout;
+}
+
+/**
+ * Bind an in-place world-space limb writer for `prepareDirectHumanFrame`, which
+ * owns its transient posture dictionary exclusively.
+ */
+function prepareDirectLimbApply(
+  body: IAutoMovieMotionHumanBody,
+  track: IAutoMovieMotionHumanPreparedLimb,
+): (t: number, posture: IAutoMovieMotionHumanPosture) => void {
+  const read: (t: number) => IAutoMovieRigidTransform =
+    prepareReadPreparedLimbFrame(track);
+  const swivel: (t: number) => number = prepareReadPreparedScalar(track.swivel);
+  const twist: (t: number) => number = prepareReadPreparedScalar(track.twist);
+  const wrist: ((t: number) => IAutoMovieVector3) | undefined =
+    track.wrist === undefined
+      ? undefined
+      : prepareReadPreparedVector(track.wrist);
+  const constants: IAutoMoviePrepareChainConstants.IConstants =
+    body.chains[track.limb]!;
+  const parent: ReturnType<typeof preparePlacePreparedBone> =
+    preparePlacePreparedBone(body, constants.parent!);
+  const close: ReturnType<typeof prepareClosePreparedLimb> =
+    prepareClosePreparedLimb(body, track.limb);
+  const chain: IAutoMoviePlantChain = constants.chain;
+  const upperBone: IAutoMoviePlantChain["upper"] = chain.upper;
+  const lowerBone: IAutoMoviePlantChain["lower"] = chain.lower;
+  const endBone: IAutoMoviePlantChain["effector"] = chain.effector;
+  const mixes: boolean = track.weight !== undefined || track.mask !== undefined;
+  if (wrist === undefined && !mixes) {
+    return (t: number, posture: IAutoMovieMotionHumanPosture): void => {
+      const goal: IAutoMovieRigidTransform = read(t);
+      const closed: IPreparedLimbJoints = close(parent(posture), {
+        position: goal.position,
+        rotation: goal.rotation,
+        swivel: swivel(t),
+        twist: twist(t),
+      });
+      const joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
+      joints[upperBone] = [
+        closed.upper.flexion ?? 0,
+        closed.upper.abduction ?? 0,
+        closed.upper.twist ?? 0,
+      ];
+      joints[lowerBone] = [
+        closed.lower.flexion ?? 0,
+        closed.lower.abduction ?? 0,
+        closed.lower.twist ?? 0,
+      ];
+      joints[endBone] = [
+        closed.end.flexion ?? 0,
+        closed.end.abduction ?? 0,
+        closed.end.twist ?? 0,
+      ];
+    };
+  }
+  const weight: (t: number) => number = prepareReadPreparedWeight(track);
+  const upper: ReturnType<typeof prepareMixPreparedJoint> =
+    prepareMixPreparedJoint(body, upperBone, mixes);
+  const lower: ReturnType<typeof prepareMixPreparedJoint> =
+    prepareMixPreparedJoint(body, lowerBone, mixes);
+  const end: ReturnType<typeof prepareMixPreparedJoint> =
+    prepareMixPreparedJoint(body, endBone, mixes);
+  return (t: number, posture: IAutoMovieMotionHumanPosture): void => {
+    const goal: IAutoMovieRigidTransform = read(t);
+    const closed: IPreparedLimbJoints = close(
+      parent(posture),
+      wrist === undefined
+        ? {
+            position: goal.position,
+            rotation: goal.rotation,
+            swivel: swivel(t),
+            twist: twist(t),
+          }
+        : {
+            position: goal.position,
+            rotation: goal.rotation,
+            swivel: swivel(t),
+            twist: twist(t),
+            wrist: wrist(t),
+          },
+    );
+    const whole: number = weight(t);
+    const joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
+    joints[upperBone] = upper(
+      joints[upperBone],
+      [
+        closed.upper.flexion ?? 0,
+        closed.upper.abduction ?? 0,
+        closed.upper.twist ?? 0,
+      ],
+      whole,
+    );
+    joints[lowerBone] = lower(
+      joints[lowerBone],
+      [
+        closed.lower.flexion ?? 0,
+        closed.lower.abduction ?? 0,
+        closed.lower.twist ?? 0,
+      ],
+      whole,
+    );
+    joints[endBone] = end(
+      joints[endBone],
+      [
+        closed.end.flexion ?? 0,
+        closed.end.abduction ?? 0,
+        closed.end.twist ?? 0,
+      ],
+      whole,
+    );
   };
 }

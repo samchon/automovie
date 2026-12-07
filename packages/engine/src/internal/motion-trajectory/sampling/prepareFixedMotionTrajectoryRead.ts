@@ -4,10 +4,10 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { copyMotionTrajectoryQuaternion } from "./copyMotionTrajectoryQuaternion";
 import type { IMotionTrajectoryFixed } from "./IMotionTrajectoryFixed";
 import type { IMotionTrajectoryFixedSamples } from "./IMotionTrajectoryFixedSamples";
 import type { IMotionTrajectoryFixedStep } from "./IMotionTrajectoryFixedStep";
+import { copyMotionTrajectoryQuaternion } from "./copyMotionTrajectoryQuaternion";
 import { prepareFixedMotionTrajectoryQuaternion } from "./prepareFixedMotionTrajectoryQuaternion";
 import { prepareFixedMotionTrajectoryVector } from "./prepareFixedMotionTrajectoryVector";
 import { prepareUniformMotionTrajectorySegment } from "./prepareUniformMotionTrajectorySegment";

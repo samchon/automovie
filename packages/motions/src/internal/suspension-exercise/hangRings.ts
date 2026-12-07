@@ -1,32 +1,32 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanWorkout,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-  IAutoMovieAffordance,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBones,
-  IAutoMovieResolvedBone,
+  IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanWorkout,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineBoneIndex,
-} from "@automovie/engine";
 
-import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareHumanElbowPole } from "../body-kinematics/prepareHumanElbowPole";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /**
  * A workout's writer whose fists are hung on two grips, as still rings are hung

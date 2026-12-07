@@ -1,9 +1,10 @@
 import type { IAutoMovieMeshPiece } from "@automovie/interface";
-import type { IPieceTally } from "./IPieceTally";
-import { orientableOf } from "./orientableOf";
+
 import { createDisjointSet } from "../disjoint-set/createDisjointSet";
 import { findDisjointSet } from "../disjoint-set/findDisjointSet";
 import { joinDisjointSet } from "../disjoint-set/joinDisjointSet";
+import type { IPieceTally } from "./IPieceTally";
+import { orientableOf } from "./orientableOf";
 
 /*
  * The record of one gathered piece.

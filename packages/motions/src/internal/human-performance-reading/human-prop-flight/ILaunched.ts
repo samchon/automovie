@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPropFlight, IAutoMovieMotionPropLaunch } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionPropLaunch,
+} from "@automovie/interface";
 
 /**
  * A published launch, placed.

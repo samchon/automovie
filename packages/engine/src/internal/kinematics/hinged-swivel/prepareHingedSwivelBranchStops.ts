@@ -1,4 +1,8 @@
-import type { IAutoMovieHingedArmSpan, IAutoMovieHingedArmSwivel, IAutoMovieHingedChainGeometry } from "@automovie/interface";
+import type {
+  IAutoMovieHingedArmSpan,
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedChainGeometry,
+} from "@automovie/interface";
 
 import type { IHingedSwivelBranchStops } from "./IHingedSwivelBranchStops";
 

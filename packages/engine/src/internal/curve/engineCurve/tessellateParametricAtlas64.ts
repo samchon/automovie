@@ -1,12 +1,18 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieCanonicalBoundaryPhase64, type IAutoMovieMesh, type IAutoMovieTessellateParametricAtlas64 } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieCanonicalBoundaryPhase64,
+  type IAutoMovieMesh,
+  type IAutoMovieTessellateParametricAtlas64,
+} from "@automovie/interface";
+
+import { compare as compareCanonicalPhase64 } from "../engineCanonicalBoundary64/compare";
+import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
+import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
+import { clone as clone64 } from "../engineCurveMath64/clone";
+import { scale as scale64 } from "../engineCurveMath64/scale";
+import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IAtlasIdentifiedPoint } from "./IAtlasIdentifiedPoint";
 import type { ITessellateParametricAtlas64Counts } from "./ITessellateParametricAtlas64Counts";
-import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
-import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
-import { compare as compareCanonicalPhase64 } from "../engineCanonicalBoundary64/compare";
-import { sub as sub64 } from "../engineCurveMath64/sub";
-import { scale as scale64 } from "../engineCurveMath64/scale";
-import { clone as clone64 } from "../engineCurveMath64/clone";
 
 /** Tessellate a fixed parametric atlas with shared boundary samples. */
 export function tessellateParametricAtlas64(
@@ -357,14 +363,8 @@ export function tessellateParametricAtlas64(
           (id: number): AutoMovieVector3Tuple =>
             mesh.positions.slice(3 * id, 3 * id + 3) as AutoMovieVector3Tuple,
         );
-        const a: AutoMovieVector3Tuple = sub64(
-          p[1]!,
-          p[0]!,
-        ),
-          b: AutoMovieVector3Tuple = sub64(
-            p[2]!,
-            p[0]!,
-          );
+        const a: AutoMovieVector3Tuple = sub64(p[1]!, p[0]!),
+          b: AutoMovieVector3Tuple = sub64(p[2]!, p[0]!);
         const scaleA: number = Math.max(...a.map(Math.abs)),
           scaleB: number = Math.max(...b.map(Math.abs));
         const aa: AutoMovieVector3Tuple =
@@ -479,9 +479,7 @@ export function tessellateParametricAtlas64(
           }
         }
         const id: number = counts.vertices++;
-        mesh.positions.push(
-          ...scale64(source.point, 0.001),
-        );
+        mesh.positions.push(...scale64(source.point, 0.001));
         mesh.normals!.push(
           ...(length > 0 ? scale64(normal, 1 / length) : [0, 0, 0]),
         );

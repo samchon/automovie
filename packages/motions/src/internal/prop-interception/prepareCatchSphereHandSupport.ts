@@ -1,9 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
-import { listResolvedBones } from "./listResolvedBones";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import { bisectCatchSphereHandOffset } from "./bisectCatchSphereHandOffset";
 import { hasCatchSpherePalmCollider } from "./hasCatchSpherePalmCollider";
+import { listResolvedBones } from "./listResolvedBones";
 import { readCatchSpherePalm } from "./readCatchSpherePalm";
 
 /*
@@ -22,7 +30,10 @@ export function prepareCatchSphereHandSupport(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (radius: number) => number | undefined {
-  const socket: ReturnType<typeof readCatchSpherePalm> = readCatchSpherePalm(body, side);
+  const socket: ReturnType<typeof readCatchSpherePalm> = readCatchSpherePalm(
+    body,
+    side,
+  );
   if (!hasCatchSpherePalmCollider(body, socket)) return (): undefined => undefined;
   const identity: ReturnType<typeof AutoMovieEngineQuaternion.identity> =
     AutoMovieEngineQuaternion.identity();

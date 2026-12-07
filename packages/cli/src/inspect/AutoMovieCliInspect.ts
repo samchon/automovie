@@ -1,9 +1,9 @@
-import type { AutoMovieCliInspectTypes } from "./AutoMovieCliInspectTypes";
 import { INSPECT_HOST_OPTIONS } from "../internal/inspect/INSPECT_HOST_OPTIONS";
-import { readInspectHostOptions } from "../internal/inspect/readInspectHostOptions";
 import { formatInspectorUrl } from "../internal/inspect/formatInspectorUrl";
+import { readInspectHostOptions } from "../internal/inspect/readInspectHostOptions";
 import { runInspectCommand } from "../internal/inspect/runInspectCommand";
 import { serveInspectorPage } from "../internal/inspect/serveInspectorPage";
+import type { AutoMovieCliInspectTypes } from "./AutoMovieCliInspectTypes";
 
 /** Public operations for the `automovie inspect` command and Inspector page. */
 export namespace AutoMovieCliInspect {

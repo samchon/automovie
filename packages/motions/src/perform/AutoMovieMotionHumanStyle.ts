@@ -2,6 +2,7 @@ import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanStyle,
 } from "@automovie/interface";
+
 import { reaches as humanPerformanceStyleReaches } from "../internal/human-performance-reading/human-performance-style/reaches";
 
 /**

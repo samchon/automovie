@@ -1,6 +1,6 @@
-import type { IEquinePackSaddleResult } from "./IEquinePackSaddleResult";
-import { EQUINE_PACK_MULE } from "./EQUINE_PACK_MULE";
 import { EQUINE_PACK_CARGO } from "./EQUINE_PACK_CARGO";
+import { EQUINE_PACK_MULE } from "./EQUINE_PACK_MULE";
+import type { IEquinePackSaddleResult } from "./IEquinePackSaddleResult";
 
 /**
  * The cargo saddle's size for an equid: its pads along and across the back,

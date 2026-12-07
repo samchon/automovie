@@ -1,10 +1,16 @@
-import type { IAutoMovieHumanF1, IAutoMovieHumanF1NativeLaw, IAutoMovieHumanF1NativeRoot, IAutoMovieViewPart } from "@automovie/interface";
-import type { HumanF1NativeBuildResult } from "../f1-native-build/HumanF1NativeBuildResult";
+import type {
+  IAutoMovieHumanF1,
+  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanF1NativeRoot,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1BreastProjection } from "../../../generation/AutoMovieHumanF1BreastProjection";
 import type { AutoMovieHumanF1NativeCalibration } from "../../../generation/AutoMovieHumanF1NativeCalibration";
-import { buildHumanF1Native } from "../f1-native-build/buildHumanF1Native";
-import { humanF1BreastProjectionPrepare } from "../../chest/f1-breast-projection/humanF1BreastProjectionPrepare";
 import { humanF1NativeCalibrationReadReference } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationReadReference";
+import { humanF1BreastProjectionPrepare } from "../../chest/f1-breast-projection/humanF1BreastProjectionPrepare";
+import type { HumanF1NativeBuildResult } from "../f1-native-build/HumanF1NativeBuildResult";
+import { buildHumanF1Native } from "../f1-native-build/buildHumanF1Native";
 
 /**
  * Resolve the actual F1 calibration once for this original assembly/source-bank lifetime.
@@ -27,13 +33,9 @@ export function humanF1NativeLawPrepare(
     fields,
     projectionOwner,
   }: AutoMovieHumanF1NativeCalibration.IReference =
-    humanF1NativeCalibrationReadReference(
-      original,
-      originals,
-      (): void => {
-        nativeSourceReadAttempts++;
-      },
-    );
+    humanF1NativeCalibrationReadReference(original, originals, (): void => {
+      nativeSourceReadAttempts++;
+    });
   const breastProjection: AutoMovieHumanF1BreastProjection.IPrepared =
     humanF1BreastProjectionPrepare(original, originals);
   const rootCalibrations: Map<

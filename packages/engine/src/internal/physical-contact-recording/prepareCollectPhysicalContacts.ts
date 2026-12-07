@@ -11,8 +11,8 @@ import type {
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import { prepareRecordPhysicalContact } from "./prepareRecordPhysicalContact";
 import { scale } from "../vectors/vector3";
+import { prepareRecordPhysicalContact } from "./prepareRecordPhysicalContact";
 
 export function prepareCollectPhysicalContacts(
   world: AutoMovieEngineXpbdWorld,

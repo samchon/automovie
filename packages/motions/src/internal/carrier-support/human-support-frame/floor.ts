@@ -1,4 +1,12 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanSeated, AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 
 /**

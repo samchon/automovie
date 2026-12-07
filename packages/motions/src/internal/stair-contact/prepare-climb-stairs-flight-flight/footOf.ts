@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanFoot,
+} from "@automovie/interface";
+
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 
 /**

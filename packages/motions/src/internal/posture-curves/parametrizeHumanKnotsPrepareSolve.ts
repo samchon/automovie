@@ -1,12 +1,12 @@
-import type { IHumanKnotTimingLimit } from "./IHumanKnotTimingLimit";
-import type { IHumanKnotTimingProblem } from "./IHumanKnotTimingProblem";
 import type { IHumanPathParameterizationAcceleration } from "../path-timing/IHumanPathParameterizationAcceleration";
 import type { IHumanPathParameterizationResult } from "../path-timing/IHumanPathParameterizationResult";
 import type { IHumanPathParameterizationTimed } from "../path-timing/IHumanPathParameterizationTimed";
-import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 import { parametrizeHumanPath } from "../path-timing/parametrizeHumanPath";
 import { timeHumanPath } from "../path-timing/timeHumanPath";
+import type { IHumanKnotTimingLimit } from "./IHumanKnotTimingLimit";
+import type { IHumanKnotTimingProblem } from "./IHumanKnotTimingProblem";
 import { parametrizeHumanKnotsTighter as tighter } from "./parametrizeHumanKnotsTighter";
+import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 
 /**
  * The constraints at every gridpoint and the TOPP-RA solve over them: each

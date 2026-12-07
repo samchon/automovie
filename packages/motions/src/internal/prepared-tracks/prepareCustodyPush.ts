@@ -14,26 +14,26 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
-import type { IHumanLimbKey } from "./IHumanLimbKey";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  prepareAssembleHumanPosture,
-} from "../body-kinematics/prepareAssembleHumanPosture";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import {
+  prepareAssembleHumanPosture,
+} from "../body-kinematics/prepareAssembleHumanPosture";
 import { admitHumanDrivenGripKeys } from "../object-articulation/admitHumanDrivenGripKeys";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { preparePushUnderlay } from "./prepare-custody-push/preparePushUnderlay";
-import type { IPushCourse } from "./prepare-custody-push/IPushCourse";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IContactKey } from "./prepare-custody-push/IContactKey";
+import type { IPushCourse } from "./prepare-custody-push/IPushCourse";
 import { prepareCourse } from "./prepare-custody-push/prepareCourse";
+import { preparePushUnderlay } from "./prepare-custody-push/preparePushUnderlay";
+import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 
 /** Prepare the carrier track and the arms that close on its moving frame. */
 export function prepareCustodyPush<Instant extends string>(

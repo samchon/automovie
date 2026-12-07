@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 
+import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import type { FractionVector } from "./FractionVector";
+import type { Scalar } from "./Scalar";
 import { addScaled } from "./addScaled";
 import { asVector } from "./asVector";
-import type { Scalar } from "./Scalar";
-import type { FractionVector } from "./FractionVector";
 
 export function support(
   center: FractionVector,

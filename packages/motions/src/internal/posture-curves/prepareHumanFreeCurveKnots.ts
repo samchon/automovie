@@ -1,12 +1,16 @@
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanPosture, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKnot";
+import type { IPrepareHumanFreeCurvePrepared as IPrepared } from "./IPrepareHumanFreeCurvePrepared";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";
 import { prepareHumanFreeCurveIntervals } from "./prepareHumanFreeCurveIntervals";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
-import type { IPrepareHumanFreeCurvePrepared as IPrepared } from "./IPrepareHumanFreeCurvePrepared";
 
 /**
  * The origin and the knots toward each end, solved with the native FK source,
@@ -36,7 +40,9 @@ export function prepareHumanFreeCurveKnots(
     pivot = 0.5;
   }
   if (origin === undefined) return undefined;
-  const intervals: ReturnType<typeof prepareHumanFreeCurveIntervals> = prepareHumanFreeCurveIntervals({ at, correct });
+  const intervals: ReturnType<typeof prepareHumanFreeCurveIntervals> = prepareHumanFreeCurveIntervals(
+    { at, correct },
+  );
   function chain(end: number): IHumanFreeCurveIntervalsKnot[] {
     return intervals({
       start: pivot,

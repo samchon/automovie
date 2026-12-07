@@ -1,20 +1,20 @@
 import type { IAutoMovieModel } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderBakeFormationCycleProps } from "../../scene/IAutoMovieRenderBakeFormationCycleProps";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { collectOwnedResources } from "../scene-assembly/collectOwnedResources";
-import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
-import { bakeFormationCycle } from "./bakeFormationCycle";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
-import type { IAutoMovieRenderBakeFormationCycleProps } from "../../scene/IAutoMovieRenderBakeFormationCycleProps";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
+import { bakeFormationCycle } from "./bakeFormationCycle";
 import { flattenRigidParts } from "./flattenRigidParts";
-import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 
 /**
  * Flatten one runtime model for a chunked instancing consumer.
@@ -49,8 +49,7 @@ export function flattenInstancedModel(
   built.object.traverse((object: THREE.Object3D): void => {
     if (!isMesh(object)) return;
     temporary.add(object.geometry);
-    if (isSkinnedMesh(object))
-      temporary.add(object.skeleton);
+    if (isSkinnedMesh(object)) temporary.add(object.skeleton);
   });
   let representation: IInstancedGeometry | undefined;
   let cycle: IAutoMovieRenderFormationCycle | null = null;

@@ -1,9 +1,15 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanEvaluator, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { preparePlantPreparedPosture } from "../prepared-track-sampling/preparePlantPreparedPosture";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEvaluator,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
+import { preparePlantPreparedPosture } from "../prepared-track-sampling/preparePlantPreparedPosture";
+import type { IHumanEvaluated } from "./IHumanEvaluated";
 import type { Sample } from "./Sample";
 import { prepareEvaluation } from "./prepareEvaluation";
-import type { IHumanEvaluated } from "./IHumanEvaluated";
 
 /**
  * Read a prepared motion's posture at one second.

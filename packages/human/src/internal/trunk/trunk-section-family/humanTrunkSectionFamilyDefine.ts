@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanTrunkSectionFamily, IAutoMovieHumanTrunkViews } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkSectionFamily,
+  IAutoMovieHumanTrunkViews,
+} from "@automovie/interface";
 
 import { humanTrunkSectionFamilyAt } from "./humanTrunkSectionFamilyAt";
 
@@ -14,7 +17,10 @@ export function humanTrunkSectionFamilyDefine(
       throw new Error(
         `Trunk section family repeats the named plane ${site.site}`,
       );
-    planes.set(site.site, humanTrunkSectionFamilyAt(site, previous?.get(site.site)));
+    planes.set(
+      site.site,
+      humanTrunkSectionFamilyAt(site, previous?.get(site.site)),
+    );
   }
   return planes;
 }

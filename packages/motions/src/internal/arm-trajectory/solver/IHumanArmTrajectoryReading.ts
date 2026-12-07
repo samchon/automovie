@@ -1,4 +1,3 @@
-
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 
 /**

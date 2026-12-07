@@ -14,10 +14,22 @@ export function contactBoundsDistance(
   b: IAutoMovieResolveContactEvents.IBounds,
 ): number {
   const dx: number =
-    a.min.x > b.max.x ? a.min.x - b.max.x : b.min.x > a.max.x ? b.min.x - a.max.x : 0;
+    a.min.x > b.max.x
+      ? a.min.x - b.max.x
+      : b.min.x > a.max.x
+        ? b.min.x - a.max.x
+        : 0;
   const dy: number =
-    a.min.y > b.max.y ? a.min.y - b.max.y : b.min.y > a.max.y ? b.min.y - a.max.y : 0;
+    a.min.y > b.max.y
+      ? a.min.y - b.max.y
+      : b.min.y > a.max.y
+        ? b.min.y - a.max.y
+        : 0;
   const dz: number =
-    a.min.z > b.max.z ? a.min.z - b.max.z : b.min.z > a.max.z ? b.min.z - a.max.z : 0;
+    a.min.z > b.max.z
+      ? a.min.z - b.max.z
+      : b.min.z > a.max.z
+        ? b.min.z - a.max.z
+        : 0;
   return dx === 0 && dy === 0 && dz === 0 ? 0 : Math.hypot(dx, dy, dz);
 }

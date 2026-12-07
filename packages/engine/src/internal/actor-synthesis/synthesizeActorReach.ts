@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareReachPose } from "../two-bone-reach/prepareReachPose";
 import { AutoMovieEngineMotionClip } from "../../motion/AutoMovieEngineMotionClip";
+import { prepareReachPose } from "../two-bone-reach/prepareReachPose";
 import { prepareActorPointInModelSpace } from "./prepareActorPointInModelSpace";
 
 /**

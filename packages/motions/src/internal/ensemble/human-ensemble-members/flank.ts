@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanFormation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanFormation,
+} from "@automovie/interface";
 
 /**
  * The free members on a flank: file 0 first, then the last file of each block;

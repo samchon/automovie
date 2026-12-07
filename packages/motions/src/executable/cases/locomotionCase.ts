@@ -18,9 +18,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FootSlip } from "./FootSlip";

@@ -1,12 +1,18 @@
-import type { IAutoMovieJointRotationFrame, IAutoMovieQuaternion, IAutoMovieSwingTwistBasis, IAutoMovieSwingTwistRange, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieJointRotationFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieSwingTwistBasis,
+  IAutoMovieSwingTwistRange,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareToClinicalAngle } from "../../joint-rom/prepareToClinicalAngle";
 import { prepareSwingTwistProjection } from "../../rotation/prepareSwingTwistProjection";
 import { normalize, rotateVector } from "../../rotation/quaternion";
+import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import { wrapDegrees } from "../../scalar-arithmetic/scalarArithmetic";
 import { clamp } from "../../scalar-arithmetic/scalarArithmetic/clamp";
 import { dot, normalize as normalizeVector3 } from "../../vectors/vector3";
-import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import { IDENTITY_TWIST } from "./IDENTITY_TWIST";
 import { prepareSwingTwistAzimuth } from "./prepareSwingTwistAzimuth";
 import { swingTwistBasisOf } from "./swingTwistBasisOf";

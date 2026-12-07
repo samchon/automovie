@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/IAutoMovieRenderViewerCameraDepthPrecisionReport";
-import type { IEvaluateViewerCameraDepthPrecisionProps } from "./IEvaluateViewerCameraDepthPrecisionProps";
 import type { IEvaluateViewerCameraDepthPrecisionBase } from "./IEvaluateViewerCameraDepthPrecisionBase";
+import type { IEvaluateViewerCameraDepthPrecisionProps } from "./IEvaluateViewerCameraDepthPrecisionProps";
 
 /**
  * Observe the bound draw framebuffer and compare its depth capability with a

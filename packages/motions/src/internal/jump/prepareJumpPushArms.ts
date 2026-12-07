@@ -1,5 +1,6 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanEntryState } from "@automovie/interface";
+
 import type { IJumpPushArmsArms } from "./IJumpPushArmsArms";
 import type { IJumpPushArmsScope } from "./IJumpPushArmsScope";
 import { prepareJumpPushArm } from "./prepareJumpPushArm";

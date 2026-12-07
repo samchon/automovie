@@ -5,25 +5,26 @@ import {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readWorld } from "./readWorld";
-import { recompose } from "./recompose";
-import { validateInfluence } from "./validateInfluence";
-import { shortestArcBetween } from "../../rotation/shortestArcBetween";
-import { decompose, position, compose } from "../../matrix/matrix4";
+
+import { compose, decompose, position } from "../../matrix/matrix4";
 import {
+  multiply,
+  prepareAxisAngle,
   prepareSlerp,
   rotateVector,
-  prepareAxisAngle,
-  multiply,
 } from "../../rotation/quaternion";
+import { shortestArcBetween } from "../../rotation/shortestArcBetween";
 import {
-  subtract,
+  cross,
+  dot,
   length,
   normalize,
   scale,
-  dot,
-  cross,
+  subtract,
 } from "../../vectors/vector3";
+import { readWorld } from "./readWorld";
+import { recompose } from "./recompose";
+import { validateInfluence } from "./validateInfluence";
 
 /**
  * Turn the owner's aim axis toward the target, rolling its up axis toward
@@ -59,10 +60,7 @@ export function applyAim(
     dec.rotation,
     aimed,
   )(d.influence);
-  world.set(
-    d.owner,
-    compose(dec.position, blended, dec.scale),
-  );
+  world.set(d.owner, compose(dec.position, blended, dec.scale));
   recompose(d.owner, world, localById, childrenById);
 }
 
@@ -87,30 +85,18 @@ function aimRotation(
   worldUp: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
   const f: IAutoMovieVector3 = normalize(dir);
-  const r1: IAutoMovieQuaternion = shortestArcBetween(
-    normalize(aimAxis),
-    f,
-  );
+  const r1: IAutoMovieQuaternion = shortestArcBetween(normalize(aimAxis), f);
 
   const desired: IAutoMovieVector3 = projectPerp(worldUp, f);
-  const current: IAutoMovieVector3 = projectPerp(
-    rotateVector(r1, upAxis),
-    f,
-  );
+  const current: IAutoMovieVector3 = projectPerp(rotateVector(r1, upAxis), f);
   const dl: number = length(desired);
   const cl: number = length(current);
   if (dl < 1e-8 || cl < 1e-8) return r1;
 
   const du: IAutoMovieVector3 = scale(desired, 1 / dl);
   const cu: IAutoMovieVector3 = scale(current, 1 / cl);
-  const cos: number = Math.max(
-    -1,
-    Math.min(1, dot(cu, du)),
-  );
-  const sin: number = dot(
-    cross(cu, du),
-    f,
-  );
+  const cos: number = Math.max(-1, Math.min(1, dot(cu, du)));
+  const sin: number = dot(cross(cu, du), f);
   const r2: IAutoMovieQuaternion = prepareAxisAngle(f)(
     (Math.atan2(sin, cos) * 180) / Math.PI,
   );
@@ -124,8 +110,5 @@ function projectPerp(
   v: IAutoMovieVector3,
   f: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return subtract(
-    v,
-    scale(f, dot(v, f)),
-  );
+  return subtract(v, scale(f, dot(v, f)));
 }

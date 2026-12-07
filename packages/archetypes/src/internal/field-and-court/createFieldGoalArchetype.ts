@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFieldGoal } from "../../sport/AutoMovieArchetypeFieldGoal";
 import { buildRectangularGoal } from "./buildRectangularGoal";
 import { drawGoalBuild } from "./drawGoalBuild";
-import { AutoMovieArchetypeFieldGoal } from "../../sport/AutoMovieArchetypeFieldGoal";
 
 /** A rectangular field, court or ice goal with a scoring opening. */
 export function createFieldGoalArchetype(

@@ -1,5 +1,9 @@
 import { type AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IMaterialPairShape } from "./IMaterialPairShape";
 
 /**

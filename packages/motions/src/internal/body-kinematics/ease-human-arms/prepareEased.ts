@@ -1,9 +1,13 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { prepareBlendHumanJointBetween } from "../../joint-interpolation/prepareBlendHumanJointBetween";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import { LINKED } from "./LINKED";
+import { prepareBlendHumanJointBetween } from "../../joint-interpolation/prepareBlendHumanJointBetween";
 import { ARM_SIDE } from "./ARM_SIDE";
+import { LINKED } from "./LINKED";
 
 /**
  * A posture with its arms' and digits' joints eased from one set to
@@ -46,9 +50,7 @@ export function prepareEased(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
-    for (const bone of Object.keys(
-      posture.joints,
-    ) as AutoMovieHumanoidBone[]) {
+    for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[]) {
       const own: readonly [number, number, number] | undefined =
         posture.joints[bone];
       if (own === undefined || ARM_SIDE[bone] === undefined || !eases(bone))

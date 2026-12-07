@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkFeatures, IAutoMovieLoftContract, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkFeatures,
+  IAutoMovieLoftContract,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
 import { humanTrunkFeaturesBreasts } from "./humanTrunkFeaturesBreasts";
 import { humanTrunkFeaturesButtocks } from "./humanTrunkFeaturesButtocks";

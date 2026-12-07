@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
-
 import { createStageWormArchetype } from "../internal/hand-tool-geometry/createStageWormArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Worm. */

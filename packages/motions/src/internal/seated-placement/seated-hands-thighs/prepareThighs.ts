@@ -1,8 +1,14 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
+import type { IResting } from "./IResting";
 import type { PalmRests as SeatedHandsThighsPalmRests } from "./PalmRests";
 import type { Slides as SeatedHandsThighsSlides } from "./Slides";
-import type { IResting } from "./IResting";
 import { prepareRestOn as seatedHandsThighsPrepareRestOn } from "./prepareRestOn";
 
 /**

@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import type { LongImplementDrawGroundToolBuilt } from "./LongImplementDrawGroundToolBuilt";
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { ILongImplementDrawGroundHead } from "./ILongImplementDrawGroundHead";
 import type { ILongImplementDrawGroundShaft } from "./ILongImplementDrawGroundShaft";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import type { LongImplementDrawGroundToolBuilt } from "./LongImplementDrawGroundToolBuilt";
 
 /**
  * Build the head and two-hand shaft of a ground-contact implement.

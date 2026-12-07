@@ -5,10 +5,11 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanManipulate,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { manipulateHeld } from "./manipulateHeld";
 import { manipulateLaw } from "./manipulateLaw";
 import { planManipulateAction } from "./planManipulateAction";
-import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
 /**
  * Texting with a thumb. Over a carrier, give the sites in `contacts` and hold

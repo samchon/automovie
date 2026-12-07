@@ -1,8 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";
 import type { QuadrupedAttachmentsParent } from "../quadruped-equipment/QuadrupedAttachmentsParent";
 import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
 /** The barrel of a rest rig. */
 export function barrelQuadrupedBodyArchetype(

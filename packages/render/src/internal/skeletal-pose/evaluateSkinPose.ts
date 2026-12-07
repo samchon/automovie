@@ -1,22 +1,22 @@
 import * as THREE from "three";
 
-import { blendDualSkinVertex } from "./blendDualSkinVertex";
-import { blendLinearSkinVertex } from "./blendLinearSkinVertex";
 import { EMPTY_SKIN_MORPH_INFLUENCES } from "./EMPTY_SKIN_MORPH_INFLUENCES";
 import { EMPTY_SKIN_MORPH_TARGETS } from "./EMPTY_SKIN_MORPH_TARGETS";
-import { isNonzeroInfluence } from "./isNonzeroInfluence";
 import type { ISkinPose } from "./ISkinPose";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import type { ISkinPoseMorph } from "./ISkinPoseMorph";
 import type { ISkinPoseSkin } from "./ISkinPoseSkin";
+import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
+import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
+import type { SkinPoseAttribute } from "./SkinPoseAttribute";
+import { blendDualSkinVertex } from "./blendDualSkinVertex";
+import { blendLinearSkinVertex } from "./blendLinearSkinVertex";
+import { isNonzeroInfluence } from "./isNonzeroInfluence";
 import { prepareSkinPoseSkin } from "./prepareSkinPoseSkin";
 import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
 import { readSkinAttributeVersion } from "./readSkinAttributeVersion";
 import { refreshSkinPosePalette } from "./refreshSkinPosePalette";
 import { sameSkinPoseMorphs } from "./sameSkinPoseMorphs";
-import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
-import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
-import type { SkinPoseAttribute } from "./SkinPoseAttribute";
 
 /**
  * Bring the pose's vertices to the current key: the skin, the joint table, the

@@ -1,7 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanOperateInsert, IAutoMovieMotionHumanStrikingHeld, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareStrikingRollHand } from "../prepareStrikingRollHand";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanOperateInsert,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { prepareStrikingRollHand } from "../prepareStrikingRollHand";
 import { prepareDepth } from "./prepareDepth";
 
 /** Admit and place the held tool at its insertion depth on this posture. */

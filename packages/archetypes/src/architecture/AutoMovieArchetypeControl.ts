@@ -5,7 +5,6 @@ import { CONTROL_BANDS } from "../internal/mounted-fixtures/CONTROL_BANDS";
 import { CONTROL_LEVERS } from "../internal/mounted-fixtures/CONTROL_LEVERS";
 import { CONTROL_SELECTOR } from "../internal/mounted-fixtures/CONTROL_SELECTOR";
 import { CONTROL_UNITS } from "../internal/mounted-fixtures/CONTROL_UNITS";
-
 import { createControlArchetype } from "../internal/mounted-fixtures/createControlArchetype";
 
 /**

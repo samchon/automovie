@@ -1,4 +1,10 @@
-import type { IAutoMovieFormCheck, IAutoMovieFormExpectation, IAutoMovieModel, IAutoMovieModelContact } from "@automovie/interface";
+import type {
+  IAutoMovieFormCheck,
+  IAutoMovieFormExpectation,
+  IAutoMovieModel,
+  IAutoMovieModelContact,
+} from "@automovie/interface";
+
 import { measureModelContacts } from "../model-contacts/measureModelContacts";
 
 /*
@@ -9,12 +15,9 @@ export function pairs(
   expected: readonly IAutoMovieFormExpectation.IPair[],
   contact: number,
 ): IAutoMovieFormCheck.IFinding[] {
-  const report: IAutoMovieModelContact[] = measureModelContacts(
-    model,
-    {
-      contact,
-    },
-  );
+  const report: IAutoMovieModelContact[] = measureModelContacts(model, {
+    contact,
+  });
   const findings: IAutoMovieFormCheck.IFinding[] = [];
   for (const pair of expected) {
     // The report holds every unordered pair of distinct parts, and admission

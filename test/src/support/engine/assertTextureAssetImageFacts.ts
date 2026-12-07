@@ -2,9 +2,9 @@ import type { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieTextureImageFacts } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { ITextureAssetClosureOverrides } from "./ITextureAssetClosureOverrides";
 import { hasViolation } from "../archetypes/hasViolation";
 import { namedFacts } from "../archetypes/namedFacts";
+import type { ITextureAssetClosureOverrides } from "./ITextureAssetClosureOverrides";
 
 /** Assert the existing media and edge-budget cases through supplied image facts; no image bytes are read or decoded here. The test entry owns these callbacks and their original order. */
 export function assertTextureAssetImageFacts(

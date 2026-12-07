@@ -1,8 +1,13 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionJet, IAutoMovieLoftSurfaceJet, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionJet,
+  IAutoMovieLoftSurfaceJet,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
 import { AutoMovieEngineLoftChain } from "../../../geometry/AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftReliefCompose } from "../../../geometry/AutoMovieEngineLoftReliefCompose";
-
 import type { IStation } from "./IStation";
 import { fill } from "./fill";
 import { lift } from "./lift";

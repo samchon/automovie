@@ -3,6 +3,7 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineGeometry,
 } from "../../geometry/AutoMovieEngineGeometry";

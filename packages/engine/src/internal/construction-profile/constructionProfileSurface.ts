@@ -9,11 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
 import { constructionProfileSurfaceFrameRow } from "./constructionProfileSurfaceFrameRow";
 import { constructionProfileSurfaceScale } from "./constructionProfileSurfaceScale";
 import { periodConstructionProfileTopology } from "./periodConstructionProfileTopology";
-import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 export function constructionProfileSurface(
   source: IAutoMovieConstructionProfileSource,

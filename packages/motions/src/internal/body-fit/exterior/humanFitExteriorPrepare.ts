@@ -13,15 +13,15 @@ import type {
 import type { HumanFitExteriorReader } from "./HumanFitExteriorReader";
 import type { IHumanFitExteriorClearance } from "./IHumanFitExteriorClearance";
 import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
-import type { IObstacle } from "./human-fit-exterior-prepare/IObstacle";
 import type { IHeld } from "./human-fit-exterior-prepare/IHeld";
-import { bindContacts } from "./human-fit-exterior-prepare/bindContacts";
-import type { IMovingShape } from "./human-fit-exterior-prepare/IMovingShape";
 import type { IHeldMember } from "./human-fit-exterior-prepare/IHeldMember";
+import type { IMovingPair } from "./human-fit-exterior-prepare/IMovingPair";
+import type { IMovingShape } from "./human-fit-exterior-prepare/IMovingShape";
+import type { IObstacle } from "./human-fit-exterior-prepare/IObstacle";
+import { bindContacts } from "./human-fit-exterior-prepare/bindContacts";
 import {
   prepareMeasurePair,
 } from "./human-fit-exterior-prepare/prepareMeasurePair";
-import type { IMovingPair } from "./human-fit-exterior-prepare/IMovingPair";
 
 /**
  * Bind the scene geometry once and query candidate pairs at each pose.

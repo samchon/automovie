@@ -1,6 +1,9 @@
-import type { IAutoMovieMotionPropWear, IAutoMovieMotionPropWearLink } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionPropWear,
+  IAutoMovieMotionPropWearLink,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IBound } from "./IBound";
 import type { Refused } from "./Refused";
 import { limbOf } from "./limbOf";

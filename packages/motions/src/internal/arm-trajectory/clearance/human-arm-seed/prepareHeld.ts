@@ -1,10 +1,9 @@
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../human-arm-trajectory-model/ISite";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
 import { prepareHumanArmSeedHold } from "../../prepareHumanArmSeedHold";
 import { prepareHumanArmSeedInstant } from "../../prepareHumanArmSeedInstant";
-
 import type { IProblem as IHumanArmSeedProblem } from "./IProblem";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
-import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../../human-arm-trajectory-model/ISite";
 
 /**
  * Read the first shared hold's feasibility without solving its trajectory.

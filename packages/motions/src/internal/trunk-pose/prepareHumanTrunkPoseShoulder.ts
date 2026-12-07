@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import { prepareAuthoredHumanTrunkPose } from "./prepareAuthoredHumanTrunkPose";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareAuthoredHumanTrunkPose } from "./prepareAuthoredHumanTrunkPose";
 
 /**
  * An arm's shoulder joint on a posture, world metres: the trunk's forward

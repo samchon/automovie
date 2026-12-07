@@ -46,11 +46,13 @@ void test("applies the default candidates when only exclusions were requested", 
 
 void test("rejects each unmatched term and an empty include/exclude intersection", () => {
   assert.throws(
-    () => selectScenarioNames({ include: ["pose", "missing"], exclude: [] }, names),
+    () =>
+      selectScenarioNames({ include: ["pose", "missing"], exclude: [] }, names),
     /--include term "missing" matched no scenario/,
   );
   assert.throws(
-    () => selectScenarioNames({ include: [], exclude: ["slow", "missing"] }, names),
+    () =>
+      selectScenarioNames({ include: [], exclude: ["slow", "missing"] }, names),
     /--exclude term "missing" matched no scenario/,
   );
   assert.throws(
@@ -64,9 +66,15 @@ void test("assigns shuffled names to a stable partition after filtering", () => 
   const slices = [0, 1, 2].map((index) => [
     ...selectScenarioNames({ include: [], exclude: ["f.ts"], shard: { index, count: 3 } }, input),
   ]);
-  assert.deepEqual(slices, [["a.ts", "d.ts"], ["b.ts", "e.ts"], ["c.ts", "g.ts"]]);
+  assert.deepEqual(slices, [
+    ["a.ts", "d.ts"],
+    ["b.ts", "e.ts"],
+    ["c.ts", "g.ts"],
+  ]);
   assert.deepEqual(
-    [...selectScenarioNames({ include: [], exclude: ["f.ts"], shard: { index: 0, count: 1 } }, input)],
+    [
+      ...selectScenarioNames({ include: [], exclude: ["f.ts"], shard: { index: 0, count: 1 } }, input),
+    ],
     ["a.ts", "b.ts", "c.ts", "d.ts", "e.ts", "g.ts"],
   );
 });

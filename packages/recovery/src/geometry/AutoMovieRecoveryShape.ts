@@ -26,6 +26,7 @@ import type {
   IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
 } from "@automovie/interface";
+
 import {
   prepareRecoveryChartLeafBoundary,
 } from "../internal/chart-boundaries/prepareRecoveryChartLeafBoundary";
@@ -87,7 +88,12 @@ export namespace AutoMovieRecoveryShape {
     fail: (reason: string) => never,
     edgeKey: (a: number, b: number) => string,
   ): IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult {
-    return analyzeRecoveryMultiBoundarySurface(vertices, triangles, fail, edgeKey);
+    return analyzeRecoveryMultiBoundarySurface(
+      vertices,
+      triangles,
+      fail,
+      edgeKey,
+    );
   }
 
   /**
@@ -130,7 +136,12 @@ export namespace AutoMovieRecoveryShape {
     faceEdges: ReadonlyMap<string, ReadonlySet<number>>,
     edgeKey: (a: number, b: number) => string,
   ): Set<number> {
-    return collectRecoveryContourFaceSupport(points, vertexFaces, faceEdges, edgeKey);
+    return collectRecoveryContourFaceSupport(
+      points,
+      vertexFaces,
+      faceEdges,
+      edgeKey,
+    );
   }
 
   /**
@@ -146,7 +157,12 @@ export namespace AutoMovieRecoveryShape {
     sectionLimit?: number,
     onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => void,
   ): IAutoMovieRecoveryMeshSections {
-    return extractRecoveryMeshSections(input, progress, sectionLimit, onSourceLineage);
+    return extractRecoveryMeshSections(
+      input,
+      progress,
+      sectionLimit,
+      onSourceLineage,
+    );
   }
 
   /**

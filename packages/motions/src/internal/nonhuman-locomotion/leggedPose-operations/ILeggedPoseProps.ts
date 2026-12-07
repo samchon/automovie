@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionLegged,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
+
 import type { ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 
 /**

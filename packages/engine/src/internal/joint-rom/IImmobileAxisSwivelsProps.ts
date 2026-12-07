@@ -1,4 +1,8 @@
-import type { IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 export interface IImmobileAxisSwivelsProps {
   /**

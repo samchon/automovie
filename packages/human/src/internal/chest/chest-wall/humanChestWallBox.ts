@@ -1,7 +1,10 @@
 import { AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanChestWall } from "@automovie/interface";
-import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanChestWall,
+} from "@automovie/interface";
 
+import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { HUMAN_CHEST_WALL_LINES } from "./HUMAN_CHEST_WALL_LINES";
 
 /**

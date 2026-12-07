@@ -1,14 +1,14 @@
 import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
-import type { IAutoMovieLoftSectionFrame, IAutoMovieLoftViewFullSource, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1Armscye } from "../../../generation/AutoMovieHumanF1Armscye";
+import { humanJoinLoopCreate } from "../../attachment/join-loop/humanJoinLoopCreate";
 import { HUMAN_F1_ARMSCYE_NEAR_MM } from "./HUMAN_F1_ARMSCYE_NEAR_MM";
 import { HUMAN_F1_ARMSCYE_RING_MM } from "./HUMAN_F1_ARMSCYE_RING_MM";
-import { humanJoinLoopCreate } from "../../attachment/join-loop/humanJoinLoopCreate";
-
-
-type IContact = AutoMovieHumanF1Armscye.IContact;
-
-type IRule = AutoMovieHumanF1Armscye.IRule;
 
 /**
  * Generate the contact of an arm on a trunk.
@@ -53,11 +53,7 @@ export function humanF1ArmscyeCreate(trunk: IAutoMovieViewPart, arm: IAutoMovieV
   ];
   const along: V = sub(head!.origin, foot!.origin);
   const length: number = Math.hypot(along[0], along[1], along[2]);
-  const tangent: V = [
-    along[0] / length,
-    along[1] / length,
-    along[2] / length,
-  ];
+  const tangent: V = [along[0] / length, along[1] / length, along[2] / length];
   if (Math.abs(length - (host!.domain[1] - host!.domain[0])) > 1e-6 || Math.hypot(...sub(head!.u, foot!.u)) > 1e-9 || Math.abs(dot(tangent, foot!.u)) > 1e-9)
     throw new Error("armscye: the trunk's path is not straight with level sections");
   function chart(p: readonly number[]): [number, number, number] {
@@ -265,6 +261,10 @@ export function humanF1ArmscyeCreate(trunk: IAutoMovieViewPart, arm: IAutoMovieV
     stations,
   };
 }
+
+type IContact = AutoMovieHumanF1Armscye.IContact;
+
+type IRule = AutoMovieHumanF1Armscye.IRule;
 
 /**
  * Arm phases the contact is read at.

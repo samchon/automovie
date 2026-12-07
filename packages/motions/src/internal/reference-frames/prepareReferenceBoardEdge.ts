@@ -1,7 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPropReader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
+
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
-import { readHumanFrameProp } from "./readHumanFrameProp";
 import { prepareHumanBoardSites } from "./prepareHumanBoardSites";
+import { readHumanFrameProp } from "./readHumanFrameProp";
 
 /** Read the board edge lower than its opposite within the authored snow tolerance. */
 export function prepareReferenceBoardEdge(

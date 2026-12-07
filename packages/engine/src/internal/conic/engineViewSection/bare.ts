@@ -1,6 +1,9 @@
-import type { IAutoMovieQuarters, IAutoMovieViewSection } from "@automovie/interface";
-import { prepare } from "../engineViewSectionConic/prepare";
+import type {
+  IAutoMovieQuarters,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
 
+import { prepare } from "../engineViewSectionConic/prepare";
 import { observations } from "./observations";
 
 /**
@@ -12,7 +15,5 @@ export function bare(
   box: IAutoMovieViewSection.IBox,
   shoulders: IAutoMovieQuarters<number>,
 ): IAutoMovieViewSection.ISection {
-  return observations(
-    prepare(box, shoulders),
-  );
+  return observations(prepare(box, shoulders));
 }

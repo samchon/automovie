@@ -1,4 +1,9 @@
-import type { IAutoMovieLight, IAutoMovieResolveShadowProfile, IAutoMovieViolationCollector } from "@automovie/interface";
+import type {
+  IAutoMovieLight,
+  IAutoMovieResolveShadowProfile,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { IResolveShadowProfilePolicy } from "./IResolveShadowProfilePolicy";
 import { normalizeShadowFilter } from "./normalizeShadowFilter";

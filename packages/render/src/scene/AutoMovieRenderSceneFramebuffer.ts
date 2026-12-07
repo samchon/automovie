@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+
 import { readFramebufferDestinationEncoding } from "../internal/raster-processing/readFramebufferDestinationEncoding";
 
 /** Public operations for Auto Movie Scene Framebuffer. */

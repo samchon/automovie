@@ -9,11 +9,12 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
+
 import { HUMAN_BONES_CHEST } from "../body-kinematics/HUMAN_BONES_CHEST";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import type { IGestureStrokeBend } from "./IGestureStrokeBend";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { GESTURE_STRAIGHT_TRUNK as STRAIGHT } from "./GESTURE_STRAIGHT_TRUNK";
+import type { IGestureStrokeBend } from "./IGestureStrokeBend";
 
 /**
  * The bend of a posture's spine from a reference trunk, in the posture's

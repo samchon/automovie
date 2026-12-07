@@ -29,9 +29,7 @@ export function prepareCompliantShape(
   }
   if (!hasPolytope) return { round: prepareRound(), convex: undefined };
   try {
-    const convex: IShapeContact = prepareShapeContact(
-      shape,
-    );
+    const convex: IShapeContact = prepareShapeContact(shape);
     const rounded: IRoundContact | null = convex.round;
     return {
       round: rounded === null ? undefined : () => rounded,

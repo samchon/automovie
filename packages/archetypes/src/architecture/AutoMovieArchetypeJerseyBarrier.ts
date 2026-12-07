@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { JERSEY_BARRIER_LOWER_FACE } from "../internal/street-fixtures/JERSEY_BARRIER_LOWER_FACE";
-
 import { createJerseyBarrierArchetype } from "../internal/street-fixtures/createJerseyBarrierArchetype";
 
 /** Public operations for Auto Movie Archetype Jersey Barrier. */

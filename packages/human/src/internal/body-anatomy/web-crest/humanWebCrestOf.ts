@@ -1,7 +1,18 @@
-import { AutoMovieEngineLoftPoint, AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieArcLengthJet, IAutoMovieHumanWeb, IAutoMovieHumanWebCrests, IAutoMovieHumanWebInput } from "@automovie/interface";
-import { HUMAN_WEB_CURVE_H } from "../../shape-curves/web-curve/HUMAN_WEB_CURVE_H";
+import {
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanWeb,
+  IAutoMovieHumanWebCrests,
+  IAutoMovieHumanWebInput,
+} from "@automovie/interface";
+
 import { humanLoftMeshPosition } from "../../loft-sampling/loft-mesh/humanLoftMeshPosition";
+import { HUMAN_WEB_CURVE_H } from "../../shape-curves/web-curve/HUMAN_WEB_CURVE_H";
 import { humanWebCurveLeaving } from "../../shape-curves/web-curve/humanWebCurveLeaving";
 
 /** Find the webs of a parent's ring and read the parent's surface at its end ring.
@@ -37,12 +48,7 @@ export function humanWebCrestOf(input: IAutoMovieHumanWebInput): IAutoMovieHuman
       (down ? 2 * HUMAN_WEB_CURVE_H : -2 * HUMAN_WEB_CURVE_H),
   );
   function parentJet(t: number): IAutoMovieArcLengthJet {
-    return humanWebCurveLeaving(
-      onParent(t),
-      inParent(t),
-      deepParent(t),
-      -1,
-    );
+    return humanWebCurveLeaving(onParent(t), inParent(t), deepParent(t), -1);
   }
 
   // The webs: every pair of pinches two children part at.

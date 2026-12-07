@@ -49,18 +49,9 @@ export function solidMeshTessellateSeam(
     mesh.owners.length,
   ];
   try {
-    const hostOwner: number = solidMeshWriteOwner(
-      mesh,
-      seam.host,
-    );
-    const partOwner: number = solidMeshWriteOwner(
-      mesh,
-      seam.part,
-    );
-    const blendOwner: number = solidMeshWriteOwner(
-      mesh,
-      seam.blend,
-    );
+    const hostOwner: number = solidMeshWriteOwner(mesh, seam.host);
+    const partOwner: number = solidMeshWriteOwner(mesh, seam.part);
+    const blendOwner: number = solidMeshWriteOwner(mesh, seam.blend);
     const grid: number[][] = seam.hostLoop.chart.map(
       (host: [number, number], k: number): number[] => {
         const phase: number = phases[k]!;
@@ -109,12 +100,7 @@ export function solidMeshTessellateSeam(
       }
 
     // Columns advance clock before transverse, opposite the blend's kernel chart order.
-    solidMeshWriteEmit(
-      mesh,
-      triangles,
-      -seam.blend.orientation,
-      true,
-    );
+    solidMeshWriteEmit(mesh, triangles, -seam.blend.orientation, true);
     return {
       host: {
         kind: seam.hostLoop.kind,

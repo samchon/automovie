@@ -25,7 +25,9 @@ export function prepareGroupContactShapeRanges(
       ? finiteHumanGroupBounds(shapes[start]!.bounds)
       : undefined;
     for (let i: number = start + 1; i < end && bounds !== undefined; ++i) {
-      const next: IAutoMoviePhysicalShapeBounds.IResult | undefined = finiteHumanGroupBounds(shapes[i]!.bounds);
+      const next: IAutoMoviePhysicalShapeBounds.IResult | undefined = finiteHumanGroupBounds(
+        shapes[i]!.bounds,
+      );
       bounds = next === undefined ? undefined : {
         min: {
           x: Math.min(bounds.min.x, next.min.x),

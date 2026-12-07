@@ -1,8 +1,12 @@
-import type { IAutoMovieArcLengthJet, IAutoMovieHumanDigitSection, IAutoMovieHumanSeamKnot } from "@automovie/interface";
+import type {
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanDigitSection,
+  IAutoMovieHumanSeamKnot,
+} from "@automovie/interface";
+
+import { humanSeamKnotAssemble } from "../../seam/seam-knot/humanSeamKnotAssemble";
 import type { IHumanDigitSectionHalf } from "./IHumanDigitSectionHalf";
 import { humanDigitSectionHalf } from "./humanDigitSectionHalf";
-import { humanSeamKnotAssemble } from "../../seam/seam-knot/humanSeamKnotAssemble";
-
 
 /**
  * The section's control points in its frame, `[b, n]` per control point,

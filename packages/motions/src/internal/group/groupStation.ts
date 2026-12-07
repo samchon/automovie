@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanGroup, IAutoMovieMotionHumanFormation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanGroup,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { count as humanFormationCount } from "../ensemble/human-formation/count";
 import { station as humanEnsembleStation } from "../ensemble/human-ensemble/station";
+import { count as humanFormationCount } from "../ensemble/human-formation/count";
 
 /**
  * Read a member's moving place in a formation, for `station` of

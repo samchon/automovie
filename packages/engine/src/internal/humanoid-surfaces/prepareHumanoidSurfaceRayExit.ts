@@ -1,11 +1,21 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
-import { inverse as inverseQuaternion, multiply, rotateVector } from "../rotation/quaternion";
+import {
+  inverse as inverseQuaternion,
+  multiply,
+  rotateVector,
+} from "../rotation/quaternion";
 import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { IHumanoidSurfaceRayExit } from "./IHumanoidSurfaceRayExit";
-import { prepareHumanoidSurfaceSphereExit } from "./prepareHumanoidSurfaceSphereExit";
 import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
+import { prepareHumanoidSurfaceSphereExit } from "./prepareHumanoidSurfaceSphereExit";
 
 export function prepareHumanoidSurfaceRayExit(
   frame: IAutoMovieRigidTransform,
@@ -25,47 +35,29 @@ export function prepareHumanoidSurfaceRayExit(
     shape.transform.rotation,
   );
   if (shape.kind === "capsule") {
-    const axis: IAutoMovieVector3 = rotateVector(
-      rotation,
-      {
-        x: 0,
-        y: 1,
-        z: 0,
-      },
-    );
-    const halfAxis: IAutoMovieVector3 = scale(
-      axis,
-      shape.halfLength,
-    );
-    const a: IAutoMovieVector3 = subtract(
-      centre,
-      halfAxis,
-    );
+    const axis: IAutoMovieVector3 = rotateVector(rotation, {
+      x: 0,
+      y: 1,
+      z: 0,
+    });
+    const halfAxis: IAutoMovieVector3 = scale(axis, shape.halfLength);
+    const a: IAutoMovieVector3 = subtract(centre, halfAxis);
     const b: IAutoMovieVector3 = add(centre, halfAxis);
-    const exitA: IHumanoidSurfaceRayExit = prepareHumanoidSurfaceSphereExit(a, shape.radius);
-    const exitB: IHumanoidSurfaceRayExit = prepareHumanoidSurfaceSphereExit(b, shape.radius);
+    const exitA: IHumanoidSurfaceRayExit = prepareHumanoidSurfaceSphereExit(
+      a,
+      shape.radius,
+    );
+    const exitB: IHumanoidSurfaceRayExit = prepareHumanoidSurfaceSphereExit(
+      b,
+      shape.radius,
+    );
     return (origin: IAutoMovieVector3, d: IAutoMovieVector3): number => {
       let far: number = Math.max(exitA(origin, d), exitB(origin, d));
 
       // The cylinder: the ray's component across the axis meets the radius.
-      const oc: IAutoMovieVector3 = subtract(
-        origin,
-        a,
-      );
-      const dp: IAutoMovieVector3 = subtract(
-        d,
-        scale(
-          axis,
-          dot(d, axis),
-        ),
-      );
-      const op: IAutoMovieVector3 = subtract(
-        oc,
-        scale(
-          axis,
-          dot(oc, axis),
-        ),
-      );
+      const oc: IAutoMovieVector3 = subtract(origin, a);
+      const dp: IAutoMovieVector3 = subtract(d, scale(axis, dot(d, axis)));
+      const op: IAutoMovieVector3 = subtract(oc, scale(axis, dot(oc, axis)));
       const qa: number = dot(dp, dp);
       if (qa > 1e-12) {
         const qb: number = dot(op, dp);
@@ -76,13 +68,7 @@ export function prepareHumanoidSurfaceRayExit(
               shape.radius * shape.radius);
         if (disc >= 0) {
           const t: number = (-qb + Math.sqrt(disc)) / qa;
-          const along: number = dot(
-            add(
-              oc,
-              scale(d, t),
-            ),
-            axis,
-          );
+          const along: number = dot(add(oc, scale(d, t)), axis);
           if (along >= 0 && along <= 2 * shape.halfLength)
             far = Math.max(far, t);
         }
@@ -93,22 +79,14 @@ export function prepareHumanoidSurfaceRayExit(
   const inverse: IAutoMovieQuaternion =
     inverseQuaternion(rotation);
   const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] | undefined =
-    shape.kind === "hull"
-      ? readPhysicalShapeHull(shape).faces
-      : undefined;
+    shape.kind === "hull" ? readPhysicalShapeHull(shape).faces : undefined;
   return (origin: IAutoMovieVector3, d: IAutoMovieVector3): number => {
-    const o: IAutoMovieVector3 = rotateVector(
-      inverse,
-      {
-        x: origin.x - centre.x,
-        y: origin.y - centre.y,
-        z: origin.z - centre.z,
-      },
-    );
-    const dir: IAutoMovieVector3 = rotateVector(
-      inverse,
-      d,
-    );
+    const o: IAutoMovieVector3 = rotateVector(inverse, {
+      x: origin.x - centre.x,
+      y: origin.y - centre.y,
+      z: origin.z - centre.z,
+    });
+    const dir: IAutoMovieVector3 = rotateVector(inverse, d);
     let near: number = -Infinity;
     let far: number = Infinity;
     if (shape.kind === "hull") {

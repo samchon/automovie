@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { prepareHumanFlightOneFootSupport } from "./prepareHumanFlightOneFootSupport";
 
 /** Bind an authored rebound window to the one-foot contact solver. */

@@ -1,6 +1,10 @@
-import type { BeneathFrame } from "./BeneathFrame";
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
+
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { BeneathFrame } from "./BeneathFrame";
 
 /**
  * Prepare a target's frame on the posture so far; what cannot be read is

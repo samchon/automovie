@@ -1,7 +1,18 @@
-import type { IAutoMovieHingedArmSpan, IAutoMovieHingedArmSwivel, IAutoMovieHingedChainGeometry, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHingedArmSpan,
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedChainGeometry,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareHingedArmSpan } from "../../hinged-arm-fit/prepareHingedArmSpan";
-import { inverse as inverseQuaternion, multiply, prepareAxisAngle, rotateVector } from "../../rotation/quaternion";
+import {
+  inverse as inverseQuaternion,
+  multiply,
+  prepareAxisAngle,
+  rotateVector,
+} from "../../rotation/quaternion";
 import { length, normalize, subtract } from "../../vectors/vector3";
 import type { IAimedHingedSwivel } from "./IAimedHingedSwivel";
 import type { IAimedHingedSwivelResult } from "./IAimedHingedSwivelResult";
@@ -24,20 +35,18 @@ export function prepareHingedArmSwivel(
     hinge: { ...source.hinge },
   };
   const span: IAutoMovieHingedArmSpan.ISpan = prepareHingedArmSpan(chain);
-  const branchStops: IHingedSwivelBranchStops = prepareHingedSwivelBranchStops(span);
+  const branchStops: IHingedSwivelBranchStops = prepareHingedSwivelBranchStops(
+    span,
+  );
   const aimed: IAimedHingedSwivel = prepareAimedHingedSwivel(
     chain,
-    span.geometry === null
-      ? normalize(chain.hinge)
-      : span.geometry.hinge,
+    span.geometry === null ? normalize(chain.hinge) : span.geometry.hinge,
   );
   return (
     root: IAutoMovieHingedChainGeometry["upper"],
   ): IAutoMovieHingedArmSwivel.IPrepared => {
     const origin: IAutoMovieVector3 = { ...root.worldPosition };
-    const inverse: IAutoMovieQuaternion = inverseQuaternion(
-      root.worldRotation,
-    );
+    const inverse: IAutoMovieQuaternion = inverseQuaternion(root.worldRotation);
     return {
       target: (
         point: IAutoMovieVector3,

@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionTrajectory, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { DEG2RAD as DEGREE } from "../../rotation/quaternion/DEG2RAD";
 import type { IMotionTrajectoryPathPose } from "../geometry/IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathRow } from "../geometry/IMotionTrajectoryPathRow";
 import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
-import { DEG2RAD as DEGREE } from "../../rotation/quaternion/DEG2RAD";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 
 /**
  * A reader of the state on one row by the profile's state there.

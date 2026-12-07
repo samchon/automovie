@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanFoot,
+} from "@automovie/interface";
 
 /**
  * One capture step: the foot, its lift and landing seconds, and where it

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodySurfaceLoft, IAutoMovieHumanSurfaceContext } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodySurfaceLoft,
+  IAutoMovieHumanSurfaceContext,
+} from "@automovie/interface";
 
 import { humanBodySurfaceLoftBoundaryLoops } from "./humanBodySurfaceLoftBoundaryLoops";
 
@@ -51,8 +54,5 @@ export function humanBodySurfaceLoftHoleEdge(
   )[0];
   if (edge === undefined)
     throw new Error(`Base ${baseName} left no hole near a loop`);
-  return [
-    edge,
-    edge.map((v: number): [number, number] => hole.charts.get(v)!),
-  ];
+  return [edge, edge.map((v: number): [number, number] => hole.charts.get(v)!)];
 }

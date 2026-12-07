@@ -1,7 +1,7 @@
-import { max } from "./max";
 import { MAX_COMF } from "./MAX_COMF";
-import { min } from "./min";
 import { MAX_PRAC } from "./MAX_PRAC";
+import { max } from "./max";
+import { min } from "./min";
 
 /** Rules 4, 5 and 7 on notes k, k + 1, k + 2 played e, f, g. */
 export function tripled(

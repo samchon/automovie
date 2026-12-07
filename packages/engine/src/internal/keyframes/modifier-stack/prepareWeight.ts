@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionInfluence } from "@automovie/interface";
+
 import type { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
 import { prepareContains } from "../motion-sampling/prepareContains";
 import { prepareMinimumJerk } from "../motion-sampling/prepareMinimumJerk";

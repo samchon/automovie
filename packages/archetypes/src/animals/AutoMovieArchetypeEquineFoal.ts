@@ -1,15 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import type { IEquineRecumbencyCue } from "../internal/equine-body-placement/IEquineRecumbencyCue";
+import { foalingEquineFoalArchetype } from "../internal/equine-body-placement/foalingEquineFoalArchetype";
+import { followEquineFoalArchetype } from "../internal/equine-body-placement/followEquineFoalArchetype";
+import { sucklingEquineFoalArchetype } from "../internal/equine-body-placement/sucklingEquineFoalArchetype";
+import { udderEquineFoalArchetype } from "../internal/equine-body-placement/udderEquineFoalArchetype";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { IEquineRecumbencyCue } from "../internal/equine-body-placement/IEquineRecumbencyCue";
-import { sucklingEquineFoalArchetype } from "../internal/equine-body-placement/sucklingEquineFoalArchetype";
-
-import { followEquineFoalArchetype } from "../internal/equine-body-placement/followEquineFoalArchetype";
-import { udderEquineFoalArchetype } from "../internal/equine-body-placement/udderEquineFoalArchetype";
-import { foalingEquineFoalArchetype } from "../internal/equine-body-placement/foalingEquineFoalArchetype";
 
 /**
  * A mare and her foal: following at her flank, suckling, and the foaling.

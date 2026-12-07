@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
+
 import type { IHumanAuditBearing } from "./IHumanAuditBearing";
 import { prepareGround } from "./prepareGround";
 import { prepareHumanAuditWindowHold } from "./prepareHumanAuditWindowHold";

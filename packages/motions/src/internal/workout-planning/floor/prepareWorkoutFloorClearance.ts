@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
-import { prepareHumanColliderMinima } from "../../collider-placement/bounds/prepareHumanColliderMinima";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanColliderMinima } from "../../collider-placement/bounds/prepareHumanColliderMinima";
 
 /**
  * Prepare the reader of workout penetration below the floor.

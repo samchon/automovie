@@ -1,5 +1,16 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanTrunk, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanTrunk,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
@@ -74,7 +85,9 @@ export function prepareFixedHumanReachLower(
         height,
       );
       const offset =
-        named === undefined ? undefined : prepareHumanFootOffset(body, foot, named);
+        named === undefined
+          ? undefined
+          : prepareHumanFootOffset(body, foot, named);
       const socket = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
         declared?.type === "point"
           ? declared.point
@@ -98,7 +111,10 @@ export function prepareFixedHumanReachLower(
     const ankle = AutoMovieMotionHumanDefaults.number(context, {
       key: "crouch.ankle",
     });
-    const angles = prepareHumanTrunkPoseKneeAngles(ankle.value, "depth.degrees");
+    const angles = prepareHumanTrunkPoseKneeAngles(
+      ankle.value,
+      "depth.degrees",
+    );
     const { hipRange, dorsiflexion } = angles(0, 0);
     const joints = AutoMovieMotionHumanLimits.of(context).joints;
     const kneeLimit = Math.min(

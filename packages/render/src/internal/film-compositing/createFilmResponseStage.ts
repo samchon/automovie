@@ -1,11 +1,11 @@
 import * as THREE from "three";
 
-import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
-import { createFilmMediumPass } from "../volumetric-lighting/createFilmMediumPass";
 import type { IFilmMediumPass } from "../volumetric-lighting/IFilmMediumPass";
-import { createFilmSampleSum } from "./createFilmSampleSum";
+import { createFilmMediumPass } from "../volumetric-lighting/createFilmMediumPass";
+import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { IFilmSampleSum } from "./IFilmSampleSum";
+import { createFilmSampleSum } from "./createFilmSampleSum";
 
 /**
  * Make the response stage's programs; no GPU resource is allocated until the
@@ -53,15 +53,12 @@ export function createFilmResponseStage(): IFilmResponseStage {
     FILM_RESPONSE_SHADERS.downsample,
     { tSource: { value: null } },
   );
-  const blur: THREE.RawShaderMaterial = material(
-    FILM_RESPONSE_SHADERS.blur,
-    {
-      tSource: { value: null },
-      uStep: { value: step },
-      uWeights: { value: weights },
-      uRadius: { value: 0 },
-    },
-  );
+  const blur: THREE.RawShaderMaterial = material(FILM_RESPONSE_SHADERS.blur, {
+    tSource: { value: null },
+    uStep: { value: step },
+    uWeights: { value: weights },
+    uRadius: { value: 0 },
+  });
   const final: THREE.RawShaderMaterial = material(
     FILM_RESPONSE_SHADERS.final,
     {

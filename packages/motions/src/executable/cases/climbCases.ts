@@ -11,15 +11,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { RUNG as CLIMB_LADDER_RUNG } from "../../internal/action-preparation/climb-ladder/RUNG";
+import { template as climbLadderTemplate } from "../../internal/action-preparation/climb-ladder/template";
+import { prepareRung as humanLadderPrepareRung } from "../../internal/climbing/human-ladder/prepareRung";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { climbCaseLadder } from "./internal/climbCaseLadder";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { template as climbLadderTemplate } from "../../internal/action-preparation/climb-ladder/template";
-import { prepareRung as humanLadderPrepareRung } from "../../internal/climbing/human-ladder/prepareRung";
-import { RUNG as CLIMB_LADDER_RUNG } from "../../internal/action-preparation/climb-ladder/RUNG";
 
 /*
  * Capture cases of the climbing family: `climb-ladder`, three rungs of a fixed

@@ -1,7 +1,12 @@
-import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanEntryState, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
 import { prepareMotionIntervalProgress } from "../../phase-clock/prepareMotionIntervalProgress";
-
 import type { IEnteredArm as IPrepareStepLocomotionEnteredArm } from "./IEnteredArm";
 
 /** Continue the entered upper-body pose through the gait's initiation. */

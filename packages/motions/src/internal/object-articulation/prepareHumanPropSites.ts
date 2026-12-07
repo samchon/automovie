@@ -7,9 +7,9 @@ import type {
 
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { composeHumanPropSite } from "./composeHumanPropSite";
+import type { ISite } from "./prepare-human-prop-sites/ISite";
 import { prepareHumanObjectAffordance } from "./prepareHumanObjectAffordance";
 import { prepareHumanPropSite } from "./prepareHumanPropSite";
-import type { ISite } from "./prepare-human-prop-sites/ISite";
 
 /**
  * Several prop sites' world frames read together.
@@ -42,9 +42,13 @@ export function prepareHumanPropSites(
       ? { translation, turn: rest?.frame.rotation ?? IDENTITY }
       : { read: prepareHumanPropSite(state, frame, id) };
   });
-  const fixed: boolean = sites.some((site: ISite): boolean => site.read === undefined);
+  const fixed: boolean = sites.some(
+    (site: ISite): boolean => site.read === undefined,
+  );
   return (t: number): IAutoMovieRigidTransform[] => {
-    const world: IAutoMovieRigidTransform | undefined = fixed ? frame(t) : undefined;
+    const world: IAutoMovieRigidTransform | undefined = fixed
+      ? frame(t)
+      : undefined;
     return sites.map((site: ISite): IAutoMovieRigidTransform =>
       site.read === undefined
         ? composeHumanPropSite(world!, site.translation, site.turn)

@@ -1,4 +1,7 @@
-import type { IAutoMovieBuiltEnvironment, IAutoMovieDrawingView } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieDrawingView,
+} from "@automovie/interface";
 
 export function drawingIncludedSpaces(
   environment: IAutoMovieBuiltEnvironment,

@@ -5,13 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { CAPTURE_JOURNAL_VERSION } from "./CAPTURE_JOURNAL_VERSION";
-import { captureJournalEntryName } from "./captureJournalEntryName";
 import type { CaptureJournalDrawnRow } from "./CaptureJournalDrawnRow";
-import { digestCaptureJournalText } from "./digestCaptureJournalText";
 import type { ICaptureJournal } from "./ICaptureJournal";
 import type { ICaptureJournalContent } from "./ICaptureJournalContent";
 import type { ICaptureJournalEntry } from "./ICaptureJournalEntry";
 import type { ICaptureJournalReuse } from "./ICaptureJournalReuse";
+import { captureJournalEntryName } from "./captureJournalEntryName";
+import { digestCaptureJournalText } from "./digestCaptureJournalText";
 import { proveCaptureJournalEntry } from "./proveCaptureJournalEntry";
 import { spellCaptureJournalNumbers } from "./spellCaptureJournalNumbers";
 

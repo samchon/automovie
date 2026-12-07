@@ -1,13 +1,17 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
+import { refuseKernel } from "../motion-validation/refuseKernel";
+import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import type { IPreparedWindField } from "./IPreparedWindField";
 import type { IWindSpectrum } from "./IWindSpectrum";
-import { windSpectrum } from "./windSpectrum";
-import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import { taperedTipCompliance } from "./taperedTipCompliance";
+import { windSpectrum } from "./windSpectrum";
 
 /**
  * Bind the beam geometry and the wind response before sampling.
@@ -98,9 +102,7 @@ export function prepareBranchSway(
   };
   const transverse = (wind: IAutoMovieVector3): IAutoMovieVector3 =>
     Vector.addScaled(wind, direction, -Vector.dot(wind, direction));
-  const spectrum: IWindSpectrum | undefined = field[windSpectrum]?.(
-    midpoint,
-  );
+  const spectrum: IWindSpectrum | undefined = field[windSpectrum]?.(midpoint);
   if (spectrum === undefined) {
     return {
       success: true,

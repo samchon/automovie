@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPropReader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
 
 /**
  * A shared moving material site may carry an authored trajectory. Restrict

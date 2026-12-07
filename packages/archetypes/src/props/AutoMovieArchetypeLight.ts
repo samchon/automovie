@@ -1,11 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
-import { AutoMovieArchetypeFireTorch } from "./AutoMovieArchetypeFireTorch";
-import { AutoMovieArchetypeLantern } from "./AutoMovieArchetypeLantern";
-import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
-import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
 import { LIGHT_BANDS } from "../internal/practical-lighting/LIGHT_BANDS";
 import { LIGHT_BASE } from "../internal/practical-lighting/LIGHT_BASE";
 import { LIGHT_CORD } from "../internal/practical-lighting/LIGHT_CORD";
@@ -14,8 +9,12 @@ import { LIGHT_LANTERN_ESTIMATES } from "../internal/practical-lighting/LIGHT_LA
 import { LIGHT_SHADE_MASS } from "../internal/practical-lighting/LIGHT_SHADE_MASS";
 import { LIGHT_STEM } from "../internal/practical-lighting/LIGHT_STEM";
 import { LIGHT_UNITS } from "../internal/practical-lighting/LIGHT_UNITS";
-
 import { createLightArchetype } from "../internal/seeded-parameters/createLightArchetype";
+import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
+import { AutoMovieArchetypeFireTorch } from "./AutoMovieArchetypeFireTorch";
+import { AutoMovieArchetypeLantern } from "./AutoMovieArchetypeLantern";
+import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
+import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
 
 /** Replays saved practical-light recipes as props with local emitter sockets. */
 export namespace AutoMovieArchetypeLight {

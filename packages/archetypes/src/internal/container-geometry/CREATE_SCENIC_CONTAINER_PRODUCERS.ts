@@ -2,7 +2,6 @@ import { AutoMovieArchetypeCargoPod } from "../../props/AutoMovieArchetypeCargoP
 import { AutoMovieArchetypeMoldedCrate } from "../../props/AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypePlankCoffer } from "../../props/AutoMovieArchetypePlankCoffer";
 import { AutoMovieArchetypeScenicBasket } from "../../props/AutoMovieArchetypeScenicBasket";
-
 import type { ICreateScenicContainerProducers } from "./ICreateScenicContainerProducers";
 
 /**

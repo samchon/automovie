@@ -2,23 +2,29 @@ import {
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWalkFoot, IAutoMovieVector3 } from "@automovie/interface";
-import { type IWalkReachGround } from "./IWalkReachGround";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWalkFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { type IWalkReachPelvis } from "../locomotion/IWalkReachPelvis";
 import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
 import { WALK_REACH_CLAIM } from "../locomotion/WALK_REACH_CLAIM";
 import { prepareWalkReachShort } from "../locomotion/prepareWalkReachShort";
 import { prepareWalkReachStance } from "../locomotion/prepareWalkReachStance";
+import { type IWalkReachGround } from "./IWalkReachGround";
+import { DOUBLINGS } from "./prepare-walk-reach-ground/DOUBLINGS";
+import { FINE } from "./prepare-walk-reach-ground/FINE";
+import type { IGroundTilt } from "./prepare-walk-reach-ground/IGroundTilt";
 import type { ISide } from "./prepare-walk-reach-ground/ISide";
-import { sided } from "./prepare-walk-reach-ground/sided";
-import { lowered } from "./prepare-walk-reach-ground/lowered";
 import { claim } from "./prepare-walk-reach-ground/claim";
 import { kept } from "./prepare-walk-reach-ground/kept";
+import { lowered } from "./prepare-walk-reach-ground/lowered";
 import { part } from "./prepare-walk-reach-ground/part";
 import { preparePlaced } from "./prepare-walk-reach-ground/preparePlaced";
-import type { IGroundTilt } from "./prepare-walk-reach-ground/IGroundTilt";
-import { FINE } from "./prepare-walk-reach-ground/FINE";
-import { DOUBLINGS } from "./prepare-walk-reach-ground/DOUBLINGS";
+import { sided } from "./prepare-walk-reach-ground/sided";
 
 /**
  * Settle the pelvis against the stances (`walkReach`): lower the root until

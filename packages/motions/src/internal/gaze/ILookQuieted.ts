@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInfluence, IAutoMovieMotionHumanVariation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionInfluence,
+} from "@automovie/interface";
 
 /**
  * A look's window after its quiet eye, with the reading that set it.

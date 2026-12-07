@@ -61,9 +61,7 @@ export function prepareSoftBodySurfaceGeometry(
     state: IAutoMovieSoftBodySurfaceGeometry.IProps["state"],
   ): IAutoMovieSoftBodySurface => {
     const positions: number[] = state.positions.slice();
-    const accumulated: Float64Array<ArrayBuffer> = new Float64Array(
-      count * 3,
-    );
+    const accumulated: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
     for (const triangle of triangles) {
       const [a, b, c]: [number, number, number] = triangle;
       const ux: number = positions[b] - positions[a];

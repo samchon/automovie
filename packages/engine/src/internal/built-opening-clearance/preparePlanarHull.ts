@@ -2,6 +2,7 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   prepareConvexHull2D,
 } from "../convex-hull/hullQueries/prepareConvexHull2D";

@@ -1,9 +1,11 @@
-import type { IAutoMovieMatrix4, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMatrix4,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { completeBasis } from "./completeBasis";
 import { isSubnormalScale } from "./isSubnormalScale";
 import { recoverSubnormalBasis } from "./recoverSubnormalBasis";
-
 
 /**
  * Split a column-major affine matrix into translation, rotation and nonnegative

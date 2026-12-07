@@ -1,6 +1,12 @@
-import type { IAutoMovieFitChainToTargetProps, IAutoMoviePose, IAutoMovieChainBone, IAutoMovieQuaternion, IAutoMovieBone } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import type {
+  IAutoMovieBone,
+  IAutoMovieChainBone,
+  IAutoMovieFitChainToTargetProps,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import type { IProps } from "./IProps";
 import { isDescendant as resolveChainEffectorBaseRotationIsDescendant } from "./isDescendant";
 import { prepareFromPrepared } from "./prepareFromPrepared";

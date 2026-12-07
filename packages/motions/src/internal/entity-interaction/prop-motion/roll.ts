@@ -1,6 +1,7 @@
 import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
-import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
 
 /**
  * Stage a rolling ball, barrel or wheel over its declared support.

@@ -11,12 +11,13 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
-import type { IHumanMountRiderFree } from "./IHumanMountRiderFree";
-import { prepareHumanMountRiderWrist } from "./prepareHumanMountRiderWrist";
-import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import type { IHumanMountRiderFree } from "./IHumanMountRiderFree";
+import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
+import { prepareHumanMountRiderWrist } from "./prepareHumanMountRiderWrist";
 
 /**
  * A held grip requires its free origin only before acquisition finishes.

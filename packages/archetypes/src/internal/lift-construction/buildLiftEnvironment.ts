@@ -11,11 +11,14 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IBuildLiftEnvironmentProps } from "./IBuildLiftEnvironmentProps";
+import type { IBuildLiftEnvironmentResult } from "./IBuildLiftEnvironmentResult";
 import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";
+import { LIFT_LEAVES as LEAVES } from "./LIFT_LEAVES";
 import { boxLiftShaftParts } from "./boxLiftShaftParts";
 import { isolatedLiftModel as isolated } from "./isolatedLiftModel";
-import { LIFT_LEAVES as LEAVES } from "./LIFT_LEAVES";
 import { liftBoxPart as boxPart } from "./liftBoxPart";
 import { liftElement as element } from "./liftElement";
 import { liftLandingOperation as landingOperation } from "./liftLandingOperation";
@@ -24,9 +27,6 @@ import { liftLeafCorner as leafCorner } from "./liftLeafCorner";
 import { liftProp as asProp } from "./liftProp";
 import { liftRectangle as rectangle } from "./liftRectangle";
 import { liftShaftParts } from "./liftShaftParts";
-
-import type { IBuildLiftEnvironmentProps } from "./IBuildLiftEnvironmentProps";
-import type { IBuildLiftEnvironmentResult } from "./IBuildLiftEnvironmentResult";
 
 /**
  * Assemble the cab, hoistway and declared landings on a single lift axis. The

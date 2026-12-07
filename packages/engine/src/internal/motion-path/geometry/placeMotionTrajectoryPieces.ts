@@ -1,8 +1,8 @@
-import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
+import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import type { IMotionTrajectoryPathCursor } from "./IMotionTrajectoryPathCursor";
+import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
 import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
 import { prepareIntegrateMotionTrajectoryCurve } from "./prepareIntegrateMotionTrajectoryCurve";
-import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 
 /**
  * Cut a clothoid row into pieces of at most half a radian of heading change

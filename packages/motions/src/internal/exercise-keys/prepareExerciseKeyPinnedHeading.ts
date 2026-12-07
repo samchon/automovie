@@ -1,14 +1,14 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
-  AutoMovieHumanoidBone,
-  IAutoMovieVector3,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareExerciseKeyMean } from "./prepareExerciseKeyMean";
 import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 import { exerciseKeyPosed } from "./exerciseKeyPosed";
+import { prepareExerciseKeyMean } from "./prepareExerciseKeyMean";
 
 /**
  * Bind the same body and pin geometry when the heading follows the path.
@@ -23,7 +23,10 @@ export function prepareExerciseKeyPinnedHeading(
   place: IAutoMovieVector3,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieMotionHumanPosture {
-  const mean: ReturnType<typeof prepareExerciseKeyMean> = prepareExerciseKeyMean(body, pin);
+  const mean: ReturnType<typeof prepareExerciseKeyMean> = prepareExerciseKeyMean(
+    body,
+    pin,
+  );
   const trunk: ReturnType<typeof prepareStrikingTrunkBones> =
     prepareStrikingTrunkBones(body, requested);
   return (

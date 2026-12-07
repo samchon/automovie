@@ -1,5 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Keep an authored prop key's position and align its own +Y to world up. */
 export function uprightPose(

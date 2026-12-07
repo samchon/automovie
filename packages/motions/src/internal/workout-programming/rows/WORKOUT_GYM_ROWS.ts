@@ -4,16 +4,16 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { createWorkoutStep } from "../phase/createWorkoutStep";
-import { createWorkoutHeldPoseStep } from "../phase/createWorkoutHeldPoseStep";
-import { standingKind } from "../stance/standingKind";
-import { WORKOUT_STANDING_FEET } from "../stance/WORKOUT_STANDING_FEET";
-import { WORKOUT_STANDING_ANKLES } from "../stance/WORKOUT_STANDING_ANKLES";
-import { prepareWorkoutStandingRest } from "../stance/prepareWorkoutStandingRest";
-import { prepareWorkoutStride } from "../stance/prepareWorkoutStride";
+import { createWorkoutGymPair } from "../apparatus/createWorkoutGymPair";
 import { prepareWorkoutGymKey } from "../apparatus/prepareWorkoutGymKey";
 import { prepareWorkoutGymSquat } from "../apparatus/prepareWorkoutGymSquat";
-import { createWorkoutGymPair } from "../apparatus/createWorkoutGymPair";
+import { createWorkoutHeldPoseStep } from "../phase/createWorkoutHeldPoseStep";
+import { createWorkoutStep } from "../phase/createWorkoutStep";
+import { WORKOUT_STANDING_ANKLES } from "../stance/WORKOUT_STANDING_ANKLES";
+import { WORKOUT_STANDING_FEET } from "../stance/WORKOUT_STANDING_FEET";
+import { prepareWorkoutStandingRest } from "../stance/prepareWorkoutStandingRest";
+import { prepareWorkoutStride } from "../stance/prepareWorkoutStride";
+import { standingKind } from "../stance/standingKind";
 
 /**
  * Provisional free-weight rows follow NSCA's Essentials of Strength Training

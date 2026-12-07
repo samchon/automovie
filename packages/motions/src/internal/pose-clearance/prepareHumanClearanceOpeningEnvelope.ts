@@ -3,6 +3,7 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
@@ -10,18 +11,18 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import type { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
-import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
-import { prepareFitHumanPlants } from "../foot-support/prepareFitHumanPlants";
-import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
-import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
+import { prepareFitHumanPlants } from "../foot-support/prepareFitHumanPlants";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 
 /** Bind collider shapes before sampling the crossing posture. */
 export function prepareHumanClearanceOpeningEnvelope(
@@ -44,15 +45,17 @@ export function prepareHumanClearanceOpeningEnvelope(
     bones: IAutoMovieResolvedBones,
   ) => IHumanColliderPlacementPlaced<
     ((pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult)[]
-  >[] = prepareHumanColliderPlacementPlace(
-    body.colliders.segments,
-    (segment) =>
-      segment.shapes.map((shape) =>
-        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
-      ),
+  >[] = prepareHumanColliderPlacementPlace(body.colliders.segments, (segment) =>
+    segment.shapes.map((shape) =>
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+    ),
   );
   return (plan) => {
-    const envelope: AutoMovieMotionHumanClearance.IOpeningEnvelope = { left: 0, right: 0, height: 0 };
+    const envelope: AutoMovieMotionHumanClearance.IOpeningEnvelope = {
+      left: 0,
+      right: 0,
+      height: 0,
+    };
     for (const t of [
       ...AutoMovieMotionHumanSignature.times(0, plan.end),
       plan.end,
@@ -72,7 +75,9 @@ export function prepareHumanClearanceOpeningEnvelope(
           ),
         };
         for (const readBounds of segment.prepared) {
-          const bounds: IAutoMoviePhysicalShapeBounds.IResult = readBounds(parent);
+          const bounds: IAutoMoviePhysicalShapeBounds.IResult = readBounds(
+            parent,
+          );
           if (bounds.max.z < near || bounds.min.z > far) continue;
           envelope.left = Math.min(envelope.left, bounds.min.x);
           envelope.right = Math.max(envelope.right, bounds.max.x);

@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+
 import type { IApplySubsurfaceShadingImplementationRadius } from "../internal/subsurface-scattering/IApplySubsurfaceShadingImplementationRadius";
 import { applySubsurfaceShading } from "../internal/subsurface-scattering/applySubsurfaceShading";
 

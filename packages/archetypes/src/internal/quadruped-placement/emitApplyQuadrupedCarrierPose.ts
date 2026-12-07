@@ -3,14 +3,14 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { betweenQuadrupedRigDelta } from "./betweenQuadrupedRigDelta";
-import { moveQuadrupedRigDelta } from "./moveQuadrupedRigDelta";
-
 import { QUADRUPED_CARRIER_POSE_BONES } from "./QUADRUPED_CARRIER_POSE_BONES";
+import { betweenQuadrupedRigDelta } from "./betweenQuadrupedRigDelta";
 import { copyApplyQuadrupedCarrierPose } from "./copyApplyQuadrupedCarrierPose";
+import { moveQuadrupedRigDelta } from "./moveQuadrupedRigDelta";
 
 /**
  * Move parts and contact frames through their carriers' rigid deltas from the
@@ -49,12 +49,7 @@ export function emitApplyQuadrupedCarrierPose<Id extends string, D extends strin
   );
   const frames: IAutoMovieTransform[] = animal.affordances.map(
     (contact: IAutoMovieAffordance, place: number): IAutoMovieTransform =>
-      moveQuadrupedRigDelta(
-        contact.frame,
-        contacts[place],
-        deltas,
-        contact.id,
-      ),
+      moveQuadrupedRigDelta(contact.frame, contacts[place], deltas, contact.id),
   );
   return animal.reposed(moved, frames);
 }

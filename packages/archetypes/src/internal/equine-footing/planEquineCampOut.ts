@@ -6,14 +6,20 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { pointEquineBodyPose } from "../equine-body-placement/pointEquineBodyPose";
 import { turnEquineBodyPose } from "../equine-body-placement/turnEquineBodyPose";
 import { ZERO } from "../world-axes/ZERO";
+import { EQUINE_CAMP_OUT_BACK } from "./EQUINE_CAMP_OUT_BACK";
+import { EQUINE_CAMP_OUT_LIFT } from "./EQUINE_CAMP_OUT_LIFT";
+import { EQUINE_CAMP_OUT_LOWER } from "./EQUINE_CAMP_OUT_LOWER";
+import { EQUINE_STANCE_HINDS } from "./EQUINE_STANCE_HINDS";
+import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 import type { IEquineStanceRowsEvent } from "./IEquineStanceRowsEvent";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
 import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
@@ -25,12 +31,6 @@ import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
 import { prepareArcEquineStanceSupport } from "./prepareArcEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSupport";
 import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
-
-import { EQUINE_CAMP_OUT_BACK } from "./EQUINE_CAMP_OUT_BACK";
-import { EQUINE_STANCE_HINDS } from "./EQUINE_STANCE_HINDS";
-import { EQUINE_CAMP_OUT_LIFT } from "./EQUINE_CAMP_OUT_LIFT";
-import { EQUINE_CAMP_OUT_LOWER } from "./EQUINE_CAMP_OUT_LOWER";
-import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 
 /*
  * The camped-out stance of urination: the hindquarters lowered, then each hind
@@ -58,9 +58,7 @@ export function planEquineCampOut<Id extends string, D extends string>(
   start: IEquineStanceRowsState,
   cue: AutoMovieArchetypeEquineComfortCue.ICamp,
 ): IEquineStanceRowsPlan {
-  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(
-    start.trunk,
-  );
+  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(start.trunk);
   const offset: IAutoMovieVector3 = alongEquineStanceSupport(start.trunk, {
     x: 0,
     y: 0,

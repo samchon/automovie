@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidBlendChain, IAutoMovieSolidJoin } from "@automovie/interface";
+import type {
+  IAutoMovieSolidBlendChain,
+  IAutoMovieSolidJoin,
+} from "@automovie/interface";
 
 import { solidCycleRead } from "../solid-cycle/solidCycleRead";
 import type { ISolidBlendChainOfPublished } from "./ISolidBlendChainOfPublished";
@@ -26,7 +29,11 @@ export function solidBlendChainOf(
   }
 
   const r0: IAutoMovieSolidJoin.IColumn = columns[0]!;
-  const published: ISolidBlendChainOfPublished | null = solidBlendChainStrip(name, columns, r0.outward);
+  const published: ISolidBlendChainOfPublished | null = solidBlendChainStrip(
+    name,
+    columns,
+    r0.outward,
+  );
   if (published === null) return null;
   const { chain, length: L } = published;
 

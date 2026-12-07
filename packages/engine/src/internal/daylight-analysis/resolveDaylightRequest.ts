@@ -1,13 +1,22 @@
-import { IAutoMovieConstraintViolation, IAutoMovieEnvironmentInstant, IAutoMovieValidation, IAutoMovieVector3, type IAutoMovieAnalysisWorkplane, type IAutoMovieDaylightRequest, type IAutoMovieResolveDaylightRequest } from "@automovie/interface";
+import {
+  IAutoMovieConstraintViolation,
+  IAutoMovieEnvironmentInstant,
+  IAutoMovieValidation,
+  IAutoMovieVector3,
+  type IAutoMovieAnalysisWorkplane,
+  type IAutoMovieDaylightRequest,
+  type IAutoMovieResolveDaylightRequest,
+} from "@automovie/interface";
+
 import { AutoMovieEngineAnalysisMaxSamples } from "../../analysis/AutoMovieEngineAnalysisMaxSamples";
 import { ANALYSIS_EPSILON } from "../analysis-run/ANALYSIS_EPSILON";
 import { assertAnalysisSolids } from "../analysis-run/assertAnalysisSolids";
 import { assertAnalysisTargets } from "../analysis-run/assertAnalysisTargets";
+import { findEnvironmentInstant } from "../environment-context/findEnvironmentInstant";
+import { validateEnvironmentContext } from "../environment-context/validateEnvironmentContext";
 import { cross } from "../vectors/vector3/cross";
 import { length } from "../vectors/vector3/length";
 import { normalize } from "../vectors/vector3/normalize";
-import { validateEnvironmentContext } from "../environment-context/validateEnvironmentContext";
-import { findEnvironmentInstant } from "../environment-context/findEnvironmentInstant";
 
 export function resolveDaylightRequest(
   request: IAutoMovieDaylightRequest,
@@ -19,11 +28,9 @@ export function resolveDaylightRequest(
   ] as const)
     if (value.trim().length === 0)
       throw new Error(`a daylight study must state a non-blank ${label}`);
-  const validated: IAutoMovieValidation = validateEnvironmentContext(
-    {
-      context: request.context,
-    },
-  );
+  const validated: IAutoMovieValidation = validateEnvironmentContext({
+    context: request.context,
+  });
   if (validated.success === false) {
     const first: IAutoMovieConstraintViolation = validated.violations[0]!;
     throw new Error(
@@ -64,16 +71,9 @@ export function resolveDaylightRequest(
     if (length(workplane[key]) <= ANALYSIS_EPSILON)
       throw new Error(`workplane ${key} must be a non-zero in-plane direction`);
   }
-  const axisU: IAutoMovieVector3 = normalize(
-    workplane.axisU,
-  );
-  const axisV: IAutoMovieVector3 = normalize(
-    workplane.axisV,
-  );
-  const normal: IAutoMovieVector3 = cross(
-    axisU,
-    axisV,
-  );
+  const axisU: IAutoMovieVector3 = normalize(workplane.axisU);
+  const axisV: IAutoMovieVector3 = normalize(workplane.axisV);
+  const normal: IAutoMovieVector3 = cross(axisU, axisV);
   if (length(normal) <= ANALYSIS_EPSILON)
     throw new Error(
       "a workplane needs two non-parallel in-plane axes to have a normal",

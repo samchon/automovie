@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { exerciseKeyShown } from "./exerciseKeyShown";
 import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { exerciseKeyPosed } from "./exerciseKeyPosed";
+import { exerciseKeyShown } from "./exerciseKeyShown";
 
 /** Place unbraced exercise shapes over the entry root before fitting curves. */
 export function prepareHumanExerciseKeys<Instant extends string>(

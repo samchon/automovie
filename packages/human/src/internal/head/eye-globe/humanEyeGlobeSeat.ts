@@ -18,7 +18,11 @@ import { humanEyeGlobeDimensions } from "./humanEyeGlobeDimensions";
  *   the globe's centre
  */
 export function humanEyeGlobeSeat(radius: number): number {
-  const reach: number = Math.min(10, 0.95 * radius, 0.95 * humanEyeGlobeDimensions.radial);
+  const reach: number = Math.min(
+    10,
+    0.95 * radius,
+    0.95 * humanEyeGlobeDimensions.radial,
+  );
   let sum: number = 0;
   let weight: number = 0;
   for (let i: number = 0; i < 100; ++i) {

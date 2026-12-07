@@ -1,4 +1,9 @@
-import { subtractMotionKeyFractions, scaleMotionKeyFraction, addMotionKeyFractions, type IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import {
+  addMotionKeyFractions,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  type IMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { ProjectileRoundContactQuadraticPath } from "./ProjectileRoundContactQuadraticPath";
 import { dotProjectileRoundContact } from "./dotProjectileRoundContact";
 
@@ -8,7 +13,10 @@ export function squaredProjectileRoundContactGap(path: ProjectileRoundContactQua
   return [
     subtractMotionKeyFractions(dotProjectileRoundContact(p, p), radius),
     scaleMotionKeyFraction(dotProjectileRoundContact(p, v), 2n),
-    addMotionKeyFractions(dotProjectileRoundContact(v, v), scaleMotionKeyFraction(dotProjectileRoundContact(p, a), 2n)),
+    addMotionKeyFractions(
+      dotProjectileRoundContact(v, v),
+      scaleMotionKeyFraction(dotProjectileRoundContact(p, a), 2n),
+    ),
     scaleMotionKeyFraction(dotProjectileRoundContact(v, a), 2n),
     dotProjectileRoundContact(a, a),
   ];

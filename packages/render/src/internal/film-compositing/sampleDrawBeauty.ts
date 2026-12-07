@@ -1,11 +1,11 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { accumulateFilmSamples } from "./accumulateFilmSamples";
-import { drawFilmIndirectStage } from "./drawFilmIndirectStage";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import type { IDrawBeautyAroundSample } from "./IDrawBeautyAroundSample";
 import type { IDrawBeautyLayer } from "./IDrawBeautyLayer";
+import { accumulateFilmSamples } from "./accumulateFilmSamples";
+import { drawFilmIndirectStage } from "./drawFilmIndirectStage";
 import { renderWithoutBackdrop } from "./renderWithoutBackdrop";
 
 /**

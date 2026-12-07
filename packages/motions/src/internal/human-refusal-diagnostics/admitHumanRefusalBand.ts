@@ -14,13 +14,9 @@ export function admitHumanRefusalBand(
   Refusal: typeof AutoMovieMotionHumanRefusal,
 ): number {
   const low: boolean =
-    open === "minimum" || open === "both"
-      ? value > minimum
-      : value >= minimum;
+    open === "minimum" || open === "both" ? value > minimum : value >= minimum;
   const high: boolean =
-    open === "maximum" || open === "both"
-      ? value < maximum
-      : value <= maximum;
+    open === "maximum" || open === "both" ? value < maximum : value <= maximum;
   if (low && high) return value;
   throw createHumanRangeRefusal(
     axis,

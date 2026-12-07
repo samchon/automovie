@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SKATEBOARD_BANDS } from "../internal/sport-implements/SKATEBOARD_BANDS";
 import { SKATEBOARD_MODELS } from "../internal/sport-implements/SKATEBOARD_MODELS";
 import { SKATEBOARD_UNITS } from "../internal/sport-implements/SKATEBOARD_UNITS";

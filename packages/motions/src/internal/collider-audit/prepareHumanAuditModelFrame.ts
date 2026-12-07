@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanAuditModelFrame } from "./IHumanAuditModelFrame";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import type { IHumanAuditModelFrame } from "./IHumanAuditModelFrame";
 
 /**
  * A body placed as the audit reads it.

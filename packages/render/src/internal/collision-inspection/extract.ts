@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import type { ITopologyInput } from "./ITopologyInput";
+
 import type { ICollisionTopology } from "./ICollisionTopology";
+import type { ITopologyInput } from "./ITopologyInput";
 import { isClosed } from "./isClosed";
 
 /**

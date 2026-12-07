@@ -1,5 +1,21 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieVector3 } from "@automovie/interface";
-import { toMotionKeyFraction, subtractMotionKeyFractions, makeMotionKeyFraction, scaleMotionKeyFraction, multiplyMotionKeyFractions, addMotionKeyFractions, divideMotionKeyFractions, compareMotionKeyFractions, MOTION_KEY_ONE, type IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import {
+  MOTION_KEY_ONE,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  makeMotionKeyFraction,
+  multiplyMotionKeyFractions,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+  type IMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import { encloseUnitPolynomialRoots } from "../exact-polynomials/solveUnitPolynomialRoots";
 import type { IProjectileContactRound } from "./IProjectileContactRound";
 import type { IProjectileRoundContactProjectionHull } from "./IProjectileRoundContactProjectionHull";
@@ -43,8 +59,13 @@ export function prepareProjectileRoundContact(
   tail: IAutoMovieVector3 | undefined,
 ): (round: IProjectileContactRound) => number | undefined {
   const epoch: IMotionKeyFraction = toMotionKeyFraction(span.start);
-  const duration: IMotionKeyFraction = subtractMotionKeyFractions(toMotionKeyFraction(span.end), epoch);
-  const velocity: ProjectileRoundContactExactVector = vectorProjectileRoundContact(projectile.velocity);
+  const duration: IMotionKeyFraction = subtractMotionKeyFractions(
+    toMotionKeyFraction(span.end),
+    epoch,
+  );
+  const velocity: ProjectileRoundContactExactVector = vectorProjectileRoundContact(
+    projectile.velocity,
+  );
   const halfAcceleration: ProjectileRoundContactExactVector = scaleProjectileRoundContact(
     vectorProjectileRoundContact(projectile.gravity),
     makeMotionKeyFraction(1n, 2n),
@@ -52,21 +73,53 @@ export function prepareProjectileRoundContact(
   const travel: ProjectileRoundContactQuadraticPath = [
     addProjectileRoundContact(
       vectorProjectileRoundContact(projectile.origin),
-      scaleProjectileRoundContact(addProjectileRoundContact(velocity, scaleProjectileRoundContact(halfAcceleration, epoch)), epoch),
+      scaleProjectileRoundContact(
+        addProjectileRoundContact(
+          velocity,
+          scaleProjectileRoundContact(halfAcceleration, epoch),
+        ),
+        epoch,
+      ),
     ),
-    scaleProjectileRoundContact(addProjectileRoundContact(velocity, scaleProjectileRoundContact(halfAcceleration, scaleMotionKeyFraction(epoch, 2n))), duration),
-    scaleProjectileRoundContact(halfAcceleration, multiplyMotionKeyFractions(duration, duration)),
+    scaleProjectileRoundContact(
+      addProjectileRoundContact(
+        velocity,
+        scaleProjectileRoundContact(
+          halfAcceleration,
+          scaleMotionKeyFraction(epoch, 2n),
+        ),
+      ),
+      duration,
+    ),
+    scaleProjectileRoundContact(
+      halfAcceleration,
+      multiplyMotionKeyFractions(duration, duration),
+    ),
   ];
   const extent: IMotionKeyFraction = toMotionKeyFraction(radius);
   const tailAxis: ProjectileRoundContactExactVector | undefined = tail === undefined
     ? undefined
     : vectorProjectileRoundContact(tail);
   return ({ a, b, radius }: IProjectileContactRound): number | undefined => {
-    const first: ProjectileRoundContactExactVector = vectorProjectileRoundContact(a);
-    const fixedAxis: ProjectileRoundContactExactVector = subtractProjectileRoundContact(vectorProjectileRoundContact(b), first);
-    const combined: IMotionKeyFraction = addMotionKeyFractions(extent, toMotionKeyFraction(radius));
-    const squaredRadius: IMotionKeyFraction = multiplyMotionKeyFractions(combined, combined);
-    const relative: ProjectileRoundContactQuadraticPath = shiftProjectileRoundContact(travel, first);
+    const first: ProjectileRoundContactExactVector = vectorProjectileRoundContact(
+      a,
+    );
+    const fixedAxis: ProjectileRoundContactExactVector = subtractProjectileRoundContact(
+      vectorProjectileRoundContact(b),
+      first,
+    );
+    const combined: IMotionKeyFraction = addMotionKeyFractions(
+      extent,
+      toMotionKeyFraction(radius),
+    );
+    const squaredRadius: IMotionKeyFraction = multiplyMotionKeyFractions(
+      combined,
+      combined,
+    );
+    const relative: ProjectileRoundContactQuadraticPath = shiftProjectileRoundContact(
+      travel,
+      first,
+    );
     if (tailAxis === undefined)
       return capsule(relative, fixedAxis, squaredRadius);
 
@@ -78,7 +131,12 @@ export function prepareProjectileRoundContact(
         tailAxis,
         squaredRadius,
       );
-    return capsulePair(relative, fixedAxis, negateProjectileRoundContact(tailAxis), squaredRadius);
+    return capsulePair(
+      relative,
+      fixedAxis,
+      negateProjectileRoundContact(tailAxis),
+      squaredRadius,
+    );
   };
 
   function capsule(
@@ -86,12 +144,20 @@ export function prepareProjectileRoundContact(
     axis: ProjectileRoundContactExactVector,
     squaredRadius: IMotionKeyFraction,
   ): number | undefined {
-    const aTime: number = firstRoot(squaredProjectileRoundContactGap(relative, squaredRadius));
+    const aTime: number = firstRoot(
+      squaredProjectileRoundContactGap(relative, squaredRadius),
+    );
     if (aTime === span.start) return aTime;
-    const squaredLength: IMotionKeyFraction = dotProjectileRoundContact(axis, axis);
+    const squaredLength: IMotionKeyFraction = dotProjectileRoundContact(
+      axis,
+      axis,
+    );
     if (squaredLength.numerator === 0n) return aTime;
     const bTime: number = firstRoot(
-      squaredProjectileRoundContactGap(shiftProjectileRoundContact(relative, axis), squaredRadius),
+      squaredProjectileRoundContactGap(
+        shiftProjectileRoundContact(relative, axis),
+        squaredRadius,
+      ),
     );
     const earlier: number = Math.min(aTime, bTime);
     if (earlier === span.start) return earlier;
@@ -105,11 +171,17 @@ export function prepareProjectileRoundContact(
     squaredRadius: IMotionKeyFraction,
     earlier: number,
   ): number | undefined {
-    const along: ProjectileRoundContactQuadratic = projectProjectileRoundContact(relative, axis);
+    const along: ProjectileRoundContactQuadratic = projectProjectileRoundContact(
+      relative,
+      axis,
+    );
     function perpendicular(i: 0 | 1 | 2): ProjectileRoundContactExactVector {
       return subtractProjectileRoundContact(
         relative[i],
-        scaleProjectileRoundContact(axis, divideMotionKeyFractions(along[i], squaredLength)),
+        scaleProjectileRoundContact(
+          axis,
+          divideMotionKeyFractions(along[i], squaredLength),
+        ),
       );
     }
     return firstFeature(
@@ -138,8 +210,14 @@ export function prepareProjectileRoundContact(
     second: ProjectileRoundContactExactVector,
     squaredRadius: IMotionKeyFraction,
   ): number | undefined {
-    const normal: ProjectileRoundContactExactVector = crossProjectileRoundContact(first, second);
-    const squaredArea: IMotionKeyFraction = dotProjectileRoundContact(normal, normal);
+    const normal: ProjectileRoundContactExactVector = crossProjectileRoundContact(
+      first,
+      second,
+    );
+    const squaredArea: IMotionKeyFraction = dotProjectileRoundContact(
+      normal,
+      normal,
+    );
     if (squaredArea.numerator === 0n)
       return dotProjectileRoundContact(first, second).numerator < 0n
         ? capsule(
@@ -150,12 +228,20 @@ export function prepareProjectileRoundContact(
         : capsule(relative, addProjectileRoundContact(first, second), squaredRadius);
 
     // An opening vertex hit already owns the first possible second.
-    let earlier: number = firstRoot(squaredProjectileRoundContactGap(relative, squaredRadius));
+    let earlier: number = firstRoot(
+      squaredProjectileRoundContactGap(relative, squaredRadius),
+    );
     if (earlier === span.start) return earlier;
-    const atFirst: ProjectileRoundContactQuadraticPath = shiftProjectileRoundContact(relative, first);
+    const atFirst: ProjectileRoundContactQuadraticPath = shiftProjectileRoundContact(
+      relative,
+      first,
+    );
     earlier = Math.min(earlier, firstRoot(squaredProjectileRoundContactGap(atFirst, squaredRadius)));
     if (earlier === span.start) return earlier;
-    const atSecond: ProjectileRoundContactQuadraticPath = shiftProjectileRoundContact(relative, second);
+    const atSecond: ProjectileRoundContactQuadraticPath = shiftProjectileRoundContact(
+      relative,
+      second,
+    );
     earlier = Math.min(earlier, firstRoot(squaredProjectileRoundContactGap(atSecond, squaredRadius)));
     if (earlier === span.start) return earlier;
     earlier = Math.min(
@@ -164,8 +250,14 @@ export function prepareProjectileRoundContact(
     );
     if (earlier === span.start) return earlier;
 
-    const lengthFirst: IMotionKeyFraction = dotProjectileRoundContact(first, first);
-    const lengthSecond: IMotionKeyFraction = dotProjectileRoundContact(second, second);
+    const lengthFirst: IMotionKeyFraction = dotProjectileRoundContact(
+      first,
+      first,
+    );
+    const lengthSecond: IMotionKeyFraction = dotProjectileRoundContact(
+      second,
+      second,
+    );
     const edges: readonly IProjectileRoundContactRoundEdge[] = [
       { path: relative, axis: first, squaredLength: lengthFirst },
       { path: atSecond, axis: first, squaredLength: lengthFirst },
@@ -184,17 +276,35 @@ export function prepareProjectileRoundContact(
       earlier = hit;
     }
 
-    const height: ProjectileRoundContactQuadratic = projectProjectileRoundContact(relative, normal);
+    const height: ProjectileRoundContactQuadratic = projectProjectileRoundContact(
+      relative,
+      normal,
+    );
     const perpendicular: ProjectileRoundContactQuadraticPath = [
-      scaleProjectileRoundContact(normal, divideMotionKeyFractions(height[0], squaredArea)),
-      scaleProjectileRoundContact(normal, divideMotionKeyFractions(height[1], squaredArea)),
-      scaleProjectileRoundContact(normal, divideMotionKeyFractions(height[2], squaredArea)),
+      scaleProjectileRoundContact(
+        normal,
+        divideMotionKeyFractions(height[0], squaredArea),
+      ),
+      scaleProjectileRoundContact(
+        normal,
+        divideMotionKeyFractions(height[1], squaredArea),
+      ),
+      scaleProjectileRoundContact(
+        normal,
+        divideMotionKeyFractions(height[2], squaredArea),
+      ),
     ];
     return firstFeature(
       squaredProjectileRoundContactGap(perpendicular, squaredRadius),
       [
-        projectProjectileRoundContact(relative, crossProjectileRoundContact(second, normal)),
-        projectProjectileRoundContact(relative, crossProjectileRoundContact(normal, first)),
+        projectProjectileRoundContact(
+          relative,
+          crossProjectileRoundContact(second, normal),
+        ),
+        projectProjectileRoundContact(
+          relative,
+          crossProjectileRoundContact(normal, first),
+        ),
       ],
       squaredArea,
       earlier,
@@ -224,7 +334,8 @@ export function prepareProjectileRoundContact(
       const begin: IMotionKeyFraction = fraction(root.start);
       const end: IMotionKeyFraction = fraction(root.end);
       const projected: IProjectileRoundContactProjectionHull[] = coordinates.map(
-        (coordinate): IProjectileRoundContactProjectionHull => quadraticProjectileRoundContactHull(coordinate, begin, end),
+        (coordinate): IProjectileRoundContactProjectionHull =>
+          quadraticProjectileRoundContactHull(coordinate, begin, end),
       );
       if (
         projected.some(
@@ -264,6 +375,9 @@ export function prepareProjectileRoundContact(
   }
 
   function fraction(t: number): IMotionKeyFraction {
-    return divideMotionKeyFractions(subtractMotionKeyFractions(toMotionKeyFraction(t), epoch), duration);
+    return divideMotionKeyFractions(
+      subtractMotionKeyFractions(toMotionKeyFraction(t), epoch),
+      duration,
+    );
   }
 }

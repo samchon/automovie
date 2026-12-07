@@ -1,25 +1,17 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
 import { MAGAZINE_PMAG } from "../stage-mechanisms/MAGAZINE_PMAG";
 import { MAGAZINE_STRIKE } from "../stage-mechanisms/MAGAZINE_STRIKE";
-import type { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
 
 /** The band of each magazine's free dimension, by kind. */
 export const MAGAZINE_BANDS: Readonly<
   Record<AutoMovieArchetypeMagazine.Kind, Readonly<Record<AutoMovieArchetypeMagazine.Dimension, IAutoMovieArchetypeBand>>>
 > = {
   pistol: {
-    length: AutoMovieArchetypeBand.metres(
-      0.12555,
-      0.12555,
-      MAGAZINE_STRIKE,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.0285,
-      0.0285,
-      MAGAZINE_STRIKE,
-    ),
+    length: AutoMovieArchetypeBand.metres(0.12555, 0.12555, MAGAZINE_STRIKE),
+    width: AutoMovieArchetypeBand.metres(0.0285, 0.0285, MAGAZINE_STRIKE),
     depth: AutoMovieArchetypeBand.metres(
       0.04188,
       0.04188,

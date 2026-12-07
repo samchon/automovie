@@ -7,6 +7,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { Endpoint } from "./Endpoint";
 import type { IRectangle } from "./IRectangle";
 

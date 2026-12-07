@@ -1,18 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypeHandSaw } from "../../props/AutoMovieArchetypeHandSaw";
 import { HAND_TOOL_DRAW_BLADE_DEPTH } from "./HAND_TOOL_DRAW_BLADE_DEPTH";
 import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
-
-import { AutoMovieArchetypeHandSaw } from "../../props/AutoMovieArchetypeHandSaw";
 
 /** Build a hand saw with its blade running along model `+Y`. */
 export function createHandSawArchetype(
@@ -30,10 +26,10 @@ export function createHandSawArchetype(
     d,
   }: IHandToolDrawPrepareResult<"saw", AutoMovieArchetypeHandSaw.Affordance> =
     prepareHandToolDraw<"saw", AutoMovieArchetypeHandSaw.Affordance>(
-    "saw",
-    params,
-    seed,
-  );
+      "saw",
+      params,
+      seed,
+    );
   const length: number = d.length;
   const radius: number = d.gripDiameter / 2;
 

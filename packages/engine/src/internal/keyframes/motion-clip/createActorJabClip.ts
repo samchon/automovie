@@ -1,4 +1,5 @@
 import { IAutoMovieMotion, IAutoMoviePose } from "@automovie/interface";
+
 import { prepareKey } from "./prepareKey";
 
 /**

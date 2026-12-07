@@ -55,8 +55,7 @@ export function readDirectHeldInstants(
       end,
       AutoMovieEngineMath.adjacentFloat64(ended, true),
     );
-    if (probe > ended && Object.is(representative(probe), ended))
-      add(ended);
+    if (probe > ended && Object.is(representative(probe), ended)) add(ended);
   }
   if (holdsPastEnd) add(Math.max(representative(end), entryTime));
   return instants;

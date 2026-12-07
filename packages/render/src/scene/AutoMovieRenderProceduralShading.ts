@@ -1,5 +1,6 @@
 import type { IAutoMovieProceduralSurface } from "@automovie/interface";
 import type * as THREE from "three";
+
 import { applyProceduralSurfaceShading } from "../internal/surface-shaders/applyProceduralSurfaceShading";
 
 /** Public operations for Auto Movie Render Procedural Shading. */

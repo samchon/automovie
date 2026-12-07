@@ -1,7 +1,11 @@
-import type { IAutoMovieQuaternion, IAutoMovieSwivelArcs } from "@automovie/interface";
-import { prepareSwingTwistRefusedArcs } from "./prepareSwingTwistRefusedArcs";
-import type { ISwingTwistExcludedSwivelsProps } from "./ISwingTwistExcludedSwivelsProps";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelArcs,
+} from "@automovie/interface";
+
 import { prepareArcsCover } from "../swivel-arcs/prepareArcsCover";
+import type { ISwingTwistExcludedSwivelsProps } from "./ISwingTwistExcludedSwivelsProps";
+import { prepareSwingTwistRefusedArcs } from "./prepareSwingTwistRefusedArcs";
 
 /**
  * Prepare the swivels a joint's swing-twist range provably refuses: for a joint whose

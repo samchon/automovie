@@ -1,6 +1,6 @@
+import type { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
 import type { IAutoMovieRenderSceneObject } from "../../scene/IAutoMovieRenderSceneObject";
 import { buildScene as buildSceneImplementation } from "./buildScene";
-import type { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
 
 /**
  * Build a `three.js` scene from an {@link IAutoMovieScene}.

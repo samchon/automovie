@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * What an effector's two directions lie on: from the posture the heading and

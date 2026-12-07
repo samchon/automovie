@@ -1,8 +1,19 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanHand } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase, AutoMovieMotionHumanHand } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
+import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import type { ILetterCue } from "./ILetterCue";
 import { recoveryCuts } from "./recoveryCuts";
 

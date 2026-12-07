@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFootSole } from "../../../foot-support/prepareHumanFootSole";
 
 /*

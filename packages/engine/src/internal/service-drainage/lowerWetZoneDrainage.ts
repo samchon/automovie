@@ -7,6 +7,7 @@ import type {
   IAutoMovieServiceSystem,
   IAutoMovieWetZone,
 } from "@automovie/interface";
+
 import type { ILowerWetZoneDrainageCell } from "./ILowerWetZoneDrainageCell";
 import type {
   ILowerWetZoneDrainageCellShape,
@@ -73,11 +74,7 @@ export function lowerWetZoneDrainage(
       throw new Error(
         `wet zone "${zone.id}" cites drain node "${id}", which the network does not declare`,
       );
-    const cell: ILowerWetZoneDrainageCellShape = cellOf(
-      domain,
-      node,
-      zone.id,
-    );
+    const cell: ILowerWetZoneDrainageCellShape = cellOf(domain, node, zone.id);
     for (const port of wastePortsOf(node, systems))
       drains.push({
         id: derivedId(zone.id, port.id, domain, "drain"),

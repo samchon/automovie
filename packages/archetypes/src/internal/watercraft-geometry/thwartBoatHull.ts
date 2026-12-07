@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import { UP } from "../world-axes/UP";
+import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
 import { BOAT_RECIPE_ESTIMATES } from "./BOAT_RECIPE_ESTIMATES";
 import { BOAT_RECIPE_THWART } from "./BOAT_RECIPE_THWART";
-
-import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
-import { UP } from "../world-axes/UP";
 
 /**
  * Add one thwart and its seat: a board across the boat, its `seat` on its

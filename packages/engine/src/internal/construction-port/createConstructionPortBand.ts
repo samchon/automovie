@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 import { CONSTRUCTION_PORT_BAND_REFLECTED } from "./CONSTRUCTION_PORT_BAND_REFLECTED";
 import { CREATE_CONSTRUCTION_PORT_BAND_DIRECT } from "./CREATE_CONSTRUCTION_PORT_BAND_DIRECT";
 import { CREATE_CONSTRUCTION_PORT_BAND_SIGMA_END } from "./CREATE_CONSTRUCTION_PORT_BAND_SIGMA_END";
@@ -22,7 +23,6 @@ import { constructionPortBandSigma } from "./constructionPortBandSigma";
 import { createConstructionPortBandWeigh } from "./createConstructionPortBandWeigh";
 import { crossConstructionPortSpeed } from "./crossConstructionPortSpeed";
 import { periodicConstructionPortField } from "./periodicConstructionPortField";
-import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 
 export function createConstructionPortBand(
   input: IAutoMovieConstructionPortBand.IInput,
@@ -116,7 +116,10 @@ export function createConstructionPortBand(
     if (host.domain !== undefined) {
       const r: [number, number] = curve.share.range(from, to);
       const g: [number, number] = ga.range(from, to);
-      const factors: [number, number] = [r[0] - CREATE_CONSTRUCTION_PORT_BAND_SIGMA_END * g[1], r[1]];
+      const factors: [number, number] = [
+        r[0] - CREATE_CONSTRUCTION_PORT_BAND_SIGMA_END * g[1],
+        r[1],
+      ];
       const cosines: number[] = [Math.cos(from), Math.cos(to)];
       if (Math.floor(from / Math.PI) !== Math.floor(to / Math.PI))
         cosines.push(Math.floor(to / Math.PI) % 2 === 0 ? 1 : -1);

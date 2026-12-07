@@ -1,7 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
 import { WASHER_DRUM_RADIUS as DRUM_RADIUS } from "./WASHER_DRUM_RADIUS";
 import { WASHER_DRUM_SIDES as DRUM_SIDES } from "./WASHER_DRUM_SIDES";
 import { WASHER_DRUM_VOLUME as DRUM_VOLUME } from "./WASHER_DRUM_VOLUME";
@@ -108,4 +109,3 @@ export function WasherDrum(
       extent: null,
     });
 }
-

@@ -1,7 +1,26 @@
-import { AutoMovieEngineLoftStations, AutoMovieEngineSolidChain, AutoMovieEngineSolidMesh, AutoMovieEngineSolidMeshTessellate, AutoMovieEngineSolidMeshWrite, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanSurfaceBoundary, IAutoMovieHumanSurfaceContext, IAutoMovieHumanSurfaceMerge, IAutoMovieLoftChain, IAutoMovieLoftContract, IAutoMovieSolidBody, IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
-import { humanBodySurfaceReadCapHeight } from "../body-surface-read/humanBodySurfaceReadCapHeight";
+import {
+  AutoMovieEngineLoftStations,
+  AutoMovieEngineSolidChain,
+  AutoMovieEngineSolidMesh,
+  AutoMovieEngineSolidMeshTessellate,
+  AutoMovieEngineSolidMeshWrite,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanSurfaceBoundary,
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieHumanSurfaceMerge,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftContract,
+  IAutoMovieSolidBody,
+  IAutoMovieSolidMesh,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
 import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
+import { humanBodySurfaceReadCapHeight } from "../body-surface-read/humanBodySurfaceReadCapHeight";
 import type { IHumanBodySurfaceSolidsBridge } from "./IHumanBodySurfaceSolidsBridge";
 import type { IHumanBodySurfaceSolidsGroup } from "./IHumanBodySurfaceSolidsGroup";
 import type { IHumanBodySurfaceSolidsPole } from "./IHumanBodySurfaceSolidsPole";
@@ -165,9 +184,7 @@ export function humanBodySurfaceSolidsDraw(
         ? humanBodySurfaceReadCapHeight(chain, "bottom")
         : null;
     const topTip: number | null =
-      rings.top === null
-        ? humanBodySurfaceReadCapHeight(chain, "top")
-        : null;
+      rings.top === null ? humanBodySurfaceReadCapHeight(chain, "top") : null;
 
     // Retained positive cap sections share the actual public Point0 owner.
     // Only the exact collapsed tips are left to the endpoint fan; event
@@ -233,7 +250,10 @@ export function humanBodySurfaceSolidsDraw(
           station,
           boundary.chart[0]![1],
         );
-        const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(j.u, j.v);
+        const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+          j.u,
+          j.v,
+        );
         const sign: number = s.orientation * (inverted.has(name) ? -1 : 1);
         bridges.push({
           chain: name,

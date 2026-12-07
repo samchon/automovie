@@ -20,10 +20,5 @@ export const AXILLARY_CRUTCH_BANDS: Readonly<
     0.022,
     AXILLARY_CRUTCH_TUBE_SOURCE,
   ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    1,
-    1,
-    AXILLARY_CRUTCH_MASS_SOURCE,
-  ),
+  mass: AutoMovieArchetypeBand.of("kg", 1, 1, AXILLARY_CRUTCH_MASS_SOURCE),
 };

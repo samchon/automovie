@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionCycle } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 
+import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import type { IAffine as IMotionCycleDistanceAffine } from "./IAffine";
 
 /**

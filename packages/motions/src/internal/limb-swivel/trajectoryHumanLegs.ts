@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
-import type { ITrajectoryHumanLegsProps } from "./ITrajectoryHumanLegsProps";
 import type { TrajectoryHumanLegsSeeded } from "../rider-placement/mount-transfers/TrajectoryHumanLegsSeeded";
+import type { ITrajectoryHumanLegsProps } from "./ITrajectoryHumanLegsProps";
 import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
 import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivelsSwivels";
 

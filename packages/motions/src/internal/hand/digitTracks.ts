@@ -1,8 +1,18 @@
-import { AutoMovieEngineKinematics, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMoviePose, IAutoMovieMotionHumanPreparedJoint, AutoMovieHumanoidBone, IAutoMovieJointPose, AutoMovieHumanDigit } from "@automovie/interface";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { prepareFitHumanDigits } from "../body-kinematics/prepareFitHumanDigits";
+import {
+  AutoMovieEngineKinematics,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanDigit,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
+import { prepareFitHumanDigits } from "../body-kinematics/prepareFitHumanDigits";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { IDigitKey } from "./IDigitKey";
 
 /**

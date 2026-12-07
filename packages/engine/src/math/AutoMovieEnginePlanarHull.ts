@@ -1,7 +1,7 @@
 import {
-  prepareVertices as prepareVerticesPlanarHull,
-  preparePerimeter as preparePerimeterPlanarHull,
   prepareBoundaryLength as prepareBoundaryLengthPlanarHull,
+  preparePerimeter as preparePerimeterPlanarHull,
+  prepareVertices as prepareVerticesPlanarHull,
 } from "../internal/convex-hull/planarHull";
 
 /** Deterministic convex envelopes over two coordinate fields of point data. */

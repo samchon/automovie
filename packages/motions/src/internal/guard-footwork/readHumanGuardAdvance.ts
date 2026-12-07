@@ -1,11 +1,12 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGuard,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { readHumanGuardStance } from "../guard-pose/readHumanGuardStance";
 
 /** Read the advance allowed by reach and the current stance. */

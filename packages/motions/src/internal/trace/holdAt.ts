@@ -1,10 +1,24 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMoviePose, IAutoMovieRigidTransform, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieVector3, IAutoMovieResolvedBones, IAutoMovieQuaternion, IAutoMovieResolvedBone } from "@automovie/interface";
-import { humanTracePlace } from "../trace-placement/humanTracePlace";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
-
+import { humanTracePlace } from "../trace-placement/humanTracePlace";
 import type { IHeld } from "./IHeld";
 
 /**

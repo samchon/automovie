@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
-
 import type { IEmbedded as IHumanArmTrajectoryOverlapEmbedded } from "./IEmbedded";
 
 export type BodyContacts = (

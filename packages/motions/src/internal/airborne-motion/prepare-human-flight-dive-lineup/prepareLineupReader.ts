@@ -1,19 +1,29 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
-
-import type { ILineupFlight as IPrepareHumanFlightDiveLineupLineupFlight } from "./ILineupFlight";
+import { ZERO } from "../../reference-frames/ZERO";
 import type { IHipOffset as IPrepareHumanFlightDiveLineupHipOffset } from "./IHipOffset";
+import type { ILineupFlight as IPrepareHumanFlightDiveLineupLineupFlight } from "./ILineupFlight";
+import type { IShapeKey as IPrepareHumanFlightDiveLineupShapeKey } from "./IShapeKey";
 import type { ISpan as IPrepareHumanFlightDiveLineupSpan } from "./ISpan";
 import type { PlaceLineup as PrepareHumanFlightDiveLineupPlaceLineup } from "./PlaceLineup";
-import type { IShapeKey as IPrepareHumanFlightDiveLineupShapeKey } from "./IShapeKey";
 import { direct as prepareHumanFlightDiveLineupDirect } from "./direct";
-import { ZERO } from "../../reference-frames/ZERO";
 import { jointTravel as prepareHumanFlightDiveLineupJointTravel } from "./jointTravel";
 
 /** Bind a measured flight to a preparer of dry line-up parts. */
@@ -55,7 +65,9 @@ export function prepareLineupReader(
         "s",
       );
       a ??= prepareHumanFlightDiveLineupDirect(first.posture);
-      const b: IAutoMovieMotionHumanPosture = prepareHumanFlightDiveLineupDirect(next.posture);
+      const b: IAutoMovieMotionHumanPosture = prepareHumanFlightDiveLineupDirect(
+        next.posture,
+      );
       aTurn ??= humanPostureHeading(a);
       const bTurn: IAutoMovieQuaternion = humanPostureHeading(b);
       const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> = AutoMovieEngineQuaternion.prepareSlerp(

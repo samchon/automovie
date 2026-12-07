@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanArmPiece } from "@automovie/interface";
-import { HUMAN_UPPER_ARM_COMPARTMENTS_LOWER } from "./HUMAN_UPPER_ARM_COMPARTMENTS_LOWER";
-import { HUMAN_UPPER_ARM_COMPARTMENTS_LOWER_GIRTH } from "./HUMAN_UPPER_ARM_COMPARTMENTS_LOWER_GIRTH";
+
 import { humanArmRowsRow } from "../arm-rows/humanArmRowsRow";
 import { humanDeltoidSpanEnd } from "../deltoid-span/humanDeltoidSpanEnd";
+import { HUMAN_UPPER_ARM_COMPARTMENTS_LOWER } from "./HUMAN_UPPER_ARM_COMPARTMENTS_LOWER";
+import { HUMAN_UPPER_ARM_COMPARTMENTS_LOWER_GIRTH } from "./HUMAN_UPPER_ARM_COMPARTMENTS_LOWER_GIRTH";
 import { humanUpperArmCompartmentsEnd } from "./humanUpperArmCompartmentsEnd";
-
 
 /**
  * Build the span from the fixed inputs alone.

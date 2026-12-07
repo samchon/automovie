@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHeld,
 } from "@automovie/interface";
+
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { humanHeldGrip } from "./humanHeldGrip";
 import { humanHeldHold } from "./humanHeldHold";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
 
 /**
  * A plan whose hand grips its prop through the whole act and keeps it after:

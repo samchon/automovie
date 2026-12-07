@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HUMAN_BONES_FEET } from "../../body-kinematics/HUMAN_BONES_FEET";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import {

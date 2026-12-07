@@ -1,8 +1,11 @@
-import type { IAutoMovieClip, IAutoMovieSampledChannel } from "@automovie/interface";
+import type {
+  IAutoMovieClip,
+  IAutoMovieSampledChannel,
+} from "@automovie/interface";
 
-import type { ISampleClip } from "./ISampleClip";
 import type { IPreparedTrack } from "./IPreparedTrack";
 import type { IPreparedTracks } from "./IPreparedTracks";
+import type { ISampleClip } from "./ISampleClip";
 import { prepareTracks } from "./prepareTracks";
 import { sampleTrack } from "./sampleTrack";
 

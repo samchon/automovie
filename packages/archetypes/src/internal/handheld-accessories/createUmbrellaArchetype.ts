@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -29,7 +30,11 @@ export function createUmbrellaArchetype(
       params,
     );
   // The umbrella is one of BLUNT's two models whole.
-  const model: IUmbrellaModel = draw.model("model", params.model, UMBRELLA_MODELS);
+  const model: IUmbrellaModel = draw.model(
+    "model",
+    params.model,
+    UMBRELLA_MODELS,
+  );
   const d: Record<AutoMovieArchetypeUmbrella.Dimension, number> = {
     ...draw.dimensions(UMBRELLA_BANDS),
     ...model.figures,
@@ -67,11 +72,7 @@ export function createUmbrellaArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        0,
-        UMBRELLA_HANDLE / 2,
-        0,
-      ),
+      AutoMovieEngineVector3.create(0, UMBRELLA_HANDLE / 2, 0),
       AutoMovieEngineVector3.create(0, 0, -1),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),
@@ -88,11 +89,7 @@ export function createUmbrellaArchetype(
     builder.rod(
       "canopy",
       d.canopy / 2,
-      AutoMovieEngineVector3.create(
-        0,
-        top - UMBRELLA_CANOPY,
-        0,
-      ),
+      AutoMovieEngineVector3.create(0, top - UMBRELLA_CANOPY, 0),
       AutoMovieEngineVector3.create(0, top, 0),
       { color: "#1f2a44", density: 0.1 },
     );

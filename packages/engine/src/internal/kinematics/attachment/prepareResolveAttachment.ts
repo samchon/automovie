@@ -9,10 +9,11 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+
 import { prepareResolvePose } from "../../pose-resolution/prepareResolvePose";
-import { add } from "../../vectors/vector3";
 import { multiply, rotateVector } from "../../rotation/quaternion";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+import { add } from "../../vectors/vector3";
 
 /** Resolve one bone with a cached demand or bind raw forward kinematics. */
 export function prepareResolveAttachment(
@@ -27,20 +28,14 @@ export function prepareResolveAttachment(
     | ((pose: IAutoMoviePose) => IAutoMovieResolvedBone[])
     | undefined =
     prepared === undefined
-      ? prepareResolvePose(
-          parentSkeleton,
-          jointAxes,
-          restFrames,
-          undefined,
-          [attachment.parentBone],
-        )
+      ? prepareResolvePose(parentSkeleton, jointAxes, restFrames, undefined, [
+          attachment.parentBone,
+        ])
       : undefined;
   const offset: IAutoMovieTransform = attachment.offset;
   return (parentPose: IAutoMoviePose): IAutoMovieTransform => {
     const seat: IAutoMovieResolvedBone | undefined =
-      raw === undefined
-        ? prepared!.map(parentPose)[index]
-        : raw(parentPose)[0];
+      raw === undefined ? prepared!.map(parentPose)[index] : raw(parentPose)[0];
     if (seat === undefined)
       throw new Error(
         `resolveAttachment: parent bone "${attachment.parentBone}" is not in the skeleton`,
@@ -48,15 +43,9 @@ export function prepareResolveAttachment(
     return {
       translation: add(
         seat.worldPosition,
-        rotateVector(
-          seat.worldRotation,
-          offset.translation,
-        ),
+        rotateVector(seat.worldRotation, offset.translation),
       ),
-      rotation: multiply(
-        seat.worldRotation,
-        offset.rotation,
-      ),
+      rotation: multiply(seat.worldRotation, offset.rotation),
       scale: { ...offset.scale },
     };
   };

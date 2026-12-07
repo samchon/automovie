@@ -5,7 +5,6 @@ import { BAR_BANDS } from "../internal/mounted-fixtures/BAR_BANDS";
 import { BAR_GAP } from "../internal/mounted-fixtures/BAR_GAP";
 import { BAR_UNITS } from "../internal/mounted-fixtures/BAR_UNITS";
 import { BAR_WALLS } from "../internal/mounted-fixtures/BAR_WALLS";
-
 import { createBarArchetype } from "../internal/mounted-fixtures/createBarArchetype";
 
 /** Creates a deterministic bar fixture and exposes its construction parameters. */

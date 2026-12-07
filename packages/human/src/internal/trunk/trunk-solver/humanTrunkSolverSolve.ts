@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanTrunkSolution, IAutoMovieHumanTrunkSolver } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkSolution,
+  IAutoMovieHumanTrunkSolver,
+} from "@automovie/interface";
 
 import { humanTrunkSolverConverge } from "./humanTrunkSolverConverge";
 import { humanTrunkSolverReplay } from "./humanTrunkSolverReplay";

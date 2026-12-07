@@ -1,9 +1,9 @@
-import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import { humanFeatureTemplateAdmit } from "./humanFeatureTemplateAdmit";
-import { humanSegmentFrameMid } from "../../kinematics/segment-frame/humanSegmentFrameMid";
 
+import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
+import { humanSegmentFrameMid } from "../../kinematics/segment-frame/humanSegmentFrameMid";
+import { humanFeatureTemplateAdmit } from "./humanFeatureTemplateAdmit";
 
 /**
  * A feature that runs between two landmarks of one segment: a tendon, a clavicle, a muscle's ridge, a furrow.
@@ -21,10 +21,7 @@ import { humanSegmentFrameMid } from "../../kinematics/segment-frame/humanSegmen
  * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
  */
 export function humanFeatureTemplateBetween(from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, span: AutoMovieHumanFeatureTemplate.ISpan): AutoMovieHumanFeatureTemplate.ITemplate {
-  const line: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-    to,
-    from,
-  );
+  const line: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(to, from);
   const length: number = Math.hypot(line[0], line[1], line[2]);
   if (length <= 0) throw new Error("feature template: the landmarks of " + span.name + " coincide");
   const along: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(

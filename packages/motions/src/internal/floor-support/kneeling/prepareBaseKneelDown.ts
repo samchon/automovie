@@ -1,22 +1,23 @@
 import type {
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionEvent,
 } from "@automovie/interface";
-import { expectHumanBase } from "../../entry-support/expectHumanBase";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareBaseKneelRise } from "./prepareBaseKneelRise";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
+import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
+import { expectHumanBase } from "../../entry-support/expectHumanBase";
+import { prepareBaseKneelPalm } from "../../material-contact/geometry/prepareBaseKneelPalm";
+import type { IBasePhaseKey } from "../../phase-clock/IBasePhaseKey";
 import {
   admitBasePhaseSupport,
 } from "../../phase-clock/admitBasePhaseSupport";
-import { prepareBaseKneelPalm } from "../../material-contact/geometry/prepareBaseKneelPalm";
-import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { planHumanAction } from "../../action-preparation/planHumanAction";
-import { planKneel } from "./planKneel";
-import type { IBasePhaseKey } from "../../phase-clock/IBasePhaseKey";
-import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
 import { HALF_KNEEL_DESCENT_TRACK } from "./HALF_KNEEL_DESCENT_TRACK";
+import { planKneel } from "./planKneel";
+import { prepareBaseKneelRise } from "./prepareBaseKneelRise";
 
 /** Place the descent or a supported half-kneel rise on the authored clock. */
 export function prepareBaseKneelDown<Instant extends string>(

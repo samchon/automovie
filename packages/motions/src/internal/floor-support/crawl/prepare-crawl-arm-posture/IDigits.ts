@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import type { IDigit } from "./IDigit";
 
 /**

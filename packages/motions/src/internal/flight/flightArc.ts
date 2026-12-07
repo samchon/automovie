@@ -1,13 +1,20 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-
 import { LAND_TOLERANCE } from "./LAND_TOLERANCE";
 import { prepareArcRotation } from "./prepareArcRotation";
 

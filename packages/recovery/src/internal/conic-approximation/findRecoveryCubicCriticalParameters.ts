@@ -92,9 +92,7 @@ export function findRecoveryCubicCriticalParameters(
   // zero or touches zero without changing sign. Both components must agree.
   const vx: number[] = [c[0], 2 * b[0], 3 * a[0]];
   const vy: number[] = [c[1], 2 * b[1], 3 * a[1]];
-  const primary: number[] = vx.some((v: number): boolean => v !== 0)
-    ? vx
-    : vy;
+  const primary: number[] = vx.some((v: number): boolean => v !== 0) ? vx : vy;
   function residual(coefficients: number[], t: number): number {
     return coefficients[0]! + t * (coefficients[1]! + t * coefficients[2]!);
   }

@@ -1,14 +1,27 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { RADIANS } from "../../../angle-units/RADIANS";
+import type { FixedSeatAngles } from "../FixedSeatAngles";
 import type { FixedSeatJoints } from "../FixedSeatJoints";
 import type { FixedSeatPair } from "../FixedSeatPair";
-import type { FixedSeatAngles } from "../FixedSeatAngles";
-import { RADIANS } from "../../../angle-units/RADIANS";
-import type { OptionalClavicle } from "./OptionalClavicle";
-import type { OptionalBone } from "./OptionalBone";
-import type { OptionalFrame } from "./OptionalFrame";
-import type { OptionalConstraint } from "./OptionalConstraint";
 import type { OptionalAxes } from "./OptionalAxes";
+import type { OptionalBone } from "./OptionalBone";
+import type { OptionalClavicle } from "./OptionalClavicle";
+import type { OptionalConstraint } from "./OptionalConstraint";
+import type { OptionalFrame } from "./OptionalFrame";
 import { range } from "./range";
 
 export function clavicle(

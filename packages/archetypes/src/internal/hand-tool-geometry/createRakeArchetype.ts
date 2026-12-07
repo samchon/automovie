@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeRake } from "../../props/AutoMovieArchetypeRake";
 import { RAKE_BANDS } from "./RAKE_BANDS";
 import { RAKE_UNITS } from "./RAKE_UNITS";
@@ -24,12 +20,7 @@ export function createRakeArchetype(
   AutoMovieArchetypeRake.Dimension
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRake.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "rake",
-      RAKE_UNITS,
-      seed,
-      params,
-    );
+    new AutoMovieArchetypeDrawSession("rake", RAKE_UNITS, seed, params);
   const d: Record<AutoMovieArchetypeRake.Dimension, number> =
     draw.dimensions(RAKE_BANDS);
   const hoe: boolean = params.kind === "hoe";

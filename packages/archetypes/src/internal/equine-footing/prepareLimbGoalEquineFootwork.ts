@@ -1,12 +1,15 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
 import { prepareGoalEquineBankArchetype } from "../quadruped-placement/prepareGoalEquineBankArchetype";
 import { prepareGoalEquineScrambleArchetype } from "../quadruped-placement/prepareGoalEquineScrambleArchetype";
 import { prepareStepEquineBankArchetype } from "../quadruped-placement/prepareStepEquineBankArchetype";
-
-import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
 import type { EquineFootworkLimbGoal } from "./EquineFootworkLimbGoal";
+import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
 import { prepareSlideGoalEquineFootwork } from "./prepareSlideGoalEquineFootwork";
 
 /**

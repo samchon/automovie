@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareApplyHumanLimbFit } from "../limb-chain-placement/prepareApplyHumanLimbFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareApplyHumanLimbFit } from "../limb-chain-placement/prepareApplyHumanLimbFit";
 import { prepareReadHumanLegSwivel } from "./prepareReadHumanLegSwivel";
 
 /**

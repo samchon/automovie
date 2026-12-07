@@ -1,8 +1,9 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
+import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import type { IHumanArmTrajectoryContextProblem } from "./kinematics/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
-import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
-import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 
 /**
  * A hold instant's still context: the waypoint between its neighbours, read at

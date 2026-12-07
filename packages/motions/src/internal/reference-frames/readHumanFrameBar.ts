@@ -13,13 +13,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { frameHumanSurface } from "./frameHumanSurface";
 import { HUMAN_FRAME_BAR_LENGTH_AXIS } from "./HUMAN_FRAME_BAR_LENGTH_AXIS";
 import { HUMAN_FRAME_BAR_LEVEL } from "./HUMAN_FRAME_BAR_LEVEL";
+import { UP } from "./UP";
+import { frameHumanSurface } from "./frameHumanSurface";
 import { missingHumanFrameBar } from "./missingHumanFrameBar";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
-import { UP } from "./UP";
 
 /** Intersect a named bar's finite run with a world height. */
 export function readHumanFrameBar(

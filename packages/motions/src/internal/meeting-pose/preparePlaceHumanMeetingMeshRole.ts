@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /** Place the role's metres in the meeting frame, rotating its shift alone. */

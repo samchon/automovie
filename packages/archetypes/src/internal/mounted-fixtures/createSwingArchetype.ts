@@ -1,16 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
 import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { SWING_BANDS } from "./SWING_BANDS";
 import { SWING_UNITS } from "./SWING_UNITS";
 
@@ -26,12 +21,7 @@ export function createSwingArchetype(
   AutoMovieArchetypeSwing.Dimension
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwing.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "swing",
-      SWING_UNITS,
-      seed,
-      params,
-    );
+    new AutoMovieArchetypeDrawSession("swing", SWING_UNITS, seed, params);
   const {
     pivot,
     clearance,

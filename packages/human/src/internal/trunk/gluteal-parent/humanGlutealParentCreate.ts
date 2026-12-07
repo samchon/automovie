@@ -1,10 +1,26 @@
-import { AutoMovieEngineConstructionViews, AutoMovieEngineIllinois, AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineSolidVector, AutoMovieEngineViewAxis, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionView, IAutoMovieHumanGlutealParent, IAutoMovieResult, IAutoMovieRootSearch, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineConstructionViews,
+  AutoMovieEngineIllinois,
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionView,
+  IAutoMovieHumanGlutealParent,
+  IAutoMovieResult,
+  IAutoMovieRootSearch,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
-import type { HumanGlutealParentField } from "./HumanGlutealParentField";
-import { HUMAN_GLUTEAL_PARENT_TOLERANCE } from "./HUMAN_GLUTEAL_PARENT_TOLERANCE";
-import { humanGlutealParentBoundary } from "./humanGlutealParentBoundary";
 import { humanResultFailure } from "../../result/humanResultFailure";
+import { HUMAN_GLUTEAL_PARENT_TOLERANCE } from "./HUMAN_GLUTEAL_PARENT_TOLERANCE";
+import type { HumanGlutealParentField } from "./HumanGlutealParentField";
+import { humanGlutealParentBoundary } from "./humanGlutealParentBoundary";
 import { humanGlutealParentPrepare } from "./humanGlutealParentPrepare";
 import { humanGlutealParentTrunkChord } from "./humanGlutealParentTrunkChord";
 
@@ -16,9 +32,13 @@ export function humanGlutealParentCreate(
   trunk: IAutoMovieViewPart,
   leg: IAutoMovieHumanGlutealParent.ICreateLeg,
 ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent> {
-  const upperResult: IAutoMovieResult<HumanGlutealParentField> = humanGlutealParentPrepare(trunk);
+  const upperResult: IAutoMovieResult<HumanGlutealParentField> = humanGlutealParentPrepare(
+    trunk,
+  );
   if (!upperResult.success) return upperResult;
-  const lowerResult: IAutoMovieResult<HumanGlutealParentField> = humanGlutealParentPrepare(leg.part);
+  const lowerResult: IAutoMovieResult<HumanGlutealParentField> = humanGlutealParentPrepare(
+    leg.part,
+  );
   if (!lowerResult.success) return lowerResult;
   const upper: HumanGlutealParentField = upperResult.value;
   const lower: HumanGlutealParentField = lowerResult.value;

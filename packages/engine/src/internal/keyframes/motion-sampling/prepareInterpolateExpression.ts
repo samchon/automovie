@@ -2,6 +2,7 @@ import type {
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
 } from "@automovie/interface";
+
 import { neutralExpression } from "./neutralExpression";
 import { prepareBlendChannels } from "./prepareBlendChannels";
 

@@ -1,4 +1,11 @@
-import { IAutoMovieEnvironmentInstant, type IAutoMovieEnvelopeAssembly, type IAutoMovieEnvelopeBridge, type IAutoMovieEnvelopeLayer, type IAutoMovieEnvelopeRequest } from "@automovie/interface";
+import {
+  IAutoMovieEnvironmentInstant,
+  type IAutoMovieEnvelopeAssembly,
+  type IAutoMovieEnvelopeBridge,
+  type IAutoMovieEnvelopeLayer,
+  type IAutoMovieEnvelopeRequest,
+} from "@automovie/interface";
+
 import { analysisSettingsTargets } from "../analysis-run/analysisSettingsTargets";
 
 /*

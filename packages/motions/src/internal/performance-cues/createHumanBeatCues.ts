@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanCue, IAutoMovieScheduleCue } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanCue,
+  IAutoMovieScheduleCue,
+} from "@automovie/interface";
 
 /** Place beats and bar beginnings using the authored tempo, count, and meter. */
 export function createHumanBeatCues(

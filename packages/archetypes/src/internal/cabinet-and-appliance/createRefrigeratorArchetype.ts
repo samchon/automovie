@@ -1,15 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
-
-import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
-
-import { refrigeratorApplianceConstruction } from "./refrigeratorApplianceConstruction";
-
-import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
-import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
-
 import type { AutoMovieArchetypeRefrigerator } from "../../architecture/AutoMovieArchetypeRefrigerator";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
+import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
+import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
+import { refrigeratorApplianceConstruction } from "./refrigeratorApplianceConstruction";
 
 /**
  * A wall-backed fridge-freezer with right-hinged doors, attached handles and

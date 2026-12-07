@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
 import { preparePhysicalShapePlacedQuery } from "./preparePhysicalShapePlacedQuery";

@@ -5,6 +5,7 @@ import type {
   IAutoMovieCaptionReadabilityReport,
   IAutoMovieFilmTimeline,
 } from "@automovie/interface";
+
 import { canonicalizeCaptionText } from "./canonicalizeCaptionText";
 import { captionLanguageComparisonKey } from "./captionLanguageComparisonKey";
 import { captionReadabilityOutcome } from "./captionReadabilityOutcome";

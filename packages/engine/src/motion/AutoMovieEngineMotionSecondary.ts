@@ -1,4 +1,5 @@
 import type { IAutoMovieSecondaryChain } from "@automovie/interface";
+
 import { secondaryPrepare } from "../internal/motion-secondary/secondaryPrepare";
 import { SECONDARY_STEP } from "../internal/secondary-motion/SECONDARY_STEP";
 

@@ -1,10 +1,15 @@
-import type { IAutoMoviePhysicalRecoveryState, IAutoMovieSamplePhysicalRecoveryGoal, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalRecoveryState,
+  IAutoMovieSamplePhysicalRecoveryGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
+import { prepareSamplePhysicalRecoveryGoal } from "../physical-recovery-steps/prepareSamplePhysicalRecoveryGoal";
 import { clearancePhysicalStanceSwing } from "../physical-stance/clearancePhysicalStanceSwing";
 import { preparePhysicalStanceSwingLeg } from "../physical-stance/preparePhysicalStanceSwingLeg";
-import { prepareSamplePhysicalRecoveryGoal } from "../physical-recovery-steps/prepareSamplePhysicalRecoveryGoal";
 import { swingPhysicalStanceSwingForce } from "../physical-stance/swingPhysicalStanceSwingForce";
 import type { IPhysicalBalanceSwingImplementationPath } from "./IPhysicalBalanceSwingImplementationPath";
 import type { IPhysicalBalanceSwingImplementationSwingLimb } from "./IPhysicalBalanceSwingImplementationSwingLimb";
@@ -19,10 +24,7 @@ export function preparePhysicalBalanceSwingImplementation(
 ) => AutoMovieEnginePhysicalBalance.ISwingResult {
   const limbs: IPhysicalBalanceSwingImplementationSwingLimb[] = fixed.limbs.map(
     (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): IPhysicalBalanceSwingImplementationSwingLimb => ({
-      read: preparePhysicalStanceSwingLeg(
-        fixed.profile,
-        limb,
-      ),
+      read: preparePhysicalStanceSwingLeg(fixed.profile, limb),
       rigid: fixed.segments[physicalSegmentIndex(fixed.profile, limb.bone)]!,
     }),
   );

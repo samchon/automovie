@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBase, IAutoMovieMotionHumanEntryState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanEntryState,
+} from "@automovie/interface";
 
 /**
  * The base the open supports show: a seat before a lie before a knee, each

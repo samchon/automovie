@@ -1,11 +1,22 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineWind } from "@automovie/engine";
-import type { IAutoMovieArticulatedRig, IAutoMovieArticulatedRigReader, IAutoMovieMotionPose, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineWind,
+} from "@automovie/engine";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieArticulatedRigReader,
+  IAutoMovieMotionPose,
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
-import type { IScene } from "./prepareVegetationPose-operations/IScene";
 import type { IResult } from "./prepareVegetationPose-operations/IResult";
+import type { IScene } from "./prepareVegetationPose-operations/IScene";
 import type { ISelectedHinge } from "./prepareVegetationPose-operations/ISelectedHinge";
-import type { IWorldHinge } from "./prepareVegetationPose-operations/IWorldHinge";
 import type { ITravel } from "./prepareVegetationPose-operations/ITravel";
+import type { IWorldHinge } from "./prepareVegetationPose-operations/IWorldHinge";
 import { prepareWorldHinge } from "./prepareVegetationPose-operations/prepareWorldHinge";
 
 /** Prepare the placed hinges, bind their wind responses and hold their ends. */

@@ -1,11 +1,20 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanOperateInsert, IAutoMovieMotionHumanStrikingHeld, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanArmTarget } from "@automovie/interface";
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanOperateInsert,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
+import type { IPrepareMovingPlaced } from "./IPrepareMovingPlaced";
 import type { IPrepareMovingResult } from "./IPrepareMovingResult";
 import { prepareGrip } from "./prepareGrip";
-import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-import type { IPrepareMovingPlaced } from "./IPrepareMovingPlaced";
 
 /*
  * Inserting a held prop along a socket's axis: a rammer down a bore, a sword

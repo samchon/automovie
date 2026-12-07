@@ -8,14 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
-import type { ITaggedPhysicalPointReference } from "./ITaggedPhysicalPointReference";
-import { tagPhysicalPointReference } from "./tagPhysicalPointReference";
-import { dot as dotVector3 } from "../vectors/vector3/dot";
-import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
-import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import { preparePhysicalShapeSurfaceAnchor } from "../physical-shape-reads/preparePhysicalShapeSurfaceAnchor";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import type { ITaggedPhysicalPointReference } from "./ITaggedPhysicalPointReference";
+import { tagPhysicalPointReference } from "./tagPhysicalPointReference";
 
 /** Read a point projection from candidate poses and any external body's observed pose. */
 export function preparePhysicalPointProjection(
@@ -68,9 +68,7 @@ export function preparePhysicalPointProjection(
     prepareReference();
   const bone: string = bound.source.bone;
   const sourceOf: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3 =
-    preparePhysicalSupportPoint(
-      bound.source.localPoint,
-    );
+    preparePhysicalSupportPoint(bound.source.localPoint);
   return (
     actual: Readonly<
       Record<string, Readonly<Record<string, IAutoMovieRigidTransform>>>

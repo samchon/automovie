@@ -16,17 +16,17 @@ import type {
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
-import type {
-  IAdvancePhysicalOwnershipJoint,
-} from "./IAdvancePhysicalOwnershipJoint";
-import { relative } from "./relative";
-import { add, cross, scale, subtract } from "../vectors/vector3";
-import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { rotationVectorDerivative } from "../physical-rotation-vector/rotationVectorDerivative";
 import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
 import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { rotationVectorVelocity } from "../physical-rotation-vector/rotationVectorVelocity";
+import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { add, cross, scale, subtract } from "../vectors/vector3";
+import type {
+  IAdvancePhysicalOwnershipJoint,
+} from "./IAdvancePhysicalOwnershipJoint";
+import { relative } from "./relative";
 
 export function prepareAdvancePhysicalOwnership(
   fixed: Pick<
@@ -114,14 +114,9 @@ export function prepareAdvancePhysicalOwnership(
       return {
         ...goal,
         pose: {
-          position: subtract(
-            goal.pose.position,
-            scale(goal.velocity, dt),
-          ),
+          position: subtract(goal.pose.position, scale(goal.velocity, dt)),
           rotation: multiply(
-            rotationVectorExp(
-              scale(goal.angularVelocity, -dt),
-            ),
+            rotationVectorExp(scale(goal.angularVelocity, -dt)),
             goal.pose.rotation,
           ),
         },
@@ -162,10 +157,7 @@ export function prepareAdvancePhysicalOwnership(
           parent ? before(parent) : undefined,
         );
         const difference: IAutoMovieRigidTransform["rotation"] =
-        multiply(
-          solved.pose.rotation,
-          inverse(intended.pose.rotation),
-        );
+        multiply(solved.pose.rotation, inverse(intended.pose.rotation));
         const rotation: IAutoMovieVector3 =
         rotationVectorLog(difference);
         const position: IAutoMovieVector3 = joint
@@ -173,31 +165,19 @@ export function prepareAdvancePhysicalOwnership(
               solved.pose.position,
               subtract(
                 joint.parentFrame.position,
-                rotateVector(
-                  solved.pose.rotation,
-                  joint.childFrame.position,
-                ),
+                rotateVector(solved.pose.rotation, joint.childFrame.position),
               ),
             )
-          : subtract(
-              solved.pose.position,
-              intended.pose.position,
-            );
+          : subtract(solved.pose.position, intended.pose.position);
         const velocity: IAutoMovieVector3 = joint
           ? add(
               solved.velocity,
               cross(
                 solved.angularVelocity,
-                rotateVector(
-                  solved.pose.rotation,
-                  joint.childFrame.position,
-                ),
+                rotateVector(solved.pose.rotation, joint.childFrame.position),
               ),
             )
-          : subtract(
-              solved.velocity,
-              intended.velocity,
-            );
+          : subtract(solved.velocity, intended.velocity);
         transitions[segment] = {
         tick: input.tick - 1,
         duration: returnDuration,
@@ -257,23 +237,20 @@ export function prepareAdvancePhysicalOwnership(
         (6 * ratio ** 2 - 6 * ratio) / transition.duration;
         const second: number = 3 * ratio ** 2 - 4 * ratio + 1;
         const localAngular: IAutoMovieVector3 = add(
-        rotationVectorVelocity(
-          vector,
-          add(
-            scale(transition.rotation, first),
-            scale(transition.angularVelocity, second),
+          rotationVectorVelocity(
+            vector,
+            add(
+              scale(transition.rotation, first),
+              scale(transition.angularVelocity, second),
+            ),
           ),
-        ),
-        rotateVector(offset, goal.angularVelocity),
-      );
+          rotateVector(offset, goal.angularVelocity),
+        );
         const local: IAutoMovieVector3 = add(
           joint
             ? subtract(
                 joint.parentFrame.position,
-                rotateVector(
-                  rotation,
-                  joint.childFrame.position,
-                ),
+                rotateVector(rotation, joint.childFrame.position),
               )
             : goal.pose.position,
           add(
@@ -286,10 +263,7 @@ export function prepareAdvancePhysicalOwnership(
             ? scale(
                 cross(
                   localAngular,
-                  rotateVector(
-                    rotation,
-                    joint.childFrame.position,
-                  ),
+                  rotateVector(rotation, joint.childFrame.position),
                 ),
                 -1,
               )
@@ -303,15 +277,9 @@ export function prepareAdvancePhysicalOwnership(
           ? {
               position: add(
                 parentPose.position,
-                rotateVector(
-                  parentPose.rotation,
-                  local,
-                ),
+                rotateVector(parentPose.rotation, local),
               ),
-              rotation: multiply(
-                parentPose.rotation,
-                rotation,
-              ),
+              rotation: multiply(parentPose.rotation, rotation),
             }
           : { position: local, rotation };
         const worldVelocity: IAutoMovieVector3 = parent
@@ -320,15 +288,9 @@ export function prepareAdvancePhysicalOwnership(
               add(
                 cross(
                   goals[parent]!.angularVelocity,
-                  rotateVector(
-                    parentPose!.rotation,
-                    local,
-                  ),
+                  rotateVector(parentPose!.rotation, local),
                 ),
-                rotateVector(
-                  parentPose!.rotation,
-                  localVelocity,
-                ),
+                rotateVector(parentPose!.rotation, localVelocity),
               ),
             )
           : localVelocity;
@@ -372,15 +334,9 @@ export function prepareAdvancePhysicalOwnership(
         const parent: IAutoMovieSamplePhysicalTarget.IResult =
         goals[joint.parent]!;
         const proximal: IAutoMovieVector3 =
-        rotateVector(
-          parent.pose.rotation,
-          joint.parentFrame.position,
-        );
+        rotateVector(parent.pose.rotation, joint.parentFrame.position);
         const distal: IAutoMovieVector3 =
-        rotateVector(
-          goal.pose.rotation,
-          joint.childFrame.position,
-        );
+        rotateVector(goal.pose.rotation, joint.childFrame.position);
         goals[bone] = {
         ...goal,
         pose: {

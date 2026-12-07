@@ -1,10 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { ICE_HOCKEY_STICK_BLADE } from "./ICE_HOCKEY_STICK_BLADE";
-import { drawStickBuild } from "./drawStickBuild";
-import { contactsStickBuild } from "./contactsStickBuild";
 import { AutoMovieArchetypeIceHockeyStick } from "../../sport/AutoMovieArchetypeIceHockeyStick";
+import { ICE_HOCKEY_STICK_BLADE } from "./ICE_HOCKEY_STICK_BLADE";
+import { contactsStickBuild } from "./contactsStickBuild";
+import { drawStickBuild } from "./drawStickBuild";
 
 /** An ice hockey stick with a blade face and a two-hand shaft grip. */
 export function createIceHockeyStickArchetype(

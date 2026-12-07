@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanIntercept, IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionPropLaunch } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanIntercept,
+  IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionPropLaunch,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**

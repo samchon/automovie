@@ -6,13 +6,18 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { EquineBodyPoseLimb } from "../equine-body-placement/EquineBodyPoseLimb";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { pointEquineBodyPose } from "../equine-body-placement/pointEquineBodyPose";
 import { turnEquineBodyPose } from "../equine-body-placement/turnEquineBodyPose";
+import { ZERO } from "../world-axes/ZERO";
+import { EQUINE_STANCE_FOLDS } from "./EQUINE_STANCE_FOLDS";
+import { EQUINE_STANCE_GATHER } from "./EQUINE_STANCE_GATHER";
+import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 import type { EquineStanceRowsPitched } from "./EquineStanceRowsPitched";
 import type { IEquineStanceRowsEvent } from "./IEquineStanceRowsEvent";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
@@ -20,11 +25,6 @@ import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
 import { foldedEquineStanceSupport } from "./foldedEquineStanceSupport";
 import { headingEquineStanceSupport } from "./headingEquineStanceSupport";
 import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
-import { ZERO } from "../world-axes/ZERO";
-
-import { EQUINE_STANCE_FOLDS } from "./EQUINE_STANCE_FOLDS";
-import { EQUINE_STANCE_GATHER } from "./EQUINE_STANCE_GATHER";
-import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 
 /**
  * A rear or a buck: gather onto the supports that stay, then pitch about them
@@ -40,9 +40,7 @@ export function pitchEquineStanceRows<Id extends string, D extends string>(
   cue: EquineStanceRowsPitched,
 ): IEquineStanceRowsPlan {
   const rear: boolean = cue.kind === "rear";
-  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(
-    start.trunk,
-  );
+  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(start.trunk);
   function joint(end: "Fore" | "Hind"): IAutoMovieVector3 {
     return AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(

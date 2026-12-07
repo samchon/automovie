@@ -4,8 +4,8 @@ import type {
   IAutoMovieRecoveryFeasibleFit,
   IAutoMovieRecoveryFeasibleModel,
   IAutoMovieRecoveryFeasibleProblem,
-  IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoveryFeasibleTrialSelection,
+  IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoverySqpArc,
   IAutoMovieRecoverySqpOptions,
   IAutoMovieRecoverySqpReport,
@@ -13,6 +13,7 @@ import type {
   IAutoMovieSimplexAtom,
   IAutoMovieSimplexBudget,
 } from "@automovie/interface";
+
 import { createRecoveryFeasibleSqpArc } from "./createRecoveryFeasibleSqpArc";
 import { selectRecoveryFeasibleTrial } from "./selectRecoveryFeasibleTrial";
 import { solveRecoveryFeasibleDirection } from "./solveRecoveryFeasibleDirection";

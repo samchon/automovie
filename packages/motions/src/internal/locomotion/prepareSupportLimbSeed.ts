@@ -7,8 +7,8 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { humanLimbChain } from "../limb-chain-placement/humanLimbChain";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
+import { humanLimbChain } from "../limb-chain-placement/humanLimbChain";
 
 /**
  * The trajectory of a limb's swivel and bend branch between two support keys, so

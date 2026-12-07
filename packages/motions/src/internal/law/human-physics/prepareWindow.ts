@@ -1,11 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionEvent, IAutoMovieMotionHumanBalance } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBalance,
+} from "@automovie/interface";
+
 import { HumanPhysicsActionSecond } from "../HumanPhysicsActionSecond";
 import { HumanPhysicsAdmitWindow } from "../HumanPhysicsAdmitWindow";
 import { HumanPhysicsInvalid } from "../HumanPhysicsInvalid";
-
-import type { Shift as HumanPhysicsShift } from "./Shift";
-import type { ITiming as IHumanPhysicsTiming } from "./ITiming";
 import type { Bound as HumanPhysicsActionSecondBound } from "../human-physics-action-second/Bound";
+import type { ITiming as IHumanPhysicsTiming } from "./ITiming";
+import type { Shift as HumanPhysicsShift } from "./Shift";
 
 /**
  * Resolve the opening before asking a named clock for a closing event.

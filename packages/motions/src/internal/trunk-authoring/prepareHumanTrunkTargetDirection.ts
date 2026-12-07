@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -5,13 +10,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 
 /**
  * The way from the hips to a target's origin at a second, or away from it. The

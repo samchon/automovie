@@ -1,11 +1,12 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
-  IAutoMovieVector3,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { ICandidatesShape } from "./ICandidatesShape";
+
 import type { ICandidate } from "./ICandidate";
+import type { ICandidatesShape } from "./ICandidatesShape";
 
 /**
  * Prepare a collider's support candidates: the points its lowest point is

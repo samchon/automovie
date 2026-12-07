@@ -1,14 +1,18 @@
-import type { IAutoMovieResolveCenterOfMass, IAutoMovieBodyMomentum, AutoMovieHumanoidBone } from "@automovie/interface";
-import type { IPosedBody } from "../../body-momentum/IPosedBody";
-import { prepareResolveMomentumPose } from "../../body-momentum/prepareResolveMomentumPose";
-import { prepareResolveMomentumBetween } from "../../body-momentum/prepareResolveMomentumBetween";
-import { prepareResolveMomentumRates } from "../../body-momentum/prepareResolveMomentumRates";
-import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovieEnginePhysicalInertiaTensor";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBodyMomentum,
+  IAutoMovieResolveCenterOfMass,
+} from "@automovie/interface";
 
-import type { MassInput as AirborneShapeReductionMassInput } from "./MassInput";
-import type { IReduction as IAirborneShapeReductionReduction } from "./IReduction";
+import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovieEnginePhysicalInertiaTensor";
+import type { IPosedBody } from "../../body-momentum/IPosedBody";
+import { prepareResolveMomentumBetween } from "../../body-momentum/prepareResolveMomentumBetween";
+import { prepareResolveMomentumPose } from "../../body-momentum/prepareResolveMomentumPose";
+import { prepareResolveMomentumRates } from "../../body-momentum/prepareResolveMomentumRates";
 import type { IBones as IAirborneShapeReductionBones } from "./IBones";
 import type { IRates as IAirborneShapeReductionRates } from "./IRates";
+import type { IReduction as IAirborneShapeReductionReduction } from "./IReduction";
+import type { MassInput as AirborneShapeReductionMassInput } from "./MassInput";
 import { admit } from "./admit";
 
 /**
@@ -31,9 +35,7 @@ export function prepareAirborneShapeReduction(
   const pose: (
     bones: IAirborneShapeReductionBones,
   ) => IPosedBody =
-    "segments" in model
-      ? prepareResolveMomentumPose(model)
-      : model.pose;
+    "segments" in model ? prepareResolveMomentumPose(model) : model.pose;
   const between: (
     before: IPosedBody,
     after: IPosedBody,

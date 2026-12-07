@@ -3,23 +3,24 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
-  identity as identityQuaternion,
   DEG2RAD as DEG2RADQuaternion,
-  create as createQuaternion,
+  angleAfterNormalize as angleAfterNormalizeQuaternion,
+  angle as angleQuaternion,
   copy as copyQuaternion,
+  create as createQuaternion,
   dot as dotQuaternion,
+  identity as identityQuaternion,
+  inverse as inverseQuaternion,
   multiply as multiplyQuaternion,
   normalize as normalizeQuaternion,
-  inverse as inverseQuaternion,
   prepareAxisAngle as prepareAxisAngleQuaternion,
   prepareFromEuler as prepareFromEulerQuaternion,
-  rotateVector as rotateVectorQuaternion,
-  rotateVectorInto as rotateVectorIntoQuaternion,
-  rotateVectorY as rotateVectorYQuaternion,
   prepareSlerp as prepareSlerpQuaternion,
-  angle as angleQuaternion,
-  angleAfterNormalize as angleAfterNormalizeQuaternion,
+  rotateVectorInto as rotateVectorIntoQuaternion,
+  rotateVector as rotateVectorQuaternion,
+  rotateVectorY as rotateVectorYQuaternion,
 } from "../internal/rotation/quaternion";
 
 /**

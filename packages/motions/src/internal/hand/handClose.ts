@@ -1,19 +1,27 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
-import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import { defaulted } from "../grip/defaulted";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
-
-import { defaulted } from "../grip/defaulted";
-import type { ISolids } from "./ISolids";
-import { prepareSolidsAt } from "./prepareSolidsAt";
-import { digitBones } from "./digitBones";
-import { prepareWristAt } from "./prepareWristAt";
-import { aperturePeak } from "./aperturePeak";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { DigitAngles } from "./DigitAngles";
+import type { ISolids } from "./ISolids";
+import { aperturePeak } from "./aperturePeak";
+import { digitBones } from "./digitBones";
+import { prepareSolidsAt } from "./prepareSolidsAt";
+import { prepareWristAt } from "./prepareWristAt";
 import { vector } from "./vector";
 
 /**

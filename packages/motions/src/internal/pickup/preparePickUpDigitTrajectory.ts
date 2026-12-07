@@ -21,9 +21,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanGripAperture } from "../grasp/prepareHumanGripAperture";
-import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { prepareHumanGripChain } from "../grasp/prepareHumanGripChain";
 import { pickUpDigitProjection } from "./pickUpDigitProjection";
+import { prepareHumanGripBones } from "./prepareHumanGripBones";
 
 /**
  * Prepare changes to an embedded stationary power pickup. The arm keeps its admitted trajectory.

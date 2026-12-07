@@ -1,7 +1,8 @@
 import type * as THREE from "three";
+
 import "../scene-assembly/declareThreeTypeFlags";
-import { isMesh } from "./isMesh";
 import { isLine } from "./isLine";
+import { isMesh } from "./isMesh";
 import { isPoints } from "./isPoints";
 import { isSprite } from "./isSprite";
 

@@ -1,10 +1,17 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandDigit, IAutoMovieHumanHandForm, IAutoMovieHumanHandJoints, IAutoMovieHumanHandScales, IAutoMovieHumanHandWrist } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandDigit,
+  IAutoMovieHumanHandForm,
+  IAutoMovieHumanHandJoints,
+  IAutoMovieHumanHandScales,
+  IAutoMovieHumanHandWrist,
+} from "@automovie/interface";
+
+import { humanHandMapHandPoint } from "../hand-map/humanHandMapHandPoint";
 import { humanHandJointsFrameOf } from "./humanHandJointsFrameOf";
 import { humanHandJointsKnuckles } from "./humanHandJointsKnuckles";
 import { humanHandJointsProximal } from "./humanHandJointsProximal";
-import { humanHandMapHandPoint } from "../hand-map/humanHandMapHandPoint";
-
 
 /**
  * The knuckles and the thumb's base for a hand's scales. Each finger's
@@ -33,7 +40,10 @@ export function humanHandJointsJointsOf(
   for (let pass: number = 0; pass < FRAME_PASSES; pass++) {
     joints.frame = humanHandJointsFrameOf(law.crease, joints.mcps);
     for (let i: number = 1; i < joints.mcps.length; i++) {
-      const d1: AutoMovieVector3Tuple = humanHandJointsProximal(i, joints.frame);
+      const d1: AutoMovieVector3Tuple = humanHandJointsProximal(
+        i,
+        joints.frame,
+      );
       const back: number =
         AutoMovieEngineSolidVector.dot(
           AutoMovieEngineSolidVector.sub(roots[i]!, stations[i]!),

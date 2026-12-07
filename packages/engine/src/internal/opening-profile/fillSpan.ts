@@ -1,4 +1,7 @@
-import type { IAutoMovieDrawingRange, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingRange,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { axisValues } from "../drawing-projection/axisValues";
 import { drawingRange } from "../drawing-projection/drawingRange";

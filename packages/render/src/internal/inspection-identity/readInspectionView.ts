@@ -1,8 +1,16 @@
-import type { IAutoMovieInspectionFocus, IAutoMovieInspectionView, IAutoMovieResult, IAutoMovieResultFailure, IAutoMovieResultSuccess, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionFocus,
+  IAutoMovieInspectionView,
+  IAutoMovieResult,
+  IAutoMovieResultFailure,
+  IAutoMovieResultSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { INSPECTION_VIEW_FORMS } from "./INSPECTION_VIEW_FORMS";
 import { readInspectionNumber } from "./readInspectionNumber";
 import { readInspectionVector } from "./readInspectionVector";
 import { switchKey } from "./switchKey";
-import { INSPECTION_VIEW_FORMS } from "./INSPECTION_VIEW_FORMS";
 
 /**
  * Read one inspection view from its text, the form a page address, a command

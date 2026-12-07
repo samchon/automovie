@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaceRegions } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaceRegions,
+} from "@automovie/interface";
 
 export interface IHumanoidSurfaceRegion {
   /** The region. */

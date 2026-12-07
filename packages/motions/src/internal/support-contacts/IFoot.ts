@@ -1,5 +1,6 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
+
 import { prepareSupportTrajectoryHeel } from "../locomotion/prepareSupportTrajectoryHeel";
 
 /**

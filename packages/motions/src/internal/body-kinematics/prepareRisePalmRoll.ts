@@ -13,13 +13,14 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { prepareSeatedPairDepth } from "../seated-placement/prepareSeatedPairDepth";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareSeatedPairDepth } from "../seated-placement/prepareSeatedPairDepth";
 import type { IRoll } from "./prepare-rise-palm-roll/IRoll";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /**
  * At seat-off, let a loaded palm turn in its tangent plane where its forearm

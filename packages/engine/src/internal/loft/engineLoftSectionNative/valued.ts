@@ -1,7 +1,12 @@
-import type { IAutoMovieLoftViewRead, IAutoMovieResult, IAutoMovieViewChain, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieLoftViewRead,
+  IAutoMovieResult,
+  IAutoMovieViewChain,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
 
-import { lists } from "./lists";
 import { controls } from "./controls";
+import { lists } from "./lists";
 
 /** Build a value-only source's chain inputs at constant station jets. */
 export function valued(

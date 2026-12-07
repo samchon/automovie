@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 import { humanBodyRootsNormal } from "./humanBodyRootsNormal";
 

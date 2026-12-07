@@ -1,4 +1,7 @@
-import type { IAutoMovieProjectileFirstContact, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { Bound as HumanPropSweepCollidersBound } from "./Bound";
 

@@ -1,10 +1,21 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { FEET_FIRST_WATER_BODY } from "./FEET_FIRST_WATER_BODY";
 import { FEET_FIRST_WATER_FEET } from "./FEET_FIRST_WATER_FEET";
 import type { FeetFirstFootSocket } from "./FeetFirstFootSocket";
-import { feetFirstWaterRefusal } from "./feetFirstWaterRefusal";
 import type { IFeetFirstWaterMarkers } from "./IFeetFirstWaterMarkers";
+import { feetFirstWaterRefusal } from "./feetFirstWaterRefusal";
 
 /** Prepare the displayed sole and body marker demand and its angular lever. */
 export function prepareFeetFirstWaterMarkers(body: IAutoMovieMotionHumanBody): IFeetFirstWaterMarkers {

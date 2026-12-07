@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieRigLocalTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieRigLocalTransform,
+} from "@automovie/interface";
+
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { validateRigLocal } from "./validateRigLocal";

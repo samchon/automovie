@@ -1,7 +1,15 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMoviePose, IAutoMovieMotionHumanAuditTangle, AutoMovieHumanoidBone } from "@automovie/interface";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanAuditTangle,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
 
 /**

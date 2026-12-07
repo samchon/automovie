@@ -1,6 +1,10 @@
+import {
+  AutoMovieEnginePhysicalRotationVector,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import type { HumanGroupWorldAxis } from "./HumanGroupWorldAxis";
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysicalRotationVector } from "@automovie/engine";
 
 /** The displayed quaternion is neutral with either sign. */
 export function isHumanGroupNeutral(origin: IAutoMovieQuaternion, axis: HumanGroupWorldAxis, value: number): boolean {

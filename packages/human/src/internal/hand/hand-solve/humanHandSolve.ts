@@ -1,5 +1,20 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandFinger, IAutoMovieHumanHandForm, IAutoMovieHumanHandJoints, IAutoMovieHumanHandMeasures, IAutoMovieHumanHandScales, IAutoMovieHumanHandSkinTargets, IAutoMovieHumanHandSolve, IAutoMovieHumanHandWrist, IAutoMovieLoftContract } from "@automovie/interface";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandFinger,
+  IAutoMovieHumanHandForm,
+  IAutoMovieHumanHandJoints,
+  IAutoMovieHumanHandMeasures,
+  IAutoMovieHumanHandScales,
+  IAutoMovieHumanHandSkinTargets,
+  IAutoMovieHumanHandSolve,
+  IAutoMovieHumanHandWrist,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { humanHandFingersDigitsOf } from "../../digit/hand-fingers/humanHandFingersDigitsOf";
 import { humanHandJointsJointsOf } from "../hand-joints/humanHandJointsJointsOf";
@@ -65,10 +80,7 @@ export function humanHandSolve<A extends IAutoMovieHumanHandWrist>(
     );
     const stylion: Vec3 = AutoMovieEngineSolidVector.sub(
       law.crease,
-      AutoMovieEngineSolidVector.scale(
-        axis,
-        HUMAN_ARM_BONES_STYLION_WRIST,
-      ),
+      AutoMovieEngineSolidVector.scale(axis, HUMAN_ARM_BONES_STYLION_WRIST),
     );
     const palm: number = Math.max(
       ...webs.map((c: Vec3): number =>
@@ -83,9 +95,7 @@ export function humanHandSolve<A extends IAutoMovieHumanHandWrist>(
       map,
       law.crease,
       joints.mcps,
-      humanHandFingersDigitsOf(hand, measures, law, joints).slice(
-        1,
-      ),
+      humanHandFingersDigitsOf(hand, measures, law, joints).slice(1),
     );
     // The tube's sections face the shoulder, as its walk rises.
     const fore: Vec3 = AutoMovieEngineVector3.normalizeTuple(
@@ -94,10 +104,7 @@ export function humanHandSolve<A extends IAutoMovieHumanHandWrist>(
     const wrist: number = law.girth(
       AutoMovieEngineSolidVector.sub(
         law.crease,
-        AutoMovieEngineSolidVector.scale(
-          fore,
-          HUMAN_ARM_BONES_STYLION_WRIST,
-        ),
+        AutoMovieEngineSolidVector.scale(fore, HUMAN_ARM_BONES_STYLION_WRIST),
       ),
       AutoMovieEngineSolidVector.scale(fore, -1),
     );
@@ -182,8 +189,8 @@ function knuckleSection(
     ),
   );
   const other: Vec3 = AutoMovieEngineSolidVector.cross(normal, line);
-  const rings: Vec3[][] = shape.palmRings.map(
-    (ring: readonly Vec3[]): Vec3[] => ring.map((q: Vec3): Vec3 => map(q)),
+  const rings: Vec3[][] = shape.palmRings.map((ring: readonly Vec3[]): Vec3[] =>
+    ring.map((q: Vec3): Vec3 => map(q)),
   );
   const count: number = Math.min(
     ...rings.map((ring: Vec3[]): number => ring.length),

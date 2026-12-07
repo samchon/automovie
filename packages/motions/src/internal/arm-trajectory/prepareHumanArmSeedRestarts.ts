@@ -1,8 +1,8 @@
-import { HUMAN_ARM_DIMENSIONS } from "./kinematics/HUMAN_ARM_DIMENSIONS";
 import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
-import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
-import { splitHumanArmCoordinates } from "./kinematics/splitHumanArmCoordinates";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
+import { HUMAN_ARM_DIMENSIONS } from "./kinematics/HUMAN_ARM_DIMENSIONS";
+import { splitHumanArmCoordinates } from "./kinematics/splitHumanArmCoordinates";
+import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
 
 /**
  * The restarts of a hold instant's inverse kinematics, tried after the caller's

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanIntercept } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanIntercept,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IArm } from "./IArm";
 import type { ICandidate } from "./ICandidate";

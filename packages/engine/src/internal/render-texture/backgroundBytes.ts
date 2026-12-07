@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderTextureSource } from "@automovie/interface";
+
 import { readTextureFormatBytes } from "../render-inventory/readTextureFormatBytes";
 import { measureTextureStorage } from "./measureTextureStorage";
 
@@ -12,9 +13,7 @@ export function backgroundBytes(
   const color: number | null = measureTextureStorage({
     width: source.height,
     height: source.height,
-    bytesPerTexel: readTextureFormatBytes(
-      source.environmentBackgroundFormat,
-    ),
+    bytesPerTexel: readTextureFormatBytes(source.environmentBackgroundFormat),
     mipmapped: source.generateMipmaps ?? source.mipmapped,
   });
   const depth: number | null = measureTextureStorage({

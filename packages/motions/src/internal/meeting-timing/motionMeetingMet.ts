@@ -1,10 +1,21 @@
-import type { IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole, IAutoMovieMotionMeeting, IAutoMovieVector3, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanTarget, IAutoMovieMotionJointTiming, IAutoMovieMotionMeetingTiming, IAutoMovieMotionCoupling } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionCoupling,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionJointTiming,
+  IAutoMovieMotionMeeting,
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionMeetingTiming,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IAgreeMotionJointTimingRole } from "../authored-motion-timing/IAgreeMotionJointTimingRole";
+import { agreeMotionJointTiming } from "../authored-motion-timing/agreeMotionJointTiming";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanTargetFallback } from "../reference-frames/prepareHumanTargetFallback";
-import { agreeMotionJointTiming } from "../authored-motion-timing/agreeMotionJointTiming";
-import type { IAgreeMotionJointTimingRole } from "../authored-motion-timing/IAgreeMotionJointTimingRole";
 
 /**
  * A kind's meeting of the roles present.

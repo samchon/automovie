@@ -1,11 +1,21 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
-import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
-import { prepareHumanMaterialContactPair } from "./prepareHumanMaterialContactPair";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import type { ReadStationaryHumanDisplay as ReadDisplay } from "../../human-performance-reading/ReadStationaryHumanDisplay";
 import { prepareStationaryHumanDisplay } from "../../human-performance-reading/display/prepareStationaryHumanDisplay";
+import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
 import type { IStationaryMaterialSites } from "./IStationaryMaterialSites";
 import type { StationaryMaterial } from "./StationaryMaterial";
+import { prepareHumanMaterialContactPair } from "./prepareHumanMaterialContactPair";
 
 /**
  * Resolve all material witnesses on two stationary performers with one bone

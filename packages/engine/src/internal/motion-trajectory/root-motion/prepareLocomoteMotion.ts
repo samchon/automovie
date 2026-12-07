@@ -1,10 +1,14 @@
-import type { IAutoMovieMotion, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotion,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { scaleMotionClipTime } from "./scaleMotionClipTime";
-import { prepareTravelMotion } from "./prepareTravelMotion";
 import { MOTION_ROOT_WORLD_UP } from "./MOTION_ROOT_WORLD_UP";
+import { prepareTravelMotion } from "./prepareTravelMotion";
+import { scaleMotionClipTime } from "./scaleMotionClipTime";
 
 /** Choose whole gait cycles and land at the requested travel distance. */
 export function prepareLocomoteMotion(
@@ -32,9 +36,7 @@ export function prepareLocomoteMotion(
   // COMPRESSING the single cycle (a quick, short step): the whole cycle
   // still plays, so loop continuity and exact arrival are untouched.
   const base: IAutoMovieMotion =
-    quantized < 0.5
-      ? scaleMotionClipTime(gait, quantized / 0.5)
-      : gait;
+    quantized < 0.5 ? scaleMotionClipTime(gait, quantized / 0.5) : gait;
   const heading: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     direction,
     1 / directionLength,
@@ -52,11 +54,5 @@ export function prepareLocomoteMotion(
         (Math.atan2(heading.x, heading.z) * 180) / Math.PI,
       )
     : undefined;
-  return prepareTravelMotion(
-    id,
-    base,
-    cycles,
-    velocity,
-    facing,
-  );
+  return prepareTravelMotion(id, base, cycles, velocity, facing);
 }

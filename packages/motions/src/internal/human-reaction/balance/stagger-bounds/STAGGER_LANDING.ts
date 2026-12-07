@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanTiming } from "@automovie/interface";
+
 import { humanTimingSeconds } from "../humanTimingSeconds";
 import { STAGGER_REACTION } from "./STAGGER_REACTION";
 import { STAGGER_STEP_TIME } from "./STAGGER_STEP_TIME";

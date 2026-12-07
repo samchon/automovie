@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieMotionCycle } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionPreparationSuccess,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import type { AutoMovieEngineMotionCycle } from "../../motion/AutoMovieEngineMotionCycle";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-
-import type { AutoMovieEngineMotionCycle } from "../../motion/AutoMovieEngineMotionCycle";
 
 /**
  * Author a metachronal footfall table from hind pair to front.

@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
 } from "@automovie/interface";
 
-import type { StandingWorkoutStep } from "./StandingWorkoutStep";
 import type { IStandingWorkoutRow } from "./IStandingWorkoutRow";
+import type { StandingWorkoutStep } from "./StandingWorkoutStep";
 
 /** State the first beat and the two arrivals of a reciprocating row. */
 export function standingWorkoutPair(

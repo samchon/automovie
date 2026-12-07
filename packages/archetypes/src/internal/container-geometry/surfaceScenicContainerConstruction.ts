@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { CreateScenicContainerAffordance } from "./CreateScenicContainerAffordance";
-
 import type { ScenicContainerConstructionShapeWriter } from "./ScenicContainerConstructionShapeWriter";
 
 /**

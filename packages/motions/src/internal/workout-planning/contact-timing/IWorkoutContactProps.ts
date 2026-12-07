@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionClock, IAutoMovieMotionHumanWorkoutKind } from "@automovie/interface";
+import type {
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanWorkoutKind,
+} from "@automovie/interface";
 
 import type { IWorkoutSpanBridge } from "./IWorkoutSpanBridge";
 

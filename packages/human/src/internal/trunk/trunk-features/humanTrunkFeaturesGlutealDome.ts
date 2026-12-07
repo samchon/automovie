@@ -1,13 +1,19 @@
 import { AutoMovieEngineSplineCurve } from "@automovie/engine";
-import type { IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkFeature, IAutoMovieHumanTrunkFeatureFrame, IAutoMovieHumanTrunkFeatures, IAutoMovieHumanTrunkSection } from "@automovie/interface";
-import { humanTrunkPathsPoint } from "../trunk-paths/humanTrunkPathsPoint";
+import type {
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkFeature,
+  IAutoMovieHumanTrunkFeatureFrame,
+  IAutoMovieHumanTrunkFeatures,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
+
 import { HUMAN_GLUTEAL_DOME_LATERAL } from "../gluteal-dome/HUMAN_GLUTEAL_DOME_LATERAL";
-import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
 import { humanGlutealDomeCreate } from "../gluteal-dome/humanGlutealDomeCreate";
 import { humanGlutealFrameCreate } from "../gluteal-frame/humanGlutealFrameCreate";
-import { humanTrunkFeaturesPhaseAt } from "./humanTrunkFeaturesPhaseAt";
+import { humanTrunkPathsPoint } from "../trunk-paths/humanTrunkPathsPoint";
+import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
 import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
-
+import { humanTrunkFeaturesPhaseAt } from "./humanTrunkFeaturesPhaseAt";
 
 /**
  * The gluteal mass in its own frame.

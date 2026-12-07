@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanSupport, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { UP } from "../../../reference-frames/UP";
 
 /**

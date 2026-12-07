@@ -3,8 +3,9 @@ import type {
   IAutoMovieRenderResult,
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
-import { framePattern } from "../encoded-media/framePattern";
+
 import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
+import { framePattern } from "../encoded-media/framePattern";
 import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 
 /**

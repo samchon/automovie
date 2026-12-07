@@ -1,4 +1,7 @@
-import type { IAutoMovieJointConstraint, IAutoMovieJointSpherical } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieJointSpherical,
+} from "@automovie/interface";
 
 /*
  * A humanoid bone's clinical limit, free when the bone has none and the

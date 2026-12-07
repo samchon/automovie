@@ -2,6 +2,7 @@ import type {
   IAutoMovieChoosePhysicalSupportFit,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { preparePhysicalSupportFitChoose } from "../internal/physical-support/preparePhysicalSupportFitChoose";
 
 /** The choice of an admissible support fit by residual and continuity. */

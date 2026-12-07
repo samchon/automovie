@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -33,10 +34,7 @@ export function createFoodArchetype(
     );
   const kind: AutoMovieArchetypeFood.Kind = params.kind;
   const drawn: Partial<Record<AutoMovieArchetypeFood.Dimension, number>> =
-    draw.dimensions(
-      FOOD_BANDS[kind],
-      FOOD_BANDS,
-    );
+    draw.dimensions(FOOD_BANDS[kind], FOOD_BANDS);
   // An apple is one of USDA's four portion sizes whole.
   const model: IFoodModel = draw.model<AutoMovieArchetypeFood.Model>(
     "model",
@@ -184,11 +182,7 @@ export function createFoodArchetype(
     "stalk",
     FOOD_STALK.radius,
     AutoMovieEngineVector3.create(0, 2 * r, 0),
-    AutoMovieEngineVector3.create(
-      0,
-      2 * r + FOOD_STALK.length,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, 2 * r + FOOD_STALK.length, 0),
     { color: "#5a3d22", density: 0.5 },
   );
   builder.affordance({

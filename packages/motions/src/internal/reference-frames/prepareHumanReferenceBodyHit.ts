@@ -5,6 +5,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { frameHumanSurface } from "./frameHumanSurface";
 import { prepareReferenceBodyCast } from "./prepareReferenceBodyCast";
@@ -72,9 +73,7 @@ export function prepareHumanReferenceBodyHit(
         reason: `the ray from the given point passes ${subject}'s body within ${distance} m`,
         fix: "aim the ray at the body from outside it, or lengthen it",
       });
-    const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      found.normal,
-    );
+    const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(found.normal);
     // The ray's direction across the normal; where the ray meets the skin
     // head-on, the world's +Z across it, or its +X under a level surface.
     const across: IAutoMovieVector3 = [

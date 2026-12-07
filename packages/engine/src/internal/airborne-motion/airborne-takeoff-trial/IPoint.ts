@@ -1,4 +1,7 @@
-import type { IAutoMovieSolveAirborneTakeoff, IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieSolveAirborneTakeoff,
+} from "@automovie/interface";
 
 /**
  * A physical trial at takeoff-frame momentum components, kg m squared per

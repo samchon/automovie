@@ -6,6 +6,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { identity } from "../../rotation/quaternion/identity";
 import { inverse } from "../../rotation/quaternion/inverse";
 import { ZERO } from "../../vectors/vector3/ZERO";
@@ -114,10 +115,7 @@ export function prepareSamplePoseVelocity(
         rate(x[1], y[1], z[1]),
         rate(x[2], y[2], z[2]),
       ];
-      const origin: IAutoMovieQuaternion = codec.rotation(
-        index,
-        both ? y : z,
-      );
+      const origin: IAutoMovieQuaternion = codec.rotation(index, both ? y : z);
       const spin: (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 =
         prepareSpin(inverse(origin));
       const sa: IAutoMovieVector3 = spin(codec.rotation(index, x));
@@ -142,13 +140,9 @@ export function prepareSamplePoseVelocity(
       identity();
     const spin: (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 =
       prepareSpin(inverse(origin));
-    const ra: IAutoMovieVector3 = spin(
-      a.root?.rotation ?? identity(),
-    );
+    const ra: IAutoMovieVector3 = spin(a.root?.rotation ?? identity());
     const rb: IAutoMovieVector3 = spin(
-      both
-        ? origin
-        : (b.root?.rotation ?? identity()),
+      both ? origin : (b.root?.rotation ?? identity()),
     );
     return {
       pose,

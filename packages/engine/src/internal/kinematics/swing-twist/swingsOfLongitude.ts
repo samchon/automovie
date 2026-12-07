@@ -1,6 +1,6 @@
-import { SWING_TWIST_REACH_MARGIN } from "./SWING_TWIST_REACH_MARGIN";
-import type { IInterval } from "./IInterval";
 import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
+import type { IInterval } from "./IInterval";
+import { SWING_TWIST_REACH_MARGIN } from "./SWING_TWIST_REACH_MARGIN";
 
 /*
  * The swings in [0, 180] at which the abduction lies in a rig interval within

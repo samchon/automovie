@@ -1,4 +1,14 @@
-import { type AutoMovieBernsteinGrid64, type AutoMovieBernsteinPolynomial64, type AutoMovieVector3Tuple, type IAutoMovieLocalHermiteField64, type IAutoMovieLocalHermiteStream64, type IAutoMoviePlanLocalHermite64, type IAutoMoviePlanLocalHermite64Leaf, type IAutoMoviePlanLocalHermite64Plan } from "@automovie/interface";
+import {
+  type AutoMovieBernsteinGrid64,
+  type AutoMovieBernsteinPolynomial64,
+  type AutoMovieVector3Tuple,
+  type IAutoMovieLocalHermiteField64,
+  type IAutoMovieLocalHermiteStream64,
+  type IAutoMoviePlanLocalHermite64,
+  type IAutoMoviePlanLocalHermite64Leaf,
+  type IAutoMoviePlanLocalHermite64Plan,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineLocalHermiteField64 } from "../../../geometry/AutoMovieEngineLocalHermiteField64";
 import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivatives64";

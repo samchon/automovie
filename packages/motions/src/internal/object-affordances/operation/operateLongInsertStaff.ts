@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import type { IRun as IOperateLongInsertStaffRun } from "./operate-long-insert-staff/IRun";
 import type { IOperateLongInsertStaffContext } from "./operate-long-insert-staff/IOperateLongInsertStaffContext";
+import type { IRun as IOperateLongInsertStaffRun } from "./operate-long-insert-staff/IRun";
 
 /**
  * A long insertion's staff: its grippable run, metres behind its working point,

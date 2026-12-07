@@ -1,8 +1,12 @@
-import type { AutoMovieHumanPoseChannel, IAutoMovieHumanPose, IAutoMovieHumanPoseClamp } from "@automovie/interface";
+import type {
+  AutoMovieHumanPoseChannel,
+  IAutoMovieHumanPose,
+  IAutoMovieHumanPoseClamp,
+} from "@automovie/interface";
 
-import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiledChannel";
 import { HUMAN_RIG_CONTROLS_ANGLES } from "./HUMAN_RIG_CONTROLS_ANGLES";
 import { HUMAN_RIG_CONTROLS_MILLIMETRES } from "./HUMAN_RIG_CONTROLS_MILLIMETRES";
+import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiledChannel";
 import { humanRigControlsScalar } from "./humanRigControlsScalar";
 
 /**

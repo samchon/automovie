@@ -1,9 +1,9 @@
 export { ELLIPSE } from "./engineViewSection/ELLIPSE";
-export { curvatures } from "./engineViewSection/curvatures";
-export { of } from "./engineViewSection/of";
 export { bare } from "./engineViewSection/bare";
-export { radius } from "./engineViewSection/radius";
+export { curvatures } from "./engineViewSection/curvatures";
 export { length } from "./engineViewSection/length";
 export { measure } from "./engineViewSection/measure";
+export { of } from "./engineViewSection/of";
+export { radius } from "./engineViewSection/radius";
 export { range } from "./engineViewSection/range";
 export { solve } from "./engineViewSection/solve";

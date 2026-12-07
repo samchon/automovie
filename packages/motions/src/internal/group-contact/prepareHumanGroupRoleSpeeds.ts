@@ -27,7 +27,9 @@ export function prepareHumanGroupRoleSpeeds(
     for (let i: number = 1; i < boundaries.length; ++i) {
       const start: number = boundaries[i - 1]!;
       const end: number = boundaries[i]!;
-      let ends: Map<number, IHumanGroupSpeed | undefined> | undefined = table.get(start);
+      let ends: Map<number, IHumanGroupSpeed | undefined> | undefined = table.get(
+        start,
+      );
       if (ends === undefined) {
         ends = new Map();
         table.set(start, ends);

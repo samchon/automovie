@@ -1,8 +1,14 @@
-import type { IAutoMovieMotionHumanPropFlight, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform, IAutoMovieQuaternion, AutoMovieHumanSide } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import { prepareTouches as humanPropCatchHandsPrepareTouches } from "../../prop-interception/human-prop-catch-hands/prepareTouches";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareTouches as humanPropCatchHandsPrepareTouches } from "../../prop-interception/human-prop-catch-hands/prepareTouches";
 
 /**
  * Verify opted-in palm handbacks after placement and collision resolution.

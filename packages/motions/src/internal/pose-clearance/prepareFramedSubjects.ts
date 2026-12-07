@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClearance,
 } from "@automovie/interface";
+
 import type { IHumanClearanceFramedReader } from "./IHumanClearanceFramedReader";
 import { prepareHumanClearanceSubjectsFramed } from "./prepareHumanClearanceSubjectsFramed";
 

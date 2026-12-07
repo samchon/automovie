@@ -1,4 +1,11 @@
-import type { IAutoMovieLoftSectionFrame, IAutoMovieResult, IAutoMovieViewCurves, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
+  IAutoMovieViewCurves,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { at as atViewOutlineRead } from "../engineViewOutlineRead/at";
 
 /** Locate one source edge; invalid input stays an explicit failure. */

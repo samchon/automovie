@@ -1,4 +1,5 @@
 import { Object3D } from "three";
+
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 
 /**

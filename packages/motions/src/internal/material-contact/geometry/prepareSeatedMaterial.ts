@@ -8,21 +8,22 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
-import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "./IHumanMaterialContactSite";
+
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { prepareHumanMaterialContactPosture } from "../posture/prepareHumanMaterialContactPosture";
 import {
   prepareHumanMaterialContact,
 } from "../site/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
-import { prepareHumanMaterialContactPosture } from "../posture/prepareHumanMaterialContactPosture";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import type { ISeat as IPrepareSeatedMaterialSeat } from "./prepare-seated-material/ISeat";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HUMAN_SEATED_MATERIAL_BONES } from "./HUMAN_SEATED_MATERIAL_BONES";
+import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "./IHumanMaterialContactSite";
+import type { ISeat as IPrepareSeatedMaterialSeat } from "./prepare-seated-material/ISeat";
 import { refusal as prepareSeatedMaterialRefusal } from "./prepare-seated-material/refusal";
+import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
 
 /**
  * Bind an ordinary seat's actual receiving face and proximal body geometry.

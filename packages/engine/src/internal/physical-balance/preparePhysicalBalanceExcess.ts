@@ -1,11 +1,14 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IPhysicalBalanceFloorEdge } from "./IPhysicalBalanceFloorEdge";
 import { preparePhysicalBalanceFloorEdges } from "./preparePhysicalBalanceFloorEdges";
 
 export function preparePhysicalBalanceExcess(
   polygon: readonly IAutoMovieVector3[],
 ): (point: IAutoMovieVector3) => number {
-  const edges: IPhysicalBalanceFloorEdge[] = preparePhysicalBalanceFloorEdges(polygon);
+  const edges: IPhysicalBalanceFloorEdge[] = preparePhysicalBalanceFloorEdges(
+    polygon,
+  );
   return (point: IAutoMovieVector3): number => {
     let inside: boolean = edges.length >= 3;
     let outside: number = Infinity;

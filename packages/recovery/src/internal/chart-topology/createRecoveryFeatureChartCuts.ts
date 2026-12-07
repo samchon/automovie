@@ -6,11 +6,12 @@ import type {
   IAutoMovieRecoveryFeatureChartCutsSubdivide,
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
-import { labelRecoveryFeatureChartFans } from "./labelRecoveryFeatureChartFans";
+
 import { extractRecoveryFeatureChartSeams } from "./extractRecoveryFeatureChartSeams";
 import {
   inspectRecoveryFeatureChartTopology,
 } from "./inspectRecoveryFeatureChartTopology";
+import { labelRecoveryFeatureChartFans } from "./labelRecoveryFeatureChartFans";
 import { subdivideRecoveryFeatureChartCuts } from "./subdivideRecoveryFeatureChartCuts";
 
 /** Split an oriented private source mesh along declared feature edges. */

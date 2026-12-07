@@ -1,10 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IHumanArmSweepHalfStep } from "./IHumanArmSweepHalfStep";
 import type { IHumanArmSweepStepNear } from "./IHumanArmSweepStepNear";
 import type { IHumanArmSweepStepTravel } from "./IHumanArmSweepStepTravel";
 import { prepareHumanArmSweepHalfStepPoint } from "./prepareHumanArmSweepHalfStepPoint";
-import type { IHumanArmSweepHalfStep } from "./IHumanArmSweepHalfStep";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * An arm's trajectory from a read waypoint to the next, as the swept readings take
@@ -43,7 +50,8 @@ export function prepareHumanArmSweepHalfStepTravel(
   // The probes' places at each frame on the way, and how far each shape gets
   // on it, which no iterate moves.
   const points: ReturnType<typeof prepareHumanArmSweepHalfStepPoint>[] = path.map(
-    (g: number): ReturnType<typeof prepareHumanArmSweepHalfStepPoint> => prepareHumanArmSweepHalfStepPoint(frames[g]!),
+    (g: number): ReturnType<typeof prepareHumanArmSweepHalfStepPoint> =>
+      prepareHumanArmSweepHalfStepPoint(frames[g]!),
   );
   const shapes: Float64Array = new Float64Array(frame.shapes.length);
   for (const g of path) {

@@ -1,12 +1,17 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDuck, IAutoMovieRigidTransform, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDuck,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import { duckPrepareBowed } from "./duckPrepareBowed";
-import { prepareClearance } from "./prepareClearance";
-import { deepestDrop } from "./deepestDrop";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { CONTACT } from "./CONTACT";
 import { above } from "./above";
+import { deepestDrop } from "./deepestDrop";
+import { duckPrepareBowed } from "./duckPrepareBowed";
+import { prepareClearance } from "./prepareClearance";
 
 /**
  * Finds how much one posture must duck under an edge: the bow's share and

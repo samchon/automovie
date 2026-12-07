@@ -1,8 +1,7 @@
-
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
 import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * The context of knots at grid instants. Every knot is an instant of the

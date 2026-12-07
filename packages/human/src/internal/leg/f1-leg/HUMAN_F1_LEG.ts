@@ -1,12 +1,12 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import { humanF1JointsCalf } from "../../kinematics/f1-joints/humanF1JointsCalf";
 import { humanF1JointsFoot } from "../../kinematics/f1-joints/humanF1JointsFoot";
 import { humanF1JointsFootBall } from "../../kinematics/f1-joints/humanF1JointsFootBall";
 import { humanF1JointsFootEnd } from "../../kinematics/f1-joints/humanF1JointsFootEnd";
 import { humanF1JointsThigh } from "../../kinematics/f1-joints/humanF1JointsThigh";
+import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 
 /**
  * f1's leg tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.

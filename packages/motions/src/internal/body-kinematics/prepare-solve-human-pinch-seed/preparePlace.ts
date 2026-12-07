@@ -1,12 +1,13 @@
-import type {
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieResolvedBones,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import type { IPlace } from "./IPlace";
 
 /** A pad's world point and unit normal on resolved bones. */

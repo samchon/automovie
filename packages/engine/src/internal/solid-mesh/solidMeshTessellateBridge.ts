@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidMesh,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { solidZipBand } from "../solid-join/solidZipBand";
@@ -12,11 +15,7 @@ export function solidMeshTessellateBridge(
   cycle: readonly number[],
   out: Readonly<AutoMovieVector3Tuple>,
 ): [number, number, number][] {
-  const turned: number[] = solidMeshLoopAligned(
-    mesh,
-    ring,
-    cycle,
-  );
+  const turned: number[] = solidMeshLoopAligned(mesh, ring, cycle);
   const band: [number, number, number][] = solidZipBand(
     {
       vertices: [...ring],

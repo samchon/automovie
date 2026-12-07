@@ -1,4 +1,5 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+
 import type { ILimb } from "./ILimb";
 
 export const RIGHT_LEG: ILimb = {

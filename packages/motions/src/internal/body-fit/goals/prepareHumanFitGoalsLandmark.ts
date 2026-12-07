@@ -9,6 +9,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IPart } from "./prepare-human-fit-goals-landmark/IPart";
 
 /**

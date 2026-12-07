@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
 import { BENCH_BANDS } from "./BENCH_BANDS";
 import { BENCH_INSET } from "./BENCH_INSET";
@@ -36,10 +32,7 @@ export function createBenchArchetype(
     );
   const kind: AutoMovieArchetypeBench.Kind = params.kind ?? "flat";
   const d: Partial<Record<AutoMovieArchetypeBench.Dimension, number>> =
-    draw.dimensions(
-      BENCH_BANDS[kind],
-      BENCH_BANDS,
-    );
+    draw.dimensions(BENCH_BANDS[kind], BENCH_BANDS);
   const length: number = d.length!;
   const width: number = d.width!;
   const height: number = d.height!;
@@ -56,11 +49,7 @@ export function createBenchArchetype(
   builder.box(
     "pad",
     AutoMovieEngineVector3.create(width, BENCH_PAD, length),
-    AutoMovieEngineVector3.create(
-      0,
-      height - BENCH_PAD / 2,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, height - BENCH_PAD / 2, 0),
     { color: "#2c2f33" },
   );
   for (const x of [1, -1] as const)
@@ -94,11 +83,7 @@ export function createBenchArchetype(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
-        0,
-        height,
-        length / 2 - BENCH_SEAT / 2,
-      ),
+      AutoMovieEngineVector3.create(0, height, length / 2 - BENCH_SEAT / 2),
     ),
     extent: null,
     depth: BENCH_SEAT,

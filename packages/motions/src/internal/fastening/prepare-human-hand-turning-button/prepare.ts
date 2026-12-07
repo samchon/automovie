@@ -1,16 +1,31 @@
-import { AutoMovieEngineAffordanceArticulation, AutoMovieEngineAffordanceValidation, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineRigidTransform, AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHandFastenButton, IAutoMovieVector3, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineAffordanceValidation,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHandFastenButton,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "./IHumanTurningButton";
-import { buttonAffordance } from "./buttonAffordance";
-import { fixedFastenProp } from "../prepare-human-fasten-geometry/fixedFastenProp";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { wardrobeAffordanceFrame } from "../../apparel/hands/wardrobeAffordanceFrame";
+import { UP } from "../../reference-frames/UP";
 import { fastenSite as prepareHumanFastenGeometryFastenSite } from "../prepare-human-fasten-geometry/fastenSite";
+import { fixedFastenProp } from "../prepare-human-fasten-geometry/fixedFastenProp";
+import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "./IHumanTurningButton";
+import { X as PREPARE_HUMAN_HAND_TURNING_BUTTON_X } from "./X";
 import { admitFaces as prepareHumanHandTurningButtonAdmitFaces } from "./admitFaces";
 import { blocked as prepareHumanHandTurningButtonBlocked } from "./blocked";
-import { X as PREPARE_HUMAN_HAND_TURNING_BUTTON_X } from "./X";
-import { UP } from "../../reference-frames/UP";
-import { wardrobeAffordanceFrame } from "../../apparel/hands/wardrobeAffordanceFrame";
+import { buttonAffordance } from "./buttonAffordance";
 import { certifyOpening as prepareHumanHandTurningButtonCertifyOpening } from "./certifyOpening";
 
 /** Admit the continuous passage of a box on a hinge carried by a slider. */
@@ -168,7 +183,9 @@ export function prepare(
   );
   const angularTravel: number = (Math.abs(angleTo - angleFrom) * Math.PI / 180) * radius;
   const inOpening: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(wardrobeAffordanceFrame(opening));
+    AutoMovieEngineRigidTransform.prepareRelative(
+      wardrobeAffordanceFrame(opening),
+    );
   const bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds> =
     AutoMovieEnginePhysics.preparePhysicalShapeBounds(box);
   prepareHumanHandTurningButtonCertifyOpening(

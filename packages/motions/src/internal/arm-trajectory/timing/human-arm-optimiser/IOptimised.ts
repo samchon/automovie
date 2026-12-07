@@ -1,6 +1,5 @@
-import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRates";
-
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../human-arm-trajectory-model/IEvaluation";
+import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRates";
 
 /**
  * An optimised trajectory: its waypoints, their reading and the coefficient.

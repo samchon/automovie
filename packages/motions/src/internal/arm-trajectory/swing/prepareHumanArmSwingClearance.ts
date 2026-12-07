@@ -18,34 +18,38 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  prepareStandStance,
-} from "../../foot-support/prepareStandStance";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
+import {
+  prepareHumanArmObstacles,
+  preparePosedHumanArmClearance,
+} from "../../arm-clearance/HumanArmClearance";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import type { IHumanAuditPreparedShapes } from "../../collider-audit/IHumanAuditPreparedShapes";
+import type { IHumanAuditProbeBall } from "../../collider-audit/IHumanAuditProbeBall";
+import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { prepareMotionHumanAuditShapes } from "../../collider-audit/prepareMotionHumanAuditShapes";
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+import {
+  prepareStandStance,
+} from "../../foot-support/prepareStandStance";
+import { humanArmSwingAbduction as abduction } from "../humanArmSwingAbduction";
+import { prepareHumanArmOvershoot } from "../kinematics/prepareHumanArmOvershoot";
+import type { IPrepareHumanArmRoomRead } from "../solver/IPrepareHumanArmRoomRead";
+import { prepareHumanArmRoom } from "../solver/prepareHumanArmRoom";
 import { HUMAN_ARM_SWING_SPAN } from "./HUMAN_ARM_SWING_SPAN";
-import { preparePosedHumanArmClearance, prepareHumanArmObstacles } from "../../arm-clearance/HumanArmClearance";
 import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
 import type {
   HumanArmSwingBaseline as Baseline,
 } from "./HumanArmSwingBaseline";
 import type { HumanArmSwingEntered } from "./HumanArmSwingEntered";
-import type { IPrepareHumanArmRoomRead } from "../solver/IPrepareHumanArmRoomRead";
 import type {
   IPreparedHumanArmSwingClearance as IPreparedSwingClearance,
 } from "./IPreparedHumanArmSwingClearance";
-import { humanArmSwingAbduction as abduction } from "../humanArmSwingAbduction";
 import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
-import { prepareHumanArmOvershoot } from "../kinematics/prepareHumanArmOvershoot";
-import { prepareHumanArmRoom } from "../solver/prepareHumanArmRoom";
-import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
-import type { IHumanAuditPreparedShapes } from "../../collider-audit/IHumanAuditPreparedShapes";
-import type { IHumanAuditProbeBall } from "../../collider-audit/IHumanAuditProbeBall";
-import { prepareMotionHumanAuditShapes } from "../../collider-audit/prepareMotionHumanAuditShapes";
 
 const NEAR_FOREARM_MARGIN: number = 1e-6;
 
@@ -81,92 +85,6 @@ const BODY_SWING_CACHE: WeakMap<
   IAutoMovieMotionHumanBody,
   IBodySwingCache
 > = new WeakMap();
-
-/**
- * Reuse immutable per-body stance baselines, precision, and arm room readers
- * across calls sharing the same unmodified body.
- */
-function readBodySwingCache(body: IAutoMovieMotionHumanBody): IBodySwingCache {
-  const existing: IBodySwingCache | undefined = BODY_SWING_CACHE.get(body);
-  if (
-    existing !== undefined &&
-    existing.poseResolution === body.poseResolution &&
-    existing.resolveMap === body.poseResolution.resolveMap &&
-    existing.prepareBones === body.poseResolution.prepareBones &&
-    existing.preparePose === body.poseResolution.preparePose &&
-    existing.projection === body.projection &&
-    existing.relaxed === body.relaxed &&
-    existing.rest === body.rest &&
-    existing.upright === body.upright &&
-    existing.measure === body.measure &&
-    existing.tangle === body.tangle &&
-    existing.colliders === body.colliders
-  )
-    return existing;
-  const created: IBodySwingCache = {
-    poseResolution: body.poseResolution,
-    resolveMap: body.poseResolution.resolveMap,
-    prepareBones: body.poseResolution.prepareBones,
-    preparePose: body.poseResolution.preparePose,
-    projection: body.projection,
-    relaxed: body.relaxed,
-    rest: body.rest,
-    upright: body.upright,
-    measure: body.measure,
-    tangle: body.tangle,
-    colliders: body.colliders,
-    resolve: prepareResolveHumanPosture(body),
-    posing: preparePoseBones(body),
-    placement: prepareHumanColliderPlacement(body),
-    precision: humanArmSwingPrecision(body),
-  };
-  BODY_SWING_CACHE.set(body, created);
-  return created;
-}
-
-/** Lazily prepare and cache one side's quiet baseline and arm room reader. */
-function readSwungArm(
-  body: IAutoMovieMotionHumanBody,
-  cache: IBodySwingCache,
-  side: AutoMovieHumanSide,
-): ISwungArm {
-  const existing: ISwungArm | undefined = cache[side];
-  if (existing !== undefined) return existing;
-  let standing: IPrepareHumanArmRoomRead | undefined = cache.standing;
-  if (standing === undefined) {
-    const standingBones: IAutoMovieResolvedBones = cache.posing(
-      cache.resolve(
-        prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, body.relaxed),
-      ).pose,
-    );
-    standing = {
-      bones: standingBones,
-      placed: cache.placement(standingBones),
-    };
-    cache.standing = standing;
-  }
-  const left: boolean = side === "left";
-  const arm: ISwungArm = {
-    left,
-    upper: left ? "leftUpperArm" : "rightUpperArm",
-    lower: left ? "leftLowerArm" : "rightLowerArm",
-    hand: left ? "leftHand" : "rightHand",
-    elbowIndex: AutoMovieEngineBoneIndex[left ? "leftLowerArm" : "rightLowerArm"],
-    wristIndex: AutoMovieEngineBoneIndex[left ? "leftHand" : "rightHand"],
-    otherUpper: left ? "rightUpperArm" : "leftUpperArm",
-    otherLower: left ? "rightLowerArm" : "leftLowerArm",
-    forearmRadius: body.measure.forearmRadius,
-    quiet: stance(body, side, standing),
-    read: left ? READ_LEFT : READ_RIGHT,
-    posed: left ? POSED_LEFT : POSED_RIGHT,
-    roomed: prepareHumanArmRoom(body, side),
-    obstacles: prepareHumanArmObstacles(body, [left ? "right" : "left"]),
-    overshoot: prepareHumanArmOvershoot(body, side, [], false),
-    tangle: autoMovieMotionHumanAuditTanglePrepareArm(body, side),
-  };
-  cache[side] = arm;
-  return arm;
-}
 
 /**
  * The exact pose search, or a final-arm certificate in a stride-maximum
@@ -347,6 +265,92 @@ export function prepareHumanArmSwingClearance(
     }
     return { ...posture, joints };
   }
+}
+
+/**
+ * Reuse immutable per-body stance baselines, precision, and arm room readers
+ * across calls sharing the same unmodified body.
+ */
+function readBodySwingCache(body: IAutoMovieMotionHumanBody): IBodySwingCache {
+  const existing: IBodySwingCache | undefined = BODY_SWING_CACHE.get(body);
+  if (
+    existing !== undefined &&
+    existing.poseResolution === body.poseResolution &&
+    existing.resolveMap === body.poseResolution.resolveMap &&
+    existing.prepareBones === body.poseResolution.prepareBones &&
+    existing.preparePose === body.poseResolution.preparePose &&
+    existing.projection === body.projection &&
+    existing.relaxed === body.relaxed &&
+    existing.rest === body.rest &&
+    existing.upright === body.upright &&
+    existing.measure === body.measure &&
+    existing.tangle === body.tangle &&
+    existing.colliders === body.colliders
+  )
+    return existing;
+  const created: IBodySwingCache = {
+    poseResolution: body.poseResolution,
+    resolveMap: body.poseResolution.resolveMap,
+    prepareBones: body.poseResolution.prepareBones,
+    preparePose: body.poseResolution.preparePose,
+    projection: body.projection,
+    relaxed: body.relaxed,
+    rest: body.rest,
+    upright: body.upright,
+    measure: body.measure,
+    tangle: body.tangle,
+    colliders: body.colliders,
+    resolve: prepareResolveHumanPosture(body),
+    posing: preparePoseBones(body),
+    placement: prepareHumanColliderPlacement(body),
+    precision: humanArmSwingPrecision(body),
+  };
+  BODY_SWING_CACHE.set(body, created);
+  return created;
+}
+
+/** Lazily prepare and cache one side's quiet baseline and arm room reader. */
+function readSwungArm(
+  body: IAutoMovieMotionHumanBody,
+  cache: IBodySwingCache,
+  side: AutoMovieHumanSide,
+): ISwungArm {
+  const existing: ISwungArm | undefined = cache[side];
+  if (existing !== undefined) return existing;
+  let standing: IPrepareHumanArmRoomRead | undefined = cache.standing;
+  if (standing === undefined) {
+    const standingBones: IAutoMovieResolvedBones = cache.posing(
+      cache.resolve(
+        prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, body.relaxed),
+      ).pose,
+    );
+    standing = {
+      bones: standingBones,
+      placed: cache.placement(standingBones),
+    };
+    cache.standing = standing;
+  }
+  const left: boolean = side === "left";
+  const arm: ISwungArm = {
+    left,
+    upper: left ? "leftUpperArm" : "rightUpperArm",
+    lower: left ? "leftLowerArm" : "rightLowerArm",
+    hand: left ? "leftHand" : "rightHand",
+    elbowIndex: AutoMovieEngineBoneIndex[left ? "leftLowerArm" : "rightLowerArm"],
+    wristIndex: AutoMovieEngineBoneIndex[left ? "leftHand" : "rightHand"],
+    otherUpper: left ? "rightUpperArm" : "leftUpperArm",
+    otherLower: left ? "rightLowerArm" : "leftLowerArm",
+    forearmRadius: body.measure.forearmRadius,
+    quiet: stance(body, side, standing),
+    read: left ? READ_LEFT : READ_RIGHT,
+    posed: left ? POSED_LEFT : POSED_RIGHT,
+    roomed: prepareHumanArmRoom(body, side),
+    obstacles: prepareHumanArmObstacles(body, [left ? "right" : "left"]),
+    overshoot: prepareHumanArmOvershoot(body, side, [], false),
+    tangle: autoMovieMotionHumanAuditTanglePrepareArm(body, side),
+  };
+  cache[side] = arm;
+  return arm;
 }
 
 /**

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanVariation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
 
 export interface ITypingTiming {
   duration: number;

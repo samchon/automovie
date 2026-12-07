@@ -1,22 +1,34 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanLean, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStandUpright, IAutoMovieMotionHumanTrunk, IAutoMovieMotionHumanWalkGait, IAutoMovieMotionHumanWalkSteps, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanLean,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanStandUpright,
+  IAutoMovieMotionHumanTrunk,
+  IAutoMovieMotionHumanWalkGait,
+  IAutoMovieMotionHumanWalkSteps,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { prepareWalkSwingSeams } from "../body-kinematics/prepareWalkSwingSeams";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { SIDES } from "../reference-frames/SIDES";
 import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
-import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
-import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
-import type { IWalkPostureSettled } from "./IWalkPostureSettled";
 import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
-import { WALK_POSTURE_PELVIS } from "./WALK_POSTURE_PELVIS";
-import { SIDES } from "../reference-frames/SIDES";
+import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
 import type { prepareWalkLocomoteSolve } from "../walking-terrain/prepareWalkLocomoteSolve";
-import { prepareWalkSwingSeams } from "../body-kinematics/prepareWalkSwingSeams";
-import { standAbduction } from "./standAbduction";
+import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
+import type { IWalkPostureSettled } from "./IWalkPostureSettled";
+import type { PrepareWalkPostureLegGoal as ILeg } from "./PrepareWalkPostureLegGoal";
 import type { PrepareWalkPosturePrepare as PreparePosture } from "./PrepareWalkPosturePrepare";
 import type { PrepareWalkPostureRead as ReadPosture } from "./PrepareWalkPostureRead";
-import type { PrepareWalkPostureLegGoal as ILeg } from "./PrepareWalkPostureLegGoal";
+import { WALK_POSTURE_PELVIS } from "./WALK_POSTURE_PELVIS";
 import { prepareWalkPostureLeg as prepareLeg } from "./prepareWalkPostureLeg";
+import { standAbduction } from "./standAbduction";
 
 /**
  * Prepare one stepping take's standing alignment and assemble its posture

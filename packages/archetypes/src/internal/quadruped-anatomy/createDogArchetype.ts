@@ -1,38 +1,25 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
+import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
-import { attachQuadrupedHeadAttachmentArchetype } from "./attachQuadrupedHeadAttachmentArchetype";
-
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { QuadrupedAnimal } from "../quadruped-placement/QuadrupedAnimal";
+import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_RECIPE_COLLAR_DIMENSIONS } from "./DOG_RECIPE_COLLAR_DIMENSIONS";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
 import { DOG_RECIPE_NECK_LENGTHS } from "./DOG_RECIPE_NECK_LENGTHS";
 import { DOG_RECIPE_TEMPO } from "./DOG_RECIPE_TEMPO";
 import { DOG_RECIPE_UNITS } from "./DOG_RECIPE_UNITS";
+import { type DogCohort } from "./DogCohort";
+import type { IDogBodyMeasures } from "./IDogBodyMeasures";
+import { attachQuadrupedHeadAttachmentArchetype } from "./attachQuadrupedHeadAttachmentArchetype";
+import { buildDogBody } from "./buildDogBody";
 import { collarDogRecipe } from "./collarDogRecipe";
 import { positiveDogRecipe } from "./positiveDogRecipe";
-
-import { buildDogBody } from "./buildDogBody";
-
-import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
-
-import type { IDogBodyMeasures } from "./IDogBodyMeasures";
-
-import { type DogCohort } from "./DogCohort";
-
-import { QuadrupedAnimal } from "../quadruped-placement/QuadrupedAnimal";
-
-import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 
 /** Creates a coarse Husky rig from one complete morphometric cohort. */
 export function createDogArchetype(

@@ -15,27 +15,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "./readHumanBone";
-import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
 import {
   prepareHumanColliderPlacementPlace,
 } from "../collider-placement/prepareHumanColliderPlacementPlace";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import type {
-  IOfTargetsItem,
-} from "./prepare-human-floor-reading/IOfTargetsItem";
+import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
+import type { ICandidate } from "./prepare-human-floor-reading/ICandidate";
 import type {
   IHumanFloorReader,
 } from "./prepare-human-floor-reading/IHumanFloorReader";
+import type { IOfBox } from "./prepare-human-floor-reading/IOfBox";
+import type {
+  IOfTargetsItem,
+} from "./prepare-human-floor-reading/IOfTargetsItem";
 import type { ISegment } from "./prepare-human-floor-reading/ISegment";
 import type { IShape } from "./prepare-human-floor-reading/IShape";
+import type { ITarget } from "./prepare-human-floor-reading/ITarget";
 import {
   prepareCandidates,
 } from "./prepare-human-floor-reading/prepareCandidates";
-import type { ITarget } from "./prepare-human-floor-reading/ITarget";
-import type { ICandidate } from "./prepare-human-floor-reading/ICandidate";
-import type { IOfBox } from "./prepare-human-floor-reading/IOfBox";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { readHumanBone } from "./readHumanBone";
 
 /**
  * The reading of a posture.

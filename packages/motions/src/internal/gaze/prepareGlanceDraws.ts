@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanConversation, IAutoMovieRandom } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanConversation,
+  IAutoMovieRandom,
+} from "@automovie/interface";
+
 import type { IGlanceDraws } from "./IGlanceDraws";
 
 /**

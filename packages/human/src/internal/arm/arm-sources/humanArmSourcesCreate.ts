@@ -1,18 +1,30 @@
-import type { IAutoMovieHumanArmFrame, IAutoMovieHumanArmHandControls, IAutoMovieHumanArmSources, IAutoMovieHumanArmWalk, IAutoMovieHumanBodyLane, IAutoMovieHumanBodyMeasures, IAutoMovieHumanDigitWalk, IAutoMovieHumanHandBones, IAutoMovieHumanHandParent, IAutoMovieHumanSourceDefinition, IAutoMovieResult } from "@automovie/interface";
-import { humanArmInterimSites } from "../arm-interim/humanArmInterimSites";
+import type {
+  IAutoMovieHumanArmFrame,
+  IAutoMovieHumanArmHandControls,
+  IAutoMovieHumanArmSources,
+  IAutoMovieHumanArmWalk,
+  IAutoMovieHumanBodyLane,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanDigitWalk,
+  IAutoMovieHumanHandBones,
+  IAutoMovieHumanHandParent,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { AutoMovieHumanSiteViewPart } from "../../../generation/AutoMovieHumanSiteViewPart";
-import { HUMAN_ARM_SOURCES_FINGERS } from "./HUMAN_ARM_SOURCES_FINGERS";
-import { HUMAN_ARM_WALK_ORDER } from "../arm-walk/HUMAN_ARM_WALK_ORDER";
-import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
-import { humanArmFrameCreate } from "../arm-frame/humanArmFrameCreate";
-import { humanArmHandControlsCreate } from "../arm-hand-controls/humanArmHandControlsCreate";
-import { humanArmWalkPrepare } from "../arm-walk/humanArmWalkPrepare";
+import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
 import { humanDigitInterimFinger } from "../../digit/digit-interim/humanDigitInterimFinger";
 import { humanDigitWalkDefine } from "../../digit/digit-walk/humanDigitWalkDefine";
 import { humanHandAttachmentAttach } from "../../hand/hand-attachment/humanHandAttachmentAttach";
 import { humanHandParentFromControls } from "../../hand/hand-parent/humanHandParentFromControls";
-import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
-
+import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
+import { humanArmFrameCreate } from "../arm-frame/humanArmFrameCreate";
+import { humanArmHandControlsCreate } from "../arm-hand-controls/humanArmHandControlsCreate";
+import { humanArmInterimSites } from "../arm-interim/humanArmInterimSites";
+import { HUMAN_ARM_WALK_ORDER } from "../arm-walk/HUMAN_ARM_WALK_ORDER";
+import { humanArmWalkPrepare } from "../arm-walk/humanArmWalkPrepare";
+import { HUMAN_ARM_SOURCES_FINGERS } from "./HUMAN_ARM_SOURCES_FINGERS";
 
 /**
  * Prepare this side's actual arm laws once; no leg, foot, trunk or opposite

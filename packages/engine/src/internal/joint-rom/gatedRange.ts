@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint, IAutoMoviePreparedJointRotationFrame } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
+  IAutoMoviePreparedJointRotationFrame,
+} from "@automovie/interface";
+
 import { humanoidSwingTwistRange } from "../kinematics/swing-twist/humanoidSwingTwistRange";
 
 /*

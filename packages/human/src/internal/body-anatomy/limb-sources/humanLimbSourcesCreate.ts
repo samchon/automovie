@@ -1,4 +1,10 @@
-import type { AutoMovieHumanSide, IAutoMovieHumanArmSources, IAutoMovieHumanLegSources, IAutoMovieHumanLimbSources } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanArmSources,
+  IAutoMovieHumanLegSources,
+  IAutoMovieHumanLimbSources,
+} from "@automovie/interface";
+
 import { humanArmSourcesCreate } from "../../arm/arm-sources/humanArmSourcesCreate";
 import { humanLegSourcesCreate } from "../../leg/leg-sources/humanLegSourcesCreate";
 

@@ -43,8 +43,8 @@ import { validateBuiltOpeningOperation as validateBuiltOpeningOperationOwner } f
 import { validateBuiltOpenings as validateBuiltOpeningsOwner } from "../internal/built-environment-validation/validateBuiltOpenings";
 import { validateBuiltPanelFit as validateBuiltPanelFitOwner } from "../internal/built-environment-validation/validateBuiltPanelFit";
 import { validateBuiltPopulation as validateBuiltPopulationOwner } from "../internal/built-environment-validation/validateBuiltPopulation";
-import { validateBuiltSpaces as validateBuiltSpacesOwner } from "../internal/built-environment-validation/validateBuiltSpaces";
 import { validateBuiltSpaceShell as validateBuiltSpaceShellOwner } from "../internal/built-environment-validation/validateBuiltSpaceShell";
+import { validateBuiltSpaces as validateBuiltSpacesOwner } from "../internal/built-environment-validation/validateBuiltSpaces";
 import { validateBuiltStagedConfigurations as validateBuiltStagedConfigurationsOwner } from "../internal/built-environment-validation/validateBuiltStagedConfigurations";
 import { validateBuiltTravelMotion as validateBuiltTravelMotionOwner } from "../internal/built-environment-validation/validateBuiltTravelMotion";
 import { validateDesignEvidence as validateDesignEvidenceOwner } from "../internal/design-lineage/validateDesignEvidence";
@@ -334,7 +334,13 @@ export namespace AutoMovieEngineArchitecture {
     elementIds: ReadonlySet<string>,
     collector: IAutoMovieViolationAppendSink.IPlacementTextItems,
   ): IAutoMovieBuiltBoundaryIndex.IMutable {
-    return validateBuiltBoundariesOwner(environment, root, spaceIds, elementIds, collector);
+    return validateBuiltBoundariesOwner(
+      environment,
+      root,
+      spaceIds,
+      elementIds,
+      collector,
+    );
   }
 
   /**
@@ -476,7 +482,13 @@ export namespace AutoMovieEngineArchitecture {
     measured: boolean,
     collector: IAutoMovieViolationAppendSink.IPlacementItems,
   ): void {
-    validateBuiltConnectorShapeOwner(environment, connector, path, measured, collector);
+    validateBuiltConnectorShapeOwner(
+      environment,
+      connector,
+      path,
+      measured,
+      collector,
+    );
   }
 
   /**
@@ -569,7 +581,14 @@ export namespace AutoMovieEngineArchitecture {
     driven: Map<string, string>,
     collector: IAutoMovieViolationAppendSink.IPositiveTextItems,
   ): Map<number, IAutoMoviePlanarPoint[]> {
-    return validateBuiltOpeningsOwner(environment, root, boundaries, elementIds, driven, collector);
+    return validateBuiltOpeningsOwner(
+      environment,
+      root,
+      boundaries,
+      elementIds,
+      driven,
+      collector,
+    );
   }
 
   /**

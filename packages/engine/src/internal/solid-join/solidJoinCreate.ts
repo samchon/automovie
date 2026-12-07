@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidJoin, IAutoMovieSolidRail } from "@automovie/interface";
+import type {
+  IAutoMovieSolidJoin,
+  IAutoMovieSolidRail,
+} from "@automovie/interface";
 
 import { solidJoinClampCreate } from "./solidJoinClampCreate";
 import { solidJoinCompose } from "./solidJoinCompose";

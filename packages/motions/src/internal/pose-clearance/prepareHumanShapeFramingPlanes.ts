@@ -1,5 +1,8 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMoviePhysicalHullFaces, IAutoMoviePhysicalShapeHull } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMoviePhysicalShapeHull,
+} from "@automovie/interface";
 
 /**
  * A hull's face planes packed four numbers each, the normal then the offset, in

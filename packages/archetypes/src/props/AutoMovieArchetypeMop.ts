@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
-
 import { createMopArchetype } from "../internal/hand-tool-geometry/createMopArchetype";
 
 /** Public operations for Auto Movie Archetype Mop. */

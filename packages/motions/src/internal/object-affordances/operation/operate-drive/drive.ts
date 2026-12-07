@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanOperateDrive, IAutoMovieMotionPropDrive } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieMotionPropDrive,
+} from "@automovie/interface";
 
 import type { IClock as IOperateDriveClock } from "./IClock";
 
@@ -14,10 +17,7 @@ export function drive(
   part: IAutoMovieMotionHumanOperateDrive.IPart,
   clock: IOperateDriveClock,
 ): IAutoMovieMotionPropDrive {
-  const ratio: (t: number) => number = clock.ratio(
-    "strokeStart",
-    "strokeEnd",
-  );
+  const ratio: (t: number) => number = clock.ratio("strokeStart", "strokeEnd");
   return {
     prop: part.prop,
     articulation: part.articulation,

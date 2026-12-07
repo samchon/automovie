@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionFoothold } from "../../motion/AutoMovieEngineMotionFoothold";
-import { prepareFootholdAtPoint } from "./prepareFootholdAtPoint";
 import type { IContact } from "./IContact";
 import { MAX_CANDIDATES } from "./MAX_CANDIDATES";
 import { contact } from "./contact";
 import { offsets } from "./offsets";
+import { prepareFootholdAtPoint } from "./prepareFootholdAtPoint";
 
 /**
  * Find the nearest sampled holding contact within the stance's range.

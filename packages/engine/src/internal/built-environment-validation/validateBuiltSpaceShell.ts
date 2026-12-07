@@ -54,12 +54,7 @@ export function validateBuiltSpaceShell(
     const a: IAutoMovieVector3 = shell.vertices[corners[0]!]!;
     const b: IAutoMovieVector3 = shell.vertices[corners[1]!]!;
     const c: IAutoMovieVector3 = shell.vertices[corners[2]!]!;
-    const area: number = length(
-      cross(
-        subtract(b, a),
-        subtract(c, a),
-      ),
-    );
+    const area: number = length(cross(subtract(b, a), subtract(c, a)));
     // Cross products of finite vertices can overflow binary64.
     if (
       area <= FACET_AREA_EPSILON ||
@@ -88,9 +83,7 @@ export function validateBuiltSpaceShell(
       );
       return;
     }
-  const volume: number = signedBuiltSpaceShellVolume(
-    shell,
-  );
+  const volume: number = signedBuiltSpaceShellVolume(shell);
   if (volume <= 0 || overflowsBinary64(volume))
     collector.push(
       "range",

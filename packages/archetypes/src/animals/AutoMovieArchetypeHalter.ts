@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createHalterArchetype } from "../internal/equine-equipment/createHalterArchetype";
 
 /** Public operations for Auto Movie Archetype Halter. */

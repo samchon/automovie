@@ -1,9 +1,9 @@
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdSupportRows } from "../../physics/AutoMovieEngineXpbdSupportRows";
-import { prepareXpbdSupportLevel } from "./prepareXpbdSupportLevel";
-import { selectIndependentXpbdSupportRows } from "./selectIndependentXpbdSupportRows";
 import { fixXpbdSupportCascade } from "./fixXpbdSupportCascade";
 import { inequalityXpbdSupportCascade } from "./inequalityXpbdSupportCascade";
+import { prepareXpbdSupportLevel } from "./prepareXpbdSupportLevel";
+import { selectIndependentXpbdSupportRows } from "./selectIndependentXpbdSupportRows";
 import { weighXpbdSupportCascade } from "./weighXpbdSupportCascade";
 
 /**
@@ -189,7 +189,12 @@ export function prepareXpbdSupportCascade(
     ];
     const zero: number[] = new Array<number>(count).fill(0);
     const hold: number[] | null = relaxed
-      ? solveLevel(weighXpbdSupportCascade(count, held, count), zero, equalities, [])
+      ? solveLevel(
+          weighXpbdSupportCascade(count, held, count),
+          zero,
+          equalities,
+          [],
+        )
       : [];
     if (hold === null) return null;
     const fixed: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = relaxed
@@ -198,8 +203,9 @@ export function prepareXpbdSupportCascade(
     // Level one weighs each wrench row by its objective's weight, one without
     // (`IInput.weights`).
     const first: number[] | null = solveLevel(
-      weighXpbdSupportCascade(count, wrench, moved).map((value: number, i: number): number =>
-        i >= wrench && i < moved ? (input.weights?.[i - wrench] ?? 1) : value,
+      weighXpbdSupportCascade(count, wrench, moved).map(
+        (value: number, i: number): number =>
+          i >= wrench && i < moved ? (input.weights?.[i - wrench] ?? 1) : value,
       ),
       zero,
       [...equalities, ...fixed],
@@ -209,7 +215,12 @@ export function prepareXpbdSupportCascade(
     const second: number[] | null = solveLevel(
       weighXpbdSupportCascade(count, moved, held),
       zero,
-      [...equalities, ...fixed, ...fixXpbdSupportCascade(first, wrench, moved), ...rates],
+      [
+        ...equalities,
+        ...fixed,
+        ...fixXpbdSupportCascade(first, wrench, moved),
+        ...rates,
+      ],
       warm.second,
     );
     return (second ?? first).slice(0, size);

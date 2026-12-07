@@ -1,6 +1,8 @@
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { solveDenseActiveSet } from "../active-set-solver/solveDenseActiveSet";
+import { inverse as inverseMatrix2 } from "../matrix/matrix2";
 import type { IPhysicalBalanceProgramTerms } from "./IPhysicalBalanceProgramTerms";
 import { physicalBalanceDiagonal } from "./physicalBalanceDiagonal";
 import { physicalBalanceMagnitudeRows } from "./physicalBalanceMagnitudeRows";
@@ -9,8 +11,6 @@ import { physicalBalanceWithBlock } from "./physicalBalanceWithBlock";
 import { preparePhysicalBalanceCopRows } from "./preparePhysicalBalanceCopRows";
 import { preparePhysicalBalanceQuadraticTask } from "./preparePhysicalBalanceQuadraticTask";
 import { preparePhysicalBalanceRateRows } from "./preparePhysicalBalanceRateRows";
-import { inverse as inverseMatrix2 } from "../matrix/matrix2";
-import { solveDenseActiveSet } from "../active-set-solver/solveDenseActiveSet";
 
 export function preparePhysicalBalanceIcpControllerQp(
   fixed: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpFixed,
@@ -95,7 +95,10 @@ export function preparePhysicalBalanceIcpControllerQp(
       copRate0(weighted, input.previous.cop),
       input.previous.cmp,
     );
-    const together: IPhysicalBalanceProgramTerms = rate2(rate0(separate, total), total);
+    const together: IPhysicalBalanceProgramTerms = rate2(
+      rate0(separate, total),
+      total,
+    );
     const rated: IPhysicalBalanceProgramTerms = physicalBalanceWithBlock(
       physicalBalanceWithBlock(together, 0, 2, rateBlock),
       2,
@@ -132,7 +135,10 @@ export function preparePhysicalBalanceIcpControllerQp(
         (jacobian[0]![i]! * input.error.x + jacobian[1]![i]! * input.error.y),
     ),
   };
-    let program: IPhysicalBalanceProgramTerms = physicalBalanceSubmitted(rated, dynamics);
+    let program: IPhysicalBalanceProgramTerms = physicalBalanceSubmitted(
+      rated,
+      dynamics,
+    );
 
   // Feedback direction (l.765-772; InputCalculator l.143-165): the cross
   // product of the feedback with the desired direction, d_y (dCoP + dCMP)_x
@@ -168,13 +174,11 @@ export function preparePhysicalBalanceIcpControllerQp(
       ...physicalBalanceMagnitudeRows(input.maximum),
       ...rateRows(input.rateLimit, total),
     ];
-    const solution: number[] | null = solveDenseActiveSet(
-      {
-        quadratic: program.quadratic,
-        linear: program.linear,
-        rows,
-      },
-    );
+    const solution: number[] | null = solveDenseActiveSet({
+      quadratic: program.quadratic,
+      linear: program.linear,
+      rows,
+    });
     return solution
       ? {
           cop: { x: solution[0]!, y: solution[1]! },

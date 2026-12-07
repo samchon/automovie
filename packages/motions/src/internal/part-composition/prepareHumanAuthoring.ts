@@ -6,18 +6,11 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { releaseHumanContacts } from "../action-preparation/releaseHumanContacts";
 import { admitHumanParts } from "./admitHumanParts";
 import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";
-import { releaseHumanContacts } from "../action-preparation/releaseHumanContacts";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
-type IPrepare = Omit<IAutoMovieMotionHumanAuthoring.IPrepare, "phases"> & {
-  phases: Pick<
-    IAutoMovieMotionHumanAuthoring.IPrepare["phases"],
-    "end" | "events" | "uses"
-  >;
-};
 
 /** Assemble an act's parts, phase events and contact releases. */
 export function prepareHumanAuthoring(
@@ -119,3 +112,10 @@ export function prepareHumanAuthoring(
     ...(props.yields === undefined ? {} : { yields: props.yields }),
   };
 }
+
+type IPrepare = Omit<IAutoMovieMotionHumanAuthoring.IPrepare, "phases"> & {
+  phases: Pick<
+    IAutoMovieMotionHumanAuthoring.IPrepare["phases"],
+    "end" | "events" | "uses"
+  >;
+};

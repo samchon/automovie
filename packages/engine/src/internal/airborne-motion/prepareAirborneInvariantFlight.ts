@@ -1,4 +1,9 @@
-import type { IAutoMovieIntegrateAirborneRotation, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { turnMotionTrajectoryQuaternion } from "../../internal/motion-trajectory/rotation/turnMotionTrajectoryQuaternion";
 
 /**

@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
+
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import type { IClimbStairsStepValues } from "./plan-human-climb/IClimbStairsStepValues";

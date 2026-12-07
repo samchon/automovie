@@ -7,6 +7,7 @@ import type {
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
+
 import {
   AutoMovieRecoveryFeasibleCapacityError,
 } from "../../observation/AutoMovieRecoveryFeasibleCapacityError";

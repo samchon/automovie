@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanDeltoidCap } from "@automovie/interface";
+
 import { HUMAN_SHOULDER_CAP_STRETCH } from "../shoulder-cap/HUMAN_SHOULDER_CAP_STRETCH";
 
 /**

@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDefault } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDefault,
+} from "@automovie/interface";
 
 import { HUMAN_ARM_SWING_PHASES } from "../arm-trajectory/swing/HUMAN_ARM_SWING_PHASES";
 import { prepareHumanArmCarriage } from "../arm-trajectory/swing/prepareHumanArmCarriage";

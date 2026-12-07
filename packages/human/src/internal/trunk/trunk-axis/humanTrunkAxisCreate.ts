@@ -1,5 +1,15 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineViewParameter } from "@automovie/engine";
-import type { IAutoMovieHumanTrunkAxis, IAutoMovieResult, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewParameter,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanTrunkAxis,
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanConstructionViewLength } from "../../construction/construction-view/humanConstructionViewLength";
 import { humanResultFailure } from "../../result/humanResultFailure";
 

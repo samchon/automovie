@@ -120,7 +120,15 @@ export namespace AutoMovieHumanBodySurfacePoles {
     s1: number,
     phases: readonly number[],
   ): void {
-    return humanBodySurfacePolesCells(context, target, lower, upper, s0, s1, phases);
+    return humanBodySurfacePolesCells(
+      context,
+      target,
+      lower,
+      upper,
+      s0,
+      s1,
+      phases,
+    );
   }
 
   /**

@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidFoot, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidFoot,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
@@ -68,8 +72,7 @@ export function solidFootOf(
       trial++ < 20
     )
       k /= 2;
-    if (!solidDomainContains(surface, u + k * delta[0]))
-      return null;
+    if (!solidDomainContains(surface, u + k * delta[0])) return null;
     u += k * delta[0];
     v += k * delta[1];
   }

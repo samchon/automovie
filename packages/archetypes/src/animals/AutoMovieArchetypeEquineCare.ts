@@ -1,7 +1,10 @@
-import type { IAutoMovieAffordance, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-
 import { ofEquineCareArchetype } from "../internal/quadruped-anatomy/ofEquineCareArchetype";
 
 /**

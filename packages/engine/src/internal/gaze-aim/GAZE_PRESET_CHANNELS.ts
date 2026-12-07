@@ -1,4 +1,7 @@
-import type { AutoMovieArkitChannel, AutoMovieExpressionPreset } from "@automovie/interface";
+import type {
+  AutoMovieArkitChannel,
+  AutoMovieExpressionPreset,
+} from "@automovie/interface";
 
 export const GAZE_PRESET_CHANNELS: Readonly<
   Record<

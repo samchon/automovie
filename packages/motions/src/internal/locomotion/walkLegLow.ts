@@ -1,5 +1,5 @@
-import { WALK_LEG_LOW_NARROWED as NARROWED } from "./WALK_LEG_LOW_NARROWED";
 import { WALK_LEG_LOW_GOLDEN as GOLDEN } from "./WALK_LEG_LOW_GOLDEN";
+import { WALK_LEG_LOW_NARROWED as NARROWED } from "./WALK_LEG_LOW_NARROWED";
 
 /**
  * Narrow a bracket round the low of a planted foot's room (`walkLegRise`) by

@@ -8,7 +8,8 @@ import type {
 import type {
   IPhysicalShapeFrame,
 } from "../physical-shape/frame/IPhysicalShapeFrame";
-import type { IRoundContact } from "./IRoundContact";
+import { rotateVector } from "../rotation/quaternion";
+import { closestPointsBetweenSegments } from "../segment-geometry/segmentDistanceOperations";
 import {
   addScaled,
   cross,
@@ -17,8 +18,7 @@ import {
   scale,
   subtract,
 } from "../vectors/vector3";
-import { closestPointsBetweenSegments } from "../segment-geometry/segmentDistanceOperations";
-import { rotateVector } from "../rotation/quaternion";
+import type { IRoundContact } from "./IRoundContact";
 
 export function readRoundPair(
   shapeA: IRoundContact,
@@ -42,10 +42,7 @@ export function readRoundPair(
   else {
     const spanA: IAutoMovieVector3 = subtract(a1, a0);
     const spanB: IAutoMovieVector3 = subtract(b1, b0);
-    const common: IAutoMovieVector3 = cross(
-      spanA,
-      spanB,
-    );
+    const common: IAutoMovieVector3 = cross(spanA, spanB);
     const sine: number = length(common);
     if (
       sine >
@@ -53,10 +50,7 @@ export function readRoundPair(
         length(spanA) *
         length(spanB)
     ) {
-      const toward: number = dot(
-        common,
-        subtract(b.centre, a.centre),
-      );
+      const toward: number = dot(common, subtract(b.centre, a.centre));
       normal = scale(
         common,
         (toward < 0 ? -1 : 1) / sine,
@@ -70,15 +64,7 @@ export function readRoundPair(
   return {
     distance: closest.distance - shapeA.radius - shapeB.radius,
     normal,
-    pointA: addScaled(
-      closest.pointA,
-      normal,
-      shapeA.radius,
-    ),
-    pointB: addScaled(
-      closest.pointB,
-      normal,
-      -shapeB.radius,
-    ),
+    pointA: addScaled(closest.pointA, normal, shapeA.radius),
+    pointB: addScaled(closest.pointB, normal, -shapeB.radius),
   };
 }

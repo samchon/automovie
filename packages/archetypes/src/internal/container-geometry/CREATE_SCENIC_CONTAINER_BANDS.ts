@@ -1,7 +1,6 @@
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
-import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
+import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
 
 /**

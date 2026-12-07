@@ -2,12 +2,17 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { FootRoll as DiveFootRoll } from "../body-kinematics/dive/FootRoll";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IPrepared as IDiveFootRollPrepared } from "./dive-foot-roll/IPrepared";
-import type { FootRoll as DiveFootRoll } from "../body-kinematics/dive/FootRoll";
 
 /**
  * A foot's roll about its ball, toes down, by an angle: the foot's placement

@@ -1,5 +1,6 @@
-import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 
 /**
  * A point's signed distance inside one half-plane of a reading's base.

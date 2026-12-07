@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { prepareStepShuffleLocomotion } from "../locomotion-shuffle/prepareStepShuffleLocomotion";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
 
+import { prepareStepShuffleLocomotion } from "../locomotion-shuffle/prepareStepShuffleLocomotion";
 import { prepareLocomotion } from "./prepareLocomotion";
 
 /**

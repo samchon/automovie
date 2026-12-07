@@ -5,10 +5,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareSide } from "./prepareSide";
-import type { ISide } from "./ISide";
-import type { IReading } from "./IReading";
+
 import type { GroundClearance } from "./GroundClearance";
+import type { IReading } from "./IReading";
+import type { ISide } from "./ISide";
+import { prepareSide } from "./prepareSide";
 
 /**
  * Read actual foot sockets and outlines on one displayed body.

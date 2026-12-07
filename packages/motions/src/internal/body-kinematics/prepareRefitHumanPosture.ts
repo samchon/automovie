@@ -11,7 +11,12 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareApplyHumanLimbFit } from "../limb-chain-placement/prepareApplyHumanLimbFit";
+import { prepareOrderHumanLimbs } from "../limb-chain-placement/prepareOrderHumanLimbs";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
+import type { IFitted as IHumanLimbPairFitted } from "./human-limb-pair/IFitted";
+import { prepareFitted as humanLimbPairPrepareFitted } from "./human-limb-pair/prepareFitted";
 import type { IHumanPostureRefit } from "./prepare-refit-human-posture/IHumanPostureRefit";
 import type { IStage } from "./prepare-refit-human-posture/IStage";
 import type { SeededAt } from "./prepare-refit-human-posture/SeededAt";
@@ -20,10 +25,6 @@ import { prepareRival } from "./prepare-refit-human-posture/prepareRival";
 import { prepareSeededAt } from "./prepare-refit-human-posture/prepareSeededAt";
 import { ridesSide } from "./prepare-refit-human-posture/ridesSide";
 import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
-import { prepareApplyHumanLimbFit } from "../limb-chain-placement/prepareApplyHumanLimbFit";
-import { prepareOrderHumanLimbs } from "../limb-chain-placement/prepareOrderHumanLimbs";
-import { prepareFitted as humanLimbPairPrepareFitted } from "./human-limb-pair/prepareFitted";
-import type { IFitted as IHumanLimbPairFitted } from "./human-limb-pair/IFitted";
 
 /**
  * Fit one person's already placed pose in attachment order, with independent

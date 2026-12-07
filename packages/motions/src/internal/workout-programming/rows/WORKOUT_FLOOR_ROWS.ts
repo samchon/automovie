@@ -5,13 +5,13 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { standAbduction } from "../../locomotion/standAbduction";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
-import { createWorkoutStep } from "../phase/createWorkoutStep";
-import { createWorkoutHeldPoseStep } from "../phase/createWorkoutHeldPoseStep";
+import { standAbduction } from "../../locomotion/standAbduction";
+import { WORKOUT_FLOOR_PRONE_SUPPORT } from "../floor/WORKOUT_FLOOR_PRONE_SUPPORT";
 import { WORKOUT_FLOOR_REACH_RATIO } from "../floor/WORKOUT_FLOOR_REACH_RATIO";
 import { prepareWorkoutPitchedPlank } from "../floor/prepareWorkoutPitchedPlank";
-import { WORKOUT_FLOOR_PRONE_SUPPORT } from "../floor/WORKOUT_FLOOR_PRONE_SUPPORT";
+import { createWorkoutHeldPoseStep } from "../phase/createWorkoutHeldPoseStep";
+import { createWorkoutStep } from "../phase/createWorkoutStep";
 
 /**
  * Prone pitch follows the body's arm reach. Other floor-row angles are

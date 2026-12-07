@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordance, IAutoMovieMotionSlot } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionSlot,
+} from "@automovie/interface";
 
 /*
  * The slot a contact kind offers, or null for a contact nobody occupies

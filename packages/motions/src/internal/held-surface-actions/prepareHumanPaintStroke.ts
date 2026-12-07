@@ -1,16 +1,17 @@
-import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
+import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 
 /**
  * Stage a held brush's paced material stroke.

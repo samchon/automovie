@@ -1,5 +1,12 @@
 import { AutoMovieEngineTransform } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_BONES_THIGHS } from "../../body-kinematics/HUMAN_BONES_THIGHS";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHipOf } from "./prepareHipJoints-operations/prepareHipOf";

@@ -1,12 +1,22 @@
-import { AutoMovieEngineEditorial, AutoMovieEnginePlayback } from "@automovie/engine";
-import type { IAutoMoviePlanSequenceRenderProps, IAutoMoviePlaybackEditorialMarker, IAutoMoviePlaybackTimeline, IAutoMoviePreparePlaybackTimeline, IAutoMovieSequenceRenderPlan } from "@automovie/interface";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePlanSequenceRenderProps,
+  IAutoMoviePlaybackEditorialMarker,
+  IAutoMoviePlaybackTimeline,
+  IAutoMoviePreparePlaybackTimeline,
+  IAutoMovieSequenceRenderPlan,
+} from "@automovie/interface";
+
 import { frameName } from "../capture-guides/frameName";
-import { framePattern } from "../encoded-media/framePattern";
-import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { renderPathStem } from "../capture-layout/renderPathStem";
+import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
+import { framePattern } from "../encoded-media/framePattern";
 import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
-import { transitionSpans } from "./transitionSpans";
 import { frameSamples } from "./frameSamples";
+import { transitionSpans } from "./transitionSpans";
 
 /**
  * Build the render-layer manifest for a committed sequence. The output FPS is

@@ -4,6 +4,7 @@ import type {
   IAutoMoviePoseLayer,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IAxisAccumulator } from "./IAxisAccumulator";
 import { accumulateAxis } from "./accumulateAxis";

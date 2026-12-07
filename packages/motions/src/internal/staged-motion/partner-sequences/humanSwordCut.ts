@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanSword,
 } from "@automovie/interface";
+
 import { HUMAN_SWORD_SPEED } from "./HUMAN_SWORD_SPEED";
 import { HumanSwordCutAt } from "./HumanSwordCutAt";
 

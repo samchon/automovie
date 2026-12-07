@@ -1,10 +1,14 @@
-import type { IAutoMovieContactReceipt, IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
-import type { PreparePhysicalReleaseSampler } from "./PreparePhysicalReleaseSampler";
-import { preparePhysicalContactRelease } from "./preparePhysicalContactRelease";
-import { releasePhysicalTrackingTarget } from "./releasePhysicalTrackingTarget";
+import type {
+  IAutoMovieContactReceipt,
+  IAutoMoviePhysicalSimulationInput,
+} from "@automovie/interface";
+
 import type { IPhysicalReleaseReceiptIndex } from "./IPhysicalReleaseReceiptIndex";
 import type { IPhysicalReleaseReceiptIndexIndexedRelease } from "./IPhysicalReleaseReceiptIndexIndexedRelease";
 import { PHYSICAL_RELEASE_RECEIPT_INDEX_NO_RELEASE } from "./PHYSICAL_RELEASE_RECEIPT_INDEX_NO_RELEASE";
+import type { PreparePhysicalReleaseSampler } from "./PreparePhysicalReleaseSampler";
+import { preparePhysicalContactRelease } from "./preparePhysicalContactRelease";
+import { releasePhysicalTrackingTarget } from "./releasePhysicalTrackingTarget";
 
 /** Bind ordered solver receipts and retain current-frame qualification until the next frame. */
 export function preparePhysicalReleaseReceiptIndex(
@@ -30,10 +34,16 @@ export function preparePhysicalReleaseReceiptIndex(
   function matches(
     receipt: IAutoMovieContactReceipt,
   ): readonly IPhysicalReleaseReceiptIndexIndexedRelease[] {
-    const found: readonly IPhysicalReleaseReceiptIndexIndexedRelease[] | undefined = policies.get(receipt);
+    const found: readonly IPhysicalReleaseReceiptIndexIndexedRelease[] | undefined = policies.get(
+      receipt,
+    );
     if (found !== undefined) return found;
-    const a: IPhysicalReleaseReceiptIndexIndexedRelease | undefined = entries.get(receipt.a.body);
-    const b: IPhysicalReleaseReceiptIndexIndexedRelease | undefined = entries.get(receipt.b.body);
+    const a: IPhysicalReleaseReceiptIndexIndexedRelease | undefined = entries.get(
+      receipt.a.body,
+    );
+    const b: IPhysicalReleaseReceiptIndexIndexedRelease | undefined = entries.get(
+      receipt.b.body,
+    );
     if (a === undefined && b === undefined) return PHYSICAL_RELEASE_RECEIPT_INDEX_NO_RELEASE;
     const active: IPhysicalReleaseReceiptIndexIndexedRelease[] = [];
     if (a?.policy.matches(receipt)) active.push(a);

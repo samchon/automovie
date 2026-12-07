@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieCapsuleShape,
   IAutoMovieCylinderShape,
@@ -6,6 +9,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IEquineHeadClearanceBar } from "./IEquineHeadClearanceBar";
 import type { IEquineHeadClearanceSegment } from "./IEquineHeadClearanceSegment";
 import { shapeEquineHeadClearance } from "./shapeEquineHeadClearance";

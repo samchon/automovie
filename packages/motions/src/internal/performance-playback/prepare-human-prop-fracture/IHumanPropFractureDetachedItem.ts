@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanObject, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanObject,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 export interface IHumanPropFractureDetachedItem<
   Piece extends IAutoMovieMotionHumanObject.IModel,

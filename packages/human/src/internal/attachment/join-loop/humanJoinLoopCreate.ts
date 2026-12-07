@@ -1,12 +1,17 @@
 import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftViewFullSource, IAutoMovieResult, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieResult,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanJoinLoop } from "../../../generation/AutoMovieHumanJoinLoop";
-import { humanJoinLoopAddress } from "./humanJoinLoopAddress";
 import { humanSkinCutLoopShares } from "../../body-surface/skin-cut-loop/humanSkinCutLoopShares";
 import { HUMAN_JOIN_LOOP_PHASES } from "./HUMAN_JOIN_LOOP_PHASES";
 import { HUMAN_JOIN_LOOP_REACH } from "./HUMAN_JOIN_LOOP_REACH";
 import { HUMAN_JOIN_LOOP_STEP_MM } from "./HUMAN_JOIN_LOOP_STEP_MM";
-
+import { humanJoinLoopAddress } from "./humanJoinLoopAddress";
 
 /**
  * Generate the contact of a part on a host.
@@ -109,17 +114,15 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
     throw new Error("join loop: the loop is not star-shaped about its centre on the host's chart (" + back + " of " + HUMAN_JOIN_LOOP_PHASES + " steps turn back)");
 
   // The host's own skin cut by the same surface, along each column's ray from the centre.
-  const shapeResult: IAutoMovieResult<number[]> = humanSkinCutLoopShares(
-    {
-      point: (u: number, v: number): AutoMovieVector3Tuple => onto!.point(u, v) as AutoMovieVector3Tuple,
-      centre: { u: centre[0], v: centre[1] },
-      semi: { u: semi[0], v: semi[1] },
-      sense: 1,
-      count,
-      side: (p: AutoMovieVector3Tuple): number => -side(p),
-      reach: HUMAN_JOIN_LOOP_REACH,
-    },
-  );
+  const shapeResult: IAutoMovieResult<number[]> = humanSkinCutLoopShares({
+    point: (u: number, v: number): AutoMovieVector3Tuple => onto!.point(u, v) as AutoMovieVector3Tuple,
+    centre: { u: centre[0], v: centre[1] },
+    semi: { u: semi[0], v: semi[1] },
+    sense: 1,
+    count,
+    side: (p: AutoMovieVector3Tuple): number => -side(p),
+    reach: HUMAN_JOIN_LOOP_REACH,
+  });
   if (!shapeResult.success) throw new Error("join loop: " + shapeResult.reason);
   const shape: number[] = shapeResult.value;
 

@@ -1,5 +1,18 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanJump, IAutoMovieMotionHumanStandUpright, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanJump,
+  IAutoMovieMotionHumanStandUpright,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
@@ -170,10 +183,7 @@ export function planJump(
     y: JUMP_TUCK_HEIGHT * l,
     z: JUMP_TUCK_AHEAD * l,
   };
-  const knee: IJumpPushProps["knee"] = prepareJumpAirborneKnee(
-    body,
-    heading,
-  );
+  const knee: IJumpPushProps["knee"] = prepareJumpAirborneKnee(body, heading);
 
   const landingKnee: IJumpPushProps["knee"] =
     headingChange === 0 ? knee : prepareJumpAirborneKnee(body, landingHeading);

@@ -21,5 +21,7 @@ export function indexedClothCoincidentNormal(
       ? crossVector3(subtractVector3(c, b), subtractVector3(d, b))
       : crossVector3(subtractVector3(b, a), subtractVector3(d, c));
   const length: number = lengthVector3(direction);
-  return length > 0 ? scaleVector3(direction, 1 / length) : { x: 1, y: 0, z: 0 };
+  return length > 0
+    ? scaleVector3(direction, 1 / length)
+    : { x: 1, y: 0, z: 0 };
 }

@@ -7,15 +7,16 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { identity } from "../../rotation/quaternion/identity";
 import { inverse } from "../../rotation/quaternion/inverse";
 import { multiply } from "../../rotation/quaternion/multiply";
 import { normalize } from "../../rotation/quaternion/normalize";
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
+import { ZERO } from "../../vectors/vector3/ZERO";
 import { add } from "../../vectors/vector3/add";
 import { subtract } from "../../vectors/vector3/subtract";
-import { ZERO } from "../../vectors/vector3/ZERO";
 import type { Angles } from "./Angles";
 import type { IPosed } from "./IPosed";
 import { NEUTRAL } from "./NEUTRAL";
@@ -120,10 +121,7 @@ export function prepareInertializePose(
     const x: IAutoMovieVector3 = same
       ? ZERO
       : samplePoseVelocityRotationVector(
-          multiply(
-            codec.rotation(index, s),
-            inverse(codec.rotation(index, e)),
-          ),
+          multiply(codec.rotation(index, s), inverse(codec.rotation(index, e))),
         );
     const v: IAutoMovieVector3 = {
       x: vs.x - ve.x,
@@ -140,10 +138,7 @@ export function prepareInertializePose(
       source.pose.root?.translation ?? ZERO,
       target.pose.root?.translation ?? ZERO,
     ),
-    subtract(
-      source.velocity.linear,
-      target.velocity.linear,
-    ),
+    subtract(source.velocity.linear, target.velocity.linear),
     duration,
     through,
   );
@@ -226,10 +221,7 @@ export function prepareInertializePose(
     return {
       skeleton: pose.skeleton,
       root: {
-        translation: add(
-          pose.root?.translation ?? ZERO,
-          rootTranslation(t),
-        ),
+        translation: add(pose.root?.translation ?? ZERO, rootTranslation(t)),
         rotation: normalize(
           multiply(
             rootOffset(t) ?? identity(),

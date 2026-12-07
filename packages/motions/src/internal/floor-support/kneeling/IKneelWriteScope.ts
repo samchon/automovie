@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IKneelKey } from "./IKneelKey";
-import type { IKneelPhase } from "./IKneelPhase";
 import type { IKneelKeys } from "./IKneelKeys";
-import type { prepareKneelPhases } from "./prepareKneelPhases";
+import type { IKneelPhase } from "./IKneelPhase";
 import type { prepareKneelClock } from "./prepareKneelClock";
+import type { prepareKneelPhases } from "./prepareKneelPhases";
 
 /*
  * What a kneel's body writer reads and what it is.

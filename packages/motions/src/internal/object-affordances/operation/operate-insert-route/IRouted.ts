@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanOperate, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanOperate,
+} from "@automovie/interface";
 
 /**
  * A routed operation.

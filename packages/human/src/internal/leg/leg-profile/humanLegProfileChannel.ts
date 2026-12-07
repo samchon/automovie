@@ -1,8 +1,12 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanLegProfile, IAutoMovieHumanLegStations, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
-import { humanLegProfileJoined } from "./humanLegProfileJoined";
-import { humanLegStationsHeightAt } from "../leg-stations/humanLegStationsHeightAt";
+import type {
+  IAutoMovieHumanLegProfile,
+  IAutoMovieHumanLegStations,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
 
+import { humanLegStationsHeightAt } from "../leg-stations/humanLegStationsHeightAt";
+import { humanLegProfileJoined } from "./humanLegProfileJoined";
 
 /**
  * One channel of a table as a function of the station.

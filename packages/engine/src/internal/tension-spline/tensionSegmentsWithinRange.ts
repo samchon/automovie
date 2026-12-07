@@ -33,7 +33,9 @@ export function tensionSegmentsWithinRange(
     const allowed: number = TENSION_SPLINE_BOUND * variation;
     const h: number = periodicWidth(xs, n, period, k);
     const scale: number =
-      tension < TENSION_CUBIC_BELOW ? (h * h) / 6 : (h * h) / (tension * tension);
+      tension < TENSION_CUBIC_BELOW
+        ? (h * h) / 6
+        : (h * h) / (tension * tension);
     for (let j: number = 1; j < TENSION_OVERSHOOT_SAMPLES; ++j) {
       const t: number = j / TENSION_OVERSHOOT_SAMPLES;
       const r: number = 1 - t;

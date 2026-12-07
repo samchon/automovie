@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieComposition, IAutoMovieMotionHumanContinuation } from "@automovie/interface";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieMotionHumanContinuation,
+  IAutoMovieMotionHumanPerformance,
+} from "@automovie/interface";
+
 import { continuationCompile } from "../internal/continuation/continuationCompile";
 
 /** Compile replacement motion while preserving the prepared source prefix. */

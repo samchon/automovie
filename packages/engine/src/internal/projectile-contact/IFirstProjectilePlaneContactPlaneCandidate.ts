@@ -1,4 +1,5 @@
 import type { IAutoMovieProjectileFirstContact } from "@automovie/interface";
+
 import type { IFirstProjectilePlaneContactPlaneCrossing } from "./IFirstProjectilePlaneContactPlaneCrossing";
 import type { IFirstProjectilePlaneContactPlaneGap } from "./IFirstProjectilePlaneContactPlaneGap";
 

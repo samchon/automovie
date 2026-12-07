@@ -1,21 +1,21 @@
-import { DONKEY_ARCHETYPE } from "./DONKEY_ARCHETYPE";
-import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
+import { EquineNodding } from "../equine-body-placement/EquineNodding";
+import { idsAnnularFitting } from "../equine-equipment/idsAnnularFitting";
+import { CAMEL_GAIT_TABLE } from "../quadruped-gait/CAMEL_GAIT_TABLE";
+import { CAT_GAIT_TABLE } from "../quadruped-gait/CAT_GAIT_TABLE";
+import { DEER_GAIT_TABLE } from "../quadruped-gait/DEER_GAIT_TABLE";
+import { DOG_GAIT_TABLE } from "../quadruped-gait/DOG_GAIT_TABLE";
+import { OX_GAIT_TABLE } from "../quadruped-gait/OX_GAIT_TABLE";
+import { DONKEY_ARCHETYPE } from "./DONKEY_ARCHETYPE";
 import { HORSE_PROFILE } from "./HORSE_PROFILE";
 import { HORSE_STANCE } from "./HORSE_STANCE";
 import { MULE_RECIPE_ARCHETYPE } from "./MULE_RECIPE_ARCHETYPE";
 import { PONY_RECIPE_ARCHETYPE } from "./PONY_RECIPE_ARCHETYPE";
-import { CAMEL_GAIT_TABLE } from "../quadruped-gait/CAMEL_GAIT_TABLE";
 import { buildCamelBody } from "./buildCamelBody";
 import { buildCatBody } from "./buildCatBody";
-import { CAT_GAIT_TABLE } from "../quadruped-gait/CAT_GAIT_TABLE";
-import { DEER_GAIT_TABLE } from "../quadruped-gait/DEER_GAIT_TABLE";
 import { buildDeerBody } from "./buildDeerBody";
-import { DOG_GAIT_TABLE } from "../quadruped-gait/DOG_GAIT_TABLE";
 import { buildDogBody } from "./buildDogBody";
-import { EquineNodding } from "../equine-body-placement/EquineNodding";
-import { idsAnnularFitting } from "../equine-equipment/idsAnnularFitting";
-import { OX_GAIT_TABLE } from "../quadruped-gait/OX_GAIT_TABLE";
 import { buildOxBody } from "./buildOxBody";
 
 /**

@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { intervalGap } from "./intervalGap";
 import { SEGMENT_BOX_SLACK } from "./SEGMENT_BOX_SLACK";
+import { intervalGap } from "./intervalGap";
 
 /**
  * A lower bound on the signed distance from a segment to a shape inside an

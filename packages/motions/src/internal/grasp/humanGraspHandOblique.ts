@@ -12,10 +12,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 
 /**
  * The tilt about the approach that lays a wrapped part along the power

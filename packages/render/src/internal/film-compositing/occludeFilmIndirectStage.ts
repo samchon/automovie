@@ -2,11 +2,11 @@ import type { IAutoMovieFilmShading } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/IAutoMovieRenderFilmIndirectRenderer";
-import { collectFilmOverlays } from "./collectFilmOverlays";
-import { drawFilmIndirectPass } from "./drawFilmIndirectPass";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
 import type { IFilmOcclusionRaster } from "./IFilmOcclusionRaster";
+import { collectFilmOverlays } from "./collectFilmOverlays";
+import { drawFilmIndirectPass } from "./drawFilmIndirectPass";
 import { prepareFilmIndirectTargets } from "./prepareFilmIndirectTargets";
 
 /**

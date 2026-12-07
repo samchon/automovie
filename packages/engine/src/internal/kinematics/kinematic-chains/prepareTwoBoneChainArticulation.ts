@@ -1,4 +1,8 @@
-import type { IAutoMovieTwoBoneArticulation, IAutoMovieTwoBoneChainArticulation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTwoBoneArticulation,
+  IAutoMovieTwoBoneChainArticulation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ITwoBoneChainPrepared } from "./ITwoBoneChainPrepared";
 import type { ITwoBoneChainPreparedTarget } from "./ITwoBoneChainPreparedTarget";

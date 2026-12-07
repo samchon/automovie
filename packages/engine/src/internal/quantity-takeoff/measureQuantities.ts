@@ -1,19 +1,27 @@
-import type { AutoMovieQuantitySubject, IAutoMovieBuiltEnvironment, IAutoMovieDrawingGap, IAutoMovieMeasureQuantities, IAutoMovieQuantityFinding, IAutoMovieQuantityReport, IAutoMovieValidation } from "@automovie/interface";
+import type {
+  AutoMovieQuantitySubject,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieDrawingGap,
+  IAutoMovieMeasureQuantities,
+  IAutoMovieQuantityFinding,
+  IAutoMovieQuantityReport,
+  IAutoMovieValidation,
+} from "@automovie/interface";
 
-import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
+import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
+import { validateBuiltEnvironment } from "../built-environment-validation/validateBuiltEnvironment";
+import { signedBuiltSpaceShellVolume } from "../built-space-volume/signedBuiltSpaceShellVolume";
+import { drawingCellVolume } from "../drawing-cells/drawingCellVolume";
+import { openingArea } from "../opening-profile/openingArea";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import { QUANTITY_FIXED_GAPS } from "./QUANTITY_FIXED_GAPS";
 import { QUANTITY_MAX_CONTRIBUTORS } from "./QUANTITY_MAX_CONTRIBUTORS";
 import { QUANTITY_SUBJECTS } from "./QUANTITY_SUBJECTS";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { drawingCellVolume } from "../drawing-cells/drawingCellVolume";
-import { length as lengthVector3 } from "../vectors/vector3/length";
-import { openingArea } from "../opening-profile/openingArea";
 import { quantityFinding } from "./quantityFinding";
-import { signedBuiltSpaceShellVolume } from "../built-space-volume/signedBuiltSpaceShellVolume";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
-import { validateBuiltEnvironment } from "../built-environment-validation/validateBuiltEnvironment";
 
 export function measureQuantities(
   props: IAutoMovieMeasureQuantities.IProps,
@@ -28,11 +36,9 @@ export function measureQuantities(
     throw new Error(
       `quantity report contributor bound must be at least 1, but was ${bound}`,
     );
-  const validated: IAutoMovieValidation = validateBuiltEnvironment(
-    {
-      environment,
-    },
-  );
+  const validated: IAutoMovieValidation = validateBuiltEnvironment({
+    environment,
+  });
   if (validated.success === false) {
     const first: (typeof validated.violations)[number] =
       validated.violations[0]!;
@@ -74,11 +80,7 @@ export function measureQuantities(
   for (const space of environment.spaces) {
     if (space.fidelity === "faceted") faceted.push(space.id);
     if (space.shell !== undefined) {
-      add(
-        "space-volume",
-        space.id,
-        signedBuiltSpaceShellVolume(space.shell),
-      );
+      add("space-volume", space.id, signedBuiltSpaceShellVolume(space.shell));
       continue;
     }
     for (const cell of space.cells) {
@@ -143,12 +145,8 @@ export function measureQuantities(
   }
 
   gaps.push(...QUANTITY_FIXED_GAPS);
-  gaps.sort(
-    (left: IAutoMovieDrawingGap, right: IAutoMovieDrawingGap): number =>
-      compareCodeUnits(
-        left.subject,
-        right.subject,
-      ),
+  gaps.sort((left: IAutoMovieDrawingGap, right: IAutoMovieDrawingGap): number =>
+    compareCodeUnits(left.subject, right.subject),
   );
 
   const report: Omit<IAutoMovieQuantityReport, "digest"> = {

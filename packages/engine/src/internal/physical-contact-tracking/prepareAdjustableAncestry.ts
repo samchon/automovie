@@ -1,4 +1,9 @@
-import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalJointAxis, IAutoMoviePhysicalProfile } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalJointAxis,
+  IAutoMoviePhysicalProfile,
+} from "@automovie/interface";
+
 import type { CoupledTargetDependenciesMember } from "./CoupledTargetDependenciesMember";
 
 /**

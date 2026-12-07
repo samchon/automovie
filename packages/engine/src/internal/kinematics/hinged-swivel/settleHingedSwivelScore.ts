@@ -1,5 +1,5 @@
-import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import type { IHingedSwivelDeferredScore } from "./IHingedSwivelDeferredScore";
+import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import { isHingedSwivelLegal } from "./isHingedSwivelLegal";
 
 /**

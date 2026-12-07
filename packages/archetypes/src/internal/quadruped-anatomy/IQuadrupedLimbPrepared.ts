@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 import type { IQuadrupedLimbOriented } from "./IQuadrupedLimbOriented";
+import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 
 /** A chain prepared from five neutral model-space controls. */
 export interface IQuadrupedLimbPrepared {

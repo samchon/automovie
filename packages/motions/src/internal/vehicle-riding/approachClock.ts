@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanPhases } from "../../authoring/index";
 import { AutoMovieMotionHumanRefusal } from "../../law/index";
 

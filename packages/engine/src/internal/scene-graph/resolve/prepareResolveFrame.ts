@@ -1,9 +1,9 @@
 import {
-  type IAutoMovieChannel,
   IAutoMovieChannelLimit,
-  type IAutoMovieClip,
   IAutoMovieDriver,
   IAutoMovieNode,
+  type IAutoMovieChannel,
+  type IAutoMovieClip,
   type IAutoMovieResolveInput,
   type IAutoMovieResolveOutput,
   type IAutoMovieResolveViolation,
@@ -11,14 +11,15 @@ import {
   type IAutoMovieTransform,
   type IAutoMovieValueDriver,
 } from "@automovie/interface";
+
 import { applyKeyedChannelLimit } from "../../animation-channels/applyKeyedChannelLimit";
-import { indexNodeChildren } from "../indexNodeChildren";
 import type { IPreparedClipSequence } from "../../keyframes/clip-playback/IPreparedClipSequence";
 import type { IPreparedTrack } from "../../keyframes/clip-playback/IPreparedTrack";
 import type { IPreparedTracks } from "../../keyframes/clip-playback/IPreparedTracks";
 import { prepareClipSequence } from "../../keyframes/clip-playback/prepareClipSequence";
 import { prepareProjectClipSequence } from "../../keyframes/clip-playback/prepareProjectClipSequence";
 import { prepareTracks } from "../../keyframes/clip-playback/prepareTracks";
+import { indexNodeChildren } from "../indexNodeChildren";
 import { bindProfile } from "./bindProfile";
 import { channelKey } from "./channelKey";
 import { deferPreparation } from "./deferPreparation";
@@ -145,9 +146,15 @@ export function prepareResolveFrame(
           ? source.trsAll
           : source.trsNodes;
         for (const { nodeIndex, node, tSlot, rSlot, sSlot } of trsSlots) {
-          const tv: number[] | undefined = tSlot < 0 ? undefined : values[tSlot];
-          const rv: number[] | undefined = rSlot < 0 ? undefined : values[rSlot];
-          const sv: number[] | undefined = sSlot < 0 ? undefined : values[sSlot];
+          const tv: number[] | undefined = tSlot < 0
+            ? undefined
+            : values[tSlot];
+          const rv: number[] | undefined = rSlot < 0
+            ? undefined
+            : values[rSlot];
+          const sv: number[] | undefined = sSlot < 0
+            ? undefined
+            : values[sSlot];
           if (tv === undefined && rv === undefined && sv === undefined)
             continue;
           local[nodeIndex] = {
@@ -278,7 +285,9 @@ function prepareBoundClipSource(
       }
     }
     channels = keys.map((key: string): IAutoMovieChannel => channelByKey.get(key)!);
-    const allPlaces: number[] = keys.map((_: string, place: number): number => place);
+    const allPlaces: number[] = keys.map(
+      (_: string, place: number): number => place,
+    );
     nodePlaces = [];
     for (let place: number = 0; place < channels.length; ++place)
       if (channels[place]!.kind === "node") nodePlaces.push(place);
@@ -288,7 +297,9 @@ function prepareBoundClipSource(
         ? sampleAll
         : prepareProjectClipSequence(sequence, nodePlaces);
   } else {
-    const prepared: IPreparedTracks = prepareTracks(clipInput as IAutoMovieClip);
+    const prepared: IPreparedTracks = prepareTracks(
+      clipInput as IAutoMovieClip,
+    );
     keys = prepared.keys;
     channels = prepared.tracks.map((track: IPreparedTrack): IAutoMovieChannel => track.channel);
     nodePlaces = [];

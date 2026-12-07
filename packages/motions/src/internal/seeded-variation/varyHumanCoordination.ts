@@ -1,14 +1,14 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanSkill,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { requirePositiveHumanVariationValue as positive } from "./requirePositiveHumanVariationValue";
-import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
 import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
+import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";
+import { requirePositiveHumanVariationValue as positive } from "./requirePositiveHumanVariationValue";
 
 /** Derive coordination parameters from the selected mechanism range. */
 export function varyHumanCoordination(

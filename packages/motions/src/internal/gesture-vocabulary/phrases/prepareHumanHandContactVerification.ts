@@ -18,9 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { readHumanBodySurfaceFrame } from "../../reference-frames/readHumanBodySurfaceFrame";
 import type { INearestPatch } from "./human-hand-contact-verification/INearestPatch";
 

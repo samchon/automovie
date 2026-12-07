@@ -1,5 +1,8 @@
 import { AutoMovieEngineMotionHydrodynamics } from "@automovie/engine";
-import type { IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A segment placed from one canonical bone slot. */
 export interface ISegment {

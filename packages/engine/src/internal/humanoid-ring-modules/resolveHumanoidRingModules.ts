@@ -1,6 +1,17 @@
-import type { IAutoMovieResolveHumanoidRingModules, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { add as addVector3, cross as crossVector3, dot, length as lengthVector3, prepareLerp, scale, subtract } from "../vectors/vector3";
+import {
+  add as addVector3,
+  cross as crossVector3,
+  dot,
+  length as lengthVector3,
+  prepareLerp,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import { UP } from "../vectors/vector3/UP";
 import { CHEST_SHARE } from "./CHEST_SHARE";
 import { HAND_DIGIT } from "./HAND_DIGIT";
@@ -8,11 +19,11 @@ import type { IFootAxes } from "./IFootAxes";
 import type { ISection } from "./ISection";
 import { NECK_PITCH_TANGENT } from "./NECK_PITCH_TANGENT";
 import { RING_LEFT } from "./RING_LEFT";
-import { section } from "./section";
 import { SIDES } from "./SIDES";
 import { TIP_BEVEL } from "./TIP_BEVEL";
-import { vector } from "./vector";
 import { WAIST_SHARE } from "./WAIST_SHARE";
+import { section } from "./section";
+import { vector } from "./vector";
 
 export function resolveHumanoidRingModules(
   bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
@@ -53,8 +64,7 @@ export function resolveHumanoidRingModules(
     if (list.length === 0)
       throw new Error("A ring module requires joint endpoints");
     let centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const bone of list)
-      centre = addVector3(centre, at(bone));
+    for (const bone of list) centre = addVector3(centre, at(bone));
     return scale(centre, 1 / list.length);
   }
   const modules: IAutoMovieResolveHumanoidRingModules.IModule[] = [];
@@ -71,14 +81,9 @@ export function resolveHumanoidRingModules(
     function frame(
       plane: IAutoMovieVector3,
     ): [IAutoMovieVector3, IAutoMovieVector3] {
-      const normal: IAutoMovieVector3 = scale(
-        plane,
-        1 / lengthVector3(plane),
-      );
+      const normal: IAutoMovieVector3 = scale(plane, 1 / lengthVector3(plane));
       let u: IAutoMovieVector3 =
-        breadth === null
-          ? { x: 1, y: 0, z: 0 }
-          : crossVector3(breadth, normal);
+        breadth === null ? { x: 1, y: 0, z: 0 } : crossVector3(breadth, normal);
       u = subtract(
         u,
         scale(
@@ -95,17 +100,8 @@ export function resolveHumanoidRingModules(
         u,
         1 / lengthVector3(u),
       );
-      const cross: IAutoMovieVector3 = crossVector3(
-        normal,
-        u,
-      );
-      return [
-        u,
-        scale(
-          cross,
-          1 / lengthVector3(cross),
-        ),
-      ];
+      const cross: IAutoMovieVector3 = crossVector3(normal, u);
+      return [u, scale(cross, 1 / lengthVector3(cross))];
     }
     const square: [IAutoMovieVector3, IAutoMovieVector3] = frame(axis);
     modules.push({
@@ -161,11 +157,7 @@ export function resolveHumanoidRingModules(
         Math.max(boneAt(left).radius, boneAt(right).radius),
     );
   }
-  const hipBreadth: number = span(
-    "leftUpperLeg",
-    "rightUpperLeg",
-    hips.radius,
-  );
+  const hipBreadth: number = span("leftUpperLeg", "rightUpperLeg", hips.radius);
   const shoulderBreadth: number = span(
     "leftUpperArm",
     "rightUpperArm",
@@ -290,10 +282,7 @@ export function resolveHumanoidRingModules(
     // section sits at the farthest root along that axis, so every finger
     // starts on or inside the palm and no knuckle is left bare beyond it.
     const mean: IAutoMovieVector3 = average(roots);
-    const toward: IAutoMovieVector3 = subtract(
-      mean,
-      at(hand),
-    );
+    const toward: IAutoMovieVector3 = subtract(mean, at(hand));
     const reach: number = lengthVector3(toward);
     if (reach <= 0)
       throw new Error(
@@ -312,10 +301,7 @@ export function resolveHumanoidRingModules(
       at(hand),
       scale(toward, farthest / reach),
     );
-    const across: IAutoMovieVector3 = subtract(
-      at(roots[0]!),
-      at(roots[3]!),
-    );
+    const across: IAutoMovieVector3 = subtract(at(roots[0]!), at(roots[3]!));
     const width: number =
       lengthVector3(across) / 2 +
       Math.max(roots[0]!.radius, roots[3]!.radius);
@@ -365,10 +351,7 @@ export function resolveHumanoidRingModules(
       footAxis = scale(axis, 1 / length);
       footAxes[side] = footAxis;
       lateral = crossVector3(footAxis, UP);
-      const retreat: number = dot(
-        subtract(rear, heel),
-        footAxis,
-      );
+      const retreat: number = dot(subtract(rear, heel), footAxis);
       heel.x += footAxis.x * retreat;
       heel.z += footAxis.z * retreat;
     }
@@ -380,10 +363,7 @@ export function resolveHumanoidRingModules(
     let outer: number = -Infinity;
     let toeReach: number = subtalar.radius;
     for (const toe of toes) {
-      const across: number = dot(
-        subtract(at(toe), toeCentre),
-        lateral,
-      );
+      const across: number = dot(subtract(at(toe), toeCentre), lateral);
       inner = Math.min(inner, across - toe.radius);
       outer = Math.max(outer, across + toe.radius);
       toeReach = Math.max(toeReach, Math.abs(across) + toe.radius);
@@ -453,10 +433,7 @@ export function resolveHumanoidRingModules(
     if (end === undefined) continue;
     const start: IAutoMovieVector3 = at(bone);
     const finish: IAutoMovieVector3 = vector(end);
-    const axis: IAutoMovieVector3 = subtract(
-      finish,
-      start,
-    );
+    const axis: IAutoMovieVector3 = subtract(finish, start);
     if (dot(axis, axis) <= 0) continue;
     const distal: number =
       bone.tip === null
@@ -497,9 +474,7 @@ export function resolveHumanoidRingModules(
         { centre: last, depth: distal, breadth: distal },
       ],
       outlineAxis ?? axis,
-      outlineAxis === undefined
-        ? null
-        : crossVector3(outlineAxis, UP),
+      outlineAxis === undefined ? null : crossVector3(outlineAxis, UP),
       null,
     );
   }

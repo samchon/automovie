@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
+
 import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoveryStep";
 
 /** A swinging foot with its scheduled flight and original step. */

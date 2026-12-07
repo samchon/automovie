@@ -13,23 +13,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../pool-transitions/prepareLiveHumanLegGoal";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import type { HumanTrunkPoseKneeAtShare } from "./HumanTrunkPoseKneeAtShare";
 import type { IHumanTrunkPoseKneeScope } from "./IHumanTrunkPoseKneeScope";
 import type { IHumanTrunkPoseKneeShares } from "./IHumanTrunkPoseKneeShares";
 import { prepareHumanTrunkPoseFooting } from "./prepareHumanTrunkPoseFooting";
+import { prepareHumanTrunkPoseInclineLed } from "./prepareHumanTrunkPoseInclineLed";
 import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
-import {
-  prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../pool-transitions/prepareLiveHumanLegGoal";
-import { prepareHumanTrunkPoseInclineLed } from "./prepareHumanTrunkPoseInclineLed";
 
 /**
  * A knee crouch's legs at the shares of its movement: the shank's tilt by

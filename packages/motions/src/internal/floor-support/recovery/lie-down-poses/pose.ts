@@ -1,13 +1,14 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanJoints,
+  IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
-import type { IShape } from "./IShape";
-import { STACKED } from "./STACKED";
+
 import {
   HumanHandShape,
 } from "../../../hand-kinematics/presets/HumanHandShape";
+import type { IShape } from "./IShape";
+import { STACKED } from "./STACKED";
 
 /**
  * A floor posture from its whole-body tilt and symmetric limb angles. Lying

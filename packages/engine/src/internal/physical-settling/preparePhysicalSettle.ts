@@ -1,13 +1,17 @@
-import type { IAutoMoviePhysicalSegmentState, IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSegmentState,
+  IAutoMoviePhysicalSimulationInput,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { ZERO } from "../vectors/vector3/ZERO";
+import type { IPhysicalSettleBody } from "./IPhysicalSettleBody";
 import type { IPhysicalSettlingBox } from "./IPhysicalSettlingBox";
 import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";
+import { preparePhysicalSettleQuiet } from "./preparePhysicalSettleQuiet";
 import { preparePhysicalSettlingBoxes } from "./preparePhysicalSettlingBoxes";
 import { preparePhysicalSettlingOverlaps } from "./preparePhysicalSettlingOverlaps";
 import { preparePhysicalSettlingPassive } from "./preparePhysicalSettlingPassive";
-import type { IPhysicalSettleBody } from "./IPhysicalSettleBody";
-import { preparePhysicalSettleQuiet } from "./preparePhysicalSettleQuiet";
 import { rootPhysicalSettle } from "./rootPhysicalSettle";
 
 /**

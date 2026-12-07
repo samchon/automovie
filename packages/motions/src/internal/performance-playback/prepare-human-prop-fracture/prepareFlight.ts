@@ -1,5 +1,17 @@
-import type { IAutoMovieMotionHumanObject, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMoviePhysicalShape, IAutoMovieProjectile, IAutoMovieProjectileState } from "@automovie/interface";
-import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineGravity, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineGravity,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanObject,
+  IAutoMoviePhysicalShape,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileState,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Prepare world gravity flight and the inelastic floor stop of one fragment.

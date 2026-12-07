@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftSectionJet } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+  IAutoMovieLoftSectionJet,
+} from "@automovie/interface";
 
 import { read } from "../engineLoftSectionBoundary/read";
 import { jet } from "../engineLoftSectionNative/jet";

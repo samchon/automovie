@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionOscillator, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionOscillator,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { prepareDampedOscillator } from "../secondary-motion/damped-oscillator/prepareDampedOscillator";
-
-import { omega } from "./omega";
 import { ZERO } from "../vectors/vector3/ZERO";
+import { omega } from "./omega";
 
 /**
  * Prepare the reciprocal response of two masses joined by a linear spring.
@@ -20,9 +23,7 @@ export function oscillatorPreparePair(
   const w: number = omega(props);
   const scale: number = Math.max(first.mass, second.mass);
   const firstWeight: number = first.mass === scale ? 1 : first.mass / scale;
-  const secondWeight: number = second.mass === scale
-    ? 1
-    : second.mass / scale;
+  const secondWeight: number = second.mass === scale ? 1 : second.mass / scale;
   const totalWeight: number = firstWeight + secondWeight;
   const firstShare: number = firstWeight / totalWeight;
   const secondShare: number = secondWeight / totalWeight;
@@ -72,11 +73,7 @@ export function oscillatorPreparePair(
           rate: AutoMovieEngineVector3.addScaled(velocity, rate, -secondShare),
         },
         second: {
-          value: AutoMovieEngineVector3.addScaled(
-            position,
-            offset,
-            firstShare,
-          ),
+          value: AutoMovieEngineVector3.addScaled(position, offset, firstShare),
           rate: AutoMovieEngineVector3.addScaled(velocity, rate, firstShare),
         },
       };

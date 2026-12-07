@@ -2,10 +2,10 @@ import type { IEvidenceClaim, IEvidenceReference } from "@wrtnlabs/evidence";
 
 import type { AutoMovieEvidenceProductionStage } from "../../../narrative/AutoMovieEvidenceProductionStage";
 import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
-import { constructionStage } from "../../manuscript/constructionStage";
-import { createNarrativeUnitFiles } from "../../manuscript/createNarrativeUnitFiles";
 import { createSettingReferences } from "../../contracts/references/createSettingReferences";
 import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
+import { constructionStage } from "../../manuscript/constructionStage";
+import { createNarrativeUnitFiles } from "../../manuscript/createNarrativeUnitFiles";
 
 /**
  * Connects treatment H2s to settings, or short screenplay H2s to the brief.

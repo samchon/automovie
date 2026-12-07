@@ -1,5 +1,5 @@
-import { isCaptureFileName as isFileName } from "./isCaptureFileName";
 import type { IStoredCaptureRecord as IRecord } from "./IStoredCaptureRecord";
+import { isCaptureFileName as isFileName } from "./isCaptureFileName";
 import { readCaptureRecordFields as fieldsOf } from "./readCaptureRecordFields";
 import { readStoredCaptureRecord as readRecord } from "./readStoredCaptureRecord";
 

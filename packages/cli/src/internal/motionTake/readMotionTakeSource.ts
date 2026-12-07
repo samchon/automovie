@@ -7,9 +7,9 @@ import type {
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieCliMotionTakeSource";
 import { hashFile } from "../file/hashFile";
 import { withProductionImports } from "../production/imports/withProductionImports";
-import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieCliMotionTakeSource";
 import { assertMotionTakeBindings } from "./assertMotionTakeBindings";
 import { collectMotionTakeFiles } from "./collectMotionTakeFiles";
 import { readMotionTakeInstalledLock } from "./readMotionTakeInstalledLock";

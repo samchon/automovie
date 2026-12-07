@@ -1,16 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
-
 import { EQUINE_SADDLE_WEIGHT } from "./EQUINE_SADDLE_WEIGHT";
 import type { EquineSaddlePropAffordance } from "./EquineSaddlePropAffordance";
 
@@ -31,9 +34,7 @@ export function ofEquineSaddleProp(
     bare.parts.map((part: IAutoMovieModelPart): string => part.id),
   );
   const spans: ReadonlySet<string> = new Set(
-    saddled.spans.map(
-      (span: AutoMovieArchetypeSpan.ISpan): string => span.id,
-    ),
+    saddled.spans.map((span: AutoMovieArchetypeSpan.ISpan): string => span.id),
   );
   const builder: AutoMovieArchetypeBuilder<EquineSaddlePropAffordance, never> =
     new AutoMovieArchetypeBuilder({

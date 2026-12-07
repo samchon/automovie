@@ -1,18 +1,24 @@
-import type { IAutoMovieBuiltConnector, IAutoMovieBuiltEnvironment, IAutoMovieBuiltSpace, IAutoMovieDrawingScheduleBox, IAutoMovieSubjectBox } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltConnector,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltSpace,
+  IAutoMovieDrawingScheduleBox,
+  IAutoMovieSubjectBox,
+} from "@automovie/interface";
 
-import type { IOccurrence } from "./IOccurrence";
-import type { ISpaceOccurrencesExtent } from "./ISpaceOccurrencesExtent";
-import { DRAWING_SCHEDULE_MAX_MEMBERS } from "./DRAWING_SCHEDULE_MAX_MEMBERS";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { drawingSpaceBox } from "../drawing-cells/drawingSpaceBox";
-import { openingFillExtent } from "../opening-profile/openingFillExtent";
-import { roundDrawingVector } from "../drawing-rounding/roundDrawingVector";
-import { environmentSpacesContentBounds } from "../built-placement/environmentSpacesContentBounds";
-import { environmentSpaceNodes } from "../built-topology/environmentSpaceNodes";
 import { environmentBuildingOfSpace } from "../built-envelope/environmentBuildingOfSpace";
-import { environmentSpaceFidelity } from "../built-topology/environmentSpaceFidelity";
+import { environmentSpacesContentBounds } from "../built-placement/environmentSpacesContentBounds";
 import { environmentAdjacentSpaces } from "../built-topology/environmentAdjacentSpaces";
 import { environmentSpaceConnectors } from "../built-topology/environmentSpaceConnectors";
+import { environmentSpaceFidelity } from "../built-topology/environmentSpaceFidelity";
+import { environmentSpaceNodes } from "../built-topology/environmentSpaceNodes";
+import { drawingSpaceBox } from "../drawing-cells/drawingSpaceBox";
+import { roundDrawingVector } from "../drawing-rounding/roundDrawingVector";
+import { openingFillExtent } from "../opening-profile/openingFillExtent";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { DRAWING_SCHEDULE_MAX_MEMBERS } from "./DRAWING_SCHEDULE_MAX_MEMBERS";
+import type { IOccurrence } from "./IOccurrence";
+import type { ISpaceOccurrencesExtent } from "./ISpaceOccurrencesExtent";
 
 /*
  * Build one occurrence per declared space using its shell/axis-cell box, world

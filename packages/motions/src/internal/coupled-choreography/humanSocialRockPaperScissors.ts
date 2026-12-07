@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
+
 import type { HumanMutualPairRole } from "./HumanMutualPairRole";
 
 /**

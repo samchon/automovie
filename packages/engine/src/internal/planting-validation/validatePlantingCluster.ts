@@ -30,11 +30,7 @@ export function validatePlantingCluster(
     1,
     PLANTING_MAX_MEMBERS,
   );
-  validateSoftVector(
-    out,
-    `${root}.anchor`,
-    cluster.anchor,
-  );
+  validateSoftVector(out, `${root}.anchor`, cluster.anchor);
   validateSoftNumeric(
     out,
     `${root}.extent.x`,

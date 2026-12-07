@@ -1,12 +1,18 @@
-import type { AutoMovieBernsteinPolynomial64, AutoMovieCubicBezierControls3, AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64, IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
-import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
+import type {
+  AutoMovieBernsteinPolynomial64,
+  AutoMovieCubicBezierControls3,
+  AutoMovieVector3Tuple,
+  IAutoMovieContourLoftCurves64,
+  IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
 
+import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
 import { assertCurve64 } from "../../curve/engineCurve/assertCurve64";
 import { clone } from "../../curve/engineCurveMath64/clone";
 import { sub } from "../../curve/engineCurveMath64/sub";
 import { controls } from "./controls";
-import { partition } from "./partition";
 import { hasArea } from "./hasArea";
+import { partition } from "./partition";
 
 /**
  * Tessellate a closed cubic Bézier contour into phase-tagged knots.
@@ -84,9 +90,7 @@ export function tessellate(
         p.some((x: number, k: number): boolean => x !== origin[k]),
       );
     const axis: AutoMovieVector3Tuple | undefined =
-      endpoint === undefined
-        ? undefined
-        : sub(endpoint, origin);
+      endpoint === undefined ? undefined : sub(endpoint, origin);
     const at: number = leaves.findIndex(
       (leaf: IAutoMovieContourLoftCurves64.ILeaf): boolean =>
         controls(leaf).some((p: AutoMovieVector3Tuple): boolean => {

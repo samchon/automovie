@@ -1,29 +1,30 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieVector3,
-  AutoMovieHumanoidRegion,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanCarried,
-  IAutoMovieResolvedBone,
-  IAutoMovieMotionHumanCarriedCouplingPose,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IHumanCarriedCouplingCoupleSecond,
-} from "../IHumanCarriedCouplingCoupleSecond";
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type {
   IHumanCarriedCouplingFitRead,
 } from "../../placement/IHumanCarriedCouplingFitRead";
-import type { Bones } from "./Bones";
-import type { HeldRegion } from "./HeldRegion";
 import {
   prepareHumanCarriedGripGapsGap,
 } from "../../prepareHumanCarriedGripGapsGap";
+import type {
+  IHumanCarriedCouplingCoupleSecond,
+} from "../IHumanCarriedCouplingCoupleSecond";
+import type { Bones } from "./Bones";
+import type { HeldRegion } from "./HeldRegion";
 
 /**
  * Whether a second helper's grip reaches: every held region lies within its

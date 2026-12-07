@@ -8,48 +8,51 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
-import { HUMAN_ARM_TRAJECTORY_ACCELERATION } from "../timing/HUMAN_ARM_TRAJECTORY_ACCELERATION";
-import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
-import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
-import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
+import type { IHumanArmSurfaceLiftReading } from "../../arm-contact/surface/IHumanArmSurfaceLiftReading";
+import { prepareHumanArmSurfaceLift } from "../../arm-contact/surface/prepareHumanArmSurfaceLift";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
+import {
+  preparePlacedHumanArmColliders,
+  type IPlacedHumanArmColliders,
+} from "../../arm-shape/HumanArmShapes";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
+import type { IHumanArmSweepHalfStep } from "../clearance/IHumanArmSweepHalfStep";
+import type { IHumanArmSweepStepNear } from "../clearance/IHumanArmSweepStepNear";
+import { prepareHumanArmTrajectoryMaterialSweep } from "../clearance/prepareHumanArmTrajectoryMaterialSweep";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import type { IWorst as IHumanArmTrajectoryModelWorst } from "../human-arm-trajectory-model/IWorst";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
+import { prepareStepLimit } from "../human-arm-trajectory-model/prepareStepLimit";
+import type { IEmbedded as IHumanArmTrajectoryOverlapEmbedded } from "../human-arm-trajectory-overlap/IEmbedded";
+import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
+import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
+import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
+import type { IPair as IHumanArmTrajectoryPairsPair } from "../human-arm-trajectory-pairs/IPair";
+import { angle as humanArmTrajectoryPairsAngle } from "../human-arm-trajectory-pairs/angle";
+import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
+import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
+import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
+import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
+import { prepareLinks as humanArmTrajectorySweepPrepareLinks } from "../human-arm-trajectory-sweep/prepareLinks";
 import { HUMAN_ARM_TRAJECTORY_PATH } from "../kinematics/HUMAN_ARM_TRAJECTORY_PATH";
 import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../kinematics/HUMAN_ARM_TRAJECTORY_ROTATION";
 import { HUMAN_ARM_TRAJECTORY_SITE } from "../kinematics/HUMAN_ARM_TRAJECTORY_SITE";
-import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
-import { preparePlacedHumanArmColliders, type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
-import type { IHumanArmSweepStepNear } from "../clearance/IHumanArmSweepStepNear";
-import type { IHumanArmSweepHalfStep } from "../clearance/IHumanArmSweepHalfStep";
-import type { IHumanArmSurfaceLiftReading } from "../../arm-contact/surface/IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
-import { prepareHumanArmSurfaceLift } from "../../arm-contact/surface/prepareHumanArmSurfaceLift";
+import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
+import { HUMAN_ARM_TRAJECTORY_ACCELERATION } from "../timing/HUMAN_ARM_TRAJECTORY_ACCELERATION";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
+import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
+import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
 import { prepareHumanArmTrajectoryLimits } from "./prepareHumanArmTrajectoryLimits";
-import { prepareHumanArmTrajectoryMaterialSweep } from "../clearance/prepareHumanArmTrajectoryMaterialSweep";
 import { prepareHumanArmTrajectoryRangeExcess } from "./prepareHumanArmTrajectoryRangeExcess";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
-import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
-import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
-import { prepareStepLimit } from "../human-arm-trajectory-model/prepareStepLimit";
-import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
-import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
-import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
-import { prepareLinks as humanArmTrajectorySweepPrepareLinks } from "../human-arm-trajectory-sweep/prepareLinks";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
-import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
-import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
-import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
-import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
-import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
-import { angle as humanArmTrajectoryPairsAngle } from "../human-arm-trajectory-pairs/angle";
-import type { IPair as IHumanArmTrajectoryPairsPair } from "../human-arm-trajectory-pairs/IPair";
-import type { IEmbedded as IHumanArmTrajectoryOverlapEmbedded } from "../human-arm-trajectory-overlap/IEmbedded";
-import type { IWorst as IHumanArmTrajectoryModelWorst } from "../human-arm-trajectory-model/IWorst";
 
 /**
  * The objective and the constraints' violations of an arms' trajectory at an
@@ -282,9 +285,7 @@ export function prepareHumanArmTrajectoryEvaluate(
     // The sweeps, forward probes and the reverse tests read the same collider
     // placement within this evaluation. Resolve its solids in the visiting
     // reader's order, so an unused solid cannot supply the first refusal.
-    const shaped: (IPlacedHumanArmColliders | undefined)[][] = x.map(
-      () => [],
-    );
+    const shaped: (IPlacedHumanArmColliders | undefined)[][] = x.map(() => []);
     function colliders(a: number, k: number): IPlacedHumanArmColliders {
       return (shaped[a]![k] ??= arms[a]!.colliders[k]!(placed[a]![k]!));
     }

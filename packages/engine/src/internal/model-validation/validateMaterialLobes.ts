@@ -59,11 +59,7 @@ export function validateMaterialLobes(
   }
   const sheen: IAutoMovieMaterial["sheen"] = material.sheen;
   if (sheen !== undefined) {
-    validateColor(
-      sheen.color,
-      `${path}.sheen.color`,
-      collector,
-    );
+    validateColor(sheen.color, `${path}.sheen.color`, collector);
     collector.range(
       `${path}.sheen.roughness`,
       sheen.roughness,

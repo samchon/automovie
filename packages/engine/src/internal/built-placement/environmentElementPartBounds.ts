@@ -4,6 +4,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import {
   environmentWorldMatrices,
 } from "../built-operation/environmentWorldMatrices";
@@ -23,8 +24,5 @@ export function environmentElementPartBounds(
   const model: IAutoMovieModel | undefined = environment.models.find(
     (candidate: IAutoMovieModel): boolean => candidate.id === modelId,
   );
-  return placedPartBoxes(
-    model,
-    environmentWorldMatrices(environment)[place]!,
-  );
+  return placedPartBoxes(model, environmentWorldMatrices(environment)[place]!);
 }

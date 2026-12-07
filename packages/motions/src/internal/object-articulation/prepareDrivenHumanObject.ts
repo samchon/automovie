@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-import { prepareHumanObjectActiveTravel } from "./prepareHumanObjectActiveTravel";
+
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { prepareHumanObjectActiveTravel } from "./prepareHumanObjectActiveTravel";
 
 /** Pose a driven prop only at a time with a travel state. */
 export function prepareDrivenHumanObject(

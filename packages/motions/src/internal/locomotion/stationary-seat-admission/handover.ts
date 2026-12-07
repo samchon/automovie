@@ -1,5 +1,5 @@
-import type { Results as StationarySeatAdmissionResults } from "./Results";
 import type { IHandover as IStationarySeatAdmissionHandover } from "./IHandover";
+import type { Results as StationarySeatAdmissionResults } from "./Results";
 
 /**
  * The preceding preparation can lend its admissions to this occurrence.

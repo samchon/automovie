@@ -1,6 +1,9 @@
-import type { IAutoMovieHumanBackProfile, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
-import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
+import type {
+  IAutoMovieHumanBackProfile,
+  IAutoMovieHumanBodyMeasures,
+} from "@automovie/interface";
 
+import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { HUMAN_BACK_PROFILE_COLUMN } from "./HUMAN_BACK_PROFILE_COLUMN";
 import { HUMAN_BACK_PROFILE_SHAPE } from "./HUMAN_BACK_PROFILE_SHAPE";
 

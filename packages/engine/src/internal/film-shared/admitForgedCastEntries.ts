@@ -1,4 +1,12 @@
-import { IAutoMovieCastMember, IAutoMovieForgeEntry, IAutoMovieModel, IAutoMovieValidation, type IAutoMovieForgedCast, type IAutoMovieViolationCollector } from "@automovie/interface";
+import {
+  IAutoMovieCastMember,
+  IAutoMovieForgeEntry,
+  IAutoMovieModel,
+  IAutoMovieValidation,
+  type IAutoMovieForgedCast,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { validateModel } from "../model-validation/validateModel";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { IDeclaredMember } from "./IDeclaredMember";

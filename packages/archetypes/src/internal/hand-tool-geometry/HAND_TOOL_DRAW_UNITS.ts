@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 
 /** Units shared by the hand-tool bands and whole table-knife model records. */

@@ -1,5 +1,4 @@
 import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
-
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";
 import type { IEquineJumpFlight } from "./IEquineJumpFlight";
 

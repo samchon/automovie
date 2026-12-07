@@ -1,6 +1,15 @@
-import type { IAutoMovieHumanLoftAperture, IAutoMovieHumanMouthArch, IAutoMovieHumanMouthConstruction, IAutoMovieHumanOralAnatomy, IAutoMovieHumanOralCavitySection, IAutoMovieHumanTongueRest, IAutoMovieHumanToothPlacement } from "@automovie/interface";
-import { HUMAN_MOUTH_CLOSED } from "./HUMAN_MOUTH_CLOSED";
-import { HUMAN_MOUTH_PITCH } from "./HUMAN_MOUTH_PITCH";
+import type {
+  IAutoMovieHumanLoftAperture,
+  IAutoMovieHumanMouthArch,
+  IAutoMovieHumanMouthConstruction,
+  IAutoMovieHumanOralAnatomy,
+  IAutoMovieHumanOralCavitySection,
+  IAutoMovieHumanTongueRest,
+  IAutoMovieHumanToothPlacement,
+} from "@automovie/interface";
+
+import { humanMouthArch } from "../mouth-arch/humanMouthArch";
+import { humanMouthArchPlace } from "../mouth-arch/humanMouthArchPlace";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
@@ -12,11 +21,10 @@ import { HUMAN_MOUTH_PRIOR_OVERBITE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_OVE
 import { HUMAN_MOUTH_PRIOR_OVERJET } from "../mouth-prior/HUMAN_MOUTH_PRIOR_OVERJET";
 import { HUMAN_MOUTH_PRIOR_PALATE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_PALATE";
 import { HUMAN_MOUTH_PRIOR_UPPER } from "../mouth-prior/HUMAN_MOUTH_PRIOR_UPPER";
+import { HUMAN_MOUTH_CLOSED } from "./HUMAN_MOUTH_CLOSED";
+import { HUMAN_MOUTH_PITCH } from "./HUMAN_MOUTH_PITCH";
 import { HUMAN_MOUTH_SAMPLES } from "./HUMAN_MOUTH_SAMPLES";
-import { humanMouthArch } from "../mouth-arch/humanMouthArch";
-import { humanMouthArchPlace } from "../mouth-arch/humanMouthArchPlace";
 import { humanMouthContactAt } from "./humanMouthContactAt";
-
 
 /** Place the mouth from the head. */
 export function humanMouthCreate(
@@ -184,10 +192,7 @@ export function humanMouthCreate(
       upperIncisor.neck[0] - upperIncisor.crown.depth,
       upperIncisor.neck[1] - HUMAN_MOUTH_PRIOR_MUCOSA,
     ],
-    palate: [
-      molar.neck[0],
-      molars.y + molars.up - HUMAN_MOUTH_PRIOR_MUCOSA,
-    ],
+    palate: [molar.neck[0], molars.y + molars.up - HUMAN_MOUTH_PRIOR_MUCOSA],
     tongue,
   };
   return { mouth, aperture: aperture(mouth, inputs) };
@@ -227,8 +232,7 @@ function aperture(
       else if ((s -= (Math.PI / 2) * g) < 2 * straight) {
         z = straight - s;
         up = g;
-      } else if ((s -= 2 * straight) < Math.PI * g)
-        arc(-straight, Math.PI / 2);
+      } else if ((s -= 2 * straight) < Math.PI * g) arc(-straight, Math.PI / 2);
       else if ((s -= Math.PI * g) < 2 * straight) {
         z = -straight + s;
         up = -g;

@@ -1,11 +1,11 @@
-import type {
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPreparedContact,
-} from "@automovie/interface";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPreparedContact,
+} from "@automovie/interface";
 
 /** Check that the entered support still names the same material bearing. */
 export function findSupport(

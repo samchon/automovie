@@ -1,9 +1,17 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanOperate, IAutoMovieMotionHumanOperateState, IAutoMovieMotionHumanOperateDrive, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieMotionHumanOperateState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { prepareDepth as operateInsertPrepareDepth } from "../../../striking-held/operate-insert/prepareDepth";
 import { amount as operateDriveAmount } from "../operate-drive/amount";
 import { foot as operateDriveFoot } from "../operate-drive/foot";
-import { prepareDepth as operateInsertPrepareDepth } from "../../../striking-held/operate-insert/prepareDepth";
 
 /*
  * The moving part of an operated mechanism on a prop that does not articulate,

@@ -2,23 +2,14 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeTrampoline } from "../../gym/AutoMovieArchetypeTrampoline";
-
 import { TRAMPOLINE_BANDS } from "./TRAMPOLINE_BANDS";
-
 import { TRAMPOLINE_BED } from "./TRAMPOLINE_BED";
-
 import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
-
 import { TRAMPOLINE_RAIL } from "./TRAMPOLINE_RAIL";
-
 import { TRAMPOLINE_UNITS } from "./TRAMPOLINE_UNITS";
 
 /** A trampoline: a sprung bed laced inside a frame on legs. */
@@ -51,16 +42,8 @@ export function createTrampolineArchetype(
   const halfZ: number = d.length / 2 + TRAMPOLINE_MARGIN;
   builder.box(
     "bed",
-    AutoMovieEngineVector3.create(
-      d.width,
-      TRAMPOLINE_BED,
-      d.length,
-    ),
-    AutoMovieEngineVector3.create(
-      0,
-      d.height - TRAMPOLINE_BED / 2,
-      0,
-    ),
+    AutoMovieEngineVector3.create(d.width, TRAMPOLINE_BED, d.length),
+    AutoMovieEngineVector3.create(0, d.height - TRAMPOLINE_BED / 2, 0),
     { color: "#1d1d1f" },
   );
   for (const [name, from, to] of [

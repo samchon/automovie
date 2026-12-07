@@ -1,4 +1,3 @@
-
 import type { IBody as IPalmSagittaBody } from "./palm-sagitta/IBody";
 import { PALM_BREADTH as PALM_SAGITTA_PALM_BREADTH } from "./palm-sagitta/PALM_BREADTH";
 

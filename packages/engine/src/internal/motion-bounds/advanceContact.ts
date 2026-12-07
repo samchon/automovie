@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
-import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
 
-import { gap } from "./gap";
+import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
 import type { Hit } from "./Hit";
 import type { IRoundState } from "./IRoundState";
 import type { Result } from "./Result";
 import type { Scalar } from "./Scalar";
+import { gap } from "./gap";
 import { unresolved } from "./unresolved";
 
 /** Advance covered samples under the FCL travel inequality. */

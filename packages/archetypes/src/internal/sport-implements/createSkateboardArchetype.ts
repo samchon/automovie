@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -25,7 +26,11 @@ export function createSkateboardArchetype(
       seed,
       params,
     );
-  const model: ISkateboardModel = draw.model("model", params.model, SKATEBOARD_MODELS);
+  const model: ISkateboardModel = draw.model(
+    "model",
+    params.model,
+    SKATEBOARD_MODELS,
+  );
   const d: Record<AutoMovieArchetypeSkateboard.Dimension, number> = {
     ...draw.dimensions(SKATEBOARD_BANDS),
     ...model.figures,

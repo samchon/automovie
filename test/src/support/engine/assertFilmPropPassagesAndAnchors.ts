@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IFilmPropUtilityInputs } from "./IFilmPropUtilityInputs";
 import { namedFacts } from "../archetypes/namedFacts";
 import { vclose } from "../numeric/vclose";
+import type { IFilmPropUtilityInputs } from "./IFilmPropUtilityInputs";
 import { propRegistry } from "./propPlacementFixtures/propRegistry";
 import { propSet } from "./propPlacementFixtures/propSet";
 

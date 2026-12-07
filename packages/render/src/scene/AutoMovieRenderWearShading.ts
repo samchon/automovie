@@ -1,5 +1,6 @@
 import type { IAutoMovieMaterialWear } from "@automovie/interface";
 import type * as THREE from "three";
+
 import type { IApplyMaterialWearResult } from "../internal/surface-shaders/IApplyMaterialWearResult";
 import { applyWearShading } from "../internal/surface-shaders/applyWearShading";
 

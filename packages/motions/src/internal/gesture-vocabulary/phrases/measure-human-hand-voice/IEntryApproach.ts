@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Where the hands approach the instrument from, with each hand's first second. */
 export interface IEntryApproach {

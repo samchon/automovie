@@ -1,13 +1,17 @@
-import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalRecoveryState,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalSupportSole } from "../../physics/AutoMovieEnginePhysicalSupportSole";
+import { preparePhysicalSupportSoleFoot } from "../physical-support/preparePhysicalSupportSoleFoot";
+import { preparePhysicalSupportSoleSide } from "../physical-support/preparePhysicalSupportSoleSide";
 import type { IAuthoredCaptureDesired } from "./IAuthoredCaptureDesired";
 import type { IPhysicalBalanceDisturbanceFoot } from "./IPhysicalBalanceDisturbanceFoot";
 import { preparePhysicalAuthoredCapture } from "./preparePhysicalAuthoredCapture";
 import { preparePhysicalBalancePlanOmega } from "./preparePhysicalBalancePlanOmega";
-import { preparePhysicalSupportSoleFoot } from "../physical-support/preparePhysicalSupportSoleFoot";
-import { preparePhysicalSupportSoleSide } from "../physical-support/preparePhysicalSupportSoleSide";
 
 export function preparePhysicalBalanceDisturbance(
   profile: IAutoMoviePhysicalProfile,
@@ -24,11 +28,7 @@ export function preparePhysicalBalanceDisturbance(
     preparePhysicalAuthoredCapture(profile);
   const feet: IPhysicalBalanceDisturbanceFoot[] = limbs.map(
     (limb, index): IPhysicalBalanceDisturbanceFoot => ({
-      foot: preparePhysicalSupportSoleFoot(
-        profile,
-        limb.bone,
-        index,
-      ),
+      foot: preparePhysicalSupportSoleFoot(profile, limb.bone, index),
       side: preparePhysicalSupportSoleSide(limbs, index),
     }),
   );
@@ -38,11 +38,7 @@ export function preparePhysicalBalanceDisturbance(
     stated: AutoMovieEnginePhysicalBalance.IDisturbance,
   ): NonNullable<IAutoMoviePhysicalRecoveryState["span"]> => {
     const omega: number = state.omega ?? planOmega(sense, state);
-    const authored: IAuthoredCaptureDesired = capture(
-      sense,
-      state,
-      omega,
-    );
+    const authored: IAuthoredCaptureDesired = capture(sense, state, omega);
     return {
     time: sense.time,
     center: { ...sense.center },

@@ -1,6 +1,6 @@
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
 /**
  * The band of the pack's drawn dimension: `croupClearance`, the croup piece's

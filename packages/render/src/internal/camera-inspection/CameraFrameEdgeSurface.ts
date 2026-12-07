@@ -1,6 +1,6 @@
+import type { IDeferredCameraFrameEdge } from "./IDeferredCameraFrameEdge";
 import type { IMeasuredCameraFrameEdge } from "./IMeasuredCameraFrameEdge";
 import type { INoCameraFrameEdge } from "./INoCameraFrameEdge";
-import type { IDeferredCameraFrameEdge } from "./IDeferredCameraFrameEdge";
 import type { IUnsupportedCameraFrameEdge } from "./IUnsupportedCameraFrameEdge";
 
 /*

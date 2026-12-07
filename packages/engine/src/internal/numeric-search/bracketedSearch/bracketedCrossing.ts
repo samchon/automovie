@@ -1,5 +1,5 @@
-import { foldRootSearch } from "./foldRootSearch";
 import type { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { foldRootSearch } from "./foldRootSearch";
 
 /**
  * Close a bracket onto where a continuous reading crosses its threshold.

@@ -1,7 +1,11 @@
-import type { IAutoMovieHumanBodyLane, IAutoMovieHumanBodyLaw, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyLane,
+  IAutoMovieHumanBodyLaw,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
+
 import { humanBodyLaneRealize } from "../body-lane/humanBodyLaneRealize";
 import { humanBodyLawDefine } from "./humanBodyLawDefine";
-
 
 /**
  * Complete the normal calibration by realizing its exact shared source
@@ -18,7 +22,9 @@ import { humanBodyLawDefine } from "./humanBodyLawDefine";
 export function humanBodyLawCalibrate(
   params: IAutoMovieHumanParameters,
 ): IAutoMovieHumanBodyLaw.IOutput {
-  const definition: IAutoMovieHumanBodyLaw.IDefinition = humanBodyLawDefine(params);
+  const definition: IAutoMovieHumanBodyLaw.IDefinition = humanBodyLawDefine(
+    params,
+  );
   const { standing, head: headLane, skeleton } = definition;
   const lane: IAutoMovieHumanBodyLane.IOutput =
     humanBodyLaneRealize(definition.lane);

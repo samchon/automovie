@@ -1,4 +1,5 @@
 import type { IAutoMovieRecoveryScalarIndex } from "@automovie/interface";
+
 import {
   createRecoveryScalarIndex,
 } from "../internal/scalar-intervals/createRecoveryScalarIndex";

@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanEffector, IAutoMovieMotionEvent, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
-import type { IHumanReachTrajectoryHold } from "../reach-placement/IHumanReachTrajectoryHold";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEffector,
+} from "@automovie/interface";
 
+import type { IHumanReachTrajectoryHold } from "../reach-placement/IHumanReachTrajectoryHold";
 import type { ITraced } from "./ITraced";
 
 /**

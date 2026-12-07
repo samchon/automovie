@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalProfile, IAutoMoviePlanPhysicalContactTargets } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePlanPhysicalContactTargets,
+} from "@automovie/interface";
 
 export type CoupledTargetDependenciesMember = {
   readonly body: string;

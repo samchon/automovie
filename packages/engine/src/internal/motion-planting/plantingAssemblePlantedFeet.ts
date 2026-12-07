@@ -1,4 +1,9 @@
-import type { IAutoMovieMotion, IAutoMovieKeyframe, IAutoMovieFootPlant, IAutoMoviePlantedFeet } from "@automovie/interface";
+import type {
+  IAutoMovieFootPlant,
+  IAutoMovieKeyframe,
+  IAutoMovieMotion,
+  IAutoMoviePlantedFeet,
+} from "@automovie/interface";
 
 /** Assemble corrected keyframes and stance metadata around the source clip. */
 export function plantingAssemblePlantedFeet(

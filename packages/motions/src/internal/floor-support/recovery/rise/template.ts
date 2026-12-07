@@ -1,12 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanRise, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanRise,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
-
-import { plan as risePlan } from "./plan";
-import { interrupts as riseInterrupts } from "./interrupts";
 import { balance as riseBalance } from "./balance";
+import { interrupts as riseInterrupts } from "./interrupts";
+import { plan as risePlan } from "./plan";
 
 /** Prepare the rise with its planned clock, seat-off events and cuts. */
 export function template(

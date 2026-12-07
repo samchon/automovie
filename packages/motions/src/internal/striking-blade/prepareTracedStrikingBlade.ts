@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStrikingBlade,
 } from "@automovie/interface";
+
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import {
   preparePrecisionStrokePeak,

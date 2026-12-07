@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { SOLID_RAIL_LEAN } from "./SOLID_RAIL_LEAN";
@@ -23,9 +26,7 @@ export function solidRailLeaned(
   const n: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
     AutoMovieEngineSolidVector.cross(j.u, j.v),
   );
-  const u: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-    j.u,
-  );
+  const u: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(j.u);
   if (n === null || u === null) return;
   const t: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(n, d);
   const x: number = AutoMovieEngineSolidVector.dot(u, d);

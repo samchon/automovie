@@ -1,5 +1,5 @@
-import { PREHENSION_APERTURE_SLOPE } from "./PREHENSION_APERTURE_SLOPE";
 import { PREHENSION_APERTURE_INTERCEPT } from "./PREHENSION_APERTURE_INTERCEPT";
+import { PREHENSION_APERTURE_SLOPE } from "./PREHENSION_APERTURE_SLOPE";
 
 /**
  * The peak grip aperture for an object width, metres.

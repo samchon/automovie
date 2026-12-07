@@ -1,17 +1,26 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { prepareHumanCurve } from "../prepareHumanCurve";
-import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IKey as IPrepareStepOverKey } from "./IKey";
+import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareHumanCurve } from "../prepareHumanCurve";
 import type { IFitError as IPrepareStepOverFitError } from "./IFitError";
-import { prepareVector as prepareStepOverPrepareVector } from "./prepareVector";
-import { goal as prepareStepOverGoal } from "./goal";
-import { rotationKeys as prepareStepOverRotationKeys } from "./rotationKeys";
+import type { IGoal as IPrepareStepOverGoal } from "./IGoal";
+import type { IKey as IPrepareStepOverKey } from "./IKey";
 import type { Joint as PrepareStepOverJoint } from "./Joint";
 import { angles as prepareStepOverAngles } from "./angles";
-import type { IGoal as IPrepareStepOverGoal } from "./IGoal";
+import { goal as prepareStepOverGoal } from "./goal";
 import { positionError as prepareStepOverPositionError } from "./positionError";
+import { prepareVector as prepareStepOverPrepareVector } from "./prepareVector";
+import { rotationKeys as prepareStepOverRotationKeys } from "./rotationKeys";
 
 /** Prepare a foot's fit error against its keyed ankle, attitude and toes. */
 export function prepareFootRead(
@@ -19,16 +28,23 @@ export function prepareFootRead(
   side: AutoMovieHumanSide,
 ): (t: number, posture: IAutoMovieMotionHumanPosture, terms?: IPrepareStepOverFitError[]) => number {
   const position: (t: number) => IAutoMovieVector3 =
-    prepareStepOverPrepareVector(keys, (p) => prepareStepOverGoal(p, side).point);
+    prepareStepOverPrepareVector(
+      keys,
+      (p) => prepareStepOverGoal(p, side).point,
+    );
   const rotation: (t: number) => IAutoMovieQuaternion = prepareReadPreparedRotation(
     prepareHumanCurve({
       type: "rotation",
-      keys: prepareStepOverRotationKeys(keys, (p) => prepareStepOverGoal(p, side).rotation),
+      keys: prepareStepOverRotationKeys(
+        keys,
+        (p) => prepareStepOverGoal(p, side).rotation,
+      ),
     }),
   );
   const bone: PrepareStepOverJoint = `${side}Toes`;
-  const toes: (t: number) => IAutoMovieVector3 = prepareStepOverPrepareVector(keys, (p) =>
-    prepareStepOverAngles(p, bone),
+  const toes: (t: number) => IAutoMovieVector3 = prepareStepOverPrepareVector(
+    keys,
+    (p) => prepareStepOverAngles(p, bone),
   );
   return (t: number, posture: IAutoMovieMotionHumanPosture, terms?: IPrepareStepOverFitError[]): number => {
     const limb: IPrepareStepOverGoal = prepareStepOverGoal(posture, side);

@@ -1,6 +1,10 @@
 import { AutoMovieEngineRenderShadow } from "@automovie/engine";
-import type { IAutoMovieLight, IAutoMovieSceneEnvironment } from "@automovie/interface";
+import type {
+  IAutoMovieLight,
+  IAutoMovieSceneEnvironment,
+} from "@automovie/interface";
 import * as THREE from "three";
+
 import { readShadowLightSource } from "./readShadowLightSource";
 
 /**

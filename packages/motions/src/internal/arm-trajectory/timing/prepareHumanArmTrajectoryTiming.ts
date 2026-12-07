@@ -1,17 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
-import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
-import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
-import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
-import type {
-  IHumanMinimumJerkSplineDerivatives,
-} from "../../posture-curves/IHumanMinimumJerkSplineDerivatives";
+
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import type {
   IHumanPathParameterizationProblem,
 } from "../../path-timing/IHumanPathParameterizationProblem";
@@ -19,13 +16,20 @@ import type {
   IHumanPathParameterizationResult,
 } from "../../path-timing/IHumanPathParameterizationResult";
 import { parametrizeHumanPath } from "../../path-timing/parametrizeHumanPath";
+import { timeHumanPath } from "../../path-timing/timeHumanPath";
+import type {
+  IHumanMinimumJerkSplineDerivatives,
+} from "../../posture-curves/IHumanMinimumJerkSplineDerivatives";
 import {
   prepareHumanMinimumJerkSplineDerivatives,
 } from "../../posture-curves/prepareHumanMinimumJerkSplineDerivatives";
-import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import { timeHumanPath } from "../../path-timing/timeHumanPath";
+import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
+import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
 import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
+import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
 
 /*
  * A laid trajectory's time-optimal timing along its own path, and the trajectory
@@ -122,32 +126,32 @@ export function prepareHumanArmTrajectoryTiming(
   // that place's path derivative.
     const probes: number[][] = s.map((): number[] => []);
     x.forEach((arm: readonly (readonly number[])[], a: number): void => {
-    const local: number[][][] = HUMAN_ARM_TRAJECTORY_SPEED.map(
-      (): number[][] => [],
-    );
-    s.forEach((_: number, k: number): void => {
-      const { frame, turn, place }: IBase = bases[a]![k]!;
-      const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = place(arm[k]!);
-      HUMAN_ARM_TRAJECTORY_SPEED.forEach((p: number, i: number): void => {
-        const at: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          turn,
-          AutoMovieEngineVector3.subtract(
-            placed.probes[p]![0],
-            frame.parent.position,
-          ),
-        );
-        local[i]!.push([at.x, at.y, at.z]);
-      });
-    });
-    for (const trajectory of local) {
-      const rate: readonly IHumanMinimumJerkSplineDerivatives[] = derivatives(
-        trajectory,
+      const local: number[][][] = HUMAN_ARM_TRAJECTORY_SPEED.map(
+        (): number[][] => [],
       );
       s.forEach((_: number, k: number): void => {
-        probes[k]!.push(Math.hypot(...rate[k]!.velocity));
+        const { frame, turn, place }: IBase = bases[a]![k]!;
+        const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = place(arm[k]!);
+        HUMAN_ARM_TRAJECTORY_SPEED.forEach((p: number, i: number): void => {
+          const at: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+            turn,
+            AutoMovieEngineVector3.subtract(
+              placed.probes[p]![0],
+              frame.parent.position,
+            ),
+          );
+          local[i]!.push([at.x, at.y, at.z]);
+        });
       });
-    }
-  });
+      for (const trajectory of local) {
+        const rate: readonly IHumanMinimumJerkSplineDerivatives[] = derivatives(
+          trajectory,
+        );
+        s.forEach((_: number, k: number): void => {
+          probes[k]!.push(Math.hypot(...rate[k]!.velocity));
+        });
+      }
+    });
 
     const parametrization: IHumanPathParameterizationResult = parametrizeHumanPath(
       {

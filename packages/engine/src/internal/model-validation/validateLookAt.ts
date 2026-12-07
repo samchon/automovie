@@ -7,8 +7,8 @@ import {
 } from "@automovie/interface";
 
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import type { LookAtRange } from "./LookAtRange";
 import { EYES } from "./EYES";
+import type { LookAtRange } from "./LookAtRange";
 import { RANGES } from "./RANGES";
 import { negativeReach } from "./negativeReach";
 import { positiveReach } from "./positiveReach";

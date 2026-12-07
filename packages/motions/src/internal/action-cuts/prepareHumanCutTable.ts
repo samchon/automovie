@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanCut,
   IAutoMovieMotionHumanInterruptRow,
 } from "@automovie/interface";
-import { prepareHumanCutRow } from "./prepareHumanCutRow";
-import { humanCutWindowsOverlap } from "./humanCutWindowsOverlap";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanCutWindowsOverlap } from "./humanCutWindowsOverlap";
+import { prepareHumanCutRow } from "./prepareHumanCutRow";
 
 /** Create the target table and refuse overlapping rows in authored order. */
 export function prepareHumanCutTable(

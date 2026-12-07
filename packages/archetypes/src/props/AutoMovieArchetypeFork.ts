@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
-
 import { createForkArchetype } from "../internal/hand-tool-geometry/createForkArchetype";
 
 /** Constructs a steel fork with a precision grip and axial tines contact. */

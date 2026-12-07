@@ -20,14 +20,14 @@ import {
 import {
   placePhysicalShapeSupportFrame,
 } from "../physical-shape/support/placePhysicalShapeSupportFrame";
+import { rotateVector } from "../rotation/quaternion";
+import { add, addScaled, scale, subtract } from "../vectors/vector3";
 import { CONTACT_BOX_CORNERS } from "./CONTACT_BOX_CORNERS";
 import { CONTACT_SUPPORT_FRAME } from "./CONTACT_SUPPORT_FRAME";
 import type { IShapeContact } from "./IShapeContact";
 import { SHAPE_NEAREST_AT } from "./SHAPE_NEAREST_AT";
 import type { ShapeNearestAt } from "./ShapeNearestAt";
 import { readRoundPair } from "./readRoundPair";
-import { add, addScaled, scale, subtract } from "../vectors/vector3";
-import { rotateVector } from "../rotation/quaternion";
 
 export function readShapePairContact(
   a: IShapeContact,
@@ -151,10 +151,7 @@ export function readShapePairContact(
     }
 
     function place(local: IAutoMovieVector3): IAutoMovieVector3 {
-      return add(
-        centre,
-        rotateVector(rotation, local),
-      );
+      return add(centre, rotateVector(rotation, local));
     }
   }
 
@@ -167,34 +164,20 @@ export function readShapePairContact(
         a.support(
           frameA === undefined
             ? a.place(poseA)
-            : placePhysicalShapeSupportFrame(
-                frameA.rotation,
-                frameA.centre,
-              ),
+            : placePhysicalShapeSupportFrame(frameA.rotation, frameA.centre),
         ),
         b.support(
           frameB === undefined
             ? b.place(poseB)
-            : placePhysicalShapeSupportFrame(
-                frameB.rotation,
-                frameB.centre,
-              ),
+            : placePhysicalShapeSupportFrame(frameB.rotation, frameB.centre),
         ),
       );
     if (deep !== null) {
       return {
         distance: -(deep.depth + radiusA + radiusB),
         normal: deep.normal,
-        pointA: addScaled(
-          deep.pointA,
-          deep.normal,
-          radiusA,
-        ),
-        pointB: addScaled(
-          deep.pointB,
-          deep.normal,
-          -radiusB,
-        ),
+        pointA: addScaled(deep.pointA, deep.normal, radiusA),
+        pointB: addScaled(deep.pointB, deep.normal, -radiusB),
       };
     }
   }

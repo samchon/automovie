@@ -1,10 +1,11 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
-import type { IMotionKeyClock } from "../key-clock/IMotionKeyClock";
-import type { IMotionKeyLocation } from "../key-clock/IMotionKeyLocation";
+
 import type {
   AutoMovieEngineMotionKeyChannels,
 } from "../../../motion/AutoMovieEngineMotionKeyChannels";
+import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
+import type { IMotionKeyClock } from "../key-clock/IMotionKeyClock";
+import type { IMotionKeyLocation } from "../key-clock/IMotionKeyLocation";
 import type { CompiledKeyChannel } from "./CompiledKeyChannel";
 import type { IKeyChannelDemand } from "./IKeyChannelDemand";
 import type { IKeyChannelMeasures } from "./IKeyChannelMeasures";
@@ -30,9 +31,7 @@ export function bindKeyChannelReads(
   | IAutoMovieEngineRefusal<"channel"> {
   if (selections.length === 0)
     return { success: true, value: (): readonly unknown[] => [] };
-  const indexByChannel: number[] = new Array<number>(channels.length).fill(
-    -1,
-  );
+  const indexByChannel: number[] = new Array<number>(channels.length).fill(-1);
   const plan: IKeyChannelDemand[] = [];
   const slots: IKeyChannelSlot[] = [];
   for (const [i, { channel, demand }] of selections.entries()) {

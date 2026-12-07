@@ -1,4 +1,5 @@
 import { IAutoMovieSemanticMask } from "@automovie/interface";
+
 import { exactSemanticMaskKeys } from "./exactSemanticMaskKeys";
 
 /*

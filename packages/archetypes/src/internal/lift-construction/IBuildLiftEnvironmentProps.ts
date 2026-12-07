@@ -1,4 +1,5 @@
 import type { IAutoMovieEnvironmentModule } from "@automovie/interface";
+
 import type { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";

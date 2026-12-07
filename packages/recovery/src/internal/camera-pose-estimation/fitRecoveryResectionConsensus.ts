@@ -9,6 +9,7 @@ import type {
   IAutoMovieRecoveryResectionScore,
   IAutoMovieRecoveryResectionTrace,
 } from "@automovie/interface";
+
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import {
   requiredRecoveryCameraTrials,
@@ -48,11 +49,7 @@ export function fitRecoveryResectionConsensus(
     let cost: number = 0;
     for (let at: number = 0; at < points.length; at++) {
       const projection: IAutoMovieRecoveryMapProjection | null =
-        projectRecoveryMapPoint(
-          pose,
-          points[at]!,
-          intrinsic,
-        );
+        projectRecoveryMapPoint(pose, points[at]!, intrinsic);
       const error: number =
         projection === null
           ? Infinity

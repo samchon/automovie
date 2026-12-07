@@ -1,5 +1,14 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanVariation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";

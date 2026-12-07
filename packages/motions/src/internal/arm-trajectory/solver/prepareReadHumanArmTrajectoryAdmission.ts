@@ -1,8 +1,8 @@
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
 import { prepareReadHumanArmKnots } from "../timing/prepareReadHumanArmKnots";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import type { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * The reading of an arms' trajectory as it is played back: the knots'

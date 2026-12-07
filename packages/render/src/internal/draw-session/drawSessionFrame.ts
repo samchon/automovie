@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
-import { drawSessionCall } from "./drawSessionCall";
 import type { IDrawSession } from "./IDrawSession";
+import { drawSessionCall } from "./drawSessionCall";
 
 /**
  * Draw one delivered frame in every given pass through the subject's own

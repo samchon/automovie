@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Every distinct hull edge once, as its two corner points.

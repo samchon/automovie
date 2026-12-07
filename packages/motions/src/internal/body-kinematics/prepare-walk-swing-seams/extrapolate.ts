@@ -1,7 +1,8 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
+
 import type { IFoot } from "./IFoot";
 
 /**

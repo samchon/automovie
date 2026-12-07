@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalStanceHip } from "../../physics/AutoMovieEnginePhysicalStanceHip";
 import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 
@@ -7,9 +8,7 @@ export function preparePhysicalStanceHipExceeds(
 ): (input: AutoMovieEnginePhysicalStanceHip.IExceedsInput) => boolean {
   return (input: AutoMovieEnginePhysicalStanceHip.IExceedsInput): boolean => {
     const edge: IAutoMovieVector3 =
-    preparePhysicalBalanceNearest(input.support)(
-      input.capture,
-    );
+    preparePhysicalBalanceNearest(input.support)(input.capture);
     const gap: number = Math.hypot(
       input.capture.x - edge.x,
       input.capture.z - edge.z,

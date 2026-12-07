@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanTouchEffectors,
   IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieMotionHumanTouchEffectors,
 } from "@automovie/interface";
 
 /** The placement and shape of each hand surface that can touch a region. */

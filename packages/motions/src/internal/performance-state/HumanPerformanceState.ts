@@ -24,56 +24,56 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
-  type IHumanActionIndex,
-  type IHumanPerformanceIndex,
   createHumanPerformanceIndex,
   findHumanPerson,
+  type IHumanActionIndex,
+  type IHumanPerformanceIndex,
 } from "../action-placement";
-import {
-  prepareHumanLayerWindow,
-} from "../performance-layers/prepareHumanLayerWindow";
-import {
-  collectHumanObjectWriters,
-} from "../object-articulation/collectHumanObjectWriters";
-import {
-  readProvisionalHumanObjectTravel,
-} from "../object-articulation/readProvisionalHumanObjectTravel";
-import {
-  prepareHumanObjectSettlement,
-} from "../object-articulation/prepareHumanObjectSettlement";
+import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
+import { admitHumanSharedCarry } from "../assisted-transitions/admitHumanSharedCarry";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
+import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
+import { prepareHumanGroupContacts } from "../group-contact/prepareHumanGroupContacts";
+import { indexSharedCarry } from "../human-contact-windows/human-performance-hold/indexSharedCarry";
+import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
+import { arrestHumanStrikes } from "../human-hit-resolution/arrestHumanStrikes";
+import { HumanPerformanceSoftBudget } from "../human-performance-reading/HumanPerformanceSoftBudget";
+import { createHumanPerformancePerson } from "../human-performance-reading/createHumanPerformancePerson";
+import { attach as humanPerformanceBondsAttach } from "../human-performance-reading/human-performance-bonds/attach";
+import { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
+import { validate as humanPerformanceOverlaysValidate } from "../human-performance-reading/human-performance-overlays/validate";
+import { prepareSweep as humanPropFlightPrepareSweep } from "../human-performance-reading/human-prop-flight/prepareSweep";
+import { prepareHumanPerformance } from "../human-performance-reading/prepareHumanPerformance";
 import {
   prepareHumanPerformancePropDisplay,
 } from "../human-performance-reading/prepareHumanPerformancePropDisplay";
 import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import {
-  resolveHumanPerformanceSchedule,
-} from "../performance-schedule/resolveHumanPerformanceSchedule";
-import { HumanPerformanceSoftBudget } from "../human-performance-reading/HumanPerformanceSoftBudget";
-import { listHumanTethersForProp } from "../tethered-props/listHumanTethersForProp";
-import { admitHumanSharedCarry } from "../assisted-transitions/admitHumanSharedCarry";
+  collectHumanObjectWriters,
+} from "../object-articulation/collectHumanObjectWriters";
+import { prepareHumanDrivenProp } from "../object-articulation/prepareHumanDrivenProp";
+import {
+  prepareHumanObjectSettlement,
+} from "../object-articulation/prepareHumanObjectSettlement";
+import {
+  readProvisionalHumanObjectTravel,
+} from "../object-articulation/readProvisionalHumanObjectTravel";
 import {
   anchorHumanPerformanceLayers,
 } from "../performance-layers/anchorHumanPerformanceLayers";
-import { arrestHumanStrikes } from "../human-hit-resolution/arrestHumanStrikes";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
-import { createHumanPerformancePerson } from "../human-performance-reading/createHumanPerformancePerson";
-import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
-import { prepareHumanDrivenProp } from "../object-articulation/prepareHumanDrivenProp";
-import { prepareHumanGroupContacts } from "../group-contact/prepareHumanGroupContacts";
-import { prepareHumanPerformance } from "../human-performance-reading/prepareHumanPerformance";
+import {
+  prepareHumanLayerWindow,
+} from "../performance-layers/prepareHumanLayerWindow";
 import { sourceHumanLayers } from "../performance-layers/sourceHumanLayers";
+import {
+  resolveHumanPerformanceSchedule,
+} from "../performance-schedule/resolveHumanPerformanceSchedule";
 import { validateInitialPropMounts } from "../rider-placement/validateInitialPropMounts";
-import { prepareSweep as humanPropFlightPrepareSweep } from "../human-performance-reading/human-prop-flight/prepareSweep";
-import { indexSharedCarry } from "../human-contact-windows/human-performance-hold/indexSharedCarry";
-import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
-import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
-import { validate as humanPerformanceOverlaysValidate } from "../human-performance-reading/human-performance-overlays/validate";
-import { attach as humanPerformanceBondsAttach } from "../human-performance-reading/human-performance-bonds/attach";
-import { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
+import { listHumanTethersForProp } from "../tethered-props/listHumanTethersForProp";
 import type { IHumanPerformanceBuildOptions } from "./IHumanPerformanceBuildOptions";
 import type { IHumanPerformanceState } from "./IHumanPerformanceState";
 import type { IHumanPlacementSession } from "./IHumanPlacementSession";

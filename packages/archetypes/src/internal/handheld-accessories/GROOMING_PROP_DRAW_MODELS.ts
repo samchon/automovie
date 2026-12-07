@@ -1,8 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
+import type { GroomingPropDrawFigures } from "./GroomingPropDrawFigures";
 import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
 import type { IGroomingPropDrawKindModels } from "./IGroomingPropDrawKindModels";
-import type { GroomingPropDrawFigures } from "./GroomingPropDrawFigures";
 
 /**
  * Recorded Alltub widths and paired razor lengths and masses. Each kind uses

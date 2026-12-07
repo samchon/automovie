@@ -1,41 +1,42 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
-  IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
+
+import {
+  HUMAN_ARM_TRAJECTORY_STEP,
+} from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import {
+  prepareOwn as autoMovieMotionHumanAuditTangleMarginPrepareOwn,
+} from "../../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareOwn";
+import {
+  prepareMotionHumanAuditDepths,
+} from "../../collider-audit/prepareMotionHumanAuditDepths";
+import {
+  prepareHumanColliderPlacement,
+} from "../../collider-placement/prepareHumanColliderPlacement";
 import type {
   IProps as ISitHandMeetProps,
 } from "../../seated-placement/sit-hand-meet/IProps";
 import type {
   Posture as SitHandMeetPosture,
 } from "../../seated-placement/sit-hand-meet/Posture";
-import type { IHand } from "./IHand";
-import {
-  group as autoMovieMotionHumanAuditTangleModelGroup,
-} from "../auto-movie-motion-human-audit-tangle-model/group";
-import {
-  prepareMotionHumanAuditDepths,
-} from "../../collider-audit/prepareMotionHumanAuditDepths";
-import type { IRead } from "./IRead";
-import {
-  prepareOwn as autoMovieMotionHumanAuditTangleMarginPrepareOwn,
-} from "../../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareOwn";
-import { humanJointTriple } from "../humanJointTriple";
-import {
-  HUMAN_ARM_TRAJECTORY_STEP,
-} from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
-import { preparePoseBones } from "../preparePoseBones";
-import {
-  prepareHumanColliderPlacement,
-} from "../../collider-placement/prepareHumanColliderPlacement";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../HUMAN_ARM_TRAJECTORY_DEPTH";
 import type {
   Target as AutoMovieMotionHumanAuditTangleModelTarget,
 } from "../auto-movie-motion-human-audit-tangle-model/Target";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../HUMAN_ARM_TRAJECTORY_DEPTH";
+import {
+  group as autoMovieMotionHumanAuditTangleModelGroup,
+} from "../auto-movie-motion-human-audit-tangle-model/group";
+import { humanJointTriple } from "../humanJointTriple";
+import { preparePoseBones } from "../preparePoseBones";
+import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
+import type { IHand } from "./IHand";
+import type { IRead } from "./IRead";
 
 /**
  * Prepare the read of the original grid once, checking each hand until its

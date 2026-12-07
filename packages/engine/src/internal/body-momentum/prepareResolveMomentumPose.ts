@@ -1,4 +1,9 @@
-import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareResolveCenterOfMassMean } from "../center-of-mass/prepareResolveCenterOfMassMean";
 import type { IMomentumPart } from "./IMomentumPart";

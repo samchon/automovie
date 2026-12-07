@@ -10,10 +10,10 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
+import { identity } from "../../rotation/quaternion/identity";
 import { BONE_COUNT } from "../../skeleton-bones/BONE_COUNT";
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
-import { identity } from "../../rotation/quaternion/identity";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
 import { NO_JOINT_AXES } from "../joint-axes/NO_JOINT_AXES";
@@ -100,8 +100,7 @@ export function preparePoseResolution(
     }
 
   const demand: boolean[] = [];
-  for (const bone of requested ?? [])
-    demand[BONE_INDEX[bone]] = true;
+  for (const bone of requested ?? []) demand[BONE_INDEX[bone]] = true;
 
   // Reserve a bone's row before its children, and drop a row that neither
   // outputs nor parents a kept one.

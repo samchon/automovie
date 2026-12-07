@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanHeadNoseFrame, IAutoMovieHumanHeadPrior } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadNoseFrame,
+  IAutoMovieHumanHeadPrior,
+} from "@automovie/interface";
+
 import { humanHeadMathBell4 } from "../head-math/humanHeadMathBell4";
 
 /**

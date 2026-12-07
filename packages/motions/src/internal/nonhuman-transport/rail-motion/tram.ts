@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionPose,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
+
 import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
 import { train } from "./train";
 

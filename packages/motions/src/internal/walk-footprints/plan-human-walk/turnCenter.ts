@@ -1,5 +1,11 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanStep, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IWalkPath } from "../IWalkPath";
 import { ankleMiddle } from "./ankleMiddle";
 

@@ -1,4 +1,9 @@
-import type { IAutoMovieMeshRayCaster, IAutoMovieMeshRayHit, IAutoMovieMeshRayQueryOptions } from "@automovie/interface";
+import type {
+  IAutoMovieMeshRayCaster,
+  IAutoMovieMeshRayHit,
+  IAutoMovieMeshRayQueryOptions,
+} from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { assertRayTrial } from "./assertRayTrial";

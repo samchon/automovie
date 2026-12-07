@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanCarriedGoal } from "../../assisted-transitions/humanCarriedGoal";
-import { SIDES } from "../../reference-frames/SIDES";
 import type { IPreparedPostureClosed } from "../../prepared-track-sampling/IPreparedPostureClosed";
+import { SIDES } from "../../reference-frames/SIDES";
 import { ARM } from "./ARM";
 import type { Build } from "./Build";
 import type { Evaluate } from "./Evaluate";

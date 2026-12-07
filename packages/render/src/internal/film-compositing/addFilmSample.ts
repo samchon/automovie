@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { collectFilmOverlays } from "./collectFilmOverlays";
+
 import type { IFilmSampleSum } from "./IFilmSampleSum";
-import type { IFilmSampleSumProps } from "./IFilmSampleSumProps";
-import { prepareFilmSampleSumTargets } from "./prepareFilmSampleSumTargets";
 import type { IFilmSampleSumPrior } from "./IFilmSampleSumPrior";
+import type { IFilmSampleSumProps } from "./IFilmSampleSumProps";
+import { collectFilmOverlays } from "./collectFilmOverlays";
+import { prepareFilmSampleSumTargets } from "./prepareFilmSampleSumTargets";
 
 /**
  * Render sample `index` of `count` into `linear` and add it to the sum; after

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 

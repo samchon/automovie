@@ -2,6 +2,7 @@ import {
   AutoMovieEngineMotionChain,
   type IAutoMovieEngineMotionChainWaveTransverse,
 } from "@automovie/engine";
+
 import { bodyTail as bodyTailImplementation } from "../internal/nonhuman-propulsion/fish";
 
 /** Body-wave actions for fish and eels. */

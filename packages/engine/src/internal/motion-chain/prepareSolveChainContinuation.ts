@@ -7,12 +7,12 @@ import type {
 
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import type { IAutoMovieEngineChainContinuationObserver } from "../../motion/IAutoMovieEngineChainContinuationObserver";
-import { prepareFitChainBend } from "./prepareFitChainBend";
-import { prepareFitHingedChainBend } from "../hinged-arm-fit/prepareFitHingedChainBend";
-import { prepareOrientChainBend } from "./prepareOrientChainBend";
-import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
 import { prepareContinueHingedOrientation } from "../hinged-arm-fit/continue-hinged-orientation/prepareContinueHingedOrientation";
 import type { IFitHingedChainBendResult as IPrepareFitHingedChainBendFitHingedChainBendResult } from "../hinged-arm-fit/prepare-fit-hinged-chain-bend/IFitHingedChainBendResult";
+import { prepareFitHingedChainBend } from "../hinged-arm-fit/prepareFitHingedChainBend";
+import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
+import { prepareFitChainBend } from "./prepareFitChainBend";
+import { prepareOrientChainBend } from "./prepareOrientChainBend";
 
 /**
  * A reader that solves one target of a deterministic constrained-curve owner. After original

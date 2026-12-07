@@ -1,4 +1,10 @@
-import type { IAutoMovieFootfallPattern, IAutoMoviePhysicalBalance, IAutoMoviePhysicalSupportPatch, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFootfallPattern,
+  IAutoMoviePhysicalBalance,
+  IAutoMoviePhysicalSupportPatch,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { add, scale } from "../vectors/vector3";
@@ -40,7 +46,9 @@ export function preparePhysicalBalanceAssess(
   // The capture point needs a step once it leaves the outline the stance
   // holds its centre of pressure inside (Koolen et al., Corollary 3).
   const inset: number = fixed.inset ?? 0;
-  const held: ReturnType<typeof preparePhysicalBalanceHeld> = preparePhysicalBalanceHeld({ inset });
+  const held: ReturnType<typeof preparePhysicalBalanceHeld> = preparePhysicalBalanceHeld(
+    { inset },
+  );
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
     prepareConvexHull2D();
   const limbs: Record<string, IAutoMovieFootfallPattern.ILimb | undefined> =
@@ -81,7 +89,9 @@ export function preparePhysicalBalanceAssess(
     ),
   );
     const outside: number = preparePhysicalBalanceExcess(polygon)(capturePoint);
-    const beyond: number = preparePhysicalBalanceExcess(held(polygon))(capturePoint);
+    const beyond: number = preparePhysicalBalanceExcess(held(polygon))(
+      capturePoint,
+    );
     const result: IAutoMoviePhysicalBalance.IResult = {
       state: "unrecoverable",
       capturePoint,

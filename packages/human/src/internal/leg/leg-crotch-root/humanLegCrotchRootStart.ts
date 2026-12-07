@@ -1,5 +1,11 @@
 import { AutoMovieEngineEnvelope } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegCrotchFillet, IAutoMovieHumanLegCrotchRoot, IAutoMovieHumanLimbRootStrip } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegCrotchFillet,
+  IAutoMovieHumanLegCrotchRoot,
+  IAutoMovieHumanLimbRootStrip,
+} from "@automovie/interface";
+
 import { HUMAN_EVENT_JOIN_RING_TAPER } from "../../root-attachment/event-join-ring/HUMAN_EVENT_JOIN_RING_TAPER";
 
 /**

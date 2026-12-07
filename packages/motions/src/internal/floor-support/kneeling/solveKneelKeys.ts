@@ -1,27 +1,28 @@
-import type { IKneelKeys } from "./IKneelKeys";
-import type { IKneelFootKey } from "./IKneelFootKey";
-import { prepareKneelTuckedFoot } from "./prepareKneelTuckedFoot";
-import type { IKneelKey } from "./IKneelKey";
-import { KNEEL_SIT_FLEXION } from "./KNEEL_SIT_FLEXION";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   AutoMovieHumanSide,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFrameForward } from "../crawl/humanFrameForward";
-import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import {
   prepareHumanFootPivotPlacement,
 } from "../../foot-support/prepareHumanFootPivotPlacement";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
+import { humanFrameForward } from "../crawl/humanFrameForward";
+import type { IKneelFootKey } from "./IKneelFootKey";
+import type { IKneelKey } from "./IKneelKey";
+import type { IKneelKeys } from "./IKneelKeys";
+import { KNEEL_SIT_FLEXION } from "./KNEEL_SIT_FLEXION";
 import { kneelPlace } from "./kneelPlace";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareKneelTrailingFoot } from "./prepareKneelTrailingFoot";
+import { prepareKneelTuckedFoot } from "./prepareKneelTuckedFoot";
 import type { SolveKind } from "./solve-kneel-keys/SolveKind";
 
 /**
@@ -121,7 +122,11 @@ export function solveKneelKeys(
     hipK,
     AutoMovieEngineVector3.scale(up, m.thigh),
   );
-  const backFoot: IKneelFootKey = prepareKneelTuckedFoot(body, k)(kneeK, yaw, foot0[k].at.y);
+  const backFoot: IKneelFootKey = prepareKneelTuckedFoot(body, k)(
+    kneeK,
+    yaw,
+    foot0[k].at.y,
+  );
 
   function feet(front: IKneelFootKey): IKneelKey["feet"] {
     return f === "left"

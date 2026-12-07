@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";
-import { shiftFurnishingRect } from "./shiftFurnishingRect";
-import { projectFurnishingRect } from "./projectFurnishingRect";
 import { planFurnishingRect } from "./planFurnishingRect";
+import { projectFurnishingRect } from "./projectFurnishingRect";
+import { shiftFurnishingRect } from "./shiftFurnishingRect";
 
 /**
  * Place a model at a room position and heading with its underside on the
@@ -39,6 +39,10 @@ export function locateFurnishingRect(
     y: -bounds.min.y,
     z,
     rotation,
-    rect: shiftFurnishingRect(projectFurnishingRect(planFurnishingRect(bounds), rotation), x, z),
+    rect: shiftFurnishingRect(
+      projectFurnishingRect(planFurnishingRect(bounds), rotation),
+      x,
+      z,
+    ),
   };
 }

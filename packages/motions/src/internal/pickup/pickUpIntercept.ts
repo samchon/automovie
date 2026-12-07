@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 
 /**

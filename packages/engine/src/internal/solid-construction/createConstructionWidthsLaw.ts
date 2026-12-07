@@ -45,9 +45,7 @@ export function createConstructionWidthsLaw(
           `the ${side} chord table needs at least four positive values`,
         );
       const table: CreateConstructionWidthsWidthLaw = createConstructionWidthsPeriodic(
-        width.values.map(
-          (v: number): number => v * CONSTRUCTION_VIEWS_SCALE,
-        ),
+        width.values.map((v: number): number => v * CONSTRUCTION_VIEWS_SCALE),
         0,
       );
       if (width.clock !== "phase") return { success: true, value: table };
@@ -101,9 +99,7 @@ export function createConstructionWidthsLaw(
 
         // Without a reach, the ball's tangent length alone, cut at the cap.
         if (reach === undefined) {
-          values.push(
-            Math.min(width.cap, ball) * CONSTRUCTION_VIEWS_SCALE,
-          );
+          values.push(Math.min(width.cap, ball) * CONSTRUCTION_VIEWS_SCALE);
           continue;
         }
 
@@ -140,7 +136,10 @@ export function createConstructionWidthsLaw(
       }
       return {
         success: true,
-        value: createConstructionWidthsPeriodic(values, curve.curve.points[0]!.t),
+        value: createConstructionWidthsPeriodic(
+          values,
+          curve.curve.points[0]!.t,
+        ),
       };
     }
     case "curvature": {
@@ -205,7 +204,10 @@ export function createConstructionWidthsLaw(
       );
       return {
         success: true,
-        value: createConstructionWidthsPeriodic(values, curve.curve.points[0]!.t),
+        value: createConstructionWidthsPeriodic(
+          values,
+          curve.curve.points[0]!.t,
+        ),
       };
     }
   }

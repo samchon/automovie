@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { SelectWardrobeSleeveRoll } from "../../wardrobe/SelectWardrobeSleeveRoll";
+import { createWardrobeRefusal } from "./createWardrobeRefusal";
 import { prepareWardrobeArmGrip } from "./prepareWardrobeArmGrip";
 import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
-import { createWardrobeRefusal } from "./createWardrobeRefusal";
-import type { SelectWardrobeSleeveRoll } from "../../wardrobe/SelectWardrobeSleeveRoll";
 
 /** Choose one roll that takes the passage keys within the site limit. */
 export function prepareHumanThreadRoll(

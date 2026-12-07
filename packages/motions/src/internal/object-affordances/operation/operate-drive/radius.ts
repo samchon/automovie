@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanOperateDrive, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { foot as operateDriveFoot } from "./foot";
 

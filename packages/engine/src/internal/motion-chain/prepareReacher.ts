@@ -1,11 +1,16 @@
-import type { IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionChain } from "@automovie/interface";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
-import type { ILink } from "./ILink";
-import type { ISegment } from "./ISegment";
-import type { IReacher } from "./IReacher";
 import type { IGoal } from "./IGoal";
+import type { ILink } from "./ILink";
+import type { IReacher } from "./IReacher";
+import type { ISegment } from "./ISegment";
 
 export function prepareReacher(
   links: readonly ILink[],

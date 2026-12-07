@@ -42,7 +42,13 @@ export const DRINKWARE_BANDS: Readonly<
       DRINKWARE_MUG_SOURCE,
     ),
     ...DRINKWARE_LOOP,
-    mass: AutoMovieArchetypeBand.of("kg", 0.25, 0.35, "IKEA 365+ mug package weight 0.29 kg (https://www.ikea.com/ie/en/p/ikea-365-mug-white-20282942/)", true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.25,
+      0.35,
+      "IKEA 365+ mug package weight 0.29 kg (https://www.ikea.com/ie/en/p/ikea-365-mug-white-20282942/)",
+      true,
+    ),
   },
   cup: {
     height: AutoMovieArchetypeBand.metres(0.055, 0.055, DRINKWARE_CUP_SOURCE),
@@ -63,14 +69,16 @@ export const DRINKWARE_BANDS: Readonly<
       DRINKWARE_GLASS_SOURCE,
       true,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 0.3, 0.45, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.3,
+      0.45,
+      AutoMovieArchetypeBand.TYPICAL_MASS,
+      true,
+    ),
   },
   wineGlass: {
-    height: AutoMovieArchetypeBand.metres(
-      0.15,
-      0.16,
-      DRINKWARE_ISO_3591_SOURCE,
-    ),
+    height: AutoMovieArchetypeBand.metres(0.15, 0.16, DRINKWARE_ISO_3591_SOURCE),
     diameter: AutoMovieArchetypeBand.metres(
       0.063,
       0.067,
@@ -91,7 +99,13 @@ export const DRINKWARE_BANDS: Readonly<
       0.07,
       DRINKWARE_ISO_3591_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 0.1, 0.15, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.1,
+      0.15,
+      AutoMovieArchetypeBand.TYPICAL_MASS,
+      true,
+    ),
   },
   beerBottle: {
     neckDiameter: AutoMovieArchetypeBand.metres(
@@ -107,17 +121,19 @@ export const DRINKWARE_BANDS: Readonly<
       DRINKWARE_PET_SOURCE,
       true,
     ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.065,
-      0.065,
-      DRINKWARE_PET_SOURCE,
-    ),
+    diameter: AutoMovieArchetypeBand.metres(0.065, 0.065, DRINKWARE_PET_SOURCE),
     neckDiameter: AutoMovieArchetypeBand.metres(
       0.028,
       0.028,
       DRINKWARE_PET_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 0.0225, 0.043, DRINKWARE_PET_SOURCE, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.0225,
+      0.043,
+      DRINKWARE_PET_SOURCE,
+      true,
+    ),
   },
   wineBottle: {
     height: AutoMovieArchetypeBand.metres(
@@ -138,6 +154,12 @@ export const DRINKWARE_BANDS: Readonly<
       "outer neck round the 18.5 mm bore Wikipedia's Wine bottle article states (https://en.wikipedia.org/wiki/Wine_bottle); the wall is an estimate",
       true,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 0.3, 0.9, `${DRINKWARE_BORDEAUX_SOURCE}; range of Wikipedia's Wine bottle article`, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.3,
+      0.9,
+      `${DRINKWARE_BORDEAUX_SOURCE}; range of Wikipedia's Wine bottle article`,
+      true,
+    ),
   },
 };

@@ -1,10 +1,17 @@
-import type { IAutoMovieBodyMomentum, IAutoMovieCombinePhysicalMassProperties, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMomentum,
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineKinematicsTypes } from "../../kinematics/AutoMovieEngineKinematicsTypes";
 import { segmentIndices } from "../center-of-mass/segmentIndices";
+import { preparePhysicalInertiaSpin } from "../physical-inertia/preparePhysicalInertiaSpin";
 import type { IPartRate } from "./IPartRate";
 import type { IPosedBody } from "./IPosedBody";
-import { preparePhysicalInertiaSpin } from "../physical-inertia/preparePhysicalInertiaSpin";
 
 export function prepareResolveMomentumRates(
   model: IAutoMovieResolveCenterOfMass.IModel,
@@ -101,10 +108,7 @@ export function prepareResolveMomentumRates(
       const vy: number = rate.velocity.y - velocity.y;
       const vz: number = rate.velocity.z - velocity.z;
       const spin: IAutoMovieVector3 =
-      preparePhysicalInertiaSpin(part)(
-        part.inertiaRotation,
-        rate.angular,
-      );
+      preparePhysicalInertiaSpin(part)(part.inertiaRotation, rate.angular);
 
     // Removing the COM velocity before each cross product keeps uniform
     // translation out of the orbital momentum about that same COM.

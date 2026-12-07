@@ -1,5 +1,4 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { BOWLING_LANE_PINS } from "../internal/sport-implements/BOWLING_LANE_PINS";
 import { createBowlingLaneArchetype } from "../internal/sport-implements/createBowlingLaneArchetype";
 

@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ICreateScenicContainerParams as IcreateScenicContainerParams } from "../internal/container-geometry/ICreateScenicContainerParams";
-
 import { createMoldedCrateArchetype } from "../internal/container-geometry/createMoldedCrateArchetype";
 
 /**

@@ -1,4 +1,11 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieHit, IAutoMovieVector3, IAutoMovieProjectileState } from "@automovie/interface";
+import type {
+  IAutoMovieHit,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
 import type { IFirstProjectileContactPlaneCollider } from "./IFirstProjectileContactPlaneCollider";
 import { prepareFirstProjectileContactAdjacent } from "./prepareFirstProjectileContactAdjacent";
@@ -19,8 +26,12 @@ export function preparePlaneFirstContact(
   planes: readonly IFirstProjectileContactPlaneCollider[],
   radius: number,
 ): (span: IAutoMovieProjectileFirstContact.ISpan) => IAutoMovieHit | null {
-  const doubleAbove: (x: number) => number = prepareFirstProjectileContactAdjacent(1);
-  const doubleBelow: (x: number) => number = prepareFirstProjectileContactAdjacent(-1);
+  const doubleAbove: (x: number) => number = prepareFirstProjectileContactAdjacent(
+    1,
+  );
+  const doubleBelow: (x: number) => number = prepareFirstProjectileContactAdjacent(
+    -1,
+  );
   const crossings: ((start: number, end: number) => number)[] = planes.map(
     ({ plane }: IFirstProjectileContactPlaneCollider): ((start: number, end: number) => number) =>
       preparePlaneCrossing(projectile, plane, radius, doubleAbove, doubleBelow),

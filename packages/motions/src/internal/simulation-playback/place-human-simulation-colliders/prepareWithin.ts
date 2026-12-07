@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
+
 import type { IBox as IPlaceHumanSimulationCollidersBox } from "./IBox";
 
 /**

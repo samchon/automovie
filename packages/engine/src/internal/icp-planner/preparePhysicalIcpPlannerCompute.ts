@@ -11,7 +11,9 @@ export function preparePhysicalIcpPlannerCompute(
     t: number,
     soles: AutoMovieEnginePhysicalIcpPlanner.ISoles,
   ) => AutoMovieEnginePhysicalIcpPlannerTools.IState =
-    plan.kind === "single" ? preparePhysicalIcpPlannerSingle(plan) : preparePhysicalIcpPlannerTransfer(plan);
+    plan.kind === "single"
+      ? preparePhysicalIcpPlannerSingle(plan)
+      : preparePhysicalIcpPlannerTransfer(plan);
   return (t: number, soles: AutoMovieEnginePhysicalIcpPlanner.ISoles): AutoMovieEnginePhysicalIcpPlanner.IOutput => {
     const output: AutoMovieEnginePhysicalIcpPlannerTools.IState = read(
       t,

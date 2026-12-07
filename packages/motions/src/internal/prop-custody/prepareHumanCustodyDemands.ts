@@ -6,10 +6,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { preparePutDownRestingDemand } from "../put-down/preparePutDownRestingDemand";
 import { preparePutDownSocketTarget } from "../put-down/preparePutDownSocketTarget";
 import { putDownTargetTrack } from "../put-down/putDownTargetTrack";
+import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 
 /**
  * Resolve the placement geometry at the earlier action's entry. The grasp

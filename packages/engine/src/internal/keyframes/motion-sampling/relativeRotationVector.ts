@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { inverse } from "../../rotation/quaternion/inverse";
 import { multiply } from "../../rotation/quaternion/multiply";
 import { samplePoseVelocityRotationVector } from "./samplePoseVelocityRotationVector";

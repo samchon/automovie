@@ -1,6 +1,9 @@
-import type { IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropFlight } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import type {
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropFlight,
+} from "@automovie/interface";
 
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { refuse } from "./refuse";
 import { same } from "./same";
 

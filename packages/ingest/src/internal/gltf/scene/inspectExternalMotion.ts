@@ -8,13 +8,13 @@ import type {
 import { MOTION_INTERPRETATION_PROFILE } from "../MOTION_INTERPRETATION_PROFILE";
 import type { IAccessorSource } from "../accessor/IAccessorSource";
 import { SHAPE_COMPONENTS } from "../accessor/SHAPE_COMPONENTS";
+import { readMotionAccessor } from "../accessor/readMotionAccessor";
 import { findUnorderedGltfKeyframe } from "../animation/findUnorderedGltfKeyframe";
 import { readGltfClipDuration } from "../animation/readGltfClipDuration";
-import { inspectExternalMotionNodes } from "./inspectExternalMotionNodes";
 import { integerIndex } from "../properties/integerIndex";
 import { object } from "../properties/object";
-import { readMotionAccessor } from "../accessor/readMotionAccessor";
 import { requiredArray } from "../properties/requiredArray";
+import { inspectExternalMotionNodes } from "./inspectExternalMotionNodes";
 
 /**
  * Normalize glTF animation samplers into deterministic node tracks.

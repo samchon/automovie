@@ -7,17 +7,6 @@ import { SNORKEL_STAGED_SOURCE } from "../wearable-geometry/SNORKEL_STAGED_SOURC
 export const SNORKEL_BANDS: Readonly<
   Record<AutoMovieArchetypeSnorkel.Dimension, IAutoMovieArchetypeBand>
 > = {
-  length: AutoMovieArchetypeBand.metres(
-    0.32,
-    0.4,
-    SNORKEL_STAGED_SOURCE,
-    true,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    0.1,
-    0.2,
-    SNORKEL_STAGED_SOURCE,
-    true,
-  ),
+  length: AutoMovieArchetypeBand.metres(0.32, 0.4, SNORKEL_STAGED_SOURCE, true),
+  mass: AutoMovieArchetypeBand.of("kg", 0.1, 0.2, SNORKEL_STAGED_SOURCE, true),
 };

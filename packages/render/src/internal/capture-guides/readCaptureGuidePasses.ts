@@ -1,4 +1,5 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
+
 import { GUIDE_PASSES } from "./GUIDE_PASSES";
 
 /** The ordered runtime registry of admitted guide passes. */

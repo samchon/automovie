@@ -1,7 +1,12 @@
+import type {
+  IAutoMovieMaterial,
+  IAutoMovieModel,
+  IAutoMovieResolveMaterial,
+} from "@automovie/interface";
+
 import type { IRenderMaterialCandidate } from "./IRenderMaterialCandidate";
 import type { IRenderMaterialResolution } from "./IRenderMaterialResolution";
 import { resolveRenderMaterialCandidates } from "./resolveRenderMaterialCandidates";
-import type { IAutoMovieMaterial, IAutoMovieModel, IAutoMovieResolveMaterial } from "@automovie/interface";
 
 /** Resolve one cross-model material id, refusing an absent or ambiguous one. */
 export function resolveRenderMaterial(

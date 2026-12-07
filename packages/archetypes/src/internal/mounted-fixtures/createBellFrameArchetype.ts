@@ -1,16 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeBellFrame } from "../../architecture/AutoMovieArchetypeBellFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BELL_FRAME_BANDS } from "./BELL_FRAME_BANDS";
 import { BELL_FRAME_UNITS } from "./BELL_FRAME_UNITS";
 
@@ -58,11 +53,7 @@ export function createBellFrameArchetype(
     id: "step",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
-        0,
-        plinthHeight,
-        halfDepth + stepDepth / 2,
-      ),
+      AutoMovieEngineVector3.create(0, plinthHeight, halfDepth + stepDepth / 2),
     ),
     extent: null,
     width: d.width,

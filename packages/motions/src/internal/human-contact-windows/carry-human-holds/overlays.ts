@@ -1,13 +1,18 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanSegment, AutoMovieHumanSide, IAutoMoviePose, AutoMovieHumanoidBone } from "@automovie/interface";
-import { composeHumanSegment } from "../../part-composition/composeHumanSegment";
-import { humanMotionDrives } from "../../held-stroke/humanMotionDrives";
-import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
-import type { IOverlayHold } from "./IOverlayHold";
-import { framed } from "./framed";
+import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
+import { humanMotionDrives } from "../../held-stroke/humanMotionDrives";
+import { composeHumanSegment } from "../../part-composition/composeHumanSegment";
 import { CARRIED } from "./CARRIED";
+import type { IOverlayHold } from "./IOverlayHold";
 import { captured } from "./captured";
+import { framed } from "./framed";
 
 /**
  * Capture each overlay on the carrier that shows its ending. Both hands take
@@ -48,9 +53,7 @@ export function overlays(
     right: !humanMotionDrives(segment.motion, "right"),
   };
   let changed: boolean = false;
-  for (const [time, hands] of [...endings].sort(
-    ([a], [b]): number => a - b,
-  )) {
+  for (const [time, hands] of [...endings].sort(([a], [b]): number => a - b)) {
     // Take the displayed left limit, including any fading channels on the
     // carrier. The exact entry read would also retain outgoing free joints.
     const before: number = Math.max(

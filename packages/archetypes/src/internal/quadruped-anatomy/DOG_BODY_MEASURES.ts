@@ -1,5 +1,5 @@
-import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 import type { DogCohort } from "./DogCohort";
+import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 
 /**
  * Table 1 cohort means, without the standard deviations being treated as

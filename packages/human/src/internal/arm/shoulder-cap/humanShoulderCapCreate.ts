@@ -1,9 +1,13 @@
-import type { IAutoMovieHumanShoulderCap, IAutoMovieHumanShoulderOutline, IAutoMovieHumanTrunkSolve } from "@automovie/interface";
+import type {
+  IAutoMovieHumanShoulderCap,
+  IAutoMovieHumanShoulderOutline,
+  IAutoMovieHumanTrunkSolve,
+} from "@automovie/interface";
+
 import "../../../generation/AutoMovieHumanArmPrior";
+import { humanTrunkSolveQuintic } from "../../trunk/trunk-solve/humanTrunkSolveQuintic";
 import { HUMAN_SHOULDER_CAP_ABDUCTION } from "./HUMAN_SHOULDER_CAP_ABDUCTION";
 import { humanShoulderCapExtreme } from "./humanShoulderCapExtreme";
-import { humanTrunkSolveQuintic } from "../../trunk/trunk-solve/humanTrunkSolveQuintic";
-
 
 /**
  * The cap.

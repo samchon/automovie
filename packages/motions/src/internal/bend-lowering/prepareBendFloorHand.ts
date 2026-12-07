@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { humanHandShape } from "../hand-kinematics/humanHandShape";
 import { prepareBendFloorThumb } from "../body-kinematics/prepareBendFloorThumb";
+import { humanHandShape } from "../hand-kinematics/humanHandShape";
 
 /**
  * Open the working hand against its palmar plane as it arrives at the floor:

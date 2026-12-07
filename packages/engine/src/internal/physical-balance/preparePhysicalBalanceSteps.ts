@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalRecoveryState, IAutoMovieStepPlanner } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalRecoveryState,
+  IAutoMovieStepPlanner,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import { physicalRecoverySwing } from "../physical-recovery-steps/physicalRecoverySwing";

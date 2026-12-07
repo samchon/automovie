@@ -18,14 +18,7 @@ export const HUMAN_POSE_AXIAL_CHANNELS = [
   ["legs.<side>.hip.rotation", "<side>UpperLeg", "twist", 1, -45, 45],
   ["legs.<side>.knee.flexion", "<side>LowerLeg", "flexion", 1, -1.3, 139.8],
   ["legs.<side>.knee.rotation", "<side>LowerLeg", "twist", 1, -25, 35],
-  [
-    "legs.<side>.ankle.dorsiflexion",
-    "<side>Foot",
-    "flexion",
-    1,
-    -58.35,
-    13.25,
-  ],
+  ["legs.<side>.ankle.dorsiflexion", "<side>Foot", "flexion", 1, -58.35, 13.25],
   [
     "legs.<side>.foot.subtalarInversion",
     "<side>Subtalar",

@@ -1,9 +1,12 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1Frames, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1Frames,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
+
 import { AutoMovieHumanF1Joints } from "../../../generation/AutoMovieHumanF1Joints";
 import { AutoMovieHumanF1Landmarks } from "../../../generation/AutoMovieHumanF1Landmarks";
-import { HUMAN_F1_FRAMES_AURICLE } from "./HUMAN_F1_FRAMES_AURICLE";
-import { HUMAN_F1_FRAMES_BREAST_DEPTH } from "./HUMAN_F1_FRAMES_BREAST_DEPTH";
 import { humanF1FaceCentresEye } from "../../native-body/f1-face-centres/humanF1FaceCentresEye";
 import { humanF1FaceCentresMuzzle } from "../../native-body/f1-face-centres/humanF1FaceCentresMuzzle";
 import { humanSegmentFrameFemur } from "../segment-frame/humanSegmentFrameFemur";
@@ -14,7 +17,8 @@ import { humanSegmentFrameFromYZ } from "../segment-frame/humanSegmentFrameFromY
 import { humanSegmentFrameHumerus } from "../segment-frame/humanSegmentFrameHumerus";
 import { humanSegmentFrameParallel } from "../segment-frame/humanSegmentFrameParallel";
 import { humanSegmentFrameUnit } from "../segment-frame/humanSegmentFrameUnit";
-
+import { HUMAN_F1_FRAMES_AURICLE } from "./HUMAN_F1_FRAMES_AURICLE";
+import { HUMAN_F1_FRAMES_BREAST_DEPTH } from "./HUMAN_F1_FRAMES_BREAST_DEPTH";
 
 /**
  * Every segment parent-first, in the reference pose, by its rule.
@@ -61,10 +65,7 @@ export function humanF1FramesSegments(
     "head",
     "thorax",
     "Origin the bitragion midpoint (Farkas 1994), tragion read at the tragus's crest. Axes parallel to the thorax's: the Frankfort plane needs orbitale, which the skin does not show, so the Frankfort plane is not measured.",
-    humanSegmentFrameParallel(
-      [L.tragion[0], L.tragion[1], 0],
-      thorax,
-    ),
+    humanSegmentFrameParallel([L.tragion[0], L.tragion[1], 0], thorax),
   );
   add(
     "ear",
@@ -72,10 +73,7 @@ export function humanF1FramesSegments(
     "Origin tragion. Y the auricle's long axis, from the plate path's first centre below the lobule to its last above the helix (`AutoMovieHumanF1Joints.plate`); Z the auricle's plane normal (AURICLE) made square to Y, out; X = Y x Z, forward.",
     humanSegmentFrameFromYZ(
       L.tragion,
-      AutoMovieEngineSolidVector.sub(
-        J.plate[J.plate.length - 1]!,
-        J.plate[0]!,
-      ),
+      AutoMovieEngineSolidVector.sub(J.plate[J.plate.length - 1]!, J.plate[0]!),
       HUMAN_F1_FRAMES_AURICLE,
     ),
   );
@@ -96,12 +94,7 @@ export function humanF1FramesSegments(
     "eye",
     "head",
     "Origin the globe's centre. Z the canthal line, from endocanthion to exocanthion; X the head's X made square to Z, forward; Y = Z x X (`AutoMovieHumanF1FaceCentres.eye`).",
-    humanF1FaceCentresEye(
-      L.globe,
-      L.endocanthion,
-      L.exocanthion,
-      head.axes[0],
-    ),
+    humanF1FaceCentresEye(L.globe, L.endocanthion, L.exocanthion, head.axes[0]),
   );
   add(
     "mouth",

@@ -1,14 +1,14 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
-import { MOTION_KEY_ONE } from "../exact-polynomials/motionKeyFraction";
 
-import { addScaled } from "./addScaled";
+import { MOTION_KEY_ONE } from "../exact-polynomials/motionKeyFraction";
 import type { AxisReader } from "./AxisReader";
-import { center } from "./center";
-import { difference } from "./difference";
+import type { FractionVector } from "./FractionVector";
 import type { IAxis } from "./IAxis";
 import type { ICenterPath } from "./ICenterPath";
 import type { IRoundShape } from "./IRoundShape";
-import type { FractionVector } from "./FractionVector";
+import { addScaled } from "./addScaled";
+import { center } from "./center";
+import { difference } from "./difference";
 
 /** Keep the axis offset fixed for a path with no angular motion. */
 export function prepareTranslatedAxis(

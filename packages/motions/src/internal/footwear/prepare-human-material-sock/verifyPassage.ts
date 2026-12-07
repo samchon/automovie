@@ -1,12 +1,25 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEnginePhysics, AutoMovieEngineFilmTolerance, AutoMovieEngineGeometry, AutoMovieEngineRigidTransform, AutoMovieEnginePlanarGeometry, AutoMovieEngineVector3 as vector } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedLimb, IAutoMovieVector3, IAutoMovieMeshRayCaster } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGeometry,
+  AutoMovieEnginePhysics,
+  AutoMovieEnginePlanarGeometry,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3 as vector,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMeshRayCaster,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareLayPreparedLimb } from "../../prepared-track-sampling/prepareLayPreparedLimb";
 import type { ISockFaceScreen } from "../ISockFaceScreen";
 import type { ISockObservedSolid } from "../ISockObservedSolid";
 import { placeSockSolids } from "../placeSockSolids";
 import { readSockFaceClearance } from "../readSockFaceClearance";
 import { screenSockInterval } from "../screenSockInterval";
-
 import type { ISockInterval } from "./ISockInterval";
 import type { ISockObservation } from "./ISockObservation";
 import type { ISockPassage } from "./ISockPassage";
@@ -42,7 +55,11 @@ export function verifyPassage(
   const observed: ISockObservation[] = [];
   function observe(time: number): number {
     const seen: ISockSight = sight(lay(time, [], entry.posture));
-    observed.push({ ...seen, time, broken: brokenCue(time, seen.front, seen.back, seen.solids) });
+    observed.push({
+      ...seen,
+      time,
+      broken: brokenCue(time, seen.front, seen.back, seen.solids),
+    });
     return observed.length - 1;
   }
   function brokenCue(
@@ -125,7 +142,11 @@ export function verifyPassage(
         readSockFaceClearance(screen, probes, solids, admitted, queries);
       if (clearance.success) continue;
       const probe: ISockProbe = probes[clearance.probe]!;
-      refuse("opening", clearance.distance, `sock face ${screen.face} leaves insufficient clearance for ${probe.bone}/${probe.id} at film second ${offset + after.time}`);
+      refuse(
+        "opening",
+        clearance.distance,
+        `sock face ${screen.face} leaves insufficient clearance for ${probe.bone}/${probe.id} at film second ${offset + after.time}`,
+      );
     }
     if (after.time < clear) continue;
     const next: ISockObservation = observed[read[read.length - 1]!]!;

@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { centreQuadrupedLamenessArchetype } from "./centreQuadrupedLamenessArchetype";
 import { rootQuadrupedLamenessArchetype } from "./rootQuadrupedLamenessArchetype";
 

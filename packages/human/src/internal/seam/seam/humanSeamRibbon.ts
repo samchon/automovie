@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanSeam, IAutoMovieHumanSeamConstruction } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSeam,
+  IAutoMovieHumanSeamConstruction,
+} from "@automovie/interface";
 
 /**
  * Cross derivatives of a ribbon leaving an owner's surface across a seam

@@ -1,4 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieAffordance, AutoMovieHumanoidRegion, IAutoMovieVector3, AutoMovieHumanSide, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { KeyPropsContext } from "./KeyPropsContext";
 

@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionRotorcraft } from "@automovie/engine";
+
 import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
 import { bind } from "./bind";
 

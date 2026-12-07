@@ -1,17 +1,26 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieSwivelNear, IAutoMovieSwivelSeed, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieHumanLimbGoal, IAutoMovieSeededChainFit } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
+
+import { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../limb-swivel/ITrajectoryLimbSwivelKnotsSwivelKnot";
 import { prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates } from "../../limb-swivel/prepareTrajectoryLimbSwivelKnotsRates";
-import { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
-import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-
-import type { IProps as IAquaticHeldProps } from "./IProps";
 import type { IHeld as IAquaticHeldHeld } from "./IHeld";
-import { patterns } from "./patterns";
+import type { IProps as IAquaticHeldProps } from "./IProps";
 import type { IReading as IAquaticHeldReading } from "./IReading";
-import { prepareDeepest } from "./prepareDeepest";
+import { patterns } from "./patterns";
 import { prepareClear as aquaticHeldPrepareClear } from "./prepareClear";
+import { prepareDeepest } from "./prepareDeepest";
 import { prepareSeeds as aquaticHeldPrepareSeeds } from "./prepareSeeds";
 import { seeded as aquaticHeldSeeded } from "./seeded";
 
@@ -151,10 +160,7 @@ export function prepare(props: IAquaticHeldProps): IAquaticHeldHeld {
   // Whether the interval between a knot and the next was read, by the
   // knot's place; a cut replaces its interval by its two halves.
   const read: boolean[] = knots.slice(1).map((): boolean => false);
-  const tangled: ReturnType<typeof prepareDeepest> = prepareDeepest(
-    body,
-    arms,
-  );
+  const tangled: ReturnType<typeof prepareDeepest> = prepareDeepest(body, arms);
   const clear: IAquaticHeldHeld["clear"] = aquaticHeldPrepareClear(tangled);
   for (;;) {
     const seedsAt: IAquaticHeldHeld["seeds"] = aquaticHeldPrepareSeeds(

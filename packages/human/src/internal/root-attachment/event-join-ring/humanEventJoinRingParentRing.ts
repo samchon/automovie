@@ -1,8 +1,16 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineLoftChain, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanEventJoinRing, IAutoMovieLoftChain } from "@automovie/interface";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanEventJoinRing,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import { HUMAN_EVENT_JOIN_RING_RING } from "./HUMAN_EVENT_JOIN_RING_RING";
 import { HUMAN_EVENT_JOIN_RING_TAPER } from "./HUMAN_EVENT_JOIN_RING_TAPER";
-
 
 /**
  * The parent's ring at an event and the weight of its phases on the child's

@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import type { CreateScenicContainerAffordance } from "./CreateScenicContainerAffordance";
+import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 
 /**
  * A selected scenic support construction, with all dimensions in the saved

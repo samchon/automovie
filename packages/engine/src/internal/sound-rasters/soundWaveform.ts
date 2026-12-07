@@ -1,4 +1,5 @@
 import type { IAutoMovieProductionSoundRaster } from "@automovie/interface";
+
 import { AutoMovieEngineProductionSoundEvidenceRasters } from "../../sound/AutoMovieEngineProductionSoundEvidenceRasters";
 import { setPixel } from "../sound-limiting/setPixel";
 import { assertRasterInput } from "./assertRasterInput";
@@ -27,9 +28,7 @@ export function soundWaveform(
         Math.abs(pcm[sample * 2]!),
         Math.abs(pcm[sample * 2 + 1]!),
       );
-    const radius: number = Math.round(
-      amplitude * Math.max(0, height / 2 - 2),
-    );
+    const radius: number = Math.round(amplitude * Math.max(0, height / 2 - 2));
     for (
       let y: number = Math.max(0, middle - radius);
       y <= Math.min(height - 1, middle + radius);

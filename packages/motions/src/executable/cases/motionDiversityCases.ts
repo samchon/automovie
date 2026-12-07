@@ -19,14 +19,14 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { modifiers as humanEffortModifiers } from "../../internal/human-effort/human-effort/modifiers";
+import { prepareSurfaceSwim } from "../../internal/surface-swim/prepareSurfaceSwim";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { prepareSurfaceSwim } from "../../internal/surface-swim/prepareSurfaceSwim";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { modifiers as humanEffortModifiers } from "../../internal/human-effort/human-effort/modifiers";
 
 /*
  * Matched visual and displayed-skeleton comparisons for distinct variation

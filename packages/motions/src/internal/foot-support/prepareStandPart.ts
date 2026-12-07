@@ -10,24 +10,25 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
+import { SIDES } from "../reference-frames/SIDES";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
-import { preparePoseStand } from "./preparePoseStand";
-import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
-import { settleStand } from "./settleStand";
-import { SIDES } from "../reference-frames/SIDES";
-import { root } from "./root";
-import { leg } from "./leg";
-import { joints } from "./joints";
-import type { IStandPartProps } from "./IStandPartProps";
 import type { IKey } from "./IKey";
+import type { IStandPartProps } from "./IStandPartProps";
 import type { IWindow } from "./IWindow";
 import { SHARES } from "./SHARES";
 import { SUPPORT } from "./SUPPORT";
+import { joints } from "./joints";
+import { leg } from "./leg";
+import { preparePoseStand } from "./preparePoseStand";
+import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
+import { root } from "./root";
+import { settleStand } from "./settleStand";
 
 /**
  * A quiet stance over a motion, as tracks: the root from the entry over the

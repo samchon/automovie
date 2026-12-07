@@ -1,4 +1,5 @@
 import type { AutoMovieMotionSampleSide } from "@automovie/interface";
+
 import type { IPlaybackBoundary } from "./IPlaybackBoundary";
 import type { PlaybackProjection } from "./PlaybackProjection";
 

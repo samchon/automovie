@@ -1,14 +1,18 @@
-import type { IAutoMovieBuiltElement, IAutoMovieBuiltEnvironment, IAutoMovieDrawingDesignIndex } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltElement,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieDrawingDesignIndex,
+} from "@automovie/interface";
 
-import type { IOccurrence } from "./IOccurrence";
-import type { IOpeningOccurrencesExtent } from "./IOpeningOccurrencesExtent";
 import { boundaryOf } from "../drawing-design/boundaryOf";
 import { drawingPartDemand } from "../drawing-design/drawingPartDemand";
 import { elementOf } from "../drawing-design/elementOf";
 import { indexDrawingDesign } from "../drawing-design/indexDrawingDesign";
 import { openingFillElements } from "../drawing-design/openingFillElements";
-import { openingPlace } from "./openingPlace";
 import { readOpeningNominalExtent } from "../opening-profile/readOpeningNominalExtent";
+import type { IOccurrence } from "./IOccurrence";
+import type { IOpeningOccurrencesExtent } from "./IOpeningOccurrencesExtent";
+import { openingPlace } from "./openingPlace";
 
 /*
  * Prefer the opening's void hull extent, otherwise its placed fill extent,

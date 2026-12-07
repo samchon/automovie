@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
 import { prepareFitChainBend } from "./prepareFitChainBend";
 import { prepareOrientChainBend } from "./prepareOrientChainBend";
 import { prepareSeedChainTwist } from "./prepareSeedChainTwist";
-import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
 
 /**
  * A reader that fits a reachable two-bone chain to a model-frame target under the rig's

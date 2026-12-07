@@ -1,24 +1,14 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { admitVariantOption } from "./admitVariantOption";
-
-import { createCarriageArchetype } from "../wheeled-carriages/createCarriageArchetype";
-
-import { createChariotArchetype } from "../wheeled-carriages/createChariotArchetype";
-
-import { createHorseCartArchetype } from "../wheeled-carriages/createHorseCartArchetype";
-
-import { createLimberArchetype } from "../wheeled-carriages/createLimberArchetype";
-
-import { createRickshawArchetype } from "../wheeled-carriages/createRickshawArchetype";
-
-import { createShoppingTrolleyArchetype } from "../wheeled-carriages/createShoppingTrolleyArchetype";
-
-import { createWagonArchetype } from "../wheeled-carriages/createWagonArchetype";
-
-import { createWheelbarrowArchetype } from "../wheeled-carriages/createWheelbarrowArchetype";
-
 import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { createCarriageArchetype } from "../wheeled-carriages/createCarriageArchetype";
+import { createChariotArchetype } from "../wheeled-carriages/createChariotArchetype";
+import { createHorseCartArchetype } from "../wheeled-carriages/createHorseCartArchetype";
+import { createLimberArchetype } from "../wheeled-carriages/createLimberArchetype";
+import { createRickshawArchetype } from "../wheeled-carriages/createRickshawArchetype";
+import { createShoppingTrolleyArchetype } from "../wheeled-carriages/createShoppingTrolleyArchetype";
+import { createWagonArchetype } from "../wheeled-carriages/createWagonArchetype";
+import { createWheelbarrowArchetype } from "../wheeled-carriages/createWheelbarrowArchetype";
+import { admitVariantOption } from "./admitVariantOption";
 
 /**
  * A wheeled load carrier, pushed by hand or drawn: a shopping trolley, a

@@ -1,5 +1,6 @@
 import { AutoMovieEnginePlayback } from "@automovie/engine";
 import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
+
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { planDrawLayers } from "./planDrawLayers";
@@ -21,9 +22,7 @@ export function planDrawPicture(
     seconds,
   );
   const shown: IAutoMoviePlaybackLayer | null =
-    layers === null
-      ? null
-      : AutoMovieEnginePlayback.playbackShownLayer(layers);
+    layers === null ? null : AutoMovieEnginePlayback.playbackShownLayer(layers);
   return {
     layers,
     shown,

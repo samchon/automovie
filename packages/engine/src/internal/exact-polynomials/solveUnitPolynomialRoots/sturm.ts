@@ -1,6 +1,6 @@
-import { primitive } from "./primitive";
 import { derivative } from "./derivative";
 import { divide } from "./divide";
+import { primitive } from "./primitive";
 
 /**
  * Build a polynomial's Sturm sequence from negated pseudo-remainders.

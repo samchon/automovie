@@ -8,17 +8,17 @@ import type {
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
-import { prepareHumanCurve } from "./prepareHumanCurve";
-import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { requireHumanKeyCurve } from "./requireHumanKeyCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IHumanFallPath as IPrepareHumanFallHumanFallPath } from "../human-reaction/fall/prepare-human-fall/IHumanFallPath";
 import type { IShape } from "./prepare-human-fall-part/IShape";
 import { matchInstant } from "./prepare-human-fall-part/matchInstant";
-import { sameInstant } from "./prepare-human-fall-part/sameInstant";
 import { preparePosition } from "./prepare-human-fall-part/preparePosition";
+import { sameInstant } from "./prepare-human-fall-part/sameInstant";
+import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { requireHumanKeyCurve } from "./requireHumanKeyCurve";
 
 /** Place the fall and its airborne shape keys on the action clock. */
 export function prepareHumanFallPart<Instant extends string>(

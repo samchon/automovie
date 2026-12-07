@@ -1,13 +1,12 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
-import { STORAGE_MODELS } from "./STORAGE_MODELS";
-import { STORAGE_BANDS } from "./STORAGE_BANDS";
-import { STORAGE_UNITS } from "./STORAGE_UNITS";
-
 import type { IStorageMechanismsDrawn } from "./IStorageMechanismsDrawn";
-import type { StorageMechanismsBuilder } from "./StorageMechanismsBuilder";
+import { STORAGE_BANDS } from "./STORAGE_BANDS";
 import { STORAGE_MECHANISMS_NAMES } from "./STORAGE_MECHANISMS_NAMES";
+import { STORAGE_MODELS } from "./STORAGE_MODELS";
+import { STORAGE_UNITS } from "./STORAGE_UNITS";
+import type { StorageMechanismsBuilder } from "./StorageMechanismsBuilder";
 
 /**
  * Pick the recorded hinge or slide model and use its figures in the saved

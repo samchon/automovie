@@ -8,19 +8,20 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedLateralRestPlan";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { planQuadrupedLateralRestArchetype } from "../articulated-placement/planQuadrupedLateralRestArchetype";
+import { restedEquineLibertyArchetype } from "../quadruped-placement/restedEquineLibertyArchetype";
 import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
-import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedLateralRestPlan";
 import { EQUINE_FALL_SPEED } from "./EQUINE_FALL_SPEED";
 import { prepareEquineBlend } from "./prepareEquineBlend";
 import { yawEquineFallArchetype } from "./yawEquineFallArchetype";
-import { restedEquineLibertyArchetype } from "../quadruped-placement/restedEquineLibertyArchetype";
 
 /** Stage a fall over a horse's ride. */
 export function afterEquineFallArchetype<Id extends string, D extends string>(

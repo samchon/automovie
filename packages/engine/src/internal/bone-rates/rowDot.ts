@@ -15,12 +15,7 @@ export function rowDot(
   scratch[0] = constant;
   if (magnitude) scratch[2] = Math.abs(constant);
   for (let column: number = 0; column < row.length; ++column) {
-    addCompensatedProduct(
-      scratch,
-      0,
-      row[column]!,
-      values[column]!,
-    );
+    addCompensatedProduct(scratch, 0, row[column]!, values[column]!);
     if (magnitude)
       addCompensatedProduct(
         scratch,

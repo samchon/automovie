@@ -1,9 +1,14 @@
-import type { IAutoMovieJointConstraint, IAutoMovieQuaternion, IAutoMovieSwivelArcs } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelArcs,
+} from "@automovie/interface";
+
+import { complementArcs } from "../swivel-arcs/complementArcs";
+import { unionArcs } from "../swivel-arcs/unionArcs";
 import type { ISwivelJoint } from "./ISwivelJoint";
 import { prepareBoxRefusedArcs } from "./prepareBoxRefusedArcs";
 import { prepareSwingTwistRefusedArcs } from "./prepareSwingTwistRefusedArcs";
-import { complementArcs } from "../swivel-arcs/complementArcs";
-import { unionArcs } from "../swivel-arcs/unionArcs";
 
 export function prepareHingedSwivelFeasible(
   props: ISwivelJoint,
@@ -40,10 +45,7 @@ export function prepareHingedSwivelFeasible(
   )
     return "all";
     const feasible: IAutoMovieSwivelArcs.IArc[] | "all" =
-    unionArcs([
-      ...complementArcs(principal),
-      ...complementArcs(alternate),
-    ]);
+    unionArcs([...complementArcs(principal), ...complementArcs(alternate)]);
   // The union keeps each arc a turn either way too; one copy starts in the
   // turn from 0.
     return feasible === "all"

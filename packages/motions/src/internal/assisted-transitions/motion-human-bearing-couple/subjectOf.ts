@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBearing } from "@automovie/interface";
+
 import type { CastRole } from "./CastRole";
 
 /**

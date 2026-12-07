@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionHumanCarrier";
 

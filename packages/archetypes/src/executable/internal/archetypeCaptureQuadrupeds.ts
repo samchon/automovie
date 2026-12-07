@@ -9,8 +9,8 @@ import { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
 /**
  * The eight canonical coarse quadrupeds and the missing smaller-equid walks.

@@ -1,4 +1,5 @@
 import type { AutoMovieEngineKinematics } from "@automovie/engine";
+
 import type {
   prepareHumanHandGoal,
 } from "../../../hand-kinematics/prepareHumanHandGoal";

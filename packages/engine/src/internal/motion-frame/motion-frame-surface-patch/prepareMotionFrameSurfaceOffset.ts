@@ -1,10 +1,14 @@
-import type { IAutoMovieMotionFrameTargetSurfacePatch, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import type {
+  IAutoMovieMotionFrameTargetSurfacePatch,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { normalOf } from "./normalOf";
-import { project } from "./project";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { UP } from "../../vectors/vector3/UP";
 import { FORWARD } from "./FORWARD";
+import { normalOf } from "./normalOf";
+import { project } from "./project";
 
 /** Translate a frame by an authored displacement within its tangent plane. */
 export function prepareMotionFrameSurfaceOffset(

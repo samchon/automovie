@@ -1,13 +1,24 @@
-import { AutoMovieEngineBoneNames, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceAim, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanProp, IAutoMovieMotionTarget, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneNames,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionTarget,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { findHumanProp } from "../../action-placement";
+import { prepareHumanPerformanceProp } from "../../human-performance-reading/prepareHumanPerformanceProp";
+import { refuseHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
 import { prepareHumanObjectActiveTravel } from "../../object-articulation/prepareHumanObjectActiveTravel";
 import { prepareHumanObjectPoint } from "../../object-articulation/prepareHumanObjectPoint";
-import { prepareHumanPerformanceProp } from "../../human-performance-reading/prepareHumanPerformanceProp";
-import { findHumanProp } from "../../action-placement";
-import { refuseHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
-import type { HumanAimReader } from "../HumanAimReader";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { HumanAimReader } from "../HumanAimReader";
 
 /**
  * The aim at a prop's point.

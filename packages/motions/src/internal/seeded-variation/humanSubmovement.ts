@@ -1,4 +1,7 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
 import type { IHumanSubmovementSpan } from "./IHumanSubmovementSpan";

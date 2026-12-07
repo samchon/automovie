@@ -1,6 +1,6 @@
+import type { HandheldDeviceFigures } from "./HandheldDeviceFigures";
 import type { HandheldDeviceKind } from "./HandheldDeviceKind";
 import type { IHandheldDeviceKindModels } from "./IHandheldDeviceKindModels";
-import type { HandheldDeviceFigures } from "./HandheldDeviceFigures";
 
 /**
  * Dimension and mass rows for Ricoh GR III, Fujifilm X100VI, Apple iPad and

@@ -1,14 +1,19 @@
-import type { IAutoMovieMotionGround, IAutoMovieTransform, IAutoMovieVector3, IAutoMovieWorldGroundSample } from "@automovie/interface";
-import { findStrideFoothold } from "../motion-stance/findStrideFoothold";
-import { preparePoint as spatialFramePreparePoint } from "../motion-frame/spatial-frame/preparePoint";
-import { heading as spatialFrameHeading } from "../motion-frame/spatial-frame/heading";
+import type {
+  IAutoMovieMotionGround,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+  IAutoMovieWorldGroundSample,
+} from "@automovie/interface";
 
+import { heading as spatialFrameHeading } from "../motion-frame/spatial-frame/heading";
+import { preparePoint as spatialFramePreparePoint } from "../motion-frame/spatial-frame/preparePoint";
+import { findStrideFoothold } from "../motion-stance/findStrideFoothold";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { IFrame } from "./IFrame";
 import type { IIndexed } from "./IIndexed";
+import type { IRanged } from "./IRanged";
 import type { IStanceResult } from "./IStanceResult";
 import { prepareRanged } from "./prepareRanged";
-import type { IRanged } from "./IRanged";
-import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 
 /**
  * A window's stance: its plant under the carrier's point `mount` at the

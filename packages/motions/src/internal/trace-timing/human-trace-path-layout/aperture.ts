@@ -1,4 +1,9 @@
-import type { IAutoMovieAffordance, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**

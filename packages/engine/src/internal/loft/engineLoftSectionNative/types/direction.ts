@@ -1,6 +1,6 @@
 import type { IAutoMovieViewConic } from "@automovie/interface";
-import { AutoMovieEngineLoftAdmissionError } from "../../../../geometry/AutoMovieEngineLoftAdmissionError";
 
+import { AutoMovieEngineLoftAdmissionError } from "../../../../geometry/AutoMovieEngineLoftAdmissionError";
 import type { Direction } from "../Direction";
 import { cartesian } from "../cartesian";
 

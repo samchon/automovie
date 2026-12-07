@@ -1,4 +1,7 @@
-import type { IAutoMovieDisplaceSurface, IAutoMovieSubdivisionSurface } from "@automovie/interface";
+import type {
+  IAutoMovieDisplaceSurface,
+  IAutoMovieSubdivisionSurface,
+} from "@automovie/interface";
 
 export function displaceSurface(
   props: IAutoMovieDisplaceSurface.IProps,

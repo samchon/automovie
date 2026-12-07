@@ -7,16 +7,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import type { IHumanTrunkSurface } from "../trunk-pose/IHumanTrunkSurface";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
-import { readGestureTouchPadding } from "./readGestureTouchPadding";
 import { prepareOscillation } from "./gesture-signal/prepareOscillation";
 import { prepareRise as gestureSignalPrepareRise } from "./gesture-signal/prepareRise";
-import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
-import type { TouchKind } from "./gesture-touch/TouchKind";
 import { TOUCH_OUT } from "./gesture-touch/TOUCH_OUT";
+import type { TouchKind } from "./gesture-touch/TouchKind";
 import { regionOf } from "./gesture-touch/regionOf";
+import { readGestureTouchPadding } from "./readGestureTouchPadding";
 
 /**
  * A self-touch goal: the fingertip on a face region, palm toward the face,
@@ -49,11 +49,7 @@ export function prepareGestureTouch(
     input: IGestureStrokeInput,
     u: number,
   ): IAutoMovieMotionHumanGestureStroke.IHand => {
-    const region: AutoMovieHumanoidRegion = regionOf(
-      kind,
-      side,
-      input.region,
-    );
+    const region: AutoMovieHumanoidRegion = regionOf(kind, side, input.region);
     const surface: IHumanTrunkSurface = prepareHumanTrunkRegion({
       body,
       region,

@@ -1,5 +1,5 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type { AutoMovieHumanSide } from "@automovie/interface";
 
 /**
  * A hand's wrist bone, by the side.

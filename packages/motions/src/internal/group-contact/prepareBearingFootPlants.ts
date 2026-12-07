@@ -1,11 +1,24 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared, IAutoMovieHumanLimbGoal, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionHumanFoot, IAutoMovieResolvedBones, IAutoMovieResolvedBone } from "@automovie/interface";
-import type { BearingFootPlantBearing } from "./BearingFootPlantBearing";
-import type { ReadBearingFootPlant } from "./ReadBearingFootPlant";
-import type { IBearingFootPlantWindow } from "./IBearingFootPlantWindow";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
+import type { BearingFootPlantBearing } from "./BearingFootPlantBearing";
+import type { IBearingFootPlantWindow } from "./IBearingFootPlantWindow";
+import type { ReadBearingFootPlant } from "./ReadBearingFootPlant";
 
 /** Read a named plant when native limb tracks have written only its joints. */
 export function prepareBearingFootPlants(

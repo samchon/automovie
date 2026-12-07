@@ -1,7 +1,19 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, AutoMovieHumanoidBone, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieMotionHumanHand, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanCollidersReading } from "../../collider-distance/prepareHumanCollidersReading";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { prepareHumanCollidersReading } from "../../collider-distance/prepareHumanCollidersReading";
 import { prepareOffset as humanHandPrepareOffset } from "./prepareOffset";
 
 /*

@@ -1,14 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
-import type { IHumanArmTrajectoryClustersCluster } from "../solver/IHumanArmTrajectoryClustersCluster";
-import { prepareHumanArmTrajectoryClusters } from "../solver/prepareHumanArmTrajectoryClusters";
 import { prepareHumanShapeFramingSphere } from "../../pose-clearance/prepareHumanShapeFramingSphere";
 import { prepareReachesHumanArmCluster } from "../kinematics/prepareReachesHumanArmCluster";
-
+import type { IHumanArmTrajectoryClustersCluster } from "../solver/IHumanArmTrajectoryClustersCluster";
+import { prepareHumanArmTrajectoryClusters } from "../solver/prepareHumanArmTrajectoryClusters";
 import type { IReverseFrame } from "./IReverseFrame";
-import { boundsOf } from "./boundsOf";
 import { OWNERS } from "./OWNERS";
+import { boundsOf } from "./boundsOf";
 
 export function prepareReverseFrame(
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,

@@ -1,9 +1,17 @@
-import { AutoMovieEngineMotionKeyCurve, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBreath, IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanPreparedJoint, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBreath,
+  IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IBreathKey } from "./prepare-breath/IBreathKey";
 import type { IExertionRead } from "./prepare-breath/IExertionRead";
 import type { ITidal } from "./prepare-breath/ITidal";

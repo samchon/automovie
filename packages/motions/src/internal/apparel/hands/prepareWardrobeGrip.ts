@@ -8,6 +8,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";

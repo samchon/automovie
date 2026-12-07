@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
+
 import { RESOLUTION } from "./human-fit-variables-resolution/RESOLUTION";
 
 /**

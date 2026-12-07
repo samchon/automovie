@@ -15,17 +15,17 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
 import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import { prepareHumanChainAxesOf } from "../limb-chain-placement/prepareHumanChainAxesOf";
-import { prepareHeld } from "./prepare-human-chain-place/prepareHeld";
+import { IDENTITY } from "../reference-frames/IDENTITY";
+import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { ILink } from "./prepare-human-chain-place/ILink";
 import { REST_JOINT } from "./prepare-human-chain-place/REST_JOINT";
-import { IDENTITY } from "../reference-frames/IDENTITY";
+import { prepareHeld } from "./prepare-human-chain-place/prepareHeld";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /**
  * A chain's articulations and parent frame on a posture.

@@ -3,8 +3,8 @@ import type {
   IAutoMovieRasterPoint,
 } from "@automovie/interface";
 
-import { fillRasterRectangle } from "./fillRasterRectangle";
 import { RASTER_LABEL_GLYPHS } from "./RASTER_LABEL_GLYPHS";
+import { fillRasterRectangle } from "./fillRasterRectangle";
 import { readRasterLabelBox } from "./readRasterLabelBox";
 
 /**

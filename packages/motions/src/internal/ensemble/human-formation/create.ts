@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanFormation } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { capacity as humanFormationCapacity } from "./capacity";
 import { prepare as humanFormationPrepare } from "./prepare";
 

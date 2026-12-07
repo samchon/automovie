@@ -1,12 +1,18 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPose, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedJoint, IAutoMovieMotionHumanVariation } from "@automovie/interface";
-import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
+
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
-
+import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { IAdded } from "./IAdded";
-import { degrees } from "./degrees";
 import type { IRead } from "./IRead";
+import { degrees } from "./degrees";
 
 /**
  * Adds clinical angles over the posture before them through a window: a

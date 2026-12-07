@@ -1,4 +1,7 @@
-import type { IAutoMovieSceneNode, IAutoMovieModel } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieSceneNode,
+} from "@automovie/interface";
 
 export interface IStagedRoundLookup {
   node(id: string): IAutoMovieSceneNode | undefined;

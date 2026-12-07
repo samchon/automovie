@@ -12,19 +12,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { GEOMETRIC_PRIMITIVES } from "./GEOMETRIC_PRIMITIVES";
 import { designFrameScale } from "./designFrameScale";
 import { designReferenceWorldPoint } from "./designReferenceWorldPoint";
-import { GEOMETRIC_PRIMITIVES } from "./GEOMETRIC_PRIMITIVES";
 import { validateDesignReference } from "./validateDesignReference";
 
 export function promoteDesignObservations(
   props: IAutoMoviePromoteDesignObservations.IProps,
 ): IAutoMovieDesignPromotion {
-  const validated: IAutoMovieValidation = validateDesignReference(
-    {
-      reference: props.reference,
-    },
-  );
+  const validated: IAutoMovieValidation = validateDesignReference({
+    reference: props.reference,
+  });
   if (validated.success === false) {
     const first: IAutoMovieConstraintViolation = validated.violations[0]!;
     throw new Error(

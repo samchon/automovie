@@ -1,26 +1,27 @@
-import type { QuadraticData } from "./QuadraticData";
-import { createQuadraticFactor } from "./createQuadraticFactor";
-import type { IQuadraticResiduals } from "./IQuadraticResiduals";
-import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
-import { measureQuadraticIterate } from "./measureQuadraticIterate";
-import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
-import { prepareQuadraticStepSchur } from "./prepareQuadraticStepSchur";
-import { solveQuadraticStepWithSchur } from "./solveQuadraticStepWithSchur";
-import { advanceQuadraticInterior } from "./advanceQuadraticInterior";
-import type { IQuadraticProgress } from "./IQuadraticProgress";
-import { readQuadraticInteriorConvergence } from "./readQuadraticInteriorConvergence";
-import { readQuadraticInteriorStepLength } from "./readQuadraticInteriorStepLength";
-import { shiftQuadraticInterior } from "./shiftQuadraticInterior";
 import {
   type IAutoMovieCreateQuadraticFactor,
   type IAutoMovieMeasureQuadraticState,
   type IAutoMovieQuadraticState,
   type IAutoMovieSolveQuadraticKernel,
 } from "@automovie/interface";
+
 import type { IQuadraticFactor } from "../IQuadraticFactor";
 import type { IQuadraticIterationFactor } from "../IQuadraticIterationFactor";
 import type { QuadraticFactorSolve } from "../QuadraticFactorSolve";
 import { addCompensatedProduct } from "../addCompensatedProduct";
+import type { IQuadraticProgress } from "./IQuadraticProgress";
+import type { IQuadraticResiduals } from "./IQuadraticResiduals";
+import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
+import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
+import type { QuadraticData } from "./QuadraticData";
+import { advanceQuadraticInterior } from "./advanceQuadraticInterior";
+import { createQuadraticFactor } from "./createQuadraticFactor";
+import { measureQuadraticIterate } from "./measureQuadraticIterate";
+import { prepareQuadraticStepSchur } from "./prepareQuadraticStepSchur";
+import { readQuadraticInteriorConvergence } from "./readQuadraticInteriorConvergence";
+import { readQuadraticInteriorStepLength } from "./readQuadraticInteriorStepLength";
+import { shiftQuadraticInterior } from "./shiftQuadraticInterior";
+import { solveQuadraticStepWithSchur } from "./solveQuadraticStepWithSchur";
 
 interface IInteriorSolveBuffers {
   n: number;
@@ -41,128 +42,6 @@ interface IInteriorSolveBuffers {
 
 let pooledInterior: IInteriorSolveBuffers | undefined;
 let pooledInteriorInUse: boolean = false;
-
-function createEmptyReading(
-  rx: Float64Array,
-  rz: Float64Array,
-): IAutoMovieMeasureQuadraticState.IResult {
-  return {
-    rx,
-    rz,
-    rt: 0,
-    qx: 0,
-    bz: 0,
-    sz: 0,
-    xpx: 0,
-    objective: 0,
-    dualObjective: 0,
-    primalResidual: 0,
-    dualResidual: 0,
-    primalInfeasibility: 0,
-    dualInfeasibility: 0,
-    gap: 0,
-    relativeGap: 0,
-    ratio: 0,
-  };
-}
-
-function buildInteriorSolveBuffers(
-  n: number,
-  m: number,
-  originalCount: number,
-  existingSlab?: Float64Array,
-): IInteriorSolveBuffers {
-  const required: number = 9 * n + 11 * m + 2 * originalCount + 22;
-  const slab: Float64Array =
-    existingSlab !== undefined && existingSlab.length >= required
-      ? existingSlab
-      : new Float64Array(required);
-  let cursor: number = 0;
-  const take = (length: number): Float64Array => {
-    const slice: Float64Array = slab.subarray(cursor, cursor + length);
-    cursor += length;
-    return slice;
-  };
-  const h: Float64Array = take(m);
-  const applied: Float64Array = take(2);
-  const constantRhs: Float64Array = take(n + m);
-  const residuals: IQuadraticResiduals = {
-    gradient: take(2 * n),
-    constraints: take(2 * m),
-    rx: take(n),
-    rz: take(m),
-    px: take(n),
-    dots: take(8),
-    metrics: take(8),
-  };
-  const normalizedHessian: Float64Array = take(n);
-  const step: IQuadraticStepWorkspace = {
-    rhs: take(n + m),
-    offset: take(m),
-    pair: take(2),
-    sum: take(2),
-    normalizedHessian,
-    direction: {
-      x: take(n),
-      s: take(m),
-      z: take(m),
-      tau: 0,
-      kappa: 0,
-    },
-  };
-  const previous: IAutoMovieQuadraticState = {
-    x: take(n),
-    s: take(m),
-    z: take(m),
-    tau: 0,
-    kappa: 0,
-  };
-  const dualSums: Float64Array = take(2 * originalCount);
-  return {
-    n,
-    m,
-    originalCount,
-    slab,
-    h,
-    applied,
-    constantRhs,
-    residuals,
-    step,
-    previous,
-    dualSums,
-    readingA: createEmptyReading(residuals.rx, residuals.rz),
-    readingB: createEmptyReading(residuals.rx, residuals.rz),
-    schur: { normalizedHessian, denominator: 0 },
-  };
-}
-
-function acquireInteriorSolveBuffers(
-  n: number,
-  m: number,
-  originalCount: number,
-): { buffers: IInteriorSolveBuffers; pooled: boolean } {
-  if (!pooledInteriorInUse) {
-    pooledInteriorInUse = true;
-    if (
-      pooledInterior === undefined ||
-      pooledInterior.n !== n ||
-      pooledInterior.m !== m ||
-      pooledInterior.originalCount !== originalCount
-    ) {
-      pooledInterior = buildInteriorSolveBuffers(
-        n,
-        m,
-        originalCount,
-        pooledInterior?.slab,
-      );
-    }
-    return { buffers: pooledInterior, pooled: true };
-  }
-  return {
-    buffers: buildInteriorSolveBuffers(n, m, originalCount),
-    pooled: false,
-  };
-}
 
 /**
  * Solve an equilibrated conic program by homogeneous predictor-corrector.
@@ -186,7 +65,9 @@ export function solveQuadraticInterior(
   data: QuadraticData,
   workspace: Float64Array,
   originalCount: number,
-  factor: IAutoMovieCreateQuadraticFactor.IResult | IQuadraticFactor = createQuadraticFactor(data),
+  factor: IAutoMovieCreateQuadraticFactor.IResult | IQuadraticFactor = createQuadraticFactor(
+    data,
+  ),
   initialSolve?: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]>,
 ): IAutoMovieSolveQuadraticKernel.IResult {
   const { buffers, pooled } = acquireInteriorSolveBuffers(
@@ -442,4 +323,126 @@ export function solveQuadraticInterior(
     iterationFactor?.release();
     if (pooled) pooledInteriorInUse = false;
   }
+}
+
+function createEmptyReading(
+  rx: Float64Array,
+  rz: Float64Array,
+): IAutoMovieMeasureQuadraticState.IResult {
+  return {
+    rx,
+    rz,
+    rt: 0,
+    qx: 0,
+    bz: 0,
+    sz: 0,
+    xpx: 0,
+    objective: 0,
+    dualObjective: 0,
+    primalResidual: 0,
+    dualResidual: 0,
+    primalInfeasibility: 0,
+    dualInfeasibility: 0,
+    gap: 0,
+    relativeGap: 0,
+    ratio: 0,
+  };
+}
+
+function buildInteriorSolveBuffers(
+  n: number,
+  m: number,
+  originalCount: number,
+  existingSlab?: Float64Array,
+): IInteriorSolveBuffers {
+  const required: number = 9 * n + 11 * m + 2 * originalCount + 22;
+  const slab: Float64Array =
+    existingSlab !== undefined && existingSlab.length >= required
+      ? existingSlab
+      : new Float64Array(required);
+  let cursor: number = 0;
+  const take = (length: number): Float64Array => {
+    const slice: Float64Array = slab.subarray(cursor, cursor + length);
+    cursor += length;
+    return slice;
+  };
+  const h: Float64Array = take(m);
+  const applied: Float64Array = take(2);
+  const constantRhs: Float64Array = take(n + m);
+  const residuals: IQuadraticResiduals = {
+    gradient: take(2 * n),
+    constraints: take(2 * m),
+    rx: take(n),
+    rz: take(m),
+    px: take(n),
+    dots: take(8),
+    metrics: take(8),
+  };
+  const normalizedHessian: Float64Array = take(n);
+  const step: IQuadraticStepWorkspace = {
+    rhs: take(n + m),
+    offset: take(m),
+    pair: take(2),
+    sum: take(2),
+    normalizedHessian,
+    direction: {
+      x: take(n),
+      s: take(m),
+      z: take(m),
+      tau: 0,
+      kappa: 0,
+    },
+  };
+  const previous: IAutoMovieQuadraticState = {
+    x: take(n),
+    s: take(m),
+    z: take(m),
+    tau: 0,
+    kappa: 0,
+  };
+  const dualSums: Float64Array = take(2 * originalCount);
+  return {
+    n,
+    m,
+    originalCount,
+    slab,
+    h,
+    applied,
+    constantRhs,
+    residuals,
+    step,
+    previous,
+    dualSums,
+    readingA: createEmptyReading(residuals.rx, residuals.rz),
+    readingB: createEmptyReading(residuals.rx, residuals.rz),
+    schur: { normalizedHessian, denominator: 0 },
+  };
+}
+
+function acquireInteriorSolveBuffers(
+  n: number,
+  m: number,
+  originalCount: number,
+): { buffers: IInteriorSolveBuffers; pooled: boolean } {
+  if (!pooledInteriorInUse) {
+    pooledInteriorInUse = true;
+    if (
+      pooledInterior === undefined ||
+      pooledInterior.n !== n ||
+      pooledInterior.m !== m ||
+      pooledInterior.originalCount !== originalCount
+    ) {
+      pooledInterior = buildInteriorSolveBuffers(
+        n,
+        m,
+        originalCount,
+        pooledInterior?.slab,
+      );
+    }
+    return { buffers: pooledInterior, pooled: true };
+  }
+  return {
+    buffers: buildInteriorSolveBuffers(n, m, originalCount),
+    pooled: false,
+  };
 }

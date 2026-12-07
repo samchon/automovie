@@ -1,4 +1,5 @@
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
+
 import { range } from "./range";
 
 /*

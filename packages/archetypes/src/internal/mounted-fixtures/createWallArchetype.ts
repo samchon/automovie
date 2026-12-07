@@ -1,14 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { WALL_BANDS } from "./WALL_BANDS";
 import { WALL_UNITS } from "./WALL_UNITS";
 

@@ -1,10 +1,17 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, IAutoMovieMotionHumanGrasp, IAutoMoviePose, IAutoMovieJointPose } from "@automovie/interface";
-import { prepareCloseHumanGrip } from "../../grasp-target/prepareCloseHumanGrip";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
-import type { IHand as IHumanClaspHand } from "./IHand";
-import type { IChoice as IHumanClaspChoice } from "./IChoice";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareCloseHumanGrip } from "../../grasp-target/prepareCloseHumanGrip";
 import { bones as humanClaspClearanceBones } from "../human-clasp-clearance/bones";
+import type { IChoice as IHumanClaspChoice } from "./IChoice";
+import type { IHand as IHumanClaspHand } from "./IHand";
 import { prepareColliders } from "./prepareColliders";
 
 /**

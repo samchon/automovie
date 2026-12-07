@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -11,20 +14,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import {
-  prepareHumanBodyFitFit,
-} from "./prepareHumanBodyFitFit";
-import {
-  prepareResolveHumanPosture,
-} from "../body-kinematics/prepareResolveHumanPosture";
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  prepareResolveHumanPosture,
+} from "../body-kinematics/prepareResolveHumanPosture";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { fitTarget } from "./fit-authored-human-pose/fitTarget";
 import { refuse } from "./fit-authored-human-pose/refuse";
+import {
+  prepareHumanBodyFitFit,
+} from "./prepareHumanBodyFitFit";
 
 /** Fit an authored pose against its supports and measured relations. */
 export function fitAuthoredHumanPose(
@@ -45,9 +48,7 @@ export function fitAuthoredHumanPose(
       fitTarget(context, hold, props.hands),
   );
   const seed: IAutoMovieMotionHumanPosture = props.seed ?? context.entry.posture;
-  const resolved: IAutoMoviePose = prepareResolveHumanPosture(body)(
-    seed,
-  ).pose;
+  const resolved: IAutoMoviePose = prepareResolveHumanPosture(body)(seed).pose;
   const fitting: ReturnType<typeof prepareHumanBodyFitFit> =
     prepareHumanBodyFitFit({ body });
   const angles: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -163,9 +164,7 @@ export function fitAuthoredHumanPose(
     ? undefined
     : solve(...values(drawn));
   const chosen: [IAutoMovieMotionHumanBodyFitTypes.IResult, IAutoMovieMotionHumanVariation.IQuantified[]] =
-    varied !== undefined && varied.feasible
-      ? [varied, drawn]
-      : [base, steady];
+    varied !== undefined && varied.feasible ? [varied, drawn] : [base, steady];
   return {
     posture: { ...chosen[0].posture, limbs: {} },
     uses: chosen[1].map(

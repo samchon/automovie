@@ -1,18 +1,19 @@
-import { kneelFootArrival } from "./kneelFootArrival";
-import { kneelFootDeparture } from "./kneelFootDeparture";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
-import type { IKneelFootKey } from "./IKneelFootKey";
-import { isKneelFootStill } from "./isKneelFootStill";
+
 import { prepareHumanFootPivot } from "../../foot-support/prepareHumanFootPivot";
 import {
   prepareHumanFootPivotPlacement,
 } from "../../foot-support/prepareHumanFootPivotPlacement";
 import { prepareHumanLegArc } from "../../limb-chain-placement/prepareHumanLegArc";
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { IKneelFootKey } from "./IKneelFootKey";
+import { isKneelFootStill } from "./isKneelFootStill";
+import { kneelFootArrival } from "./kneelFootArrival";
+import { kneelFootDeparture } from "./kneelFootDeparture";
 import type {
   IPrepareKneelFootResult2,
 } from "./prepare-kneel-foot/IPrepareKneelFootResult2";

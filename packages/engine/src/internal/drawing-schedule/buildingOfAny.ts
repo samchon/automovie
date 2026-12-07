@@ -18,10 +18,7 @@ export function buildingOfAny(
 ): string | null {
   const units: Set<string> = new Set(
     spaces.map((space: string): string =>
-      environmentBuildingOfSpace(
-        environment,
-        space,
-      ),
+      environmentBuildingOfSpace(environment, space),
     ),
   );
   return units.size === 1 ? [...units][0]! : null;

@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { prepareWorkoutApparatusHang } from "../suspension-exercise/prepareWorkoutApparatusHang";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
+import { prepareWorkoutApparatusHang } from "../suspension-exercise/prepareWorkoutApparatusHang";
 
 /**
  * Hold the body at arm's length from a bar with two fixed grip sites.

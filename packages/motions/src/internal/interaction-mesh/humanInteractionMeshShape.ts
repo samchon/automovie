@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanInteractionMesh } from "@automovie/interface";
-import { INTERACTION_MESH_AXES } from "./INTERACTION_MESH_AXES";
+
 import type { IInteractionMeshLink } from "./IInteractionMeshLink";
 import type { IInteractionMeshOffsetEdge } from "./IInteractionMeshOffsetEdge";
+import { INTERACTION_MESH_AXES } from "./INTERACTION_MESH_AXES";
 
 /**
  * The mesh's aligned shape (`HumanInteractionMesh.adapt`'s start).

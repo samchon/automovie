@@ -19,10 +19,7 @@ export function prepareXpbdSupportObjectiveRow(
     function about(center: IAutoMovieVector3): IAutoMovieVector3 {
       return row.moment === true
         ? d
-        : crossVector3(
-            subtractVector3(point, center),
-            d,
-          );
+        : crossVector3(subtractVector3(point, center), d);
     }
     const force: number[] = row.moment === true ? [0, 0, 0] : [d.x, d.y, d.z];
     const moments: number[] = yaw ? [about(yaw.center).y] : [];

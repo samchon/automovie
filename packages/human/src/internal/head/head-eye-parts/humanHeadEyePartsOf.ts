@@ -1,9 +1,18 @@
-import { AutoMovieEngineViewAxis, AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanHeadEyeOpening, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadPrior, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadEyeOpening,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadPrior,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { AutoMovieHumanHeadSourceAxis } from "../../../generation/AutoMovieHumanHeadSourceAxis";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { HUMAN_REFERENCE_OUTLINES_SHIN_UPPER_LID } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_SHIN_UPPER_LID";
 import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
 
 /**
@@ -143,9 +152,7 @@ function openings(
   function map(read: (i: 0 | 1 | 2 | 3) => number): ICubic {
     return [read(0), read(1), read(2), read(3)];
   }
-  const horizontal: ICubic = map(
-    (i: 0 | 1 | 2 | 3): number => controls[i]![0],
-  );
+  const horizontal: ICubic = map((i: 0 | 1 | 2 | 3): number => controls[i]![0]);
   const share: ICubic = map(
     (i: 0 | 1 | 2 | 3): number =>
       (horizontal[i] - first[0]) / (last[0] - first[0]),

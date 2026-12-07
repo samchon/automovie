@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IConnectorGeometry } from "./IConnectorGeometry";
 import { RAISED } from "./RAISED";
 import { greatestWidth } from "./greatestWidth";

@@ -1,5 +1,10 @@
+import type {
+  IAutoMovieCompiledInstancePrototype,
+  IAutoMovieModel,
+  IAutoMovieRenderSubject,
+} from "@automovie/interface";
+
 import type { IRenderModelCitation } from "./IRenderModelCitation";
-import type { IAutoMovieCompiledInstancePrototype, IAutoMovieModel, IAutoMovieRenderSubject } from "@automovie/interface";
 
 /**
  * Collect every model the subject draws, once each, with the tier its

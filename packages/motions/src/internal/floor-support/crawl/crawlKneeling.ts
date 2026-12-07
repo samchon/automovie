@@ -1,15 +1,16 @@
-import type { IPreparedCrawlKneeling } from "./IPreparedCrawlKneeling";
 import type {
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanCrawl,
-  IAutoMovieVector3,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanCrawl,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareCrawlHipsOverKnees } from "./prepareCrawlHipsOverKnees";
+
 import {
   prepareHumanFramePoint,
 } from "../../reference-frames/prepareHumanFramePoint";
+import type { IPreparedCrawlKneeling } from "./IPreparedCrawlKneeling";
 import { prepareLeg } from "./crawl-kneeling/prepareLeg";
+import { prepareCrawlHipsOverKnees } from "./prepareCrawlHipsOverKnees";
 
 /**
  * The posture on hands and knees with each limb at a place and the hips' middle

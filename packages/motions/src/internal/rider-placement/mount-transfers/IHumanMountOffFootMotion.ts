@@ -1,5 +1,5 @@
-import type { IHumanMountOffSupportsRate } from "./IHumanMountOffSupportsRate";
 import type { IHumanMountOffFootTarget } from "./IHumanMountOffFootTarget";
+import type { IHumanMountOffSupportsRate } from "./IHumanMountOffSupportsRate";
 
 /**
  * The goal while the foot bears, and its world placement on departing.

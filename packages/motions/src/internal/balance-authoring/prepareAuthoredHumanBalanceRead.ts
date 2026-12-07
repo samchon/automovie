@@ -1,13 +1,14 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanBalanceReadingPlaced } from "../balance-reading/IHumanBalanceReadingPlaced";
 import {
   prepareHumanBalanceReadingPlacement,
 } from "../balance-reading/prepareHumanBalanceReadingPlacement";
-import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAuthoredHumanBalanceRead } from "./IAuthoredHumanBalanceRead";
 
 /**

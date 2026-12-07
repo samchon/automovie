@@ -1,9 +1,12 @@
-import type { AutoMovieMotionHumanActionKey, IAutoMovieMotionHumanStyle } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionHumanStyle,
+} from "@automovie/interface";
 
+import type { IEffortParams } from "./IEffortParams";
+import { preferred as humanPerformanceStylePreferred } from "./preferred";
 import { reachArmSwing as humanPerformanceStyleReachArmSwing } from "./reachArmSwing";
 import { reachEffort as humanPerformanceStyleReachEffort } from "./reachEffort";
-import { preferred as humanPerformanceStylePreferred } from "./preferred";
-import type { IEffortParams } from "./IEffortParams";
 
 /*
  * A performer's persistent style and family skill at one placed action. The

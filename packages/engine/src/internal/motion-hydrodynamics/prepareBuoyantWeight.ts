@@ -23,8 +23,7 @@ export function prepareBuoyantWeight(
   )
     return weight;
   // An infinite factor has no binary exponent to carry.
-  if (Math.max(density, volume, Math.abs(gravity)) === Infinity)
-    return weight;
+  if (Math.max(density, volume, Math.abs(gravity)) === Infinity) return weight;
   if (gravity === 0) return gravity;
 
   const densityExponent: number = binaryExponent(density);

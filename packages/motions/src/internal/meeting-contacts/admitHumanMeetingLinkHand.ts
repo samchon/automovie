@@ -1,7 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanMeeting, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces } from "@automovie/interface";
-import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPerformerReader,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
 
 /** Check the held and receiving surfaces are representable in a contact window. */
 export function admitHumanMeetingLinkHand(

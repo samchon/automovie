@@ -1,9 +1,10 @@
 import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanTurnOver,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieAffordance,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";

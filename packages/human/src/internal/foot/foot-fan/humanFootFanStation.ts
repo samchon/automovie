@@ -1,8 +1,12 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootWebLine, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootWebLine,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
+
 import { humanFootFanPlane } from "./humanFootFanPlane";
 import { humanFootFanWindow } from "./humanFootFanWindow";
-
 
 /** The station of the plane through a point. */
 export function humanFootFanStation(

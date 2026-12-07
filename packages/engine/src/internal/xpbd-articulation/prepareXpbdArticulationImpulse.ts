@@ -1,11 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import { applyXpbdArticulationVelocityChange } from "./applyXpbdArticulationVelocityChange";
 import { prepareXpbdArticulationFactor } from "./prepareXpbdArticulationFactor";
 import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
 import { readXpbdSpatialImpulse } from "./readXpbdSpatialImpulse";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import { singletonXpbdArticulationImpulse } from "./singletonXpbdArticulationImpulse";
 
 /**
@@ -40,7 +41,9 @@ export function prepareXpbdArticulationImpulse(
     const kept: AutoMovieEngineXpbdArticulation.IForest = forestAt();
     const top: AutoMovieEngineXpbdArticulation.INode | undefined = kept.rootsByHandle[body.handle];
     const tree: AutoMovieEngineXpbdArticulation.ITree =
-      top === undefined ? singletonXpbdArticulationImpulse(body) : top.readTree!();
+      top === undefined
+        ? singletonXpbdArticulationImpulse(body)
+        : top.readTree!();
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
       factor(tree);
     if (factored === null)

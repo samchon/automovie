@@ -1,5 +1,16 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanTrunkMassPlacement, IAutoMovieResult, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanTrunkMassPlacement,
+  IAutoMovieResult,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanResultFailure } from "../../result/humanResultFailure";
 
 /**

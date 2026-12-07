@@ -1,6 +1,10 @@
-import type { IAutoMovieHumanFootPrior, IAutoMovieHumanFootToeBreadth } from "@automovie/interface";
-import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
+import type {
+  IAutoMovieHumanFootPrior,
+  IAutoMovieHumanFootToeBreadth,
+} from "@automovie/interface";
+
 import { humanFootGeometryRoot } from "../../foot/foot-geometry/humanFootGeometryRoot";
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /**
  * The cap's length along a toe's line, mm.

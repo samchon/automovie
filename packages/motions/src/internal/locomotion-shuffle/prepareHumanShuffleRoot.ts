@@ -8,18 +8,26 @@ import {
   AutoMovieEngineVector3,
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedRoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
-import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
 import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
+import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";

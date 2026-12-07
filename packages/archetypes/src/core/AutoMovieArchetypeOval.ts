@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeManoeuvre } from "./AutoMovieArchetypeManoeuvre";
-import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 
 import { makeOvalCourse } from "../internal/course-geometry/makeOvalCourse";
 import { measureOvalCourse } from "../internal/course-geometry/measureOvalCourse";
 import { placeOnOvalCourse } from "../internal/course-geometry/placeOnOvalCourse";
-import { sampleOvalRailOvalCourse } from "../internal/course-geometry/sampleOvalRailOvalCourse";
 import { sampleOvalLaneOvalCourse } from "../internal/course-geometry/sampleOvalLaneOvalCourse";
+import { sampleOvalRailOvalCourse } from "../internal/course-geometry/sampleOvalRailOvalCourse";
+import type { AutoMovieArchetypeManoeuvre } from "./AutoMovieArchetypeManoeuvre";
+import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 
 /**
  * An oval racecourse run counter-clockwise with the inner rail on the runners'

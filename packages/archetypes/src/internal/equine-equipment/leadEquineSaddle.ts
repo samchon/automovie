@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-
-import { EQUINE_SADDLE_LEAD } from "./EQUINE_SADDLE_LEAD";
 import { EQUINE_SADDLE_HELD } from "./EQUINE_SADDLE_HELD";
+import { EQUINE_SADDLE_LEAD } from "./EQUINE_SADDLE_LEAD";
 
 /**
  * Lay the lead rope's held run beside the head on the equid's left, up to the
@@ -49,7 +49,11 @@ export function leadEquineSaddle(
   });
   builder.span(
     "lead",
-    { type: "affordance", affordance: "lead", overhang: EQUINE_SADDLE_HELD.lead / 2 },
+    {
+      type: "affordance",
+      affordance: "lead",
+      overhang: EQUINE_SADDLE_HELD.lead / 2,
+    },
     builder.anchor("head", halter),
     EQUINE_SADDLE_LEAD / 2,
     { color: "#d8d2c4", share: 0 },

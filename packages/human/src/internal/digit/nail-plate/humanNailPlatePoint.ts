@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanNailPlate } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanNailPlate,
+} from "@automovie/interface";
 
 import { humanNailPlateAcross } from "./humanNailPlateAcross";
 import { humanNailPlateSize } from "./humanNailPlateSize";

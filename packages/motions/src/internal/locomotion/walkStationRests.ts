@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanWalkStation,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepare as humanFormationPrepare } from "../ensemble/human-formation/prepare";
 

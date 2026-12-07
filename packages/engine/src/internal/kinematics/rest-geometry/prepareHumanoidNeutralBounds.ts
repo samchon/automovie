@@ -1,6 +1,7 @@
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
-import { measureHumanoidNeutralBounds } from "./measureHumanoidNeutralBounds";
+
 import type { IHumanoidNeutralBounds } from "../../humanoid-body-measure/IHumanoidNeutralBounds";
+import { measureHumanoidNeutralBounds } from "./measureHumanoidNeutralBounds";
 
 /**
  * Measure each segment of a profile once, by the segment's index.

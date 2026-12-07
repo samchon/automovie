@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSurfacePatch,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFrame,
 } from "@automovie/interface";
 
-import { drawHumanVariationDisc } from "./drawHumanVariationDisc";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { drawHumanVariationDisc } from "./drawHumanVariationDisc";
 
 /** Bind a seeded surface-patch offset while leaving its frame live. */
 export function prepareHumanSurfacePatchTarget(

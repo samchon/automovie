@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 /** A frame at `origin` with the axes of `parent`: a segment rigid to and parallel with its parent. */
 export function humanSegmentFrameParallel(

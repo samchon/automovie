@@ -14,27 +14,27 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../action-placement/human-segment-clock/FADE";
 import { preparePosedHumanArmClearance } from "../../arm-clearance/HumanArmClearance";
+import { motionHumanArmBase } from "../../arm-motion-phrases/motionHumanArmBase";
+import { prepareHumanArmObservationSite } from "../../arm-observation/prepareHumanArmObservationSite";
+import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
+import { flip as humanArmMirrorFlip } from "../../arm-trajectory/human-arm-mirror/flip";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../../arm-trajectory/human-arm-trajectory/IProblem";
+import { humanArmTrajectoryGrid } from "../../arm-trajectory/humanArmTrajectoryGrid";
+import { inspectHumanArmFaceTrajectory } from "../../arm-trajectory/kinematics/inspectHumanArmFaceTrajectory";
 import type {
   IAdmittedHumanArmTrajectory,
 } from "../../arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import {
   prepareAdmittedHumanArmTrajectory,
 } from "../../arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
-import { inspectHumanArmFaceTrajectory } from "../../arm-trajectory/kinematics/inspectHumanArmFaceTrajectory";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
-import { humanArmTrajectoryGrid } from "../../arm-trajectory/humanArmTrajectoryGrid";
-import { motionHumanArmBase } from "../../arm-motion-phrases/motionHumanArmBase";
-import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanArmObservationSite } from "../../arm-observation/prepareHumanArmObservationSite";
-import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../action-placement/human-segment-clock/FADE";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../../arm-trajectory/human-arm-trajectory/IProblem";
-import { flip as humanArmMirrorFlip } from "../../arm-trajectory/human-arm-mirror/flip";
-import { prepareArmGoal } from "./prepareArmGoal";
+import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
 import type { IPrepareToolPlaybackProps } from "./IPrepareToolPlaybackProps";
 import type { IWaypoint } from "./IWaypoint";
+import { prepareArmGoal } from "./prepareArmGoal";
 
 /**
  * Lay the native trajectory and refine only intervals with a measured face miss.

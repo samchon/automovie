@@ -1,17 +1,28 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedJoint, IAutoMovieHumanoidSurfaces, AutoMovieHumanoidBone, IAutoMovieBone } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionBound,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedJoint,
+} from "@automovie/interface";
+
+import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
+import { HUMAN_GROUP_RADIANS_PER_DEGREE } from "./HUMAN_GROUP_RADIANS_PER_DEGREE";
+import { HUMAN_GROUP_RIG_REFUSAL } from "./HUMAN_GROUP_RIG_REFUSAL";
+import type { IHumanGroupAngularWriter } from "./IHumanGroupAngularWriter";
 import type { IHumanGroupArticulation } from "./IHumanGroupArticulation";
 import type { IHumanGroupArticulationRefusal } from "./IHumanGroupArticulationRefusal";
-import type { IHumanGroupAngularWriter } from "./IHumanGroupAngularWriter";
+import type { IHumanGroupSpeed } from "./IHumanGroupSpeed";
+import { humanGroupLength } from "./humanGroupLength";
+import { humanGroupTurnRefusal } from "./humanGroupTurnRefusal";
 import { prepareHumanGroupCurveRate } from "./prepareHumanGroupCurveRate";
 import { pureHumanGroupAxis } from "./pureHumanGroupAxis";
-import { humanGroupTurnRefusal } from "./humanGroupTurnRefusal";
-import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
-import { AutoMovieEngineMotionBound, AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { upperFloat64 as upper } from "./upperFloat64";
-import { humanGroupLength } from "./humanGroupLength";
-import { HUMAN_GROUP_RIG_REFUSAL } from "./HUMAN_GROUP_RIG_REFUSAL";
-import { HUMAN_GROUP_RADIANS_PER_DEGREE } from "./HUMAN_GROUP_RADIANS_PER_DEGREE";
-import type { IHumanGroupSpeed } from "./IHumanGroupSpeed";
 
 /**
  * Bound posed material travel from an unweighted world-axis turn and direct
@@ -58,7 +69,11 @@ export function prepareHumanGroupArticulation(
       const extent: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
         upper(radius),
         [1, 1, 1],
-        [humanGroupLength(offset), humanGroupLength(shape.transform.position), humanGroupLength(centre)],
+        [
+          humanGroupLength(offset),
+          humanGroupLength(shape.transform.position),
+          humanGroupLength(centre),
+        ],
       );
       if (extent === undefined || !include(bone as AutoMovieHumanoidBone, extent)) return HUMAN_GROUP_RIG_REFUSAL;
     }

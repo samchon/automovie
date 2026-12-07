@@ -9,27 +9,28 @@ import type {
   IAutoMovieMotionHumanWalkFacingYaw,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanNavigation,
 } from "../authoring/AutoMovieMotionHumanNavigation";
 import {
-  prepareHumanTravelAction,
-} from "../internal/travel-actions/prepareHumanTravelAction";
+  prepareHumanCrouchedTravel,
+} from "../internal/travel-actions/prepareHumanCrouchedTravel";
 import {
   prepareHumanNavigatedTravel,
 } from "../internal/travel-actions/prepareHumanNavigatedTravel";
 import {
-  prepareHumanTurnInPlace,
-} from "../internal/travel-actions/prepareHumanTurnInPlace";
+  prepareHumanRouteWithStop,
+} from "../internal/travel-actions/prepareHumanRouteWithStop";
 import {
   prepareHumanSideShuffle,
 } from "../internal/travel-actions/prepareHumanSideShuffle";
 import {
-  prepareHumanCrouchedTravel,
-} from "../internal/travel-actions/prepareHumanCrouchedTravel";
+  prepareHumanTravelAction,
+} from "../internal/travel-actions/prepareHumanTravelAction";
 import {
-  prepareHumanRouteWithStop,
-} from "../internal/travel-actions/prepareHumanRouteWithStop";
+  prepareHumanTurnInPlace,
+} from "../internal/travel-actions/prepareHumanTurnInPlace";
 
 /**
  * Level-floor starts, stops, turns and changes of travel direction.

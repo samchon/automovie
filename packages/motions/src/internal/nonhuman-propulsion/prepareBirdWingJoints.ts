@@ -1,5 +1,17 @@
-import { AutoMovieEngineEntity, AutoMovieEngineTransform, type AutoMovieEngineMotionWing } from "@automovie/engine";
-import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJoint, IAutoMovieJointLimitRange, IAutoMovieMotionPose, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import {
+  AutoMovieEngineEntity,
+  AutoMovieEngineTransform,
+  type AutoMovieEngineMotionWing,
+} from "@automovie/engine";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieEntity,
+  IAutoMovieJoint,
+  IAutoMovieJointLimitRange,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionPreparationSuccess,
+} from "@automovie/interface";
+
 import type { AutoMovieMotionBird } from "../../entity/AutoMovieMotionBird";
 import type { IWingDrive } from "./prepareBirdWingJoints-operations/IWingDrive";
 import type { WingTravels } from "./prepareBirdWingJoints-operations/WingTravels";

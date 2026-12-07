@@ -1,10 +1,17 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion, IAutoMovieSwingTwistRange } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieSwingTwistRange,
+} from "@automovie/interface";
+
+import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwingTwist";
+import { prepareSwingTwistRadius } from "../kinematics/swing-twist/prepareSwingTwistRadius";
 import { prepareNearestAngleAlias } from "../rotation/rotationOperations";
 import type { IRomGate } from "./IRomGate";
 import type { IRomReport } from "./IRomReport";
 import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
-import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwingTwist";
-import { prepareSwingTwistRadius } from "../kinematics/swing-twist/prepareSwingTwistRadius";
 
 /*
  * Prepare a swing-twist gate's faults of one rotation on the range's own frame:

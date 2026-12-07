@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareSurfaceSwimPhase } from "./prepareSurfaceSwimPhase";
 import type { SurfaceSwimSwing } from "./SurfaceSwimSwing";
+import { prepareSurfaceSwimPhase } from "./prepareSurfaceSwimPhase";
 
 /** A treading arm's sculling. */
 export function prepareSurfaceSwimScull(period: number): SurfaceSwimSwing {

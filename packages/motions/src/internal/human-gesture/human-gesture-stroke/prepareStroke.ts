@@ -1,49 +1,70 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGesture, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEffort, IAutoMovieMotionHumanGestureStroke, IAutoMovieMotionHumanVariation, IAutoMovieVector3, IAutoMovieMotionHumanVariationPlace, IAutoMovieMotionHumanTargetGrid, AutoMovieHumanSide, IAutoMovieMotionHumanTarget, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanActionPlan, IAutoMoviePose, IAutoMovieMotionHumanPhases, IAutoMovieMotionEvent, IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanPreparedJoint, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEffort,
+  IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanGestureStroke,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionHumanVariationPlace,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
-import { gestureAdmit } from "../gestureAdmit";
-import type { IAdmittedGesture } from "../IAdmittedGesture";
-import { gesturePlanned } from "../gesturePlanned";
-import type { IGesturePlanningScope } from "../IGesturePlanningScope";
-import type { IMovingGestureArm } from "../IMovingGestureArm";
-import type { IGestureStrokeBend } from "../IGestureStrokeBend";
-import type { IGestureStrokeInput } from "../IGestureStrokeInput";
-import { prepareGestureBend } from "../prepareGestureBend";
-import { prepareGestureHand } from "../prepareGestureHand";
-import { GESTURE_STROKE_RHYTHM } from "../GESTURE_STROKE_RHYTHM";
-import type { IGestureStrokeRhythm } from "../IGestureStrokeRhythm";
-import { namedPlace } from "../namedPlace";
-import { prepareChinLiftTrack } from "../../human-expression/prepareChinLiftTrack";
-import { prepareGestureTransport } from "../prepareGestureTransport";
+import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { prepare as gestureHandsPrepare } from "../../gesture-vocabulary/phrases/gesture-hands/prepare";
+import { prepareReaching } from "../../gesture-vocabulary/phrases/gesture-hands/prepareReaching";
 import { humanHandEmblem } from "../../hand-kinematics/humanHandEmblem";
 import { prepareHumanHandDigit } from "../../hand-kinematics/prepareHumanHandDigit";
-import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { prepareStand } from "../../locomotion/prepareStand";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
-import { humanTimingSeconds } from "../../human-reaction/balance/humanTimingSeconds";
-import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
-import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
-import { motionHumanVariation } from "../../seeded-variation/motionHumanVariation";
-import { motionManner } from "../../phase-clock/motionManner";
-import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanVariationDuration } from "../../seeded-variation/prepareHumanVariationDuration";
-import { preparePlaceHumanTargetGrid } from "../../target-grid/preparePlaceHumanTargetGrid";
-import { prepareVaryHumanVariationPlace } from "../../seeded-variation/prepareVaryHumanVariationPlace";
-
-import type { IStroke as IHumanGestureStrokeStroke } from "./IStroke";
 import { modifiers as humanEffortModifiers } from "../../human-effort/human-effort/modifiers";
-import { prepare as gestureHandsPrepare } from "../../gesture-vocabulary/phrases/gesture-hands/prepare";
-import { BOW_DOWN as HUMAN_GESTURE_STROKE_BOW_DOWN } from "./BOW_DOWN";
-import { JOINT_TRANSPORT as HUMAN_GESTURE_STROKE_JOINT_TRANSPORT } from "./JOINT_TRANSPORT";
-import { prepareReaching } from "../../gesture-vocabulary/phrases/gesture-hands/prepareReaching";
-import { WAVE_TRANSPORT_SPEED as HUMAN_GESTURE_STROKE_WAVE_TRANSPORT_SPEED } from "./WAVE_TRANSPORT_SPEED";
-import { BOW_UP as HUMAN_GESTURE_STROKE_BOW_UP } from "./BOW_UP";
-import type { IBound } from "./IBound";
+import { prepareChinLiftTrack } from "../../human-expression/prepareChinLiftTrack";
+import { humanTimingSeconds } from "../../human-reaction/balance/humanTimingSeconds";
+import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
 import { unsupported as humanPhysicsUnsupported } from "../../law/human-physics/unsupported";
-import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
+import { prepareStand } from "../../locomotion/prepareStand";
+import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
+import { motionManner } from "../../phase-clock/motionManner";
+import { motionHumanVariation } from "../../seeded-variation/motionHumanVariation";
+import { prepareHumanVariationDuration } from "../../seeded-variation/prepareHumanVariationDuration";
+import { prepareVaryHumanVariationPlace } from "../../seeded-variation/prepareVaryHumanVariationPlace";
+import { preparePlaceHumanTargetGrid } from "../../target-grid/preparePlaceHumanTargetGrid";
+import { GESTURE_STROKE_RHYTHM } from "../GESTURE_STROKE_RHYTHM";
+import type { IAdmittedGesture } from "../IAdmittedGesture";
+import type { IGesturePlanningScope } from "../IGesturePlanningScope";
+import type { IGestureStrokeBend } from "../IGestureStrokeBend";
+import type { IGestureStrokeInput } from "../IGestureStrokeInput";
+import type { IGestureStrokeRhythm } from "../IGestureStrokeRhythm";
+import type { IMovingGestureArm } from "../IMovingGestureArm";
 import { prepareAt as gestureJointsPrepareAt } from "../gesture-joints/prepareAt";
+import { gestureAdmit } from "../gestureAdmit";
+import { gesturePlanned } from "../gesturePlanned";
+import { namedPlace } from "../namedPlace";
+import { prepareGestureBend } from "../prepareGestureBend";
+import { prepareGestureHand } from "../prepareGestureHand";
+import { prepareGestureTransport } from "../prepareGestureTransport";
+import { BOW_DOWN as HUMAN_GESTURE_STROKE_BOW_DOWN } from "./BOW_DOWN";
+import { BOW_UP as HUMAN_GESTURE_STROKE_BOW_UP } from "./BOW_UP";
+import type { IBound } from "./IBound";
+import type { IStroke as IHumanGestureStrokeStroke } from "./IStroke";
+import { JOINT_TRANSPORT as HUMAN_GESTURE_STROKE_JOINT_TRANSPORT } from "./JOINT_TRANSPORT";
+import { WAVE_TRANSPORT_SPEED as HUMAN_GESTURE_STROKE_WAVE_TRANSPORT_SPEED } from "./WAVE_TRANSPORT_SPEED";
 
 /*
  * A communicative gesture while standing: the hand, head or trunk moves through
@@ -220,9 +241,7 @@ export function prepareStroke(
     return stand === undefined ? humanBaseUnder(context, end) : stand(end);
   }
   const at0: IAutoMovieMotionHumanPosture =
-    probeEnd === undefined
-      ? context.entry.posture
-      : under(probeEnd).posture(0);
+    probeEnd === undefined ? context.entry.posture : under(probeEnd).posture(0);
   // The bend of the trunk the gesture is entered on, read once: the places
   // of the air ride it (`gestureStroke.bend`).
   const bent: IGestureStrokeBend | undefined =
@@ -233,9 +252,7 @@ export function prepareStroke(
           p.kind === "stopPalm" ? body.upright.joints : undefined,
         )(at0);
   const restPose: IAutoMoviePose | undefined =
-    sides.length === 0
-      ? undefined
-      : prepareResolveHumanPosture(body)(at0).pose;
+    sides.length === 0 ? undefined : prepareResolveHumanPosture(body)(at0).pose;
   // The stroke inputs before the place offsets know their arrival.
   const named: IGesturePlanningScope["input"] = prepareInput(undefined);
   // Each moving hand, in the hands' order: its arm at the entry and at rest,
@@ -330,7 +347,9 @@ export function prepareStroke(
     );
   }
   // A bow comes up slower than it goes down (Kawabata et al. 2009).
-  const back: number = p.kind === "bow" ? (timed * HUMAN_GESTURE_STROKE_BOW_DOWN) / HUMAN_GESTURE_STROKE_BOW_UP : timed;
+  const back: number = p.kind === "bow"
+    ? (timed * HUMAN_GESTURE_STROKE_BOW_DOWN) / HUMAN_GESTURE_STROKE_BOW_UP
+    : timed;
   const retract: number = Math.max(back, arcs(1, "rest"));
   const prepare: number = Math.max(
     prepareHumanVariationDuration(source, "prepare")(timed),

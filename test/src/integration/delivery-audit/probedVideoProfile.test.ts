@@ -1,4 +1,7 @@
-import { AutoMovieRenderDelivery, AutoMovieRenderMp4SrgbColour } from "@automovie/render";
+import {
+  AutoMovieRenderDelivery,
+  AutoMovieRenderMp4SrgbColour,
+} from "@automovie/render";
 import { AutoMovieCliDelivery } from "automovie";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";

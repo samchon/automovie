@@ -41,7 +41,9 @@ export function humanVariationProfileRow(props: IAutoMovieMotionHumanVariationPr
       return HUMAN_VARIATION_ELDERLY[Math.floor(age / 10) - 6]!;
     }
     case "prosthetic":
-      return props.level === "aboveKnee" ? HUMAN_VARIATION_ABOVE_KNEE : HUMAN_VARIATION_BELOW_KNEE;
+      return props.level === "aboveKnee"
+        ? HUMAN_VARIATION_ABOVE_KNEE
+        : HUMAN_VARIATION_BELOW_KNEE;
     case "pregnant": {
       const week: number = props.week ?? 36;
       if (week === 12) return HUMAN_VARIATION_PREGNANCY[0]!;

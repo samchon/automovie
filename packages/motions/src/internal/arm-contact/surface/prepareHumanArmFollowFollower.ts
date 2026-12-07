@@ -13,28 +13,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_DIMENSIONS } from "../../arm-trajectory/kinematics/HUMAN_ARM_DIMENSIONS";
-import { HUMAN_ARM_ELBOW_PROBE } from "./HUMAN_ARM_ELBOW_PROBE";
-import { HUMAN_ARM_TIP_PROBE } from "./HUMAN_ARM_TIP_PROBE";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HUMAN_ARM_WRIST_PROBE } from "./HUMAN_ARM_WRIST_PROBE";
-import type { IHumanArmTrajectoryContextProblem } from "../../arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
+import type { IHumanArmObservationMoved } from "../../arm-observation/IHumanArmObservationMoved";
+import { prepareHumanArmObservationMoved } from "../../arm-observation/prepareHumanArmObservationMoved";
 import { prepareDecodeHumanArm } from "../../arm-placement/prepareDecodeHumanArm";
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
+import { HUMAN_ARM_PLANNED_STEP } from "../../arm-pose-planning/HUMAN_ARM_PLANNED_STEP";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../arm-trajectory/human-arm-trajectory-model/IContext";
+import { HUMAN_ARM_DIMENSIONS } from "../../arm-trajectory/kinematics/HUMAN_ARM_DIMENSIONS";
+import type { IHumanArmTrajectoryContextProblem } from "../../arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmSetup } from "../../arm-trajectory/kinematics/prepareHumanArmSetup";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../arm-trajectory/prepareHumanArmTrajectoryContext";
+import { prepareSolveHumanArmDifferentialStep } from "../../arm-trajectory/prepareSolveHumanArmDifferentialStep";
 import {
   prepareHumanArmTrajectoryInvalid,
 } from "../../arm-trajectory/solver/prepareHumanArmTrajectoryInvalid";
-import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import { prepareSolveHumanArmDifferentialStep } from "../../arm-trajectory/prepareSolveHumanArmDifferentialStep";
-import { HUMAN_ARM_PLANNED_STEP } from "../../arm-pose-planning/HUMAN_ARM_PLANNED_STEP";
-import type { IHumanArmObservationMoved } from "../../arm-observation/IHumanArmObservationMoved";
-import { prepareHumanArmObservationMoved } from "../../arm-observation/prepareHumanArmObservationMoved";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareMotionIntervalProgress } from "../../phase-clock/prepareMotionIntervalProgress";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../../arm-trajectory/human-arm-trajectory-model/IContext";
+import { HUMAN_ARM_ELBOW_PROBE } from "./HUMAN_ARM_ELBOW_PROBE";
+import { HUMAN_ARM_TIP_PROBE } from "./HUMAN_ARM_TIP_PROBE";
+import { HUMAN_ARM_WRIST_PROBE } from "./HUMAN_ARM_WRIST_PROBE";
 
 /*
  * A planned arm that follows a person who moves: the feed-forward plan

@@ -1,5 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
 import { composeHumanGripRotation } from "./composeHumanGripRotation";
 
 /** Compose the grip-local offset on the displayed world hand. */

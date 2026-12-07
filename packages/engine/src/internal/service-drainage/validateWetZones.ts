@@ -9,6 +9,7 @@ import type {
   IAutoMovieViolationCollector,
   IAutoMovieWetZone,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineViolationCollector,
 } from "../../validation/AutoMovieEngineViolationCollector";

@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeVolleyballNet } from "../../sport/AutoMovieArchetypeVolleyballNet";
 import { buildVolleyballCourtNet } from "./buildVolleyballCourtNet";
 import { drawGoalBuild } from "./drawGoalBuild";
-import { AutoMovieArchetypeVolleyballNet } from "../../sport/AutoMovieArchetypeVolleyballNet";
 
 /** A volleyball net with class-specific height, side antennas and post grips. */
 export function createVolleyballNetArchetype(

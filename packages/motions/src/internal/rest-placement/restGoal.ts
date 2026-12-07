@@ -5,11 +5,12 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanRest,
 } from "@automovie/interface";
+
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { ZERO } from "../reference-frames/ZERO";
-import { TOWARD_X } from "./TOWARD_X";
-import { TOWARD_MINUS_X } from "./TOWARD_MINUS_X";
 import { REVERSED } from "./REVERSED";
+import { TOWARD_MINUS_X } from "./TOWARD_MINUS_X";
+import { TOWARD_X } from "./TOWARD_X";
 
 /**
  * One hand's rest goal on the performer's own body: the hand surface laid on

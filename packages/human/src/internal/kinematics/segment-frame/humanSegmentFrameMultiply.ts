@@ -1,4 +1,7 @@
-import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieMatrix3Tuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /** Matrix product. */
 export function humanSegmentFrameMultiply(

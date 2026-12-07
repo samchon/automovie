@@ -1,8 +1,9 @@
-import type { ILieDownPosedAtPrepared } from "./ILieDownPosedAtPrepared";
 import type {
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
+import type { ILieDownPosedAtPrepared } from "./ILieDownPosedAtPrepared";
 
 /**
  * A route stage's posture at a ratio toward its next key: the keys' pitch and

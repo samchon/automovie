@@ -70,9 +70,7 @@ export function anchoredPhases(
 
   // Front-to-back is the +Z half, back-to-front the -Z half. Each half is
   // mapped linearly by arclength onto a phase interval of width pi.
-  const firstHalf: number = halves
-    ? lengthBetween(front, back)
-    : perimeter / 2;
+  const firstHalf: number = halves ? lengthBetween(front, back) : perimeter / 2;
   const secondHalf: number = perimeter - firstHalf;
 
   const out: number[] = [];

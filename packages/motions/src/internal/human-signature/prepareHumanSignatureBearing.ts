@@ -5,10 +5,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
-import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
 import { HUMAN_SIGNATURE_CONTACT } from "./HUMAN_SIGNATURE_CONTACT";
 import { HUMAN_SIGNATURE_SLIDE } from "./HUMAN_SIGNATURE_SLIDE";
+import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
 
 /**
  * Whether a foot bears on a floor at a height: its lowest sole socket is
@@ -23,7 +24,9 @@ export function prepareHumanSignatureBearing(
   floor: number = 0,
   origin?: number,
 ): (t: number) => boolean {
-  const bones: (t: number) => IAutoMovieResolvedBones = prepareHumanSignatureBones(reader);
+  const bones: (t: number) => IAutoMovieResolvedBones = prepareHumanSignatureBones(
+    reader,
+  );
   const { body, motion }: IAutoMovieMotionHumanSignature.IReader = reader;
   const placed: ReturnType<typeof prepareHumanFootSockets> =
     prepareHumanFootSockets(body, side);

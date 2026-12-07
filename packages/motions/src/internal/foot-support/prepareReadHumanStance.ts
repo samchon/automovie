@@ -10,8 +10,8 @@ import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { goal } from "./goal";
 
 /**

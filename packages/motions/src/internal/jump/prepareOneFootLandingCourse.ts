@@ -35,4 +35,3 @@ export function prepareOneFootLandingCourse(
     rock: (): number => 0,
   };
 }
-

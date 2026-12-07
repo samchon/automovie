@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { ArchetypeTowingSupport } from "./ArchetypeTowingSupport";
-
-import { towingAxle } from "./towingAxle";
-
 import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import type { ArchetypeTowingSupport } from "./ArchetypeTowingSupport";
+import { towingAxle } from "./towingAxle";
 
 /**
  * The cart's declared wheel and pivot support, for the support options of

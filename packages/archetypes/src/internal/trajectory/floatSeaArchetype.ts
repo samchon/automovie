@@ -1,9 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-
 import { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
 
 /**
@@ -19,7 +17,11 @@ export function floatSeaArchetype<Id extends string, Dimension extends string>(
   ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
     const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
       ride.at(t);
-    const placement: IAutoMovieTransform = AutoMovieArchetypeSea.floated(sea, sample.placement, t);
+    const placement: IAutoMovieTransform = AutoMovieArchetypeSea.floated(
+      sea,
+      sample.placement,
+      t,
+    );
     return {
       ...sample,
       placement,

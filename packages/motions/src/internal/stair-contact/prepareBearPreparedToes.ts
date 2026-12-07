@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { SIDES } from "../reference-frames/SIDES";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { SIDES } from "../reference-frames/SIDES";
 import type { IBearPreparedToesFoot } from "./IBearPreparedToesFoot";
 
 /**

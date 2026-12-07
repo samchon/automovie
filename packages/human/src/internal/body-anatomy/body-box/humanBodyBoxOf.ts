@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyBox, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyBox,
+  IAutoMovieHumanBodyMeasures,
+} from "@automovie/interface";
 
 import { HUMAN_BODY_BOX_FIELDS } from "./HUMAN_BODY_BOX_FIELDS";
 import { HUMAN_BODY_BOX_LEVELS } from "./HUMAN_BODY_BOX_LEVELS";

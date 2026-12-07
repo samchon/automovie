@@ -1,6 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieBodyMomentum } from "@automovie/interface";
-import type { IPosedBody } from "../../body-momentum/IPosedBody";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBodyMomentum,
+} from "@automovie/interface";
 
+import type { IPosedBody } from "../../body-momentum/IPosedBody";
 import type { IBones as IAirborneShapeReductionBones } from "./IBones";
 import type { IRates as IAirborneShapeReductionRates } from "./IRates";
 

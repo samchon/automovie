@@ -1,9 +1,18 @@
-import { SIT_ON_LAP_THIGHS } from "./SIT_ON_LAP_THIGHS";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformerReader, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
-import { admitLapSupport } from "./admitLapSupport";
 import type { ILap } from "./ILap";
+import { SIT_ON_LAP_THIGHS } from "./SIT_ON_LAP_THIGHS";
+import { admitLapSupport } from "./admitLapSupport";
 
 /**
  * Prepare the displayed lap's axes and bounds, read from one partner

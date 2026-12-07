@@ -1,6 +1,7 @@
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+
 import { transformPoint } from "../matrix/matrix4";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 
 /**
  * Carry one part's realized mesh into its model's frame.
@@ -26,14 +27,11 @@ export function placeModelPartMesh(
   if (matrix === null) return mesh;
   const positions: number[] = [];
   for (let at: number = 0; at < mesh.positions.length; at += 3) {
-    const point: IAutoMovieVector3 = transformPoint(
-      matrix,
-      {
-        x: mesh.positions[at]!,
-        y: mesh.positions[at + 1]!,
-        z: mesh.positions[at + 2]!,
-      },
-    );
+    const point: IAutoMovieVector3 = transformPoint(matrix, {
+      x: mesh.positions[at]!,
+      y: mesh.positions[at + 1]!,
+      z: mesh.positions[at + 2]!,
+    });
     positions.push(point.x, point.y, point.z);
   }
   return { ...mesh, positions };

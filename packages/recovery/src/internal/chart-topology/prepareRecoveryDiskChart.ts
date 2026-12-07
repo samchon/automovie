@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryDiskBoundaryPreparation,
   IAutoMovieRecoveryDiskChart,
 } from "@automovie/interface";
+
 import {
   prepareRecoveryDiskBoundary,
 } from "../chart-boundaries/prepareRecoveryDiskBoundary";
@@ -78,10 +79,7 @@ export function prepareRecoveryDiskChart(
     input.boundaryCycle.some((id: number): boolean => id < 0 || id >= count)
   )
     fail("one unrepeated complete boundary cycle is required");
-  const adjacent: number[][] = Array.from(
-    input.triangles,
-    (): number[] => [],
-  );
+  const adjacent: number[][] = Array.from(input.triangles, (): number[] => []);
   function normal(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangle: readonly [number, number, number],

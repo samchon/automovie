@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
-import type {
-  IHumanArmTrajectoryJacobiansJacobian,
-} from "./IHumanArmTrajectoryJacobiansJacobian";
 import {
   prepareHumanArmJacobianPointMotion as preparePointMotion,
 } from "../kinematics/prepareHumanArmJacobianPointMotion";
+import type {
+  IHumanArmTrajectoryJacobiansJacobian,
+} from "./IHumanArmTrajectoryJacobiansJacobian";
 
 /**
  * The motion of a point riding one of an arm's segments, per coordinate: the

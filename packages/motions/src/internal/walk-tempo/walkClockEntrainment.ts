@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
+import { walkCadenceStrikes } from "../walk-cadence/walkCadenceStrikes";
 import { type IWalkTempoClock } from "./IWalkTempoClock";
 import { type IWalkTempoStrike } from "./IWalkTempoStrike";
-import { walkCadenceStrikes } from "../walk-cadence/walkCadenceStrikes";
 import { walkTempoEntrainment } from "./walkTempoEntrainment";
 import { walkTempoStrikes } from "./walkTempoStrikes";
 

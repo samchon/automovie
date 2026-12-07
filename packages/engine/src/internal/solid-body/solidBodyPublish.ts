@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidBody, IAutoMovieSolidMesh } from "@automovie/interface";
+import type {
+  IAutoMovieSolidBody,
+  IAutoMovieSolidMesh,
+} from "@automovie/interface";
 
 export function solidBodyPublish(
   body: IAutoMovieSolidBody.IBody,

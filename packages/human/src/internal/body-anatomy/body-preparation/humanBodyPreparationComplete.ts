@@ -1,4 +1,12 @@
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanBodyPreparation, IAutoMovieHumanBodySources, IAutoMovieHumanHeadLane, IAutoMovieHumanSkeletonLaw, IAutoMovieHumanTrunkSolution } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanBodyPreparation,
+  IAutoMovieHumanBodySources,
+  IAutoMovieHumanHeadLane,
+  IAutoMovieHumanSkeletonLaw,
+  IAutoMovieHumanTrunkSolution,
+} from "@automovie/interface";
+
 import { humanSkeletonLawComplete } from "../../kinematics/skeleton-law/humanSkeletonLawComplete";
 
 /** Explicitly add actual head/eye and full skeleton metadata to the same originals; no raw request is made. */
@@ -19,11 +27,7 @@ export function humanBodyPreparationComplete(
     diagnostics: original.diagnostics,
   };
   const anatomy: IAutoMovieHumanSkeletonLaw.IOutput =
-    humanSkeletonLawComplete(
-      original.bodyAnatomy(),
-      head,
-      original.stature,
-    );
+    humanSkeletonLawComplete(original.bodyAnatomy(), head, original.stature);
   const boundary: ReturnType<
     IAutoMovieHumanBodySources.IOriginal["neckBoundary"]
   > = original.neckBoundary();

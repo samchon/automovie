@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
-import { dressedFormationPoint } from "./dressedFormationPoint";
 import type { IFormationDressingRatios } from "./IFormationDressingRatios";
 import type { ILocalFormationPoint } from "./ILocalFormationPoint";
+import { dressedFormationPoint } from "./dressedFormationPoint";
 
 /** One slot's point in the unit's own frame under the given layout. */
 export function localFormationPoint(

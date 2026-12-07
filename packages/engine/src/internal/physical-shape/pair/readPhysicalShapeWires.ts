@@ -1,7 +1,7 @@
 import type {
+  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
-  IAutoMoviePhysicalHullFaces,
 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../../../physics/AutoMovieEnginePhysicsPairDistanceTypes";

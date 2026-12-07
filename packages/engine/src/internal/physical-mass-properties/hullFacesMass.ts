@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { physicalPrincipalAxes } from "./physicalPrincipalAxes";
 import { add, cross, dot, scale, subtract } from "../vectors/vector3";
+import { physicalPrincipalAxes } from "./physicalPrincipalAxes";
 
 export function hullFacesMass(
   hull: IAutoMoviePhysicalHullFaces.IHull,
@@ -37,24 +37,12 @@ export function hullFacesMass(
   ];
   for (const face of hull.faces)
     for (let index: number = 1; index + 1 < face.loop.length; index++) {
-      const a: IAutoMovieVector3 = subtract(
-        face.loop[0]!,
-        hull.centre,
-      );
-      const b: IAutoMovieVector3 = subtract(
-        face.loop[index]!,
-        hull.centre,
-      );
-      const c: IAutoMovieVector3 = subtract(
-        face.loop[index + 1]!,
-        hull.centre,
-      );
+      const a: IAutoMovieVector3 = subtract(face.loop[0]!, hull.centre);
+      const b: IAutoMovieVector3 = subtract(face.loop[index]!, hull.centre);
+      const c: IAutoMovieVector3 = subtract(face.loop[index + 1]!, hull.centre);
       const v: number =
         dot(a, cross(b, c)) / 6;
-      const s: IAutoMovieVector3 = add(
-        add(a, b),
-        c,
-      );
+      const s: IAutoMovieVector3 = add(add(a, b), c);
       volume += v;
       moment = add(
         moment,
@@ -70,10 +58,7 @@ export function hullFacesMass(
               s[axes[row]!] * s[axes[column]!]);
     }
   if (volume <= 0) throw new Error("A hull must span a volume");
-  const offset: IAutoMovieVector3 = scale(
-    moment,
-    1 / volume,
-  );
+  const offset: IAutoMovieVector3 = scale(moment, 1 / volume);
   // Second moments about the centroid per unit mass, then the inertia tensor
   // as their trace on the diagonal less the moments themselves.
   for (let row: number = 0; row < 3; row++)

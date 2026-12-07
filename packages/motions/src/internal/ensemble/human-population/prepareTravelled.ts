@@ -1,5 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Prepare to move a pose of a stride to the origin facing +Z with the travel

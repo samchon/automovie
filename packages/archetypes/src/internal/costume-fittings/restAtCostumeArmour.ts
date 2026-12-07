@@ -1,5 +1,8 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
 import { missingCostumeArmour } from "./missingCostumeArmour";

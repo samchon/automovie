@@ -1,9 +1,10 @@
 import * as THREE from "three";
+
+import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import { isLine } from "../three-kinds/isLine";
 import { isMesh } from "../three-kinds/isMesh";
 import { isPoints } from "../three-kinds/isPoints";
 import { isSprite } from "../three-kinds/isSprite";
-import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import { readRenderInspectionPath } from "./readRenderInspectionPath";
 
 /**

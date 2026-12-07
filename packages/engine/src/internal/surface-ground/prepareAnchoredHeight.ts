@@ -1,4 +1,7 @@
-import type { IAutoMovieHeightSurface, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHeightSurface,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { MIN_RAMP_AXIS } from "./MIN_RAMP_AXIS";
 

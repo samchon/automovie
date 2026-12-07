@@ -1,4 +1,8 @@
-import type { IAutoMovieGroundQueryPoint, IAutoMovieWorldSurface } from "@automovie/interface";
+import type {
+  IAutoMovieGroundQueryPoint,
+  IAutoMovieWorldSurface,
+} from "@automovie/interface";
+
 import { prepareSurfaceContainsPoint } from "./prepareSurfaceContainsPoint";
 import { prepareWorldSurfaceHeight } from "./prepareWorldSurfaceHeight";
 

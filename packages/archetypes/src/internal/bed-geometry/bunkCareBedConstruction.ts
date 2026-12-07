@@ -1,14 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BED_BANDS } from "./BED_BANDS";
-
-import type { CareBedConstructionBuilder } from "./CareBedConstructionBuilder";
-import type { CareBedConstructionDrawn } from "./CareBedConstructionDrawn";
 import { CARE_BED_CONSTRUCTION_ESTIMATES } from "./CARE_BED_CONSTRUCTION_ESTIMATES";
 import { CARE_BED_CONSTRUCTION_GUARD } from "./CARE_BED_CONSTRUCTION_GUARD";
-import { CARE_BED_CONSTRUCTION_LINEN } from "./CARE_BED_CONSTRUCTION_LINEN";
 import { CARE_BED_CONSTRUCTION_GUARD_GAP } from "./CARE_BED_CONSTRUCTION_GUARD_GAP";
+import { CARE_BED_CONSTRUCTION_LINEN } from "./CARE_BED_CONSTRUCTION_LINEN";
 import { CARE_BED_CONSTRUCTION_PINE as PINE } from "./CARE_BED_CONSTRUCTION_PINE";
+import type { CareBedConstructionBuilder } from "./CareBedConstructionBuilder";
+import type { CareBedConstructionDrawn } from "./CareBedConstructionDrawn";
 import { sidesCareBedConstruction } from "./sidesCareBedConstruction";
 
 /**
@@ -55,8 +55,16 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
   ] as const) {
     builder.box(
       `base-${level}`,
-      AutoMovieEngineVector3.create(width, CARE_BED_CONSTRUCTION_ESTIMATES.base, length),
-      AutoMovieEngineVector3.create(0, y - CARE_BED_CONSTRUCTION_ESTIMATES.base / 2, 0),
+      AutoMovieEngineVector3.create(
+        width,
+        CARE_BED_CONSTRUCTION_ESTIMATES.base,
+        length,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        y - CARE_BED_CONSTRUCTION_ESTIMATES.base / 2,
+        0,
+      ),
       { color: PINE, surface: "wood" },
     );
     builder.box(
@@ -81,7 +89,11 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
     "guard-right",
     r,
     AutoMovieEngineVector3.create(x, guard - r, -z),
-    AutoMovieEngineVector3.create(x, guard - r, z - CARE_BED_CONSTRUCTION_GUARD_GAP),
+    AutoMovieEngineVector3.create(
+      x,
+      guard - r,
+      z - CARE_BED_CONSTRUCTION_GUARD_GAP,
+    ),
     { color: PINE, surface: "wood" },
   );
   builder.affordance({

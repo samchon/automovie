@@ -1,9 +1,8 @@
-
-import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
-import type { IHumanArmTrajectoryReading } from "../solver/IHumanArmTrajectoryReading";
-import type { IHumanArmTrajectoryStretchKnots } from "./IHumanArmTrajectoryStretchKnots";
 import type { IHolds as IHumanArmSeedHolds } from "../clearance/human-arm-seed/IHolds";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import type { IHumanArmTrajectoryReading } from "../solver/IHumanArmTrajectoryReading";
+import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
+import type { IHumanArmTrajectoryStretchKnots } from "./IHumanArmTrajectoryStretchKnots";
 
 /**
  * A solve's end: its knots, their coordinates and their reading on the frame

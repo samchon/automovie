@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
-import { LATERAL as AIRBORNE_TAKEOFF_ANGLES_DATA_LATERAL } from "./airborne-takeoff-angles-data/LATERAL";
 import { FORWARD as AIRBORNE_TAKEOFF_ANGLES_DATA_FORWARD } from "./airborne-takeoff-angles-data/FORWARD";
+import { LATERAL as AIRBORNE_TAKEOFF_ANGLES_DATA_LATERAL } from "./airborne-takeoff-angles-data/LATERAL";
 import { LONGITUDINAL as AIRBORNE_TAKEOFF_ANGLES_DATA_LONGITUDINAL } from "./airborne-takeoff-angles-data/LONGITUDINAL";
 
 /**

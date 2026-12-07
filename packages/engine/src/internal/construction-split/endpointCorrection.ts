@@ -16,7 +16,9 @@ export function endpointCorrection(
   e2: AutoMovieVector3Tuple,
   acceleration: readonly [number, number],
 ): [number, number] | null {
-  const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(host.u, host.v));
+  const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+    AutoMovieEngineSolidVector.cross(host.u, host.v),
+  );
   if (normal === null) return null;
   const along: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
     AutoMovieEngineSolidVector.scale(e1, tangent[0]),
@@ -28,7 +30,10 @@ export function endpointCorrection(
     mixed,
     mixed,
     AutoMovieEngineSolidVector.dot(host.v, host.v),
-    [AutoMovieEngineSolidVector.dot(host.u, along), AutoMovieEngineSolidVector.dot(host.v, along)],
+    [
+      AutoMovieEngineSolidVector.dot(host.u, along),
+      AutoMovieEngineSolidVector.dot(host.v, along),
+    ],
   );
   const p: number = AutoMovieEngineSolidVector.dot(normal, e1);
   const q: number = AutoMovieEngineSolidVector.dot(normal, e2);

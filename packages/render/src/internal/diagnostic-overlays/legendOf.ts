@@ -1,7 +1,8 @@
 import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
+
 import { COLOR } from "./COLOR";
-import { POSSIBLE_COLOR } from "./POSSIBLE_COLOR";
 import type { ILegendOfWitness } from "./ILegendOfWitness";
+import { POSSIBLE_COLOR } from "./POSSIBLE_COLOR";
 
 /**
  * Legend entries for the confirmed and possible cubes drawn.

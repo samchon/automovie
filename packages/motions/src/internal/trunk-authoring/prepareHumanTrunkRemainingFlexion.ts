@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 
 /** Bows the selected joints by a share of their remaining flexion. */

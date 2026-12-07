@@ -1,13 +1,13 @@
 import type { IAutoMovieSoftBodySurface } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import { isFloat32Array } from "../three-kinds/isFloat32Array";
-import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
 import type { IBuildSoftBodyObjectProps } from "./IBuildSoftBodyObjectProps";
-import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
-import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { fillSoftBodyGeometry } from "./fillSoftBodyGeometry";
 import { softBodyBoundingSphere } from "./softBodyBoundingSphere";
 import { softBodyGeometryRetirement } from "./softBodyGeometryRetirement";
@@ -35,18 +35,16 @@ export function buildSoftBodyObject(
   let material: THREE.Material | undefined;
   const owned: boolean = props.material === undefined;
   let closed: boolean = false;
-  const dispose: () => void = restoreSceneRenderModeOnce(
-    (): void => {
-      closed = true;
-      restoreRenderModeState([
-        ...(failedRetirement === undefined ? [] : [failedRetirement]),
-        retire,
-        (): void => {
-          if (owned && material !== undefined) material.dispose();
-        },
-      ]);
-    },
-  );
+  const dispose: () => void = restoreSceneRenderModeOnce((): void => {
+    closed = true;
+    restoreRenderModeState([
+      ...(failedRetirement === undefined ? [] : [failedRetirement]),
+      retire,
+      (): void => {
+        if (owned && material !== undefined) material.dispose();
+      },
+    ]);
+  });
   try {
     fillSoftBodyGeometry(geometry, props.surface);
     material =

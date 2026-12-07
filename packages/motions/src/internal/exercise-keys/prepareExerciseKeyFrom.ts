@@ -23,7 +23,9 @@ export function prepareExerciseKeyFrom(
   left?: IAutoMovieMotionHumanExerciseKey.ILimb,
   right?: IAutoMovieMotionHumanExerciseKey.ILimb,
 ) => IAutoMovieMotionHumanExerciseKey.IKey {
-  const rest: IAutoMovieMotionHumanJoints.Angles = exerciseKeyStanding(body).joints;
+  const rest: IAutoMovieMotionHumanJoints.Angles = exerciseKeyStanding(
+    body,
+  ).joints;
   const leftArm: readonly [number, number, number] = rest.leftUpperArm!;
   const leftElbow: readonly [number, number, number] = rest.leftLowerArm!;
   const rightArm: readonly [number, number, number] = rest.rightUpperArm!;

@@ -2,9 +2,9 @@ import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_GAPS } from "./HUMAN_GAPS";
-import { humanGapHandingReach as handingReach } from "./humanGapHandingReach";
-import type { HumanGapRequest as GapRequest } from "./HumanGapRequest";
 import type { HumanGapMeasure as GapMeasure } from "./HumanGapMeasure";
+import type { HumanGapRequest as GapRequest } from "./HumanGapRequest";
+import { humanGapHandingReach as handingReach } from "./humanGapHandingReach";
 
 /**
  * The gap of a request between two people.

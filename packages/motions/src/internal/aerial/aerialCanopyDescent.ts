@@ -1,7 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanFlight, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAerial } from "../../airborne/AutoMovieMotionHumanAerial";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanFlight,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
 
 /**
  * Stage free-fall, canopy inflation and descent to the touchdown instant.

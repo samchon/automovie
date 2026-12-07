@@ -1,12 +1,12 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import { afterEquineLibertyArchetype } from "../internal/equine-body-placement/afterEquineLibertyArchetype";
+import { restedEquineLibertyArchetype } from "../internal/quadruped-placement/restedEquineLibertyArchetype";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
-import { restedEquineLibertyArchetype } from "../internal/quadruped-placement/restedEquineLibertyArchetype";
-
-import { afterEquineLibertyArchetype } from "../internal/equine-body-placement/afterEquineLibertyArchetype";
 
 /**
  * A trained horse's liberty work after it halts: the bow, kneel and sit as

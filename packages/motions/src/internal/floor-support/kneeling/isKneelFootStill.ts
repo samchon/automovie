@@ -1,5 +1,6 @@
-import type { IKneelFootKey } from "./IKneelFootKey";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { IKneelFootKey } from "./IKneelFootKey";
 import { STILL } from "./is-kneel-foot-still/STILL";
 
 /**

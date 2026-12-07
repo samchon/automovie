@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegAxis } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegAxis,
+} from "@automovie/interface";
 
 /**
  * A table's value at s by cubic Hermite, with derivatives from `rate`.

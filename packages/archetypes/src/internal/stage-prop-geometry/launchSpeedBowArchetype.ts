@@ -1,8 +1,5 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
-
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { BOW_KOOI } from "./BOW_KOOI";
 

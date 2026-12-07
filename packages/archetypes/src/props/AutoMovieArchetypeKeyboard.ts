@@ -1,6 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
-import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 import type { IKeyboardHardwareParams } from "../internal/handheld-electronics/IKeyboardHardwareParams";
 import { KEYBOARD_HARDWARE_BANDS } from "../internal/handheld-electronics/KEYBOARD_HARDWARE_BANDS";
 import { KEYBOARD_HARDWARE_KINDS } from "../internal/handheld-electronics/KEYBOARD_HARDWARE_KINDS";
@@ -15,8 +13,9 @@ import type { KeyboardHardwareDimension } from "../internal/handheld-electronics
 import type { KeyboardHardwareFigures } from "../internal/handheld-electronics/KeyboardHardwareFigures";
 import type { KeyboardHardwareKind } from "../internal/handheld-electronics/KeyboardHardwareKind";
 import type { KeyboardHardwareModel } from "../internal/handheld-electronics/KeyboardHardwareModel";
-
 import { createKeyboardArchetype } from "../internal/seeded-parameters/createKeyboardArchetype";
+import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
+import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 
 /** Public operations for Auto Movie Archetype Keyboard. */
 export namespace AutoMovieArchetypeKeyboard {

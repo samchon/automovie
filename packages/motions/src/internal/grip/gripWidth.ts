@@ -1,10 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieMotionHumanDefault } from "@automovie/interface";
-import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
-import { readProp } from "./readProp";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
 import { WIDTHS } from "./WIDTHS";
 import { defaulted } from "./defaulted";
+import { readProp } from "./readProp";
 
 /**
  * The width across a grasp, metres: what an aimed approach to the grasp must

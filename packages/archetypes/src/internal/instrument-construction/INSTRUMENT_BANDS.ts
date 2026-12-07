@@ -33,18 +33,8 @@ export const INSTRUMENT_BANDS: Readonly<
       INSTRUMENT_U1_SOURCE,
       true,
     ),
-    width: AutoMovieArchetypeBand.metres(
-      1.53,
-      1.53,
-      INSTRUMENT_U1_SOURCE,
-      true,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      0.61,
-      0.62,
-      INSTRUMENT_U1_SOURCE,
-      true,
-    ),
+    width: AutoMovieArchetypeBand.metres(1.53, 1.53, INSTRUMENT_U1_SOURCE, true),
+    depth: AutoMovieArchetypeBand.metres(0.61, 0.62, INSTRUMENT_U1_SOURCE, true),
     keyHeight: AutoMovieArchetypeBand.metres(
       28 * AutoMovieArchetypeUnits.INCH,
       30.5 * AutoMovieArchetypeUnits.INCH,
@@ -81,13 +71,7 @@ export const INSTRUMENT_BANDS: Readonly<
       INSTRUMENT_ACTION_SOURCE,
       true,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      228,
-      228,
-      INSTRUMENT_U1_SOURCE,
-      true,
-    ),
+    mass: AutoMovieArchetypeBand.of("kg", 228, 228, INSTRUMENT_U1_SOURCE, true),
   },
   guitar: {
     scale: AutoMovieArchetypeBand.metres(
@@ -137,26 +121,14 @@ export const INSTRUMENT_BANDS: Readonly<
       0.355,
       INSTRUMENT_VIOLIN_SOURCE,
     ),
-    scale: AutoMovieArchetypeBand.metres(
-      0.327,
-      0.327,
-      INSTRUMENT_VIOLIN_SOURCE,
-    ),
-    neck: AutoMovieArchetypeBand.metres(
-      0.138,
-      0.138,
-      INSTRUMENT_VIOLIN_SOURCE,
-    ),
+    scale: AutoMovieArchetypeBand.metres(0.327, 0.327, INSTRUMENT_VIOLIN_SOURCE),
+    neck: AutoMovieArchetypeBand.metres(0.138, 0.138, INSTRUMENT_VIOLIN_SOURCE),
     upperBout: AutoMovieArchetypeBand.metres(
       0.168,
       0.168,
       INSTRUMENT_VIOLIN_SOURCE,
     ),
-    waist: AutoMovieArchetypeBand.metres(
-      0.116,
-      0.116,
-      INSTRUMENT_VIOLIN_SOURCE,
-    ),
+    waist: AutoMovieArchetypeBand.metres(0.116, 0.116, INSTRUMENT_VIOLIN_SOURCE),
     lowerBout: AutoMovieArchetypeBand.metres(
       0.206,
       0.206,

@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanScene } from "@automovie/interface";
-import type { AutoMovieMotionHumanChainCore } from "../../../chain/AutoMovieMotionHumanChainCore";
 
-import { sledRide as sceneWinterSledRide } from "./sledRide";
+import type { AutoMovieMotionHumanChainCore } from "../../../chain/AutoMovieMotionHumanChainCore";
 import { template as riseTemplate } from "../../floor-support/recovery/rise/template";
+import { sledRide as sceneWinterSledRide } from "./sledRide";
 
 /**
  * A sled run: sit on the stationary sled, ride its authored descent to the

@@ -7,6 +7,8 @@ export function remainingPhysicalSupportSpanContacts(
   swing: string,
 ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
   return hullPhysicalSupportSpanContacts(
-    contacts.filter((contact: AutoMovieEnginePhysicalSupportSpanContacts.IContact): boolean => contact.bone !== swing),
+    contacts.filter(
+      (contact: AutoMovieEnginePhysicalSupportSpanContacts.IContact): boolean => contact.bone !== swing,
+    ),
   );
 }

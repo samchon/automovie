@@ -1,9 +1,18 @@
-import type { IAutoMovieActionTarget, IAutoMovieActorContext, IAutoMovieMotion, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieActionTarget,
+  IAutoMovieActorContext,
+  IAutoMovieMotion,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareSamplePose } from "../keyframes/motionSampling";
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { add } from "../vectors/vector3";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 
 export function prepareResolveBoneTarget(
   target: IAutoMovieActionTarget,
@@ -21,13 +30,9 @@ export function prepareResolveBoneTarget(
       [target.bone],
     );
   const facing: IAutoMovieQuaternion =
-    prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-      context.facingDeg,
-    );
+    prepareAxisAngle({ x: 0, y: 1, z: 0 })(context.facingDeg);
   const poseAt: ((t: number) => IAutoMoviePose) | undefined =
-    motion === undefined
-      ? undefined
-      : prepareSamplePose(motion);
+    motion === undefined ? undefined : prepareSamplePose(motion);
   return (t: number): IAutoMovieVector3 | null => {
     const [resolved]: IAutoMovieResolvedBone[] = resolve(
       poseAt === undefined ? context.restPose : poseAt(t),

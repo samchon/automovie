@@ -4,14 +4,14 @@ import type { AutoMovieEnginePhysicalDisturbanceResponse } from "../../physics/A
 import type { AutoMovieEnginePhysicalFootstepAdjustor } from "../../physics/AutoMovieEnginePhysicalFootstepAdjustor";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
+import { PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN } from "../physical-push-recovery/PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN";
+import { preparePhysicalFootstepAdjustorAdjust } from "../physical-push-recovery/preparePhysicalFootstepAdjustorAdjust";
+import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
+import { toPhysicalSupportSpanContactsWorld } from "../physical-support/toPhysicalSupportSpanContactsWorld";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { outlinePhysicalDisturbanceForm } from "./outlinePhysicalDisturbanceForm";
 import { preferredPhysicalDisturbancePlacement } from "./preferredPhysicalDisturbancePlacement";
-import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
-import { toPhysicalSupportSpanContactsWorld } from "../physical-support/toPhysicalSupportSpanContactsWorld";
-import { PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN } from "../physical-push-recovery/PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN";
-import { preparePhysicalFootstepAdjustorAdjust } from "../physical-push-recovery/preparePhysicalFootstepAdjustorAdjust";
 
 export function preparePhysicalDisturbancePlacementPlace(
   scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
@@ -65,9 +65,7 @@ export function preparePhysicalDisturbancePlacementPlace(
       });
     if (!adjusted.adjusted) return kept;
     return {
-      target: toPhysicalSupportSpanContactsWorld(
-        adjusted.position,
-      ),
+      target: toPhysicalSupportSpanContactsWorld(adjusted.position),
       viable: true,
       adjusted: true,
       preferred: t,

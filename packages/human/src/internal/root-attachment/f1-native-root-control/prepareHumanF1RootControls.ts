@@ -1,5 +1,14 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineViewAxisJet } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionOutlineParameter, IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewAxisJet,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
 
 import type { IHumanF1RootAffine } from "./IHumanF1RootAffine";
 
@@ -19,7 +28,10 @@ export function prepareHumanF1RootControls(
    * Existing anchored point map; translation and coordinates use world mm.
    */
   function affine(point: AutoMovieVector3Tuple, translation: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(point, anchor);
+    const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      point,
+      anchor,
+    );
     const a: number = (scale[0] - 1) * AutoMovieEngineSolidVector.dot(q, basis.u);
     const b: number = (scale[1] - 1) * AutoMovieEngineSolidVector.dot(q, basis.v);
     return point.map(

@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import { bindQuadrupedAttachments } from "./bindQuadrupedAttachments";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedAttachmentsAttachment } from "./IQuadrupedAttachmentsAttachment";
 import type { IQuadrupedAttachmentsParent } from "./IQuadrupedAttachmentsParent";
 import type { QuadrupedAttachmentsParent } from "./QuadrupedAttachmentsParent";
+import { bindQuadrupedAttachments } from "./bindQuadrupedAttachments";
 
 /**
  * Admit physical connections and snapshot their fixed parent-local points:
@@ -17,9 +17,25 @@ export function readQuadrupedAttachments(
   parents: Readonly<Record<QuadrupedAttachmentsParent, IQuadrupedAttachmentsParent>>,
 ): Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedAttachmentsAttachment>> {
   return {
-    leftFore: bindQuadrupedAttachments("trunk", limbs.leftFore[0], parents.trunk),
-    rightFore: bindQuadrupedAttachments("trunk", limbs.rightFore[0], parents.trunk),
-    leftHind: bindQuadrupedAttachments("hindquarters", limbs.leftHind[0], parents.hindquarters),
-    rightHind: bindQuadrupedAttachments("hindquarters", limbs.rightHind[0], parents.hindquarters),
+    leftFore: bindQuadrupedAttachments(
+      "trunk",
+      limbs.leftFore[0],
+      parents.trunk,
+    ),
+    rightFore: bindQuadrupedAttachments(
+      "trunk",
+      limbs.rightFore[0],
+      parents.trunk,
+    ),
+    leftHind: bindQuadrupedAttachments(
+      "hindquarters",
+      limbs.leftHind[0],
+      parents.hindquarters,
+    ),
+    rightHind: bindQuadrupedAttachments(
+      "hindquarters",
+      limbs.rightHind[0],
+      parents.hindquarters,
+    ),
   };
 }

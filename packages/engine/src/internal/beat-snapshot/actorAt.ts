@@ -4,14 +4,14 @@ import {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { prepareBakedTransform } from "../film-shared/prepareBakedTransform";
+import { prepareSamplePose } from "../keyframes/motionSampling";
 import type { IAuthoredMotion } from "./IAuthoredMotion";
 import type { IBeatSnapshotContext } from "./IBeatSnapshotContext";
 import type { IPerformanceEntry } from "./IPerformanceEntry";
 import type { IWorldOverride } from "./IWorldOverride";
 import { actorState } from "./actorState";
-import { prepareBakedTransform } from "../film-shared/prepareBakedTransform";
 import { prepareBakedVelocity } from "./prepareBakedVelocity";
-import { prepareSamplePose } from "../keyframes/motionSampling";
 
 /**
  * One scene actor's state: sampled when it plays a motion, held otherwise.

@@ -1,12 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-
+import { AutoMovieArchetypeStageWorm } from "../../props/AutoMovieArchetypeStageWorm";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { buildWormFieldImplement } from "./buildWormFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
-
-import { AutoMovieArchetypeStageWorm } from "../../props/AutoMovieArchetypeStageWorm";
 
 /** Inert worm display prop with a shaft hold and an end marker. */
 export function createStageWormArchetype(
@@ -28,11 +25,6 @@ export function createStageWormArchetype(
       params,
       seed,
     );
-  buildWormFieldImplement(
-    builder,
-    d.length,
-    d.shaftDiameter / 2,
-    d.mass,
-  );
+  buildWormFieldImplement(builder, d.length, d.shaftDiameter / 2, d.mass);
   return builder.build(d.mass);
 }

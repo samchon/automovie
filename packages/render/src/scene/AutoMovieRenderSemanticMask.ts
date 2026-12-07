@@ -5,12 +5,13 @@ import type {
   IAutoMovieSemanticMaskCoverage,
 } from "@automovie/interface";
 import type * as THREE from "three";
-import type { IAutoMovieRenderSemanticMaskHandle } from "./IAutoMovieRenderSemanticMaskHandle";
-import { auditSceneSemanticMask } from "../internal/semantic-mask/auditSceneSemanticMask";
+
 import { applySceneSemanticMask } from "../internal/semantic-mask/applySceneSemanticMask";
 import { attachSceneSemanticMask } from "../internal/semantic-mask/attachSceneSemanticMask";
-import { readSceneSemanticMask } from "../internal/semantic-mask/readSceneSemanticMask";
+import { auditSceneSemanticMask } from "../internal/semantic-mask/auditSceneSemanticMask";
 import { colorForSemanticMaskIndex } from "../internal/semantic-mask/colorForSemanticMaskIndex";
+import { readSceneSemanticMask } from "../internal/semantic-mask/readSceneSemanticMask";
+import type { IAutoMovieRenderSemanticMaskHandle } from "./IAutoMovieRenderSemanticMaskHandle";
 
 /** Public operations for Auto Movie Render Semantic Mask. */
 export namespace AutoMovieRenderSemanticMask {

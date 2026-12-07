@@ -1,6 +1,7 @@
 import type { AutoMovieEngineGroundImprint } from "@automovie/engine";
-import { prepareVehicleImprint } from "../prepareVehicleImprint";
+
 import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
+import { prepareVehicleImprint } from "../prepareVehicleImprint";
 
 /**
  * Press fixed tyre-track sections from a placed road car.

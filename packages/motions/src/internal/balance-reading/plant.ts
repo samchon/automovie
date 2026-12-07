@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export function plant(
   goal: IAutoMovieHumanLimbGoal | undefined,

@@ -1,8 +1,9 @@
 import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
-import { readHumanPerformancePerson } from "./readHumanPerformancePerson";
+
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { readHumanPerformancePerson } from "./readHumanPerformancePerson";
 
 /**
  * The actions a person performs over their placed actions, in placement

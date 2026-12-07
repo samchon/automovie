@@ -1,5 +1,12 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanLimb, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanSegment, IAutoMoviePlantChain, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePlantChain,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";

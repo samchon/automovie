@@ -1,13 +1,20 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieJointCouplingRatio, IAutoMovieJointCouplingCrankSlider, IAutoMovieJointCouplingTable, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieJointCouplingCrankSlider,
+  IAutoMovieJointCouplingRatio,
+  IAutoMovieJointCouplingTable,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { mechanismBelt } from "../internal/motion-mechanism/mechanismBelt";
+import { mechanismCam } from "../internal/motion-mechanism/mechanismCam";
+import { mechanismCrankSlider } from "../internal/motion-mechanism/mechanismCrankSlider";
+import { mechanismGear } from "../internal/motion-mechanism/mechanismGear";
+import { mechanismPrepareAlong } from "../internal/motion-mechanism/mechanismPrepareAlong";
+import { mechanismPulley } from "../internal/motion-mechanism/mechanismPulley";
+import { mechanismRackPinion } from "../internal/motion-mechanism/mechanismRackPinion";
 import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { mechanismGear } from "../internal/motion-mechanism/mechanismGear";
-import { mechanismRackPinion } from "../internal/motion-mechanism/mechanismRackPinion";
-import { mechanismPulley } from "../internal/motion-mechanism/mechanismPulley";
-import { mechanismBelt } from "../internal/motion-mechanism/mechanismBelt";
-import { mechanismCrankSlider } from "../internal/motion-mechanism/mechanismCrankSlider";
-import { mechanismCam } from "../internal/motion-mechanism/mechanismCam";
-import { mechanismPrepareAlong } from "../internal/motion-mechanism/mechanismPrepareAlong";
 
 /**
  * Gears, racks, pulleys, belts, cranks and cams that tie a prop's joints

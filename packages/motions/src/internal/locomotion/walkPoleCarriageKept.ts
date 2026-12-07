@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
-import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
 import { type IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
+import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
 
 /**
  * The holds the walk keeps: each carried prop stays in its hands with the

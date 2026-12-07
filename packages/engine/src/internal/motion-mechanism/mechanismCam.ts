@@ -1,6 +1,13 @@
-import type { IAutoMovieJointCouplingTable, IAutoMovieJointCoupling } from "@automovie/interface";
+import type {
+  IAutoMovieJointCoupling,
+  IAutoMovieJointCouplingTable,
+} from "@automovie/interface";
+
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
-import { selectMotionKnots, type MotionKnotSegment } from "../keyframes/selectMotionKnots";
+import {
+  selectMotionKnots,
+  type MotionKnotSegment,
+} from "../keyframes/selectMotionKnots";
 
 /**
  * Couples a follower to a turning cam by its lift over one turn.

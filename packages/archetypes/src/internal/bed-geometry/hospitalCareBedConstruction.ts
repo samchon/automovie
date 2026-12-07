@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import type { CareBedConstructionBuilder } from "./CareBedConstructionBuilder";
-import type { CareBedConstructionDrawn } from "./CareBedConstructionDrawn";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { CARE_BED_CONSTRUCTION_CASTER } from "./CARE_BED_CONSTRUCTION_CASTER";
 import { CARE_BED_CONSTRUCTION_CASTER_SPREAD } from "./CARE_BED_CONSTRUCTION_CASTER_SPREAD";
 import { CARE_BED_CONSTRUCTION_FRAME } from "./CARE_BED_CONSTRUCTION_FRAME";
 import { CARE_BED_CONSTRUCTION_LINEN } from "./CARE_BED_CONSTRUCTION_LINEN";
+import type { CareBedConstructionBuilder } from "./CareBedConstructionBuilder";
+import type { CareBedConstructionDrawn } from "./CareBedConstructionDrawn";
 import { sidesCareBedConstruction } from "./sidesCareBedConstruction";
 
 /**
@@ -44,8 +44,16 @@ export function hospitalCareBedConstruction(builder: CareBedConstructionBuilder,
     );
   builder.box(
     "base",
-    AutoMovieEngineVector3.create(width, litter - 2 * CARE_BED_CONSTRUCTION_CASTER, long),
-    AutoMovieEngineVector3.create(0, (litter + 2 * CARE_BED_CONSTRUCTION_CASTER) / 2, 0),
+    AutoMovieEngineVector3.create(
+      width,
+      litter - 2 * CARE_BED_CONSTRUCTION_CASTER,
+      long,
+    ),
+    AutoMovieEngineVector3.create(
+      0,
+      (litter + 2 * CARE_BED_CONSTRUCTION_CASTER) / 2,
+      0,
+    ),
     { color: CARE_BED_CONSTRUCTION_FRAME },
   );
   builder.box(

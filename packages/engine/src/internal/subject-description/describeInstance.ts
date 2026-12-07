@@ -1,4 +1,13 @@
-import { IAutoMovieCompiledInstancePrototype, IAutoMovieCompiledInstanceSet, IAutoMovieInstanceSlot, IAutoMovieModel, IAutoMovieSubjectDescription, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  IAutoMovieCompiledInstancePrototype,
+  IAutoMovieCompiledInstanceSet,
+  IAutoMovieInstanceSlot,
+  IAutoMovieModel,
+  IAutoMovieSubjectDescription,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareInstanceSlot } from "../population-runtime/prepareInstanceSlot";
 import { normalize } from "../rotation/quaternion/normalize";
 import { subjectMaterials } from "../subject-geometry/subjectMaterials";
@@ -14,9 +23,7 @@ export function describeInstance(
   revision: string,
   points: (model: IAutoMovieModel) => readonly IAutoMovieVector3[],
 ): IAutoMovieSubjectDescription {
-  const member: IAutoMovieInstanceSlot = prepareInstanceSlot(set)(
-    slot,
-  );
+  const member: IAutoMovieInstanceSlot = prepareInstanceSlot(set)(slot);
   const prototype: string = member.prototype ?? "default";
   const choice: IAutoMovieCompiledInstancePrototype | undefined =
     set.prototypes?.find(

@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
-import { prepareHumanContactFreedomHeld } from "../../contact-freedom/prepareHumanContactFreedomHeld";
 
+import { prepareHumanContactFreedomHeld } from "../../contact-freedom/prepareHumanContactFreedomHeld";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 import type { ILocated as IHumanArmTrajectoryPairsLocated } from "./ILocated";
 

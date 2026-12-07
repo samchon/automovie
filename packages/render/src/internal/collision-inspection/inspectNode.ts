@@ -1,10 +1,14 @@
-import type { IAutoMovieInspectionDiagnostics, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { Object3D } from "three";
+
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
-import { PLACED_FRAME_TOLERANCE } from "./PLACED_FRAME_TOLERANCE";
+import type { INativeField } from "./INativeField";
 import { NATIVE_CHECK } from "./NATIVE_CHECK";
 import { NATIVE_ISSUES } from "./NATIVE_ISSUES";
-import type { INativeField } from "./INativeField";
+import { PLACED_FRAME_TOLERANCE } from "./PLACED_FRAME_TOLERANCE";
 import { drawable } from "./drawable";
 
 /**

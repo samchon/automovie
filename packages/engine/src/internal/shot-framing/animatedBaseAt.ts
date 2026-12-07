@@ -5,10 +5,10 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ZERO } from "../vectors/vector3/ZERO";
+import { prepareSampleRoot } from "../keyframes/motionSampling";
 import { rotateVector } from "../rotation/quaternion";
 import { add } from "../vectors/vector3";
-import { prepareSampleRoot } from "../keyframes/motionSampling";
+import { ZERO } from "../vectors/vector3/ZERO";
 
 /**
  * A node's animated world position over shot time: its staged `base` plus the
@@ -34,11 +34,5 @@ export function animatedBaseAt(
   const rootAt: (t: number) => IAutoMovieTransform | null =
     prepareSampleRoot(motion);
   return (t: number): IAutoMovieVector3 =>
-    add(
-      base,
-      rotateVector(
-        facing,
-        rootAt(t)?.translation ?? ZERO,
-      ),
-    );
+    add(base, rotateVector(facing, rootAt(t)?.translation ?? ZERO));
 }

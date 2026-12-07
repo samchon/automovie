@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPutDownPlacement } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPutDownPlacement,
+} from "@automovie/interface";
+
 import { humanCustodyDemands } from "../prop-custody/humanCustodyDemands";
 import { humanCustodyPlacement } from "../prop-custody/humanCustodyPlacement";
 

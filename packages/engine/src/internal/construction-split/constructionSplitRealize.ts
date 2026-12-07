@@ -22,6 +22,15 @@ import { AutoMovieEngineLoftFrame } from "../../geometry/AutoMovieEngineLoftFram
 import { AutoMovieEngineSolidBody } from "../../geometry/AutoMovieEngineSolidBody";
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
+import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
+import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
+import { prepareSplitForkSkin } from "../solid-construction/prepareSplitForkSkin";
+import { readSplitBandCycle } from "../solid-construction/readSplitBandCycle";
+import { readSplitParentCycle } from "../solid-construction/readSplitParentCycle";
+import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
+import { roundSplitBandForks } from "../solid-construction/roundSplitBandForks";
+import { snapConstructionState } from "../solid-construction/snapConstructionState";
 import type { IConstructionSplitRealizeChildrenItem } from "./IConstructionSplitRealizeChildrenItem";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
@@ -40,15 +49,6 @@ import { createConstructionSplitSeam } from "./createConstructionSplitSeam";
 import { profileKnotFromValley } from "./profileKnotFromValley";
 import { publishChildRail } from "./publishChildRail";
 import { straightConstructionSplitSeam } from "./straightConstructionSplitSeam";
-import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
-import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
-import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
-import { prepareSplitForkSkin } from "../solid-construction/prepareSplitForkSkin";
-import { readSplitBandCycle } from "../solid-construction/readSplitBandCycle";
-import { readSplitParentCycle } from "../solid-construction/readSplitParentCycle";
-import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
-import { roundSplitBandForks } from "../solid-construction/roundSplitBandForks";
-import { snapConstructionState } from "../solid-construction/snapConstructionState";
 
 export function constructionSplitRealize(
   node: IAutoMovieConstructionSplit,
@@ -70,9 +70,7 @@ export function constructionSplitRealize(
       "host face",
       `the host face ${node.hostFace} was not realized`,
     );
-  const hostKind: "start" | "end" = node.hostEnd === "bottom"
-    ? "start"
-    : "end";
+  const hostKind: "start" | "end" = node.hostEnd === "bottom" ? "start" : "end";
   if (
     node.hostCut === undefined &&
     AutoMovieEngineLoftChain.closed(hostChain, node.hostEnd)
@@ -154,7 +152,13 @@ export function constructionSplitRealize(
     let admitted: IConstructionSplitRealizeFace[] | undefined;
     let derived: IAutoMovieConstructionSplitCompose.IDerived | undefined;
     if (node.compose !== undefined) {
-      const made = constructionSplitRealizeAdmit(node, body, state, snapshot, walk);
+      const made = constructionSplitRealizeAdmit(
+        node,
+        body,
+        state,
+        snapshot,
+        walk,
+      );
       if (!made.success) return fail(made.reason);
       admitted = made.value;
       const composed = constructionSplitRealizeCompose(
@@ -241,7 +245,13 @@ export function constructionSplitRealize(
     // The children, once the host's end and seam are admitted (a refused
     // seam lofts neither child).
     if (admitted === undefined) {
-      const made = constructionSplitRealizeAdmit(node, body, state, snapshot, walk);
+      const made = constructionSplitRealizeAdmit(
+        node,
+        body,
+        state,
+        snapshot,
+        walk,
+      );
       if (!made.success) return fail(made.reason);
       admitted = made.value;
     }
@@ -436,9 +446,7 @@ export function constructionSplitRealize(
       ),
     };
     hostFace.cycles.push(
-      cut === undefined
-        ? parentCycle
-        : readSplitParentCycle(parentCycle, cut),
+      cut === undefined ? parentCycle : readSplitParentCycle(parentCycle, cut),
     );
 
     children.forEach((c: (typeof children)[number], i: number): void => {

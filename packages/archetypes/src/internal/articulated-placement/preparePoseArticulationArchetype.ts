@@ -3,11 +3,11 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 
-import { prepareModelArticulation } from "./prepareModelArticulation";
+import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IArticulationPosedState } from "./IArticulationPosedState";
+import { prepareModelArticulation } from "./prepareModelArticulation";
 import { prepareProjectionArticulation } from "./prepareProjectionArticulation";
 
 /** Prepare a rest model's complete posed representation. */
@@ -51,5 +51,7 @@ export function preparePoseArticulationArchetype(
     );
     return { parts, affordances, travels: selected.travels };
   };
-  return Object.assign(pose, { project: prepareProjectionArticulation(rest, model) });
+  return Object.assign(pose, {
+    project: prepareProjectionArticulation(rest, model),
+  });
 }

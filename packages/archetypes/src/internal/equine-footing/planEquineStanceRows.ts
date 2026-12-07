@@ -3,33 +3,32 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
-import { caprioleEquineAirs } from "../equine-flight/caprioleEquineAirs";
-import { heldEquineAirs } from "../equine-flight/heldEquineAirs";
+import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
-import { ownsEquineStanceExtras } from "./ownsEquineStanceExtras";
-import { planEquineStanceExtras } from "./planEquineStanceExtras";
-import { crowHopsEquineStanceMoves } from "./crowHopsEquineStanceMoves";
-import { setBackEquineStanceMoves } from "./setBackEquineStanceMoves";
-import { spinEquineStanceMoves } from "./spinEquineStanceMoves";
-import { alongEquineStanceSupport } from "./alongEquineStanceSupport";
-import { foldedEquineStanceSupport } from "./foldedEquineStanceSupport";
-import { movedEquineStanceSupport } from "./movedEquineStanceSupport";
-import { pitchEquineStanceRows } from "./pitchEquineStanceRows";
-import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
-import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSupport";
-import { stepAsideEquineStanceRows } from "./stepAsideEquineStanceRows";
-import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
-
-import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
-import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
-
+import { caprioleEquineAirs } from "../equine-flight/caprioleEquineAirs";
+import { heldEquineAirs } from "../equine-flight/heldEquineAirs";
 import { EQUINE_STANCE_BAULK } from "./EQUINE_STANCE_BAULK";
 import { EQUINE_STANCE_FOLDS } from "./EQUINE_STANCE_FOLDS";
 import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 import { EQUINE_STANCE_STARTLE } from "./EQUINE_STANCE_STARTLE";
+import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
+import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
+import { alongEquineStanceSupport } from "./alongEquineStanceSupport";
+import { crowHopsEquineStanceMoves } from "./crowHopsEquineStanceMoves";
+import { foldedEquineStanceSupport } from "./foldedEquineStanceSupport";
+import { movedEquineStanceSupport } from "./movedEquineStanceSupport";
+import { ownsEquineStanceExtras } from "./ownsEquineStanceExtras";
+import { pitchEquineStanceRows } from "./pitchEquineStanceRows";
+import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
+import { planEquineStanceExtras } from "./planEquineStanceExtras";
+import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSupport";
+import { setBackEquineStanceMoves } from "./setBackEquineStanceMoves";
+import { spinEquineStanceMoves } from "./spinEquineStanceMoves";
+import { stepAsideEquineStanceRows } from "./stepAsideEquineStanceRows";
+import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
 
 /**
  * Plan one response from a state.
@@ -126,8 +125,7 @@ export function planEquineStanceRows<Id extends string, D extends string>(
   if (cue.kind === "spin") return spinEquineStanceMoves(body, start, cue);
   if (cue.kind === "crowHops")
     return crowHopsEquineStanceMoves(body, start, cue, planEquineStanceRows);
-  if (cue.kind === "setBack")
-    return setBackEquineStanceMoves(body, start, cue);
+  if (cue.kind === "setBack") return setBackEquineStanceMoves(body, start, cue);
   if (cue.kind === "capriole") return caprioleEquineAirs(body, start, cue);
   if (cue.kind === "air" || cue.kind === "courbette")
     return heldEquineAirs(

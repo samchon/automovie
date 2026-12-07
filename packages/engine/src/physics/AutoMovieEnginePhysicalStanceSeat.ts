@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
+
 import { preparePhysicalStanceSeatAdvance } from "../internal/physical-stance/preparePhysicalStanceSeatAdvance";
 import { preparePhysicalStanceSeatLowPass } from "../internal/physical-stance/preparePhysicalStanceSeatLowPass";
 

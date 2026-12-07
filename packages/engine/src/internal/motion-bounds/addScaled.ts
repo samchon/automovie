@@ -1,7 +1,9 @@
-import { addMotionKeyFractions, multiplyMotionKeyFractions } from "../exact-polynomials/motionKeyFraction";
-
-import type { Scalar } from "./Scalar";
+import {
+  addMotionKeyFractions,
+  multiplyMotionKeyFractions,
+} from "../exact-polynomials/motionKeyFraction";
 import type { FractionVector } from "./FractionVector";
+import type { Scalar } from "./Scalar";
 
 export function addScaled(a: FractionVector, b: FractionVector, s: Scalar): FractionVector {
   return [

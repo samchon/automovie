@@ -1,4 +1,10 @@
-import type { IAutoMovieJointAxes, IAutoMovieJointRotationDomain, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointRotationDomain,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 import { refusedOnUse } from "../kinematics/joint-axes/refusedOnUse";
 import { prepareDecomposeJointRotation } from "./prepareDecomposeJointRotation";

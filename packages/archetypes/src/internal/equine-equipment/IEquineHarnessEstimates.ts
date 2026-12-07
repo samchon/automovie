@@ -1,6 +1,6 @@
+import type { IEquineHarnessEstimatesBlinker } from "./IEquineHarnessEstimatesBlinker";
 import type { IEquineHarnessEstimatesPad } from "./IEquineHarnessEstimatesPad";
 import type { IEquineHarnessEstimatesTerret } from "./IEquineHarnessEstimatesTerret";
-import type { IEquineHarnessEstimatesBlinker } from "./IEquineHarnessEstimatesBlinker";
 
 /** The `ESTIMATES`. */
 export interface IEquineHarnessEstimates {

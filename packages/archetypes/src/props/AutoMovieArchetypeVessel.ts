@@ -8,12 +8,11 @@ import { VESSEL_HANDLE } from "../internal/container-geometry/VESSEL_HANDLE";
 import { VESSEL_MODELS } from "../internal/container-geometry/VESSEL_MODELS";
 import { VESSEL_UNITS } from "../internal/container-geometry/VESSEL_UNITS";
 import { VESSEL_WALL } from "../internal/container-geometry/VESSEL_WALL";
+import { createVesselArchetype } from "../internal/seeded-parameters/createVesselArchetype";
 import { AutoMovieArchetypeAshtray } from "./AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeCookingPot } from "./AutoMovieArchetypeCookingPot";
 import { AutoMovieArchetypeVase } from "./AutoMovieArchetypeVase";
-
-import { createVesselArchetype } from "../internal/seeded-parameters/createVesselArchetype";
 
 /** Replays saved bowls, ashtrays, cooking pots and vases. */
 export namespace AutoMovieArchetypeVessel {

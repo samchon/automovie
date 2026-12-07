@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { createSkeleton } from "../archetypes/createSkeleton";
 import type { IFilmCameraClearanceAdapterResult } from "./IFilmCameraClearanceAdapterResult";
 import type { IFilmCameraClearanceDeformationInputs } from "./IFilmCameraClearanceDeformationInputs";
 import { createModel } from "./createModel";
-import { createSkeleton } from "../archetypes/createSkeleton";
 
 /**
  * Run the original articulated reach, unsupported deformation and motion

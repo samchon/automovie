@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanAuditTangleModel } from "@automovie/interface";
-import { prepareHumanLinkCertificateClearance } from "../../limb-chain-placement/prepareHumanLinkCertificateClearance";
 
+import { prepareHumanLinkCertificateClearance } from "../../limb-chain-placement/prepareHumanLinkCertificateClearance";
 import type { Depths } from "./Depths";
 import type { EnteringPair as AutoMovieMotionHumanAuditTangleMarginEnteringPair } from "./EnteringPair";
 import { prepareEnteringPairWith } from "./prepareEnteringPairWith";

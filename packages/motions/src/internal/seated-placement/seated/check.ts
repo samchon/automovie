@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanSeated } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-import type { IPopliteal as ISeatedPopliteal } from "./IPopliteal";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ratio as seatedRatio } from "../seated-2/ratio";
+import type { IPopliteal as ISeatedPopliteal } from "./IPopliteal";
 import { RATIO as SEATED_RATIO } from "./RATIO";
 import { popliteal as seatedPopliteal } from "./popliteal";
 
@@ -24,7 +24,9 @@ export function check(
 ): void {
   const r: number = seatedRatio(body, seat, under);
   const working: boolean = seat.workingSeat === true;
-  const least: number = working ? under : under + SEATED_RATIO[0] * seatedPopliteal(body);
+  const least: number = working
+    ? under
+    : under + SEATED_RATIO[0] * seatedPopliteal(body);
   if (working ? seat.at.y <= least : seat.at.y < least)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",

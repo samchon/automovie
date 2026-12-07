@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { Feet as DiveFeet } from "../body-kinematics/dive/Feet";
 import { prepareHumanTrunkPosePlanted } from "../trunk-pose/prepareHumanTrunkPosePlanted";
 import type { IPrepared as IDiveCrouchedOnPrepared } from "./dive-crouched-on/IPrepared";
-import type { Feet as DiveFeet } from "../body-kinematics/dive/Feet";
 
 /**
  * The take-off's crouch at a ratio: a third of the way into the dive's shape,

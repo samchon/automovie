@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IEquineEncounterBar } from "./IEquineEncounterBar";
 import type { IQuadrupedBar } from "./IQuadrupedBar";
 import type { IQuadrupedBarrelBar } from "./IQuadrupedBarrelBar";

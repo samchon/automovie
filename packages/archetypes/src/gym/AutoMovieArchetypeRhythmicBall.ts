@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { RHYTHMIC_BALL_BANDS } from "../internal/training-apparatus/RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "../internal/training-apparatus/RHYTHMIC_BALL_UNITS";
 import { createRhythmicBallArchetype } from "../internal/training-apparatus/createRhythmicBallArchetype";

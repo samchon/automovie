@@ -18,15 +18,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { dress } from "../../internal/apparel/dress";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { dress } from "../../internal/apparel/dress";
 import { prepareHumanCollidersDistance } from "../../internal/collider-distance/prepareHumanCollidersDistance";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
 import { STRIKING_ROLL_LIMITS } from "../../internal/striking-held/STRIKING_ROLL_LIMITS";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { dressCaseWearable } from "./internal/dressCaseWearable";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
 
 /*
  * Capture cases of the dressing family, from quiet standing, the item first

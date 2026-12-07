@@ -1,5 +1,8 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanResolveHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanResolveHumanPosture,
+} from "@automovie/interface";
 
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import type { IHumanFreeCurveSeedKnot } from "./IHumanFreeCurveSeedKnot";
@@ -43,9 +46,11 @@ export function prepareHumanFreeCurveSeedAt({
     const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {
       ...anchor.seeds,
     };
-    legs.forEach(({ limb, seed, turn }: IHumanFreeCurveSeedLeg, c: number): void => {
-      seeds[limb] = { ...seed, swivel: swivels[c]! - turn };
-    });
+    legs.forEach(
+      ({ limb, seed, turn }: IHumanFreeCurveSeedLeg, c: number): void => {
+        seeds[limb] = { ...seed, swivel: swivels[c]! - turn };
+      },
+    );
     return { seeds, rotations: anchor.rotations };
   };
 }

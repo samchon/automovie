@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftPhaseSource, IAutoMovieViewConic } from "@automovie/interface";
+import type {
+  IAutoMovieLoftPhaseSource,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
 
 /** Require a prepared station's rows and curves to be well formed. */
 export function validate(at: IAutoMovieLoftPhaseSource.IStation): void {

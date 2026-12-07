@@ -7,13 +7,14 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
+import { mirrorHumanJoint } from "../bone-symmetry/mirrorHumanJoint";
 import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
-import { mirrorHumanJoint } from "../bone-symmetry/mirrorHumanJoint";
-import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
 import { prepareHumanLimbPlacer } from "./prepareHumanLimbPlacer";
+import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
 import { prepareReadHumanLimbRequest } from "./prepareReadHumanLimbRequest";
-import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
 
 /**
  * One limb of one pose placed toward any point of one goal at a prescribed

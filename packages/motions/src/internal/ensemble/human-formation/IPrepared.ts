@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanFormation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AssignRule as HumanFormationAssignRule } from "./AssignRule";
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieDesignLineage, IAutoMovieDesignPhase } from "@automovie/interface";
+import type {
+  IAutoMovieDesignLineage,
+  IAutoMovieDesignPhase,
+} from "@automovie/interface";
 
 /*
  * The named phase and every phase that must complete before it, or a thrown

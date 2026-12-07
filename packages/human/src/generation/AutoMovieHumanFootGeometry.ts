@@ -1,4 +1,7 @@
-import { AutoMovieEngineCurveMath64, AutoMovieEngineSolidVector } from "@automovie/engine";
+import {
+  AutoMovieEngineCurveMath64,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootGeometry,
@@ -9,8 +12,8 @@ import { humanFootGeometryRoot } from "../internal/foot/foot-geometry/humanFootG
 import { humanFootGeometrySegmentDistance } from "../internal/foot/foot-geometry/humanFootGeometrySegmentDistance";
 import { humanFootGeometrySided } from "../internal/foot/foot-geometry/humanFootGeometrySided";
 import { humanFootGeometrySoftMin } from "../internal/foot/foot-geometry/humanFootGeometrySoftMin";
-import { humanLimbFrameUnit } from "../internal/kinematics/limb-frame/humanLimbFrameUnit";
 import { humanFootGeometryWrap } from "../internal/foot/foot-geometry/humanFootGeometryWrap";
+import { humanLimbFrameUnit } from "../internal/kinematics/limb-frame/humanLimbFrameUnit";
 
 /**
  * Vector and scalar helpers the foot's pieces share, so no piece carries its

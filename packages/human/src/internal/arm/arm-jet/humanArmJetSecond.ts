@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Jet2, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieVector3Jet2,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /** The second derivatives of a vector jet. */
 export function humanArmJetSecond(a: AutoMovieVector3Jet2): AutoMovieVector3Tuple {

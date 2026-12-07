@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieVector3,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /** An arm's goal from its knuckles' place and its elbow's hint. */

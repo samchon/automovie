@@ -1,6 +1,6 @@
+import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { OX_BODY_MEASURES } from "../quadruped-anatomy/OX_BODY_MEASURES";
 import { OX_WALK_FORE_DUTY } from "./OX_WALK_FORE_DUTY";
 import { OX_WALK_FORE_PHASE } from "./OX_WALK_FORE_PHASE";

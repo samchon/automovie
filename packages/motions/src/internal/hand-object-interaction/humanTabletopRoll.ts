@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanTabletop } from "@automovie/interface";
+
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanTabletopPut } from "./humanTabletopPut";
 import { humanTabletopPick } from "./humanTabletopPick";
+import { humanTabletopPut } from "./humanTabletopPut";
 
 /**
  * Take a die up and release it onto the table at its place.
@@ -16,7 +17,12 @@ export function humanTabletopRoll(
   const hand: IAutoMovieMotionHumanTabletop.IRoll["hand"] =
     params.hand ?? "right";
   return humanTabletopPut(
-    humanTabletopPick(chain, { prop: params.die, handle: "grip", hand, lift: 0.08 }),
+    humanTabletopPick(chain, {
+      prop: params.die,
+      handle: "grip",
+      hand,
+      lift: 0.08,
+    }),
     { prop: params.die, to: params.to, yaw: 90, hand },
   );
 }

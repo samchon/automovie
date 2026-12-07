@@ -1,4 +1,15 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieProjectileFirstContactContinuousPose, IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieResolveContactEvents, IAutoMovieVector3, IAutoMovieProjectileState, IAutoMoviePhysicalShapeNearest } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeNearest,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFirstContactContinuousPose,
+  IAutoMovieProjectileState,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
 import type { IRelativeMotionResult } from "./IRelativeMotionResult";
@@ -47,7 +58,9 @@ export function prepareProjectileShapeDeparture(
   )
     return (): undefined => undefined;
   const reach: number = shapeProjectileShapeDepartureReach(shape);
-  const acceleration: number = oneProjectileShapeDepartureNorm(projectile.gravity);
+  const acceleration: number = oneProjectileShapeDepartureNorm(
+    projectile.gravity,
+  );
   const at = prepareAirProjectile(projectile);
   const relativeMotion: (
     start: number,
@@ -77,8 +90,12 @@ export function prepareProjectileShapeDeparture(
     if (nearest.distance <= 0) return undefined;
 
     const rotation: number =
-      bound.angularSpeed === 0 ? 0 : upperProjectileShapeDeparture(bound.angularSpeed * reach);
-    const uncertainty: number = upperProjectileShapeDeparture(bound.velocityError + rotation);
+      bound.angularSpeed === 0
+        ? 0
+        : upperProjectileShapeDeparture(bound.angularSpeed * reach);
+    const uncertainty: number = upperProjectileShapeDeparture(
+      bound.velocityError + rotation,
+    );
     const initial: IRelativeMotionResult = relativeMotion(
       contact.start,
       nearest.point,
@@ -92,8 +109,12 @@ export function prepareProjectileShapeDeparture(
 
     // Allocate half the available speed to direction variation and one quarter
     // to acceleration. The remaining quarter makes all these projections grow.
-    const cone: number = lowerProjectileShapeDeparture(lowerProjectileShapeDeparture(opening / initial.speed) / 2);
-    const accelerationBudget: number = lowerProjectileShapeDeparture(opening / 4);
+    const cone: number = lowerProjectileShapeDeparture(
+      lowerProjectileShapeDeparture(opening / initial.speed) / 2,
+    );
+    const accelerationBudget: number = lowerProjectileShapeDeparture(
+      opening / 4,
+    );
     const movement: number = upperProjectileShapeDeparture(
       upperProjectileShapeDeparture(initial.speed + uncertainty) + accelerationBudget,
     );

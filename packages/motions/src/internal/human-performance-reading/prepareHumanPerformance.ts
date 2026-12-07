@@ -1,19 +1,23 @@
-import type { IAutoMovieInteractionEvent, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropFlight } from "@automovie/interface";
-import { beginHumanTether } from "../tethered-props/beginHumanTether";
+import type {
+  IAutoMovieInteractionEvent,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropFlight,
+} from "@automovie/interface";
+
+import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
+import { seat as humanPerformanceHoldSeat } from "../human-contact-windows/human-performance-hold/seat";
+import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
+import { settleHumanSegments } from "../limb-swivel/settleHumanSegments";
+import { prepareHumanPropFrame } from "../object-grips/prepareHumanPropFrame";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { IHumanPersonGripSources } from "../prop-custody/IHumanPersonGripSources";
 import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
 import { indexHumanGripSources } from "../prop-custody/indexHumanGripSources";
-import type { IHumanPersonGripSources } from "../prop-custody/IHumanPersonGripSources";
-import { prepareHumanPropFrame } from "../object-grips/prepareHumanPropFrame";
 import { prepareSelectFixedHumanCustody } from "../prop-custody/prepareSelectFixedHumanCustody";
 import { prepareSelectHumanFlight } from "../prop-custody/prepareSelectHumanFlight";
-import { settleHumanSegments } from "../limb-swivel/settleHumanSegments";
 import { solveHumanPerformanceSoft } from "../soft-prop-boundary/solveHumanPerformanceSoft";
-import { seat as humanPerformanceHoldSeat } from "../human-contact-windows/human-performance-hold/seat";
+import { beginHumanTether } from "../tethered-props/beginHumanTether";
 import { prepareSweep as humanPropFlightPrepareSweep } from "./human-prop-flight/prepareSweep";
-import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
-import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-
 import type { IGripSeats } from "./prepare-human-performance/IGripSeats";
 import { placeGripArrivals } from "./prepare-human-performance/placeGripArrivals";
 import { prepareFlightGripSeats } from "./prepare-human-performance/prepareFlightGripSeats";
@@ -51,7 +55,9 @@ export function prepareHumanPerformance(
   const gripSources:
     | ReadonlyMap<string, readonly IHumanPersonGripSources[]>
     | undefined =
-    carried.size === 0 ? undefined : indexHumanGripSources(self.people, carried);
+    carried.size === 0
+      ? undefined
+      : indexHumanGripSources(self.people, carried);
   const seats: IGripSeats[] = [];
   const held: readonly IAutoMovieMotionHumanPerformanceState.IGrip[][] =
     self.props.map(

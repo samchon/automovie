@@ -1,7 +1,8 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
-import { readCaptureGuidePasses } from "../internal/capture-guides/readCaptureGuidePasses";
-import { guidePassFrameName as guidePassFrameNameInternal } from "../internal/capture-guides/guidePassFrameName";
+
 import { frameName as frameNameInternal } from "../internal/capture-guides/frameName";
+import { guidePassFrameName as guidePassFrameNameInternal } from "../internal/capture-guides/guidePassFrameName";
+import { readCaptureGuidePasses } from "../internal/capture-guides/readCaptureGuidePasses";
 
 /** Utilities that name rendered media and output locations. */
 export namespace AutoMovieRenderMedia {

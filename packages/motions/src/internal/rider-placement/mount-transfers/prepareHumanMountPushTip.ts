@@ -4,13 +4,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
-import { HumanMountPushPitched } from "./HumanMountPushPitched";
-import { prepareHumanMountPushPitch } from "./prepareHumanMountPushPitch";
-import { prepareHumanMountPushBend } from "./prepareHumanMountPushBend";
-import type { IHumanMountPushBend } from "./IHumanMountPushBend";
 import { HUMAN_MOUNT_PUSH_DORSAL } from "./HUMAN_MOUNT_PUSH_DORSAL";
+import { HumanMountPushPitched } from "./HumanMountPushPitched";
+import type { IHumanMountPushBend } from "./IHumanMountPushBend";
 import type { IHumanMountPushPitch } from "./IHumanMountPushPitch";
+import { prepareHumanMountPushBend } from "./prepareHumanMountPushBend";
+import { prepareHumanMountPushPitch } from "./prepareHumanMountPushPitch";
 
 /**
  * A foot that bears nothing, or is only taking weight, with its toes turned
@@ -33,7 +34,9 @@ export function prepareHumanMountPushTip(
   goal: IAutoMovieHumanLimbGoal,
   weight: number,
 ) => IAutoMovieHumanLimbGoal {
-  const bend: ReturnType<typeof prepareHumanMountPushBend> = prepareHumanMountPushBend(body);
+  const bend: ReturnType<typeof prepareHumanMountPushBend> = prepareHumanMountPushBend(
+    body,
+  );
   const ballOf: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
     prepareHumanFootPoint(body, side, "ball")();
   const pitch: ReturnType<typeof prepareHumanMountPushPitch> =

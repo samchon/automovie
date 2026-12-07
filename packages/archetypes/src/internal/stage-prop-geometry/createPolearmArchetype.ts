@@ -1,15 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
+import type { IPolearmModel } from "./IPolearmModel";
+import { POLEARM_BANDS } from "./POLEARM_BANDS";
 import { POLEARM_HEAD_THICKNESS } from "./POLEARM_HEAD_THICKNESS";
 import { POLEARM_LANCE_LENGTH } from "./POLEARM_LANCE_LENGTH";
 import { POLEARM_MODELS } from "./POLEARM_MODELS";
 import { POLEARM_UNITS } from "./POLEARM_UNITS";
-import { POLEARM_BANDS } from "./POLEARM_BANDS";
-import type { IPolearmModel } from "./IPolearmModel";
 
 /**
  * A weapon on a long shaft: a staff or a spear held in two hands, or a cavalry

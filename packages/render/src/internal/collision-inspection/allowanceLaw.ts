@@ -1,4 +1,5 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
+
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 
 /**

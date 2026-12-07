@@ -1,4 +1,9 @@
-import type { AutoMovieVector2Tuple, IAutoMovieResult, IAutoMovieSolidMeshConstraints, IAutoMovieSolidMeshIncidence } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieResult,
+  IAutoMovieSolidMeshConstraints,
+  IAutoMovieSolidMeshIncidence,
+} from "@automovie/interface";
 
 import { solidMeshIncidenceWalks } from "../internal/solid-mesh/solidMeshIncidenceWalks";
 

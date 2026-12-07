@@ -2,6 +2,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { PHYSICAL_STANCE_BALANCE_BAND } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_BAND";
 import { PHYSICAL_STANCE_BALANCE_DWELL } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_DWELL";
 import { PHYSICAL_STANCE_BALANCE_FADE } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_FADE";

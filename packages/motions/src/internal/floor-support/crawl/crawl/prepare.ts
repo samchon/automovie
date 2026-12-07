@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCrawl, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCrawl,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 import { floorCrawl } from "../../../floor/floorCrawl";
 

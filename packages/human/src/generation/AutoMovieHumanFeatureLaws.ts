@@ -1,10 +1,10 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import type { AutoMovieHumanFeatureTemplate } from "./AutoMovieHumanFeatureTemplate";
+
 import { HUMAN_FEATURE_LAWS_ABSENT } from "../internal/body-surface/feature-laws/HUMAN_FEATURE_LAWS_ABSENT";
 import { HUMAN_FEATURE_LAWS_LAWS } from "../internal/body-surface/feature-laws/HUMAN_FEATURE_LAWS_LAWS";
 import { HUMAN_FEATURE_LAWS_WALL } from "../internal/body-surface/feature-laws/HUMAN_FEATURE_LAWS_WALL";
 import { humanFeatureLawsTemplate } from "../internal/body-surface/feature-laws/humanFeatureLawsTemplate";
-
+import type { AutoMovieHumanFeatureTemplate } from "./AutoMovieHumanFeatureTemplate";
 
 /**
  * The body's surface features below the head as laws: which landmarks place each, what length sizes it, and its sizes as shares of that

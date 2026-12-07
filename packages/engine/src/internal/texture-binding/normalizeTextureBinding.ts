@@ -1,4 +1,7 @@
-import type { AutoMovieTextureBinding, IAutoMovieTextureReference } from "@automovie/interface";
+import type {
+  AutoMovieTextureBinding,
+  IAutoMovieTextureReference,
+} from "@automovie/interface";
 
 /**
  * Normalize a texture binding to its canonical reference for the slot it

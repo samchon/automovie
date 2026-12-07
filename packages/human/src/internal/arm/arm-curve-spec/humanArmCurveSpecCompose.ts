@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanArmCurveSpec } from "@automovie/interface";
 
-import { humanArmCurveSpecApply } from "./humanArmCurveSpecApply";
 import { humanSegmentFrameToWorldDirection } from "../../kinematics/segment-frame/humanSegmentFrameToWorldDirection";
+import { humanArmCurveSpecApply } from "./humanArmCurveSpecApply";
 
 /** Compose `parent ∘ child`: the child frame in the parent's parent. */
 export function humanArmCurveSpecCompose(

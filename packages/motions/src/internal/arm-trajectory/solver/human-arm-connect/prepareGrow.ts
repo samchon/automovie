@@ -1,7 +1,7 @@
-import type { ISpace as IHumanArmConnectSpace } from "./ISpace";
-import type { ITree as IHumanArmConnectTree } from "./ITree";
 import type { IGrowth as IHumanArmConnectGrowth } from "./IGrowth";
 import type { INode as IHumanArmConnectNode } from "./INode";
+import type { ISpace as IHumanArmConnectSpace } from "./ISpace";
+import type { ITree as IHumanArmConnectTree } from "./ITree";
 import { REFUSED } from "./REFUSED";
 import { prepareLerp as humanArmConnectPrepareLerp } from "./prepareLerp";
 

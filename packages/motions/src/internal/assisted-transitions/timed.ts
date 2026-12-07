@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanCarriedLift,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { Instant } from "./Instant";

@@ -1,5 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanEventJoinRing } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanEventJoinRing,
+} from "@automovie/interface";
 
 /**
  * Nearest point of a dense ring to p: its phase, the point on the closer

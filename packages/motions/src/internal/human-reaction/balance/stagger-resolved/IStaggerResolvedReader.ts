@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IStaggerResolvedCarriage } from "../IStaggerResolvedCarriage";
 import type { IStaggerResolvedSeeds } from "../IStaggerResolvedSeeds";
 

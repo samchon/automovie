@@ -3,10 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
+import { hasStoryContract } from "../../contracts/hasStoryContract";
 import { createSharedReference } from "../../contracts/references/createSharedReference";
 import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
 import { createUnitFiles } from "../../manuscript/createUnitFiles";
-import { hasStoryContract } from "../../contracts/hasStoryContract";
 import { validateSettingsOutline } from "../../manuscript/validateSettingsOutline";
 
 /**

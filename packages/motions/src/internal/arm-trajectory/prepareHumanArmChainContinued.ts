@@ -13,17 +13,17 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
-import type { TrajectoryHumanElbowPathLimb } from "../walk-tempo/TrajectoryHumanElbowPathLimb";
-import { captureHumanArmFitInput } from "../arm-targeting/captureHumanArmFitInput";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanArmChainBlend } from "./prepareHumanArmChainBlend";
 import { prepareHumanArmPlayed } from "../arm-contact-playback/prepareHumanArmPlayed";
 import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
-import { prepareTrajectoryHumanElbowPathSeed } from "../walk-tempo/prepareTrajectoryHumanElbowPathSeed";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { captureHumanArmFitInput } from "../arm-targeting/captureHumanArmFitInput";
 import { sameHumanArmFitInput } from "../arm-targeting/sameHumanArmFitInput";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import type { TrajectoryHumanElbowPathLimb } from "../walk-tempo/TrajectoryHumanElbowPathLimb";
+import { prepareTrajectoryHumanElbowPathSeed } from "../walk-tempo/prepareTrajectoryHumanElbowPathSeed";
 import { trajectoryHumanElbowPathLaid } from "../walk-tempo/trajectoryHumanElbowPathLaid";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareHumanArmChainBlend } from "./prepareHumanArmChainBlend";
 
 /*
  * A law's arm goals fitted along the action's trajectory, each instant's fit

@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLoftApertureConstruction } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLoftApertureConstruction,
+} from "@automovie/interface";
 
 import { humanLoftApertureProject } from "./humanLoftApertureProject";
 

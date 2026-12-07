@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidCarrierSample,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanObject,
@@ -7,6 +10,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
 import { prepareHumanObjectFrame } from "../object-placement/prepareHumanObjectFrame";
 import { readHumanObjectPosedModel } from "./create-human-object-prop/readHumanObjectPosedModel";
 
@@ -113,10 +117,5 @@ export function createHumanObjectProp(
           },
         }),
   };
-  return AutoMovieEngineRigidCarrierSample.adapt(
-    prop,
-    model,
-    motion,
-    contact,
-  );
+  return AutoMovieEngineRigidCarrierSample.adapt(prop, model, motion, contact);
 }

@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalBalance, IAutoMoviePhysicalSupportPatch } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalBalance,
+  IAutoMoviePhysicalSupportPatch,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { IPhysicalBalanceStepPair } from "./IPhysicalBalanceStepPair";
 

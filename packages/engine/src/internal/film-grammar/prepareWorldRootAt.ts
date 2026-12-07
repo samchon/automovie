@@ -1,8 +1,8 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
 import { foldRoot } from "../beat-snapshot/foldRoot";
-import type { IPerformer } from "./IPerformer";
 import { prepareSampleRoot } from "../keyframes/motionSampling";
+import type { IPerformer } from "./IPerformer";
 
 /**
  * Prepare a performer's world root at shot time `t`: its clip has advanced `max(0, t -

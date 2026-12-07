@@ -1,4 +1,10 @@
-import type { IAutoMovieMeasureModelContacts, IAutoMovieModel, IAutoMovieModelContact, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieMeasureModelContacts,
+  IAutoMovieModel,
+  IAutoMovieModelContact,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMeshCrossingQuery } from "../../geometry/AutoMovieEngineMeshCrossingQuery";
 import { AutoMovieEngineModel } from "../../model/AutoMovieEngineModel";
 import { measureMeshGap } from "../mesh-separation/measureMeshGap";

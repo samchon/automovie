@@ -5,9 +5,9 @@ import { applyXpbdArticulationVelocityChange } from "./applyXpbdArticulationVelo
 import { commitXpbdArticulationSupport } from "./commitXpbdArticulationSupport";
 import { prepareSolveXpbdArticulationContacts } from "./prepareSolveXpbdArticulationContacts";
 import { prepareXpbdArticulationFactor } from "./prepareXpbdArticulationFactor";
-import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
 import { prepareXpbdArticulationMotorsClamp } from "./prepareXpbdArticulationMotorsClamp";
 import { prepareXpbdArticulationMotorsLock } from "./prepareXpbdArticulationMotorsLock";
+import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
 
 /**
  * Solve one tree's motors, from its root.
@@ -25,8 +25,12 @@ export function prepareSolveTree(
   > = prepareXpbdArticulationFactor(h);
   const solve: ReturnType<typeof prepareSolveXpbdArticulationContacts> =
     prepareSolveXpbdArticulationContacts(h);
-  const clamp: ReturnType<typeof prepareXpbdArticulationMotorsClamp> = prepareXpbdArticulationMotorsClamp(h);
-  const lock: ReturnType<typeof prepareXpbdArticulationMotorsLock> = prepareXpbdArticulationMotorsLock(h);
+  const clamp: ReturnType<typeof prepareXpbdArticulationMotorsClamp> = prepareXpbdArticulationMotorsClamp(
+    h,
+  );
+  const lock: ReturnType<typeof prepareXpbdArticulationMotorsLock> = prepareXpbdArticulationMotorsLock(
+    h,
+  );
   return (top, patches, task, warm) => {
     const tree: AutoMovieEngineXpbdArticulation.ITree = top.readTree!();
     if (

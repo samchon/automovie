@@ -1,4 +1,12 @@
-import { IAutoMovieAnalysisMetric, IAutoMovieAnalysisMetricGap, IAutoMovieAnalysisRun, IAutoMovieAnalysisWarning, type IAutoMovieAnalyzeSpaceAir, type IAutoMovieSpaceAirRequest } from "@automovie/interface";
+import {
+  IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisMetricGap,
+  IAutoMovieAnalysisRun,
+  IAutoMovieAnalysisWarning,
+  type IAutoMovieAnalyzeSpaceAir,
+  type IAutoMovieSpaceAirRequest,
+} from "@automovie/interface";
+
 import { analysisMetric } from "../analysis-run/analysisMetric";
 import { analysisSettingsTargets } from "../analysis-run/analysisSettingsTargets";
 import { sealAnalysisRun } from "../analysis-run/sealAnalysisRun";

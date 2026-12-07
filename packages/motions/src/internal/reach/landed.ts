@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IStrikeProfile } from "./IStrikeProfile";
 
 /**

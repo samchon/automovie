@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import type { IWalkReachPelvis } from "../locomotion/IWalkReachPelvis";
 import { walkReachTurn } from "../locomotion/walkReachTurn";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 
 /**
  * Turn the pelvis toward its stances: no further than `TWIST` from each

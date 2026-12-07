@@ -1,13 +1,21 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieContourLoft64, type IAutoMoviePlanContourSlabs64Group, type IAutoMoviePlanContourSlabs64Props, type IAutoMoviePlanContourSlabs64Ring, type IAutoMoviePlanContourSlabs64Slab, type IAutoMoviePreparedContourEvent64 } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieContourLoft64,
+  type IAutoMoviePlanContourSlabs64Group,
+  type IAutoMoviePlanContourSlabs64Props,
+  type IAutoMoviePlanContourSlabs64Ring,
+  type IAutoMoviePlanContourSlabs64Slab,
+  type IAutoMoviePreparedContourEvent64,
+} from "@automovie/interface";
+
 import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
 import { AutoMovieEngineContourSlit64 } from "../../../geometry/AutoMovieEngineContourSlit64";
-
-import { admitContourIntervals64 } from "./admitContourIntervals64";
-import { explicitContourGroups64 } from "./explicitContourGroups64";
 import type { IPlanContourSlabs64Candidate } from "./IPlanContourSlabs64Candidate";
 import type { IPlanContourSlabs64CandidatesCandidate } from "./IPlanContourSlabs64CandidatesCandidate";
 import type { IPlanContourSlabs64Incident } from "./IPlanContourSlabs64Incident";
 import type { IPlanContourSlabs64Slice } from "./IPlanContourSlabs64Slice";
+import { admitContourIntervals64 } from "./admitContourIntervals64";
+import { explicitContourGroups64 } from "./explicitContourGroups64";
 
 /**
  * Plan contour slabs from explicit incidence or the nearest-ring policy.

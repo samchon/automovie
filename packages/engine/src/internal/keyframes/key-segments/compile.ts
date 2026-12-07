@@ -1,14 +1,14 @@
-import {
-  type IMotionKeyFraction,
-  scaleMotionKeyFraction,
-  sqrtMotionKeyFraction,
-  toMotionKeyFraction,
-} from "../../exact-polynomials/motionKeyFraction";
 import type {
   AutoMovieEngineMotionKeyCurve as Curve,
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";
-import { prepareMotionKeyBounds } from "../prepareMotionKeyBounds";
+import {
+  scaleMotionKeyFraction,
+  sqrtMotionKeyFraction,
+  toMotionKeyFraction,
+  type IMotionKeyFraction,
+} from "../../exact-polynomials/motionKeyFraction";
 import type { IMotionKeyClock } from "../key-clock/IMotionKeyClock";
+import { prepareMotionKeyBounds } from "../prepareMotionKeyBounds";
 import type { IHermiteRate } from "./IHermiteRate";
 import type { ILane } from "./ILane";
 import type { ILaneInput } from "./ILaneInput";
@@ -64,7 +64,11 @@ export function compile(
   );
   const admitted: boolean[][] = lanes.map((lane: ILane): boolean[] =>
     lane.slopes.map((slope: IMotionKeyFraction, i: number): boolean =>
-      isMonotoneHermite(slope, toMotionKeyFraction(lane.outgoing[i]!), toMotionKeyFraction(lane.incoming[i + 1]!)),
+      isMonotoneHermite(
+        slope,
+        toMotionKeyFraction(lane.outgoing[i]!),
+        toMotionKeyFraction(lane.incoming[i + 1]!),
+      ),
     ),
   );
   for (let key: number = 0; key < n; ++key)
@@ -79,7 +83,11 @@ export function compile(
           side === "outgoing" && interpolation.after !== undefined
             ? "after"
             : "velocity";
-        const feasible: Curve.IRange | null = feasibleMotionKeyTangent(lane, key, authored);
+        const feasible: Curve.IRange | null = feasibleMotionKeyTangent(
+          lane,
+          key,
+          authored,
+        );
         const value: number =
           authored === "after" ? interpolation.after! : interpolation.velocity;
         const time: number = clock.times[key]!;

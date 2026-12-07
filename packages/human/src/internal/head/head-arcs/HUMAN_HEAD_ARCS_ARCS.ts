@@ -1,4 +1,7 @@
-import type { IAutoMovieAffineCoefficients, IAutoMovieHumanHeadArcs } from "@automovie/interface";
+import type {
+  IAutoMovieAffineCoefficients,
+  IAutoMovieHumanHeadArcs,
+} from "@automovie/interface";
 
 /**
  * Each arc's line, women and men: the vault's on the head circumference

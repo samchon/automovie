@@ -1,10 +1,10 @@
 import {
-  type IMotionKeyFraction,
   absMotionKeyFraction,
   addMotionKeyFractions,
   compareMotionKeyFractions,
   multiplyMotionKeyFractions,
   scaleMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 import type { IHermiteRate } from "./IHermiteRate";
 import { hermiteRateCoefficients } from "./hermiteRateCoefficients";

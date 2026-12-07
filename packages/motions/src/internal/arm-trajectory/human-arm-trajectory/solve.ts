@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import type { IAdmittedHumanArmTrajectory } from "../solver/IAdmittedHumanArmTrajectory";
-import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
-import { planHumanArmTrajectory } from "../solver/planHumanArmTrajectory";
 
-import type { IProblem as IHumanArmTrajectoryProblem } from "./IProblem";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
+import type { IAdmittedHumanArmTrajectory } from "../solver/IAdmittedHumanArmTrajectory";
+import { planHumanArmTrajectory } from "../solver/planHumanArmTrajectory";
 import type { IMirrorTold as IHumanArmTrajectoryMirrorTold } from "./IMirrorTold";
+import type { IProblem as IHumanArmTrajectoryProblem } from "./IProblem";
 import type { ISolved as IHumanArmTrajectorySolved } from "./ISolved";
 
 /*

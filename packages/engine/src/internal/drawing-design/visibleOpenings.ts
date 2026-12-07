@@ -1,4 +1,7 @@
-import type { IAutoMovieBuiltEnvironment, IAutoMovieBuiltOpening } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltOpening,
+} from "@automovie/interface";
 
 export function visibleOpenings(
   environment: IAutoMovieBuiltEnvironment,

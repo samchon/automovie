@@ -14,9 +14,7 @@ export function softWearableWeightedBones(
 ): AutoMovieHumanoidBone[] {
   const bones: AutoMovieHumanoidBone[] = [];
   // Whether each bone has appeared, by bone index.
-  const named: Uint8Array<ArrayBuffer> = new Uint8Array(
-    BONE_COUNT,
-  );
+  const named: Uint8Array<ArrayBuffer> = new Uint8Array(BONE_COUNT);
   for (const { weights } of particles)
     for (const { bone } of weights) {
       const place: number = BONE_INDEX[bone];

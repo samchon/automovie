@@ -1,15 +1,23 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMoviePhysicalShapeCapsule, IAutoMoviePhysicalShapeSphere } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { makeMotionKeyFraction, MOTION_KEY_ZERO, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-import { vectorOverflows } from "../motion-validation/vectorOverflows";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMoviePhysicalShapeCapsule,
+  IAutoMoviePhysicalShapeSphere,
+} from "@automovie/interface";
 
-import { center } from "./center";
-import { difference } from "./difference";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import {
+  MOTION_KEY_ZERO,
+  makeMotionKeyFraction,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
+import { vectorOverflows } from "../motion-validation/vectorOverflows";
+import type { FractionVector } from "./FractionVector";
 import type { IRoundShape } from "./IRoundShape";
 import type { Scalar } from "./Scalar";
+import { center } from "./center";
+import { difference } from "./difference";
 import { scaleVector } from "./scaleVector";
 import { vector } from "./vector";
-import type { FractionVector } from "./FractionVector";
 
 /** Place a capsule's axis in its parent before binding its path. */
 export function prepareRoundShape(

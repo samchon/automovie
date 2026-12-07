@@ -42,9 +42,18 @@ export function encloseCurveRange(
     const lo: number = Math.max(start, segStart);
     const hi: number = Math.min(end, segEnd);
     covered = true;
-    const powersX: readonly number[] = preparePowerHumanSegment(curve, s, 0)(lo, hi);
-    const powersY: readonly number[] = preparePowerHumanSegment(curve, s, 1)(lo, hi);
-    const powersZ: readonly number[] = preparePowerHumanSegment(curve, s, 2)(lo, hi);
+    const powersX: readonly number[] = preparePowerHumanSegment(curve, s, 0)(
+      lo,
+      hi,
+    );
+    const powersY: readonly number[] = preparePowerHumanSegment(curve, s, 1)(
+      lo,
+      hi,
+    );
+    const powersZ: readonly number[] = preparePowerHumanSegment(curve, s, 2)(
+      lo,
+      hi,
+    );
     for (let i: number = 0; i <= degree; ++i) {
       const bx: number = bernstein(powersX, degree, i);
       const by: number = bernstein(powersY, degree, i);

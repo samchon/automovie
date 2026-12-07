@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFoot } from "../../authoring/index";
 
 /** Fit both feet to their own live material sites for the full action. */

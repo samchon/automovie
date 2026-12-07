@@ -29,12 +29,28 @@ export const PULL_UP_BAR_BANDS: Readonly<
       "an estimate: from a competition bar's 28 mm to a thick rack bar; no maker's sheet was read",
       true,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 15, 40, "an estimate; no maker's sheet was read", true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      15,
+      40,
+      "an estimate; no maker's sheet was read",
+      true,
+    ),
   },
   horizontalBar: {
     height: AutoMovieArchetypeBand.metres(2.8, 2.8, PULL_UP_BAR_FIG_SOURCE),
     length: AutoMovieArchetypeBand.metres(2.4, 2.4, PULL_UP_BAR_FIG_SOURCE),
-    diameter: AutoMovieArchetypeBand.metres(0.028, 0.028, PULL_UP_BAR_FIG_SOURCE),
-    mass: AutoMovieArchetypeBand.of("kg", 40, 80, "an estimate; the norm states no mass", true),
+    diameter: AutoMovieArchetypeBand.metres(
+      0.028,
+      0.028,
+      PULL_UP_BAR_FIG_SOURCE,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      40,
+      80,
+      "an estimate; the norm states no mass",
+      true,
+    ),
   },
 };

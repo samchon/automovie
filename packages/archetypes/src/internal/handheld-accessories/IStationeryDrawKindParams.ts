@@ -1,6 +1,6 @@
-import type { StationeryDrawKind } from "./StationeryDrawKind";
-import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import type { IStationeryDrawKindModels } from "./IStationeryDrawKindModels";
+import type { StationeryDrawDimension } from "./StationeryDrawDimension";
+import type { StationeryDrawKind } from "./StationeryDrawKind";
 
 /** One kind's parameters, offering only the models that kind reads. */
 export interface IStationeryDrawKindParams<K extends StationeryDrawKind> extends Partial<

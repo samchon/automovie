@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanWalkStation,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { SAMPLE as HUMAN_FORMATION_SAMPLE } from "../ensemble/human-formation/SAMPLE";
 import { WALK_STATION_SPACING } from "./WALK_STATION_SPACING";
 import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
 import { walkStationRests } from "./walkStationRests";
-import { SAMPLE as HUMAN_FORMATION_SAMPLE } from "../ensemble/human-formation/SAMPLE";
 
 /**
  * A walk's context with a station resolved into its way: `to` the slot where

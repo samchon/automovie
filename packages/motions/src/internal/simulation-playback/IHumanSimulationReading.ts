@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanSimulation,
   IAutoMoviePhysicalOwnershipEvent,
 } from "@automovie/interface";
+
 import type { IHumanSimulatedPerformer } from "./IHumanSimulatedPerformer";
 
 /** A prepared window and its segment ownership readers. */

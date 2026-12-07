@@ -1,16 +1,23 @@
-import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { readXpbdManifolds } from "../physical-contact-recording/readXpbdManifolds";
 import { buildXpbdArticulationForest } from "../xpbd-articulation/buildXpbdArticulationForest";
 import { prepareXpbdJointPositions } from "../xpbd-joint/prepareXpbdJointPositions";
 import { prepareXpbdLoopMotors } from "../xpbd-joint/prepareXpbdLoopMotors";
 import type { IXpbdJointTopology } from "./IXpbdJointTopology";
-import { prepareXpbdWorldStep } from "./prepareXpbdWorldStep";
-import { readXpbdManifolds } from "../physical-contact-recording/readXpbdManifolds";
 import type { IXpbdWorldBindings } from "./IXpbdWorldBindings";
+import { prepareXpbdWorldStep } from "./prepareXpbdWorldStep";
 
 /** One world's handles, contacts and cached joint topology. */
 export class XpbdWorldRuntime {
@@ -143,10 +150,7 @@ export class XpbdWorldRuntime {
   }
 
   public manifolds(): AutoMovieEngineXpbdWorld.IManifold[] {
-    return readXpbdManifolds(
-      this.found,
-      this.owner.timestep,
-    );
+    return readXpbdManifolds(this.found, this.owner.timestep);
   }
 
   public intersections(): AutoMovieEngineXpbdWorld.IIntersection[] {

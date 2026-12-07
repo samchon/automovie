@@ -1,5 +1,13 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDuck,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDuck, IAutoMovieRigidTransform, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
 import { duckPrepareBowed } from "../internal/duck/duckPrepareBowed";
 import { duckPrepareDepth } from "../internal/duck/duckPrepareDepth";
 import { duckUnder } from "../internal/duck/duckUnder";

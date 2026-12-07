@@ -1,29 +1,30 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBearing,
-  IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanBearingDownLie,
-} from "@automovie/interface";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IWindow } from "./IWindow";
-import type { Posture } from "./Posture";
-import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
-import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
-import { humanFrameHeading } from "../../reference-frames/humanFrameHeading";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanBearingDownLie,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import {
   humanPostureHeadingAngles,
 } from "../../body-kinematics/humanPostureHeadingAngles";
+import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
 import {
   prepareHumanSettle,
 } from "../../posture-curves/quintic/prepareHumanSettle";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
+import { humanFrameHeading } from "../../reference-frames/humanFrameHeading";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import type { IWindow } from "./IWindow";
+import type { Posture } from "./Posture";
 
 /**
  * The set-down: the body leaves the ride at `to` and settles into its own entry

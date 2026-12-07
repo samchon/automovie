@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,

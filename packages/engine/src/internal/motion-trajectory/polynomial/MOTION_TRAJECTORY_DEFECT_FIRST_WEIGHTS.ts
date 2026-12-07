@@ -4,4 +4,6 @@ import { motionTrajectoryDefectWeights } from "./motionTrajectoryDefectWeights";
 /**
  * Derivative weights of u²(1-u)² and u³(1-u)² at the first node.
  */
-export const MOTION_TRAJECTORY_DEFECT_FIRST_WEIGHTS: readonly [number, number] = motionTrajectoryDefectWeights(MOTION_TRAJECTORY_DEFECT_NODES[0]);
+export const MOTION_TRAJECTORY_DEFECT_FIRST_WEIGHTS: readonly [number, number] = motionTrajectoryDefectWeights(
+  MOTION_TRAJECTORY_DEFECT_NODES[0],
+);

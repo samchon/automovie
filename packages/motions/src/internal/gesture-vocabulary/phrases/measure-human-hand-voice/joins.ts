@@ -1,5 +1,5 @@
-import type { Instrument as MeasureHumanHandVoiceInstrument } from "./Instrument";
 import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
+import type { Instrument as MeasureHumanHandVoiceInstrument } from "./Instrument";
 
 /** A reassigned held digit needs time to move and a key needs time to rise. */
 export function joins(instrument: MeasureHumanHandVoiceInstrument, a: IMeasureHumanHandVoiceAssignment, b: IMeasureHumanHandVoiceAssignment): boolean {

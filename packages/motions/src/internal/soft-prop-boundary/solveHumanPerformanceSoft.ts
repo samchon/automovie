@@ -6,21 +6,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { refuseRigidHumanPerformanceProp as refuseRigid } from "../human-performance-reading/refuseRigidHumanPerformanceProp";
 import { HumanPerformanceSoftBudget } from "../human-performance-reading/HumanPerformanceSoftBudget";
-import { prepareHumanSoftBoundarySeed } from "./prepareHumanSoftBoundarySeed";
-import { prepareHumanPerformanceSoftRims } from "../human-performance-reading/prepareHumanPerformanceSoftRims";
-import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
 import { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading/prepareHumanPerformanceCuffHandoff";
+import { prepareHumanPerformanceSoftRims } from "../human-performance-reading/prepareHumanPerformanceSoftRims";
+import { refuseRigidHumanPerformanceProp as refuseRigid } from "../human-performance-reading/refuseRigidHumanPerformanceProp";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
 import type { HumanSoftBoundaryBoneReader } from "./HumanSoftBoundaryBoneReader";
 import { prepareHumanSoftBoundaryBones } from "./prepareHumanSoftBoundaryBones";
+import { prepareHumanSoftBoundarySeed } from "./prepareHumanSoftBoundarySeed";
 import { prepareHumanSoftGripSockets } from "./prepareHumanSoftGripSockets";
 import type { ISoftSettlement } from "./solve-human-performance-soft/ISoftSettlement";
-import { prepareSettlement } from "./solve-human-performance-soft/prepareSettlement";
-import { admitMaterialParticle } from "./solve-human-performance-soft/admitMaterialParticle";
 import { admitMaterialContact } from "./solve-human-performance-soft/admitMaterialContact";
+import { admitMaterialParticle } from "./solve-human-performance-soft/admitMaterialParticle";
 import { nearest } from "./solve-human-performance-soft/nearest";
+import { prepareSettlement } from "./solve-human-performance-soft/prepareSettlement";
 
 /**
  * Solve a soft prop over the placed performance: what the performance prepares

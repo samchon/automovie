@@ -1,4 +1,8 @@
-import { IAutoMovieCompiledInstanceSet, IAutoMovieSubjectDescription } from "@automovie/interface";
+import {
+  IAutoMovieCompiledInstanceSet,
+  IAutoMovieSubjectDescription,
+} from "@automovie/interface";
+
 import type { IRevision } from "./IRevision";
 
 export function shapeOf(

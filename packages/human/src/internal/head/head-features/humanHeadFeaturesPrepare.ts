@@ -1,15 +1,23 @@
 import { AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanHeadDome, IAutoMovieHumanHeadEyeOpening, IAutoMovieHumanHeadFeatures, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadLipContact, IAutoMovieHumanHeadPrior, IAutoMovieViewPart } from "@automovie/interface";
-import { humanHeadLipPartOf } from "../head-lip-part/humanHeadLipPartOf";
-import { HUMAN_HEAD_FEATURES_INSET } from "./HUMAN_HEAD_FEATURES_INSET";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import type {
+  IAutoMovieHumanHeadDome,
+  IAutoMovieHumanHeadEyeOpening,
+  IAutoMovieHumanHeadFeatures,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadLipContact,
+  IAutoMovieHumanHeadPrior,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanHeadDomeAttempt } from "../head-dome/humanHeadDomeAttempt";
-import { humanHeadFeaturesNames } from "./humanHeadFeaturesNames";
 import { humanHeadLipContactCreate } from "../head-lip-contact/humanHeadLipContactCreate";
+import { humanHeadLipPartOf } from "../head-lip-part/humanHeadLipPartOf";
 import { humanHeadMassPartFrontAt } from "../head-mass-part/humanHeadMassPartFrontAt";
 import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
 import { humanHeadNosePartOf } from "../head-nose-part/humanHeadNosePartOf";
-
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import { HUMAN_HEAD_FEATURES_INSET } from "./HUMAN_HEAD_FEATURES_INSET";
+import { humanHeadFeaturesNames } from "./humanHeadFeaturesNames";
 
 /**
  * Prepare the five original factories; no host read or regional constructor
@@ -48,11 +56,7 @@ export function humanHeadFeaturesPrepare(
       {
         part: humanHeadNosePartOf(plan, depth),
         join: "merge",
-        seed: [
-          humanHeadMedianProfileProfileAt(plan, middle),
-          middle,
-          0,
-        ],
+        seed: [humanHeadMedianProfileProfileAt(plan, middle), middle, 0],
         contact: HUMAN_HEAD_FEATURES_INSET,
         size: {
           height: plan.noseLead,
@@ -101,11 +105,7 @@ export function humanHeadFeaturesPrepare(
     const face: IAutoMovieHumanHeadPrior.IFace =
       HUMAN_HEAD_PRIOR_PRIOR.face;
     const z: number = sign * eye.place;
-    const front: number = humanHeadMassPartFrontAt(
-      mass,
-      plan.eye,
-      z,
-    );
+    const front: number = humanHeadMassPartFrontAt(mass, plan.eye, z);
 
     // The cutter reaches the lid margin, the prior's recess behind the
     // nasion's skin (`face.eyeRecess`): the closed lids over the globe are
@@ -135,8 +135,7 @@ export function humanHeadFeaturesPrepare(
       nose,
       (): IAutoMovieHumanHeadFeatures.IFeature[] => lip(true),
       (): IAutoMovieHumanHeadFeatures.IFeature[] => lip(false),
-      (): IAutoMovieHumanHeadFeatures.IFeature[] =>
-        orbit("left", 1, plan.left),
+      (): IAutoMovieHumanHeadFeatures.IFeature[] => orbit("left", 1, plan.left),
       (): IAutoMovieHumanHeadFeatures.IFeature[] =>
         orbit("right", -1, plan.right),
     ];

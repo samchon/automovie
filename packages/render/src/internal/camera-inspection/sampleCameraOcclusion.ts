@@ -1,14 +1,24 @@
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
-import { Box3, Matrix4, Mesh, Object3D, Raycaster, Vector3, WebGLCoordinateSystem, type Intersection } from "three";
+import {
+  Box3,
+  Matrix4,
+  Mesh,
+  Object3D,
+  Raycaster,
+  Vector3,
+  WebGLCoordinateSystem,
+  type Intersection,
+} from "three";
+
 import { isLine } from "../three-kinds/isLine";
 import { isMesh } from "../three-kinds/isMesh";
 import { isPoints } from "../three-kinds/isPoints";
 import { isSprite } from "../three-kinds/isSprite";
-import { SAMPLE_OFFSETS } from "./SAMPLE_OFFSETS";
-import { supportsRay } from "./supportsRay";
 import type { ICameraPixelRectangle } from "./ICameraPixelRectangle";
-import { projectedRectangle } from "./projectedRectangle";
 import type { ISampleCameraOcclusionProps } from "./ISampleCameraOcclusionProps";
+import { SAMPLE_OFFSETS } from "./SAMPLE_OFFSETS";
+import { projectedRectangle } from "./projectedRectangle";
+import { supportsRay } from "./supportsRay";
 
 /**
  * Finds bounded depth-order witnesses on ordinary rigid, opaque mesh surfaces.
@@ -20,7 +30,10 @@ export function sampleCameraOcclusion(
     props;
   if (scene.overrideMaterial !== null) return undefined;
 
-  const rectangle: ICameraPixelRectangle = projectedRectangle(bounds, projection);
+  const rectangle: ICameraPixelRectangle = projectedRectangle(
+    bounds,
+    projection,
+  );
   const candidates: Mesh[] = [];
   const targetMeshes: Set<Object3D> = new Set();
   target.traverse((object: Object3D): void => {

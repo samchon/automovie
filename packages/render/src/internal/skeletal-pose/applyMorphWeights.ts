@@ -44,9 +44,7 @@ export function applyMorphWeights(
       influences[i] = value[i]!;
     }
     if (!changed) return;
-    if (isAutoMovieSkinnedMesh(child))
-      child.invalidatePose();
-    else if (isSkinnedMesh(child))
-      PosedSkinnedMesh.clearBounds(child);
+    if (isAutoMovieSkinnedMesh(child)) child.invalidatePose();
+    else if (isSkinnedMesh(child)) PosedSkinnedMesh.clearBounds(child);
   });
 }

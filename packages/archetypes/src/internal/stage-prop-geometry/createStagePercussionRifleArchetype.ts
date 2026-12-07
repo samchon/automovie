@@ -1,11 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeStagePercussionRifle } from "../../weapons/AutoMovieArchetypeStagePercussionRifle";
 import { STAGE_PERCUSSION_RIFLE_PROFILE } from "./STAGE_PERCUSSION_RIFLE_PROFILE";
 import { buildStagePeriodGunConstruction } from "./buildStagePeriodGunConstruction";
 import { layStagePeriodGunConstruction } from "./layStagePeriodGunConstruction";
-import { AutoMovieArchetypeStagePercussionRifle } from "../../weapons/AutoMovieArchetypeStagePercussionRifle";
 
 /** An inert percussion rifle silhouette for the screen. */
 export function createStagePercussionRifleArchetype(
@@ -62,5 +63,8 @@ export function createStagePercussionRifleArchetype(
     ),
     extent: null,
   });
-  return buildStagePeriodGunConstruction(builder, STAGE_PERCUSSION_RIFLE_PROFILE);
+  return buildStagePeriodGunConstruction(
+    builder,
+    STAGE_PERCUSSION_RIFLE_PROFILE,
+  );
 }

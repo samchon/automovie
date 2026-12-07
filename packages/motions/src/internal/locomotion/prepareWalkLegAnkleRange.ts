@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
-import { prepareWalkLegLean } from "./prepareWalkLegLean";
 import { prepareWalkLegAnkleRangeAt as ankleRangeAt } from "./prepareWalkLegAnkleRangeAt";
+import { prepareWalkLegLean } from "./prepareWalkLegLean";
 
 /**
  * Prepare one exact heading through a foot's repeated ankle-clearance trials:

@@ -1,15 +1,15 @@
 import type {
   IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
-import { placePhysicalShapeSupportFrame } from "./placePhysicalShapeSupportFrame";
-import { add as addVector3 } from "../../vectors/vector3/add";
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
+import { placePhysicalShapeSupportFrame } from "./placePhysicalShapeSupportFrame";
 
 /**
  * Prepare the placing of a convex collider for its support readings.

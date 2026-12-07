@@ -10,8 +10,8 @@ import type {
 import { DIRECTION_MINIMUM } from "../direction-admission/DIRECTION_MINIMUM";
 import { directionLength } from "../direction-admission/directionLength";
 import { toValidation } from "../validation-shared/toValidation";
-import { describeInvalidValue } from "./describeInvalidValue";
 import { UNIT_QUATERNION_EPSILON } from "./UNIT_QUATERNION_EPSILON";
+import { describeInvalidValue } from "./describeInvalidValue";
 import { violation } from "./violation";
 
 /**

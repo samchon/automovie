@@ -1,7 +1,14 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMovieJointRotationFrame, IAutoMoviePreparedJointRotationFrame } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMovieJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+} from "@automovie/interface";
+
+import { prepareSwingTwistRange } from "../kinematics/swing-twist/prepareSwingTwistRange";
 import type { IPair } from "./IPair";
 import { prepareClampJointRomValues } from "./prepareClampJointRomValues";
-import { prepareSwingTwistRange } from "../kinematics/swing-twist/prepareSwingTwistRange";
 
 /*
  * One bone's record clamp and its angle-taking form, sharing one constraint and

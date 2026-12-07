@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import type { HumanPostureAt } from "./HumanPostureAt";
-import type { IEntityStage } from "./IEntityStage";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
+import type { IEntityStage } from "./IEntityStage";
 
 /** Turn the base using the two bound direction readers at the same film second. */
 export function prepareTurnFrameTarget(

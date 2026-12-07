@@ -1,4 +1,5 @@
 import type { IAutoMovieSolidBlockQuery } from "@automovie/interface";
+
 import { dot } from "../vectors/vector3/dot";
 import { length } from "../vectors/vector3/length";
 import { PLANE_EPSILON } from "./PLANE_EPSILON";
@@ -9,10 +10,7 @@ export function solidBlocksRay(
   let enter: number = 0;
   let exit: number = props.maxDistance;
   for (const plane of props.planes) {
-    const denominator: number = dot(
-      plane.normal,
-      props.direction,
-    );
+    const denominator: number = dot(plane.normal, props.direction);
     const distance: number =
       plane.offset - dot(plane.normal, props.origin);
     if (Math.abs(denominator) <= PLANE_EPSILON * length(plane.normal)) {

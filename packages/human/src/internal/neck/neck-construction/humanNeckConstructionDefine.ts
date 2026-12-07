@@ -1,5 +1,14 @@
-import { AutoMovieEngineViewCurves, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
-import type { IAutoMovieHumanNeckSource, IAutoMovieViewCurves, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineViewCurves,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanNeckSource,
+  IAutoMovieViewCurves,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Restrict the actual lower material before any loft, retaining its
@@ -32,10 +41,7 @@ export function humanNeckConstructionDefine(
     prepared: IAutoMovieViewOutline.IOutline,
   ): IAutoMovieViewPart.IOutline {
     function read(station: number): IAutoMovieViewOutline.IReading {
-      const valueResult = AutoMovieEngineViewOutlineRead.at(
-        prepared,
-        station,
-      );
+      const valueResult = AutoMovieEngineViewOutlineRead.at(prepared, station);
       if (!valueResult.success)
         throw new Error(`Neck interval source: ${valueResult.reason}`);
       return valueResult.value;

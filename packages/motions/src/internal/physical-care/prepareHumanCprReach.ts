@@ -4,13 +4,14 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
 } from "../../authoring";
+import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 
 /**
  * Stage the kneeling performer's palms on the supplied contact frames.

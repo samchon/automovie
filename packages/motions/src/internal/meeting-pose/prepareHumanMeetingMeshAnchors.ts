@@ -2,10 +2,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
-import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IAnchor as IHumanHoldMeshAnchor } from "../interaction-mesh/human-hold-mesh/IAnchor";
 import type { IJoint as IHumanHoldMeshJoint } from "../interaction-mesh/human-hold-mesh/IJoint";
+import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";
 
 /** Bind the fixed joints in authored order. */
 export function prepareHumanMeetingMeshAnchors(

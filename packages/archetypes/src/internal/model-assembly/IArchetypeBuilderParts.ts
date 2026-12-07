@@ -1,4 +1,7 @@
-import type { IAutoMovieMaterial, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieMaterial,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";

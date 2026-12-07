@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface IPlant {
   anchor: IAutoMovieVector3;

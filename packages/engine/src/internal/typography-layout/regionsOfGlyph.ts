@@ -1,7 +1,14 @@
-import type { AutoMovieVector2Tuple, IAutoMovieFontGlyph, IAutoMovieFontSegment, IAutoMoviePlanarRegion, IAutoMovieProfilePoint } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieFontGlyph,
+  IAutoMovieFontSegment,
+  IAutoMoviePlanarRegion,
+  IAutoMovieProfilePoint,
+} from "@automovie/interface";
+
+import type { IRegionsOfGlyphRegionsEntry } from "./IRegionsOfGlyphRegionsEntry";
 import { flattenQuadratic } from "./flattenQuadratic";
 import { inside } from "./inside";
-import type { IRegionsOfGlyphRegionsEntry } from "./IRegionsOfGlyphRegionsEntry";
 import { ringsMeet } from "./ringsMeet";
 
 export function regionsOfGlyph(

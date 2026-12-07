@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import { humanF1JointsLittletoe1 } from "../../kinematics/f1-joints/humanF1JointsLittletoe1";
 import { humanF1JointsLittletoe2 } from "../../kinematics/f1-joints/humanF1JointsLittletoe2";
 import { humanF1JointsLittletoeEnd } from "../../kinematics/f1-joints/humanF1JointsLittletoeEnd";
+import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 
 /**
  * f1's toe.little tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.

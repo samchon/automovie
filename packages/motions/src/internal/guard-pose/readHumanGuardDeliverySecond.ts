@@ -5,10 +5,11 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanGuard,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { readHumanGuardStance } from "./readHumanGuardStance";
 
 /** Read delivery timing on the current stance and entry family. */

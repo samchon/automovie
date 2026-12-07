@@ -1,5 +1,4 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { PADEL_COURT_LENGTH } from "../internal/sport-implements/PADEL_COURT_LENGTH";
 import { PADEL_COURT_NET } from "../internal/sport-implements/PADEL_COURT_NET";
 import { PADEL_COURT_STEP } from "../internal/sport-implements/PADEL_COURT_STEP";

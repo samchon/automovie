@@ -1,7 +1,12 @@
-import type { IAutoMovieMotionHumanPosture, AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles, IAutoMoviePose } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-
 import type { Context as AquaticPostureContext } from "./Context";
 
 /**

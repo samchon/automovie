@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -50,11 +51,7 @@ export function createSledArchetype(
   builder.box(
     "base",
     AutoMovieEngineVector3.create(width, SLED_BASE, length),
-    AutoMovieEngineVector3.create(
-      0,
-      SLED_BASE / 2,
-      length / 2,
-    ),
+    AutoMovieEngineVector3.create(0, SLED_BASE / 2, length / 2),
     {
       color: "#2c2f33",
       density: 3,
@@ -68,11 +65,7 @@ export function createSledArchetype(
     builder.rod(
       `${id}Pole`,
       SLED_POLE / 2,
-      AutoMovieEngineVector3.create(
-        x,
-        SLED_BASE,
-        SLED_POLE,
-      ),
+      AutoMovieEngineVector3.create(x, SLED_BASE, SLED_POLE),
       AutoMovieEngineVector3.create(x, height, SLED_POLE),
       {
         color: "#8a8d91",
@@ -83,11 +76,7 @@ export function createSledArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          x,
-          height - SLED_HAND,
-          SLED_POLE,
-        ),
+        AutoMovieEngineVector3.create(x, height - SLED_HAND, SLED_POLE),
         AutoMovieEngineVector3.create(0, 0, -1),
         AutoMovieEngineVector3.create(0, 1, 0),
       ),
@@ -101,11 +90,7 @@ export function createSledArchetype(
     id: "deck",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
-        0,
-        SLED_BASE,
-        length / 2,
-      ),
+      AutoMovieEngineVector3.create(0, SLED_BASE, length / 2),
     ),
     extent: null,
     width,

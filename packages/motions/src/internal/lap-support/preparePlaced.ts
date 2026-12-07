@@ -1,8 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
-import type { Placed } from "./Placed";
 import type { ILap } from "./ILap";
+import type { Placed } from "./Placed";
 
 /**
  * Prepare the sit's posture carried with the lap from where it starts: the

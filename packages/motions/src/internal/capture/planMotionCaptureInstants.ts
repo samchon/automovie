@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPlanMotionCaptureInstants } from "@automovie/interface";
+
 import type { IPlanMotionCaptureInstantsInstant } from "./IPlanMotionCaptureInstantsInstant";
 
 /**

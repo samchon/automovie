@@ -1,16 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordanceCoupling, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordanceCoupling,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
-import { CAR_RECIPE_STEER_STEP } from "./CAR_RECIPE_STEER_STEP";
-import { ackermannCarRecipe } from "./ackermannCarRecipe";
+import { UP } from "../world-axes/UP";
 import { CAR_BRIGHT_METAL } from "./CAR_BRIGHT_METAL";
+import { CAR_RECIPE_STEER_STEP } from "./CAR_RECIPE_STEER_STEP";
 import { CAR_TYRE_RUBBER } from "./CAR_TYRE_RUBBER";
 import { CAR_WHEEL_SPINS } from "./CAR_WHEEL_SPINS";
-
 import type { ICarBodyLayout } from "./ICarBodyLayout";
-import { UP } from "../world-axes/UP";
+import { ackermannCarRecipe } from "./ackermannCarRecipe";
 
 /**
  * The road wheels: each on a `knob` that spins it about its axle, the front
@@ -64,11 +67,7 @@ export function wheelsCarBody(
           : null;
     if (steer !== null) {
       function angle(steering: number): number {
-        return ackermannCarRecipe(
-          steering / ratio,
-          wheelbase,
-          (x * track) / 2,
-        );
+        return ackermannCarRecipe(steering / ratio, wheelbase, (x * track) / 2);
       }
 
       // Rows each side of straight, so straight ahead is a row and gives straight wheels exactly.

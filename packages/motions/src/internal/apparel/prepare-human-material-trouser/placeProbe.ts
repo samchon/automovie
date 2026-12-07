@@ -1,5 +1,12 @@
-import { AutoMovieEngineRigidTransform, AutoMovieEngineProp } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMoviePropBox } from "@automovie/interface";
+import {
+  AutoMovieEngineProp,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePropBox,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ITrouserPlacement } from "./ITrouserPlacement";
 import type { ITrouserProbe } from "./ITrouserProbe";

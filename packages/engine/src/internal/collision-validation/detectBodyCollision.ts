@@ -11,13 +11,13 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { prepareWindowSampleTimes } from "../keyframes/motion-sampling/prepareWindowSampleTimes";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { DEFAULT_FRAME_RATE } from "../production-clock/DEFAULT_FRAME_RATE";
 import { roundToThousandths } from "../scalar-arithmetic/scalarArithmetic/roundToThousandths";
 import { closestPointsBetweenSegments } from "../segment-geometry/segmentDistanceOperations/closestPointsBetweenSegments";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { prepareValidationPose } from "../validation-shared/prepareValidationPose";
 import { add } from "../vectors/vector3/add";
 import { scale } from "../vectors/vector3/scale";

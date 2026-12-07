@@ -1,4 +1,10 @@
-import type { IAutoMovieTransform, IAutoMovieMotionGroundFit, IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionGround,
+  IAutoMovieMotionGroundFit,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { preparePoint as spatialFramePreparePoint } from "../motion-frame/spatial-frame/preparePoint";
 
 /** Report the heights under the placed contacts in their original order. */

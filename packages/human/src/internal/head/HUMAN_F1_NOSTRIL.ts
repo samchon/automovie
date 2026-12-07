@@ -1,9 +1,9 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
 import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
 import { humanF1JointsNostrilRoot } from "../kinematics/f1-joints/humanF1JointsNostrilRoot";
 import { humanF1JointsNostrilTip } from "../kinematics/f1-joints/humanF1JointsNostrilTip";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
 
 /**
  * f1's nostril tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { WATER_POLO_BALL_BANDS } from "../internal/ball-equipment/WATER_POLO_BALL_BANDS";
 import { WATER_POLO_BALL_UNITS } from "../internal/ball-equipment/WATER_POLO_BALL_UNITS";
 import { createWaterPoloBallArchetype } from "../internal/ball-equipment/createWaterPoloBallArchetype";

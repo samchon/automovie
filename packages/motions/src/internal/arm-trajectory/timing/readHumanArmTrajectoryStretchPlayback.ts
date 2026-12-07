@@ -1,10 +1,9 @@
-
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
+import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajectory/ISolved";
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
+import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
 import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
 import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
-import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
-import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajectory/ISolved";
-import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
 
 /**
  * Each arm's trajectory a solve's knots play.

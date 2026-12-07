@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingHeld,
 } from "@automovie/interface";
+
 import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { readStrikingHeldFrame } from "./readStrikingHeldFrame";
 import { createBareStrikingTool } from "./createBareStrikingTool";
 import type { OfContext } from "./read-striking-held-tool/OfContext";
+import { readStrikingHeldFrame } from "./readStrikingHeldFrame";
 
 /**
  * Read the entered prop in the displayed grip frame. Use the bare hand without

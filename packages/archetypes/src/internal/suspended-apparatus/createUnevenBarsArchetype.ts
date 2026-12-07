@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
 import { UNEVEN_BARS_BANDS } from "./UNEVEN_BARS_BANDS";
 import { UNEVEN_BARS_UNITS } from "./UNEVEN_BARS_UNITS";

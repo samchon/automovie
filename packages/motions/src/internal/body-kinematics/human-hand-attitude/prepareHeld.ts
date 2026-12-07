@@ -1,14 +1,29 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieResolvedBones, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { humanJointTriple } from "../humanJointTriple";
 import { preparePoseBones } from "../preparePoseBones";
 import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
-
 import type { IArmBones } from "./IArmBones";
 import { LEFT } from "./LEFT";
 import { RIGHT } from "./RIGHT";
-import { prepareWrist } from "./prepareWrist";
 import { placeJoints } from "./placeJoints";
-import { humanJointTriple } from "../humanJointTriple";
+import { prepareWrist } from "./prepareWrist";
 import { twist as twist2 } from "./twist";
 
 /*
@@ -161,8 +176,8 @@ export function prepareHeld(
       turned.twist ?? forearm[2],
     ];
     return written(
-    next,
-    readWrist(bones(written(next, first))[lowerAt]!.worldRotation, rotation),
-  );
+      next,
+      readWrist(bones(written(next, first))[lowerAt]!.worldRotation, rotation),
+    );
   };
 }

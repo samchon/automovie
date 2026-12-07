@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
+
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 
 /**

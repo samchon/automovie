@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionWarp } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**

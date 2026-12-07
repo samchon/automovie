@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanArmPiece, IAutoMovieHumanArmSpanEnd } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmPiece,
+  IAutoMovieHumanArmSpanEnd,
+} from "@automovie/interface";
+
 import { humanArmRowsRow } from "../arm-rows/humanArmRowsRow";
 import { humanDeltoidSpanInsertion } from "./humanDeltoidSpanInsertion";
-
 
 /**
  * The row and girth knot at the insertion, which this span owns and the

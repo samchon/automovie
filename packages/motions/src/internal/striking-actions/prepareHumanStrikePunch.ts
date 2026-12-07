@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanPunch,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";

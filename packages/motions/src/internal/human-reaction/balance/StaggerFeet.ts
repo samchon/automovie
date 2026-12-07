@@ -1,9 +1,13 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IWalkReachGround } from "../../walking-terrain/IWalkReachGround";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
-import { staggerLean } from "./staggerLean";
 import type { ISolveResult } from "./stagger-feet/ISolveResult";
+import { staggerLean } from "./staggerLean";
 
 /**
  * A stagger's feet and pelvis at every second of its plan (`stagger`).

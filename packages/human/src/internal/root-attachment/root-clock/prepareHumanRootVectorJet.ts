@@ -1,5 +1,5 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { AutoMovieEngineSplineCurve } from "@automovie/engine";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRootVectorJet } from "./IHumanRootVectorJet";
 
@@ -11,10 +11,16 @@ export function prepareHumanRootVectorJet(
   values: readonly AutoMovieVector3Tuple[],
 ): (clock: number) => IHumanRootVectorJet {
   const xy: number[] = AutoMovieEngineSplineCurve.interpolate(
-    values.map((point: AutoMovieVector3Tuple): [number, number] => [point[0], point[1]]),
+    values.map((point: AutoMovieVector3Tuple): [number, number] => [
+      point[0],
+      point[1],
+    ]),
   );
   const zz: number[] = AutoMovieEngineSplineCurve.interpolate(
-    values.map((point: AutoMovieVector3Tuple): [number, number] => [point[2], 0]),
+    values.map((point: AutoMovieVector3Tuple): [number, number] => [
+      point[2],
+      0,
+    ]),
   );
   return (c: number): { p: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple; second: AutoMovieVector3Tuple } => {
     const a: ReturnType<typeof AutoMovieEngineSplineCurve.jet> = AutoMovieEngineSplineCurve.jet(

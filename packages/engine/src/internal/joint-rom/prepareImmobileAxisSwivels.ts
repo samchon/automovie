@@ -1,13 +1,17 @@
-import type { IAutoMovieJointConstraint, IAutoMovieQuaternion } from "@automovie/interface";
-import { DEG2RAD } from "../rotation/quaternion";
-import type { IImmobileAxisSwivelsProps } from "./IImmobileAxisSwivelsProps";
-import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
-import { SWIVEL_READING_AXES } from "../kinematics/swivel-readings/SWIVEL_READING_AXES";
-import { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
-import { prepareSwivelJointReading } from "../kinematics/swivel-readings/prepareSwivelJointReading";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import type { ISwivelJointRead } from "../kinematics/swivel-readings/ISwivelJointRead";
-import { sinusoidRoots } from "../swivel-arcs/sinusoidRoots";
+import { SWIVEL_READING_AXES } from "../kinematics/swivel-readings/SWIVEL_READING_AXES";
+import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
+import { prepareSwivelJointReading } from "../kinematics/swivel-readings/prepareSwivelJointReading";
+import { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
+import { DEG2RAD } from "../rotation/quaternion";
 import { combinedSinusoids } from "../swivel-arcs/combinedSinusoids";
+import { sinusoidRoots } from "../swivel-arcs/sinusoidRoots";
+import type { IImmobileAxisSwivelsProps } from "./IImmobileAxisSwivelsProps";
 
 export function prepareImmobileAxisSwivels(
   props: IImmobileAxisSwivelsProps,

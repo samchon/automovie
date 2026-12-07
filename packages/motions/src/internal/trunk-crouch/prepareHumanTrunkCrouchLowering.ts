@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionInfluence } from "@automovie/interface";
+import { AutoMovieEngineMotionStack } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionInfluence,
+} from "@automovie/interface";
+
 import type { IHumanTrunkPoseCrouchFit } from "../trunk-pose/IHumanTrunkPoseCrouchFit";
 import { prepareHumanTrunkPoseCrouched } from "../trunk-pose/prepareHumanTrunkPoseCrouched";
-import { AutoMovieEngineMotionStack } from "@automovie/engine";
 
 /**
  * A crouch by a depth: a posture lowered to its weight at a second.

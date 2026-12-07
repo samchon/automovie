@@ -1,4 +1,5 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
+
 import type { AutoMovieHumanF1ProjectionConstraint } from "../../../generation/AutoMovieHumanF1ProjectionConstraint";
 
 /**

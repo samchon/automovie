@@ -1,5 +1,9 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMoviePhysicalShapeCapsule, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeCapsule,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IClothCapsuleBounds } from "./IClothCapsuleBounds";
 import { clothBounds } from "./clothBounds";
 import type { IClothCapsuleSweepGeometry } from "./prepareClothCapsuleAxisClearance-operations/IClothCapsuleSweepGeometry";

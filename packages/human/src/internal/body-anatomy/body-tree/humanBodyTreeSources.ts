@@ -1,4 +1,9 @@
-import type { IAutoMovieConstructionNode, IAutoMovieConstructionSplit, IAutoMovieLoftContract, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionNode,
+  IAutoMovieConstructionSplit,
+  IAutoMovieLoftContract,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Bind every original leaf to its identical invocation-owned millimetre

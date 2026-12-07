@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { add } from "../vectors/vector3/add";
 import { dot } from "../vectors/vector3/dot";
 import { scale } from "../vectors/vector3/scale";
@@ -22,15 +23,7 @@ export function clipAbove(
     if (here >= 0) output.push(current);
     if (here >= 0 !== there >= 0) {
       const t: number = here / (here - there);
-      output.push(
-        add(
-          current,
-          scale(
-            subtract(next, current),
-            t,
-          ),
-        ),
-      );
+      output.push(add(current, scale(subtract(next, current), t)));
     }
   }
   return output;

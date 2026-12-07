@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
+
 import type { IHumanArmTrajectoryContextProblem } from "../../kinematics/IHumanArmTrajectoryContextProblem";
 
 /**

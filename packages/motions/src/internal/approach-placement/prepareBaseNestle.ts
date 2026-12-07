@@ -1,12 +1,31 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionFrameTargetLink, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPreparedPart, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieSkeletonPoseResolution, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionFrameTargetLink,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieSkeletonPoseResolution,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { UP } from "../reference-frames/UP";
+import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { PREPARE_BASE_NESTLE_INPUT as INPUT } from "./PREPARE_BASE_NESTLE_INPUT";
 import { PREPARE_BASE_NESTLE_PARTS as PARTS } from "./PREPARE_BASE_NESTLE_PARTS";
 
@@ -53,7 +72,9 @@ export function prepareBaseNestle<Instant extends string>(
   const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][typeof region] =
     body.surfaces.regions[region];
   const bone: AutoMovieHumanoidBone = surface.bone;
-  const posed: IAutoMovieSkeletonPoseResolution.IBoneDemand = body.poseResolution.prepareBones([bone]);
+  const posed: IAutoMovieSkeletonPoseResolution.IBoneDemand = body.poseResolution.prepareBones(
+    [bone],
+  );
   const own: IAutoMovieVector3 =
     AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(
       posed.map(entry.pose)[AutoMovieEngineBoneIndex[bone]]!,

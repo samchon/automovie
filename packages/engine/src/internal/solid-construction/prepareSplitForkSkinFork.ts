@@ -26,7 +26,10 @@ export function prepareSplitForkSkinFork(
     V.unit(V.cross(root.u, root.v)) ?? prepareSplitForkSkinInvalid("is singular at the edge");
   const x: PrepareSplitForkSkinVec = V.unit(root.v) ?? prepareSplitForkSkinInvalid("has no tangent at the edge");
   const y: PrepareSplitForkSkinVec = V.cross(normal, x);
-  const plane = (p: PrepareSplitForkSkinVec): PrepareSplitForkSkinPair => [V.dot(x, p), V.dot(y, p)];
+  const plane = (p: PrepareSplitForkSkinVec): PrepareSplitForkSkinPair => [
+    V.dot(x, p),
+    V.dot(y, p),
+  ];
 
   function read(target: PrepareSplitForkSkinJet, exactPhase?: number): IPrepareSplitForkSkinReading {
     let s: number = 0;
@@ -46,7 +49,13 @@ export function prepareSplitForkSkinFork(
         for (let k: number = 0; k < 10; ++k) {
           const ns: number = s + share * ds;
           const nc: number = c + share * dc;
-          const next: PrepareSplitForkSkinJet = prepareSplitForkSkinExtend(host, station, inward, ns, nc);
+          const next: PrepareSplitForkSkinJet = prepareSplitForkSkinExtend(
+            host,
+            station,
+            inward,
+            ns,
+            nc,
+          );
           if (Math.hypot(...plane(V.sub(target.p, next.p))) < gap) {
             s = ns;
             c = nc;
@@ -130,7 +139,9 @@ export function prepareSplitForkSkinFork(
       const next: number = t - error / q[2];
       t = next > lo && next < hi ? next : (lo + hi) / 2;
     }
-    return prepareSplitForkSkinInvalid("does not meet the profiled seam at the projected station");
+    return prepareSplitForkSkinInvalid(
+      "does not meet the profiled seam at the projected station",
+    );
   }
 
   return { origin: root.p, normal, plane, read, seamDistance };

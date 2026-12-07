@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 /**
  * Copy actual canonical clinical values under the original limb-only freeze

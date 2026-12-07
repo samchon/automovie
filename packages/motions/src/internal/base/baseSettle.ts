@@ -1,15 +1,32 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, type AutoMovieEngineMotionKeyCurve, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPosture, IAutoMovieMotionFrameSample, IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPreparedJoint, AutoMovieHumanoidBone } from "@automovie/interface";
-import { carryHumanRootEntryVelocity } from "../prepared-tracks/carryHumanRootEntryVelocity";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { carryHumanRootEntryVelocity } from "../prepared-tracks/carryHumanRootEntryVelocity";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
+import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 
 /**
  * Bring the whole body into a given posture over a window, in a frame that

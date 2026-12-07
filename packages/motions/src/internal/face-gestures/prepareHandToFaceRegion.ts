@@ -9,18 +9,18 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
-import { prepareTouchRegionFrame } from "../touch-placement/prepareTouchRegionFrame";
-import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { preparePlace as handToFaceSheetPreparePlace } from "./hand-to-face-sheet/preparePlace";
-import { prepareSeated } from "./hand-to-face-region/prepareSeated";
-import { seat } from "./hand-to-face-region/seat";
+import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
+import { prepareTouchRegionFrame } from "../touch-placement/prepareTouchRegionFrame";
+import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
 import type { ISeat } from "./hand-to-face-region/ISeat";
 import { MIDLINE } from "./hand-to-face-region/MIDLINE";
 import type { Place } from "./hand-to-face-region/Place";
 import type { ReadPlace } from "./hand-to-face-region/ReadPlace";
+import { prepareSeated } from "./hand-to-face-region/prepareSeated";
+import { seat } from "./hand-to-face-region/seat";
+import { preparePlace as handToFaceSheetPreparePlace } from "./hand-to-face-sheet/preparePlace";
 
 /**
  * The place a hand-to-face task aims a hand at, as a reader of the posture and

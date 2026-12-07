@@ -1,4 +1,8 @@
-import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import type { IPlanHumanTravelStage as ITravelStage } from "./IPlanHumanTravelStage";
 

@@ -19,21 +19,21 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { UNIT_QUATERNION_TOLERANCE } from "../internal/scene-staging/UNIT_QUATERNION_TOLERANCE";
+import { admitStageCast } from "../internal/scene-staging/admitStageCast";
+import { admitStageSupport } from "../internal/scene-staging/admitStageSupport";
+import { prepareStageNodeClaim } from "../internal/scene-staging/prepareStageNodeClaim";
+import { reRooted } from "../internal/scene-staging/reRooted";
+import { resolveStagedFog } from "../internal/scene-staging/resolveStagedFog";
+import { resolveStagedMedium } from "../internal/scene-staging/resolveStagedMedium";
+import { validateStageCamera } from "../internal/scene-staging/validateStageCamera";
+import { UP } from "../internal/vectors/vector3/UP";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
-import { UNIT_QUATERNION_TOLERANCE } from "../internal/scene-staging/UNIT_QUATERNION_TOLERANCE";
-import { UP } from "../internal/vectors/vector3/UP";
-import { reRooted } from "../internal/scene-staging/reRooted";
-import { admitStageCast } from "../internal/scene-staging/admitStageCast";
-import { admitStageSupport } from "../internal/scene-staging/admitStageSupport";
-import { prepareStageNodeClaim } from "../internal/scene-staging/prepareStageNodeClaim";
-import { resolveStagedFog } from "../internal/scene-staging/resolveStagedFog";
-import { resolveStagedMedium } from "../internal/scene-staging/resolveStagedMedium";
-import { validateStageCamera } from "../internal/scene-staging/validateStageCamera";
 
 /** Stage an authored scene. */
 export namespace AutoMovieEngineStage {

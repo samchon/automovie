@@ -7,13 +7,13 @@ import type {
 import type {
   AutoMovieEnginePhysicsContactTypes,
 } from "../../physics/AutoMovieEnginePhysicsContactTypes";
+import { scale } from "../vectors/vector3";
 import {
   preparePhysicalShapeContactFeature,
 } from "./preparePhysicalShapeContactFeature";
 import {
   readPhysicalShapeContactManifold,
 } from "./readPhysicalShapeContactManifold";
-import { scale } from "../vectors/vector3";
 
 export function preparePhysicalShapeContactManifold(
   shapeA: IAutoMoviePhysicalShape,

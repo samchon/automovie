@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { POOL_WATER_BANDS } from "../internal/field-and-court/POOL_WATER_BANDS";
 import { POOL_WATER_UNITS } from "../internal/field-and-court/POOL_WATER_UNITS";
 import { createPoolWaterArchetype } from "../internal/field-and-court/createPoolWaterArchetype";

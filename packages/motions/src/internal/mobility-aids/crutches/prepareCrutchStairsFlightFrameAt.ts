@@ -1,10 +1,19 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { UP } from "../../reference-frames/UP";
 import type { ICrutchStairsFlightClimb } from "./ICrutchStairsFlightClimb";
 import type { ICrutchStairsFlightMove } from "./ICrutchStairsFlightMove";
 import { crutchStairsFlightLevel } from "./crutchStairsFlightLevel";
 import type { ICrutchStairsFlightLeg } from "./prepareCrutchStairsFlightFrameAt-operations/ICrutchStairsFlightLeg";
-import { UP } from "../../reference-frames/UP";
 import { LIFT } from "./prepareCrutchStairsFlightFrameAt-operations/LIFT";
 
 /**
@@ -50,19 +59,26 @@ export function prepareCrutchStairsFlightFrameAt(
   }
   // Each move's window, its two levels and the frame its crutch rests in
   // after it.
-  const legs: readonly ICrutchStairsFlightLeg[] = climb.moves.map((move: ICrutchStairsFlightMove): ICrutchStairsFlightLeg => {
-    const a: IAutoMovieVector3 = crutchStairsFlightLevel(climb, move.level);
-    const b: IAutoMovieVector3 = crutchStairsFlightLevel(climb, move.level + 1);
-    return {
-      start: move.start,
-      end: move.end,
-      duration: move.end - move.start,
-      a,
-      run: b.z - a.z,
-      rested: place(b),
-    };
-  });
-  const planted: IAutoMovieRigidTransform = place(crutchStairsFlightLevel(climb, 0));
+  const legs: readonly ICrutchStairsFlightLeg[] = climb.moves.map(
+    (move: ICrutchStairsFlightMove): ICrutchStairsFlightLeg => {
+      const a: IAutoMovieVector3 = crutchStairsFlightLevel(climb, move.level);
+      const b: IAutoMovieVector3 = crutchStairsFlightLevel(
+        climb,
+        move.level + 1,
+      );
+      return {
+        start: move.start,
+        end: move.end,
+        duration: move.end - move.start,
+        a,
+        run: b.z - a.z,
+        rested: place(b),
+      };
+    },
+  );
+  const planted: IAutoMovieRigidTransform = place(
+    crutchStairsFlightLevel(climb, 0),
+  );
   const lift: number = climb.riser + LIFT;
   const holding: ReturnType<
     typeof AutoMovieEngineKeyframeSearch.prepareFirstContaining<ICrutchStairsFlightLeg>

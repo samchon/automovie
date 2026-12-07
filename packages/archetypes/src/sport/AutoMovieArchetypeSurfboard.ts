@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SURFBOARD_BANDS } from "../internal/wearable-geometry/SURFBOARD_BANDS";
 import { SURFBOARD_MODELS } from "../internal/wearable-geometry/SURFBOARD_MODELS";
 import { SURFBOARD_UNITS } from "../internal/wearable-geometry/SURFBOARD_UNITS";

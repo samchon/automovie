@@ -1,9 +1,21 @@
-import type { IAutoMovieConstructionView, IAutoMovieHumanEar, IAutoMovieHumanHeadCanonical, IAutoMovieHumanHeadComposer, IAutoMovieHumanHeadDome, IAutoMovieHumanHeadFeatures, IAutoMovieHumanHeadLayout, IAutoMovieHumanPair, IAutoMovieLoftContract, IAutoMovieViewLoft, IAutoMovieViewPart } from "@automovie/interface";
-import { humanHeadComposerDefine } from "./humanHeadComposerDefine";
-import { humanHeadComposerPrepare } from "./humanHeadComposerPrepare";
+import type {
+  IAutoMovieConstructionView,
+  IAutoMovieHumanEar,
+  IAutoMovieHumanHeadCanonical,
+  IAutoMovieHumanHeadComposer,
+  IAutoMovieHumanHeadDome,
+  IAutoMovieHumanHeadFeatures,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanPair,
+  IAutoMovieLoftContract,
+  IAutoMovieViewLoft,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanHeadTreeLeaf } from "../head-tree/humanHeadTreeLeaf";
 import { humanHeadTreeView } from "../head-tree/humanHeadTreeView";
-
+import { humanHeadComposerDefine } from "./humanHeadComposerDefine";
+import { humanHeadComposerPrepare } from "./humanHeadComposerPrepare";
 
 /**
  * Compose the head.

@@ -17,31 +17,6 @@ import { prepareSampleContactWeapon } from "./prepareSampleContactWeapon";
 import { stopContactImpactBody } from "./stopContactImpactBody";
 import { sweepContactBoundsPairs } from "./sweepContactBoundsPairs";
 
-interface IActiveRoundEntry {
-  readonly striking: IContactStriking;
-  readonly candidates: readonly number[] | undefined;
-  readonly firstStep: number;
-  readonly until: number;
-  scan: IContactImpactScan | undefined;
-  state: IContactImpactScanState | undefined;
-  nextStep: number;
-}
-
-/** True when two axis-aligned boxes overlap or touch on every axis. */
-function boundsOverlap(
-  a: IAutoMovieResolveContactEvents.IBounds,
-  b: IAutoMovieResolveContactEvents.IBounds,
-): boolean {
-  return (
-    a.min.x <= b.max.x &&
-    b.min.x <= a.max.x &&
-    a.min.y <= b.max.y &&
-    b.min.y <= a.max.y &&
-    a.min.z <= b.max.z &&
-    b.min.z <= a.max.z
-  );
-}
-
 /**
  * Prepare the mutual stops of several moving weapons against several bodies.
  *
@@ -566,4 +541,29 @@ export function prepareResolveContactEvents(
       }
     }
   };
+}
+
+interface IActiveRoundEntry {
+  readonly striking: IContactStriking;
+  readonly candidates: readonly number[] | undefined;
+  readonly firstStep: number;
+  readonly until: number;
+  scan: IContactImpactScan | undefined;
+  state: IContactImpactScanState | undefined;
+  nextStep: number;
+}
+
+/** True when two axis-aligned boxes overlap or touch on every axis. */
+function boundsOverlap(
+  a: IAutoMovieResolveContactEvents.IBounds,
+  b: IAutoMovieResolveContactEvents.IBounds,
+): boolean {
+  return (
+    a.min.x <= b.max.x &&
+    b.min.x <= a.max.x &&
+    a.min.y <= b.max.y &&
+    b.min.y <= a.max.y &&
+    a.min.z <= b.max.z &&
+    b.min.z <= a.max.z
+  );
 }

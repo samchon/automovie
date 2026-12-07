@@ -24,16 +24,16 @@ import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngin
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
 import { AutoMovieEngineSolidRibbon } from "../../geometry/AutoMovieEngineSolidRibbon";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
-import { carriedConstructionPortBand } from "./carriedConstructionPortBand";
-import { constantConstructionPortField } from "./constantConstructionPortField";
-import { createConstructionPortBand } from "./createConstructionPortBand";
-import { curveConstructionPortCurve } from "./curveConstructionPortCurve";
-import { periodicConstructionPortField } from "./periodicConstructionPortField";
 import { profiledConstructionSplitBand } from "../construction-split/profiledConstructionSplitBand";
 import { stripConstructionSplitBand } from "../construction-split/stripConstructionSplitBand";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
 import { snapConstructionState } from "../solid-construction/snapConstructionState";
+import { carriedConstructionPortBand } from "./carriedConstructionPortBand";
+import { constantConstructionPortField } from "./constantConstructionPortField";
+import { createConstructionPortBand } from "./createConstructionPortBand";
+import { curveConstructionPortCurve } from "./curveConstructionPortCurve";
+import { periodicConstructionPortField } from "./periodicConstructionPortField";
 
 export function constructionPortRealize(
   node: IAutoMovieConstructionPort,
@@ -81,9 +81,7 @@ export function constructionPortRealize(
     const part: IAutoMovieSolidSurface = body.faces[index]!.surface;
     const into: 1 | -1 = node.partEnd === "bottom" ? 1 : -1;
     const end: number =
-      chain.layers[node.partEnd === "bottom"
-        ? 0
-        : chain.layers.length - 1]!.y;
+      chain.layers[node.partEnd === "bottom" ? 0 : chain.layers.length - 1]!.y;
     const rail: number = end + into * node.rail * CONSTRUCTION_VIEWS_SCALE;
 
     // The rail's station at each part phase: one station, or the periodic cubic through the declared distances. The part's rail cycle,
@@ -269,15 +267,14 @@ export function constructionPortRealize(
     // Shared vertices: the port curve on the host, the rail on the part.
     const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
     const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, host);
-    const hole: number[] = chart.map(
-      (c: [number, number], k: number): number =>
-        AutoMovieEngineSolidMeshWrite.vertex(
-          mesh,
-          loop[k]!,
-          hostOwner,
-          c[0],
-          c[1],
-        ),
+    const hole: number[] = chart.map((c: [number, number], k: number): number =>
+      AutoMovieEngineSolidMeshWrite.vertex(
+        mesh,
+        loop[k]!,
+        hostOwner,
+        c[0],
+        c[1],
+      ),
     );
     const partOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, part);
     const ring: number[] = band.childPhases.map((psi: number): number =>
@@ -304,10 +301,7 @@ export function constructionPortRealize(
     body.faces[hostIndex]!.cycles.push({
       kind: "hole",
       vertices: hole,
-      chart: chart.map((c: [number, number]): [number, number] => [
-        c[0],
-        c[1],
-      ]),
+      chart: chart.map((c: [number, number]): [number, number] => [c[0], c[1]]),
       neighbours: hole.map(
         (_: number, k: number): IAutoMovieSolidCycle.INeighbour => ({
           face,

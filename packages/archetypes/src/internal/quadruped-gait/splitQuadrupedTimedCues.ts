@@ -1,6 +1,6 @@
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { IQuadrupedTimedCuesCue } from "./IQuadrupedTimedCuesCue";
 import type { IQuadrupedTimedCuesCut } from "./IQuadrupedTimedCuesCut";
 import type { IQuadrupedTimedRouteRoute } from "./IQuadrupedTimedRouteRoute";

@@ -5,7 +5,6 @@ import { TAP_BANDS } from "../internal/plumbing-fixtures/TAP_BANDS";
 import { TAP_SPOUT } from "../internal/plumbing-fixtures/TAP_SPOUT";
 import { TAP_TURN } from "../internal/plumbing-fixtures/TAP_TURN";
 import { TAP_UNITS } from "../internal/plumbing-fixtures/TAP_UNITS";
-
 import { createTapArchetype } from "../internal/plumbing-fixtures/createTapArchetype";
 
 /** Constructs the tap archetype from its recipe. */

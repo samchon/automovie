@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**

@@ -1,17 +1,26 @@
-import { AutoMovieEngineVector3, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart, IAutoMovieVector3, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "../reach-placement/IHumanLimbBeneathGoal";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
-import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
-
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { ISubmovementKey } from "./ISubmovementKey";
 import { goalAtEntry } from "./goalAtEntry";
 import { straight } from "./straight";
-import type { ISubmovementKey } from "./ISubmovementKey";
 
 /**
  * A reach redirected to a new target at an instant: a minimum-jerk
@@ -54,10 +63,7 @@ export function reachRedirect<Instant extends string>(
       ? (): null => null
       : prepareHumanNaturalBend(context, props.side);
   function key({ time, weight }: ISubmovementKey): IHumanLimbKey {
-    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      step,
-      weight,
-    );
+    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(step, weight);
     const held: IHumanLimbBeneathGoal | undefined = beneath?.goal(time);
     const world: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       held?.world ?? entry.point,

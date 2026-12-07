@@ -1,12 +1,12 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import type { admitHumanQuadraticProgram } from "./admitHumanQuadraticProgram";
-import { prepareHumanQuadraticFactorOrder } from "./prepareHumanQuadraticFactorOrder";
-import { prepareHumanQuadraticTranspose } from "./prepareHumanQuadraticTranspose";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
+import type { admitHumanQuadraticProgram } from "./admitHumanQuadraticProgram";
 import { isSameHumanQuadraticEquilibration } from "./isSameHumanQuadraticEquilibration";
+import { prepareHumanQuadraticFactorOrder } from "./prepareHumanQuadraticFactorOrder";
+import { prepareHumanQuadraticTranspose } from "./prepareHumanQuadraticTranspose";
 
 /**
  * Compress exact zeros and equilibrate the program by modified Ruiz passes.
@@ -265,8 +265,7 @@ export function equilibrateHumanQuadraticProgram(
     // Every coefficient in the column gets the same positive multiplier,
     // so scaling its previous maximum gives the exact next maximum.
     if (pass + 1 < SCALING)
-      for (let i: number = 0; i < n; ++i)
-        curvature[i] = curvature[i]! * gamma;
+      for (let i: number = 0; i < n; ++i) curvature[i] = curvature[i]! * gamma;
   }
   let sameMatrices: boolean = admitted.topology && previous!.core.band === band;
   for (let i: number = 0; i < n; ++i) {

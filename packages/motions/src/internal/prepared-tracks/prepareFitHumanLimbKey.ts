@@ -13,14 +13,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
-import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
-import type { IHumanLimbKey } from "./IHumanLimbKey";
-import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
-import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
+import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
+import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import type { FittedHumanLimbKey } from "./prepare-fit-human-limb-key/FittedHumanLimbKey";
+import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
 
 /**
  * One key's fit, its goal carried from the input's frame into the world. A fit
@@ -95,7 +95,10 @@ export function prepareFitHumanLimbKey(
           });
         }
         return props.wristAngles === true
-          ? { ...shown.fitted.seed!, wristAngles: readWristAngles(shown.fitted) }
+          ? {
+              ...shown.fitted.seed!,
+              wristAngles: readWristAngles(shown.fitted),
+            }
           : shown.fitted.seed!;
       }
       let fitted: IAutoMovieSeededChainFit = (fit ??= prepareFitHumanLimb(

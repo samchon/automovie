@@ -1,12 +1,21 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanProp, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareCustodyStrikeRebound } from "../prop-custody/prepareCustodyStrikeRebound";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareCustodyStrikeRebound } from "../prop-custody/prepareCustodyStrikeRebound";
 import { admitTargetFlight } from "./admitTargetFlight";
-import { sphered } from "./sphered";
-import { prepareAimed } from "./prepareAimed";
 import { launchAimPoint } from "./launchAimPoint";
+import { prepareAimed } from "./prepareAimed";
+import { sphered } from "./sphered";
 
 /**
  * Send a loose prop from its displayed frame at the impact instant.
@@ -49,18 +58,10 @@ export function custodyStrike<Instant extends string>(
       reason: "a target or angle strike needs a drag-free prop",
       fix: "give the strike's initial velocity",
     });
-  const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(
-    prop,
-  );
+  const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(prop);
   const rebound: ReturnType<typeof prepareCustodyStrikeRebound> | undefined =
     aim.type === "deflect"
-      ? prepareCustodyStrikeRebound(
-          context,
-          reader,
-          props.effector,
-          aim,
-          time,
-        )
+      ? prepareCustodyStrikeRebound(context, reader, props.effector, aim, time)
       : undefined;
   const frame: IAutoMovieRigidTransform = rebound?.frame ?? reader.frame(filmTime);
   const velocity: IAutoMovieVector3 = aim.type === "deflect"

@@ -1,16 +1,29 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanAuditTangleModel, AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieMotionHumanColliders, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { prepareStandStance } from "../../foot-support/prepareStandStance";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HumanColliderBound } from "../../collider-placement/bounds/HumanColliderBound";
 import { HumanColliderCorners } from "../../collider-placement/bounds/HumanColliderCorners";
-import type { IHumanPoseBones } from "../IHumanPoseBones";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+import { prepareStandStance } from "../../foot-support/prepareStandStance";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
+import type { IHumanPoseBones } from "../IHumanPoseBones";
 import { preparePoseBones } from "../preparePoseBones";
 import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
-
-import { ORIGIN } from "../../reference-frames/ORIGIN";
-import { group as autoMovieMotionHumanAuditTangleModelGroup } from "./group";
 import { baselines } from "./baselines";
+import { group as autoMovieMotionHumanAuditTangleModelGroup } from "./group";
 
 /*
  * The per-body model the tangle audit (`AutoMovieMotionHumanAuditTangle`) reads
@@ -179,7 +192,9 @@ export function build(
     forearm: IAutoMovieMotionHumanAuditTangleModel.IPart,
   ): boolean {
     const hand: IAutoMovieMotionHumanAuditTangleModel.IPart | undefined =
-      placedAt[AutoMovieEngineBoneIndex[autoMovieMotionHumanAuditTangleModelGroup(digit.bone)]];
+      placedAt[AutoMovieEngineBoneIndex[autoMovieMotionHumanAuditTangleModelGroup(
+        digit.bone,
+      )]];
     return (
       hand !== undefined &&
       hand.bone !== digit.bone &&

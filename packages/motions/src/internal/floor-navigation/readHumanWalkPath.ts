@@ -1,8 +1,9 @@
+import type { AutoMovieEngineNavigationMesh } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type {
   AutoMovieMotionHumanNavigation,
 } from "../../authoring/AutoMovieMotionHumanNavigation";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieEngineNavigationMesh } from "@automovie/engine";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Read the mesh's continuous walking path in world metres. */

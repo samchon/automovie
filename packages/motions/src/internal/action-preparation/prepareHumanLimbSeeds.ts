@@ -13,10 +13,10 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { TrajectoryLimbSwivelsReader } from "../limb-swivel/TrajectoryLimbSwivelsReader";
-import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { trajectoryLimbSwivelsSwivels } from "../limb-swivel/trajectoryLimbSwivelsSwivels";
 import type { IHumanFitted } from "./IHumanFitted";
 import type { IHumanLegSeeds } from "./IHumanLegSeeds";
@@ -46,8 +46,8 @@ export function prepareHumanLimbSeeds(
   const times: readonly number[] = humanLegSeedTimes(act.end);
   const grid: IHumanPostureGrid = {
     times,
-    postures: times.map(
-      (time: number): IAutoMovieMotionHumanPosture => act.posture(time),
+    postures: times.map((time: number): IAutoMovieMotionHumanPosture =>
+      act.posture(time),
     ),
   };
   const legs: (t: number) => IHumanLegSeeds = prepareHumanLegSeeds(

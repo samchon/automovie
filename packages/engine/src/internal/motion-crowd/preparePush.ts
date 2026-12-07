@@ -1,7 +1,6 @@
-import type { IHit as ISteerAutoMovieCrowdGeometryHit } from "../crowd-motion/steer-auto-movie-crowd-geometry/IHit";
-
-import type { IPush } from "./IPush";
 import { AutoMovieEngineMotionCrowd } from "../../motion/AutoMovieEngineMotionCrowd";
+import type { IHit as ISteerAutoMovieCrowdGeometryHit } from "../crowd-motion/steer-auto-movie-crowd-geometry/IHit";
+import type { IPush } from "./IPush";
 
 /**
  * A reader of the anticipatory push of one predicted contact, null where the

@@ -1,10 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeControl } from "../../architecture/AutoMovieArchetypeControl";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeControl } from "../../architecture/AutoMovieArchetypeControl";
 import { CONTROL_BANDS } from "./CONTROL_BANDS";
 import { CONTROL_LEVERS } from "./CONTROL_LEVERS";
 import { CONTROL_RISE as RISE } from "./CONTROL_RISE";

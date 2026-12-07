@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanStageProp } from "@automovie/interface";
+
 import type { IHumanStagePropBeatBeat } from "./IHumanStagePropBeatBeat";
 import type { IHumanStagePropBeatPose } from "./IHumanStagePropBeatPose";
 
@@ -144,8 +145,6 @@ const LINKED: IHumanStagePropBeatBeat = {
   sample: sampleOffsetDisplay,
 };
 
-export type { IHumanStagePropBeatVector } from "./IHumanStagePropBeatVector";
-
-export type { IHumanStagePropBeatPose } from "./IHumanStagePropBeatPose";
-
 export type { IHumanStagePropBeatBeat } from "./IHumanStagePropBeatBeat";
+export type { IHumanStagePropBeatPose } from "./IHumanStagePropBeatPose";
+export type { IHumanStagePropBeatVector } from "./IHumanStagePropBeatVector";

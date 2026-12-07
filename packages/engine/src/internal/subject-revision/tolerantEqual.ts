@@ -23,12 +23,7 @@ export function tolerantEqual(
     return false;
   if (isQuaternion(left) && isQuaternion(right)) {
     const leftLength: number = Math.hypot(left.x, left.y, left.z, left.w);
-    const rightLength: number = Math.hypot(
-      right.x,
-      right.y,
-      right.z,
-      right.w,
-    );
+    const rightLength: number = Math.hypot(right.x, right.y, right.z, right.w);
     if (leftLength === 0 || rightLength === 0)
       return (
         Math.abs(left.x - right.x) <= tolerance &&

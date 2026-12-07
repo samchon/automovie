@@ -7,9 +7,9 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitSurfaceSwim } from "./admitSurfaceSwim";
 import { prepareBaseSwimPath } from "./prepareBaseSwimPath";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";

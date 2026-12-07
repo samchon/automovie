@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanBody,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,

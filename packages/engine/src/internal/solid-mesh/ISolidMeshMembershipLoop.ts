@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidCycle, IAutoMovieSolidMesh } from "@automovie/interface";
+import type {
+  IAutoMovieSolidCycle,
+  IAutoMovieSolidMesh,
+} from "@automovie/interface";
 
 /** One loop's membership reading for a failure explanation. */
 export interface ISolidMeshMembershipLoop {

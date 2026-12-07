@@ -1,9 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanHand, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHand,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareSolveHumanHandDirection } from "../hand-kinematics/prepareSolveHumanHandDirection";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
-
 import { PARALLEL } from "./PARALLEL";
 
 /**

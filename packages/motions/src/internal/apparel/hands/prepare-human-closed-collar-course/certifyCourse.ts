@@ -1,5 +1,14 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics, type AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
-import type { IAutoMoviePhysicalShape, IAutoMovieMotionHumanColliders, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { createWardrobeRefusal } from "../createWardrobeRefusal";
 
 /** The engine's convex cast is exact over a straight span with fixed rotation. */

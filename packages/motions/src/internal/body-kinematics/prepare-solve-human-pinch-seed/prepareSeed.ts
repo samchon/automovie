@@ -1,49 +1,50 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
+  AutoMovieClinicalAxis,
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanPosture,
   AutoMovieHumanoidBone,
-  IAutoMoviePose,
-  IAutoMovieJointPose,
+  IAutoMovieBone,
+  IAutoMovieFitDigitDescent,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieJointConstraint,
-  IAutoMovieBone,
-  AutoMovieClinicalAxis,
-  IAutoMovieResolvedBones,
-  IAutoMovieFitDigitDescent,
-  IAutoMovieVector3,
-  IAutoMovieResolvedBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import type { IHumanPinchSeed } from "../../hand-kinematics/IHumanPinchSeed";
-import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
-import { prepareHumanGripBones } from "../../pickup/prepareHumanGripBones";
-import { humanHandEmblem } from "../../hand-kinematics/humanHandEmblem";
-import { preparePoseHumanJoints } from "../preparePoseHumanJoints";
-import { pad } from "./pad";
-import { preparePlace } from "./preparePlace";
-import type { IVariable } from "./IVariable";
-import { AXES } from "./AXES";
-import { placeOf } from "./placeOf";
-import type { IPads } from "./IPads";
-import {
-  HUMAN_DIGIT_COUPLING,
-} from "../../hand-kinematics/HUMAN_DIGIT_COUPLING";
+
 import {
   prepareHumanPinchJacobian,
 } from "../../arm-trajectory/kinematics/prepareHumanPinchJacobian";
-import type { IHumanPoseBones } from "../IHumanPoseBones";
-import { preparePoseBones } from "../preparePoseBones";
-import { prepareOpposed } from "./prepareOpposed";
+import {
+  HUMAN_DIGIT_COUPLING,
+} from "../../hand-kinematics/HUMAN_DIGIT_COUPLING";
 import { HUMAN_PINCH_CONTACT } from "../../hand-kinematics/HUMAN_PINCH_CONTACT";
+import type { IHumanPinchSeed } from "../../hand-kinematics/IHumanPinchSeed";
+import { humanHandEmblem } from "../../hand-kinematics/humanHandEmblem";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
+import { prepareHumanGripBones } from "../../pickup/prepareHumanGripBones";
+import type { IHumanPoseBones } from "../IHumanPoseBones";
 import { humanJointTriple } from "../humanJointTriple";
+import { preparePoseBones } from "../preparePoseBones";
+import { preparePoseHumanJoints } from "../preparePoseHumanJoints";
+import { AXES } from "./AXES";
+import type { IPads } from "./IPads";
+import type { IVariable } from "./IVariable";
+import { pad } from "./pad";
+import { placeOf } from "./placeOf";
+import { prepareOpposed } from "./prepareOpposed";
+import { preparePlace } from "./preparePlace";
 
 /**
  * The hand's descent, its own refusals thrown at once.

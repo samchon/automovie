@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeQuadrupedLameness } from "../../animals/AutoMovieArchetypeQuadrupedLameness";
-
 import { multipleQuadrupedLameness } from "./multipleQuadrupedLameness";
 
 /** The head's vertical asymmetry of a forelimb grade, metres. */

@@ -1,9 +1,9 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
-import { compareDeliveryTimestamps } from "./compareDeliveryTimestamps";
-import { deliveryWindowsContain } from "./deliveryWindowsContain";
 import type { IDeliveryContentPiece } from "./IDeliveryContentPiece";
 import type { IDeliveryInterval } from "./IDeliveryInterval";
+import { compareDeliveryTimestamps } from "./compareDeliveryTimestamps";
+import { deliveryWindowsContain } from "./deliveryWindowsContain";
 
 /**
  * Splits one measured interval at every allowance and reference boundary and

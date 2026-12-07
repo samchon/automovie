@@ -3,6 +3,7 @@ import type {
   IAutoMovieBone,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Require an ordered chain of children attached to the driving bone. */

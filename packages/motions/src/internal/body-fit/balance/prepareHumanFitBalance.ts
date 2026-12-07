@@ -1,4 +1,3 @@
-import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -12,13 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareReadHumanFoot } from "../../foot-support/prepareReadHumanFoot";
 import { HumanFitBalanceBase } from "./HumanFitBalanceBase";
 import type { IHumanFitBalanceBaseCorner } from "./IHumanFitBalanceBaseCorner";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
+import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import { prepareHumanFitBalanceCentre } from "./prepareHumanFitBalanceCentre";
 import { prepareHumanFitBalanceDistance } from "./prepareHumanFitBalanceDistance";
-import { prepareReadHumanFoot } from "../../foot-support/prepareReadHumanFoot";
 
 /**
  * The balance of a posed body.

@@ -4,16 +4,20 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { pointEquineBodyPose } from "../equine-body-placement/pointEquineBodyPose";
 import { turnEquineBodyPose } from "../equine-body-placement/turnEquineBodyPose";
-import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
 import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsPlan";
+import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
 import { alongEquineStanceSupport } from "../equine-footing/alongEquineStanceSupport";
 import { headingEquineStanceSupport } from "../equine-footing/headingEquineStanceSupport";
 import { movedEquineStanceSupport } from "../equine-footing/movedEquineStanceSupport";
@@ -37,9 +41,7 @@ export function restEquineComfortRows<Id extends string, D extends string>(
   const resting: AutoMovieArchetypeQuadrupedBody.Limb = `${cue.side}Hind`;
   const locked: AutoMovieArchetypeQuadrupedBody.Limb =
     cue.side === "left" ? "rightHind" : "leftHind";
-  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(
-    start.trunk,
-  );
+  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(start.trunk);
   const loaded: AutoMovieArchetypeFrame.IMotion = movedEquineStanceSupport(
     start.trunk,
     transferEquineStanceSupport(body, start, resting),

@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 import { environmentElementPartBounds } from "./environmentElementPartBounds";
 

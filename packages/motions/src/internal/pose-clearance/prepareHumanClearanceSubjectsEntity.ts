@@ -1,12 +1,19 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPropReader, IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
 import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
-import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
+import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReader";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import { humanClearanceSubjectsPerformerOf } from "./humanClearanceSubjectsPerformerOf";
-import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { prepareHumanClearanceSubjectsEntityMissing as missing } from "./prepareHumanClearanceSubjectsEntityMissing";
 
 /**
@@ -22,10 +29,7 @@ export function prepareHumanClearanceSubjectsEntity(
   if (performer !== undefined) {
     const { bones, segments } = performer.body.colliders;
     const place: ReturnType<typeof prepareHumanColliderPlacementPlace> =
-      prepareHumanColliderPlacementPlace(
-      segments,
-      (_, index): number => index,
-    );
+      prepareHumanColliderPlacementPlace(segments, (_, index): number => index);
     const readBones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
       performer.prepareBones(bones);
     return {

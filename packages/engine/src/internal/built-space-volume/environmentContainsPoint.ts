@@ -3,9 +3,10 @@ import type {
   IAutoMovieBuiltSpace,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { requireBuiltSpace } from "./requireBuiltSpace";
-import { builtSpaceSubtree } from "./builtSpaceSubtree";
+
 import { builtSpaceContainsPoint } from "./builtSpaceContainsPoint";
+import { builtSpaceSubtree } from "./builtSpaceSubtree";
+import { requireBuiltSpace } from "./requireBuiltSpace";
 
 export function environmentContainsPoint(
   environment: IAutoMovieBuiltEnvironment,

@@ -1,15 +1,19 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSegment, IAutoMovieMotionPropWearLink } from "@automovie/interface";
-import { prepareHumanLayerWindow } from "../../performance-layers/prepareHumanLayerWindow";
-import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionPropWearLink,
+} from "@automovie/interface";
+
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../action-placement/human-segment-clock/FADE";
 import { composeHumanPerson } from "../../frame-composition/composeHumanPerson";
 import { prepareReadHumanGrips } from "../../human-contact-windows/prepareReadHumanGrips";
-
 import { wear as admitHumanBindingWear } from "../../law/admit-human-binding/wear";
+import { prepareHumanLayerWindow } from "../../performance-layers/prepareHumanLayerWindow";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 import type { IBound } from "./IBound";
 import { admit } from "./admit";
 import { layer as layer2 } from "./layer";
-import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../action-placement/human-segment-clock/FADE";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * The bindings of a performance: each worn prop whose wear carries a link

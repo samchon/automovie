@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import { exerciseKeyPosed } from "../../exercise-keys/exerciseKeyPosed";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
@@ -10,8 +13,5 @@ import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFr
 export function prepareWorkoutEquipmentFlatBack(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanPosture {
-  return exerciseKeyPosed(
-    prepareExerciseKeyFrom(body)({ pitch: -90 }, {}),
-    0,
-  );
+  return exerciseKeyPosed(prepareExerciseKeyFrom(body)({ pitch: -90 }, {}), 0);
 }

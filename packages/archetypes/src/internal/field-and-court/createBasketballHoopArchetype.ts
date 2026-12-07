@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { drawGoalBuild } from "./drawGoalBuild";
-
-import { buildBasketballHoop } from "./buildBasketballHoop";
-
 import { AutoMovieArchetypeBasketballHoop } from "../../sport/AutoMovieArchetypeBasketballHoop";
+import { buildBasketballHoop } from "./buildBasketballHoop";
+import { drawGoalBuild } from "./drawGoalBuild";
 
 /** A basketball hoop with a rim bar and backboard surface. */
 export function createBasketballHoopArchetype(

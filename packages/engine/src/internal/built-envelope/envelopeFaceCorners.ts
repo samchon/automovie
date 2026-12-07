@@ -3,6 +3,7 @@ import type {
   IAutoMovieBuiltEnvelopeFace,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { OBSERVATION_EPSILON } from "../built-space-observation/OBSERVATION_EPSILON";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { add } from "../vectors/vector3/add";
@@ -45,21 +46,13 @@ export function envelopeFaceCorners(
       const meetings: IAutoMovieVector3[] = [];
       for (const left of a.vertices)
         for (const right of b.vertices) {
-          const gap: number = length(
-            subtract(left, right),
-          );
-          if (gap > Math.min(tolerance, best + OBSERVATION_EPSILON))
-            continue;
+          const gap: number = length(subtract(left, right));
+          if (gap > Math.min(tolerance, best + OBSERVATION_EPSILON)) continue;
           if (gap < best - OBSERVATION_EPSILON) {
             best = gap;
             meetings.length = 0;
           }
-          meetings.push(
-            scale(
-              add(left, right),
-              0.5,
-            ),
-          );
+          meetings.push(scale(add(left, right), 0.5));
         }
       if (meetings.length === 0) continue;
       const meeting: IAutoMovieVector3 = scale(
@@ -72,15 +65,9 @@ export function envelopeFaceCorners(
         ),
         1 / meetings.length,
       );
-      const toB: IAutoMovieVector3 = subtract(
-        b.centroid,
-        meeting,
-      );
+      const toB: IAutoMovieVector3 = subtract(b.centroid, meeting);
       if (length(toB) <= OBSERVATION_EPSILON) continue;
-      const turn: number = dot(
-        a.normal,
-        normalize(toB),
-      );
+      const turn: number = dot(a.normal, normalize(toB));
       if (Math.abs(turn) <= OBSERVATION_EPSILON) continue;
       corners.push({
         id: `${a.boundary}+${b.boundary}`,
@@ -88,9 +75,7 @@ export function envelopeFaceCorners(
         facades: [a.boundary, b.boundary],
         kind: turn < 0 ? "exterior" : "reentrant",
         position: meeting,
-        normal: normalize(
-          add(a.normal, b.normal),
-        ),
+        normal: normalize(add(a.normal, b.normal)),
       });
     }
   return corners.sort(

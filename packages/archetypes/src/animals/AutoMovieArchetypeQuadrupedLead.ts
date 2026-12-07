@@ -1,7 +1,6 @@
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-
 import { layQuadrupedLeadArchetype } from "../internal/quadruped-placement/layQuadrupedLeadArchetype";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /** Fits an authored collar and straight lead to a quadruped's neutral neck. */
 export namespace AutoMovieArchetypeQuadrupedLead {
@@ -25,7 +24,13 @@ export namespace AutoMovieArchetypeQuadrupedLead {
     tack: AutoMovieArchetypeQuadrupedLead.IParams,
     archetype: string,
   ): void {
-    return layQuadrupedLeadArchetype<Id, Dimension>(builder, rig, id, tack, archetype);
+    return layQuadrupedLeadArchetype<Id, Dimension>(
+      builder,
+      rig,
+      id,
+      tack,
+      archetype,
+    );
   }
 
   /**

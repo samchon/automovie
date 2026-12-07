@@ -3,6 +3,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { dot, subtract } from "../vectors/vector3";
@@ -27,15 +28,9 @@ export function preparePhysicalStanceHipInertia(
       const rigid: AutoMovieEngineXpbdBody | undefined = segments[index];
       if (!rigid) continue;
       const turned: IAutoMovieQuaternion = inverse(
-        multiply(
-          rigid.rotation(),
-          segment.inertiaRotation,
-        ),
+        multiply(rigid.rotation(), segment.inertiaRotation),
       );
-      const arm: IAutoMovieVector3 = subtract(
-        rigid.worldCom(),
-        center,
-      );
+      const arm: IAutoMovieVector3 = subtract(rigid.worldCom(), center);
       parts.push({
         segment,
         turned,

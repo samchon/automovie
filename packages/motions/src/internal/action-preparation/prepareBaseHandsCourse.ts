@@ -25,20 +25,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
-import { prepareHangHands } from "../locomotion/prepareHangHands";
-import type { IHumanPlan } from "./IHumanPlan";
-import { planHumanAction } from "./planHumanAction";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareHangHands } from "../locomotion/prepareHangHands";
+import { UP } from "../reference-frames/UP";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { UP } from "../reference-frames/UP";
+import type { IHumanPlan } from "./IHumanPlan";
+import { planHumanAction } from "./planHumanAction";
 
 /**
  * Prepare continuous support transfers on stationary named overhead holds.

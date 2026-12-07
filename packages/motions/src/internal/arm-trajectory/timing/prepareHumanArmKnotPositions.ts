@@ -1,4 +1,5 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import type {
   IHumanQuinticSegmentBoundary,
 } from "../../posture-curves/quintic/IHumanQuinticSegmentBoundary";
@@ -85,8 +86,7 @@ export function prepareHumanArmKnotPositions(
       );
     return (t: number): IHumanArmTrajectoryKnotPosition => {
       if (t <= knots[0]!) return { knot: 0, coordinates: [...x[0]!] };
-      if (t >= knots[last]!)
-        return { knot: last, coordinates: [...x[last]!] };
+      if (t >= knots[last]!) return { knot: last, coordinates: [...x[last]!] };
       const knot: number = segmentAt(t);
       const into: number = t - knots[knot]!;
       return {

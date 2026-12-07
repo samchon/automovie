@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IKeyed } from "./IKeyed";
 
 /**

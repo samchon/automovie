@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
-import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
-import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPhaseAlias } from "./IHumanPhaseAlias";
+import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
+import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 
 /**
  * The added names with the instant each names on the clock, each refused on its

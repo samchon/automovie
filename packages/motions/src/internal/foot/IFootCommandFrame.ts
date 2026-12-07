@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPreparedInput, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** The entry support and the evaluator input that reads it when it can move. */
 export interface IFootCommandFrame {

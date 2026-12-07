@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ICircle } from "./ICircle";
-import { prepareRead } from "./prepareRead";
+import { ROUNDING } from "./ROUNDING";
 import { SIDED as HINGED_CHAIN_SIDE_SIDED } from "./SIDED";
 import { cosine } from "./cosine";
-import { ROUNDING } from "./ROUNDING";
+import { prepareRead } from "./prepareRead";
 
 /*
  * The bend hint's side term of a hinged chain's swivel, read in closed form.

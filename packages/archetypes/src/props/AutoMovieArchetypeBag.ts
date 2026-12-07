@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { BAG_HANDLE } from "../internal/container-geometry/BAG_HANDLE";
 import { BAG_KINDS } from "../internal/container-geometry/BAG_KINDS";
 import { BAG_MODELS } from "../internal/container-geometry/BAG_MODELS";

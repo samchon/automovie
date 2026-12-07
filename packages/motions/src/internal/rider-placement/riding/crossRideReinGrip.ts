@@ -16,10 +16,10 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmReachAttitude } from "../../arm-joint-range/prepareHumanArmReachAttitude";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import {
   preparePlaceHumanHandSurface,
 } from "../../hand-placement/preparePlaceHumanHandSurface";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanMountRiderWrist } from "../mount-transfers/prepareHumanMountRiderWrist";
 import type { IHumanRideHandsShown } from "./IHumanRideHandsShown";
 

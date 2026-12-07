@@ -12,10 +12,9 @@ export function groundImprintStampOverlaps(
   if (stamp.parts === undefined && parts === undefined) return true;
   const prior: readonly IGroundImprintBounds[] = stamp.parts ?? [stamp.bounds];
   const next: readonly IGroundImprintBounds[] = parts ?? [bounds];
-  return prior.some(
-    (a: IGroundImprintBounds): boolean =>
-      next.some((b: IGroundImprintBounds): boolean =>
-        groundImprintBoundsOverlap(a, b),
-      ),
+  return prior.some((a: IGroundImprintBounds): boolean =>
+    next.some((b: IGroundImprintBounds): boolean =>
+      groundImprintBoundsOverlap(a, b),
+    ),
   );
 }

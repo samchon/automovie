@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPreparedCuts } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/index";
 
 /** Cuts out of a seat shift once reseated: a rise or another shift. */

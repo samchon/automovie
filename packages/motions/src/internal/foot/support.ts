@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
 /**
  * The contact's support: the prop or performer whose site the foot stands

@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
+import { refuseTrajectory } from "../timing/refuseTrajectory";
 import type { IMotionTrajectoryPathCursor } from "./IMotionTrajectoryPathCursor";
 import type { IMotionTrajectoryPathLaid } from "./IMotionTrajectoryPathLaid";
 import type { IMotionTrajectoryPathLaidCurve } from "./IMotionTrajectoryPathLaidCurve";
@@ -9,7 +10,6 @@ import type { IMotionTrajectoryPathStraight } from "./IMotionTrajectoryPathStrai
 import type { IMotionTrajectoryPathTurn } from "./IMotionTrajectoryPathTurn";
 import { placeMotionTrajectoryPieces } from "./placeMotionTrajectoryPieces";
 import { prepareAdvanceMotionTrajectoryPath } from "./prepareAdvanceMotionTrajectoryPath";
-import { refuseTrajectory } from "../timing/refuseTrajectory";
 
 /**
  * Lay one row of a leg over `run` of its horizontal length from the cursor, and

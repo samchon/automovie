@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanGroupDance } from "@automovie/interface";
 
-import type { IGroupDanceCount } from "./IGroupDanceCount";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IGroupDanceCount } from "./IGroupDanceCount";
 
 /**
  * Count a group dance.

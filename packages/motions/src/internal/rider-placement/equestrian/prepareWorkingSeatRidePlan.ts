@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { Frame } from "./Frame";
 import type { IWorkingSeatRideFixed } from "./IWorkingSeatRideFixed";
 import type { IWorkingSeatRidePlanPlan } from "./IWorkingSeatRidePlanPlan";

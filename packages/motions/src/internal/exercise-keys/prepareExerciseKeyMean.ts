@@ -1,3 +1,4 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
@@ -5,10 +6,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { prepareExerciseKeyAt } from "./prepareExerciseKeyAt";
 import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
+import { prepareExerciseKeyAt } from "./prepareExerciseKeyAt";
 
 /**
  * Prepare the mean place of bones' origins, or of grip sockets, on a posture.

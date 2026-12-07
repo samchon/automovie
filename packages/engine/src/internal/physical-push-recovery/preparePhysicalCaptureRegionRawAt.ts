@@ -35,7 +35,10 @@ export function preparePhysicalCaptureRegionRawAt(
       observer: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
     ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
       preparePlanarPolygonVisible(foot);
-    const ray: ReturnType<typeof preparePhysicalCaptureRegionRay> = preparePhysicalCaptureRegionRay(centroid, radius);
+    const ray: ReturnType<typeof preparePhysicalCaptureRegionRay> = preparePhysicalCaptureRegionRay(
+      centroid,
+      radius,
+    );
     return ({ capture, omega }) => {
       // 1. Capture within the support permits stepping to any reachable point.
       const extremes = visible(capture);

@@ -64,8 +64,7 @@ export function preparePhysicalSettledReach(
     }
     for (const at of woken) {
       const sleeping: Set<number> | undefined = neighbors[at];
-      if (sleeping !== undefined)
-        for (const peer of sleeping) woken.add(peer);
+      if (sleeping !== undefined) for (const peer of sleeping) woken.add(peer);
     }
     for (let at: number = 0; at < rouses.length; at++)
       if (woken.has(at)) rouses[at]!();

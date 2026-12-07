@@ -1,4 +1,11 @@
-import type { IAutoMovieGridSolidMeshGrid, IAutoMovieOpenSolidMeshResult, IAutoMovieResult, IAutoMovieSolidMesh, IAutoMovieSolidMeshConstraints, IAutoMovieSolidMeshPlan } from "@automovie/interface";
+import type {
+  IAutoMovieGridSolidMeshGrid,
+  IAutoMovieOpenSolidMeshResult,
+  IAutoMovieResult,
+  IAutoMovieSolidMesh,
+  IAutoMovieSolidMeshConstraints,
+  IAutoMovieSolidMeshPlan,
+} from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
 import { solidMeshIncidence } from "./solidMeshIncidence";
@@ -31,7 +38,9 @@ export function solidMeshFace(
     active.set(edge.b, prepared.chart.get(edge.b)!);
   }
   for (const id of prepared.interior) active.set(id, prepared.chart.get(id)!);
-  const { occupied, directed }: IAutoMovieSolidMesh.ILedger = solidMeshIncidence(mesh);
+  const { occupied, directed }: IAutoMovieSolidMesh.ILedger = solidMeshIncidence(
+    mesh,
+  );
   const fresh: Set<string> = new Set();
 
   const planned: IAutoMovieSolidMeshPlan.IResult =
@@ -176,10 +185,7 @@ export function solidMeshFace(
       return solidMeshRefuse(input, "planned vertex has no prepared source point");
   if (indices.length === 0 && open.length === 0) return [];
 
-  const owner: number = solidMeshWriteOwner(
-    mesh,
-    input.surface,
-  );
+  const owner: number = solidMeshWriteOwner(mesh, input.surface);
   for (const id of added) {
     const sample: NonNullable<ReturnType<typeof prepared.samples.get>> =
       prepared.samples.get(id)!;

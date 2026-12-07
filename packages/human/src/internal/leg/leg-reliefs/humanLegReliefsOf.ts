@@ -1,6 +1,13 @@
-import type { IAutoMovieHumanLegReliefWindow, IAutoMovieHumanLegReliefs, IAutoMovieHumanLegStations, IAutoMovieLoftContract, IAutoMovieLoftRelief } from "@automovie/interface";
-import { HUMAN_LEG_RELIEF_WINDOWS_ALL } from "../leg-relief-windows/HUMAN_LEG_RELIEF_WINDOWS_ALL";
+import type {
+  IAutoMovieHumanLegReliefWindow,
+  IAutoMovieHumanLegReliefs,
+  IAutoMovieHumanLegStations,
+  IAutoMovieLoftContract,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { humanLegReliefWindowCreate } from "../leg-relief-window/humanLegReliefWindowCreate";
+import { HUMAN_LEG_RELIEF_WINDOWS_ALL } from "../leg-relief-windows/HUMAN_LEG_RELIEF_WINDOWS_ALL";
 import { humanLegStationsHeightAt } from "../leg-stations/humanLegStationsHeightAt";
 
 /**

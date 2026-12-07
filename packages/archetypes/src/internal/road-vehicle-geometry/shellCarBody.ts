@@ -1,15 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import { CAR_BODY_BUMPER } from "./CAR_BODY_BUMPER";
+import { CAR_BODY_LEADING } from "./CAR_BODY_LEADING";
+import { CAR_BODY_PAINT } from "./CAR_BODY_PAINT";
 import { CAR_RECIPE_BELT } from "./CAR_RECIPE_BELT";
 import { CAR_RECIPE_ROCKER } from "./CAR_RECIPE_ROCKER";
-
 import type { ICarBodyLayout } from "./ICarBodyLayout";
-import { CAR_BODY_LEADING } from "./CAR_BODY_LEADING";
-import { CAR_BODY_BUMPER } from "./CAR_BODY_BUMPER";
-import { CAR_BODY_PAINT } from "./CAR_BODY_PAINT";
 
 /**
  * The shell: the floor, the front bumper, the bonnet rising from its leading

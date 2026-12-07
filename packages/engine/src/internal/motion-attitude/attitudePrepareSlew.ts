@@ -1,9 +1,13 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieMotionProfile } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProfile,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionProfile } from "../../motion/AutoMovieEngineMotionProfile";
-
 import type { AutoMovieEngineMotionAttitude } from "../../motion/AutoMovieEngineMotionAttitude";
+import { AutoMovieEngineMotionProfile } from "../../motion/AutoMovieEngineMotionProfile";
 
 /**
  * Turns a body between two attitudes about one fixed axis, from rest to rest

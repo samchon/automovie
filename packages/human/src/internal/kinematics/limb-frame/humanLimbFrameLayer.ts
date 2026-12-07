@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanLimbFrame, IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbFrame,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
 
 import { humanLimbFrameControls } from "./humanLimbFrameControls";
 
@@ -14,9 +18,18 @@ export function humanLimbFrameLayer(
   after: IAutoMovieHumanLimbFrame.ISample,
   order: number,
 ): IAutoMovieLoftChain.ILayer {
-  const h: ReturnType<typeof humanLimbFrameControls> = humanLimbFrameControls(here, order);
-  const a: ReturnType<typeof humanLimbFrameControls> = humanLimbFrameControls(before, order);
-  const b: ReturnType<typeof humanLimbFrameControls> = humanLimbFrameControls(after, order);
+  const h: ReturnType<typeof humanLimbFrameControls> = humanLimbFrameControls(
+    here,
+    order,
+  );
+  const a: ReturnType<typeof humanLimbFrameControls> = humanLimbFrameControls(
+    before,
+    order,
+  );
+  const b: ReturnType<typeof humanLimbFrameControls> = humanLimbFrameControls(
+    after,
+    order,
+  );
   const span: number = after.station - before.station;
   function slope(lo: readonly number[], hi: readonly number[]): number[] {
     return lo.map((v: number, i: number): number => (hi[i]! - v) / span);

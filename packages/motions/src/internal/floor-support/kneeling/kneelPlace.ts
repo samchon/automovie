@@ -1,7 +1,8 @@
-import type { IKneelPlacementInput } from "./IKneelPlacementInput";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { IKneelPlacementInput } from "./IKneelPlacementInput";
 
 /**
  * Where the kneeling hip joint comes to rest over the knee: behind the front

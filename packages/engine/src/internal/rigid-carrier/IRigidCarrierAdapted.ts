@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanProp, IAutoMovieMotionPlayback } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPlayback,
+} from "@automovie/interface";
 
 import type { IRigidCarrierHold } from "./IRigidCarrierHold";
 import type { IRigidCarrierRead } from "./IRigidCarrierRead";

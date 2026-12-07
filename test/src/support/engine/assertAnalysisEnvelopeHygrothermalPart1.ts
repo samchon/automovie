@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { analysisContext } from "./analysisContext";
 import { namedFacts } from "../archetypes/namedFacts";
 import { nclose } from "../numeric/nclose";
+import { analysisContext } from "./analysisContext";
 
 /**
  * Execute the next ordered assertions of test_analysis_envelope_hygrothermal.

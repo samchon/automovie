@@ -1,5 +1,5 @@
-import type { IFollowResult as ISteerAutoMovieCrowdGeometryFollowResult } from "../crowd-motion/steer-auto-movie-crowd-geometry/IFollowResult";
 import type { IDiscs as ISteerAutoMovieCrowdGeometryDiscs } from "../crowd-motion/steer-auto-movie-crowd-geometry/IDiscs";
+import type { IFollowResult as ISteerAutoMovieCrowdGeometryFollowResult } from "../crowd-motion/steer-auto-movie-crowd-geometry/IFollowResult";
 
 /**
  * One agent with the readers its own constants fix.

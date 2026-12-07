@@ -1,10 +1,17 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
-
-import type { IWanted as IAquaticPropWanted } from "./IWanted";
 import type { IContact as IAquaticPropContact } from "./IContact";
+import type { IWanted as IAquaticPropWanted } from "./IWanted";
 
 /**
  * Prepare the required named affordances of a carrier, read on the carrier's

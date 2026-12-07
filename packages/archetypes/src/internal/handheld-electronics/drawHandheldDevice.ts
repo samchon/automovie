@@ -1,15 +1,14 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import type { HandheldDeviceKind } from "./HandheldDeviceKind";
-import type { IHandheldDeviceParams } from "./IHandheldDeviceParams";
-import type { IHandheldDeviceDrawResult } from "./IHandheldDeviceDrawResult";
-import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
-import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
 import { HANDHELD_DEVICE_BANDS } from "./HANDHELD_DEVICE_BANDS";
-import type { HandheldDeviceFigures } from "./HandheldDeviceFigures";
-import type { HandheldDeviceModel } from "./HandheldDeviceModel";
 import { HANDHELD_DEVICE_MODELS } from "./HANDHELD_DEVICE_MODELS";
+import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
+import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
+import type { HandheldDeviceFigures } from "./HandheldDeviceFigures";
+import type { HandheldDeviceKind } from "./HandheldDeviceKind";
+import type { HandheldDeviceModel } from "./HandheldDeviceModel";
+import type { IHandheldDeviceDrawResult } from "./IHandheldDeviceDrawResult";
+import type { IHandheldDeviceParams } from "./IHandheldDeviceParams";
 
 /**
  * Admit the selected device's settings and prepare a geometry builder.
@@ -45,7 +44,10 @@ export function drawHandheldDevice<Id extends string>(
     params.model,
     HANDHELD_DEVICE_MODELS[kind],
   ).figures;
-  const size: Partial<Record<HandheldDeviceDimension, number>> = { ...drawn, ...figures };
+  const size: Partial<Record<HandheldDeviceDimension, number>> = {
+    ...drawn,
+    ...figures,
+  };
   return {
     builder: new AutoMovieArchetypeBuilder<Id, HandheldDeviceDimension>({
       material: "composite",

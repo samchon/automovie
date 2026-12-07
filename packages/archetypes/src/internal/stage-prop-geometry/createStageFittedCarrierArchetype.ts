@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -28,7 +29,9 @@ export function createStageFittedCarrierArchetype(
     id === display.id
   )
     throw invalidEnvelopeStageFittedCarrier(display.id);
-  const { tip, guardTop, radius }: IStageFittedCarrierEnvelope = envelopeStageFittedCarrier(display);
+  const { tip, guardTop, radius }: IStageFittedCarrierEnvelope = envelopeStageFittedCarrier(
+    display,
+  );
   const inner: number = 2 * (radius + STAGE_FITTED_CARRIER_GAP);
   const outer: number = inner + 2 * STAGE_FITTED_CARRIER_WALL;
   const mouthY: number = STAGE_FITTED_CARRIER_WALL + tip - guardTop;

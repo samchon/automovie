@@ -1,5 +1,9 @@
+import type {
+  IAutoMovieModel,
+  IAutoMovieRenderModelCost,
+} from "@automovie/interface";
+
 import { measureRenderModel } from "./measureRenderModel";
-import type { IAutoMovieModel, IAutoMovieRenderModelCost } from "@automovie/interface";
 
 /**
  * Read one model's cost through a caller-owned table keyed by model id.

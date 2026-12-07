@@ -13,11 +13,12 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { humanHeldGrip } from "../../held-prop/humanHeldGrip";
-import { humanHeldHold } from "../../held-prop/humanHeldHold";
-import { motionHumanHeld } from "../../compose/motionHumanHeld";
+
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { motionHumanHeld } from "../../compose/motionHumanHeld";
+import { humanHeldGrip } from "../../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../../held-prop/humanHeldHold";
 import type { IHeldRideArmsKept } from "./IHeldRideArmsKept";
 
 /**

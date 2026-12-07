@@ -1,6 +1,9 @@
-import type { IAutoMovieLoftPhaseSource, IAutoMovieStationHermite } from "@automovie/interface";
-import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
+import type {
+  IAutoMovieLoftPhaseSource,
+  IAutoMovieStationHermite,
+} from "@automovie/interface";
 
+import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { finiteWeights } from "./finiteWeights";
 
 /**

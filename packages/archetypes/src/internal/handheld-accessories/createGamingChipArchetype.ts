@@ -1,10 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeGamingChip } from "../../props/AutoMovieArchetypeGamingChip";
 import { GAMING_CHIP } from "./GAMING_CHIP";
 import { contactsTabletopStack } from "./contactsTabletopStack";
-import { AutoMovieArchetypeGamingChip } from "../../props/AutoMovieArchetypeGamingChip";
 
 /** Build one plastic chip lying flat in the XZ plane. */
 export function createGamingChipArchetype(

@@ -15,7 +15,10 @@ export function readHumanAuditUnsolvedIntervals(
 ): IHumanAuditInterval[] {
   let pieces: IHumanAuditInterval[] = [{ start, end }];
   for (const record of simulations) {
-    const taken: IHumanAuditOwnedWindow | null = readHumanAuditOwnedWindow(record, subject);
+    const taken: IHumanAuditOwnedWindow | null = readHumanAuditOwnedWindow(
+      record,
+      subject,
+    );
     if (
       taken === null ||
       !taken.segments.some(

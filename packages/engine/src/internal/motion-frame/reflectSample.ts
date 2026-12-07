@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionFrameSample, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { reflect } from "./reflect";
 
 export function reflectSample(

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
 
 /*
  * A joint of the digit, its variables' places and its effective constraint.

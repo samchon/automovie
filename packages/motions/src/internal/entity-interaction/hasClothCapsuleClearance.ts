@@ -1,4 +1,5 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
+
 import type { IClothCapsuleBounds } from "./IClothCapsuleBounds";
 
 /** Prove strict separation of the swept props and adjacent cloth states. */

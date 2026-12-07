@@ -1,7 +1,11 @@
-import type { IAutoMovieHumanBodySources, IAutoMovieHumanSourceDefinition, IAutoMovieHumanSourceRealization } from "@automovie/interface";
-import { humanBodyPreparationOriginal } from "./humanBodyPreparationOriginal";
-import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import type {
+  IAutoMovieHumanBodySources,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanSourceRealization,
+} from "@automovie/interface";
 
+import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import { humanBodyPreparationOriginal } from "./humanBodyPreparationOriginal";
 
 /** Loft exactly the requested original once; failures keep their actual diagnostics, without a fallback or unrelated generation. */
 export function humanBodyPreparationLoft(

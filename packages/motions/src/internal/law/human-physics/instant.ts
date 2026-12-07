@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBalance, AutoMovieMotionHumanScheduledInstant } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanScheduledInstant,
+  IAutoMovieMotionHumanBalance,
+} from "@automovie/interface";
 
 /**
  * A bound as the scheduled instants name theirs: the event of the action or

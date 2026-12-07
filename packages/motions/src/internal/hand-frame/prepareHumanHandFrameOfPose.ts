@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
 

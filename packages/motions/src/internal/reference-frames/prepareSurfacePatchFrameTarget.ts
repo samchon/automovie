@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionFrameTargetSurfacePatch,
 } from "@automovie/interface";
 
-import type { IEntityStage } from "./IEntityStage";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
+import type { IEntityStage } from "./IEntityStage";
 
 /** Project the prepared shape or aim, with a second target only for a nearest point. */
 export function prepareSurfacePatchFrameTarget(

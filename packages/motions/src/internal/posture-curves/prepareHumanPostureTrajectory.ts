@@ -1,6 +1,17 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
+import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import type { IHumanKnot } from "./IHumanKnot";
 import type { IHumanPostureTrajectoryHeld } from "./IHumanPostureTrajectoryHeld";
 import type { IHumanPostureTrajectoryTraced } from "./IHumanPostureTrajectoryTraced";
@@ -8,7 +19,6 @@ import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotT
 import type { IPrepareHumanPostureTrajectoryKnot } from "./IPrepareHumanPostureTrajectoryKnot";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
-import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { prepareHumanPostureTrajectoryPointAt as pointAt } from "./prepareHumanPostureTrajectoryPointAt";
 
 /**
@@ -166,21 +176,23 @@ export function prepareHumanPostureTrajectory(
       b: number,
     ): { bone: AutoMovieHumanoidBone; at: number } => ({ bone, at: 6 + 3 * b }),
   );
-  const traced: readonly IHumanPostureTrajectoryTraced[] = limbs.map((limb: AutoMovieHumanLimb, l: number): IHumanPostureTrajectoryTraced => {
-    const contact: number = contacted.findIndex(
-      (own: AutoMovieHumanLimb): boolean => own === limb,
-    );
-    const turn: number = rotated.findIndex(
-      (own: AutoMovieHumanLimb): boolean => own === limb,
-    );
-    return {
-      limb,
-      point: limbStart + 6 * l,
-      bend: limbStart + 6 * l + 3,
-      contact: contact === -1 ? undefined : contactStart + 3 * contact,
-      turn: turn === -1 ? undefined : turnStart + 4 * turn,
-    };
-  });
+  const traced: readonly IHumanPostureTrajectoryTraced[] = limbs.map(
+    (limb: AutoMovieHumanLimb, l: number): IHumanPostureTrajectoryTraced => {
+      const contact: number = contacted.findIndex(
+        (own: AutoMovieHumanLimb): boolean => own === limb,
+      );
+      const turn: number = rotated.findIndex(
+        (own: AutoMovieHumanLimb): boolean => own === limb,
+      );
+      return {
+        limb,
+        point: limbStart + 6 * l,
+        bend: limbStart + 6 * l + 3,
+        contact: contact === -1 ? undefined : contactStart + 3 * contact,
+        turn: turn === -1 ? undefined : turnStart + 4 * turn,
+      };
+    },
+  );
 
   // What each knot holds until the next: the limbs only some knots set, the
   // traced limbs' other fields and the posture's own rotation and digits.
@@ -198,7 +210,10 @@ export function prepareHumanPostureTrajectory(
       ...(posture.digits === undefined ? {} : { digits: posture.digits }),
     },
   }));
-  const find: ReturnType<typeof prepareHumanLastAtOrBelow> = prepareHumanLastAtOrBelow(times, knots.length - 1);
+  const find: ReturnType<typeof prepareHumanLastAtOrBelow> = prepareHumanLastAtOrBelow(
+    times,
+    knots.length - 1,
+  );
   return (t: number): IAutoMovieMotionHumanPosture => {
     const c: number[] = trajectory.position(t);
     const { limbs: kept, goals, rest } = held[find(t)]!;

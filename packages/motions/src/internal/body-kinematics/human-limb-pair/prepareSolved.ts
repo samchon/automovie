@@ -1,27 +1,44 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMoviePose, AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieSwivelNear, AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieSeededChainFit, IAutoMovieSwivelSeed, IAutoMovieMotionHumanArmClearance, IAutoMovieVector3, IAutoMovieMotionHumanColliders } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HUMAN_BONES_ARMS } from "../HUMAN_BONES_ARMS";
-import type { IHumanArmBase } from "../../arm-trajectory/kinematics/IHumanArmBase";
-import type { IHumanArmTrajectoryContextProblem } from "../../arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
-import { clearHumanLimbGoal } from "../../limb-chain-placement/clearHumanLimbGoal";
-import { prepareAdmitHumanLimbPose } from "../prepareAdmitHumanLimbPose";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareDecodeHumanArm } from "../../arm-placement/prepareDecodeHumanArm";
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../arm-trajectory/human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../arm-trajectory/human-arm-trajectory-model/IEvaluation";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../arm-trajectory/human-arm-trajectory-model/ISite";
+import type { IHumanArmBase } from "../../arm-trajectory/kinematics/IHumanArmBase";
+import type { IHumanArmTrajectoryContextProblem } from "../../arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../../arm-trajectory/prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "../../arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
+import type { IOptimised as IHumanArmOptimiserOptimised } from "../../arm-trajectory/timing/human-arm-optimiser/IOptimised";
+import { prepareOptimise } from "../../arm-trajectory/timing/human-arm-optimiser/prepareOptimise";
+import { clearHumanLimbGoal } from "../../limb-chain-placement/clearHumanLimbGoal";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_BONES_ARMS } from "../HUMAN_BONES_ARMS";
+import { prepareAdmitHumanLimbPose } from "../prepareAdmitHumanLimbPose";
 import { preparePoseBones } from "../preparePoseBones";
-
 import type { Assessment as HumanLimbPairAssessment } from "./Assessment";
 import type { IFitted as IHumanLimbPairFitted } from "./IFitted";
 import type { IPairArm } from "./IPairArm";
 import type { ISolved } from "./ISolved";
 import { preparePairArm } from "./preparePairArm";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../../arm-trajectory/human-arm-trajectory-model/ISite";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../../arm-trajectory/human-arm-trajectory-model/IContext";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../arm-trajectory/human-arm-trajectory-model/IEvaluation";
-import type { IOptimised as IHumanArmOptimiserOptimised } from "../../arm-trajectory/timing/human-arm-optimiser/IOptimised";
-import { prepareOptimise } from "../../arm-trajectory/timing/human-arm-optimiser/prepareOptimise";
 
 /**
  * The pair fitted as far as either of it and its mirror image gives the same:

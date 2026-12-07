@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createWashingMachineArchetype } from "../internal/cabinet-and-appliance/createWashingMachineArchetype";
 
 /** Public operations for Auto Movie Archetype Washing Machine. */

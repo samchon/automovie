@@ -6,13 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import type { IGripArrivalRates } from "./set-grip-arrival/IGripArrivalRates";
-import { gripArrivalRates } from "./set-grip-arrival/gripArrivalRates";
 import { gripAngleArrival } from "./set-grip-arrival/gripAngleArrival";
+import { gripArrivalRates } from "./set-grip-arrival/gripArrivalRates";
 import { replaceGripSpans } from "./set-grip-arrival/replaceGripSpans";
 
 /** Match the translating site's velocity and keep the wrist's closure attitude. */

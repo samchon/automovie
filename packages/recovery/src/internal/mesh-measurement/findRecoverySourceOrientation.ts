@@ -1,4 +1,7 @@
-import { AutoMovieEnginePlanarArea, AutoMovieEngineSolidVector } from "@automovie/engine";
+import {
+  AutoMovieEnginePlanarArea,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -7,6 +10,7 @@ import type {
   IAutoMoviePlaneFrame,
   IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
+
 import { projectRecoveryPlanePoint } from "./projectRecoveryPlanePoint";
 
 /**

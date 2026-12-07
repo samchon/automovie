@@ -1,5 +1,9 @@
 import { AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanTrunkSectionFamily, IAutoMovieHumanTrunkViews, IAutoMovieViewSection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkSectionFamily,
+  IAutoMovieHumanTrunkViews,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
 
 /** A moved plane keeps its new frame; only identical local box/fullness data may share a scalar solve or its original failure. */
 export function humanTrunkSectionFamilyAt(

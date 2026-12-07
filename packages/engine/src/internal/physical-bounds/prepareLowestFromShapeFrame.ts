@@ -1,8 +1,13 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { physicalBoundsYAxis } from "./physicalBoundsYAxis";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { rotateVectorY as rotateVectorYQuaternion } from "../rotation/quaternion/rotateVectorY";
 import { PHYSICAL_SHAPE_BOUNDS_LOWEST_FROM_PARENT_AXIS_X } from "./PHYSICAL_SHAPE_BOUNDS_LOWEST_FROM_PARENT_AXIS_X";
 import { PHYSICAL_SHAPE_BOUNDS_LOWEST_FROM_PARENT_AXIS_Z } from "./PHYSICAL_SHAPE_BOUNDS_LOWEST_FROM_PARENT_AXIS_Z";
+import { physicalBoundsYAxis } from "./physicalBoundsYAxis";
 
 export function prepareLowestFromShapeFrame(
   shape: Exclude<IAutoMoviePhysicalShape, { kind: "sphere" }>,
@@ -27,10 +32,7 @@ export function prepareLowestFromShapeFrame(
         rotation,
         PHYSICAL_SHAPE_BOUNDS_LOWEST_FROM_PARENT_AXIS_X,
       );
-      const y: number = rotateVectorYQuaternion(
-        rotation,
-        physicalBoundsYAxis,
-      );
+      const y: number = rotateVectorYQuaternion(rotation, physicalBoundsYAxis);
       const z: number = rotateVectorYQuaternion(
         rotation,
         PHYSICAL_SHAPE_BOUNDS_LOWEST_FROM_PARENT_AXIS_Z,

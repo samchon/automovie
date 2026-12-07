@@ -1,11 +1,12 @@
-import type { QuadraticData } from "./QuadraticData";
-import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
-import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
 import {
   type IAutoMovieMeasureQuadraticState,
   type IAutoMovieQuadraticState,
 } from "@automovie/interface";
+
 import { addCompensatedProduct } from "../addCompensatedProduct";
+import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
+import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
+import type { QuadraticData } from "./QuadraticData";
 
 const SPLIT_FACTOR: number = 2 ** 27 + 1;
 const SAFE_OPERAND_BOUND: number = 2 ** 500;

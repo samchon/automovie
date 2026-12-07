@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IGroomingPropDrawParams } from "../internal/handheld-accessories/IGroomingPropDrawParams";
-
 import { createLipstickArchetype } from "../internal/handheld-accessories/createLipstickArchetype";
 
 /** Constructs an exposed lipstick tip and a precision grip on its case. */

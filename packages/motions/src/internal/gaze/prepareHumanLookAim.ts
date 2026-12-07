@@ -1,29 +1,45 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionChain, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLook, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionInfluence, AutoMovieHumanoidBone, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionChain, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionChain,
+  AutoMovieEngineQuaternion,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionChain,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionInfluence,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
 import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
 import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
 import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
-import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
 import { prepareHumanChainWrite } from "../limb-chain-placement/prepareHumanChainWrite";
+import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanAimTrack } from "../prepared-tracks/prepareHumanAimTrack";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
-import type { IHumanGazeFittedTrack as IFitted } from "./IHumanGazeFittedTrack";
+import { LEFT } from "../reference-frames/LEFT";
+import { ORIGIN } from "../reference-frames/ORIGIN";
+import { UP } from "../reference-frames/UP";
 import { HUMAN_GAZE_ZERO_ANGLES as ZERO } from "./HUMAN_GAZE_ZERO_ANGLES";
+import type { IHumanGazeFittedTrack as IFitted } from "./IHumanGazeFittedTrack";
 import { VERTICAL } from "./VERTICAL";
 import { holdingSide } from "./holdingSide";
 import { prepareHeldSite } from "./prepareHeldSite";
-import { UP } from "../reference-frames/UP";
-import { LEFT } from "../reference-frames/LEFT";
-import { ORIGIN } from "../reference-frames/ORIGIN";
 
 /** Prepare the attachment-aware aim from its entry frame. */
 export function prepareHumanLookAim<Instant extends string>(
@@ -60,16 +76,12 @@ export function prepareHumanLookAim<Instant extends string>(
   // window's opening, on the posture the act was entered in.
   const offset: IAutoMovieRigidTransform | undefined =
     props.effector.type === "held"
-      ? prepareHeldSite(context, chain, props.effector, entry)(
-          influence.start,
-        )
+      ? prepareHeldSite(context, chain, props.effector, entry)(influence.start)
       : undefined;
   const full: number = influence.start + influence.rise;
   const back: number = influence.end - influence.fall;
   const times: number[] = back > full ? [full, back] : [full];
-  const placed: IHumanChainPlaced = prepareHumanChainPlace(body, chain)(
-    entry,
-  );
+  const placed: IHumanChainPlaced = prepareHumanChainPlace(body, chain)(entry);
   const write: ReturnType<typeof prepareHumanChainWrite> =
     prepareHumanChainWrite(body, chain);
   const tip: IAutoMovieRigidTransform = placed.frames.at(-1)!;
@@ -81,10 +93,7 @@ export function prepareHumanLookAim<Instant extends string>(
   // A vertical axis turns about the body's left instead of the up.
   const up: IAutoMovieVector3 =
     Math.abs(world.y) > VERTICAL
-      ? AutoMovieEngineQuaternion.rotateVector(
-          humanPostureHeading(entry),
-          LEFT,
-        )
+      ? AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), LEFT)
       : UP;
   const target: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, {

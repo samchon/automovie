@@ -1,6 +1,6 @@
+import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
 import { readScaffoldAddArguments } from "../scaffold/readScaffoldAddArguments";
 import { readScaffoldCreateArguments } from "../scaffold/readScaffoldCreateArguments";
-import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
 
 /** Route command tokens to their declared CLI input form. */
 export function readCliArguments(
@@ -12,8 +12,7 @@ export function readCliArguments(
     return standalone(command, rest, { command: "help" });
   if (command === "-v" || command === "--version")
     return standalone(command, rest, { command: "version" });
-  if (command === "create")
-    return readScaffoldCreateArguments(rest);
+  if (command === "create") return readScaffoldCreateArguments(rest);
   if (command === "add") return readScaffoldAddArguments(rest);
   if (command === "capture") return { command: "capture", args: [...rest] };
   if (command === "inspect") return { command: "inspect", args: [...rest] };

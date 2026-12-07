@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieMotionHumanFrame,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanFrame,
 } from "@automovie/interface";
+
 import type { ICrawlTuckedFoot } from "../ICrawlTuckedFoot";
 
 /**

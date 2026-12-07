@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPropFlight, IAutoMovieMotionHumanBallPlayContact } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBallPlayContact,
+  IAutoMovieMotionHumanPropFlight,
+} from "@automovie/interface";
 
 /**
  * A flight or leg contact as a play event.

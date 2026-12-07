@@ -1,6 +1,7 @@
 import type * as THREE from "three";
-import { INSPECTION_IDENTITY_KEY } from "./INSPECTION_IDENTITY_KEY";
+
 import type { IInspectionIdentities } from "./IInspectionIdentities";
+import { INSPECTION_IDENTITY_KEY } from "./INSPECTION_IDENTITY_KEY";
 import { joinInspectionPath } from "./joinInspectionPath";
 
 /**
@@ -42,7 +43,10 @@ export function readInspectionIdentities(
       return;
     }
     const id: string | undefined = object.userData[INSPECTION_IDENTITY_KEY];
-    const identity: string = joinInspectionPath(parentIdentity, id ?? object.name);
+    const identity: string = joinInspectionPath(
+      parentIdentity,
+      id ?? object.name,
+    );
     const path: string = joinInspectionPath(parentName, object.name);
     objects.set(object, identity);
     names.set(object, path);

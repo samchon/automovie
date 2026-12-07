@@ -11,53 +11,53 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareReadHumanJacobian } from "../arm-trajectory/kinematics/prepareReadHumanJacobian";
 import { readHumanBone } from "../body-kinematics/readHumanBone";
+import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
+import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
+import { prepareHumanFitTargetsResidual } from "../fit-targets/prepareHumanFitTargetsResidual";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
+import type { IHumanQuadraticInteriorSessionSession } from "../quadratic/IHumanQuadraticInteriorSessionSession";
+import { prepareHumanQuadraticInteriorBox } from "../quadratic/prepareHumanQuadraticInteriorBox";
+import { prepareHumanQuadraticValue } from "../quadratic/prepareHumanQuadraticValue";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { prepareHumanSequentialConvexMinimise } from "../sequential-convex/prepareHumanSequentialConvexMinimise";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import { HUMAN_BODY_FIT_PRICE } from "./HUMAN_BODY_FIT_PRICE";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
-import { HUMAN_FIT_VARIABLES_BODY } from "./variables/HUMAN_FIT_VARIABLES_BODY";
-import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import type { HumanFitExteriorReader } from "./exterior/HumanFitExteriorReader";
-import { HumanFitPairs } from "./pairs/HumanFitPairs";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
-import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
+import type { HumanFitExteriorReader } from "./exterior/HumanFitExteriorReader";
 import type { IHumanFitExteriorPair } from "./exterior/IHumanFitExteriorPair";
-import type { IHumanFitPairsPair } from "./pairs/IHumanFitPairsPair";
-import type { IHumanQuadraticInteriorSessionSession } from "../quadratic/IHumanQuadraticInteriorSessionSession";
 import { humanFitExteriorMiss } from "./exterior/humanFitExteriorMiss";
 import { humanFitExteriorPrepare } from "./exterior/humanFitExteriorPrepare";
+import { prepareHumanFitExteriorRow } from "./exterior/prepareHumanFitExteriorRow";
 import { humanFitGoalsBounds } from "./goals/humanFitGoalsBounds";
 import { humanFitGoalsDirections } from "./goals/humanFitGoalsDirections";
-import { humanFitVariablesUnit } from "./variables/humanFitVariablesUnit";
-import { humanFitVariablesWeight } from "./variables/humanFitVariablesWeight";
-import { prepareHumanBodyFitFloorRows } from "./prepareHumanBodyFitFloorRows";
-import { prepareHumanBodyFitMerit } from "./prepareHumanBodyFitMerit";
-import { prepareHumanBodyFitRows } from "./prepareHumanBodyFitRows";
-import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
-import { prepareHumanFitExteriorRow } from "./exterior/prepareHumanFitExteriorRow";
+import { HumanFitPairs } from "./pairs/HumanFitPairs";
+import type { IHumanFitPairsPair } from "./pairs/IHumanFitPairsPair";
 import { prepareHumanFitPairRow } from "./pairs/prepareHumanFitPairRow";
-import { prepareHumanFitTargetsResidual } from "../fit-targets/prepareHumanFitTargetsResidual";
-import { prepareHumanFitVariablesBounds } from "./variables/prepareHumanFitVariablesBounds";
-import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVariablesVector";
-import { prepareHumanQuadraticInteriorBox } from "../quadratic/prepareHumanQuadraticInteriorBox";
-import { prepareHumanQuadraticValue } from "../quadratic/prepareHumanQuadraticValue";
-import { prepareHumanSequentialConvexMinimise } from "../sequential-convex/prepareHumanSequentialConvexMinimise";
-import { prepareReadHumanJacobian } from "../arm-trajectory/kinematics/prepareReadHumanJacobian";
 import type { Fixed } from "./prepare-human-body-fit-fit/Fixed";
-import {
-  normalizeBalance,
-} from "./prepare-human-body-fit-fit/normalizeBalance";
 import type { IEvaluation } from "./prepare-human-body-fit-fit/IEvaluation";
 import { NEAR } from "./prepare-human-body-fit-fit/NEAR";
 import {
   exteriorResidual,
 } from "./prepare-human-body-fit-fit/exteriorResidual";
+import {
+  normalizeBalance,
+} from "./prepare-human-body-fit-fit/normalizeBalance";
+import { prepareHumanBodyFitFloorRows } from "./prepareHumanBodyFitFloorRows";
+import { prepareHumanBodyFitMerit } from "./prepareHumanBodyFitMerit";
+import { prepareHumanBodyFitRows } from "./prepareHumanBodyFitRows";
+import { HUMAN_FIT_VARIABLES_BODY } from "./variables/HUMAN_FIT_VARIABLES_BODY";
+import { humanFitVariablesUnit } from "./variables/humanFitVariablesUnit";
+import { humanFitVariablesWeight } from "./variables/humanFitVariablesWeight";
+import { prepareHumanFitVariablesBounds } from "./variables/prepareHumanFitVariablesBounds";
+import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVariablesVector";
 
 /**
  * The fit and what it misses by.

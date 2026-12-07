@@ -1,10 +1,15 @@
-import type { IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkFeatures, IAutoMovieHumanTrunkSection, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkFeatures,
+  IAutoMovieHumanTrunkSection,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { humanBreastReliefCreate } from "../../chest/breast-relief/humanBreastReliefCreate";
+import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
 import { humanTrunkFeaturesBaseSurface } from "./humanTrunkFeaturesBaseSurface";
 import { humanTrunkFeaturesBreastDome } from "./humanTrunkFeaturesBreastDome";
 import { humanTrunkFeaturesPhaseAt } from "./humanTrunkFeaturesPhaseAt";
-import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
-
 
 /**
  * The breasts merged into the column.
@@ -24,6 +29,10 @@ export function humanTrunkFeaturesBreasts(
     dome: humanTrunkFeaturesBreastDome(col, sites),
     base: humanTrunkFeaturesBaseSurface(col),
     phaseOf: (z: number): number =>
-      humanTrunkFeaturesPhaseAt(controls, "front", Math.min(0.97 * s.width, Math.max(0, z))),
+      humanTrunkFeaturesPhaseAt(
+        controls,
+        "front",
+        Math.min(0.97 * s.width, Math.max(0, z)),
+      ),
   });
 }

@@ -1,8 +1,11 @@
-import type { IAutoMovieHumanArmPiece, IAutoMovieHumanArmSpanEnd } from "@automovie/interface";
-import { HUMAN_FOREARM_BELLY_JUNCTION } from "./HUMAN_FOREARM_BELLY_JUNCTION";
-import { humanArmRowsRow } from "../arm-rows/humanArmRowsRow";
-import { humanForearmBellyGirthAtJunction } from "./humanForearmBellyGirthAtJunction";
+import type {
+  IAutoMovieHumanArmPiece,
+  IAutoMovieHumanArmSpanEnd,
+} from "@automovie/interface";
 
+import { humanArmRowsRow } from "../arm-rows/humanArmRowsRow";
+import { HUMAN_FOREARM_BELLY_JUNCTION } from "./HUMAN_FOREARM_BELLY_JUNCTION";
+import { humanForearmBellyGirthAtJunction } from "./humanForearmBellyGirthAtJunction";
 
 /**
  * The row and girth knot at the junction, which this span owns and the wrist
@@ -13,7 +16,9 @@ import { humanForearmBellyGirthAtJunction } from "./humanForearmBellyGirthAtJunc
 export function humanForearmBellyEnd(
   inputs: IAutoMovieHumanArmPiece.IInputs,
 ): IAutoMovieHumanArmSpanEnd {
-  const s: number = inputs.axis.fore(HUMAN_FOREARM_BELLY_JUNCTION * inputs.stylion);
+  const s: number = inputs.axis.fore(
+    HUMAN_FOREARM_BELLY_JUNCTION * inputs.stylion,
+  );
   const { forearm, wrist } = inputs.tapes;
 
   return {

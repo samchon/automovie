@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLoftMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLoftMesh,
+} from "@automovie/interface";
 
 import { humanBodyRootsOriented } from "./humanBodyRootsOriented";
 

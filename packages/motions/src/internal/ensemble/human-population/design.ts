@@ -1,9 +1,15 @@
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanPopulation, IAutoMovieFormationDesign, IAutoMovieMotionHumanFormation, IAutoMovieFormationBlock } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieFormationBlock,
+  IAutoMovieFormationDesign,
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanPopulation,
+} from "@automovie/interface";
 
-import type { IDesignOrigin } from "./IDesignOrigin";
-import { prepare as humanFormationPrepare } from "../human-formation/prepare";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { count as humanFormationCount } from "../human-formation/count";
+import { prepare as humanFormationPrepare } from "../human-formation/prepare";
+import type { IDesignOrigin } from "./IDesignOrigin";
 import type { IDesignResult } from "./IDesignResult";
 
 /**

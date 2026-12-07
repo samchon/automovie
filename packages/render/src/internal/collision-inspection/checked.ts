@@ -1,4 +1,5 @@
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
+
 import type { IPlacedObligation } from "./IPlacedObligation";
 
 /**

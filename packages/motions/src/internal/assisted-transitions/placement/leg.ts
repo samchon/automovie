@@ -1,4 +1,5 @@
 import type { IAutoMovieAngleRange } from "@automovie/interface";
+
 import type { ICoordinate } from "./ICoordinate";
 import { coordinate } from "./coordinate";
 

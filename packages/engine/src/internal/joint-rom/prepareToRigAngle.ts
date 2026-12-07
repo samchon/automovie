@@ -11,9 +11,5 @@ export function prepareToRigAngle(
   return (clinical: number | null): number | null =>
     clinical === null
       ? null
-      : clinicalToRig(
-          clinical,
-          frame.neutral,
-          frame.sign,
-        );
+      : clinicalToRig(clinical, frame.neutral, frame.sign);
 }

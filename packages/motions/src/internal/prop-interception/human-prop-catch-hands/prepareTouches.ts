@@ -1,5 +1,17 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { prepareHumanCollidersDistance } from "../../collider-distance/prepareHumanCollidersDistance";
 import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";

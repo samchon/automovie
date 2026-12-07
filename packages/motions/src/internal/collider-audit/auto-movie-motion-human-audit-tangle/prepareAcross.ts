@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieMotionHumanAuditTangle } from "@automovie/interface";
-import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+import type {
+  IAutoMovieMotionHumanAuditTangle,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { prepareEntering } from "../auto-movie-motion-human-audit-tangle-margin/prepareEntering";
 
 /**
@@ -21,10 +25,7 @@ export function prepareAcross(
 ) => IAutoMovieMotionHumanAuditTangle.IPair[] {
   const entering: ReturnType<
     typeof prepareEntering
-  > = prepareEntering(
-    body.tangle,
-    other.tangle,
-  );
+  > = prepareEntering(body.tangle, other.tangle);
   const place: ReturnType<typeof prepareHumanColliderPlacement> =
     prepareHumanColliderPlacement(body);
   const placeOther: ReturnType<typeof prepareHumanColliderPlacement> =

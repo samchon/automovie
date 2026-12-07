@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3, AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ShapeReader as DiveShapeReader } from "../../body-kinematics/dive/ShapeReader";
 

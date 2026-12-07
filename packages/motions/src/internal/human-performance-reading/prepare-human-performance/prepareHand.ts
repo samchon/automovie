@@ -1,8 +1,16 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanSegment, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanPerformanceHand } from "../prepareHumanPerformanceHand";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareHumanPerformanceHand } from "../prepareHumanPerformanceHand";
 import type { Hand } from "./Hand";
 import type { IHandSpan } from "./IHandSpan";
 import { prepareCoordinates } from "./prepareCoordinates";

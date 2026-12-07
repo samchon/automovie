@@ -1,4 +1,10 @@
-import { BufferAttribute, InterleavedBufferAttribute, Material, Mesh } from "three";
+import {
+  BufferAttribute,
+  InterleavedBufferAttribute,
+  Material,
+  Mesh,
+} from "three";
+
 import { isMaterial } from "../three-kinds/isMaterial";
 import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 

@@ -1,4 +1,8 @@
-import type { AutoMovieVector2Tuple, IAutoMoviePlanarPoint } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMoviePlanarPoint,
+} from "@automovie/interface";
+
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
 
 export function pointInPlanarRing(

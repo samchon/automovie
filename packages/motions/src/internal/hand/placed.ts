@@ -1,4 +1,8 @@
-import type { IAutoMovieCurlChainUntilContact, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMovieCurlChainUntilContact,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
+
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 
 /** Placed collider segments as closure colliders. */

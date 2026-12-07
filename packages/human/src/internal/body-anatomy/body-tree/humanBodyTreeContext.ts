@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyTree, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyTree,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /** Retain only each builder's last actual original, including failed replacements. */
 export function humanBodyTreeContext(

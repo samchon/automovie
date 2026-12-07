@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { prepareLerp } from "../keyframes/envelopes/prepareLerp";
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
-import type { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import type { IFormationDressingRatios } from "./IFormationDressingRatios";
 import { localFormationPoint } from "./localFormationPoint";
 import { prepareFormationPlacement } from "./prepareFormationPlacement";

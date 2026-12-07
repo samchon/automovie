@@ -1,6 +1,5 @@
 import { preparePitchEquineBankArchetype } from "../equine-body-placement/preparePitchEquineBankArchetype";
 import { preparePitchEquineEdge } from "../equine-body-placement/preparePitchEquineEdge";
-
 import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
 
 /**

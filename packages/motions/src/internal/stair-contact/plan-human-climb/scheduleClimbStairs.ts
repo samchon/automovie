@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionClockInstant } from "@automovie/interface";
+
 import { type IClimbStairsPrintsMove } from "../IClimbStairsPrintsMove";
 import { type IClimbStairsPrintsStep } from "../IClimbStairsPrintsStep";
-import type { IClimbStairsStepValues } from "./IClimbStairsStepValues";
 import type { IClimbStairsSchedule } from "./IClimbStairsSchedule";
+import type { IClimbStairsStepValues } from "./IClimbStairsStepValues";
 
 /**
  * The steps over the time to the arrival, seconds, shared in their relative

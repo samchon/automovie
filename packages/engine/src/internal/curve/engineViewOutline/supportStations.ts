@@ -1,4 +1,8 @@
-import type { IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+} from "@automovie/interface";
+
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { station as stationViewParameter } from "../engineViewParameter/station";
@@ -35,14 +39,8 @@ export function supportStations(
       .filter((s: number): boolean => s > domain[0] && s < domain[1]),
     domain[1],
   ];
-  const start: number = atViewParameter(
-    outline.parameter,
-    domain[0],
-  );
-  const end: number = atViewParameter(
-    outline.parameter,
-    domain[1],
-  );
+  const start: number = atViewParameter(outline.parameter, domain[0]);
+  const end: number = atViewParameter(outline.parameter, domain[1]);
   for (let i: number = 0; i + 1 < xs.length; i++) {
     const x0: number = xs[i]!;
     const h: number = xs[i + 1]! - x0;
@@ -91,10 +89,7 @@ export function supportStations(
         (t: number): boolean => t > interval[0] && t < interval[1],
       );
     for (const t of roots) {
-      const station: number = stationViewParameter(
-        p,
-        x0 + h * t,
-      );
+      const station: number = stationViewParameter(p, x0 + h * t);
       if (station > domain[0] && station < domain[1]) result.push(station);
     }
   }

@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
 import { MICROPHONE_BANDS } from "./MICROPHONE_BANDS";
 import { MICROPHONE_ESTIMATES } from "./MICROPHONE_ESTIMATES";
@@ -103,11 +99,7 @@ export function createMicrophoneArchetype(
     builder.rod(
       `leg-${k + 1}`,
       legR,
-      AutoMovieEngineVector3.create(
-        0,
-        MICROPHONE_ESTIMATES.hub,
-        0,
-      ),
+      AutoMovieEngineVector3.create(0, MICROPHONE_ESTIMATES.hub, 0),
       AutoMovieEngineVector3.create(
         (Math.cos(angle) * d.spread!) / 2,
         legR,
@@ -120,11 +112,7 @@ export function createMicrophoneArchetype(
   builder.rod(
     "lower-tube",
     MICROPHONE_ESTIMATES.lower / 2,
-    AutoMovieEngineVector3.create(
-      0,
-      MICROPHONE_ESTIMATES.hub,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, MICROPHONE_ESTIMATES.hub, 0),
     AutoMovieEngineVector3.create(0, sleeve, 0),
     {
       color: "#2b2b2e",
@@ -133,11 +121,7 @@ export function createMicrophoneArchetype(
   builder.rod(
     "upper-tube",
     MICROPHONE_ESTIMATES.upper / 2,
-    AutoMovieEngineVector3.create(
-      0,
-      sleeve - MICROPHONE_ESTIMATES.overlap,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, sleeve - MICROPHONE_ESTIMATES.overlap, 0),
     AutoMovieEngineVector3.create(0, low, 0),
     {
       color: "#55595f",
@@ -154,11 +138,7 @@ export function createMicrophoneArchetype(
   );
   builder.box(
     "clip",
-    AutoMovieEngineVector3.create(
-      0.03,
-      MICROPHONE_ESTIMATES.clip,
-      0.03,
-    ),
+    AutoMovieEngineVector3.create(0.03, MICROPHONE_ESTIMATES.clip, 0.03),
     AutoMovieEngineVector3.create(
       0,
       low + MICROPHONE_ESTIMATES.clip / 2,

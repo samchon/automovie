@@ -1,4 +1,7 @@
-import type { IAutoMovieAngleRange, IAutoMovieMotionHumanLimits } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieMotionHumanLimits,
+} from "@automovie/interface";
 
 /** Report a missing clinical axis as locked at zero degrees. */
 export function range(

@@ -3,10 +3,10 @@ import type {
   IAutoMoviePlacedContinuityStepProps,
 } from "@automovie/interface";
 
-import { angle as quaternionAngle } from "../rotation/quaternion/angle";
-import { distance as vectorDistance } from "../vectors/vector3/distance";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
+import { angle as quaternionAngle } from "../rotation/quaternion/angle";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import { distance as vectorDistance } from "../vectors/vector3/distance";
 
 /**
  * Compare a continuous endpoint pair: admit both clocks, transforms and limits,

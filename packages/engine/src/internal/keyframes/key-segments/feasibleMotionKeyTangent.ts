@@ -1,19 +1,19 @@
+import type {
+  AutoMovieEngineMotionKeyCurve as Curve,
+} from "../../../motion/AutoMovieEngineMotionKeyCurve";
 import {
-  type IMotionKeyFraction,
+  MOTION_KEY_ZERO,
   absMotionKeyFraction,
   addMotionKeyFractions,
   compareMotionKeyFractions,
-  MOTION_KEY_ZERO,
   multiplyMotionKeyFractions,
   roundMotionKeyFraction,
   scaleMotionKeyFraction,
   sqrtMotionKeyFraction,
   subtractMotionKeyFractions,
   toMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
-import type {
-  AutoMovieEngineMotionKeyCurve as Curve,
-} from "../../../motion/AutoMovieEngineMotionKeyCurve";
 import type { ILane } from "./ILane";
 import type { Interpolation } from "./Interpolation";
 
@@ -58,7 +58,14 @@ export function feasibleMotionKeyTangent(
         2n,
       );
       const radius: number = sqrtMotionKeyFraction(
-        scaleMotionKeyFraction(multiplyMotionKeyFractions(held, subtractMotionKeyFractions(four, held)), 3n, 4n),
+        scaleMotionKeyFraction(
+          multiplyMotionKeyFractions(
+            held,
+            subtractMotionKeyFractions(four, held),
+          ),
+          3n,
+          4n,
+        ),
         -1,
       );
       from = subtractMotionKeyFractions(center, toMotionKeyFraction(radius));

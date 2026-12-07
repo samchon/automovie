@@ -1,4 +1,15 @@
-import type { AutoMovieHumanSide, AutoMovieGripKind, IAutoMovieMotionHumanEffectorGoal, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieMotionHumanPosture, IAutoMovieMotionPropHold, IAutoMovieCurlChainUntilContact, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanVariation } from "@automovie/interface";
+import type {
+  AutoMovieGripKind,
+  AutoMovieHumanSide,
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionPropHold,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * A grasp resolved for `on`: the arm's goal for the closure, the grip socket's

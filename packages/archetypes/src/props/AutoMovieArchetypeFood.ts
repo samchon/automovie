@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { FOOD_BANDS } from "../internal/handheld-accessories/FOOD_BANDS";
 import { FOOD_ESTIMATES } from "../internal/handheld-accessories/FOOD_ESTIMATES";
 import { FOOD_KNUCKLE } from "../internal/handheld-accessories/FOOD_KNUCKLE";

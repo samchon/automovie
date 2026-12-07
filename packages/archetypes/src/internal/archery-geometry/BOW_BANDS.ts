@@ -51,13 +51,7 @@ export const BOW_BANDS: Readonly<
       BOW_KSL_SOURCE,
       true,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      1.133,
-      1.338,
-      BOW_RISERS_SOURCE,
-      true,
-    ),
+    mass: AutoMovieArchetypeBand.of("kg", 1.133, 1.338, BOW_RISERS_SOURCE, true),
     nockHeight: AutoMovieArchetypeBand.metres(
       0.5 * AutoMovieArchetypeUnits.INCH,
       0.5 * AutoMovieArchetypeUnits.INCH,

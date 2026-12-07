@@ -1,4 +1,7 @@
-import type { IAutoMovieDesignComparison, IAutoMovieDesignLineage } from "@automovie/interface";
+import type {
+  IAutoMovieDesignComparison,
+  IAutoMovieDesignLineage,
+} from "@automovie/interface";
 
 import { compareDesignVariants } from "./compareDesignVariants";
 import { requireValidDesignLineage } from "./requireValidDesignLineage";

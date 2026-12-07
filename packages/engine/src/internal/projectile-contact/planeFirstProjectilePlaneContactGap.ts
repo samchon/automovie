@@ -1,5 +1,15 @@
-import type { IAutoMovieProjectileFirstContact, IAutoMovieVector3 } from "@automovie/interface";
-import { addMotionKeyFractions, scaleMotionKeyFraction, multiplyMotionKeyFractions, subtractMotionKeyFractions, type IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import type {
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import {
+  addMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  type IMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { IFirstProjectilePlaneContactPlaneGap } from "./IFirstProjectilePlaneContactPlaneGap";
 import type { IFirstProjectilePlaneContactPlaneTrajectory } from "./IFirstProjectilePlaneContactPlaneTrajectory";
 import type { IFirstProjectilePlaneContactPlaneVector } from "./IFirstProjectilePlaneContactPlaneVector";
@@ -11,10 +21,15 @@ export function planeFirstProjectilePlaneContactGap(
   plane: IAutoMovieProjectileFirstContact.IPlane,
   radius: IMotionKeyFraction,
 ): IFirstProjectilePlaneContactPlaneGap {
-  const { x, y, z }: IFirstProjectilePlaneContactPlaneVector = planeFirstProjectilePlaneContactVector(plane.normal);
+  const { x, y, z }: IFirstProjectilePlaneContactPlaneVector = planeFirstProjectilePlaneContactVector(
+    plane.normal,
+  );
   function project(v: IFirstProjectilePlaneContactPlaneVector): IMotionKeyFraction {
     return addMotionKeyFractions(
-      addMotionKeyFractions(multiplyMotionKeyFractions(x, v.x), multiplyMotionKeyFractions(y, v.y)),
+      addMotionKeyFractions(
+        multiplyMotionKeyFractions(x, v.x),
+        multiplyMotionKeyFractions(y, v.y),
+      ),
       multiplyMotionKeyFractions(z, v.z),
     );
   }
@@ -31,6 +46,9 @@ export function planeFirstProjectilePlaneContactGap(
       radius,
     ),
     height: (point: Readonly<IAutoMovieVector3>): IMotionKeyFraction =>
-      subtractMotionKeyFractions(project(planeFirstProjectilePlaneContactVector(point)), surface),
+      subtractMotionKeyFractions(
+        project(planeFirstProjectilePlaneContactVector(point)),
+        surface,
+      ),
   };
 }

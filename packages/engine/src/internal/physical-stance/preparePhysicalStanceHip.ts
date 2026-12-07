@@ -3,8 +3,10 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalStanceHip } from "../../physics/AutoMovieEnginePhysicalStanceHip";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { IPhysicalStanceHipTrunkMoment } from "./IPhysicalStanceHipTrunkMoment";
@@ -16,7 +18,6 @@ import { PHYSICAL_STANCE_BALANCE_LIFT } from "./PHYSICAL_STANCE_BALANCE_LIFT";
 import { PHYSICAL_STANCE_HIP_RANGE } from "./PHYSICAL_STANCE_HIP_RANGE";
 import type { PhysicalStanceLimbHip } from "./PhysicalStanceLimbHip";
 import { preparePhysicalStanceLimbHip } from "./preparePhysicalStanceLimbHip";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 
 export function preparePhysicalStanceHip(
   prepared: AutoMovieEnginePhysicalStanceHip.IPrepareHipInput,
@@ -54,7 +55,9 @@ export function preparePhysicalStanceHip(
   ): ((direction: IAutoMovieVector3) => AutoMovieEnginePhysicalStanceHip.IHipResult | undefined) => {
     const stance: IPhysicalStanceLimbHip[] = [];
     for (const limb of input.stance) {
-      const held: IPhysicalStanceLimbHip | undefined = hips[limb]!(input.segments);
+      const held: IPhysicalStanceLimbHip | undefined = hips[limb]!(
+        input.segments,
+      );
       if (!held) return (): undefined => undefined;
       stance.push(held);
     }
@@ -77,10 +80,7 @@ export function preparePhysicalStanceHip(
       parts.push({
         segment: part.segment,
         turned: inverse(
-          multiply(
-            rigid.rotation(),
-            part.segment.inertiaRotation,
-          ),
+          multiply(rigid.rotation(), part.segment.inertiaRotation),
         ),
         arm: subtract(rigid.worldCom(), mean),
       });

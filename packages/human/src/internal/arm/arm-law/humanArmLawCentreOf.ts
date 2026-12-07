@@ -1,9 +1,14 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmBones, IAutoMovieHumanArmLawInputs, IAutoMovieHumanArmPrior } from "@automovie/interface";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { humanArmBonesPlace } from "../arm-bones/humanArmBonesPlace";
-import { humanArmLawDirection } from "./humanArmLawDirection";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmBones,
+  IAutoMovieHumanArmLawInputs,
+  IAutoMovieHumanArmPrior,
+} from "@automovie/interface";
 
+import { humanArmBonesPlace } from "../arm-bones/humanArmBonesPlace";
+import { HUMAN_ARM_PRIOR_PRIOR } from "../arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import { humanArmLawDirection } from "./humanArmLawDirection";
 
 /**
  * The glenohumeral centre the bones stand on: the given centre, moved so the

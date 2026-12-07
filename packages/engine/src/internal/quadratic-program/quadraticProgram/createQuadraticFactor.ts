@@ -1,6 +1,6 @@
-import type { QuadraticData } from "./QuadraticData";
 import type { IQuadraticFactor } from "../IQuadraticFactor";
 import { prepareKktFactor } from "../prepareKktFactor";
+import type { QuadraticData } from "./QuadraticData";
 
 /**
  * Factor `[diag(P), A'; A, -diag(H)]` by sparse LDLᵀ.

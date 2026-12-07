@@ -1,5 +1,13 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanFrame, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type { IPress } from "./prepare-type-text-presses/IPress";

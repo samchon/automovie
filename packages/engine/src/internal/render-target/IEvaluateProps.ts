@@ -1,4 +1,8 @@
-import { AutoMovieRenderMetric, IAutoMovieRenderBudget, IAutoMovieRenderInventory } from "@automovie/interface";
+import {
+  AutoMovieRenderMetric,
+  IAutoMovieRenderBudget,
+  IAutoMovieRenderInventory,
+} from "@automovie/interface";
 
 export interface IEvaluateProps {
   metric: AutoMovieRenderMetric;

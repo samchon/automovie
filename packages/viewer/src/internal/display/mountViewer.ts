@@ -1,4 +1,8 @@
-import { AutoMovieRenderSceneRenderMode, AutoMovieRenderSceneResource, AutoMovieRenderSceneShadow } from "@automovie/render";
+import {
+  AutoMovieRenderSceneRenderMode,
+  AutoMovieRenderSceneResource,
+  AutoMovieRenderSceneShadow,
+} from "@automovie/render";
 import * as THREE from "three";
 
 import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";

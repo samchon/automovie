@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole, IAutoMovieMotionMeeting } from "@automovie/interface";
+import type {
+  IAutoMovieMotionMeeting,
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+} from "@automovie/interface";
+
 import { motionMeetingMet } from "./motionMeetingMet";
 
 /**

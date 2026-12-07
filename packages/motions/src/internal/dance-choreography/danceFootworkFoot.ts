@@ -1,15 +1,24 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanDanceFootKey, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import type { IDanceFootworkFoot } from "./IDanceFootworkFoot";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
-import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
-import { prepareDanceFootworkLast } from "./prepareDanceFootworkLast";
-import { DANCE_FOOTWORK_BRUSH } from "./DANCE_FOOTWORK_BRUSH";
-import { prepareHumanFootPoint } from "./prepareHumanFootPoint";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDanceFootKey,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+} from "@automovie/interface";
+
 import { prepareHumanFootRelax } from "../foot-support/prepareHumanFootRelax";
 import { prepareHumanFootRelaxLoad } from "../foot-support/prepareHumanFootRelaxLoad";
-import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
+import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
 import { prepareHumanToesOnFloorRow } from "../foot-support/prepareHumanToesOnFloorRow";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
+import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
+import { DANCE_FOOTWORK_BRUSH } from "./DANCE_FOOTWORK_BRUSH";
+import type { IDanceFootworkFoot } from "./IDanceFootworkFoot";
+import { prepareDanceFootworkLast } from "./prepareDanceFootworkLast";
+import { prepareHumanFootPoint } from "./prepareHumanFootPoint";
 
 /**
  * One foot's trajectory through its keys.
@@ -165,12 +174,7 @@ export function danceFootworkFoot(
   // A foot risen on its ball at the floor bends its toes back by the heel's
   // lift, so they lie on the floor (as `AutoMovieMotionHumanRise` does).
   return {
-    primitive: prepareHumanToesOnFloorRow(
-      body,
-      side,
-      leg,
-      (): number => floor,
-    ),
+    primitive: prepareHumanToesOnFloorRow(body, side, leg, (): number => floor),
     contacts,
     placed,
   };

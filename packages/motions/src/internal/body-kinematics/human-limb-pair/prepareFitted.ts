@@ -1,13 +1,19 @@
-import type { IAutoMovieMotionHumanBody, IAutoMoviePose, AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieSwivelNear } from "@automovie/interface";
-import { HumanLimbVanishedRefusal } from "../../limb-chain-placement/HumanLimbVanishedRefusal";
-import { mirrorHumanLimbGoal } from "../../bone-symmetry/mirrorHumanLimbGoal";
-import { isHumanArmMirrorLeftFirst } from "../../arm-trajectory/solver/isHumanArmMirrorLeftFirst";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePose,
+  IAutoMovieSwivelNear,
+} from "@automovie/interface";
 
+import { mirrored as humanArmMirrorMirrored } from "../../arm-trajectory/human-arm-mirror/mirrored";
+import { isHumanArmMirrorLeftFirst } from "../../arm-trajectory/solver/isHumanArmMirrorLeftFirst";
+import { mirrorHumanLimbGoal } from "../../bone-symmetry/mirrorHumanLimbGoal";
+import { HumanLimbVanishedRefusal } from "../../limb-chain-placement/HumanLimbVanishedRefusal";
 import type { Assessment as HumanLimbPairAssessment } from "./Assessment";
 import type { IFitted as IHumanLimbPairFitted } from "./IFitted";
 import type { ISolved } from "./ISolved";
 import { prepareSolved } from "./prepareSolved";
-import { mirrored as humanArmMirrorMirrored } from "../../arm-trajectory/human-arm-mirror/mirrored";
 
 /**
  * Two arms with goals fitted as one coupled problem, symmetric in the two arms

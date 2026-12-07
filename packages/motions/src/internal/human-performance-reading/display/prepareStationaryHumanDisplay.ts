@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import type { ReadStationaryHumanDisplay as ReadDisplay } from "../ReadStationaryHumanDisplay";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
+import type { ReadStationaryHumanDisplay as ReadDisplay } from "../ReadStationaryHumanDisplay";
 
 /**
  * Certify a closed film window of settled authored display and bind its bone

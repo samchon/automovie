@@ -1,6 +1,5 @@
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 
 export function refuseFlight(
   type: AutoMovieEngineMotionBallistic.FlightLegRefusal,

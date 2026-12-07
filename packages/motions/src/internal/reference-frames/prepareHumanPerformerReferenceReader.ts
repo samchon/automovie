@@ -15,11 +15,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { HumanFrameDelay } from "./HumanFrameDelay";
-import { preparePointHumanLink } from "./preparePointHumanLink";
-import { readPosedBoneRigidFrame } from "./readPosedBoneRigidFrame";
-import { readHumanBodySurfaceFrame } from "./readHumanBodySurfaceFrame";
 import { prepareHumanBoneSurfaceFrame } from "./prepareHumanBoneSurfaceFrame";
+import { preparePointHumanLink } from "./preparePointHumanLink";
+import { readHumanBodySurfaceFrame } from "./readHumanBodySurfaceFrame";
+import { readPosedBoneRigidFrame } from "./readPosedBoneRigidFrame";
 
 /** Prepare the named performer's body and frame readers. */
 export function prepareHumanPerformerReferenceReader(

@@ -1,10 +1,10 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
-import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
 import { ARCHETYPE_MASS_ARITHMETIC_HIGH } from "./ARCHETYPE_MASS_ARITHMETIC_HIGH";
-import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmetic";
-import { multiplyArchetypeMassArithmetic } from "./multiplyArchetypeMassArithmetic";
+import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
 import { ARCHETYPE_MASS_ARITHMETIC_ONE } from "./ARCHETYPE_MASS_ARITHMETIC_ONE";
+import { multiplyArchetypeMassArithmetic } from "./multiplyArchetypeMassArithmetic";
+import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmetic";
 
 /**
  * Multiply up to four signed finite factors, rounding an exceptional product

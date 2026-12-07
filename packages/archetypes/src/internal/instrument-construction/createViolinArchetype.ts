@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
-
-import { violinStringedConstruction } from "../stringed-instruments/violinStringedConstruction";
-
 import { AutoMovieArchetypeViolin } from "../../music/AutoMovieArchetypeViolin";
+import { violinStringedConstruction } from "../stringed-instruments/violinStringedConstruction";
+import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
 
 /** A violin with four bowed-string contacts and a neck grasp. */
 export function createViolinArchetype(

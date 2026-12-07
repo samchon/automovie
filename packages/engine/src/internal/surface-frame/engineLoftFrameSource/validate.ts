@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftFrameSource } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftFrameSource,
+} from "@automovie/interface";
 
 import { sameFrame } from "./sameFrame";
 

@@ -18,10 +18,7 @@ export function prepareResolveCenterOfMassExtrapolate(
     com: IAutoMovieVector3,
     velocity: IAutoMovieVector3,
   ): IAutoMovieVector3 => {
-    const offset: IAutoMovieVector3 = scale(
-      velocity,
-      factor,
-    );
+    const offset: IAutoMovieVector3 = scale(velocity, factor);
     offset.x = com.x + offset.x;
     offset.y = com.y + offset.y;
     offset.z = com.z + offset.z;

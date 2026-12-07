@@ -1,16 +1,31 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanHeadBackProfile, IAutoMovieHumanHeadLandmarks, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadMassSource, IAutoMovieLoftSectionFrame, IAutoMovieResult, IAutoMovieViewAxis, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadBackProfile,
+  IAutoMovieHumanHeadLandmarks,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadMassSource,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
+  IAutoMovieViewAxis,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 import { humanHeadBackProfileAt } from "../head-back-profile/humanHeadBackProfileAt";
 import { humanHeadFrontSourceOf } from "../head-front-source/humanHeadFrontSourceOf";
 import { humanHeadMassProfileCentreAt } from "../head-mass-profile/humanHeadMassProfileCentreAt";
 import { humanHeadMassProfileShoulder } from "../head-mass-profile/humanHeadMassProfileShoulder";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadSectionConstraintsFrontal } from "../head-section-constraints/humanHeadSectionConstraintsFrontal";
 import { humanHeadSectionConstraintsLateral } from "../head-section-constraints/humanHeadSectionConstraintsLateral";
 import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
 import { humanHeadVaultBackProfile } from "../head-vault/humanHeadVaultBackProfile";
 import { humanHeadVaultCranialWidth } from "../head-vault/humanHeadVaultCranialWidth";
-import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 
 /**
  * Prepare the common axis, outlines and two lower named calipers once. Only
@@ -31,9 +46,7 @@ export function humanHeadMassSourcePrepare(
   const g: number = m.glabella[1];
   const neck: typeof plan.neck.curves = plan.neck.curves;
   const preparedRadius: IAutoMovieViewOutline.IResult | null =
-    neck === undefined
-      ? null
-      : AutoMovieEngineViewOutline.create(neck.radius);
+    neck === undefined ? null : AutoMovieEngineViewOutline.create(neck.radius);
   if (preparedRadius !== null && !preparedRadius.success)
     throw new Error(`Head neck radius: ${preparedRadius.detail}`);
   const radius: IAutoMovieViewOutline.IOutline | null =
@@ -86,9 +99,7 @@ export function humanHeadMassSourcePrepare(
     ["vault.upper", g + 0.7 * top],
     ["vertex", plan.vertex],
   ];
-  sites.sort(
-    (a: [string, number], b: [string, number]): number => a[1] - b[1],
-  );
+  sites.sort((a: [string, number], b: [string, number]): number => a[1] - b[1]);
   const knotted: [string, number][] = sites.filter(
     (site: [string, number], i: number): boolean =>
       i === 0 || site[1] > sites[i - 1]![1],
@@ -166,10 +177,7 @@ export function humanHeadMassSourcePrepare(
   const preparedFront: IAutoMovieViewOutline.IOutline =
     preparedFrontResult.value;
   function readFront(y: number): number {
-    const valueResult = AutoMovieEngineViewOutlineRead.value(
-      preparedFront,
-      y,
-    );
+    const valueResult = AutoMovieEngineViewOutlineRead.value(preparedFront, y);
     if (!valueResult.success)
       throw new Error(`Head front declaration: ${valueResult.reason}`);
     return valueResult.value;

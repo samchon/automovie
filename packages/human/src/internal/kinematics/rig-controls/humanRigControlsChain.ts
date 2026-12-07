@@ -1,4 +1,7 @@
-import type { AutoMovieHumanPoseDegreeChannel, IAutoMovieHumanAnatomicalChain } from "@automovie/interface";
+import type {
+  AutoMovieHumanPoseDegreeChannel,
+  IAutoMovieHumanAnatomicalChain,
+} from "@automovie/interface";
 
 import { HUMAN_RIG_CONTROLS_ANGLES } from "./HUMAN_RIG_CONTROLS_ANGLES";
 import { humanRigControlsIsChannel } from "./humanRigControlsIsChannel";

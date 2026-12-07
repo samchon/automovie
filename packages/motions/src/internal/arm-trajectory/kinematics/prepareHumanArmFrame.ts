@@ -16,21 +16,25 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readHumanBone } from "../../body-kinematics/readHumanBone";
-import { prepareHumanGripChain } from "../../grasp/prepareHumanGripChain";
-import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+
 import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
-import { type ReadBoundedHumanArmShape, prepareBoundedHumanArmShape } from "../../arm-shape/HumanArmShapes";
+import {
+  prepareBoundedHumanArmShape,
+  type ReadBoundedHumanArmShape,
+} from "../../arm-shape/HumanArmShapes";
+import { prepareHumanArmShapeBox } from "../../arm-shape/prepareHumanArmShapeBox";
+import type { IHumanBall } from "../../ball-play/IHumanBall";
+import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
+import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHumanColliderPlacementPlaced";
 import { HumanColliderCorners } from "../../collider-placement/bounds/HumanColliderCorners";
+import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
+import { prepareHumanGripChain } from "../../grasp/prepareHumanGripChain";
+import { prepareHumanShapeFramingSphere } from "../../pose-clearance/prepareHumanShapeFramingSphere";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import type { IHumanArmHeld } from "./IHumanArmHeld";
-import type { IHumanBall } from "../../ball-play/IHumanBall";
-import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHumanColliderPlacementPlaced";
-import { prepareHumanArmShapeBox } from "../../arm-shape/prepareHumanArmShapeBox";
-import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
-import { prepareHumanShapeFramingSphere } from "../../pose-clearance/prepareHumanShapeFramingSphere";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
 
 /**
  * The frame of a base: what an arm is read against at one instant

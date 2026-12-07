@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 
 /*
  * Where another person's arm is predicted from and how a grip turns about its

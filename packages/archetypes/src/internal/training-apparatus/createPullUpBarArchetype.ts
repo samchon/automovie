@@ -1,19 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypePullUpBar } from "../../gym/AutoMovieArchetypePullUpBar";
-
 import { PULL_UP_BAR_BANDS } from "./PULL_UP_BAR_BANDS";
-
 import { PULL_UP_BAR_UNITS } from "./PULL_UP_BAR_UNITS";
-
 import { PULL_UP_BAR_UPRIGHT } from "./PULL_UP_BAR_UPRIGHT";
 
 /**

@@ -21,7 +21,11 @@ export function pourVesselSection(
     const x: number = Math.sin(angle);
     const z: number = Math.cos(angle);
     const extension: number =
-      i === 0 ? spout : i === 1 || i === POUR_VESSEL_SIDES - 1 ? spout * 0.45 : 0;
+      i === 0
+        ? spout
+        : i === 1 || i === POUR_VESSEL_SIDES - 1
+          ? spout * 0.45
+          : 0;
     const reach: number = radius + extension;
     inner.push(
       AutoMovieEngineVector3.create(x * (reach - wall), y, z * (reach - wall)),

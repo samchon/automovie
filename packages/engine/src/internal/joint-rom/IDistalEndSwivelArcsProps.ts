@@ -1,4 +1,3 @@
-
 import type { IDistalEndSwivelReadingsProps } from "../kinematics/distal-swivel/IDistalEndSwivelReadingsProps";
 
 export interface IDistalEndSwivelArcsProps

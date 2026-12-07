@@ -1,10 +1,9 @@
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SPECIES } from "../quadruped-anatomy/QUADRUPED_SPECIES";
 import { layQuadrupedBodyArchetype } from "../quadruped-anatomy/layQuadrupedBodyArchetype";
 import { rigQuadrupedBodyArchetype } from "../quadruped-anatomy/rigQuadrupedBodyArchetype";
-
 import type { IQuadrupedAnimalProps } from "./IQuadrupedAnimalProps";
 
 /**

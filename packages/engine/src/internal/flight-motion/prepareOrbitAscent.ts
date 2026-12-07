@@ -1,4 +1,11 @@
-import type { IAutoMovieIntegrateMotionTrajectory, IAutoMovieMotionFrameSample, IAutoMovieMotionTrajectory, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { AutoMovieEngineMotionOrbit } from "../../motion/AutoMovieEngineMotionOrbit";
@@ -11,14 +18,14 @@ import type { IOrbitAscentFlight } from "./IOrbitAscentFlight";
 import type { IOrbitAscentPhase } from "./IOrbitAscentPhase";
 import type { IOrbitAscentRefusal } from "./IOrbitAscentRefusal";
 import type { IOrbitAscentResult } from "./IOrbitAscentResult";
-import { orbitAscentBurnMass } from "./orbitAscentBurnMass";
-import { prepareOrbitAscentVerticalBurn } from "./prepareOrbitAscentVerticalBurn";
-import { orbitAscentVerticalMinimum } from "./orbitAscentVerticalMinimum";
-import { orbitAscentIntegratedMinimum } from "./orbitAscentIntegratedMinimum";
 import { admitOrbitAscentHeight } from "./admitOrbitAscentHeight";
-import { refuseOrbitAscentPrecision } from "./refuseOrbitAscentPrecision";
-import { holdOrbitAscentFrame } from "./holdOrbitAscentFrame";
 import { copyOrbitAscentTransform } from "./copyOrbitAscentTransform";
+import { holdOrbitAscentFrame } from "./holdOrbitAscentFrame";
+import { orbitAscentBurnMass } from "./orbitAscentBurnMass";
+import { orbitAscentIntegratedMinimum } from "./orbitAscentIntegratedMinimum";
+import { orbitAscentVerticalMinimum } from "./orbitAscentVerticalMinimum";
+import { prepareOrbitAscentVerticalBurn } from "./prepareOrbitAscentVerticalBurn";
+import { refuseOrbitAscentPrecision } from "./refuseOrbitAscentPrecision";
 
 /** Prepare the staged clock, initial vertical burns, coasts and steered burns. */
 export function prepareOrbitAscent(

@@ -1,6 +1,6 @@
-import type { StationeryDrawKind } from "./StationeryDrawKind";
 import type { IStationeryDrawKindModels } from "./IStationeryDrawKindModels";
 import type { StationeryDrawFigures } from "./StationeryDrawFigures";
+import type { StationeryDrawKind } from "./StationeryDrawKind";
 
 /**
  * Whole board dimensions and mass for the two Esselte clipboards. Both bodies

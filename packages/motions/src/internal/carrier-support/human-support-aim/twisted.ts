@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { HUMAN_TRUNK_POSE_CHEST } from "../../trunk-pose/HUMAN_TRUNK_POSE_CHEST";
 
+import { HUMAN_TRUNK_POSE_CHEST } from "../../trunk-pose/HUMAN_TRUNK_POSE_CHEST";
 import type { TwistBone } from "./TwistBone";
 
 /**

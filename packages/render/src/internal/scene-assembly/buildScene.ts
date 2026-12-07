@@ -6,19 +6,19 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { applySceneEnvironment } from "../environment-lighting/applySceneEnvironment";
-import { applySceneFog } from "../environment-lighting/applySceneFog";
-import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
-import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
-import { applySceneMedium } from "../volumetric-lighting/applySceneMedium";
-import { buildCamera } from "./buildCamera";
-import { buildSceneSpace } from "./buildSceneSpace";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderSceneObject } from "../../scene/IAutoMovieRenderSceneObject";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/IAutoMovieRenderSceneSoftProps";
+import { applySceneEnvironment } from "../environment-lighting/applySceneEnvironment";
+import { applySceneFog } from "../environment-lighting/applySceneFog";
+import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
 import { buildLight } from "../environment-lighting/buildLight";
-import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
+import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
+import { applySceneMedium } from "../volumetric-lighting/applySceneMedium";
+import { buildCamera } from "./buildCamera";
+import { buildSceneSpace } from "./buildSceneSpace";
 
 /**
  * Build a `three.js` scene from an IAutoMovieScene.
@@ -120,11 +120,7 @@ export function buildScene(
   // child, so the mask palette's child indices are untouched by declaring it.
   applySceneFog(root, scene.fog);
   applySceneMedium(root, scene.medium);
-  applySceneEnvironment(
-    root,
-    scene.environment,
-    environmentTexture,
-  );
+  applySceneEnvironment(root, scene.environment, environmentTexture);
 
   applyShadowParticipation(root);
 

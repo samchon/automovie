@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetOffset,
@@ -6,13 +10,13 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type {
   AutoMovieMotionHumanInstrumentStroke,
 } from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
 import { AutoMovieMotionHumanRefusal } from "../../law";
 import { AutoMovieMotionHumanObject } from "../../perform";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
 /**
  * Prepare the timed bow course from the string and bow geometry.
@@ -75,12 +79,7 @@ export function prepareHumanBowHair(
     1,
     "",
   );
-  AutoMovieMotionHumanRefusal.Bound.above(
-    "travel",
-    Math.abs(to - from),
-    0,
-    "",
-  );
+  AutoMovieMotionHumanRefusal.Bound.above("travel", Math.abs(to - from), 0, "");
   const lift: IAutoMovieVector3 = {
     x: 0,
     y: AutoMovieMotionHumanRefusal.Bound.above("clearance", clearance, 0, "m"),

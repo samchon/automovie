@@ -1,24 +1,39 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanMeeting, IAutoMovieMotionEvent, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanPreparedInput } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readHumanMeetingLinkPartner } from "./readHumanMeetingLinkPartner";
-import { prepareHumanMeetingBearing } from "./prepareHumanMeetingBearing";
-import type { IHumanMeetingLinkedFollow } from "./IHumanMeetingLinkedFollow";
-import { prepareHumanMeetingLinkedFollow } from "./prepareHumanMeetingLinkedFollow";
-import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
-import { admitHumanMeetingLinkHand } from "./admitHumanMeetingLinkHand";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { readHumanMeetingLinkTimes } from "./readHumanMeetingLinkTimes";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import type { IHumanMeetingLinkSite } from "./IHumanMeetingLinkSite";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import { prepareHumanBoneSurfaceFrame } from "../reference-frames/prepareHumanBoneSurfaceFrame";
-import type { IHumanMeetingLinkKey } from "./IHumanMeetingLinkKey";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { fitHumanMeetingLinkHand } from "./fitHumanMeetingLinkHand";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHumanBoneSurfaceFrame } from "../reference-frames/prepareHumanBoneSurfaceFrame";
+import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
+import type { IHumanMeetingLinkKey } from "./IHumanMeetingLinkKey";
+import type { IHumanMeetingLinkSite } from "./IHumanMeetingLinkSite";
+import type { IHumanMeetingLinkedFollow } from "./IHumanMeetingLinkedFollow";
+import { admitHumanMeetingLinkHand } from "./admitHumanMeetingLinkHand";
+import { fitHumanMeetingLinkHand } from "./fitHumanMeetingLinkHand";
+import { prepareHumanMeetingBearing } from "./prepareHumanMeetingBearing";
+import { prepareHumanMeetingLinkedFollow } from "./prepareHumanMeetingLinkedFollow";
+import { readHumanMeetingLinkPartner } from "./readHumanMeetingLinkPartner";
+import { readHumanMeetingLinkTimes } from "./readHumanMeetingLinkTimes";
 
 /**
  * Prepare one-way hand constraints or a staged segment bearing contact.
@@ -148,22 +163,24 @@ export function prepareHumanMeetingLink<Instant extends string>(
       place: prepareHumanBoneSurfaceFrame(surface),
     }),
   );
-  const keys: readonly IHumanMeetingLinkKey[] = times.map((time: number): IHumanMeetingLinkKey => {
-    const posture: IAutoMovieMotionHumanPosture = beneath(time);
-    const { pose }: ReturnType<typeof assemble> = assemble(posture);
-    const partnerBones: IAutoMovieResolvedBones = receiving(
-      context.offset + time,
-    );
-    return {
-      time,
-      posture,
-      pose,
-      bones: resolve(pose),
-      frames: sites.map(({ bone, place }): IAutoMovieRigidTransform =>
-        place(partnerBones[bone]!),
-      ),
-    };
-  });
+  const keys: readonly IHumanMeetingLinkKey[] = times.map(
+    (time: number): IHumanMeetingLinkKey => {
+      const posture: IAutoMovieMotionHumanPosture = beneath(time);
+      const { pose }: ReturnType<typeof assemble> = assemble(posture);
+      const partnerBones: IAutoMovieResolvedBones = receiving(
+        context.offset + time,
+      );
+      return {
+        time,
+        posture,
+        pose,
+        bones: resolve(pose),
+        frames: sites.map(({ bone, place }): IAutoMovieRigidTransform =>
+          place(partnerBones[bone]!),
+        ),
+      };
+    },
+  );
   return joinHumanParts([
     ...(follow === undefined ? [] : [follow.part]),
     prepareHumanPart({ defaults: [margin.use, touch.use] }),

@@ -10,5 +10,7 @@ export function readTrackedParent<Link extends string>(
   links: ReadonlyMap<Link, ITrackedLink<Link>>,
 ): ITrackedLink<Link> | undefined {
   const parent: Link | null | undefined = link?.bone.parent;
-  return parent === null || parent === undefined ? undefined : links.get(parent);
+  return parent === null || parent === undefined
+    ? undefined
+    : links.get(parent);
 }

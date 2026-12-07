@@ -1,14 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedRoot, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanRootTrack } from "../../prepared-tracks/prepareHumanRootTrack";
 import type { IHumanWalkFootKey } from "../../walk-foot-contacts/IHumanWalkFootKey";
 import type { IHumanWalkPlan } from "../../walk-footprints/IHumanWalkPlan";
 import type { IHumanWalkStep } from "../../walk-footprints/IHumanWalkStep";
-import { prepareBearingRotation } from "./prepareBearingRotation";
 import type { IRootKey } from "./IRootKey";
-import { prepareHeight } from "./prepareHeight";
 import { SWAY } from "./SWAY";
+import { prepareBearingRotation } from "./prepareBearingRotation";
+import { prepareHeight } from "./prepareHeight";
 
 /**
  * The root: over the feet's middle at each landing, swayed toward the stance

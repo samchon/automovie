@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmCurveSpec } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmCurveSpec,
+} from "@automovie/interface";
 
 import { humanArmCurveSpecQuinticControls } from "./humanArmCurveSpecQuinticControls";
 
@@ -11,11 +14,13 @@ export function humanArmCurveSpecQuinticPoint(
   q: number,
 ): AutoMovieVector3Tuple {
   const k: IAutoMovieHumanArmCurveSpec.IHermiteKnot[] = curve.knots;
-  if (k.length < 2)
-    throw new Error("A quintic Hermite chain needs two knots");
+  if (k.length < 2) throw new Error("A quintic Hermite chain needs two knots");
   let i: number = 0;
   while (i < k.length - 2 && q > k[i + 1]!.q) ++i;
-  const p: AutoMovieVector3Tuple[] = humanArmCurveSpecQuinticControls(k[i]!, k[i + 1]!);
+  const p: AutoMovieVector3Tuple[] = humanArmCurveSpecQuinticControls(
+    k[i]!,
+    k[i + 1]!,
+  );
   const t: number = Math.min(
     1,
     Math.max(0, (q - k[i]!.q) / (k[i + 1]!.q - k[i]!.q)),

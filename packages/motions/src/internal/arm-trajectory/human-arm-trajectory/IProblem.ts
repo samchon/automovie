@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-import type { IHumanArmBase } from "../kinematics/IHumanArmBase";
 
 import type { IMaterialSource as IHumanArmTrajectoryModelMaterialSource } from "../human-arm-trajectory-model/IMaterialSource";
+import type { IHumanArmBase } from "../kinematics/IHumanArmBase";
 import type { IArm as IHumanArmTrajectoryArm } from "./IArm";
 
 /**

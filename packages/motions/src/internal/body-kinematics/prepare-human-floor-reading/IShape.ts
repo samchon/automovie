@@ -1,5 +1,6 @@
-import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 import type { AutoMovieEnginePhysics } from "@automovie/engine";
+import type { IAutoMoviePhysicalShape } from "@automovie/interface";
+
 import type { prepareCandidates } from "./prepareCandidates";
 
 export interface IShape {

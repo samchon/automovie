@@ -25,8 +25,7 @@ export function prepareNearestAngleAlias(
     if (angle >= minimum && angle <= maximum) return angle;
     const first: number = Math.ceil((minimum - angle) / 360);
     const last: number = Math.floor((maximum - angle) / 360);
-    if (first <= last)
-      return angle + 360 * Math.max(first, Math.min(last, 0));
+    if (first <= last) return angle + 360 * Math.max(first, Math.min(last, 0));
     // No alias is inside: `last` is the nearest one below the interval and
     // `first` the nearest one above it.
     const below: number = angle + 360 * last;

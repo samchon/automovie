@@ -1,20 +1,20 @@
 import type {
   IAutoMovieCut,
-  IAutoMovieSequenceEntry,
-  IAutoMovieShot,
   IAutoMovieEditPlan,
   IAutoMovieSequence,
+  IAutoMovieSequenceEntry,
+  IAutoMovieShot,
   IAutoMovieTrim,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IAuthoredShot } from "../film-shared/IAuthoredShot";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { RequiredEvent } from "./RequiredEvent";
 import { checkCutPropContinuity } from "./checkCutPropContinuity";
 import { sequenceEventTimeline } from "./sequenceEventTimeline";
 import { trimBetweenEvents } from "./trimBetweenEvents";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
 export function cutSequence(
   assemble: IAutoMovieEditPlan,
@@ -169,8 +169,7 @@ export function cutSequence(
             bounds.endEvent,
             `${path}.endEvent`,
           );
-          if (start === undefined || end === undefined)
-            validPlayedSpan = false;
+          if (start === undefined || end === undefined) validPlayedSpan = false;
           else if (end <= start) {
             validPlayedSpan = false;
             out.push(

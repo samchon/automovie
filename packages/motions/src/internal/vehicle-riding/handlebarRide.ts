@@ -1,10 +1,18 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanBase, AutoMovieMotionHumanAuthoring } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEntry,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
 import { approachClock } from "./approachClock";
-import { plants } from "./plants";
 import { gripPair } from "./gripPair";
+import { plants } from "./plants";
 
 /** Compose the vehicle's bank, two footrests and two handgrips. */
 export function handlebarRide(

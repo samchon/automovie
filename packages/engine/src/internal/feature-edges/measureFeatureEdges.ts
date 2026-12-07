@@ -1,4 +1,8 @@
-import type { IAutoMovieMeasureFeatureEdges, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMeasureFeatureEdges,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
 import { add } from "../vectors/vector3/add";
 import { cross } from "../vectors/vector3/cross";
@@ -63,14 +67,9 @@ export function measureFeatureEdges(
         IAutoMovieVector3,
       ];
     corners.push([a, b, c]);
-    const n: IAutoMovieVector3 = cross(
-      subtract(b, a),
-      subtract(c, a),
-    );
+    const n: IAutoMovieVector3 = cross(subtract(b, a), subtract(c, a));
     const length: number = Math.hypot(n.x, n.y, n.z);
-    normals.push(
-      length > 0 ? scale(n, 1 / length) : null,
-    );
+    normals.push(length > 0 ? scale(n, 1 / length) : null);
   }
 
   // 2. Edges by welded endpoint pair, with the triangles sharing them.
@@ -100,10 +99,7 @@ export function measureFeatureEdges(
     const n2: IAutoMovieVector3 = normals[second]!;
     if (dot(n1, n2) >= FEATURE_COSINE) continue;
     const [p, q, r]: IAutoMovieVector3[] = corners[second]!;
-    const centroid: IAutoMovieVector3 = scale(
-      add(add(p!, q!), r!),
-      1 / 3,
-    );
+    const centroid: IAutoMovieVector3 = scale(add(add(p!, q!), r!), 1 / 3);
     edges.push({
       a: point(side.a),
       b: point(side.b),

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
 /**
  * The bones of an arm and its hand, by the holding side: the upper arm, the

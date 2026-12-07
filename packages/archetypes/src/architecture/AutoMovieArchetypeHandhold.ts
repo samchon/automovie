@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { HANDHOLD_BANDS } from "../internal/building-access/HANDHOLD_BANDS";
 import { HANDHOLD_STRAPS } from "../internal/building-access/HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "../internal/building-access/HANDHOLD_UNITS";
-
 import { createHandholdArchetype } from "../internal/building-access/createHandholdArchetype";
 
 /** Constructs the handhold archetype from its recipe. */

@@ -1,7 +1,6 @@
-
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareHumanArmTrajectoryInvalid } from "../solver/prepareHumanArmTrajectoryInvalid";
 import type { IHumanArmMotionBoundWaypoint } from "./IHumanArmMotionBoundWaypoint";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * A context's waypoints' validities.
@@ -13,5 +12,7 @@ export function prepareHumanArmMotionBoundWaypoints(
 ): IHumanArmMotionBoundWaypoint[] {
   const invalid: ReturnType<typeof prepareHumanArmTrajectoryInvalid> =
     prepareHumanArmTrajectoryInvalid(c);
-  return c.times.map((_: number, k: number): IHumanArmMotionBoundWaypoint => invalid(k));
+  return c.times.map((_: number, k: number): IHumanArmMotionBoundWaypoint =>
+    invalid(k),
+  );
 }

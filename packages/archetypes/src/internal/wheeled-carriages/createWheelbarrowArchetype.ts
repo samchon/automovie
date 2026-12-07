@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildCartConstruction } from "./buildCartConstruction";
-
-import { buildCartWheelbarrow } from "./buildCartWheelbarrow";
-
 import type { AutoMovieArchetypeWheelbarrow } from "../../vehicles/AutoMovieArchetypeWheelbarrow";
+import { buildCartConstruction } from "./buildCartConstruction";
+import { buildCartWheelbarrow } from "./buildCartWheelbarrow";
 
 /** Wheelbarrow. */
 export function createWheelbarrowArchetype(

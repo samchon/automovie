@@ -1,4 +1,3 @@
-import { UP } from "../reference-frames/UP";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
@@ -27,37 +26,39 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import type { ISupportTrajectoryTrajectory } from "../support-contacts/ISupportTrajectoryTrajectory";
-import { planSupport } from "../support-contacts/planSupport";
-import { prepareSupportContactOnFloors } from "../support-contacts/prepareSupportContactOnFloors";
-import { standQuietKey } from "../locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareHumanMountRiderWrist } from "../rider-placement/mount-transfers/prepareHumanMountRiderWrist";
-import { HUMAN_TRAVEL_CAR_LAND } from "./HUMAN_TRAVEL_CAR_LAND";
-import { HUMAN_TRAVEL_CAR_SEATED } from "./HUMAN_TRAVEL_CAR_SEATED";
-import { HUMAN_TRAVEL_CAR_STAND } from "./HUMAN_TRAVEL_CAR_STAND";
-import { HUMAN_TRAVEL_CAR_STEP } from "./HUMAN_TRAVEL_CAR_STEP";
-import { HUMAN_TRAVEL_CAR_LANDING } from "./HUMAN_TRAVEL_CAR_LANDING";
-import { HUMAN_TRAVEL_CAR_LOWER } from "./HUMAN_TRAVEL_CAR_LOWER";
-import { HUMAN_TRAVEL_CAR_SWING } from "./HUMAN_TRAVEL_CAR_SWING";
-import { HUMAN_TRAVEL_CAR_SILL } from "./HUMAN_TRAVEL_CAR_SILL";
-import { HUMAN_TRAVEL_CAR_CLEAR } from "./HUMAN_TRAVEL_CAR_CLEAR";
-import { HUMAN_TRAVEL_CAR_BOW } from "./HUMAN_TRAVEL_CAR_BOW";
-import { HUMAN_TRAVEL_CAR_HEAD } from "./HUMAN_TRAVEL_CAR_HEAD";
-import { HUMAN_TRAVEL_CAR_SAMPLES } from "./HUMAN_TRAVEL_CAR_SAMPLES";
-import { HUMAN_TRAVEL_CAR_LEAD } from "./HUMAN_TRAVEL_CAR_LEAD";
-import { point as seatedPoint } from "../seated-placement/seated/point";
-import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
-import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { standQuietKey } from "../locomotion/standQuietKey";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { LEFT } from "../reference-frames/LEFT";
+import { UP } from "../reference-frames/UP";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareHumanMountRiderWrist } from "../rider-placement/mount-transfers/prepareHumanMountRiderWrist";
+import { point as seatedPoint } from "../seated-placement/seated/point";
+import type { ISupportTrajectoryTrajectory } from "../support-contacts/ISupportTrajectoryTrajectory";
+import { planSupport } from "../support-contacts/planSupport";
+import { prepareSupportContactOnFloors } from "../support-contacts/prepareSupportContactOnFloors";
+import { HUMAN_TRAVEL_CAR_BOW } from "./HUMAN_TRAVEL_CAR_BOW";
+import { HUMAN_TRAVEL_CAR_CLEAR } from "./HUMAN_TRAVEL_CAR_CLEAR";
+import { HUMAN_TRAVEL_CAR_HEAD } from "./HUMAN_TRAVEL_CAR_HEAD";
+import { HUMAN_TRAVEL_CAR_LAND } from "./HUMAN_TRAVEL_CAR_LAND";
+import { HUMAN_TRAVEL_CAR_LANDING } from "./HUMAN_TRAVEL_CAR_LANDING";
+import { HUMAN_TRAVEL_CAR_LEAD } from "./HUMAN_TRAVEL_CAR_LEAD";
+import { HUMAN_TRAVEL_CAR_LOWER } from "./HUMAN_TRAVEL_CAR_LOWER";
+import { HUMAN_TRAVEL_CAR_SAMPLES } from "./HUMAN_TRAVEL_CAR_SAMPLES";
+import { HUMAN_TRAVEL_CAR_SEATED } from "./HUMAN_TRAVEL_CAR_SEATED";
+import { HUMAN_TRAVEL_CAR_SILL } from "./HUMAN_TRAVEL_CAR_SILL";
+import { HUMAN_TRAVEL_CAR_STAND } from "./HUMAN_TRAVEL_CAR_STAND";
+import { HUMAN_TRAVEL_CAR_STEP } from "./HUMAN_TRAVEL_CAR_STEP";
+import { HUMAN_TRAVEL_CAR_SWING } from "./HUMAN_TRAVEL_CAR_SWING";
+import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
 
 /**
  * Get into a car seat through its door leg first: the nearer leg in, the

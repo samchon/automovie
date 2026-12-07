@@ -1,17 +1,26 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionBound,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HUMAN_GROUP_ANGULAR_REFINEMENT } from "./HUMAN_GROUP_ANGULAR_REFINEMENT";
+import { HUMAN_GROUP_ZERO_SPEED } from "./HUMAN_GROUP_ZERO_SPEED";
+import type { HumanGroupTravelWindow } from "./HumanGroupTravelWindow";
+import type { IHumanGroupMargin as IMargin } from "./IHumanGroupMargin";
 import type { IHumanGroupPlaced } from "./IHumanGroupPlaced";
 import type { IHumanGroupPlacedEdge as IPlacedEdge } from "./IHumanGroupPlacedEdge";
-import { readGroupContactMargin } from "./readGroupContactMargin";
-import { prepareGroupContactPhases } from "./prepareGroupContactPhases";
-import type { IHumanGroupMargin as IMargin } from "./IHumanGroupMargin";
-import type { IAutoMovieMotionInterval, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanGroupSpeed } from "./IHumanGroupSpeed";
-import { HUMAN_GROUP_ZERO_SPEED } from "./HUMAN_GROUP_ZERO_SPEED";
-import { AutoMovieEngineMotionBound, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { HumanGroupTravelWindow } from "./HumanGroupTravelWindow";
-import { prepareHumanGroupTravel } from "./prepareHumanGroupTravel";
-import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
 import type { IHumanGroupPose as IGroupPose } from "./IHumanGroupPose";
-import { HUMAN_GROUP_ANGULAR_REFINEMENT } from "./HUMAN_GROUP_ANGULAR_REFINEMENT";
+import type { IHumanGroupSpeed } from "./IHumanGroupSpeed";
+import { prepareGroupContactPhases } from "./prepareGroupContactPhases";
+import { prepareHumanGroupTravel } from "./prepareHumanGroupTravel";
+import { readGroupContactMargin } from "./readGroupContactMargin";
+import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
 
 /**
  * Certify each graph phase against both actors' actual relative travel.
@@ -30,11 +39,22 @@ export function admitHumanGroupPhases(
   boundaries: readonly number[] | undefined,
 ): void {
   if (boundaries === undefined) {
-    readGroupContactMargin(axis, a, left.pose, b, right.pose, edges, undefined, first);
+    readGroupContactMargin(
+      axis,
+      a,
+      left.pose,
+      b,
+      right.pose,
+      edges,
+      undefined,
+      first,
+    );
     return;
   }
   const posed: boolean = left.articulation !== undefined || right.articulation !== undefined;
-  const activeAt: (start: number, end: number) => readonly IPlacedEdge[] = prepareGroupContactPhases(edges);
+  const activeAt: (start: number, end: number) => readonly IPlacedEdge[] = prepareGroupContactPhases(
+    edges,
+  );
   let previous: readonly IPlacedEdge[] | undefined;
   let closing: IMargin | undefined;
   for (let i: number = 1; i < boundaries.length; ++i) {
@@ -84,7 +104,16 @@ export function admitHumanGroupPhases(
             bSite: (edge.b.subject === a ? lhs : rhs).site(edge.b),
           }),
         );
-        return readGroupContactMargin(axis, a, lhs, b, rhs, shown, undefined, time);
+        return readGroupContactMargin(
+          axis,
+          a,
+          lhs,
+          b,
+          rhs,
+          shown,
+          undefined,
+          time,
+        );
       }
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         right.translation.offset(time),

@@ -1,6 +1,6 @@
+import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 import type { IAutoMovieViewerInspectorAction } from "../../inspector/IAutoMovieViewerInspectorAction";
 import { locateInspectorFinding } from "./locateInspectorFinding";
-import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 
 /**
  * Pause the playhead at a finding's time and label its drawn paths, dispatching

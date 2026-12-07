@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+} from "@automovie/interface";
+
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 
 /**

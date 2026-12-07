@@ -1,9 +1,9 @@
 import { AutoMovieEngineCaptureRecord } from "@automovie/engine";
 import type { IAutoMovieRetainedWorldRootComparison } from "@automovie/interface";
 
-import { isWorldRootDigest } from "./isWorldRootDigest";
 import { WORLD_ROOT_MAXIMUM_INPUT_FILES } from "./WORLD_ROOT_MAXIMUM_INPUT_FILES";
 import type { WorldRootFields } from "./WorldRootFields";
+import { isWorldRootDigest } from "./isWorldRootDigest";
 import { worldRootObjectFields } from "./worldRootObjectFields";
 
 export function readWorldRootInputs(

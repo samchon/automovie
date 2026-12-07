@@ -1,22 +1,42 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanBody, IAutoMovieResolveCenterOfMass, IAutoMovieVector3, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieQuaternion, IAutoMovieIntegrateAirborneRotation, IAutoMovieResolvedBone } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionAirborneRotation,
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
+import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
+import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
 import type { IHumanForceExchangeThrow } from "./IHumanForceExchangeThrow";
+import { applyForceExchange } from "./applyForceExchange";
+import { forceExchangeComponent } from "./forceExchangeComponent";
+import { prepareForceExchangeLowest } from "./prepareForceExchangeLowest";
+import { prepareForceExchangePath } from "./prepareForceExchangePath";
+import { prepareForceExchangeTurnAt } from "./prepareForceExchangeTurnAt";
+import { prepareForceExchangeTurnIn } from "./prepareForceExchangeTurnIn";
 import { prepareHumanForceExchangeFrozen } from "./prepareHumanForceExchangeFrozen";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
-import { AutoMovieEngineVector3, AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineGravity, AutoMovieEngineMotionTrajectory, AutoMovieEngineMotionAirborneRotation } from "@automovie/engine";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { forceExchangeComponent } from "./forceExchangeComponent";
-import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
 import { prepareHumanForceExchangeSwing } from "./prepareHumanForceExchangeSwing";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareForceExchangeTurnAt } from "./prepareForceExchangeTurnAt";
-import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
-import { prepareForceExchangePath } from "./prepareForceExchangePath";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { applyForceExchange } from "./applyForceExchange";
-import { prepareForceExchangeTurnIn } from "./prepareForceExchangeTurnIn";
-import { prepareForceExchangeLowest } from "./prepareForceExchangeLowest";
 
 /**
  * A drawn body's throw over a thrower's fulcrum from its break.
@@ -146,7 +166,10 @@ export function prepareHumanForceExchangeThrown(
     }).pose,
   );
   const momentum: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineQuaternion.rotateVector(turned, applyForceExchange(tensor, axis)),
+    AutoMovieEngineQuaternion.rotateVector(
+      turned,
+      applyForceExchange(tensor, axis),
+    ),
     state.rate,
   );
 

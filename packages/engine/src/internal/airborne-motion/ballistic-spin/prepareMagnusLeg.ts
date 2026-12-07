@@ -1,14 +1,17 @@
-import type { IAutoMovieIntegrateMotionTrajectory, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionBallistic } from "../../../motion/AutoMovieEngineMotionBallistic";
 import { AutoMovieEngineMotionTrajectory } from "../../../motion/AutoMovieEngineMotionTrajectory";
-
-import type { IMagnusLegInput } from "./IMagnusLegInput";
 import type { IMagnusLeg } from "./IMagnusLeg";
+import type { IMagnusLegInput } from "./IMagnusLegInput";
 import type { IMagnusStep } from "./IMagnusStep";
-import { prepareStep } from "./prepareStep";
 import { firstEntry } from "./firstEntry";
+import { prepareStep } from "./prepareStep";
 import { readStep } from "./readStep";
 
 /** Bake the curved part of a ball flight through its first plane entry. */

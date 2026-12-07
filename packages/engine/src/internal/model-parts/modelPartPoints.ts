@@ -1,4 +1,9 @@
-import type { IAutoMovieModel, IAutoMovieModelPart, IAutoMovieModelPartPoints, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieModelPartPoints,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { identity as identityMatrix4, transformPoint } from "../matrix/matrix4";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
@@ -13,21 +18,16 @@ export function modelPartPoints(
   const all: IAutoMovieVector3[] = [];
   const identity: number[] = identityMatrix4();
   for (const part of model.parts) {
-    const positions: readonly number[] = realizeGeometry(
-      part.geometry,
-    )
+    const positions: readonly number[] = realizeGeometry(part.geometry)
       .mesh.positions;
     const matrix: number[] = matrices.get(part) ?? identity;
     const points: IAutoMovieVector3[] = [];
     for (let index: number = 0; index + 2 < positions.length; index += 3) {
-      const point: IAutoMovieVector3 = transformPoint(
-        matrix,
-        {
-          x: positions[index]!,
-          y: positions[index + 1]!,
-          z: positions[index + 2]!,
-        },
-      );
+      const point: IAutoMovieVector3 = transformPoint(matrix, {
+        x: positions[index]!,
+        y: positions[index + 1]!,
+        z: positions[index + 2]!,
+      });
       points.push(point);
       all.push(point);
     }

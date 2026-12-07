@@ -1,10 +1,18 @@
-import { AutoMovieEngineLoftJet, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyStrip, IAutoMovieLoftChain, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftJet,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyStrip,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSurfaceJet,
+} from "@automovie/interface";
+
+import { humanSeamArc } from "../../seam/seam/humanSeamArc";
 import { HumanBodyStripH } from "./HumanBodyStripH";
 import { humanBodyStripClamp } from "./humanBodyStripClamp";
 import { humanBodyStripSurface } from "./humanBodyStripSurface";
-import { humanSeamArc } from "../../seam/seam/humanSeamArc";
-
 
 /**
  * First and second derivatives of a chain along the chart direction
@@ -26,7 +34,10 @@ export function humanBodyStripAcross(
       t,
     );
     return humanSeamArc(
-      AutoMovieEngineSolidVector.sum(AutoMovieEngineSolidVector.scale(j.s, ds), AutoMovieEngineSolidVector.scale(j.t, dt)),
+      AutoMovieEngineSolidVector.sum(
+        AutoMovieEngineSolidVector.scale(j.s, ds),
+        AutoMovieEngineSolidVector.scale(j.t, dt),
+      ),
       AutoMovieEngineSolidVector.sum(
         AutoMovieEngineSolidVector.scale(j.ss, ds * ds),
         AutoMovieEngineSolidVector.scale(j.st, 2 * ds * dt),
@@ -46,7 +57,17 @@ export function humanBodyStripAcross(
   const c: AutoMovieVector3Tuple = q(0);
   const p: AutoMovieVector3Tuple = q(1);
   return humanSeamArc(
-    AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.sum(p, AutoMovieEngineSolidVector.scale(m, -1)), 1 / (2 * HumanBodyStripH)),
-    AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.sum(p, AutoMovieEngineSolidVector.scale(c, -2), m), 1 / (HumanBodyStripH * HumanBodyStripH)),
+    AutoMovieEngineSolidVector.scale(
+      AutoMovieEngineSolidVector.sum(p, AutoMovieEngineSolidVector.scale(m, -1)),
+      1 / (2 * HumanBodyStripH),
+    ),
+    AutoMovieEngineSolidVector.scale(
+      AutoMovieEngineSolidVector.sum(
+        p,
+        AutoMovieEngineSolidVector.scale(c, -2),
+        m,
+      ),
+      1 / (HumanBodyStripH * HumanBodyStripH),
+    ),
   ) as IAutoMovieHumanBodyStrip.AcrossResult;
 }

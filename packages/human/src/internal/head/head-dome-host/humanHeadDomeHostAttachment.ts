@@ -1,5 +1,10 @@
 import { AutoMovieEngineLoftViewSource } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadDomeHost, IAutoMovieLoftViewSource, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHeadDomeHost,
+  IAutoMovieLoftViewSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanHeadDomeHostLocate } from "./humanHeadDomeHostLocate";
 

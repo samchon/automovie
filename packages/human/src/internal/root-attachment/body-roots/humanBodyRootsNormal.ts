@@ -1,8 +1,14 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftChain } from "@automovie/interface";
-import { HumanBodyRootsH } from "./HumanBodyRootsH";
-import { humanBodyStripSurface } from "../../body-anatomy/body-strip/humanBodyStripSurface";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
+import { humanBodyStripSurface } from "../../body-anatomy/body-strip/humanBodyStripSurface";
+import { HumanBodyRootsH } from "./HumanBodyRootsH";
 
 /**
  * Unit outward surface normal of a chain at a chart point: away from its axis.

@@ -8,9 +8,9 @@ import type {
 
 import { AutoMovieEngineDefaultKeypointBones } from "../../film/AutoMovieEngineDefaultKeypointBones";
 import type { AutoMovieEngineProjection } from "../../film/AutoMovieEngineProjection";
+import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareResolvePoseMap } from "../pose-resolution/prepareResolvePoseMap";
-import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
 import { preparePoseKeypointCamera } from "./preparePoseKeypointCamera";
 import { prepareScenePoseKeypoints } from "./prepareScenePoseKeypoints";
 

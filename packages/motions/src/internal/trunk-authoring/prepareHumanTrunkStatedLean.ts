@@ -1,21 +1,22 @@
+import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
+
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
-import { AutoMovieEngineMotionStack } from "@automovie/engine";
-import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import { influenceKeyTimes } from "./influenceKeyTimes";
-import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
-import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
+import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
-import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkDirection";
+import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
+import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
 import { admitHumanTrunkLean } from "./admitHumanTrunkLean";
-import { prepareHumanTrunkLeanedPose } from "./prepareHumanTrunkLeanedPose";
+import { influenceKeyTimes } from "./influenceKeyTimes";
+import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkDirection";
 import { prepareHumanTrunkAnkleMidpoint } from "./prepareHumanTrunkAnkleMidpoint";
+import { prepareHumanTrunkLeanedPose } from "./prepareHumanTrunkLeanedPose";
 
 /**
  * A stated lean's primitive: the direction and angle shared as the share says,

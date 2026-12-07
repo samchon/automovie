@@ -1,12 +1,23 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanMeeting, IAutoMovieVector3, IAutoMovieResolvedBone, IAutoMovieMotionHumanInteractionMesh, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanInteractionMesh,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { ZERO } from "../../reference-frames/ZERO";
 import { HUMAN_HOLD_MESH_LIMBS } from "../HUMAN_HOLD_MESH_LIMBS";
 import { humanInteractionMeshAdapt } from "../humanInteractionMeshAdapt";
-
-import type { IContact as IHumanHoldMeshContact } from "./IContact";
 import type { IAnchor as IHumanHoldMeshAnchor } from "./IAnchor";
+import type { IContact as IHumanHoldMeshContact } from "./IContact";
 import type { ILink } from "./ILink";
-import { ZERO } from "../../reference-frames/ZERO";
 
 /**
  * Fix the target bodies and joint pairs before adapting a key pose.
@@ -34,10 +45,7 @@ export function prepareAdapt(
             from,
             to,
             length: AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(
-                body.rest[from]!,
-                body.rest[to]!,
-              ),
+              AutoMovieEngineVector3.subtract(body.rest[from]!, body.rest[to]!),
             ),
           },
         ];

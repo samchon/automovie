@@ -1,8 +1,8 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
 
-import type { IHandback as IHumanPropSweepHandback } from "../human-prop-sweep/IHandback";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
+import type { IHandback as IHumanPropSweepHandback } from "../human-prop-sweep/IHandback";
 
 /**
  * The handback launcher's hands its fit owns at the launch: the hands that

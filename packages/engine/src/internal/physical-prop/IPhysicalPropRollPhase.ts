@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameSample, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A prop phase whose driver is either slip velocity or centre velocity. */
 export interface IPhysicalPropRollPhase {

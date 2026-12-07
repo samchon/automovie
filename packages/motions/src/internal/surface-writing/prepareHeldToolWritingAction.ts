@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -61,12 +62,7 @@ export function prepareHeldToolWritingAction(
         ...stroke,
         {
           name: "strokeEnd",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "lift",
-            lift,
-            0,
-            "s",
-          ),
+          length: AutoMovieMotionHumanRefusal.Bound.above("lift", lift, 0, "s"),
           fixed: true,
         },
       ],

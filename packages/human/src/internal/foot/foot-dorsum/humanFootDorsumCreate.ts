@@ -1,5 +1,12 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineViewOutline } from "@automovie/engine";
-import type { IAutoMovieHumanFootDorsum, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanFootDorsum,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Replace the misinterpreted ankle-cut roof and its globally coupled natural

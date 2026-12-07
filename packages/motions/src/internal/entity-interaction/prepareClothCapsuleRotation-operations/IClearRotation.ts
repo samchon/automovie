@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The angular phase at a fixed key and its constant-rate playback. */
 export interface IClearRotation {

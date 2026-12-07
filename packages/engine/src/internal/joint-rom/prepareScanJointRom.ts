@@ -1,15 +1,23 @@
-import type { AutoMovieHumanoidBone, IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { gatedRange } from "./gatedRange";
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
 import type { IRomGate } from "./IRomGate";
 import type { IRomReport } from "./IRomReport";
 import type { IRomScan } from "./IRomScan";
+import { SCANNED_AXES } from "./SCANNED_AXES";
+import { gatedRange } from "./gatedRange";
 import { prepareAbductionRange } from "./prepareAbductionRange";
 import { prepareGate } from "./prepareGate";
-import { SCANNED_AXES } from "./SCANNED_AXES";
 import { swingConeAngle } from "./swingConeAngle";
-import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
 
 export function prepareScanJointRom(
   bone: AutoMovieHumanoidBone,
@@ -34,10 +42,7 @@ export function prepareScanJointRom(
     const gate: IRomGate = prepareGate(constraint.swingTwist, range);
     const compose: IJointComposer =
       prepareJointToQuaternionOnBasis(
-        normalizeClinicalJointAxes(
-          range.axes,
-          "jointToQuaternion axes",
-        ),
+        normalizeClinicalJointAxes(range.axes, "jointToQuaternion axes"),
         range.frame,
       );
 
@@ -61,9 +66,7 @@ export function prepareScanJointRom(
       const angle: number | null = joint[axis];
       // A hip's abduction ceiling rises with its flexion (`prepareAbductionRange`).
       const allowed: IAutoMovieAngleRange | null =
-        axis === "abduction"
-          ? abductionRange(joint.flexion)
-          : constraint[axis];
+        axis === "abduction" ? abductionRange(joint.flexion) : constraint[axis];
       if (angle === null) continue;
       // 0 is only implicitly fine on an IMMOBILE axis (it is that axis's rest);
       // against a zero-excluding override like [10, 90] it must report, or

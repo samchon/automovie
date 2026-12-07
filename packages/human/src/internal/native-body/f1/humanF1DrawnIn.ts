@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
-import { HUMAN_F1_DRAWN_SHARE } from "./HUMAN_F1_DRAWN_SHARE";
-import { humanConicSectionUnits } from "../../conic/conic-section/humanConicSectionUnits";
-import { humanF1PairsBefore } from "./humanF1PairsBefore";
 
+import { humanConicSectionUnits } from "../../conic/conic-section/humanConicSectionUnits";
+import { HUMAN_F1_DRAWN_SHARE } from "./HUMAN_F1_DRAWN_SHARE";
+import { humanF1PairsBefore } from "./humanF1PairsBefore";
 
 /**
  * A family with every section drawn in by a distance: at each knot each of
@@ -30,11 +30,10 @@ export function humanF1DrawnIn(
   mm: number,
 ): IAutoMovieHumanConicLoft.IFamily {
   const units: string[] = humanConicSectionUnits(family.layout);
-  const pairs: number[] = units.flatMap(
-    (unit: string, f: number): number[] =>
-      unit === "mm" && units[f + 1] === "mm" && humanF1PairsBefore(units, f)
-        ? [f]
-        : [],
+  const pairs: number[] = units.flatMap((unit: string, f: number): number[] =>
+    unit === "mm" && units[f + 1] === "mm" && humanF1PairsBefore(units, f)
+      ? [f]
+      : [],
   );
   if (pairs.length !== 4)
     throw new Error(

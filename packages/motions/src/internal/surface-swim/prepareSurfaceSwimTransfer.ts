@@ -14,13 +14,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
-import { exerciseKeyShown } from "../exercise-keys/exerciseKeyShown";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
+import { exerciseKeyShown } from "../exercise-keys/exerciseKeyShown";
 import {
   prepareMixHumanPostureShapeFrom,
 } from "../pose-shape-blend/prepareMixHumanPostureShapeFrom";
-import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import type { ISurfaceSwimTransfer } from "./surface-swim-transfer/ISurfaceSwimTransfer";
 import { SURFACE_SWIM_CHANGE } from "./surface-swim-transfer/SURFACE_SWIM_CHANGE";
 import { SURFACE_SWIM_PITCH } from "./surface-swim-transfer/SURFACE_SWIM_PITCH";

@@ -1,4 +1,11 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMoviePose, IAutoMovieMotionHumanArmClearance, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { preparePosedHumanArmClearance } from "../../arm-clearance/HumanArmClearance";
 import { prepareApplyHumanLimbFit } from "../../limb-chain-placement/prepareApplyHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "../../limb-chain-placement/prepareHumanLimbGoalWorld";

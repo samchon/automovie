@@ -1,5 +1,14 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { DOWN } from "../../reference-frames/DOWN";
 

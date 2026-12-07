@@ -1,9 +1,10 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import { readTime } from "../capture-clock/readTime";
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { isCount } from "../capture-journal/isCount";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { readObservation } from "./readObservation";
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 /**
  * Read a finding episode's identity, sample count and observed witnesses.

@@ -9,7 +9,6 @@ import type {
 
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
-import { boundedCapturePlanNumber } from "./boundedCapturePlanNumber";
 import { CAPTURE_PLAN_DEFAULT_LONGEST } from "./CAPTURE_PLAN_DEFAULT_LONGEST";
 import { CAPTURE_PLAN_DEFAULT_SMALLEST } from "./CAPTURE_PLAN_DEFAULT_SMALLEST";
 import { CAPTURE_PLAN_DEFAULT_THRESHOLD } from "./CAPTURE_PLAN_DEFAULT_THRESHOLD";
@@ -18,6 +17,7 @@ import { CAPTURE_PLAN_DEFAULT_WINDOW } from "./CAPTURE_PLAN_DEFAULT_WINDOW";
 import { CAPTURE_PLAN_KEYS } from "./CAPTURE_PLAN_KEYS";
 import { CAPTURE_PLAN_KNOWN_KEYS } from "./CAPTURE_PLAN_KNOWN_KEYS";
 import { CAPTURE_PLAN_VIEW_SEPARATOR } from "./CAPTURE_PLAN_VIEW_SEPARATOR";
+import { boundedCapturePlanNumber } from "./boundedCapturePlanNumber";
 import { capturePlanItems } from "./capturePlanItems";
 import { capturePlanRoundName } from "./capturePlanRoundName";
 import { capturePlanShadeOf } from "./capturePlanShadeOf";

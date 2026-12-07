@@ -1,7 +1,7 @@
 import type { IAutoMovieConicHermite } from "@automovie/interface";
 
-import { locateReading } from "./locateReading";
 import type { Located } from "./Located";
+import { locateReading } from "./locateReading";
 
 /** Read the projective point of an admitted ray, without full geometry. */
 export function point(

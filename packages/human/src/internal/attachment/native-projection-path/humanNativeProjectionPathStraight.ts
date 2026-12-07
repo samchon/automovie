@@ -1,4 +1,7 @@
-import type { IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
+import type {
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
 
 /**
  * Read actual available station2 at the rail, midpoint and tip and reject

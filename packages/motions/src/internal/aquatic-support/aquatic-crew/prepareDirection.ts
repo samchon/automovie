@@ -1,7 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { Context as AquaticPostureContext } from "../aquatic-posture/Context";
 import type { IHull as IAquaticCrewHull } from "./IHull";
 

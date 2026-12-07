@@ -38,9 +38,7 @@ export function refineRecoveryChartBoundaryChords(
       const a: number = triangle[i]!,
         b: number = triangle[(i + 1) % 3]!,
         id: string = key(a, b),
-        old: IRefineRecoveryChartBoundaryChordsOld | undefined = edges.get(
-          id,
-        );
+        old: IRefineRecoveryChartBoundaryChordsOld | undefined = edges.get(id);
       if (old) old.count++;
       else edges.set(id, { a, b, count: 1 });
     }

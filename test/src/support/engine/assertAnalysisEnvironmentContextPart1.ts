@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { analysisContext } from "./analysisContext";
-import { boxSolid } from "./boxSolid";
 import { hasViolation } from "../archetypes/hasViolation";
 import { namedFacts } from "../archetypes/namedFacts";
 import { nclose } from "../numeric/nclose";
+import { analysisContext } from "./analysisContext";
+import { boxSolid } from "./boxSolid";
 
 /**
  * Execute the next ordered assertions of test_analysis_environment_context.

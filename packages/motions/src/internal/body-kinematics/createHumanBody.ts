@@ -14,27 +14,28 @@ import type {
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { STAND_RELAXED } from "../locomotion/STAND_RELAXED";
-import { standRelaxedSolve } from "./standRelaxedSolve";
-import { standUprightAlign } from "./standUprightAlign";
-import { prepareBendFloorThumb } from "./prepareBendFloorThumb";
 import {
   humanColliderPlacementSided,
 } from "../collider-placement/humanColliderPlacementSided";
 import { humanLimbReads } from "../limb-chain-placement/humanLimbReads";
-import { humanSettledJoints } from "./humanSettledJoints";
-import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
+import { STAND_RELAXED } from "../locomotion/STAND_RELAXED";
 import { build as autoMovieMotionHumanAuditTangleModelBuild } from "./auto-movie-motion-human-audit-tangle-model/build";
 import type { CreateHumanBody } from "./create-human-body/CreateHumanBody";
 import type {
   CreateHumanBodySolved,
 } from "./create-human-body/CreateHumanBodySolved";
-import { REST_COLUMN } from "./create-human-body/REST_COLUMN";
-import { UNTANGLED } from "./create-human-body/UNTANGLED";
-import { UNHUNG } from "./create-human-body/UNHUNG";
-import { UNTURNED } from "./create-human-body/UNTURNED";
 import { ORIGIN_POSTURE } from "./create-human-body/ORIGIN_POSTURE";
+import { REST_COLUMN } from "./create-human-body/REST_COLUMN";
+import { UNHUNG } from "./create-human-body/UNHUNG";
+import { UNTANGLED } from "./create-human-body/UNTANGLED";
+import { UNTURNED } from "./create-human-body/UNTURNED";
+import { humanSettledJoints } from "./humanSettledJoints";
+import { prepareBendFloorThumb } from "./prepareBendFloorThumb";
+import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
+import { standRelaxedSolve } from "./standRelaxedSolve";
+import { standUprightAlign } from "./standUprightAlign";
 
 /** Prepare the body's rig and solve the properties the motion laws share. */
 export function createHumanBody(

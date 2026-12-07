@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedJointAngles } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedJointAngles,
+} from "@automovie/interface";
 
 /*
  * A joint whose three clinical angles are all known numbers.

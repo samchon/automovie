@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanCut,
 } from "../../../authoring/AutoMovieMotionHumanCut";

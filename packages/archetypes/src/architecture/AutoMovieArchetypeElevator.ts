@@ -5,7 +5,6 @@ import { ELEVATOR_BANDS } from "../internal/passenger-conveyance/ELEVATOR_BANDS"
 import { ELEVATOR_CARS } from "../internal/passenger-conveyance/ELEVATOR_CARS";
 import { ELEVATOR_DOORS } from "../internal/passenger-conveyance/ELEVATOR_DOORS";
 import { ELEVATOR_UNITS } from "../internal/passenger-conveyance/ELEVATOR_UNITS";
-
 import { createElevatorArchetype } from "../internal/passenger-conveyance/createElevatorArchetype";
 
 /** A passenger lift car, with its construction and companion types. */

@@ -2,8 +2,9 @@ import {
   IAutoMovieVector3,
   type IAutoMovieHullEdge,
 } from "@automovie/interface";
-import { horizontalDistance } from "../../vectors/vector3/horizontalDistance";
+
 import { prepareClosestPointOnSegmentXZ } from "../../segment-geometry/segmentDistanceOperations";
+import { horizontalDistance } from "../../vectors/vector3/horizontalDistance";
 import type { IPreparedHullEdge } from "./IPreparedHullEdge";
 
 /**
@@ -46,10 +47,7 @@ export function prepareNearestHullEdge(
       distance: Infinity,
     };
     for (const { start, end, closest } of edges) {
-      const distance: number = horizontalDistance(
-        point,
-        closest(point),
-      );
+      const distance: number = horizontalDistance(point, closest(point));
       if (distance < best.distance) best = { start, end, distance };
     }
     return best;

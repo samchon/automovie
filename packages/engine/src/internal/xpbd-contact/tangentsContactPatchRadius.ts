@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { cross as crossVector3 } from "../vectors/vector3/cross";
 import { normalize as normalizeVector3 } from "../vectors/vector3/normalize";
 
@@ -16,8 +17,6 @@ export function tangentsContactPatchRadius(
       : Math.abs(normal.y) <= Math.abs(normal.z)
         ? { x: 0, y: 1, z: 0 }
         : { x: 0, y: 0, z: 1 };
-  const first: IAutoMovieVector3 = normalizeVector3(
-    crossVector3(normal, seed),
-  );
+  const first: IAutoMovieVector3 = normalizeVector3(crossVector3(normal, seed));
   return [first, crossVector3(normal, first)];
 }

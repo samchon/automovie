@@ -1,4 +1,8 @@
-import type { IAutoMovieRasterImage, IAutoMovieRasterPoint } from "@automovie/interface";
+import type {
+  IAutoMovieRasterImage,
+  IAutoMovieRasterPoint,
+} from "@automovie/interface";
+
 import { compareRasters as compareRastersInternal } from "../internal/raster-processing/compareRasters";
 import { decodeRasterPng as decodeRasterPngInternal } from "../internal/raster-processing/decodeRasterPng";
 import { encodeRasterPng as encodeRasterPngInternal } from "../internal/raster-processing/encodeRasterPng";

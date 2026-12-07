@@ -1,13 +1,18 @@
-import { IAutoMovieSemanticMask, IAutoMovieSemanticMaskEntry, type IAutoMovieRenderSubject } from "@automovie/interface";
+import {
+  IAutoMovieSemanticMask,
+  IAutoMovieSemanticMaskEntry,
+  type IAutoMovieRenderSubject,
+} from "@automovie/interface";
+
+import type { IClaim } from "./IClaim";
+import type { IDeriveSemanticMaskSlots } from "./IDeriveSemanticMaskSlots";
+import { SEMANTIC_MASK_PROTOCOL } from "./SEMANTIC_MASK_PROTOCOL";
+import { SEMANTIC_MASK_VERSION } from "./SEMANTIC_MASK_VERSION";
 import { allocate } from "./allocate";
 import { assertSemanticMaskCapacity } from "./assertSemanticMaskCapacity";
 import { collectClaims } from "./collectClaims";
 import { collectSlotClaims } from "./collectSlotClaims";
 import { digestSemanticMask } from "./digestSemanticMask";
-import type { IClaim } from "./IClaim";
-import type { IDeriveSemanticMaskSlots } from "./IDeriveSemanticMaskSlots";
-import { SEMANTIC_MASK_PROTOCOL } from "./SEMANTIC_MASK_PROTOCOL";
-import { SEMANTIC_MASK_VERSION } from "./SEMANTIC_MASK_VERSION";
 
 export function deriveSemanticMask(
   subject: IAutoMovieRenderSubject,

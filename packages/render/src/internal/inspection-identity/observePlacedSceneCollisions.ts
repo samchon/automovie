@@ -1,7 +1,8 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
+import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import { LIMIT_KINDS } from "./LIMIT_KINDS";
 import { observeLayer } from "./observeLayer";
 

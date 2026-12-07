@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
-import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
 
 /**
  * One layer of a film picture, as {@link sampleDrawBeauty} places and

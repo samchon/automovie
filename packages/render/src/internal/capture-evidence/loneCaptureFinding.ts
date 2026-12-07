@@ -3,10 +3,10 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 
-import { captureFindingIdentityOf } from "./captureFindingIdentityOf";
-import { findCaptureFindingUncovered } from "./findCaptureFindingUncovered";
 import type { ICaptureFindingSummary } from "./ICaptureFindingSummary";
 import type { ICaptureFindingUncovered } from "./ICaptureFindingUncovered";
+import { captureFindingIdentityOf } from "./captureFindingIdentityOf";
+import { findCaptureFindingUncovered } from "./findCaptureFindingUncovered";
 
 /**
  * Classify an identity only one round has against the other round's coverage.

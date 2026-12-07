@@ -1,9 +1,15 @@
 import { AutoMovieEngineSeamStation } from "@automovie/engine";
-import type { IAutoMovieHumanFootBody, IAutoMovieHumanLimbFrame, IAutoMovieLoftChain, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootBody,
+  IAutoMovieHumanLimbFrame,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { AutoMovieHumanLimbFrame } from "../../../generation/AutoMovieHumanLimbFrame";
+import { humanLimbFrameControls } from "../../kinematics/limb-frame/humanLimbFrameControls";
 import { HUMAN_FOOT_BODY_ORDER } from "../foot-body/HUMAN_FOOT_BODY_ORDER";
 import { humanFootReflectionSample } from "../foot-reflection/humanFootReflectionSample";
-import { humanLimbFrameControls } from "../../kinematics/limb-frame/humanLimbFrameControls";
 
 /** The body's chain for a side. */
 export function humanFootBodyChainOf(

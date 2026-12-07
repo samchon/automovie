@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanDefault } from "@automovie/interface";
+
 import type { Posture } from "./Posture";
 
 /**

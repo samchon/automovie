@@ -1,9 +1,13 @@
 import { AutoMovieEngineCurve } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadTapeSource, IAutoMovieHumanHeadTapeStation } from "@automovie/interface";
-import { humanHeadTapeSourcePath } from "./humanHeadTapeSourcePath";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHeadTapeSource,
+  IAutoMovieHumanHeadTapeStation,
+} from "@automovie/interface";
+
 import { humanHeadTapeStationCreate } from "../head-tape-station/humanHeadTapeStationCreate";
 import { humanHeadTapeStationPartition } from "../head-tape-station/humanHeadTapeStationPartition";
-
+import { humanHeadTapeSourcePath } from "./humanHeadTapeSourcePath";
 
 /**
  * Integrate the actual source spans with the shared engine rule.
@@ -21,16 +25,10 @@ export function humanHeadTapeSourceMeasure(
   plane: IAutoMovieHumanHeadTapeSource.IPlane,
   subdivisions: number = 1,
 ): IAutoMovieHumanHeadTapeSource.MeasureResult {
-  const sites: number[] = humanHeadTapeStationPartition(
-    reader,
-    plane,
-  );
+  const sites: number[] = humanHeadTapeStationPartition(reader, plane);
 
   const sources: IAutoMovieHumanHeadTapeStation.IOutput =
-    humanHeadTapeStationCreate(reader, [
-      plane.range.start,
-      plane.range.end,
-    ]);
+    humanHeadTapeStationCreate(reader, [plane.range.start, plane.range.end]);
 
   return AutoMovieEngineCurve.measureCurveLength64(
     sites

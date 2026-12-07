@@ -4,10 +4,11 @@ import type {
   IAutoMovieRenderChunkPlan,
   IAutoMovieSequenceRenderPlan,
 } from "@automovie/interface";
+
+import { planChunkedRenderSequence } from "../internal/chunked-sequence/planChunkedRenderSequence";
 import { planRenderSequence } from "../internal/chunked-sequence/planRenderSequence";
 import { renderChunkedSequence as renderInternal } from "../internal/chunked-sequence/renderChunkedSequence";
 import { renderChunkedSequenceAndSee as renderAndSeeInternal } from "../internal/chunked-sequence/renderChunkedSequenceAndSee";
-import { planChunkedRenderSequence } from "../internal/chunked-sequence/planChunkedRenderSequence";
 
 /** Public operations for Auto Movie Render Sequence. */
 export namespace AutoMovieRenderSequence {

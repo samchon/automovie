@@ -1,4 +1,7 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointLimitRange } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointLimitRange,
+} from "@automovie/interface";
 
 /*
  * Copy an ordered interval; either end may be infinite.

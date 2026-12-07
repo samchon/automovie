@@ -1,11 +1,20 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanKiss, IAutoMovieMotionHumanAuthoring, AutoMovieHumanSide, IAutoMovieMotionHumanMeeting, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
-import type { HumanKissInstant } from "./HumanKissInstant";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanKiss,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { HumanKissInstant } from "./HumanKissInstant";
 
 /**
  * A shared hand kiss: the presenter's hand and the kisser's mouth meet on the

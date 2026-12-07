@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 import { attachQuadrupedHeadAttachmentArchetype } from "../internal/quadruped-anatomy/attachQuadrupedHeadAttachmentArchetype";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /** Seats an appendage root inside the neutral quadruped head capsule. */
 export namespace AutoMovieArchetypeQuadrupedHeadAttachment {

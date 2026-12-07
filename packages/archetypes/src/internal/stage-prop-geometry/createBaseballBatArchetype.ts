@@ -1,15 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
+import { AutoMovieArchetypeBaseballBat } from "../../sport/AutoMovieArchetypeBaseballBat";
 import { CLUB_BUILD_BARREL } from "./CLUB_BUILD_BARREL";
 import { CLUB_BUILD_HANDS } from "./CLUB_BUILD_HANDS";
 import { CLUB_BUILD_KNOB } from "./CLUB_BUILD_KNOB";
 import { CLUB_BUILD_KNOB_LENGTH } from "./CLUB_BUILD_KNOB_LENGTH";
 import { contactsClubBuild } from "./contactsClubBuild";
 import { drawClubBuild } from "./drawClubBuild";
-
-import { AutoMovieArchetypeBaseballBat } from "../../sport/AutoMovieArchetypeBaseballBat";
 
 /** A wooden baseball bat with its own grip and barrel contact. */
 export function createBaseballBatArchetype(

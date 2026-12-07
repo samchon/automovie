@@ -1,8 +1,13 @@
-import type { IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionChain } from "@automovie/interface";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IGoal } from "./IGoal";
 import type { ILink } from "./ILink";
 import type { ISegment } from "./ISegment";
-import type { IGoal } from "./IGoal";
 
 /**
  * A reach's chain and point, as each solver reads them.

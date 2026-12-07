@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { FIRE_RING_BANDS } from "../internal/outdoor-structures/FIRE_RING_BANDS";
 import { FIRE_RING_SEGMENTS } from "../internal/outdoor-structures/FIRE_RING_SEGMENTS";
 import { FIRE_RING_UNITS } from "../internal/outdoor-structures/FIRE_RING_UNITS";
-
 import { createFireRingArchetype } from "../internal/outdoor-structures/createFireRingArchetype";
 
 /** Companion types, constants and bands of {@link AutoMovieArchetypeFireRing}. */

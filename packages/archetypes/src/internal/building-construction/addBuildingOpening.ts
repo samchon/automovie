@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieClip,
   IAutoMovieEnvironmentModule,
@@ -8,16 +11,16 @@ import type {
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { addBuildingElement } from "./addBuildingElement";
-import { addBuildingThreshold } from "./addBuildingThreshold";
 import { BUILDING_DOOR_PANEL } from "./BUILDING_DOOR_PANEL";
-import { buildingDoor } from "./buildingDoor";
-import { buildingFrame } from "./buildingFrame";
-import { buildingRectangle } from "./buildingRectangle";
 import type { IBuildingAssembly } from "./IBuildingAssembly";
 import type { IBuildingDoorDoor } from "./IBuildingDoorDoor";
 import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
 import type { IBuildingWallsBinding } from "./IBuildingWallsBinding";
+import { addBuildingElement } from "./addBuildingElement";
+import { addBuildingThreshold } from "./addBuildingThreshold";
+import { buildingDoor } from "./buildingDoor";
+import { buildingFrame } from "./buildingFrame";
+import { buildingRectangle } from "./buildingRectangle";
 
 /**
  * Resolve a single wall cut into an aperture, named sill, and optional moving

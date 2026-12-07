@@ -1,6 +1,10 @@
-import type { IAutoMovieHumanF1, IAutoMovieHumanF1NativeLaw, IAutoMovieViewPart } from "@automovie/interface";
-import "../../../generation/AutoMovieHumanF1NativeSites";
+import type {
+  IAutoMovieHumanF1,
+  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
+import "../../../generation/AutoMovieHumanF1NativeSites";
 import { humanF1NativeCalibrationReadReference } from "./humanF1NativeCalibrationReadReference";
 
 /**

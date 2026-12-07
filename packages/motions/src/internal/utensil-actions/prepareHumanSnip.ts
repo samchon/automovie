@@ -3,9 +3,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanUtensilTasks,
-} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -13,6 +11,9 @@ import {
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
+import type {
+  AutoMovieMotionHumanUtensilTasks,
+} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 
 /** Stage the scissors' open, close and repeat grip. */

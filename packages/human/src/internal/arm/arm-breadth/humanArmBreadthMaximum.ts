@@ -1,8 +1,15 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
-import type { IAutoMovieHumanArmBreadth, IAutoMovieHumanSectionSource, IAutoMovieViewOutline } from "@automovie/interface";
-import { humanResultFailure } from "../../result/humanResultFailure";
-import { humanSiteControlsOutline } from "../../calibration/site-controls/humanSiteControlsOutline";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanArmBreadth,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieViewOutline,
+} from "@automovie/interface";
 
+import { humanSiteControlsOutline } from "../../calibration/site-controls/humanSiteControlsOutline";
+import { humanResultFailure } from "../../result/humanResultFailure";
 
 /** Read the selected source's outward support using the common scalar owner. */
 export function humanArmBreadthMaximum(

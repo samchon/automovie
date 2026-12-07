@@ -1,5 +1,5 @@
-import type { IOccurrence } from "./IOccurrence";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { IOccurrence } from "./IOccurrence";
 import { compareNullable } from "./compareNullable";
 
 /*

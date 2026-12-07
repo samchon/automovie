@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The rolled foot of a one-foot support at a heel weight. */
 export interface IOneFootRoll {

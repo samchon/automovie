@@ -1,5 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The turn about the vertical that carries +Z onto a rotation's forward

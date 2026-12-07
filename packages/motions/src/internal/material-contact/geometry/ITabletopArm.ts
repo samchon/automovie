@@ -1,4 +1,10 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMoviePose, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanHand,
+  IAutoMoviePose,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHumanColliderPlacementPlaced";
 
 export interface ITabletopArm {

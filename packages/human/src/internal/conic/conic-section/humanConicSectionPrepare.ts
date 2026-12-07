@@ -1,4 +1,8 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanConicSection, IAutoMovieViewChain } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanConicSection,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
 import { humanConicSectionAlong } from "./humanConicSectionAlong";
 import { humanConicSectionBoundedShoulder } from "./humanConicSectionBoundedShoulder";
@@ -112,7 +116,10 @@ function resolveLayout(
 
   // Then the anchors that stand on their neighbours' triangle or chord, lower levels first.
   for (const k of ordered) {
-    const [before, after]: [number, number] = humanConicSectionNeighbours(k, points);
+    const [before, after]: [number, number] = humanConicSectionNeighbours(
+      k,
+      points,
+    );
     const p0: AutoMovieVector2Tuple = points[before]!;
     const p2: AutoMovieVector2Tuple = points[after]!;
     const share: number = humanConicSectionClamp(values[at[k]!]!);

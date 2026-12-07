@@ -1,24 +1,25 @@
 import type { IAutoMovieSemanticMaskEntry } from "@automovie/interface";
 import * as THREE from "three";
-import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
+
+import type { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/IAutoMovieRenderSemanticMaskHandle";
 import { INSTANCE_SET_PREFIX } from "../formation-instancing/INSTANCE_SET_PREFIX";
+import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
-import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
+import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
+import { isNonMeshRenderable } from "../render-modes/isNonMeshRenderable";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
-import { isNonMeshRenderable } from "../render-modes/isNonMeshRenderable";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/IAutoMovieRenderSemanticMaskHandle";
-import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IInstanceColorSnapshot } from "./IInstanceColorSnapshot";
 import { maskRoots } from "./maskRoots";
 import { nearestSemanticMaskRoot } from "./nearestSemanticMaskRoot";
 import { unresolvedOf } from "./unresolvedOf";
-import type { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
 
 /**
  * Paint a built scene with its stable semantic palette.
@@ -129,11 +130,10 @@ export function applySceneSemanticMask(
       },
     ]);
   }
-  const restore: () => void = restoreSceneRenderModeOnce(
-    (): void =>
-      guardRenderModeRetirement(scene, {
-        run: restoreState,
-      }),
+  const restore: () => void = restoreSceneRenderModeOnce((): void =>
+    guardRenderModeRetirement(scene, {
+      run: restoreState,
+    }),
   );
   let painted: number = 0;
   let unaddressed: number = 0;

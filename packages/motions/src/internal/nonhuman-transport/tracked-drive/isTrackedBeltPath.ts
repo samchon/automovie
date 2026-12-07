@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { TRACKED_GEOMETRY_EPSILON } from "./TRACKED_GEOMETRY_EPSILON";
 
 /**

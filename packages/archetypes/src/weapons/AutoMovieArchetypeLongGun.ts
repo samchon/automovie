@@ -8,7 +8,6 @@ import { LONG_GUN_KINDS } from "../internal/stage-mechanisms/LONG_GUN_KINDS";
 import { LONG_GUN_NAMES } from "../internal/stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../internal/stage-mechanisms/LONG_GUN_TRIGGER";
 import { LONG_GUN_UNITS } from "../internal/stage-mechanisms/LONG_GUN_UNITS";
-
 import { createLongGunArchetype } from "../internal/stage-mechanisms/createLongGunArchetype";
 
 /** Public operations for Auto Movie Archetype Long Gun. */

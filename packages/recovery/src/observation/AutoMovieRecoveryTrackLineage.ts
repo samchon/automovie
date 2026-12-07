@@ -12,6 +12,7 @@ import type {
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
+
 import {
   initializeRecoverySceneSeed,
 } from "../internal/camera-tracks/initializeRecoverySceneSeed";
@@ -37,7 +38,13 @@ export namespace AutoMovieRecoveryTrackLineage {
     policy: IAutoMovieRecoveryCameraMapPolicy,
     budget: IAutoMovieRecoveryCameraMapBudget,
   ): IAutoMovieRecoverySceneTriangulation {
-    return triangulateRecoverySceneTrack(observations, poses, charts, policy, budget);
+    return triangulateRecoverySceneTrack(
+      observations,
+      poses,
+      charts,
+      policy,
+      budget,
+    );
   }
 
   /**
@@ -70,6 +77,13 @@ export namespace AutoMovieRecoveryTrackLineage {
     tracks: IAutoMovieRecoveryTrackLinkage["tracks"],
     checkpoint: (phase: string, completed: number, total: number) => void,
   ): IAutoMovieRecoveryCameraPairEstimate {
-    return initializeRecoverySceneSeed(input, features, charts, pairs, tracks, checkpoint);
+    return initializeRecoverySceneSeed(
+      input,
+      features,
+      charts,
+      pairs,
+      tracks,
+      checkpoint,
+    );
   }
 }

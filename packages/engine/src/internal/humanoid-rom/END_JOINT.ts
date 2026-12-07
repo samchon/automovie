@@ -1,5 +1,5 @@
-import { range } from "./range";
 import { constraint } from "./constraint";
+import { range } from "./range";
 
 /*
  * A finger's distal interphalangeal joint: a hinge, flexion 90 and

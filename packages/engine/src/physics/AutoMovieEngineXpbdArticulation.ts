@@ -1,13 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { commitXpbdArticulationSupport } from "../internal/xpbd-articulation/commitXpbdArticulationSupport";
+import { prepareXpbdArticulationImpulse } from "../internal/xpbd-articulation/prepareXpbdArticulationImpulse";
 import { prepareXpbdSupportRoom } from "../internal/xpbd-articulation/prepareXpbdSupportRoom";
 import { readXpbdSpatialImpulse } from "../internal/xpbd-articulation/readXpbdSpatialImpulse";
 import { readXpbdSupportObjectiveRow } from "../internal/xpbd-articulation/readXpbdSupportObjectiveRow";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { prepareXpbdArticulationImpulse } from "../internal/xpbd-articulation/prepareXpbdArticulationImpulse";
 
 /**
  * An articulation's impulse response by the articulated-body algorithm.

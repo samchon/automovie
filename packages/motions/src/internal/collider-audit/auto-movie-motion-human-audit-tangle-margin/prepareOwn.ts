@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 
 import type { Target as AutoMovieMotionHumanAuditTangleModelTarget } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/Target";
-import type { IOwnResult } from "./IOwnResult";
 import { prepareBeyond as autoMovieMotionHumanAuditTangleModelPrepareBeyond } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareBeyond";
 import { reference as autoMovieMotionHumanAuditTangleModelReference } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/reference";
+import type { IOwnResult } from "./IOwnResult";
 
 /**
  * Prepare how deep segment `i`'s probes lie in segment `j` past reference.

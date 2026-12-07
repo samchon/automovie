@@ -1,6 +1,6 @@
+import { PHYSICAL_ICP_CONTROLLER_ZULU } from "../internal/icp-controller/PHYSICAL_ICP_CONTROLLER_ZULU";
 import { createPhysicalIcpController } from "../internal/icp-controller/createPhysicalIcpController";
 import { initializePhysicalIcpController } from "../internal/icp-controller/initializePhysicalIcpController";
-import { PHYSICAL_ICP_CONTROLLER_ZULU } from "../internal/icp-controller/PHYSICAL_ICP_CONTROLLER_ZULU";
 import { preparePhysicalIcpControllerUpdate } from "../internal/icp-controller/preparePhysicalIcpControllerUpdate";
 import type { AutoMovieEnginePhysicalAngularMomentumIntegrator } from "./AutoMovieEnginePhysicalAngularMomentumIntegrator";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "./AutoMovieEnginePhysicalPlanarPolygon";

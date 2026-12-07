@@ -1,6 +1,10 @@
-import type { IAutoMovieHumanTrunkFeature, IAutoMovieHumanTrunkFeatureFrame } from "@automovie/interface";
-import { HUMAN_UMBILICAL_PROFILE_RADIUS } from "../umbilical-profile/HUMAN_UMBILICAL_PROFILE_RADIUS";
+import type {
+  IAutoMovieHumanTrunkFeature,
+  IAutoMovieHumanTrunkFeatureFrame,
+} from "@automovie/interface";
+
 import { humanTrunkFeatureProfileRho } from "../trunk-feature-profile/humanTrunkFeatureProfileRho";
+import { HUMAN_UMBILICAL_PROFILE_RADIUS } from "../umbilical-profile/HUMAN_UMBILICAL_PROFILE_RADIUS";
 import { humanUmbilicalProfileHeight } from "../umbilical-profile/humanUmbilicalProfileHeight";
 
 /**
@@ -25,14 +29,8 @@ export function humanUmbilicusFeature(
         ),
       ),
     reach: {
-      u: [
-        -HUMAN_UMBILICAL_PROFILE_RADIUS,
-        HUMAN_UMBILICAL_PROFILE_RADIUS,
-      ],
-      v: [
-        -HUMAN_UMBILICAL_PROFILE_RADIUS,
-        HUMAN_UMBILICAL_PROFILE_RADIUS,
-      ],
+      u: [-HUMAN_UMBILICAL_PROFILE_RADIUS, HUMAN_UMBILICAL_PROFILE_RADIUS],
+      v: [-HUMAN_UMBILICAL_PROFILE_RADIUS, HUMAN_UMBILICAL_PROFILE_RADIUS],
     },
     apex: [0, 0],
   };

@@ -1,4 +1,3 @@
-
 import type { IDisc as IHumanArmConnectDisc } from "./solver/human-arm-connect/IDisc";
 
 /**

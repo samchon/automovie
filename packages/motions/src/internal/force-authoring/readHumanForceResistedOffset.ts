@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanForce } from "@automovie/interface";
 import { AutoMovieEngineGravity } from "@automovie/engine";
+import type { IAutoMovieMotionHumanForce } from "@automovie/interface";
 
 /** How far a resisting partner's centre of pressure moves toward a pull. */
 export function readHumanForceResistedOffset(

@@ -1,4 +1,5 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
+
 import type { IBisectClosed } from "./IBisectClosed";
 
 /**

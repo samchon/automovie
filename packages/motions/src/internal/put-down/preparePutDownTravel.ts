@@ -1,16 +1,17 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrehension,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IPutDownRoute } from "./IPutDownRoute";
-import type { IPutDownTravel } from "./IPutDownTravel";
+
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
 import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
 import { readPrehensionDuration } from "../prehension/readPrehensionDuration";
+import type { IPutDownRoute } from "./IPutDownRoute";
+import type { IPutDownTravel } from "./IPutDownTravel";
 
 /**
  * Time the loaded placement and the reverse of the empty-hand exit.

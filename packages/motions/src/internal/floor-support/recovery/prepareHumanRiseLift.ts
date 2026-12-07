@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanRise,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareTravel } from "./prepare-human-rise-lift/prepareTravel";
 
 /**

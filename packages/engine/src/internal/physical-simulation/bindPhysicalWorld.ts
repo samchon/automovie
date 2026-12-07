@@ -1,14 +1,24 @@
-import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalMaterial, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform, IAutoMovieSamplePhysicalTarget } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalMaterial,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieRigidTransform,
+  IAutoMovieSamplePhysicalTarget,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
+import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import { preparePhysicalTargetSampler } from "../physical-contact-targets/preparePhysicalTargetSampler";
-import type { IXpbdWorldBuilder } from "../xpbd-world/IXpbdWorldBuilder";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { cross as crossVector3 } from "../vectors/vector3/cross";
-import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
-import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
+import type { IXpbdWorldBuilder } from "../xpbd-world/IXpbdWorldBuilder";
 import { gravityPhysicalWorldOrder } from "./gravityPhysicalWorldOrder";
 import { rigidPhysicalWorldCore } from "./rigidPhysicalWorldCore";
 
@@ -128,10 +138,7 @@ export function bindPhysicalWorld(
               sampled.velocity,
               crossVector3(
                 sampled.angularVelocity,
-                rotateVectorQuaternion(
-                  target.rotation,
-                  segment.centerOfMass,
-                ),
+                rotateVectorQuaternion(target.rotation, segment.centerOfMass),
               ),
             ),
           );
@@ -228,7 +235,11 @@ export function bindPhysicalWorld(
             ),
       );
     bound.joints.push(solved);
-    const order: number[] = gravityPhysicalWorldOrder(links, carriers, children);
+    const order: number[] = gravityPhysicalWorldOrder(
+      links,
+      carriers,
+      children,
+    );
     bound.gravityOrder.push(order);
     bound.order.push([
       carriers.indexOf(-1),

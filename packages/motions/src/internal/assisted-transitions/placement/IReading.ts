@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanSequentialConvex,
 } from "@automovie/interface";
+
 import type {
   IHumanCarriedCouplingFitRead,
 } from "./IHumanCarriedCouplingFitRead";

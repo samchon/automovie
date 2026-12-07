@@ -1,4 +1,5 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IReuseDrawInspection } from "./IReuseDrawInspection";
 

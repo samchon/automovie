@@ -1,4 +1,5 @@
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
+
 import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "../diagnostic-overlays/MAXIMUM_INSPECTION_TRAIL_SAMPLES";
 
 export function admitsRoute(route: IAutoMovieInspectionTrail.IAuthoredRoute): boolean {

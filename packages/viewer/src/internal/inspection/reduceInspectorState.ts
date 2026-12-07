@@ -16,42 +16,6 @@ const LISTS: Record<IAutoMovieViewerInspectorAction.IToggle["type"], string> = {
 };
 
 /**
- * The state a reading gives: its request, or the previous request with the
- * refusal.
- */
-function read(
-  state: IAutoMovieViewerInspectorState,
-  reading: () => IAutoMovieCapturePlanRequest,
-): IAutoMovieViewerInspectorState {
-  try {
-    return { request: reading(), error: null };
-  } catch (error) {
-    return {
-      request: state.request,
-      error: error instanceof Error ? error.message : String(error),
-    };
-  }
-}
-
-/**
- * Rewrite one comma-separated key; an empty list removes the key.
- */
-function edit(
-  values: Map<string, string>,
-  key: string,
-  change: (items: string[]) => string[],
-): void {
-  const items: string[] = change(
-    (values.get(key) ?? "")
-      .split(",")
-      .map((item: string): string => item.trim())
-      .filter((item: string): boolean => item !== ""),
-  );
-  if (items.length === 0) values.delete(key);
-  else values.set(key, items.join(","));
-}
-
-/**
  * Apply one inspector action to the request it edits. An edit that the capture
  * grammar refuses keeps the previous request and reports the refusal.
  *
@@ -127,4 +91,40 @@ export function reduceInspectorState(
   return read(state, (): IAutoMovieCapturePlanRequest =>
     AutoMovieRenderCapture.parsePlanRequest(values),
   );
+}
+
+/**
+ * The state a reading gives: its request, or the previous request with the
+ * refusal.
+ */
+function read(
+  state: IAutoMovieViewerInspectorState,
+  reading: () => IAutoMovieCapturePlanRequest,
+): IAutoMovieViewerInspectorState {
+  try {
+    return { request: reading(), error: null };
+  } catch (error) {
+    return {
+      request: state.request,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Rewrite one comma-separated key; an empty list removes the key.
+ */
+function edit(
+  values: Map<string, string>,
+  key: string,
+  change: (items: string[]) => string[],
+): void {
+  const items: string[] = change(
+    (values.get(key) ?? "")
+      .split(",")
+      .map((item: string): string => item.trim())
+      .filter((item: string): boolean => item !== ""),
+  );
+  if (items.length === 0) values.delete(key);
+  else values.set(key, items.join(","));
 }

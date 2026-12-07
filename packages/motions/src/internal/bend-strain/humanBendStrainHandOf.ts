@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../body-kinematics/readHumanBone";
 import type { IHumanBendChain } from "../bend-search/IHumanBendChain";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 
 /** Read the wrist constraint and clinical axes used to score hand strain. */

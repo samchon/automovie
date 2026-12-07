@@ -1,9 +1,12 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
-
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 
 /** Keep attitude setup outside the flight's time reader. */
 export function prepareFlightAttitude(

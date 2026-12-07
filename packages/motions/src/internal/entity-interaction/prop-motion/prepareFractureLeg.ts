@@ -1,5 +1,9 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMotionBallistic } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionBallistic,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IFractureCapture } from "./IFractureCapture";
 
 /** Prepare the rigid reference point at its authored release rate. */

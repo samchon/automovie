@@ -1,6 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
-import { AutoMovieArchetypeLighter } from "./AutoMovieArchetypeLighter";
 import type { ISmokingPropDrawParams } from "../internal/handheld-accessories/ISmokingPropDrawParams";
 import { SMOKING_PROP_DRAW_BANDS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_BANDS";
 import { SMOKING_PROP_DRAW_KINDS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_KINDS";
@@ -11,8 +9,9 @@ import type { SmokingPropDrawDimension } from "../internal/handheld-accessories/
 import type { SmokingPropDrawFigures } from "../internal/handheld-accessories/SmokingPropDrawFigures";
 import type { SmokingPropDrawKind } from "../internal/handheld-accessories/SmokingPropDrawKind";
 import type { SmokingPropDrawModel } from "../internal/handheld-accessories/SmokingPropDrawModel";
-
 import { createSmokingArchetype } from "../internal/handheld-accessories/createSmokingArchetype";
+import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
+import { AutoMovieArchetypeLighter } from "./AutoMovieArchetypeLighter";
 
 /** Public operations for Auto Movie Archetype Smoking. */
 export namespace AutoMovieArchetypeSmoking {

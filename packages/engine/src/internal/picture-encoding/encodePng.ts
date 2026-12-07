@@ -1,10 +1,11 @@
+import type { IAutoMovieEncodePng } from "@automovie/interface";
+
 import { PNG_SIGNATURE } from "../texture-admission/PNG_SIGNATURE";
 import { PNG_CHANNEL_COLOUR_TYPES } from "./PNG_CHANNEL_COLOUR_TYPES";
 import { concatBytes } from "./concatBytes";
 import { encodeBase64 } from "./encodeBase64";
 import { encodePngChunk } from "./encodePngChunk";
 import { writeUint32BigEndian } from "./writeUint32BigEndian";
-import type { IAutoMovieEncodePng } from "@automovie/interface";
 
 /**
  * Encode raw 8-bit pixels as a PNG file in padded base64: a signature, `IHDR`,

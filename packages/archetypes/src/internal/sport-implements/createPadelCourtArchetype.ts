@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypePadelCourt } from "../../sport/AutoMovieArchetypePadelCourt";
 import { PADEL_COURT_LENGTH } from "./PADEL_COURT_LENGTH";
 import { PADEL_COURT_NET } from "./PADEL_COURT_NET";
@@ -41,11 +37,7 @@ export function createPadelCourtArchetype(
   const end: number = PADEL_COURT_LENGTH / 2;
   builder.box(
     "net",
-    AutoMovieEngineVector3.create(
-      PADEL_COURT_WIDTH,
-      PADEL_COURT_NET,
-      0.004,
-    ),
+    AutoMovieEngineVector3.create(PADEL_COURT_WIDTH, PADEL_COURT_NET, 0.004),
     AutoMovieEngineVector3.create(0, PADEL_COURT_NET / 2, 0),
     { color: "#202020" },
   );
@@ -53,11 +45,7 @@ export function createPadelCourtArchetype(
     const name: string = z < 0 ? "near" : "far";
     builder.box(
       `${name}BackWall`,
-      AutoMovieEngineVector3.create(
-        PADEL_COURT_WIDTH,
-        PADEL_COURT_WALL,
-        sheet,
-      ),
+      AutoMovieEngineVector3.create(PADEL_COURT_WIDTH, PADEL_COURT_WALL, sheet),
       AutoMovieEngineVector3.create(
         0,
         PADEL_COURT_WALL / 2,

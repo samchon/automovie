@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanLegPrior } from "@automovie/interface";
+
 import { HUMAN_LEG_PRIOR_PRIOR } from "../../leg/leg-prior/HUMAN_LEG_PRIOR_PRIOR";
 
 /**

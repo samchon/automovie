@@ -1,11 +1,11 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanF1PlacementDirection } from "./f1-placement/humanF1PlacementDirection";
 import { humanConicReliefList } from "../conic/conic-relief/humanConicReliefList";
 import { humanConicReliefMirrored } from "../conic/conic-relief/humanConicReliefMirrored";
 import { humanConicSectionBilateral } from "../conic/conic-section/humanConicSectionBilateral";
 import { humanF1JointsAxisCrown } from "../kinematics/f1-joints/humanF1JointsAxisCrown";
 import { humanF1JointsAxisFloor } from "../kinematics/f1-joints/humanF1JointsAxisFloor";
+import { humanF1PlacementDirection } from "./f1-placement/humanF1PlacementDirection";
 
 /**
  * f1's trunk tape wall.

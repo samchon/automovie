@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
 import type { ISiteSample } from "./ISiteSample";
 
 /** The selected frame and requested material sites sampled for one prop. */

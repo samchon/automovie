@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanLieDown } from "@automovie/interface";
 
 import { limbOf } from "../locomotion/limbOf";
-import type { IStance } from "./tree-climb-route/IStance";
-import type { IHold } from "./tree-climb-route/IHold";
 import { GROUPS } from "./tree-climb-route-forms/GROUPS";
+import type { IHold } from "./tree-climb-route/IHold";
+import type { IStance } from "./tree-climb-route/IStance";
 
 /** Expand stance changes into grouped hold transfers, with their preferred poses. */
 export function treeClimbRouteExpand(
@@ -71,9 +71,7 @@ export function treeClimbRouteExpand(
         : stance.approach;
       out.push({
         holds: current,
-        event: last
-          ? stance.event
-          : `${stance.event}${GROUPS[r]}`,
+        event: last ? stance.event : `${stance.event}${GROUPS[r]}`,
         ...(prefer === undefined ? {} : { prefer }),
       });
     }

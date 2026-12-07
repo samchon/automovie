@@ -1,4 +1,5 @@
 import type { AutoMovieEnginePhysics } from "@automovie/engine";
+
 import type { IGroup } from "./IGroup";
 
 /** A group's phalanges with each one's prepared distance to each shape. */

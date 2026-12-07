@@ -1,18 +1,25 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanLegConstruction, IAutoMovieHumanLegLaw, IAutoMovieHumanPolarSection, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
-import { HUMAN_LEG_LAW_LAST_INTERIOR } from "./HUMAN_LEG_LAW_LAST_INTERIOR";
-import { HUMAN_LEG_PRIOR_PRIOR } from "../leg-prior/HUMAN_LEG_PRIOR_PRIOR";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieHumanLegLaw,
+  IAutoMovieHumanPolarSection,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
+
 import { humanLegAnkleSeamLift } from "../../foot/leg-ankle-seam/humanLegAnkleSeamLift";
 import { humanLegAnkleSeamResidual } from "../../foot/leg-ankle-seam/humanLegAnkleSeamResidual";
 import { humanLegAnkleSeamRing } from "../../foot/leg-ankle-seam/humanLegAnkleSeamRing";
+import { humanPolarSectionGirth } from "../../loft-curves/polar-section/humanPolarSectionGirth";
+import { humanPolarSectionMeasure } from "../../loft-curves/polar-section/humanPolarSectionMeasure";
 import { humanLegCrotchRootRing } from "../leg-crotch-root/humanLegCrotchRootRing";
+import { HUMAN_LEG_PRIOR_PRIOR } from "../leg-prior/HUMAN_LEG_PRIOR_PRIOR";
+import { HUMAN_LEG_LAW_LAST_INTERIOR } from "./HUMAN_LEG_LAW_LAST_INTERIOR";
 import { humanLegLawAxisCurves } from "./humanLegLawAxisCurves";
 import { humanLegLawLevel } from "./humanLegLawLevel";
 import { humanLegLawPrepareBare } from "./humanLegLawPrepareBare";
 import { humanLegLawUnit } from "./humanLegLawUnit";
-import { humanPolarSectionGirth } from "../../loft-curves/polar-section/humanPolarSectionGirth";
-import { humanPolarSectionMeasure } from "../../loft-curves/polar-section/humanPolarSectionMeasure";
-
 
 /** Read the neighbours' keys and solve this person's radius correction. */
 export function humanLegLawPrepare(
@@ -146,7 +153,9 @@ export function humanLegLawPrepare(
   const bare = humanLegLawPrepareBare(family);
 
   // The trunk owns the crotch ring's place, so the thigh leans onto it.
-  const reached: IAutoMovieHumanLegLaw.IBare = bare(HUMAN_LEG_LAW_LAST_INTERIOR);
+  const reached: IAutoMovieHumanLegLaw.IBare = bare(
+    HUMAN_LEG_LAW_LAST_INTERIOR,
+  );
   family.crotchOffset = {
     forward:
       crotchSection.centre[0] +

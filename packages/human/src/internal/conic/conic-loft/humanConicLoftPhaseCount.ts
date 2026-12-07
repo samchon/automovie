@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { HUMAN_LOFT_STATIONS_BODY_PITCH_MM } from "../../loft-sampling/loft-stations/HUMAN_LOFT_STATIONS_BODY_PITCH_MM";
 
 /**

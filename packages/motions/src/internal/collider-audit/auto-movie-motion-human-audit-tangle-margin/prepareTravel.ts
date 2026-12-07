@@ -1,5 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 /**
  * How far any point of each segment of a body moved from a motion's first

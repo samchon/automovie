@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { distance } from "../../vectors/vector3/distance";
 import { dot } from "../../vectors/vector3/dot";

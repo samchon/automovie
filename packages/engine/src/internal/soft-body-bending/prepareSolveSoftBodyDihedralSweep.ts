@@ -1,7 +1,7 @@
-import { prepareSoftBodyDihedralAngle } from "./prepareSoftBodyDihedralAngle";
-import { prepareSoftBodyDihedralGradient } from "./prepareSoftBodyDihedralGradient";
 import type { ISoftBodyDihedralFold } from "./ISoftBodyDihedralFold";
 import type { ISoftBodyDihedralFoldVertex } from "./ISoftBodyDihedralFoldVertex";
+import { prepareSoftBodyDihedralAngle } from "./prepareSoftBodyDihedralAngle";
+import { prepareSoftBodyDihedralGradient } from "./prepareSoftBodyDihedralGradient";
 
 /**
  * Prepare the sweep of compliant dihedral bends over a sheet, in place, each

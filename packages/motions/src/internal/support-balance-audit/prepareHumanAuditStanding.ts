@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
+
 import type { IHumanAuditBalanceContact } from "./IHumanAuditBalanceContact";
 import { prepareArriving } from "./prepareArriving";
 import { prepareHumanAuditBalanceContacts } from "./prepareHumanAuditBalanceContacts";
@@ -8,7 +9,10 @@ export function prepareHumanAuditStanding(
   motion: IAutoMovieMotionHumanAuditMotion,
   windows: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
 ): (t: number, until?: number) => boolean {
-  const contacts: readonly IHumanAuditBalanceContact[] = prepareHumanAuditBalanceContacts(motion, windows);
+  const contacts: readonly IHumanAuditBalanceContact[] = prepareHumanAuditBalanceContacts(
+    motion,
+    windows,
+  );
   const arriving: (t: number, until: number, feet: boolean) => boolean =
     prepareArriving(contacts);
   const planted: readonly IHumanAuditBalanceContact[] = contacts.filter(
@@ -16,14 +20,16 @@ export function prepareHumanAuditStanding(
   );
   const feet: readonly (readonly IHumanAuditBalanceContact[])[] = [
     planted.filter((c: IHumanAuditBalanceContact): boolean => c.foot === "left"),
-    planted.filter((c: IHumanAuditBalanceContact): boolean => c.foot === "right"),
+    planted.filter(
+      (c: IHumanAuditBalanceContact): boolean => c.foot === "right",
+    ),
   ];
   return (t: number, until: number = t): boolean => {
     // A part bearing on the ground besides the feet (a knee, a palm): the
     // body is read while every open window bears on the ground and one of
     // them is such a part, its base those contacts and the planted feet.
-    const open: IHumanAuditBalanceContact[] = contacts.filter((c: IHumanAuditBalanceContact): boolean =>
-      c.holds(t),
+    const open: IHumanAuditBalanceContact[] = contacts.filter(
+      (c: IHumanAuditBalanceContact): boolean => c.holds(t),
     );
     if (open.some((c: IHumanAuditBalanceContact): boolean => c.bear))
       return (

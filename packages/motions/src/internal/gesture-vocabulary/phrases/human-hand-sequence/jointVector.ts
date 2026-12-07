@@ -1,4 +1,7 @@
-import type { IAutoMovieJointPose, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A joint's clinical angles as a vector, each missing angle at zero. */
 export function jointVector(joint: IAutoMovieJointPose): IAutoMovieVector3 {

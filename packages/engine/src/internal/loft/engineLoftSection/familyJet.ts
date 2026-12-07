@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftSectionJet, IAutoMovieLoftSectionLegacy } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionJet,
+  IAutoMovieLoftSectionLegacy,
+} from "@automovie/interface";
 
 import { jet as legacyJet } from "../engineLoftSectionLegacy/jet";
 import { jet as nativeJet } from "../engineLoftSectionNative/jet";

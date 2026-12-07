@@ -1,8 +1,11 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import type { IAutoMovieHumanBodyApertures, IAutoMovieLoftChain } from "@automovie/interface";
-import { humanBodyAperturesSplit } from "./humanBodyAperturesSplit";
-import { humanLoftApertureSigned } from "../../loft-sampling/loft-aperture/humanLoftApertureSigned";
+import type {
+  IAutoMovieHumanBodyApertures,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
+import { humanLoftApertureSigned } from "../../loft-sampling/loft-aperture/humanLoftApertureSigned";
+import { humanBodyAperturesSplit } from "./humanBodyAperturesSplit";
 
 /**
  * Stations refined wherever a chain's rings pass near an opening.

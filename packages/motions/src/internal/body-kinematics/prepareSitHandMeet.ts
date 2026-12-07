@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { IProps as ISitHandMeetProps } from "../seated-placement/sit-hand-meet/IProps";
 import type { Posture as SitHandMeetPosture } from "../seated-placement/sit-hand-meet/Posture";
 import type { ILowering } from "./prepare-sit-hand-meet/ILowering";

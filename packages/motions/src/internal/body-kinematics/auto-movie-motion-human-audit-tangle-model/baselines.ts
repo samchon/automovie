@@ -1,7 +1,11 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareMotionHumanAuditDepths } from "../../collider-audit/prepareMotionHumanAuditDepths";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { prepareMotionHumanAuditDepths } from "../../collider-audit/prepareMotionHumanAuditDepths";
 import type { Target as AutoMovieMotionHumanAuditTangleModelTarget } from "./Target";
 
 /**
@@ -27,9 +31,7 @@ export function baselines(
   for (let j: number = 0; j < parts.length; j++) {
     const target: ReturnType<typeof prepareMotionHumanAuditDepths> =
       prepareMotionHumanAuditDepths(parts[j]!.shapes);
-    const atRest: AutoMovieMotionHumanAuditTangleModelTarget = target(
-      rest[j]!,
-    );
+    const atRest: AutoMovieMotionHumanAuditTangleModelTarget = target(rest[j]!);
     const standing: AutoMovieMotionHumanAuditTangleModelTarget = target(
       stance[j]!,
     );

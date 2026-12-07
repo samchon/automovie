@@ -1,8 +1,8 @@
 import type {
   IAutoMovieRecoveryChartFit,
 } from "@automovie/interface";
-import { fitRecoveryChart } from "../internal/chart-fitting/fitRecoveryChart";
 
+import { fitRecoveryChart } from "../internal/chart-fitting/fitRecoveryChart";
 
 /**
  * Joint Bernstein fitting with fixed shared coefficients and explicit box

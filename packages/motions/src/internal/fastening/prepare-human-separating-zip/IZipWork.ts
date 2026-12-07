@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
 /** One hand's stroke on one part of the separating zip. */
 export interface IZipWork<Instant extends string> {

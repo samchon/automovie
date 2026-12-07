@@ -1,13 +1,12 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
-import { createPolearmArchetype } from "../internal/stage-prop-geometry/createPolearmArchetype";
+import { POLEARM_BANDS } from "../internal/stage-prop-geometry/POLEARM_BANDS";
 import { POLEARM_HEAD_THICKNESS } from "../internal/stage-prop-geometry/POLEARM_HEAD_THICKNESS";
 import { POLEARM_LANCE_LENGTH } from "../internal/stage-prop-geometry/POLEARM_LANCE_LENGTH";
-import { POLEARM_UNITS } from "../internal/stage-prop-geometry/POLEARM_UNITS";
-import { POLEARM_BANDS } from "../internal/stage-prop-geometry/POLEARM_BANDS";
 import { POLEARM_MODELS } from "../internal/stage-prop-geometry/POLEARM_MODELS";
+import { POLEARM_UNITS } from "../internal/stage-prop-geometry/POLEARM_UNITS";
+import { createPolearmArchetype } from "../internal/stage-prop-geometry/createPolearmArchetype";
 
 /** Constructs the polearm archetype from its recipe. */
 export namespace AutoMovieArchetypePolearm {

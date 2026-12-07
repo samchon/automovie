@@ -1,7 +1,8 @@
+import type { IAutoMovieCaptureTime } from "@automovie/interface";
+
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { isCount } from "../capture-journal/isCount";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
-import type { IAutoMovieCaptureTime } from "@automovie/interface";
 
 /**
  * Check time on a subject clock, with an optional known grid index.

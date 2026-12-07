@@ -1,8 +1,9 @@
 import type * as THREE from "three";
-import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { createDetailNormalShaderPatch } from "../internal/surface-shaders/createDetailNormalShaderPatch";
+
 import { applyDetailNormalShading } from "../internal/surface-shaders/applyDetailNormalShading";
+import { createDetailNormalShaderPatch } from "../internal/surface-shaders/createDetailNormalShaderPatch";
 import { spliceDetailTangentNormal } from "../internal/surface-shaders/spliceDetailTangentNormal";
+import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
 
 /** Public operations for Auto Movie Render Detail Normal Shading. */
 export namespace AutoMovieRenderDetailNormalShading {

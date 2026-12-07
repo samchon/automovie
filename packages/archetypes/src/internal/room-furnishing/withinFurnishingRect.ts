@@ -1,5 +1,5 @@
-import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { FURNISHING_RECT_EPSILON } from "./FURNISHING_RECT_EPSILON";
+import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 
 /**
  * Whether the whole box lies inside the recipient bounds.

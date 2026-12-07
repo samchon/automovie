@@ -1,5 +1,13 @@
-import { AutoMovieEnginePhysics, type AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
-import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { circlePoints } from "./circlePoints";
 
 /**

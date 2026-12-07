@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { SOLID_RAIL_ROUNDING } from "./SOLID_RAIL_ROUNDING";
 import { SOLID_RAIL_STEPS } from "./SOLID_RAIL_STEPS";

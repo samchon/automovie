@@ -12,10 +12,7 @@ export function prepareHeldFormationSegments<State>(
     end = Math.max(end, segment.start, segment.end);
     return end;
   });
-  const after = prepareFirstAfter(
-    times.length,
-    (index) => times[index]!,
-  );
+  const after = prepareFirstAfter(times.length, (index) => times[index]!);
   return (t): State => {
     if (segments.length === 0 || t < segments[0]!.start) return identity;
     const index = after(t);

@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IArmourProfileCell } from "./IArmourProfileCell";
 
+import type { IArmourProfileCell } from "./IArmourProfileCell";
 import { distanceArmourCell } from "./distanceArmourCell";
 
 /**

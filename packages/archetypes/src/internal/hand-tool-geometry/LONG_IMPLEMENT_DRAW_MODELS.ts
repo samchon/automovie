@@ -1,6 +1,6 @@
-import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 import type { ILongImplementDrawKindModels } from "./ILongImplementDrawKindModels";
 import type { LongImplementDrawFigures } from "./LongImplementDrawFigures";
+import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 
 /**
  * Each kind's models whole, the default first, length and mass: 183 cm and

@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanTrunkFeatureFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanTrunkFeatureFrame,
+} from "@automovie/interface";
 
 /**
  * A frame's point as a body point.

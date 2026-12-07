@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Read a shape's core points about its centre; none for a sphere. */
 export function readGjkCorePoints(

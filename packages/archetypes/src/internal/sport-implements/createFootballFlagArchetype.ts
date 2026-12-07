@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeFootballFlag } from "../../sport/AutoMovieArchetypeFootballFlag";
 import { FOOTBALL_FLAG_LENGTH } from "./FOOTBALL_FLAG_LENGTH";
 import { FOOTBALL_FLAG_THICKNESS } from "./FOOTBALL_FLAG_THICKNESS";
@@ -41,11 +37,7 @@ export function createFootballFlagArchetype(
       FOOTBALL_FLAG_LENGTH,
       FOOTBALL_FLAG_THICKNESS,
     ),
-    AutoMovieEngineVector3.create(
-      0,
-      -FOOTBALL_FLAG_LENGTH / 2,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, -FOOTBALL_FLAG_LENGTH / 2, 0),
     { color: "#e8452c" },
   );
   for (const [id, y] of [

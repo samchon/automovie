@@ -1,8 +1,8 @@
 import type { IPosedBody } from "../body-momentum/IPosedBody";
-import type { IKnots as ITabulateAirborneShapeKnotsKnots } from "./tabulate-airborne-shape-knots/IKnots";
-import type { IAirborneShapeKnotGrid } from "./IAirborneShapeKnotGrid";
 import type { IAirborneShapeKnot } from "./IAirborneShapeKnot";
+import type { IAirborneShapeKnotGrid } from "./IAirborneShapeKnotGrid";
 import { maximumAirborneShapeTurn } from "./maximumAirborneShapeTurn";
+import type { IKnots as ITabulateAirborneShapeKnotsKnots } from "./tabulate-airborne-shape-knots/IKnots";
 
 /**
  * Sample increasing knot seconds and their posed mass parts over a flight.

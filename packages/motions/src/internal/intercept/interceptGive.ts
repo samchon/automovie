@@ -1,16 +1,31 @@
-import { AutoMovieEngineMotionOscillator, AutoMovieEngineVector3, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanIntercept, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault, IAutoMovieMotionOscillator, IAutoMovieVector3, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedInput } from "@automovie/interface";
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { ZERO } from "../reference-frames/ZERO";
-import { readHumanNumericDefault as defaulted } from "../reach-placement/readHumanNumericDefault";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieEngineMotionOscillator,
+  AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanIntercept,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionOscillator,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { SETTLED } from "./SETTLED";
-import type { IHeld } from "./IHeld";
-import { prepareHeldAt } from "./prepareHeldAt";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { readHumanNumericDefault as defaulted } from "../reach-placement/readHumanNumericDefault";
+import { ZERO } from "../reference-frames/ZERO";
 import type { IGiven } from "./IGiven";
+import type { IHeld } from "./IHeld";
+import { SETTLED } from "./SETTLED";
 import { prepareGiven } from "./prepareGiven";
+import { prepareHeldAt } from "./prepareHeldAt";
 
 /**
  * The hands carried along the incoming velocity after the contact and back,
@@ -59,9 +74,7 @@ export function interceptGive<Instant extends string>(
   // The hands start along the object's incoming velocity at its speed, or
   // slower where that speed would carry them past the give's depth: the
   // excursion is linear in the initial rate (`peak`).
-  const speed: number = AutoMovieEngineVector3.length(
-    props.intercept.velocity,
-  );
+  const speed: number = AutoMovieEngineVector3.length(props.intercept.velocity);
   const rate: IAutoMovieVector3 =
     speed === 0
       ? ZERO

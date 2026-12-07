@@ -1,10 +1,16 @@
-import type { IAutoMovieHumanSourceDefinition, IAutoMovieHumanTrunkLegs, IAutoMovieHumanTrunkSectionFamily, IAutoMovieHumanTrunkTape, IAutoMovieHumanTrunkViews } from "@automovie/interface";
-import { humanTrunkViewPartDefine } from "../trunk-view-part/humanTrunkViewPartDefine";
-import { HUMAN_TRUNK_TAPE_PHASES } from "../trunk-tape/HUMAN_TRUNK_TAPE_PHASES";
-import { humanGlutealCutRecords } from "../gluteal-cut/humanGlutealCutRecords";
-import { humanTrunkLegsPair } from "./humanTrunkLegsPair";
-import { humanTrunkTapeParent } from "../trunk-tape/humanTrunkTapeParent";
+import type {
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanTrunkLegs,
+  IAutoMovieHumanTrunkSectionFamily,
+  IAutoMovieHumanTrunkTape,
+  IAutoMovieHumanTrunkViews,
+} from "@automovie/interface";
 
+import { humanGlutealCutRecords } from "../gluteal-cut/humanGlutealCutRecords";
+import { HUMAN_TRUNK_TAPE_PHASES } from "../trunk-tape/HUMAN_TRUNK_TAPE_PHASES";
+import { humanTrunkTapeParent } from "../trunk-tape/humanTrunkTapeParent";
+import { humanTrunkViewPartDefine } from "../trunk-view-part/humanTrunkViewPartDefine";
+import { humanTrunkLegsPair } from "./humanTrunkLegsPair";
 
 /** One shoulder trial prepares its actual whole trunk source and the legs that consume it. No raw loft, public-width clamp or alternate hip section supplies the cuts. */
 export function humanTrunkLegsTrial(
@@ -29,7 +35,10 @@ export function humanTrunkLegsTrial(
       input.top,
       sections,
     );
-  const legs: IAutoMovieHumanTrunkLegs.IInput["legs"] = humanTrunkLegsPair(input, parent);
+  const legs: IAutoMovieHumanTrunkLegs.IInput["legs"] = humanTrunkLegsPair(
+    input,
+    parent,
+  );
   return (["left", "right"] as const).map(
     (
       side: "left" | "right",

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
+
 import type { ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 import { readLeggedTableRange } from "../leggedTable-operations/readLeggedTableRange";
 

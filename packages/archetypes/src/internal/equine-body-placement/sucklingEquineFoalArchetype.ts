@@ -1,10 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { udderEquineFoalArchetype } from "./udderEquineFoalArchetype";
-
 
 /**
  * A foal's suckling: a touching muzzle reach onto the mare's udder over a

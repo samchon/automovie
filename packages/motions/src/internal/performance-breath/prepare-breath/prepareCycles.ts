@@ -1,8 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
+import { EXERTION_RATE } from "./EXERTION_RATE";
 import type { ICycles } from "./ICycles";
 import type { IExertionRead } from "./IExertionRead";
-import { EXERTION_RATE } from "./EXERTION_RATE";
 import { TIME_TOLERANCE } from "./TIME_TOLERANCE";
 
 /**

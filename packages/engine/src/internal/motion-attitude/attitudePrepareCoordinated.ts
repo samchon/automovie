@@ -1,11 +1,14 @@
-import type { IAutoMovieVector3, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionAttitude } from "../../motion/AutoMovieEngineMotionAttitude";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-
-import type { AutoMovieEngineMotionAttitude } from "../../motion/AutoMovieEngineMotionAttitude";
 
 /**
  * Turns a body so the force along its up axis gives it its acceleration.
@@ -47,10 +50,7 @@ export function attitudePrepareCoordinated(
         size,
         "Keep the attitude before the fall: in free fall no force sets one.",
       );
-    const up: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      force,
-      1 / size,
-    );
+    const up: IAutoMovieVector3 = AutoMovieEngineVector3.scale(force, 1 / size);
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
       up,
       AutoMovieEngineVector3.normalize(props.forward),

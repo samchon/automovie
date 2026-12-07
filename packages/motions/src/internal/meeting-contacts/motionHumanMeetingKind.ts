@@ -1,17 +1,27 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanMeeting, IAutoMovieMotionMeetingKind, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionMeetingRole, IAutoMovieMotionHumanTarget, IAutoMovieMotionMeetingTiming } from "@automovie/interface";
+import { AutoMovieEngineText, AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionMeetingTiming,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { fitHumanMeetingClasp } from "../collider-placement/fitHumanMeetingClasp";
+import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
+import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
 import type { IHumanMeetingKindDeclared } from "./IHumanMeetingKindDeclared";
-import { prepareHumanMeetingKindDeclared } from "./prepareHumanMeetingKindDeclared";
 import type { IHumanMeetingKindMet } from "./IHumanMeetingKindMet";
 import type { IHumanMeetingKindPivot } from "./IHumanMeetingKindPivot";
-import { AutoMovieEngineVector3, AutoMovieEngineText } from "@automovie/engine";
 import { humanMeetingKindEdge } from "./humanMeetingKindEdge";
-import { refuseHumanMeetingKind } from "./refuseHumanMeetingKind";
-import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
-import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { humanMeetingKindNormal } from "./humanMeetingKindNormal";
-import { fitHumanMeetingClasp } from "../collider-placement/fitHumanMeetingClasp";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanMeetingKindDeclared } from "./prepareHumanMeetingKindDeclared";
+import { refuseHumanMeetingKind } from "./refuseHumanMeetingKind";
 
 /**
  * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,

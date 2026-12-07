@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { MarchingConstructionBuilder } from "./MarchingConstructionBuilder";
 import type { MarchingConstructionDrawn } from "./MarchingConstructionDrawn";
 

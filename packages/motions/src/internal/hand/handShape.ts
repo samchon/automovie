@@ -1,12 +1,21 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionInfluence, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedJoint, IAutoMovieJointPose } from "@automovie/interface";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionInfluence,
+} from "@automovie/interface";
+
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
-
-import { RAMP } from "./RAMP";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { FINGERS } from "./FINGERS";
+import { RAMP } from "./RAMP";
 
 /**
  * Holds the fingers in a named shape (a fist, a flat palm, a point) over a

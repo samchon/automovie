@@ -1,10 +1,9 @@
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
-
-import type { IPassageSearchPair } from "./IPassageSearchPair";
-import { edgePassageSearch } from "./edgePassageSearch";
 import type { IPassageSearchMinimum } from "./IPassageSearchMinimum";
-import { leastPassageSearch } from "./leastPassageSearch";
+import type { IPassageSearchPair } from "./IPassageSearchPair";
 import { conflictPassageSearch } from "./conflictPassageSearch";
+import { edgePassageSearch } from "./edgePassageSearch";
+import { leastPassageSearch } from "./leastPassageSearch";
 
 /**
  * One pair's conflicts: each run of instants inside the margin, and each
@@ -33,7 +32,9 @@ export function scanPassageSearch(
       for (let m: number = k + 1; m <= end; ++m)
         if (slack[m]! < slack[deepest]!) deepest = m;
       const enter: number =
-        k === 0 ? times[0]! : edgePassageSearch(below, times[k - 1]!, times[k]!);
+        k === 0
+          ? times[0]!
+          : edgePassageSearch(below, times[k - 1]!, times[k]!);
       const leave: number =
         end === last
           ? times[last]!
@@ -61,10 +62,15 @@ export function scanPassageSearch(
       ++k;
       continue;
     }
-    const refined: IPassageSearchMinimum = leastPassageSearch(pair, before, after, {
-      seconds: times[k]!,
-      clearance: slack[k]! + pair.required,
-    });
+    const refined: IPassageSearchMinimum = leastPassageSearch(
+      pair,
+      before,
+      after,
+      {
+        seconds: times[k]!,
+        clearance: slack[k]! + pair.required,
+      },
+    );
     if (refined.clearance >= pair.required) {
       ++k;
       continue;

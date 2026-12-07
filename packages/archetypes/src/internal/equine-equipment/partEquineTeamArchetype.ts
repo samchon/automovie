@@ -3,9 +3,10 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
 /**
  * A posed part's world origin.

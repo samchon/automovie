@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { prepare as prepareHumanFlightDiveLineupPrepare } from "../airborne-motion/prepare-human-flight-dive-lineup/prepare";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
+import { prepare as prepareHumanFlightDiveLineupPrepare } from "../airborne-motion/prepare-human-flight-dive-lineup/prepare";
 import { flightPrepareWaterEntry } from "./flightPrepareWaterEntry";
 
 /**

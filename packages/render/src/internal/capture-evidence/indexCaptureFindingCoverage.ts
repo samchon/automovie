@@ -14,7 +14,10 @@ export function indexCaptureFindingCoverage(
     new Map();
   if (obligations.size === 0) return indexed;
   for (const range of audit.coverage) {
-    const key: string = captureFindingObligationKey(range.scope, range.coverage);
+    const key: string = captureFindingObligationKey(
+      range.scope,
+      range.coverage,
+    );
     if (!obligations.has(key)) continue;
     const ranges: IAutoMovieInspectionDiagnostics.ICoverageRange[] | undefined =
       indexed.get(key);

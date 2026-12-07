@@ -1,4 +1,5 @@
 import type { IAutoMovieProjectile } from "@automovie/interface";
+
 import { prepareProjectileDragFlight } from "../projectile-flight/prepareProjectileDragFlight";
 import type { IProjectileDragDepartureDragFlight } from "./IProjectileDragDepartureDragFlight";
 

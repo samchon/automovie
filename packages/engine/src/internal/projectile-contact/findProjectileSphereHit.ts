@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieProjectile,
-  IAutoMovieSphere,
   IAutoMovieHit,
+  IAutoMovieProjectile,
   IAutoMovieProjectileState,
+  IAutoMovieSphere,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareProjectileSegmentSphere } from "./prepareProjectileSegmentSphere";
 import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
 import { prepareLerp } from "../vectors/vector3";
+import { prepareProjectileSegmentSphere } from "./prepareProjectileSegmentSphere";
 
 /**
  * March a {@link IAutoMovieProjectile} over `[0, tMax]` in `steps` straight

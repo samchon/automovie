@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
 
 /**

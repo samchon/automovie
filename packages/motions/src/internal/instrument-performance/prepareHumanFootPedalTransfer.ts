@@ -37,8 +37,9 @@ export function prepareHumanFootPedalTransfer(
   const support = plant?.support;
   if (!context.entry.feet[side].planted || context.carrier !== undefined || plant === undefined || support?.kind !== "ground")
     throw refuseHumanFootPedalTransfer("the foot needs a stationary ground plant for its transfer");
-  const offsets: IAutoMovieVector3[] = HUMAN_FOOT_PEDAL_SOLE.map((point): IAutoMovieVector3 =>
-    prepareHumanFootOffset(context.body, side, point)(toes),
+  const offsets: IAutoMovieVector3[] = HUMAN_FOOT_PEDAL_SOLE.map(
+    (point): IAutoMovieVector3 =>
+      prepareHumanFootOffset(context.body, side, point)(toes),
   );
   const heel: IAutoMovieVector3 = offsets[0]!;
   const ball: IAutoMovieVector3 = offsets[1]!;

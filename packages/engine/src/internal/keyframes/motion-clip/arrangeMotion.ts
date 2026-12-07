@@ -3,6 +3,7 @@ import {
   IAutoMovieMotion,
   type IAutoMoviePlacement,
 } from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
 /**

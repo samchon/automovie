@@ -1,6 +1,11 @@
-import type { IAutoMovieRigidTransform, IAutoMovieMotionFrameSample, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { prepareTurnRate } from "./prepareTurnRate";
 
 /**

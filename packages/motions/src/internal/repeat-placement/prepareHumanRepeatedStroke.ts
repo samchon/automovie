@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRepeat,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanRepeatedArm } from "./prepareHumanRepeatedArm";
 import { prepareHumanRepeatedJoints } from "./prepareHumanRepeatedJoints";

@@ -1,7 +1,14 @@
-import { AutoMovieEngineBoneNames, AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieResolvedBones, AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
-import { catchSphereHandPart } from "../catchSphereHandPart";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
+import { catchSphereHandPart } from "../catchSphereHandPart";
 import type { IApproach as IHumanPropCatchHandsApproach } from "./IApproach";
 import type { IReserved } from "./IReserved";
 

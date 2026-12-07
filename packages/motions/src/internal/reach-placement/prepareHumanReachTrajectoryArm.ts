@@ -1,5 +1,15 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAlignment";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
@@ -81,14 +91,8 @@ export function prepareHumanReachTrajectoryArm(
     ): IAutoMovieHumanLimbGoal => {
       const at: IAutoMovieRigidTransform = frame(posture, t);
       const rotation: IAutoMovieQuaternion = align({
-        normal: AutoMovieEngineQuaternion.rotateVector(
-          at.rotation,
-          UP,
-        ),
-        forward: AutoMovieEngineQuaternion.rotateVector(
-          at.rotation,
-          FORWARD,
-        ),
+        normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
+        forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
       });
       return armGoal(posture, t, {
         surface,
@@ -137,14 +141,8 @@ export function prepareHumanReachTrajectoryArm(
               AutoMovieEngineQuaternion.multiply(
                 onto(
                   AutoMovieEngineQuaternion.rotateVector(whole, line),
-                  AutoMovieEngineQuaternion.rotateVector(
-                    at.rotation,
-                    FORWARD,
-                  ),
-                  AutoMovieEngineQuaternion.rotateVector(
-                    at.rotation,
-                    UP,
-                  ),
+                  AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
+                  AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
                 ),
                 whole,
               ),

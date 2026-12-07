@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionHop } from "@automovie/engine";
+
 import { hop as hopImplementation } from "../internal/nonhuman-locomotion/frog";
 
 /** Action templates for frogs. */

@@ -4,16 +4,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";
 import { prepareComponent } from "../physical-joint-targets/prepareComponent";
+import { normalize } from "../rotation/quaternion";
+import { add, cross, dot, scale } from "../vectors/vector3";
 import type {
   IProjectPhysicalJointVelocityAxis,
 } from "./IProjectPhysicalJointVelocityAxis";
 import type {
   IProjectPhysicalJointVelocityConstraint,
 } from "./IProjectPhysicalJointVelocityConstraint";
-import { add, cross, dot, scale } from "../vectors/vector3";
-import { normalize } from "../rotation/quaternion";
-import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";
 
 export function prepareProjectPhysicalJointVelocity(
   axes: readonly IAutoMoviePhysicalJointAxis[],
@@ -90,9 +90,7 @@ export function prepareProjectPhysicalJointVelocity(
       current: IAutoMovieQuaternion,
       requested: IAutoMovieVector3,
     ): IAutoMovieVector3 => {
-      const angles: number[] = nearest(
-        normalize(current),
-      );
+      const angles: number[] = nearest(normalize(current));
       return {
         x: clampX(angles, requested.x),
         y: clampY(angles, requested.y),
@@ -134,10 +132,7 @@ export function prepareProjectPhysicalJointVelocity(
         add(
           add(
             scale(unit, current.w ** 2),
-            scale(
-              cross(imaginary, unit),
-              current.w,
-            ),
+            scale(cross(imaginary, unit), current.w),
           ),
           scale(imaginary, component),
         ),
@@ -160,10 +155,7 @@ export function prepareProjectPhysicalJointVelocity(
     for (let pass: number = 0; pass < 8; pass++) {
       let changed: boolean = false;
       for (const constraint of constraints) {
-        const speed: number = dot(
-          constraint.gradient,
-          velocity,
-        );
+        const speed: number = dot(constraint.gradient, velocity);
         const allowed: number = Math.max(
           constraint.minimum,
           Math.min(constraint.maximum, speed),

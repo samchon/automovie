@@ -36,7 +36,11 @@ export const THROWERS_BANDS: Readonly<{
       0.155,
       THROWERS_FINNEY_SOURCE,
     ),
-    pouchWidth: AutoMovieArchetypeBand.metres(0.04, 0.04, THROWERS_FINNEY_SOURCE),
+    pouchWidth: AutoMovieArchetypeBand.metres(
+      0.04,
+      0.04,
+      THROWERS_FINNEY_SOURCE,
+    ),
     launchSpeed: AutoMovieArchetypeBand.of(
       "m/s",
       32.1,

@@ -1,8 +1,12 @@
-import { AutoMovieEngineMotionTrajectory, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionTrajectory,
+} from "@automovie/engine";
 import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
 
-import type { IState } from "./IState";
 import type { IDescent } from "./IDescent";
+import type { IState } from "./IState";
 
 /** Integrate changing drag or a velocity that is off the vertical. */
 export function prepareDragInterval(
@@ -26,7 +30,14 @@ export function prepareDragInterval(
         const vz: number = state[5]!;
         const scale: number = drag(t) * Math.hypot(vx, vy, vz);
         return {
-          dx: [vx, vy, vz, -scale * vx, -AutoMovieEngineGravity.STANDARD - scale * vy, -scale * vz],
+          dx: [
+            vx,
+            vy,
+            vz,
+            -scale * vx,
+            -AutoMovieEngineGravity.STANDARD - scale * vy,
+            -scale * vz,
+          ],
         };
       },
     });

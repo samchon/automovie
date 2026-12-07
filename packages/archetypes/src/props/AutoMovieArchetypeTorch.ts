@@ -5,7 +5,6 @@ import { TORCH_HEAD_DIAMETER } from "../internal/practical-lighting/TORCH_HEAD_D
 import { TORCH_MODELS } from "../internal/practical-lighting/TORCH_MODELS";
 import { TORCH_PRESS } from "../internal/practical-lighting/TORCH_PRESS";
 import { TORCH_UNITS } from "../internal/practical-lighting/TORCH_UNITS";
-
 import { createTorchArchetype } from "../internal/practical-lighting/createTorchArchetype";
 
 /**

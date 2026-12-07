@@ -4,8 +4,8 @@ import { cross } from "../../vectors/vector3/cross";
 import { dot } from "../../vectors/vector3/dot";
 import { normalize } from "../../vectors/vector3/normalize";
 import { prepareSortedPlanarHull } from "../prepareSortedPlanarHull";
-import { comparePhysicalHullPlanarPoints } from "./comparePhysicalHullPlanarPoints";
 import type { IPhysicalHullPlanarPoint as IPlanarPoint } from "./IPhysicalHullPlanarPoint";
+import { comparePhysicalHullPlanarPoints } from "./comparePhysicalHullPlanarPoints";
 
 /**
  * Prepare a reader of a face's boundary indices.
@@ -27,9 +27,7 @@ export function preparePhysicalHullLoop(
         : Math.abs(normal.y) <= Math.abs(normal.z)
           ? { x: 0, y: 1, z: 0 }
           : { x: 0, y: 0, z: 1 };
-    const u: IAutoMovieVector3 = normalize(
-      cross(normal, seed),
-    );
+    const u: IAutoMovieVector3 = normalize(cross(normal, seed));
     const v: IAutoMovieVector3 = cross(normal, u);
     const flat: IPlanarPoint[] = [];
     points.forEach((p: IAutoMovieVector3, index: number): void => {

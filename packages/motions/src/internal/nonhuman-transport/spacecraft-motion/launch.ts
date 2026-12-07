@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionOrbit } from "@automovie/engine";
-import { bindEntityRootMotion } from "../bindEntityRootMotion";
+
 import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
+import { bindEntityRootMotion } from "../bindEntityRootMotion";
 
 /**
  * Stage a launch and gravity turn from a level pad.

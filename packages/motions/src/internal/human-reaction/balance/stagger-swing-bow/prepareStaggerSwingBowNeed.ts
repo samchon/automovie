@@ -32,10 +32,16 @@ export function prepareStaggerSwingBowNeed(
     outline: readonly IAutoMovieVector3[],
     u: number,
   ): readonly [number, number] => {
-    const [qLo, qHi]: [number, number] = readStaggerSwingBowExtent(outline, along);
+    const [qLo, qHi]: [number, number] = readStaggerSwingBowExtent(
+      outline,
+      along,
+    );
     if (qHi <= bLo || qLo >= bHi) return [-Infinity, -Infinity];
     const bump: number = 16 * u * u * (1 - u) * (1 - u);
-    const [pLo, pHi]: [number, number] = readStaggerSwingBowExtent(outline, normal);
+    const [pLo, pHi]: [number, number] = readStaggerSwingBowExtent(
+      outline,
+      normal,
+    );
     return [
       bump > 0 ? (aHi - pLo) / bump : aHi > pLo ? Infinity : 0,
       bump > 0 ? (pHi - aLo) / bump : pHi > aLo ? Infinity : 0,

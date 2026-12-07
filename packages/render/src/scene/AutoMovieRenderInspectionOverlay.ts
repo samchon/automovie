@@ -1,7 +1,8 @@
 import type * as THREE from "three";
-import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "./IAutoMovieRenderInspectionDiagnosticOverlay";
-import { createInspectionDots } from "../internal/diagnostic-overlays/createInspectionDots";
+
 import { createInspectionDiagnosticOverlay } from "../internal/diagnostic-overlays/createInspectionDiagnosticOverlay";
+import { createInspectionDots } from "../internal/diagnostic-overlays/createInspectionDots";
+import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "./IAutoMovieRenderInspectionDiagnosticOverlay";
 
 /** Public operations for Auto Movie Render Inspection Overlay. */
 export namespace AutoMovieRenderInspectionOverlay {

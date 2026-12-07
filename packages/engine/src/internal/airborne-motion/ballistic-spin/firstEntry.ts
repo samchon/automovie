@@ -1,6 +1,5 @@
 import { AutoMovieEngineCurve } from "../../../geometry/AutoMovieEngineCurve";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-
 import type { IMagnusStep } from "./IMagnusStep";
 import type { ISpinPlane } from "./ISpinPlane";
 import { readStep } from "./readStep";

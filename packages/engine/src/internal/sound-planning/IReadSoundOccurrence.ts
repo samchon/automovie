@@ -1,4 +1,5 @@
 import { IAutoMovieProductionSoundEvent } from "@automovie/interface";
+
 import type { ISoundMass } from "./ISoundMass";
 
 export interface IReadSoundOccurrence {

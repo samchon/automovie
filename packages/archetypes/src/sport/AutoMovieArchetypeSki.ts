@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SKI_BANDS } from "../internal/sport-implements/SKI_BANDS";
 import { SKI_LENGTHS } from "../internal/sport-implements/SKI_LENGTHS";
 import { SKI_UNITS } from "../internal/sport-implements/SKI_UNITS";

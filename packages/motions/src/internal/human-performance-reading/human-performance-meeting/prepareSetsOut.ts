@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
+
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 
 /**
  * The second a partner sets out for its part of a mutual act while that part

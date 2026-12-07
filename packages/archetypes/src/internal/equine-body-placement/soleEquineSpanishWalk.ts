@@ -4,6 +4,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { endEquineBar } from "./endEquineBar";
 import { radiusEquineBar } from "./radiusEquineBar";

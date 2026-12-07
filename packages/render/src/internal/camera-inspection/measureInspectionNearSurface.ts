@@ -1,15 +1,16 @@
 import { AutoMovieEngineText } from "@automovie/engine";
 import type { IAutoMovieMeshRayHit } from "@automovie/interface";
 import * as THREE from "three";
-import { frameInspectionRay } from "../diagnostic-overlays/frameInspectionRay";
-import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
-import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
+
+import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import type { InspectionSurfacesResult } from "../collision-inspection/InspectionSurfacesResult";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
+import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
+import { frameInspectionRay } from "../diagnostic-overlays/frameInspectionRay";
+import type { INearSurfaceTally } from "./INearSurfaceTally";
 import { NEAR_SURFACE_GRID } from "./NEAR_SURFACE_GRID";
 import { drawnHit } from "./drawnHit";
-import type { INearSurfaceTally } from "./INearSurfaceTally";
 
 /**
  * Estimate near non-subject coverage from a 24 by 24 ray grid.

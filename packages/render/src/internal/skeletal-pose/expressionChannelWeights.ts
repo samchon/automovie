@@ -1,7 +1,7 @@
 import type { IAutoMovieExpression } from "@automovie/interface";
 
-import { clampExpressionWeight } from "./clampExpressionWeight";
 import { EXPRESSION_PRESET_CHANNELS } from "./EXPRESSION_PRESET_CHANNELS";
+import { clampExpressionWeight } from "./clampExpressionWeight";
 import { raiseExpressionWeight } from "./raiseExpressionWeight";
 
 /**

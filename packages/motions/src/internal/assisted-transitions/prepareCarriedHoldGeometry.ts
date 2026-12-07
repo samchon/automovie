@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingPose,
 } from "@automovie/interface";
+
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanCarriedCouplingPoseKey } from "./placement/prepareHumanCarriedCouplingPoseKey";
 import { held } from "./prepare-carried-hold-geometry/held";

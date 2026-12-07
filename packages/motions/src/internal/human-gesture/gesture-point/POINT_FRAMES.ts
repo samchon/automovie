@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
 /**
  * A pointing hand reads its eye and shoulder, without evaluating other limbs.

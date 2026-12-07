@@ -1,17 +1,18 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
+import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
+import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
-import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import { planQuadrupedLateralRestArchetype } from "../articulated-placement/planQuadrupedLateralRestArchetype";
+import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
 import { planQuadrupedRestArchetype } from "../quadruped-anatomy/planQuadrupedRestArchetype";
-import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
+import { restedEquineLibertyArchetype } from "../quadruped-placement/restedEquineLibertyArchetype";
 import type { EquineLibertyRestClip } from "./EquineLibertyRestClip";
 import type { EquineLibertyRestSample } from "./EquineLibertyRestSample";
-import { restedEquineLibertyArchetype } from "../quadruped-placement/restedEquineLibertyArchetype";
-import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
 
 /** Play liberty rows and an optional recline over a horse's ride after it halts. */
 export function afterEquineLibertyArchetype<Id extends string, D extends string>(
@@ -49,11 +50,7 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
   const clip: EquineLibertyRestClip<Id, D> =
     recline.lateral === undefined
       ? planQuadrupedRestArchetype(animal, params)
-      : planQuadrupedLateralRestArchetype(
-          animal,
-          params,
-          recline.lateral,
-        );
+      : planQuadrupedLateralRestArchetype(animal, params, recline.lateral);
   const from: number = recline.from;
   function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
     if (seconds < from) return stance.at(seconds);

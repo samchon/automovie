@@ -30,6 +30,7 @@ import { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewe
 import type { IAutoMovieViewerInspectorProps } from "../../inspector/IAutoMovieViewerInspectorProps";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorState } from "../../inspector/IAutoMovieViewerInspectorState";
+import type { IInspectorPickEntry } from "../inspection/IInspectorPickEntry";
 import { createInspectorState } from "../inspection/createInspectorState";
 import { describeInspectorPicks } from "../inspection/describeInspectorPicks";
 import { formatInspectorAddress } from "../inspection/formatInspectorAddress";
@@ -46,7 +47,6 @@ import { InspectorSelectionPanel } from "./panels/InspectorSelectionPanel";
 import { InspectorShadePanel } from "./panels/InspectorShadePanel";
 import { InspectorTimePanel } from "./panels/InspectorTimePanel";
 import { InspectorViewPanel } from "./panels/InspectorViewPanel";
-import type { IInspectorPickEntry } from "../inspection/IInspectorPickEntry";
 
 /** Compose the inspector panels and keep them synchronized with one mounted scene. */
 export function InspectorPage(

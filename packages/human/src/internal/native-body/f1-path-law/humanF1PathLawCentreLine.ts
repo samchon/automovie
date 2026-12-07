@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanConicRecentre, IAutoMovieHumanConicSection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicRecentre,
+  IAutoMovieHumanConicSection,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1Centres } from "../../../generation/AutoMovieHumanF1Centres";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicSectionResolve } from "../../conic/conic-section/humanConicSectionResolve";
@@ -23,9 +28,7 @@ import { humanF1CentresOffsets } from "../f1-centres/humanF1CentresOffsets";
  */
 export function humanF1PathLawCentreLine(family: IAutoMovieHumanConicLoft.IFamily, choice: "path" | "sections", scale?: number): IAutoMovieHumanConicRecentre.ILine {
   if (choice === "path") return { u: family.knots.map((): number => 0), v: family.knots.map((): number => 0) };
-  const read: (s: number) => number[] = humanConicLoftReader(
-    family,
-  );
+  const read: (s: number) => number[] = humanConicLoftReader(family);
   function reach(s: number): number {
     const chain: IAutoMovieHumanConicSection.IChain = humanConicSectionResolve(
       read(s),

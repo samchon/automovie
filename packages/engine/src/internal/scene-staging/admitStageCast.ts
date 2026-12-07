@@ -1,10 +1,10 @@
-import type { IStageCastMember } from "./IStageCastMember";
 import type {
   IAutoMovieStageActor,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
+import type { IStageCastMember } from "./IStageCastMember";
 
 /**
  * Check the correspondence between the cast and its placements. Duplicate cast

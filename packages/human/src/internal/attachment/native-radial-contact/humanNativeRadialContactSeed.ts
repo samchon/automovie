@@ -1,6 +1,6 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanNativeRadialContact } from "../../../generation/AutoMovieHumanNativeRadialContact";
 
+import type { AutoMovieHumanNativeRadialContact } from "../../../generation/AutoMovieHumanNativeRadialContact";
 import type { IHumanNativeRadialContactChart } from "./IHumanNativeRadialContactChart";
 
 /**
@@ -18,7 +18,11 @@ export function humanNativeRadialContactSeed(line: (s: number) => readonly numbe
     throw new Error("radial contact needs an ordered seed window and at least two samples");
   const o0: readonly number[] = host.at(0).origin;
   const o1: readonly number[] = host.at(1).origin;
-  const t: AutoMovieHumanNativeRadialContact.V = [o1[0]! - o0[0]!, o1[1]! - o0[1]!, o1[2]! - o0[2]!];
+  const t: AutoMovieHumanNativeRadialContact.V = [
+    o1[0]! - o0[0]!,
+    o1[1]! - o0[1]!,
+    o1[2]! - o0[2]!,
+  ];
   const speed2: number = t[0] * t[0] + t[1] * t[1] + t[2] * t[2];
   if (speed2 === Infinity || speed2 <= 0) throw new Error("radial contact host path has no direction");
   function dot(a: readonly number[], b: readonly number[]): number {

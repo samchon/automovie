@@ -1,13 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypeTissue } from "../../props/AutoMovieArchetypeTissue";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
-
-import { AutoMovieArchetypeTissue } from "../../props/AutoMovieArchetypeTissue";
 
 /** Build a flat tissue centred in the XZ plane with its bottom at Y zero. */
 export function createTissueArchetype(

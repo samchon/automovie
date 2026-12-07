@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
+import { createHorseArchetype } from "../internal/equine-animation-data/createHorseArchetype";
 import { HORSE_BACK } from "../internal/quadruped-anatomy/HORSE_BACK";
 import { HORSE_BODY } from "../internal/quadruped-anatomy/HORSE_BODY";
 import { HORSE_BUTTOCK } from "../internal/quadruped-anatomy/HORSE_BUTTOCK";
@@ -12,8 +11,8 @@ import { HORSE_STANCE } from "../internal/quadruped-anatomy/HORSE_STANCE";
 import type { IQuadrupedProportionsLengths } from "../internal/quadruped-anatomy/IQuadrupedProportionsLengths";
 import type { IQuadrupedProportionsMassShares } from "../internal/quadruped-anatomy/IQuadrupedProportionsMassShares";
 import type { IQuadrupedProportionsStance } from "../internal/quadruped-anatomy/IQuadrupedProportionsStance";
-
-import { createHorseArchetype } from "../internal/equine-animation-data/createHorseArchetype";
+import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /** Public operations for Auto Movie Archetype Horse. */
 export namespace AutoMovieArchetypeHorse {

@@ -1,8 +1,9 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IHandshakeOfferShape } from "./IHandshakeOfferShape";
+
 import { HANDSHAKE_OFFER_ELBOW } from "./HANDSHAKE_OFFER_ELBOW";
 import { HANDSHAKE_OFFER_RESOLUTION } from "./HANDSHAKE_OFFER_RESOLUTION";
 import { HANDSHAKE_OFFER_SHOULDER } from "./HANDSHAKE_OFFER_SHOULDER";
+import type { IHandshakeOfferShape } from "./IHandshakeOfferShape";
 import { readHandshakeReach } from "./readHandshakeReach";
 
 /**
@@ -33,7 +34,9 @@ export function readHandshakeOfferShape(
   function radians(degrees: number): number {
     return (degrees * Math.PI) / 180;
   }
-  const slope: number = radians(90 - HANDSHAKE_OFFER_SHOULDER - HANDSHAKE_OFFER_ELBOW);
+  const slope: number = radians(
+    90 - HANDSHAKE_OFFER_SHOULDER - HANDSHAKE_OFFER_ELBOW,
+  );
   const offered: number = radians(HANDSHAKE_OFFER_SHOULDER);
   const limit: number = readHandshakeReach(upper, higher);
 

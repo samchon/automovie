@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanFoot,
+} from "@automovie/interface";
+
 import type { ISprintSetChain } from "./ISprintSetChain";
 
 /**

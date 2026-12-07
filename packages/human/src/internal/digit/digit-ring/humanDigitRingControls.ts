@@ -1,6 +1,12 @@
-import type { IAutoMovieHumanDigitRing, IAutoMovieHumanDigitSection, IAutoMovieHumanDigitSector, IAutoMovieHumanSeamKnot } from "@automovie/interface";
-import { humanDigitSectorOf } from "../digit-sector/humanDigitSectorOf";
+import type {
+  IAutoMovieHumanDigitRing,
+  IAutoMovieHumanDigitSection,
+  IAutoMovieHumanDigitSector,
+  IAutoMovieHumanSeamKnot,
+} from "@automovie/interface";
+
 import { humanSeamKnotAssemble } from "../../seam/seam-knot/humanSeamKnotAssemble";
+import { humanDigitSectorOf } from "../digit-sector/humanDigitSectorOf";
 
 /**
  * The ring's control points in its plane, phase `2 pi m / count` from the

@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltConnector,
   IAutoMovieConnectorSectionAt,
 } from "@automovie/interface";
+
 import { connectorSection } from "../built-connector/connectorSection";
 
 /**

@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
+} from "@automovie/interface";
+
 import { HUMANOID_JOINT_AXES } from "../internal/kinematics/joint-axes/HUMANOID_JOINT_AXES";
 
 /**

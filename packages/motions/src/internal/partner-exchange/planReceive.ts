@@ -1,35 +1,59 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReceive, IAutoMovieMotionHumanActionPlan, AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPropReader, IAutoMovieMotionMeeting, IAutoMovieMotionHumanHandover, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPrehension, IAutoMovieQuaternion, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
-import { createHandoverMeetingKind } from "./createHandoverMeetingKind";
-import { HANDOVER_EXCHANGE_HEIGHT_RATIO } from "./HANDOVER_EXCHANGE_HEIGHT_RATIO";
-import { HANDOVER_RECEIVER_ROLE } from "./HANDOVER_RECEIVER_ROLE";
-import { HANDOVER_GIVER_ROLE } from "./HANDOVER_GIVER_ROLE";
-import { planHumanHandover } from "./planHumanHandover";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IExchangePlanLean } from "./IExchangePlanLean";
-import { measureHumanSeatedReachNeed } from "../seated-reach/measureHumanSeatedReachNeed";
-import { prepareHandshakeArm } from "./prepareHandshakeArm";
-import { prepareHumanSeatedReachPose } from "../seated-reach/prepareHumanSeatedReachPose";
-import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
-import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanHandover,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrehension,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanReceive,
+  IAutoMovieMotionMeeting,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHandoverCarried } from "./prepareHandoverCarried";
-import { prepareHandoverTip } from "./prepareHandoverTip";
-import { RECEIVE_ENTRY_PITCHES } from "./RECEIVE_ENTRY_PITCHES";
-import { HANDOVER_UPRIGHT_YAWS } from "./HANDOVER_UPRIGHT_YAWS";
-import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
+import { trajectoryArmAtPace } from "../arm-trajectory/trajectoryArmAtPace";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
-import { readPrehensionPeak } from "../prehension/readPrehensionPeak";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
-import { prepareHumanGripFingers } from "./prepareHumanGripFingers";
+import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
+import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
+import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
+import { readPrehensionPeak } from "../prehension/readPrehensionPeak";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { measureHumanSeatedReachNeed } from "../seated-reach/measureHumanSeatedReachNeed";
+import { prepareHumanSeatedReachPose } from "../seated-reach/prepareHumanSeatedReachPose";
+import { HANDOVER_EXCHANGE_HEIGHT_RATIO } from "./HANDOVER_EXCHANGE_HEIGHT_RATIO";
+import { HANDOVER_GIVER_ROLE } from "./HANDOVER_GIVER_ROLE";
+import { HANDOVER_RECEIVER_ROLE } from "./HANDOVER_RECEIVER_ROLE";
+import { HANDOVER_UPRIGHT_YAWS } from "./HANDOVER_UPRIGHT_YAWS";
+import type { IExchangePlanLean } from "./IExchangePlanLean";
 import type { IHandoverUprightFrame } from "./IHandoverUprightFrame";
-import { prepareHandoverUpright } from "./prepareHandoverUpright";
+import { RECEIVE_ENTRY_PITCHES } from "./RECEIVE_ENTRY_PITCHES";
+import { createHandoverMeetingKind } from "./createHandoverMeetingKind";
+import { planHumanHandover } from "./planHumanHandover";
+import { prepareHandoverCarried } from "./prepareHandoverCarried";
 import { prepareHandoverPosedYaw } from "./prepareHandoverPosedYaw";
-import { trajectoryArmAtPace } from "../arm-trajectory/trajectoryArmAtPace";
+import { prepareHandoverTip } from "./prepareHandoverTip";
+import { prepareHandoverUpright } from "./prepareHandoverUpright";
+import { prepareHandshakeArm } from "./prepareHandshakeArm";
+import { prepareHumanGripFingers } from "./prepareHumanGripFingers";
 
 /*
  * Taking a prop a giver holds out: the receiver's half of a handover.

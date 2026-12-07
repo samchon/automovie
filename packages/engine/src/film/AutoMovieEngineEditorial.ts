@@ -8,11 +8,11 @@ import {
   type IAutoMovieSequence,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePlayback } from "./AutoMovieEnginePlayback";
 import type { IEditorialMarkerTimelineProps } from "../internal/editorial-timeline/IEditorialMarkerTimelineProps";
 import { cutSequence as cutSequenceImplementation } from "../internal/editorial-timeline/cutSequence";
 import { sequenceEditorialMarkerTimeline as sequenceEditorialMarkerTimelineImplementation } from "../internal/editorial-timeline/sequenceEditorialMarkerTimeline";
 import { sequenceEventTimeline as sequenceEventTimelineImplementation } from "../internal/editorial-timeline/sequenceEventTimeline";
+import { AutoMovieEnginePlayback } from "./AutoMovieEnginePlayback";
 
 /** Cut a sequence and lay out its shot, event and editorial-marker timelines. */
 export namespace AutoMovieEngineEditorial {

@@ -1,8 +1,14 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineViewParameter } from "@automovie/engine";
-import type { IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
-import type { AutoMovieHumanNativeControlLaw } from "../../../generation/AutoMovieHumanNativeControlLaw";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewParameter,
+} from "@automovie/engine";
+import type {
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
-type IProtection = AutoMovieHumanNativeControlLaw.IProtection;
+import type { AutoMovieHumanNativeControlLaw } from "../../../generation/AutoMovieHumanNativeControlLaw";
 
 /**
  * Preserve an original scalar interval through native shared-jet quintic interpolation, or bind a junction.
@@ -187,6 +193,8 @@ export function humanNativeControlLawOutline(
     knots,
   };
 }
+
+type IProtection = AutoMovieHumanNativeControlLaw.IProtection;
 
 /**
  * Share of an outline's extent E (its largest knot magnitude) within which a junction's bound value, station slope (per mm) and station

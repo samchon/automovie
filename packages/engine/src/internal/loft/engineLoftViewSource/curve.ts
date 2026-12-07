@@ -1,4 +1,7 @@
-import type { IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { create } from "../../curve/engineViewOutline/create";
 

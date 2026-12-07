@@ -1,8 +1,9 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
 import type { IRespondXpbdArticulationPrepared } from "./IRespondXpbdArticulationPrepared";
 import type { RespondXpbdArticulationFactor } from "./RespondXpbdArticulationFactor";
+import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
 
 /**
  * Build and factor one tree for a position pass; none when singular.

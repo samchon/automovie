@@ -9,20 +9,14 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquineExpression } from "../../animals/AutoMovieArchetypeEquineExpression";
+import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { EquineNodding } from "./EquineNodding";
-import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
-import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
-import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
-import { admitEquineExpressionAdmission } from "./admitEquineExpressionAdmission";
-import { localEquineExpressionAdmission } from "./localEquineExpressionAdmission";
-import { prepareEnvelopeEquineExpressionAdmission } from "./prepareEnvelopeEquineExpressionAdmission";
-import { prepareTargetEquineExpressionAdmission } from "./prepareTargetEquineExpressionAdmission";
 import { EQUINE_EXPRESSION_CONSTANTS_CARRIAGES } from "../equine-animation-data/EQUINE_EXPRESSION_CONSTANTS_CARRIAGES";
 import { EQUINE_EXPRESSION_CONSTANTS_CHEW_DEGREES } from "../equine-animation-data/EQUINE_EXPRESSION_CONSTANTS_CHEW_DEGREES";
 import { EQUINE_EXPRESSION_CONSTANTS_CHEW_HZ } from "../equine-animation-data/EQUINE_EXPRESSION_CONSTANTS_CHEW_HZ";
@@ -36,29 +30,36 @@ import { EQUINE_EXPRESSION_CONSTANTS_TAILS } from "../equine-animation-data/EQUI
 import { EQUINE_EXPRESSION_CONSTANTS_YAWN_DEGREES } from "../equine-animation-data/EQUINE_EXPRESSION_CONSTANTS_YAWN_DEGREES";
 import type { EquineExpressionConstantsHeading } from "../equine-animation-data/EquineExpressionConstantsHeading";
 import type { EquineExpressionConstantsHeld } from "../equine-animation-data/EquineExpressionConstantsHeld";
+import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
+import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
+import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
+import { prepareQuadrupedFrames } from "../quadruped-placement/prepareQuadrupedFrames";
+import type { EquineHeadTrajectoryTurnReader } from "./EquineHeadTrajectoryTurnReader";
+import { EquineNodding } from "./EquineNodding";
 import type { IEquineExpressionAim } from "./IEquineExpressionAim";
 import type { IEquineExpressionChannel } from "./IEquineExpressionChannel";
 import type { IEquineExpressionHeadWindow } from "./IEquineExpressionHeadWindow";
-import { obstaclesEquineExpression } from "./obstaclesEquineExpression";
-import { partEquineModel } from "./partEquineModel";
-import { radiusEquineBar } from "./radiusEquineBar";
 import type { IEquineExpressionPoseChannels } from "./IEquineExpressionPoseChannels";
 import type { IEquineExpressionPosePrepared } from "./IEquineExpressionPosePrepared";
-import { prepareEquineExpressionPose } from "./prepareEquineExpressionPose";
-import { preparePoseEquineExpressionPose } from "./preparePoseEquineExpressionPose";
 import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
-import { faceEquineHeadReach } from "./faceEquineHeadReach";
-import { pitchedEquineHeadReach } from "./pitchedEquineHeadReach";
-import { reachEquineHeadReach } from "./reachEquineHeadReach";
-import type { EquineHeadTrajectoryTurnReader } from "./EquineHeadTrajectoryTurnReader";
 import type { IEquineHeadTrajectoryRadii } from "./IEquineHeadTrajectoryRadii";
+import { admitEquineExpressionAdmission } from "./admitEquineExpressionAdmission";
+import { faceEquineHeadReach } from "./faceEquineHeadReach";
+import { localEquineExpressionAdmission } from "./localEquineExpressionAdmission";
+import { obstaclesEquineExpression } from "./obstaclesEquineExpression";
+import { partEquineModel } from "./partEquineModel";
+import { pitchedEquineHeadReach } from "./pitchedEquineHeadReach";
 import { planEquineHeadTrajectory } from "./planEquineHeadTrajectory";
-import { prepareLegEquineHeadTrajectory } from "./prepareLegEquineHeadTrajectory";
-import { restEquineHeadTrajectory } from "./restEquineHeadTrajectory";
+import { prepareEnvelopeEquineExpressionAdmission } from "./prepareEnvelopeEquineExpressionAdmission";
+import { prepareEquineExpressionPose } from "./prepareEquineExpressionPose";
 import { prepareEquineHeadClearance } from "./prepareEquineHeadClearance";
-import { prepareQuadrupedFrames } from "../quadruped-placement/prepareQuadrupedFrames";
-import type { AutoMovieArchetypeEquineExpression } from "../../animals/AutoMovieArchetypeEquineExpression";
+import { prepareLegEquineHeadTrajectory } from "./prepareLegEquineHeadTrajectory";
+import { preparePoseEquineExpressionPose } from "./preparePoseEquineExpressionPose";
+import { prepareTargetEquineExpressionAdmission } from "./prepareTargetEquineExpressionAdmission";
+import { radiusEquineBar } from "./radiusEquineBar";
+import { reachEquineHeadReach } from "./reachEquineHeadReach";
+import { restEquineHeadTrajectory } from "./restEquineHeadTrajectory";
 
 /** Layer cues over an equid's ride. */
 export function layerEquineExpressionArchetype<Id extends string, D extends string>(
@@ -115,7 +116,9 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
     )
     .sort((p: EquineExpressionConstantsHeading, q: EquineExpressionConstantsHeading): number => p.from - q.from);
   const clearReach: ReturnType<typeof prepareEquineHeadClearance> | undefined =
-    heads.some((cue: EquineExpressionConstantsHeading): boolean => cue.kind === "reach")
+    heads.some(
+      (cue: EquineExpressionConstantsHeading): boolean => cue.kind === "reach",
+    )
       ? prepareEquineHeadClearance(animal)
       : undefined;
 
@@ -301,9 +304,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
               : localEquineExpressionAdmission(base, before.aim(t)),
           )
         : still;
-    const share: number = jerk.share(
-      Math.max(0, Math.min(1, rising, falling)),
-    );
+    const share: number = jerk.share(Math.max(0, Math.min(1, rising, falling)));
     const path: EquineHeadTrajectoryTurnReader =
       cue.kind === "reach" && cue.around !== undefined
         ? planEquineHeadTrajectory(

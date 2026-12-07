@@ -14,5 +14,11 @@ export const HIGH_CHAIR_BANDS: Readonly<Record<AutoMovieArchetypeHighChair.Dimen
   seatHeight: AutoMovieArchetypeBand.metres(0.54, 0.54, HIGH_CHAIR_ANTILOP),
   seatWidth: AutoMovieArchetypeBand.metres(0.25, 0.25, HIGH_CHAIR_ANTILOP),
   seatDepth: AutoMovieArchetypeBand.metres(0.22, 0.22, HIGH_CHAIR_ANTILOP),
-  mass: AutoMovieArchetypeBand.of("kg", 2.5, 4, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+  mass: AutoMovieArchetypeBand.of(
+    "kg",
+    2.5,
+    4,
+    AutoMovieArchetypeBand.TYPICAL_MASS,
+    true,
+  ),
 };

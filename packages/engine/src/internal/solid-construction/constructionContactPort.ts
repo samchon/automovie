@@ -33,25 +33,36 @@ export function constructionContactPort(
 
   // A median local metric puts the station and phase radii on comparable
   // scales. The chart and its trims still use the original station and phase.
-  const speeds: number[] = points.map((p: ConstructionContactPortPoint): number => {
-    const jet: IAutoMovieSolidSurface.IJet = host.jet(p.y, p.theta);
-    const along: number = Math.hypot(...jet.u);
-    return along === 0 ? Infinity : Math.hypot(...jet.v) / along;
-  });
+  const speeds: number[] = points.map(
+    (p: ConstructionContactPortPoint): number => {
+      const jet: IAutoMovieSolidSurface.IJet = host.jet(p.y, p.theta);
+      const along: number = Math.hypot(...jet.u);
+      return along === 0 ? Infinity : Math.hypot(...jet.v) / along;
+    },
+  );
   speeds.sort((a: number, b: number): number => a - b);
   const metric: number = speeds[Math.floor(speeds.length / 2)]!;
   // A vanishing station rate leaves the median metric unbounded.
   if (metric === 0 || metric === Infinity) return null;
-  const chart: ConstructionContactPortVec2[] = points.map((p: ConstructionContactPortPoint): ConstructionContactPortVec2 => [p.y, metric * p.theta]);
-  const pole: ConstructionContactPortVec2 | null = constructionContactPortChartPole(chart);
+  const chart: ConstructionContactPortVec2[] = points.map(
+    (p: ConstructionContactPortPoint): ConstructionContactPortVec2 => [
+      p.y,
+      metric * p.theta,
+    ],
+  );
+  const pole: ConstructionContactPortVec2 | null = constructionContactPortChartPole(
+    chart,
+  );
   if (pole === null) return null;
   const outline: ConstructionContactPortVec2[] = chart.map(
     ([x, y]): ConstructionContactPortVec2 => [x - pole[0], y - pole[1]],
   );
-  const radius: number[] = outline.map((_p: ConstructionContactPortVec2, j: number): number => {
-    const clock: number = (CONSTRUCTION_CONTACT_PORT_TURN * j) / outline.length;
-    return radialDistance(outline, [Math.cos(clock), Math.sin(clock)]);
-  });
+  const radius: number[] = outline.map(
+    (_p: ConstructionContactPortVec2, j: number): number => {
+      const clock: number = (CONSTRUCTION_CONTACT_PORT_TURN * j) / outline.length;
+      return radialDistance(outline, [Math.cos(clock), Math.sin(clock)]);
+    },
+  );
   if (radius.some((value: number): boolean => value <= 0)) return null;
   const shape: number[] = radius.map(
     (value: number): number => value + clearance,
@@ -66,7 +77,11 @@ export function constructionContactPort(
   )
     return null;
 
-  const rail: number[] | null = constructionContactPortChildRail(points, first, clearance);
+  const rail: number[] | null = constructionContactPortChildRail(
+    points,
+    first,
+    clearance,
+  );
   if (rail === null) return null;
   return {
     type: "port",

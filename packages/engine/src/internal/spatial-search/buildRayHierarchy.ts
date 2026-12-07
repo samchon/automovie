@@ -1,5 +1,5 @@
-import { centroid } from "./centroid";
 import type { IRayHierarchy } from "./IRayHierarchy";
+import { centroid } from "./centroid";
 import { partitionMeshOrdinals } from "./partitionMeshOrdinals";
 
 /**

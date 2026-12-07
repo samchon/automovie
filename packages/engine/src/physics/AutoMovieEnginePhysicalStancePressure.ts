@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { objectivePhysicalStancePressure } from "../internal/physical-stance/objectivePhysicalStancePressure";
+
 import { PHYSICAL_STANCE_PRESSURE_BIPED_MOMENTUM_WEIGHT } from "../internal/physical-stance/PHYSICAL_STANCE_PRESSURE_BIPED_MOMENTUM_WEIGHT";
 import { PHYSICAL_STANCE_PRESSURE_BIPED_YAW_WEIGHT } from "../internal/physical-stance/PHYSICAL_STANCE_PRESSURE_BIPED_YAW_WEIGHT";
 import { PHYSICAL_STANCE_PRESSURE_CENTER_OF_PRESSURE_WEIGHT } from "../internal/physical-stance/PHYSICAL_STANCE_PRESSURE_CENTER_OF_PRESSURE_WEIGHT";
+import { objectivePhysicalStancePressure } from "../internal/physical-stance/objectivePhysicalStancePressure";
 
 /**
  * The stance's weighted whole-body objective.

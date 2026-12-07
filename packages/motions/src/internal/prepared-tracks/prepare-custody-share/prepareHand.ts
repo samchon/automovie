@@ -13,19 +13,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanContactFreedom } from "../../../authoring/AutoMovieMotionHumanContactFreedom";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import type { IHelmetHandApproach } from "../../apparel/overhead/IHelmetHandApproach";
+import { admitHumanDrivenGripKeys } from "../../object-articulation/admitHumanDrivenGripKeys";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
 import { prepareHumanJointTrack } from "../prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanContactFreedom } from "../../../authoring/AutoMovieMotionHumanContactFreedom";
-import type { IHelmetHandApproach } from "../../apparel/overhead/IHelmetHandApproach";
-import { admitHumanDrivenGripKeys } from "../../object-articulation/admitHumanDrivenGripKeys";
-import type { IShareHolder } from "./IShareHolder";
+import type { IShareBinding } from "./IShareBinding";
 import type { IShareFitKey } from "./IShareFitKey";
 import type { IShareHands } from "./IShareHands";
+import type { IShareHolder } from "./IShareHolder";
 import { handTimes } from "./handTimes";
-import type { IShareBinding } from "./IShareBinding";
 
 /** Fit the arm's branches at keys and bind its fixed wrist and finger poses. */
 export function prepareHand<Instant extends string>(

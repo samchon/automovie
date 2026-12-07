@@ -1,8 +1,6 @@
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
 import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArchetypeQuadrupedEars";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { prepareQuadrupedEarsArchetype } from "../physical-properties/prepareQuadrupedEarsArchetype";
 
 /** Add the two plates after admitting all dimensions and both complete roots. */
@@ -17,5 +15,9 @@ export function layQuadrupedEarsArchetype<Id extends string, Dimension extends s
   color: string,
   totalShare?: number,
 ): void {
-  prepareQuadrupedEarsArchetype(head, withers, profile).emit(builder, color, totalShare);
+  prepareQuadrupedEarsArchetype(head, withers, profile).emit(
+    builder,
+    color,
+    totalShare,
+  );
 }

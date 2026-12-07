@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type * as THREE from "three";
+
 import { createSurfaceAppearance } from "../internal/material-textures/createSurfaceAppearance";
 
 /** Public operations for Auto Movie Render Surface Appearance. */

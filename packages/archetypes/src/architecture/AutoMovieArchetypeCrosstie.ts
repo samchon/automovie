@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
-
 import { createCrosstieArchetype } from "../internal/mounted-fixtures/createCrosstieArchetype";
+import { type AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 
 /** Public operations for Auto Movie Archetype Crosstie. */
 export namespace AutoMovieArchetypeCrosstie {

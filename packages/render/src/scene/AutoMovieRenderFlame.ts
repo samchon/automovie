@@ -1,6 +1,6 @@
+import { prepareFlameRendering } from "../internal/surface-shaders/prepareFlameRendering";
 import type { IAutoMovieRenderFlamesObject } from "./IAutoMovieRenderFlamesObject";
 import type { IAutoMovieRenderPrepareFlamesProps } from "./IAutoMovieRenderPrepareFlamesProps";
-import { prepareFlameRendering } from "../internal/surface-shaders/prepareFlameRendering";
 
 /** Public operations for Auto Movie Render Flame. */
 export namespace AutoMovieRenderFlame {

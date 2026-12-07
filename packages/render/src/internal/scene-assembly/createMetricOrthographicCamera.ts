@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { MATRIX_ELEMENT_LIMIT } from "./MATRIX_ELEMENT_LIMIT";
+
 import type { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
+import { MATRIX_ELEMENT_LIMIT } from "./MATRIX_ELEMENT_LIMIT";
 
 /**
  * Construct a native camera for a supplied horizontal metric pixel chart.

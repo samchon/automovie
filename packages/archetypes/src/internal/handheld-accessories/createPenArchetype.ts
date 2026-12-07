@@ -1,13 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypePen } from "../../props/AutoMovieArchetypePen";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import { prepareStationeryDraw } from "./prepareStationeryDraw";
-
-import { AutoMovieArchetypePen } from "../../props/AutoMovieArchetypePen";
 
 /** Build a cylindrical pen with its base at Z zero and tip toward `+Z`. */
 export function createPenArchetype(

@@ -55,21 +55,17 @@ export function preparePlanPhysicalContactTargets(
     const bones: readonly string[] = bonesOf(moment);
     if (!bones.length) return { targets: prepared.initial, residuals: {} };
     const result: IAutoMovieSolvePhysicalArticulationTargets.IResult =
-    prepareSolvePhysicalArticulationTargets({ profile, bones })(
-      {
-        targets: prepared.initial,
-        iterations: prepared.iterations,
-        tolerance: prepared.tolerance,
-        measure: (poses: IAutoMoviePoses): number[] =>
-          prepared.rows.flatMap(
-            (row: IAutoMovieLinearizePhysicalTargetRows.IRows): number[] =>
-              row.measure(poses),
-          ),
-        linearize: prepareLinearizePhysicalTargetRows(
-          prepared.rows,
+    prepareSolvePhysicalArticulationTargets({ profile, bones })({
+      targets: prepared.initial,
+      iterations: prepared.iterations,
+      tolerance: prepared.tolerance,
+      measure: (poses: IAutoMoviePoses): number[] =>
+        prepared.rows.flatMap(
+          (row: IAutoMovieLinearizePhysicalTargetRows.IRows): number[] =>
+            row.measure(poses),
         ),
-      },
-    );
+      linearize: prepareLinearizePhysicalTargetRows(prepared.rows),
+    });
     return {
       targets: result.targets,
       residuals: Object.fromEntries(

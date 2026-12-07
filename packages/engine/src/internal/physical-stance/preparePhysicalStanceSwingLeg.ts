@@ -6,12 +6,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalStanceSwing } from "../../physics/AutoMovieEnginePhysicalStanceSwing";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { length as lengthVector3, subtract } from "../vectors/vector3";
 import type { IPhysicalStanceSwingLegPart } from "./IPhysicalStanceSwingLegPart";
-import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 
 export function preparePhysicalStanceSwingLeg(
   profile: IAutoMoviePhysicalProfile,
@@ -30,9 +31,7 @@ export function preparePhysicalStanceSwingLeg(
     ? physicalSegmentIndex(profile, first.parent)
     : -1;
   const tipAt: number = physicalSegmentIndex(profile, limb.bone);
-  const hipOf = preparePhysicalSupportPoint(
-    first?.parentFrame.position,
-  );
+  const hipOf = preparePhysicalSupportPoint(first?.parentFrame.position);
   const endOf = preparePhysicalSupportPoint(
     limb.localPoint ?? { x: 0, y: 0, z: 0 },
   );
@@ -78,9 +77,7 @@ export function preparePhysicalStanceSwingLeg(
     if (!first || !parent || !tip) return { mass: 0, length: 0, torque: 0 };
     const hip: IAutoMovieVector3 = hipOf(parent);
     const end: IAutoMovieVector3 = endOf(tip);
-    const length: number = lengthVector3(
-      subtract(end, hip),
-    );
+    const length: number = lengthVector3(subtract(end, hip));
     if (length <= 0) return { mass: 0, length: 0, torque: 0 };
     let moment: number = 0;
     for (const { index, center, mass } of parts) {

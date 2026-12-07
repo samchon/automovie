@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
+
 import { HUMAN_WORKOUT_RELAX_CUT } from "../HUMAN_WORKOUT_RELAX_CUT";
 
 export const STANDING_WORKOUT_CUTS: IAutoMovieMotionHumanPreparedCuts = {

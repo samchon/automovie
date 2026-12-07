@@ -1,4 +1,3 @@
-import type { IStageSupportAdmission } from "./IStageSupportAdmission";
 import type {
   IAutoMoviePreparedSurface,
   IAutoMovieSpace,
@@ -9,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
+import type { IStageSupportAdmission } from "./IStageSupportAdmission";
 
 /**
  * Admit actors' optional support windows against the prepared walkable set.

@@ -7,9 +7,9 @@ import {
   type IAutoMovieProjectToNdc,
 } from "@automovie/interface";
 
+import { AutoMovieEngineGrammarEpsilon } from "../../film/AutoMovieEngineGrammarEpsilon";
 import { projectToNdc } from "../camera-projection/projectToNdc";
 import { classifyGrammarShotSize } from "../shot-framing/classifyGrammarShotSize";
-import { AutoMovieEngineGrammarEpsilon } from "../../film/AutoMovieEngineGrammarEpsilon";
 
 /**
  * The framing a shot's primary subject measures as at one edited boundary, or

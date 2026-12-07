@@ -1,7 +1,8 @@
-import { create } from "./create";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import { QUATERNION_NLERP_DOT_THRESHOLD } from "../QUATERNION_NLERP_DOT_THRESHOLD";
 import { readNormalizedQuaternionScalars } from "../readNormalizedQuaternionScalars";
+import { create } from "./create";
 
 /**
  * Snapshot two unit rotations for interpolation along their shorter arc.

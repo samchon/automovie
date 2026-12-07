@@ -1,10 +1,19 @@
-import { AutoMovieEngineRigidTransform, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEffectorGoal, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IGrasp } from "./IGrasp";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
+import type { IGrasp } from "./IGrasp";
 import { OPPOSED } from "./OPPOSED";
 
 /**

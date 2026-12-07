@@ -8,7 +8,5 @@ import { STANDARD_GRAVITY } from "../../physical-gravity/STANDARD_GRAVITY";
  * bit.
  */
 export function motionPendulumFrequency(body: IAutoMovieMotionProfile.IBody): number {
-  return Math.sqrt(
-    (body.mass * STANDARD_GRAVITY * body.arm) / body.moment,
-  );
+  return Math.sqrt((body.mass * STANDARD_GRAVITY * body.arm) / body.moment);
 }

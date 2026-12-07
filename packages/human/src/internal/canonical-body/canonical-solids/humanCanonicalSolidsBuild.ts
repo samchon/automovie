@@ -1,5 +1,18 @@
-import { AutoMovieEngineKinematics, AutoMovieEnginePhysicalHullFaces, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanCanonicalSolids, IAutoMoviePhysicalHullFaces, IAutoMovieResolveHumanoidRingModules, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanCanonicalSolids,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HUMAN_CANONICAL_SOLIDS_DIGIT } from "./HUMAN_CANONICAL_SOLIDS_DIGIT";
 import type { IHumanCanonicalSolidsRun } from "./IHumanCanonicalSolidsRun";

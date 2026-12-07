@@ -1,4 +1,9 @@
-import type { IAutoMovieRigidTransform, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IHumanGloveProbe } from "../IHumanGloveProbe";
 
 export interface IStallPassage {

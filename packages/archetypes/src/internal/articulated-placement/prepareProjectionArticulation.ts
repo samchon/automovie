@@ -1,10 +1,10 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 
-import { prepareModelArticulation } from "./prepareModelArticulation";
+import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IArticulationPosedState } from "./IArticulationPosedState";
 import { copyMotionArticulation } from "./copyMotionArticulation";
+import { prepareModelArticulation } from "./prepareModelArticulation";
 
 /** Expose contact frames and owned motions for a resolved articulation state. */
 export function prepareProjectionArticulation(
@@ -15,7 +15,8 @@ export function prepareProjectionArticulation(
     const selected: IArticulationPosedState = project(state);
     return {
       travels: selected.travels,
-      motion: (contact) => copyMotionArticulation(selected.motion(byId.get(contact.id)!)),
+      motion: (contact) =>
+        copyMotionArticulation(selected.motion(byId.get(contact.id)!)),
       frame: (id: string): IAutoMovieTransform | undefined => {
         const place: number | undefined = byId.get(id);
         return place === undefined

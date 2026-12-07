@@ -1,5 +1,9 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { EquineBodyPoseLimb } from "../equine-body-placement/EquineBodyPoseLimb";
@@ -9,7 +13,6 @@ import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsP
 import { alongEquineStanceSupport } from "../equine-footing/alongEquineStanceSupport";
 import { foldedEquineStanceSupport } from "../equine-footing/foldedEquineStanceSupport";
 import { movedEquineStanceSupport } from "../equine-footing/movedEquineStanceSupport";
-
 import { EQUINE_AIRS_TUCK } from "./EQUINE_AIRS_TUCK";
 import { EQUINE_COURBETTE_LEAP } from "./EQUINE_COURBETTE_LEAP";
 import { shiftEquineAirsGoal } from "./shiftEquineAirsGoal";

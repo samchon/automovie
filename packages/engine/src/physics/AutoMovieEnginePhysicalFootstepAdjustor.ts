@@ -3,12 +3,12 @@
 // commonWalkingControlModules/captureRegion/FootstepAdjustor.java,
 // adjustFootstep l.68-110, projectFootstepInCaptureRegion l.120-147 and
 // calculateTouchdownFootPolygon l.156-166.
-import type {
-  AutoMovieEnginePhysicalPlanarPolygon,
-} from "./AutoMovieEnginePhysicalPlanarPolygon";
 import { PHYSICAL_FOOTSTEP_ADJUSTOR_PROJECTION_DISTANCE } from "../internal/physical-push-recovery/PHYSICAL_FOOTSTEP_ADJUSTOR_PROJECTION_DISTANCE";
 import { PHYSICAL_FOOTSTEP_ADJUSTOR_SHRINK_TOUCHDOWN_POLYGON_FACTOR } from "../internal/physical-push-recovery/PHYSICAL_FOOTSTEP_ADJUSTOR_SHRINK_TOUCHDOWN_POLYGON_FACTOR";
 import { preparePhysicalFootstepAdjustorAdjust } from "../internal/physical-push-recovery/preparePhysicalFootstepAdjustorAdjust";
+import type {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * IHMC's footstep adjustment into a capture region.

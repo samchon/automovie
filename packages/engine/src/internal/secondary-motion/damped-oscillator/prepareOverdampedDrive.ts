@@ -1,5 +1,5 @@
-import type { OverdampedDrive } from "./OverdampedDrive";
 import { NO_DRIVE } from "./NO_DRIVE";
+import type { OverdampedDrive } from "./OverdampedDrive";
 import { meanDecayLoss } from "./meanDecayLoss";
 
 /**

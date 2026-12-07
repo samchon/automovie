@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
+
 import { HUMAN_CARRIED_DRAG_CARRIES } from "./HUMAN_CARRIED_DRAG_CARRIES";
 import { HUMAN_CARRIED_SHOULDER_LEGS } from "./HUMAN_CARRIED_SHOULDER_LEGS";
-import { straddled } from "./straddled";
 import { seatHold } from "./seatHold";
+import { straddled } from "./straddled";
 
 /**
  * The carries. Every angle and offset is provisional, set from the carries'

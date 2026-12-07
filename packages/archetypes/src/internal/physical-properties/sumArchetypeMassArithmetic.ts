@@ -1,10 +1,10 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
 import { ARCHETYPE_MASS_ARITHMETIC_HIGH } from "./ARCHETYPE_MASS_ARITHMETIC_HIGH";
-import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmetic";
-import { addArchetypeMassArithmetic } from "./addArchetypeMassArithmetic";
-import type { IArchetypeMassArithmeticDyadic } from "./IArchetypeMassArithmeticDyadic";
 import { ARCHETYPE_MASS_ARITHMETIC_ONE } from "./ARCHETYPE_MASS_ARITHMETIC_ONE";
+import type { IArchetypeMassArithmeticDyadic } from "./IArchetypeMassArithmeticDyadic";
+import { addArchetypeMassArithmetic } from "./addArchetypeMassArithmetic";
+import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmetic";
 
 /**
  * Sum finite signed contributions, using exact arithmetic at the overflow

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanRest } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { PAIRED } from "./PAIRED";
 

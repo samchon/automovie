@@ -4,13 +4,13 @@ import {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { foldRoot } from "./foldRoot";
+import { rotateVector } from "../rotation/quaternion";
 import { FORWARD } from "./FORWARD";
 import type { IActorStateProps } from "./IActorStateProps";
+import { foldRoot } from "./foldRoot";
 import { gaitPhaseOf } from "./gaitPhaseOf";
 import { plantsAtEnd } from "./plantsAtEnd";
 import { rootVelocityOf } from "./rootVelocityOf";
-import { rotateVector } from "../rotation/quaternion";
 
 /**
  * Assemble one actor's state from what actorAt resolved.
@@ -19,10 +19,7 @@ export function actorState(props: IActorStateProps): IAutoMovieBeatEndActorState
   const transform: IAutoMovieTransform =
     props.world !== null
       ? props.world.transform
-      : foldRoot(
-          props.node.transform,
-          props.pose?.root ?? null,
-        );
+      : foldRoot(props.node.transform, props.pose?.root ?? null);
   const gaitPhase: number | null =
     props.motion === null
       ? null

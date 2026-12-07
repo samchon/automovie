@@ -1,13 +1,17 @@
 import { AutoMovieEngineMatrix3 } from "@automovie/engine";
-import type { IAutoMovieHumanChordArc, IAutoMovieHumanLegRingRow, IAutoMoviePolarSector } from "@automovie/interface";
+import type {
+  IAutoMovieHumanChordArc,
+  IAutoMovieHumanLegRingRow,
+  IAutoMoviePolarSector,
+} from "@automovie/interface";
+
+import { humanChordArcJet } from "../../loft-curves/chord-arc/humanChordArcJet";
+import { humanPolarSectionRadius } from "../../loft-curves/polar-section/humanPolarSectionRadius";
 import { humanGuidePublish } from "../../loft-sampling/guide-publish/humanGuidePublish";
 import { HUMAN_LEG_GUIDES_ANGLES } from "../leg-guides/HUMAN_LEG_GUIDES_ANGLES";
+import { humanLegHullGirth } from "../leg-hull/humanLegHullGirth";
 import { HUMAN_LEG_RING_ROW_HALF_WINDOW } from "./HUMAN_LEG_RING_ROW_HALF_WINDOW";
 import { HUMAN_LEG_RING_ROW_SAMPLES } from "./HUMAN_LEG_RING_ROW_SAMPLES";
-import { humanChordArcJet } from "../../loft-curves/chord-arc/humanChordArcJet";
-import { humanLegHullGirth } from "../leg-hull/humanLegHullGirth";
-import { humanPolarSectionRadius } from "../../loft-curves/polar-section/humanPolarSectionRadius";
-
 
 /**
  * The row of a ring.

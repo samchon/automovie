@@ -1,5 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanPhysicalSoleVertex } from "./IHumanPhysicalSoleVertex";
 import { findLowestHumanPhysicalSoleVertex } from "./findLowestHumanPhysicalSoleVertex";
@@ -16,7 +23,9 @@ export function plantHumanPhysicalSole(
   floor: number,
   axis: IAutoMovieVector3,
 ): IAutoMovieRigidTransform | undefined {
-  const heel: IHumanPhysicalSoleVertex[] = own.filter((point) => point.region === "heel");
+  const heel: IHumanPhysicalSoleVertex[] = own.filter(
+    (point) => point.region === "heel",
+  );
   const forefoot: IHumanPhysicalSoleVertex[] = own.filter(
     (point) => point.region === "forefoot",
   );
@@ -29,7 +38,9 @@ export function plantHumanPhysicalSole(
     );
   }
   const pivot: IAutoMovieVector3 =
-    findLowestHumanPhysicalSoleVertex(own, { [own[0]!.bone]: pose }, "forefoot")!.world(pose);
+    findLowestHumanPhysicalSoleVertex(own, { [own[0]!.bone]: pose }, "forefoot")!.world(
+      pose,
+    );
   const turnBy = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   function turned(degrees: number): IAutoMovieRigidTransform {
     const turn: IAutoMovieQuaternion = turnBy(degrees);

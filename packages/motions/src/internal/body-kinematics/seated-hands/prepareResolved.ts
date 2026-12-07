@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { preparePoseBones } from "../preparePoseBones";
 import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
 import { prepareWrittenHumanSeeds } from "../prepareWrittenHumanSeeds";

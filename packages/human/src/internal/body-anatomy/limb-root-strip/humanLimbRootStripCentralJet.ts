@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLimbRootStrip } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLimbRootStrip,
+} from "@automovie/interface";
 
 /** Central-difference jet at `p` from its neighbours `a` and `b`, `step` apart. */
 export function humanLimbRootStripCentralJet(

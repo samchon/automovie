@@ -7,11 +7,11 @@ import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKno
 import type { IHumanFreeCurveIntervalsScope } from "./IHumanFreeCurveIntervalsScope";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
-import { prepareHumanSeededKnots } from "./prepareHumanSeededKnots";
-import type { PrepareHumanFreeCurveIntervalsSeeds as Seeds } from "./PrepareHumanFreeCurveIntervalsSeeds";
 import type { PrepareHumanFreeCurveIntervalsSeed as Seed } from "./PrepareHumanFreeCurveIntervalsSeed";
-import { prepareHumanFreeCurveIntervalsSeedAt as seedAt } from "./prepareHumanFreeCurveIntervalsSeedAt";
+import type { PrepareHumanFreeCurveIntervalsSeeds as Seeds } from "./PrepareHumanFreeCurveIntervalsSeeds";
 import { prepareHumanFreeCurveIntervalsExcludesFootTurn as excludesFootTurn } from "./prepareHumanFreeCurveIntervalsExcludesFootTurn";
+import { prepareHumanFreeCurveIntervalsSeedAt as seedAt } from "./prepareHumanFreeCurveIntervalsSeedAt";
+import { prepareHumanSeededKnots } from "./prepareHumanSeededKnots";
 
 /**
  * The knots of a free-leg curve (`prepareHumanFreeCurve`) from its origin

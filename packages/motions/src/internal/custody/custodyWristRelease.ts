@@ -1,9 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieResolvedBones, IAutoMovieQuaternion, IAutoMovieMotionHumanFrame } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-
 import { translatedGrip } from "./translatedGrip";
 
 /**

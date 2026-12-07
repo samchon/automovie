@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieMotionChain } from "@automovie/interface";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { IGoal } from "./IGoal";
 

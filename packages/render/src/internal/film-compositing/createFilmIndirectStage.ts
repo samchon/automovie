@@ -64,15 +64,12 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
       uSample: { value: 0 },
     },
   );
-  const blur: THREE.RawShaderMaterial = material(
-    FILM_OCCLUSION_SHADERS.blur,
-    {
-      tVisibility: { value: null },
-      tDepth: { value: null },
-      uInverseProjection: { value: blurInverseProjection },
-      uResolution: { value: blurResolution },
-    },
-  );
+  const blur: THREE.RawShaderMaterial = material(FILM_OCCLUSION_SHADERS.blur, {
+    tVisibility: { value: null },
+    tDepth: { value: null },
+    uInverseProjection: { value: blurInverseProjection },
+    uResolution: { value: blurResolution },
+  });
   const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
     new THREE.Mesh(new THREE.PlaneGeometry(2, 2), occlusion);
   quad.frustumCulled = false;

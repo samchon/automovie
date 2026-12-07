@@ -1,7 +1,12 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadInputs, IAutoMovieHumanParameters } from "@automovie/interface";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanHeadInputs,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
+
 import { humanBodyFrameCreate } from "../../kinematics/body-frame/humanBodyFrameCreate";
 import { humanHeadAnatomyResolve } from "../head-anatomy/humanHeadAnatomyResolve";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 
 /**
  * Resolve identity and shared neck context from actual supplied/resolved inputs.
@@ -17,10 +22,7 @@ export function humanHeadInputsOf(
   sex: number,
   fat: number,
 ): IAutoMovieHumanHeadInputs {
-  const cervicale: number = humanBodyFrameCreate(
-    anatomy,
-    1,
-  ).cervicale;
+  const cervicale: number = humanBodyFrameCreate(anatomy, 1).cervicale;
   const head: IAutoMovieHumanHeadInputs["head"] =
     humanHeadAnatomyResolve(parameters);
   return {
@@ -59,8 +61,5 @@ function neckLength(
 ): number {
   const menton: number = anatomy.stature - headHeight;
   const cervicale: number = anatomy.cervicaleHeight;
-  return Math.max(
-    0,
-    (menton - cervicale) / HUMAN_HEAD_PRIOR_PRIOR.ratios.neck,
-  );
+  return Math.max(0, (menton - cervicale) / HUMAN_HEAD_PRIOR_PRIOR.ratios.neck);
 }

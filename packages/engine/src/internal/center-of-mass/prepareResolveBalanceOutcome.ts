@@ -1,8 +1,19 @@
-import type { IAutoMovieResolveBalanceOutcome, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolveBalanceOutcome,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-import { add, cross, dot, horizontal, length as lengthVector3, scale, subtract } from "../vectors/vector3";
+import {
+  add,
+  cross,
+  dot,
+  horizontal,
+  length as lengthVector3,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import type { IBalanceMoment } from "./IBalanceMoment";
 import type { IExitHull } from "./IExitHull";
 import { prepareExit } from "./prepareExit";
@@ -22,19 +33,13 @@ export function prepareResolveBalanceOutcome(
   // read refuses it after the body's numbers and the support.
   const swings: boolean = !(length <= 0 || gravity <= 0);
   const w0: number = swings
-    ? resolveCenterOfMassFrequency(
-        length,
-        gravity,
-      )
+    ? resolveCenterOfMassFrequency(length, gravity)
     : Number.NaN;
   const extrapolate: (
     com: IAutoMovieVector3,
     velocity: IAutoMovieVector3,
   ) => IAutoMovieVector3 = swings
-    ? prepareResolveCenterOfMassExtrapolate(
-        length,
-        gravity,
-      )
+    ? prepareResolveCenterOfMassExtrapolate(length, gravity)
     : (com: IAutoMovieVector3): IAutoMovieVector3 => com;
 
   // The capture point beyond the base's edge diverges with the centre of
@@ -70,10 +75,7 @@ export function prepareResolveBalanceOutcome(
       scale(moment.impulse, 1 / mass),
     );
     const angular: IAutoMovieVector3 = cross(
-      subtract(
-        moment.at ?? moment.centre,
-        moment.centre,
-      ),
+      subtract(moment.at ?? moment.centre, moment.centre),
       moment.impulse,
     );
     const extrapolated: IAutoMovieVector3 = extrapolate(
@@ -82,17 +84,11 @@ export function prepareResolveBalanceOutcome(
     );
     const hull: IAutoMovieVector3[] = hullOf(moment.support);
     const exit: IExitHull = prepareExit(hull);
-    const push: IAutoMovieVector3 = horizontal(
-      moment.impulse,
-    );
+    const push: IAutoMovieVector3 = horizontal(moment.impulse);
     const pushed: number = lengthVector3(push);
     const direction: IAutoMovieVector3 =
-    pushed > 0
-      ? scale(push, 1 / pushed)
-      : { x: 0, y: 0, z: 0 };
-    const centre: IAutoMovieVector3 = horizontal(
-      moment.centre,
-    );
+    pushed > 0 ? scale(push, 1 / pushed) : { x: 0, y: 0, z: 0 };
+    const centre: IAutoMovieVector3 = horizontal(moment.centre);
 
   // The bounds along the push: leaving the base, and leaving every capture.
     const before: IAutoMovieVector3 = extrapolate(
@@ -100,9 +96,7 @@ export function prepareResolveBalanceOutcome(
       moment.velocity,
     );
     const lead: number = dot(
-      horizontal(
-        subtract(before, moment.centre),
-      ),
+      horizontal(subtract(before, moment.centre)),
       direction,
     );
     const edge: number = exit(centre, direction);
@@ -142,25 +136,15 @@ export function prepareResolveBalanceOutcome(
     );
     const distance: number = lengthVector3(away);
     const along: IAutoMovieVector3 =
-    distance > 0
-      ? scale(away, 1 / distance)
-      : direction;
+    distance > 0 ? scale(away, 1 / distance) : direction;
     const rim: number = exit(centre, along);
     let left: number = Math.max(0, distance - rim) * diverged;
     if (left >= capturable) return { ...base, outcome: "fall", steps: [] };
     const steps: IAutoMovieVector3[] = [];
-    let from: IAutoMovieVector3 = add(
-      centre,
-      scale(along, rim),
-    );
+    let from: IAutoMovieVector3 = add(centre, scale(along, rim));
     for (;;) {
       if (left <= caught) {
-        steps.push(
-          add(
-            from,
-            scale(along, Math.min(left, reach)),
-          ),
-        );
+        steps.push(add(from, scale(along, Math.min(left, reach))));
         return { ...base, outcome: "step", steps };
       }
     // Below the fixed point the recurrence shrinks the distance, by
@@ -172,12 +156,7 @@ export function prepareResolveBalanceOutcome(
     // the fixed point's own outcome, a fall.
       const next: number = (left - caught) * a;
       if (next >= left) return { ...base, outcome: "fall", steps: [] };
-      steps.push(
-        add(
-          from,
-          scale(along, reach),
-        ),
-      );
+      steps.push(add(from, scale(along, reach)));
       from = add(
       from,
       scale(along, caught),

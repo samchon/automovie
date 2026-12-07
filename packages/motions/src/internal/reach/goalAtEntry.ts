@@ -1,9 +1,17 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { readHumanReachEndBone as endBone } from "../reach-placement/readHumanReachEndBone";
 import { readHumanReachMiddleBone as middleBone } from "../reach-placement/readHumanReachMiddleBone";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /**
  * A limb's goal as the body is entered: its end joint's place and turn, and

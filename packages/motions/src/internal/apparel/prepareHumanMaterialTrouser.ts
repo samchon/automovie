@@ -1,16 +1,30 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanReach, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanPerformanceSoftRims } from "../human-performance-reading/prepareHumanPerformanceSoftRims";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { preparePlacePreparedBones } from "../prepared-track-sampling/preparePlacePreparedBones";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { ORIGIN } from "../reference-frames/ORIGIN";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { measureHumanThreadOpening } from "./overhead/measureHumanThreadOpening";
-import { clearance } from "./prepare-human-material-trouser/clearance";
 import type { IObservedFace } from "./prepare-human-material-trouser/IObservedFace";
 import type { ITrouserPlacement } from "./prepare-human-material-trouser/ITrouserPlacement";
 import type { ITrouserProbe } from "./prepare-human-material-trouser/ITrouserProbe";
@@ -18,12 +32,13 @@ import type { ITrouserTimes } from "./prepare-human-material-trouser/ITrouserTim
 import type { ITrouserTube } from "./prepare-human-material-trouser/ITrouserTube";
 import type { IWallGap } from "./prepare-human-material-trouser/IWallGap";
 import type { IWallMiss } from "./prepare-human-material-trouser/IWallMiss";
+import type { ShapeContact } from "./prepare-human-material-trouser/ShapeContact";
+import { clearance } from "./prepare-human-material-trouser/clearance";
 import { placeProbe } from "./prepare-human-material-trouser/placeProbe";
 import { prepareProjection } from "./prepare-human-material-trouser/prepareProjection";
 import { prepareTube } from "./prepare-human-material-trouser/prepareTube";
 import { readFaces } from "./prepare-human-material-trouser/readFaces";
 import { refuse } from "./prepare-human-material-trouser/refuse";
-import type { ShapeContact } from "./prepare-human-material-trouser/ShapeContact";
 import { vertex } from "./prepare-human-material-trouser/vertex";
 
 /**
@@ -209,7 +224,11 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
   const lay = prepareLayPreparedLimb(body, track);
   // The shin, foot and toes take slots 0 to 2 of one placement per posture.
   const place: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform[] =
-    preparePlacePreparedBones(body, [`${side}LowerLeg`, `${side}Foot`, `${side}Toes`]);
+    preparePlacePreparedBones(body, [
+      `${side}LowerLeg`,
+      `${side}Foot`,
+      `${side}Toes`,
+    ]);
   const probes: ITrouserProbe[] = body.colliders.segments
     .filter(({ bone }): boolean => bone === `${side}LowerLeg` || bone === `${side}Foot` || bone === `${side}Toes`)
     .flatMap(({ bone, offset, rotation, shapes }): ITrouserProbe[] => {
@@ -260,13 +279,17 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
         footMisses.push({ time, distance, heading });
     }
     // Place every solid, then pose once each wall face some solid's box meets.
-    const placed: ITrouserPlacement[] = probes.map(
-      (probe): ITrouserPlacement => placeProbe(probe, frames[probe.slot]!, project, tube),
+    const placed: ITrouserPlacement[] = probes.map((probe): ITrouserPlacement =>
+      placeProbe(probe, frames[probe.slot]!, project, tube),
     );
     const met: boolean[] = tube.walls.map((): boolean => false);
     for (const { walls } of placed) for (const index of walls) met[index] = true;
     const faces: (IObservedFace | undefined)[] = met.includes(true)
-      ? readFaces(tube.triangles, met, clothKeys.get(time) ?? trouser.particles(offset + time))
+      ? readFaces(
+          tube.triangles,
+          met,
+          clothKeys.get(time) ?? trouser.particles(offset + time),
+        )
       : [];
     for (const [index, probe] of probes.entries()) {
       const contact: IWallGap = clearance(probe, placed[index]!, faces);

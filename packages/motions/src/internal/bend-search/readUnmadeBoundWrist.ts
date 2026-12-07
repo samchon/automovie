@@ -1,5 +1,12 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieJointAxes, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanBendUnmadeBoundProps } from "./IHumanBendUnmadeBoundProps";
 import type { IReserve } from "./IReserve";
 import type { IWrist } from "./IWrist";
@@ -34,8 +41,12 @@ export function readUnmadeBoundWrist(
     ) >= 0
       ? 1
       : -1;
-  const flexionReserve: IReserve | null = reserveUnmadeBoundRange(props.handRange.flexion);
-  const abductionReserve: IReserve | null = reserveUnmadeBoundRange(props.handRange.abduction);
+  const flexionReserve: IReserve | null = reserveUnmadeBoundRange(
+    props.handRange.flexion,
+  );
+  const abductionReserve: IReserve | null = reserveUnmadeBoundRange(
+    props.handRange.abduction,
+  );
   if (flexionReserve === null && abductionReserve === null) return null;
   return {
     flexion: basis.flexion,

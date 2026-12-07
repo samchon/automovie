@@ -1,5 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { UP } from "../world-axes/UP";
 import { EQUINE_HEAD_TRAJECTORY_CHECKS } from "./EQUINE_HEAD_TRAJECTORY_CHECKS";
 import { EQUINE_HEAD_TRAJECTORY_TOUCH } from "./EQUINE_HEAD_TRAJECTORY_TOUCH";

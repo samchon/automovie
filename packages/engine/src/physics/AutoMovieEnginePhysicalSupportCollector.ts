@@ -4,6 +4,7 @@ import type {
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalProfile,
 } from "@automovie/interface";
+
 import { preparePhysicalSupportCollectorCollect } from "../internal/physical-support/preparePhysicalSupportCollectorCollect";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";

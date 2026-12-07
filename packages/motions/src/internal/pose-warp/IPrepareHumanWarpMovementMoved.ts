@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionWarp, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionWarp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A warp a point takes: the mode, the path's points at the window's opening

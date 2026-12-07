@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionProp } from "@automovie/interface";
-import { articulate } from "../prop-motion/articulate";
+import type {
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionProp,
+} from "@automovie/interface";
+
 import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
+import { articulate } from "../prop-motion/articulate";
 
 /**
  * Step a clock's hands through their geared relation.

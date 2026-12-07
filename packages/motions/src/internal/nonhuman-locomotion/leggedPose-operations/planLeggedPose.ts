@@ -29,8 +29,12 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { type ILeggedArticulationKey } from "../leggedArticulation-operations/ILeggedArticulationKey";
 import { type LeggedArticulationGuide } from "../leggedArticulation-operations/LeggedArticulationGuide";
+import { STRAIGHT } from "../leggedArticulation-operations/STRAIGHT";
+import { prepareAdvance } from "../leggedArticulation-operations/prepareAdvance";
 import { prepareLeggedArticulation } from "../leggedArticulation-operations/prepareLeggedArticulation";
 import { prepareLeggedArticulationClosure } from "../leggedArticulation-operations/prepareLeggedArticulationClosure";
 import { readLeggedArticulationSide } from "../leggedArticulation-operations/readLeggedArticulationSide";
@@ -39,14 +43,12 @@ import { type ILeggedSwingFoldBound } from "../leggedSwingFold-operations/ILegge
 import { bindLeggedSwingFold } from "../leggedSwingFold-operations/bindLeggedSwingFold";
 import { prepareLeggedFoldedSwing } from "../leggedSwingFold-operations/prepareLeggedFoldedSwing";
 import { readLeggedTableGait } from "../leggedTable-operations/readLeggedTableGait";
-import { readLeggedTableRange } from "../leggedTable-operations/readLeggedTableRange";
 import { readLeggedTableLead } from "../leggedTable-operations/readLeggedTableLead";
+import { readLeggedTableRange } from "../leggedTable-operations/readLeggedTableRange";
 import { wrapLeggedTablePhase } from "../leggedTable-operations/wrapLeggedTablePhase";
 import { prepareLeggedFittedArticulation } from "../prepareLeggedFittedArticulation";
 import { prepareLeggedGround } from "../prepareLeggedGround";
-import type { ILeggedPoseProps } from "./ILeggedPoseProps";
-import { LEGGED_POSE_SOFTEN } from "./LEGGED_POSE_SOFTEN";
-import { LEGGED_POSE_SOLVER } from "./LEGGED_POSE_SOLVER";
+import { refuseLeggedPosture } from "../refuseLeggedPosture";
 import type { ILeggedPoseArticulationKey } from "./ILeggedPoseArticulationKey";
 import type { ILeggedPoseArticulationPlan } from "./ILeggedPoseArticulationPlan";
 import type { ILeggedPoseCarried } from "./ILeggedPoseCarried";
@@ -54,15 +56,14 @@ import type { ILeggedPoseCarriedBody } from "./ILeggedPoseCarriedBody";
 import type { ILeggedPoseGait } from "./ILeggedPoseGait";
 import type { ILeggedPoseGoal } from "./ILeggedPoseGoal";
 import type { ILeggedPoseLimb } from "./ILeggedPoseLimb";
+import type { ILeggedPoseProps } from "./ILeggedPoseProps";
 import type { ILeggedPoseSwingKey } from "./ILeggedPoseSwingKey";
 import type { ILeggedPoseSwingKeys } from "./ILeggedPoseSwingKeys";
 import type { ILeggedPoseTail } from "./ILeggedPoseTail";
-import { STRAIGHT } from "../leggedArticulation-operations/STRAIGHT";
+import { LEGGED_POSE_SOFTEN } from "./LEGGED_POSE_SOFTEN";
+import { LEGGED_POSE_SOLVER } from "./LEGGED_POSE_SOLVER";
 import { LEGGED_POSE_SWING_KEYS } from "./LEGGED_POSE_SWING_KEYS";
 import { LEGGED_POSE_TAIL_DAMPING } from "./LEGGED_POSE_TAIL_DAMPING";
-import { prepareAdvance } from "../leggedArticulation-operations/prepareAdvance";
-import { refuseLeggedPosture } from "../refuseLeggedPosture";
-import { ORIGIN } from "../../reference-frames/ORIGIN";
 
 /**
  * Plans an entity's pose along its footfall plan and trajectory.
@@ -106,8 +107,7 @@ export function planLeggedPose<
   // air swinging toward the landings past it (`leggedStances`).
   let last: number = ending;
   for (const stance of footfalls.stances) {
-    if (!moving)
-      last = Math.max(last, stance.start);
+    if (!moving) last = Math.max(last, stance.start);
   }
 
   // The feet's carrier: the trajectory, run on past the end of a trajectory that
@@ -541,7 +541,9 @@ export function planLeggedPose<
   // ancestors are posed (`IAutoMovieEntity.IPrepared.links`), each to the
   // frame the whole pose gives it, as ozz's local-to-model job converts
   // only the joints asked for.
-  const verifiesSphericalPath = limbs.some((limb) => limb.side === null && limb.chain.length > 1);
+  const verifiesSphericalPath = limbs.some(
+    (limb) => limb.side === null && limb.chain.length > 1,
+  );
   const carriedLinks: readonly Link[] = [...new Set<Link>([
     ...limbs.flatMap((limb: ILeggedPoseLimb<Link>): Link[] => [
       limb.chain[0]!.link as Link,

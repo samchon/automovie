@@ -22,10 +22,7 @@ export function prepareSoftWearableLocalPoint(
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieVector3 => {
     assertSoftWearableQuaternion(rotation, "moving subject rotation");
-    const rotated: IAutoMovieVector3 = rotateVectorQuaternion(
-      rotation,
-      offset,
-    );
+    const rotated: IAutoMovieVector3 = rotateVectorQuaternion(rotation, offset);
     return {
       x: position.x + rotated.x,
       y: position.y + rotated.y,

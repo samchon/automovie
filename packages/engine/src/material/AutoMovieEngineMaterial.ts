@@ -4,6 +4,7 @@ import type {
   IAutoMovieSampleProceduralSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { pcg3d as pcg3dInternal } from "../internal/procedural-material/pcg3d";
 import { proceduralCells as proceduralCellsInternal } from "../internal/procedural-material/proceduralCells";
 import { proceduralFractal as proceduralFractalInternal } from "../internal/procedural-material/proceduralFractal";

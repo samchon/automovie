@@ -1,5 +1,17 @@
-import { AutoMovieEngineRigidTransform, AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMoviePhysicalShapeBox, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePhysicalShapeBox,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { fastenAffordance } from "./fastenAffordance";
 
@@ -27,10 +39,7 @@ export function flatButtonOpening(
   );
   const turn = AutoMovieEngineRigidTransform.prepareDirection(inOpening);
   const start: IAutoMovieVector3 = turn(initial);
-  const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    start,
-    turn(delta),
-  );
+  const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(start, turn(delta));
   const { min, max }: IAutoMoviePhysicalShapeBounds.IResult =
     AutoMovieEnginePhysics.preparePhysicalShapeBounds(box)(inOpening);
   // The existing shape bounds give the extrema of the oriented box in slot

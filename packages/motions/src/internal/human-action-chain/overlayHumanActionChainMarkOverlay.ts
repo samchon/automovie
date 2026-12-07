@@ -13,7 +13,10 @@ export function overlayHumanActionChainMarkOverlay(node: IAutoMovieComposition):
       };
     case "sequence":
     case "parallel":
-      return { type: node.type, parts: node.parts.map(overlayHumanActionChainMarkOverlay) };
+      return {
+        type: node.type,
+        parts: node.parts.map(overlayHumanActionChainMarkOverlay),
+      };
     case "at":
       return { ...node, part: overlayHumanActionChainMarkOverlay(node.part) };
   }

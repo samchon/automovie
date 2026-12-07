@@ -2,6 +2,7 @@ import { AutoMovieEngineText } from "@automovie/engine";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
+
 import { importProductionModule } from "../production/imports/importProductionModule";
 import { selectProductionTestFiles } from "./selectProductionTestFiles";
 
@@ -10,11 +11,11 @@ export async function runProductionTests(
   root: string,
   args: readonly string[],
   write: (text: string) => void = (text: string): void => {
-    process.stdout.write(text);
-  },
+  process.stdout.write(text);
+},
   error: (text: string) => void = (text: string): void => {
-    process.stderr.write(text);
-  },
+  process.stderr.write(text);
+},
 ): Promise<number> {
   /**
    * Run a production's exported test functions and resolve to the exit code.

@@ -3,16 +3,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { pointEquineBodyPose } from "../equine-body-placement/pointEquineBodyPose";
 import { turnEquineBodyPose } from "../equine-body-placement/turnEquineBodyPose";
+import { ZERO } from "../world-axes/ZERO";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
 import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
 import { headingEquineStanceSupport } from "./headingEquineStanceSupport";
-import { ZERO } from "../world-axes/ZERO";
 import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
 
 /**

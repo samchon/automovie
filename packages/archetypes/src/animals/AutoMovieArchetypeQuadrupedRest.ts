@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
-
 import { planQuadrupedRestArchetype } from "../internal/quadruped-anatomy/planQuadrupedRestArchetype";
+import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 
 /** Plans an authored standing, sternal-rest and rise cycle for a quadruped. */
 export namespace AutoMovieArchetypeQuadrupedRest {

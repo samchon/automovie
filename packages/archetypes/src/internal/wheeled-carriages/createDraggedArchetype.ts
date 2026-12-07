@@ -1,14 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { DRAGGED_DIMENSIONS } from "./DRAGGED_DIMENSIONS";
-import { DRAGGED_SIZES } from "./DRAGGED_SIZES";
-import { DRAGGED_SIDES } from "./DRAGGED_SIDES";
-import { DRAGGED_UNITS } from "./DRAGGED_UNITS";
 import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
+import { DRAGGED_DIMENSIONS } from "./DRAGGED_DIMENSIONS";
+import { DRAGGED_SIDES } from "./DRAGGED_SIDES";
+import { DRAGGED_SIZES } from "./DRAGGED_SIZES";
+import { DRAGGED_UNITS } from "./DRAGGED_UNITS";
 
 /**
  * A load drawn along the ground by a horse's traces rather than rolled on
@@ -68,11 +69,7 @@ export function createDraggedArchetype(
     hitch = d.height;
     builder.rod("beam", 0.04, v(0, hitch, front), v(0, 0.3, -front / 4));
     builder.box("share", v(d.width, 0.05, 0.35), v(0, 0.025, 0));
-    builder.box(
-      "mouldboard",
-      v(0.03, 0.25, 0.4),
-      v(-d.width / 2, 0.15, -0.05),
-    );
+    builder.box("mouldboard", v(0.03, 0.25, 0.4), v(-d.width / 2, 0.15, -0.05));
     for (const [side, sign] of DRAGGED_SIDES) {
       builder.rod(
         `handle-${side}`,

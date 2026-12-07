@@ -12,15 +12,15 @@ import type {
 import { diffCaptureFindings } from "../capture-evidence/diffCaptureFindings";
 import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
+import type { IRasterSheet } from "../raster-processing/IRasterSheet";
 import { addRasterSheetFrame } from "../raster-processing/addRasterSheetFrame";
 import { compareRasters } from "../raster-processing/compareRasters";
 import { createRasterSheet } from "../raster-processing/createRasterSheet";
 import { decodeRasterPng } from "../raster-processing/decodeRasterPng";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { finishRasterSheet } from "../raster-processing/finishRasterSheet";
-import type { IRasterSheet } from "../raster-processing/IRasterSheet";
-import { decideCaptureComparison } from "./decideCaptureComparison";
 import type { ICaptureRowPair } from "./ICaptureRowPair";
+import { decideCaptureComparison } from "./decideCaptureComparison";
 import { pairCaptureRows } from "./pairCaptureRows";
 
 /**
@@ -124,7 +124,11 @@ export async function compareRounds(
       layout.reduction,
       layout.lines,
     );
-    addRasterSheetFrame(sheet, picture ?? markCaptureCell(layout.cell), caption);
+    addRasterSheetFrame(
+      sheet,
+      picture ?? markCaptureCell(layout.cell),
+      caption,
+    );
     filled++;
     if (filled % layout.perSheet === 0) await flush();
   }
@@ -170,10 +174,7 @@ export async function compareRounds(
         const file: string | null =
           measured.changed > 0 ? `diff-${entry.current}.png` : null;
         if (file !== null) {
-          await folder.write(
-            file,
-            await encodeRasterPng(measured.image),
-          );
+          await folder.write(file, await encodeRasterPng(measured.image));
           difference = measured.image;
         }
         final = {

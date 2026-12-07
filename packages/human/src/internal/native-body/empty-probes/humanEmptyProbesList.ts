@@ -1,13 +1,10 @@
 import type { AutoMovieHumanEmptyProbes } from "../../../generation/AutoMovieHumanEmptyProbes";
 import type { IHumanProbeWall } from "../../conic/empty-probe-walls/IHumanProbeWall";
+import { prepareHumanProbeWall } from "../../conic/empty-probe-walls/prepareHumanProbeWall";
 import { humanEmptyProbesBetweenWalls } from "./humanEmptyProbesBetweenWalls";
 import { humanEmptyProbesMiddle } from "./humanEmptyProbesMiddle";
 import { humanEmptyProbesReflect } from "./humanEmptyProbesReflect";
 import { humanEmptyProbesSplit } from "./humanEmptyProbesSplit";
-import { prepareHumanProbeWall } from "../../conic/empty-probe-walls/prepareHumanProbeWall";
-
-
-type IListing = AutoMovieHumanEmptyProbes.IListing;
 
 /**
  * Every empty probe of a person: one per cutter and side it is mirrored to,
@@ -54,3 +51,5 @@ export function humanEmptyProbesList(listing: IListing): AutoMovieHumanEmptyProb
   probes.push(...fingers, ...fingers.map(humanEmptyProbesReflect));
   return probes;
 }
+
+type IListing = AutoMovieHumanEmptyProbes.IListing;

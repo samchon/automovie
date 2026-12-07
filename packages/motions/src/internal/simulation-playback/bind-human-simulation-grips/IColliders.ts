@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMoviePhysicalSegment } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSegment,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * A segment's colliders in its pose.

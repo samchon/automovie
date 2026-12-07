@@ -1,5 +1,12 @@
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareFixedArmCollisionSolid, prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import {
+  prepareFixedArmCollisionSolid,
+  prepareHumanArmShapeGap,
+} from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 
 /**

@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
-import type { HumanArmPart } from "../kinematics/HumanArmPart";
-import type { prepareHumanArmPartContacts } from "../clearance/prepareHumanArmPartContacts";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IMaterial as IHumanArmTrajectoryModelMaterial } from "./IMaterial";
+import type { prepareHumanArmPartContacts } from "../clearance/prepareHumanArmPartContacts";
+import type { HumanArmPart } from "../kinematics/HumanArmPart";
 import type { IContextBeyond } from "./IContextBeyond";
+import type { IMaterial as IHumanArmTrajectoryModelMaterial } from "./IMaterial";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./ISite";
 import type { Segment as HumanArmTrajectoryModelSegment } from "./Segment";
 

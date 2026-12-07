@@ -7,10 +7,10 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { planHumanAction } from "./planHumanAction";
-import { prepareHumanPlan } from "./prepareHumanPlan";
 import { ropeSwing } from "../human-reaction/fall/stunt-fall-pose/ropeSwing";
 import { upright as ropeSupportUpright } from "../rope/rope-support/upright";
+import { planHumanAction } from "./planHumanAction";
+import { prepareHumanPlan } from "./prepareHumanPlan";
 
 /**
  * Prepare a rope crossing by its kind: a climb or a descent of an upright rope, a

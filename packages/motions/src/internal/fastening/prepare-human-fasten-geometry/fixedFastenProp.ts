@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
 import { fastenAffordance } from "./fastenAffordance";
 

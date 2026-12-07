@@ -1,8 +1,15 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootBody, IAutoMovieHumanFootFrame, IAutoMovieHumanFootGuide, IAutoMovieHumanFootKnots, IAutoMovieHumanFootWebLine } from "@automovie/interface";
-import { HUMAN_FOOT_KNOTS_GUIDES } from "./HUMAN_FOOT_KNOTS_GUIDES";
-import { humanFootGuideOf } from "../foot-guide/humanFootGuideOf";
-import { humanFootKnots } from "./humanFootKnots";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootBody,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootGuide,
+  IAutoMovieHumanFootKnots,
+  IAutoMovieHumanFootWebLine,
+} from "@automovie/interface";
 
+import { humanFootGuideOf } from "../foot-guide/humanFootGuideOf";
+import { HUMAN_FOOT_KNOTS_GUIDES } from "./HUMAN_FOOT_KNOTS_GUIDES";
+import { humanFootKnots } from "./humanFootKnots";
 
 /**
  * The five guides of a foot, each its regions' knots joined by the guide's

@@ -1,8 +1,8 @@
-import { HUMAN_TOUCH_REACH_SHARE } from "../../../../packages/motions/src/internal/touch-contact/HUMAN_TOUCH_REACH_SHARE";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { motionHumanLawSweep } from "../motions/motionHumanLawSweep";
 import { REACTION as HUMAN_PERCEPTION_REACTION } from "../../../../packages/motions/src/internal/law/human-perception/REACTION";
+import { HUMAN_TOUCH_REACH_SHARE } from "../../../../packages/motions/src/internal/touch-contact/HUMAN_TOUCH_REACH_SHARE";
+import { motionHumanLawSweep } from "../motions/motionHumanLawSweep";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 

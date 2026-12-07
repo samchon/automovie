@@ -1,14 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
-
 import { AutoMovieArchetypeStageLinkedProp } from "../../props/AutoMovieArchetypeStageLinkedProp";
+import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 
 /** Padded linked stage ornament. */
 export function createStageLinkedPropArchetype(

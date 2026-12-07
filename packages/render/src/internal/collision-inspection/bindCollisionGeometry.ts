@@ -1,10 +1,10 @@
 import type { IBoundGeometry } from "./IBoundGeometry";
-import { TOPOLOGY } from "./TOPOLOGY";
+import type { ICollisionTopology } from "./ICollisionTopology";
+import type { IPreparedTopology } from "./IPreparedTopology";
 import type { IReadTopology } from "./IReadTopology";
 import type { ITopologyInput } from "./ITopologyInput";
-import type { ICollisionTopology } from "./ICollisionTopology";
+import { TOPOLOGY } from "./TOPOLOGY";
 import { extract } from "./extract";
-import type { IPreparedTopology } from "./IPreparedTopology";
 
 /*
  * Drawn triangles, bounds, closure, lazy posing and world boxes shared by every

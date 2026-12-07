@@ -1,14 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
-import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { CAR_BRIGHT_METAL } from "./CAR_BRIGHT_METAL";
 import { CAR_DARK_TRIM } from "./CAR_DARK_TRIM";
 import { CAR_GREY_TRIM } from "./CAR_GREY_TRIM";
 import { CAR_RECIPE_FOOT } from "./CAR_RECIPE_FOOT";
+import type { ICarBodyLayout } from "./ICarBodyLayout";
 
 /**
  * The driver's controls: the steering wheel and the accelerator. The brake,
@@ -43,10 +44,7 @@ export function controlsCarCabin(
       hub,
       AutoMovieEngineVector3.scale(axis, 0.015),
     ),
-    AutoMovieEngineVector3.add(
-      hub,
-      AutoMovieEngineVector3.scale(axis, 0.015),
-    ),
+    AutoMovieEngineVector3.add(hub, AutoMovieEngineVector3.scale(axis, 0.015)),
     { color: CAR_DARK_TRIM },
   );
   builder.rod(
@@ -164,10 +162,7 @@ export function controlsCarCabin(
     id: "accelerator",
     kind: "pedal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.add(
-        at,
-        AutoMovieEngineVector3.scale(sole, 0.005),
-      ),
+      AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(sole, 0.005)),
       sole,
       AutoMovieEngineVector3.create(1, 0, 0),
     ),

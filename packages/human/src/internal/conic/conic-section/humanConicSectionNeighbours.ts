@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanConicSection } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanConicSection,
+} from "@automovie/interface";
 
 import { humanConicSectionAround } from "./humanConicSectionAround";
 

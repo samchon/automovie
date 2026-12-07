@@ -1,12 +1,17 @@
-import type { IAutoMovieDrawingEdge, IAutoMovieDrawingFrame, IAutoMovieDrawingTriangle, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingEdge,
+  IAutoMovieDrawingFrame,
+  IAutoMovieDrawingTriangle,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IEdgeOwners } from "./IEdgeOwners";
 import { DRAWING_EPSILON } from "../drawing-projection/DRAWING_EPSILON";
+import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
 import { cross as crossVector3 } from "../vectors/vector3/cross";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { length as lengthVector3 } from "../vectors/vector3/length";
-import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import type { IEdgeOwners } from "./IEdgeOwners";
 
 export function drawingSilhouetteEdges(
   frame: IAutoMovieDrawingFrame,
@@ -21,8 +26,7 @@ export function drawingSilhouetteEdges(
       subtractVector3(triangle.b, triangle.a),
       subtractVector3(triangle.c, triangle.a),
     );
-    if (lengthVector3(normal) <= DRAWING_EPSILON)
-      continue;
+    if (lengthVector3(normal) <= DRAWING_EPSILON) continue;
     const front: boolean = dotVector3(normal, frame.normal) > 0;
     const corners: IAutoMovieVector3[] = [triangle.a, triangle.b, triangle.c];
     const keys: string[] = corners.map(key);
@@ -30,9 +34,7 @@ export function drawingSilhouetteEdges(
       const left: string = keys[index]!;
       const right: string = keys[(index + 1) % 3]!;
       if (left === right) continue;
-      const id: string = left < right
-        ? `${left}|${right}`
-        : `${right}|${left}`;
+      const id: string = left < right ? `${left}|${right}` : `${right}|${left}`;
       let current: IEdgeOwners | undefined = owners.get(id);
       if (current === undefined) {
         current = {

@@ -22,10 +22,7 @@ export function roundMotionKeyFraction(
     );
   const grid: number = Math.max(-1074, exponent(a) - 52);
   if (grid > 971) return direction < 0 ? Number.MAX_VALUE : Infinity;
-  const { numerator, denominator }: IMotionKeyFraction = onGrid(
-    a,
-    grid,
-  );
+  const { numerator, denominator }: IMotionKeyFraction = onGrid(a, grid);
   let mantissa: bigint = numerator / denominator;
   const remainder: bigint = numerator % denominator;
   if (

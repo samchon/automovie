@@ -1,4 +1,17 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanDigitCentreLine, IAutoMovieHumanHandConstruction, IAutoMovieHumanHandDigit, IAutoMovieHumanHandFinger, IAutoMovieHumanHandForm, IAutoMovieHumanHandWrist, IAutoMovieHumanNailWindow, IAutoMovieHumanSurfacePole, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanDigitCentreLine,
+  IAutoMovieHumanHandConstruction,
+  IAutoMovieHumanHandDigit,
+  IAutoMovieHumanHandFinger,
+  IAutoMovieHumanHandForm,
+  IAutoMovieHumanHandWrist,
+  IAutoMovieHumanNailWindow,
+  IAutoMovieHumanSurfacePole,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanHandDigitChainFingerOf } from "../../digit/hand-digit-chain/humanHandDigitChainFingerOf";
 import { humanHandFingersDigitsOf } from "../../digit/hand-fingers/humanHandFingersDigitsOf";

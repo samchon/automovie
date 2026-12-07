@@ -1,4 +1,9 @@
-import type { IAutoMovieAreaLight, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAreaLight,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add } from "../vectors/vector3/add";
 import { cross } from "../vectors/vector3/cross";
@@ -6,8 +11,8 @@ import { dot } from "../vectors/vector3/dot";
 import { length } from "../vectors/vector3/length";
 import { scale } from "../vectors/vector3/scale";
 import { subtract } from "../vectors/vector3/subtract";
-import { clipAbove } from "./clipAbove";
 import { FORWARD } from "./FORWARD";
+import { clipAbove } from "./clipAbove";
 
 /*
  * The projected solid angle of an area panel seen from the point, clipped to
@@ -22,10 +27,7 @@ export function projectedSolidAngle(
 ): number {
   const rotation: IAutoMovieQuaternion = light.transform.rotation;
   const centre: IAutoMovieVector3 = light.transform.translation;
-  const front: IAutoMovieVector3 = rotateVector(
-    rotation,
-    FORWARD,
-  );
+  const front: IAutoMovieVector3 = rotateVector(rotation, FORWARD);
   if (
     dot(
       subtract(point, centre),

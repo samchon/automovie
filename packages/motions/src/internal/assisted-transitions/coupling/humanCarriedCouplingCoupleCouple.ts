@@ -20,55 +20,55 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import type { IHumanCarriedCouplingCoupleKeyed } from "./IHumanCarriedCouplingCoupleKeyed";
-import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";
-import type { IHumanCarriedCouplingCoupleSecond } from "./IHumanCarriedCouplingCoupleSecond";
-import type { IHumanCarriedCouplingSeatSeat } from "../seat/IHumanCarriedCouplingSeatSeat";
+import { SIDES } from "../../reference-frames/SIDES";
+import { ZERO } from "../../reference-frames/ZERO";
+import { humanTargetFeasible } from "../../target-feasibility/humanTargetFeasible";
 import type { IHumanCarriedGripGapsPlantedContact } from "../IHumanCarriedGripGapsPlantedContact";
 import { humanCarriedCouplingLoadShares } from "../load/humanCarriedCouplingLoadShares";
-import { humanTargetFeasible } from "../../target-feasibility/humanTargetFeasible";
 import { prepareHumanCarriedCouplingLoadBearable } from "../load/prepareHumanCarriedCouplingLoadBearable";
 import { prepareHumanCarriedCouplingPoseAnchor } from "../placement/prepareHumanCarriedCouplingPoseAnchor";
 import { prepareHumanCarriedCouplingPoseKey } from "../placement/prepareHumanCarriedCouplingPoseKey";
 import { prepareHumanCarriedCouplingPoseRegion } from "../placement/prepareHumanCarriedCouplingPoseRegion";
 import { prepareHumanCarriedCouplingPoseStood } from "../placement/prepareHumanCarriedCouplingPoseStood";
-import { prepareHumanCarriedCouplingSeatStand } from "../seat/prepareHumanCarriedCouplingSeatStand";
-import { prepareHumanCarriedNeckClear } from "../prepareHumanCarriedNeckClear";
 import { prepareHumanCarriedPitch } from "../placement/prepareHumanCarriedPitch";
 import { prepareReadHumanCarriedCouplingFit } from "../placement/prepareReadHumanCarriedCouplingFit";
+import { prepareHumanCarriedNeckClear } from "../prepareHumanCarriedNeckClear";
+import type { IHumanCarriedCouplingSeatSeat } from "../seat/IHumanCarriedCouplingSeatSeat";
+import { prepareHumanCarriedCouplingSeatStand } from "../seat/prepareHumanCarriedCouplingSeatStand";
 import { prepareReadHumanCarriedCouplingSeat } from "../seat/prepareReadHumanCarriedCouplingSeat";
+import type { IHumanCarriedCouplingCoupleKeyed } from "./IHumanCarriedCouplingCoupleKeyed";
+import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";
+import type { IHumanCarriedCouplingCoupleSecond } from "./IHumanCarriedCouplingCoupleSecond";
 import type { Bones } from "./human-carried-coupling-couple-couple/Bones";
-import type { IGripFit } from "./human-carried-coupling-couple-couple/IGripFit";
-import {
-  SEAT_ANCHOR,
-} from "./human-carried-coupling-couple-couple/SEAT_ANCHOR";
-import {
-  prepareLocal,
-} from "./human-carried-coupling-couple-couple/prepareLocal";
-import type {
-  IBearingSide,
-} from "./human-carried-coupling-couple-couple/IBearingSide";
-import { seatedOn } from "./human-carried-coupling-couple-couple/seatedOn";
-import type {
-  IPalmSeat,
-} from "./human-carried-coupling-couple-couple/IPalmSeat";
-import type { ISeated } from "./human-carried-coupling-couple-couple/ISeated";
-import {
-  prepareReaches,
-} from "./human-carried-coupling-couple-couple/prepareReaches";
-import type {
-  IBearingContact,
-} from "./human-carried-coupling-couple-couple/IBearingContact";
-import { SIDES } from "../../reference-frames/SIDES";
-import { ZERO } from "../../reference-frames/ZERO";
 import type {
   HeldRegion,
 } from "./human-carried-coupling-couple-couple/HeldRegion";
 import type {
+  IBearingContact,
+} from "./human-carried-coupling-couple-couple/IBearingContact";
+import type {
+  IBearingSide,
+} from "./human-carried-coupling-couple-couple/IBearingSide";
+import type {
   IClingContact,
 } from "./human-carried-coupling-couple-couple/IClingContact";
+import type { IGripFit } from "./human-carried-coupling-couple-couple/IGripFit";
+import type {
+  IPalmSeat,
+} from "./human-carried-coupling-couple-couple/IPalmSeat";
+import type { ISeated } from "./human-carried-coupling-couple-couple/ISeated";
 import type { ISupport } from "./human-carried-coupling-couple-couple/ISupport";
+import {
+  SEAT_ANCHOR,
+} from "./human-carried-coupling-couple-couple/SEAT_ANCHOR";
 import { part } from "./human-carried-coupling-couple-couple/part";
+import {
+  prepareLocal,
+} from "./human-carried-coupling-couple-couple/prepareLocal";
+import {
+  prepareReaches,
+} from "./human-carried-coupling-couple-couple/prepareReaches";
+import { seatedOn } from "./human-carried-coupling-couple-couple/seatedOn";
 
 /**
  * The coupling of a borne body between its bearers, refused when a bearer

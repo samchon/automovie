@@ -1,5 +1,8 @@
-import type { IAutoMovieMotionHumanTrunk, IAutoMovieMotionInfluence } from "@automovie/interface";
 import { AutoMovieEngineMotionStack } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanTrunk,
+  IAutoMovieMotionInfluence,
+} from "@automovie/interface";
 
 /**
  * A goal's held weight at a second: 0 at its `start`, minimum-jerk to 1 at

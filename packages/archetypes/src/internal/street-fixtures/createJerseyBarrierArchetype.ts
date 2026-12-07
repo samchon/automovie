@@ -1,16 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import type { AutoMovieArchetypeJerseyBarrier } from "../../architecture/AutoMovieArchetypeJerseyBarrier";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
-import { JERSEY_BARRIER_LOWER_FACE } from "./JERSEY_BARRIER_LOWER_FACE";
-
 import type { IObstacleDrawObstacle } from "../mounted-fixtures/IObstacleDrawObstacle";
 import { beginObstacleDraw } from "../mounted-fixtures/beginObstacleDraw";
 import { ledgeObstacleDraw } from "../mounted-fixtures/ledgeObstacleDraw";
-
-import type { AutoMovieArchetypeJerseyBarrier } from "../../architecture/AutoMovieArchetypeJerseyBarrier";
+import { JERSEY_BARRIER_LOWER_FACE } from "./JERSEY_BARRIER_LOWER_FACE";
 
 /**
  * A concrete road barrier with its base, upper face and front edge retained for

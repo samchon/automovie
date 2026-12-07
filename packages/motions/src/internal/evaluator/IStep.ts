@@ -1,6 +1,6 @@
 import type { AutoMovieMotionHumanChannel } from "@automovie/interface";
-import { prepareReadsPreparedTrack } from "../prepared-track-sampling/prepareReadsPreparedTrack";
 
+import { prepareReadsPreparedTrack } from "../prepared-track-sampling/prepareReadsPreparedTrack";
 import type { Lay } from "./Lay";
 
 /**

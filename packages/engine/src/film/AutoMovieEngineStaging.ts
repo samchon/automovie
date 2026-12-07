@@ -16,15 +16,15 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
+import { validateColor } from "../internal/validation-diagnostics/validateColor";
+import { UP } from "../internal/vectors/vector3/UP";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { validateColor } from "../internal/validation-diagnostics/validateColor";
-import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
-import { UP } from "../internal/vectors/vector3/UP";
 
 /** Public operations for Auto Movie Engine Staging. */
 export namespace AutoMovieEngineStaging {

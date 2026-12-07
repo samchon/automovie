@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBase, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
 
 export interface ILadderCourse {
   phases: IAutoMovieMotionHumanPhases<string>;

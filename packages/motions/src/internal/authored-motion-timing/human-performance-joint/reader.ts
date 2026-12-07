@@ -1,15 +1,19 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanActionContext, IAutoMovieMotionJointTiming } from "@automovie/interface";
-import type { IAgreeMotionJointTimingRole } from "../IAgreeMotionJointTimingRole";
-import { agreeMotionJointTiming } from "../agreeMotionJointTiming";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionJointTiming,
+} from "@automovie/interface";
 
-import type { IPartner } from "./IPartner";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { cast as humanPerformanceMeetingCast } from "../../human-performance-reading/human-performance-meeting/cast";
-import type { IJointTimingRecord } from "./IJointTimingRecord";
-import { plays as humanPerformanceMeetingPlays } from "../../human-performance-reading/human-performance-meeting/plays";
 import { place as humanPerformanceMeetingPlace } from "../../human-performance-reading/human-performance-meeting/place";
+import { plays as humanPerformanceMeetingPlays } from "../../human-performance-reading/human-performance-meeting/plays";
 import { prepareSetsOut as humanPerformanceMeetingPrepareSetsOut } from "../../human-performance-reading/human-performance-meeting/prepareSetsOut";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IAgreeMotionJointTimingRole } from "../IAgreeMotionJointTimingRole";
+import { agreeMotionJointTiming } from "../agreeMotionJointTiming";
+import type { IJointTimingRecord } from "./IJointTimingRecord";
+import type { IPartner } from "./IPartner";
 
 /*
  * The action context's timing reader (`IAutoMovieMotionHumanActionContext.timing`):

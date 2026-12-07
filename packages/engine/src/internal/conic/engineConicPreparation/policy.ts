@@ -1,6 +1,6 @@
 import type { IAutoMovieConicFieldJet } from "@automovie/interface";
-import { curvature } from "../engineConicArcField/curvature";
 
+import { curvature } from "../engineConicArcField/curvature";
 import type { Own } from "./Own";
 
 /** Keep own values only for the fixed source-algebra assembly. */

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionConveyor, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionConveyor,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISegment } from "./ISegment";
 import { prepareConveyorFrames } from "./prepareConveyorFrames";

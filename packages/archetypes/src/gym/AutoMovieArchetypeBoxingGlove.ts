@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { BOXING_GLOVE_BANDS } from "../internal/training-apparatus/BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_CUFF } from "../internal/training-apparatus/BOXING_GLOVE_CUFF";
 import { BOXING_GLOVE_UNITS } from "../internal/training-apparatus/BOXING_GLOVE_UNITS";

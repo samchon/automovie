@@ -1,7 +1,11 @@
-import type { IAutoMovieInspectionGrid, IAutoMovieMark } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionGrid,
+  IAutoMovieMark,
+} from "@automovie/interface";
+
 import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
-import { multiples } from "./multiples";
 import { format } from "./format";
+import { multiples } from "./multiples";
 
 /**
  * Build the marks of a metre grid on the stage floor.

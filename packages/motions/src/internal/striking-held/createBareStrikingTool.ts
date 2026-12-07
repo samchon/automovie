@@ -6,8 +6,9 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readStrikingHeldEdgeDirection } from "./readStrikingHeldEdgeDirection";
+
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { readStrikingHeldEdgeDirection } from "./readStrikingHeldEdgeDirection";
 
 /**
  * Use the hand's grip socket, wrist-to-knuckle axis and little-finger side as

@@ -1,4 +1,5 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
+
 import type { ICollisionMotionPoint } from "./ICollisionMotionPoint";
 
 /*

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
-
 import { createBasketballHoopArchetype } from "../internal/field-and-court/createBasketballHoopArchetype";
+import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
 
 /** Public operations for Auto Movie Archetype Basketball Hoop. */
 export namespace AutoMovieArchetypeBasketballHoop {

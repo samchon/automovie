@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanEvaluator } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEvaluator,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
+
 import type { IPreparedPostureLaid } from "../prepared-track-sampling/IPreparedPostureLaid";
 import { prepareClosePreparedPosture } from "../prepared-track-sampling/prepareClosePreparedPosture";
 import { prepareLayPreparedAim } from "../prepared-track-sampling/prepareLayPreparedAim";
@@ -8,9 +14,8 @@ import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPre
 import { prepareLayPreparedPosture } from "../prepared-track-sampling/prepareLayPreparedPosture";
 import { prepareLayPreparedRoot } from "../prepared-track-sampling/prepareLayPreparedRoot";
 import { prepareWritePreparedJoint } from "../prepared-track-sampling/prepareWritePreparedJoint";
-
-import type { Lay } from "./Lay";
 import type { IRead } from "./IRead";
+import type { Lay } from "./Lay";
 import type { Near } from "./Near";
 
 /**

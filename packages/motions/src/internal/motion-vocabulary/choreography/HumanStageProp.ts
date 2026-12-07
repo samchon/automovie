@@ -18,25 +18,25 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
-import { motionHumanHeld } from "../../compose/motionHumanHeld";
-import { prepareHumanHeldPoint } from "../../held-prop/prepareHumanHeldPoint";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { motionHumanHeld } from "../../compose/motionHumanHeld";
+import { prepareHumanHeldPoint } from "../../held-prop/prepareHumanHeldPoint";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
 import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
 import { prepareStrikingHeldHandOffset } from "../../striking-held/prepareStrikingHeldHandOffset";
-import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import { readStrikingHeldEdgeDirection } from "../../striking-held/readStrikingHeldEdgeDirection";
 import { readStrikingHeldFrame } from "../../striking-held/readStrikingHeldFrame";
+import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import {
   humanStagePropBeat,
   type IHumanStagePropBeatBeat,
-  type IHumanStagePropBeatVector,
   type IHumanStagePropBeatPose,
+  type IHumanStagePropBeatVector,
 } from "./humanStagePropBeat";
 
 /**

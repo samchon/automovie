@@ -1,9 +1,9 @@
-import { buildTransferSolution } from "./buildTransferSolution";
+import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
 import type { IMotionTransferSolution } from "./IMotionTransferSolution";
 import type { MotionTransferControl } from "./MotionTransferControl";
 import type { MotionTransferLimits } from "./MotionTransferLimits";
+import { buildTransferSolution } from "./buildTransferSolution";
 import { solveMotionTransferQuartic } from "./roots/solveMotionTransferQuartic";
-import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
 
 /** Enumerate feasible extremal third-order position profiles in Ruckig order. */
 export function extremalTransferProfiles(joint: Profile.ITransferJoint): IMotionTransferSolution[] {

@@ -1,6 +1,6 @@
-import { factorHumanQuadraticBand } from "./factorHumanQuadraticBand";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
+import { factorHumanQuadraticBand } from "./factorHumanQuadraticBand";
 import { prepareHumanQuadraticConstraintProductRow } from "./prepareHumanQuadraticConstraintProductRow";
 import { prepareHumanQuadraticCurvature } from "./prepareHumanQuadraticCurvature";
 import { prepareHumanQuadraticRow } from "./prepareHumanQuadraticRow";

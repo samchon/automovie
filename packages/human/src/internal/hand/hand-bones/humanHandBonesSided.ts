@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandBones } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandBones,
+} from "@automovie/interface";
 
 /**
  * Reflect the generating points and directions together, retaining the

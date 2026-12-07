@@ -8,16 +8,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
 import {
   prepareHumanArmColliderReaders,
   prepareReachableHumanArmShapes,
 } from "../../arm-shape/HumanArmShapes";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
-import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 
 /**
  * A waypoint's record, built: the arm resting there placed (`resting`) and its

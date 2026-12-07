@@ -1,14 +1,14 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanConicSection } from "@automovie/interface";
-import type { AutoMovieHumanNativeSiteSection } from "../../../generation/AutoMovieHumanNativeSiteSection";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanConicSection,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanNativeGirthClosure } from "../../../generation/AutoMovieHumanNativeGirthClosure";
 import type { AutoMovieHumanNativeSiteReaches } from "../../../generation/AutoMovieHumanNativeSiteReaches";
+import type { AutoMovieHumanNativeSiteSection } from "../../../generation/AutoMovieHumanNativeSiteSection";
 import { humanConicSectionOffsets } from "../../conic/conic-section/humanConicSectionOffsets";
 import { humanNativeGirthClosureSolve } from "../native-girth-closure/humanNativeGirthClosureSolve";
 import { humanNativeSiteReachesExtreme } from "../native-site-reaches/humanNativeSiteReachesExtreme";
-
-type ISite = AutoMovieHumanNativeSiteSection.ISite;
-
-type ISolved = AutoMovieHumanNativeSiteSection.ISolved;
 
 /**
  * The section at a site.
@@ -49,9 +49,7 @@ export function humanNativeSiteSectionSolve(values: readonly number[], layout: I
   );
   let moved: readonly number[] = values;
   if (!same) {
-    const { at }: { at: number[] } = humanConicSectionOffsets(
-      layout,
-    );
+    const { at }: { at: number[] } = humanConicSectionOffsets(layout);
     const out: number[] = [...values];
     layout.anchors.forEach(
       (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
@@ -80,3 +78,7 @@ export function humanNativeSiteSectionSolve(values: readonly number[], layout: I
   );
   return { values: closed.values, fullness: closed.fullness };
 }
+
+type ISite = AutoMovieHumanNativeSiteSection.ISite;
+
+type ISolved = AutoMovieHumanNativeSiteSection.ISolved;

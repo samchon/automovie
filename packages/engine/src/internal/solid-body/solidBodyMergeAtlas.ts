@@ -1,4 +1,9 @@
-import type { IAutoMovieSolidAtlas, IAutoMovieSolidBody, IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidBody,
+  IAutoMovieSolidCycle,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
 import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";
@@ -94,8 +99,7 @@ export function solidBodyMergeAtlas(
          */
         let best: ISolidBodyMergeAtlasBest | null = null;
         for (const c of f.cycles) {
-          if (solidCycleHeld(c, u, v, f.surface.period))
-            continue;
+          if (solidCycleHeld(c, u, v, f.surface.period)) continue;
 
           /** The intact owner's projection, or the polygon's chart foot. */
           const project: IAutoMovieSolidCycle.IExact["foot"] =

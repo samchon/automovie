@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { STAGE_HAND_BOW_PROP_KINDS } from "../internal/stage-prop-geometry/STAGE_HAND_BOW_PROP_KINDS";
-import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
-
 import { createStageHandBowPropArchetype } from "../internal/stage-prop-geometry/createStageHandBowPropArchetype";
+import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 
 /** Public operations for Auto Movie Archetype Stage Hand Bow Prop. */
 export namespace AutoMovieArchetypeStageHandBowProp {

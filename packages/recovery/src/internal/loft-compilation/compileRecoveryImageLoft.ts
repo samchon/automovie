@@ -9,6 +9,7 @@ import type {
   IAutoMovieRecoveryImageRealization,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
+
 import { scaleRecoveryLoftIntervals } from "./scaleRecoveryLoftIntervals";
 
 /**

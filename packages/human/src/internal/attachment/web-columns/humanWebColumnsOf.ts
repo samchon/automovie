@@ -1,8 +1,27 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineLoftPoint, AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieArcLengthJet, IAutoMovieHumanWeb, IAutoMovieHumanWebBranch, IAutoMovieHumanWebChild, IAutoMovieHumanWebColumn, IAutoMovieHumanWebColumnPlain, IAutoMovieHumanWebColumns, IAutoMovieHumanWebCrests, IAutoMovieHumanWebInput, IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanWeb,
+  IAutoMovieHumanWebBranch,
+  IAutoMovieHumanWebChild,
+  IAutoMovieHumanWebColumn,
+  IAutoMovieHumanWebColumnPlain,
+  IAutoMovieHumanWebColumns,
+  IAutoMovieHumanWebCrests,
+  IAutoMovieHumanWebInput,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
+
 import { HUMAN_HAND_VECTOR_TWO_PI } from "../../hand/hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
-import { HUMAN_WEB_CURVE_H } from "../../shape-curves/web-curve/HUMAN_WEB_CURVE_H";
 import { humanSeamHermite } from "../../seam/seam/humanSeamHermite";
+import { HUMAN_WEB_CURVE_H } from "../../shape-curves/web-curve/HUMAN_WEB_CURVE_H";
 import { humanWebCurveLeaving } from "../../shape-curves/web-curve/humanWebCurveLeaving";
 import { humanWebCurveSampled } from "../../shape-curves/web-curve/humanWebCurveSampled";
 
@@ -162,8 +181,7 @@ export function humanWebColumnsOf(
           a + 1 < turned.length
             ? turned[a + 1]!
             : turned[0]! + sense * HUMAN_HAND_VECTOR_TWO_PI;
-        while ((to - from) * sense <= 0)
-          to += sense * HUMAN_HAND_VECTOR_TWO_PI;
+        while ((to - from) * sense <= 0) to += sense * HUMAN_HAND_VECTOR_TWO_PI;
         const web: IAutoMovieHumanWeb = sequence[a]!.web!;
         function level(theta: number): number {
           return AutoMovieEngineSolidVector.dot(

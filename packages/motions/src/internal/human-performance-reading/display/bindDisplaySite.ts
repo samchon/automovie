@@ -1,11 +1,16 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { Prop } from "../Prop";
+import { worldPoint } from "../worldPoint";
 import type { IPropDemand } from "./IPropDemand";
 import type { ISiteReader } from "./ISiteReader";
 import type { ISiteSample } from "./ISiteSample";
-import type { Prop } from "../Prop";
-import { worldPoint } from "../worldPoint";
-
 import { upward } from "./bind-display-site/upward";
 
 /** Bind a named prop site once and return its ordinal, or -1 for a missing site. */

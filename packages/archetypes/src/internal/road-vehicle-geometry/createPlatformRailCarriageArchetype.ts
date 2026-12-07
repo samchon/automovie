@@ -1,13 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailCarriage } from "../../vehicles/AutoMovieArchetypeRailCarriage";
-import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
-import { PLATFORM_CONCRETE_DENSITY } from "./PLATFORM_CONCRETE_DENSITY";
 import { UP } from "../world-axes/UP";
+import { PLATFORM_CONCRETE_DENSITY } from "./PLATFORM_CONCRETE_DENSITY";
+import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
 
 /**
  * A one-car segment of a level-boarding station platform, aligned with
@@ -37,11 +38,7 @@ export function createPlatformRailCarriageArchetype(
     RAIL_CARRIAGE_REFERENCE.width / 2 + 0.075;
   builder.box(
     "platform-edge-strip",
-    AutoMovieEngineVector3.create(
-      AutoMovieArchetypeUnits.FOOT,
-      height,
-      length,
-    ),
+    AutoMovieEngineVector3.create(AutoMovieArchetypeUnits.FOOT, height, length),
     AutoMovieEngineVector3.create(
       edge + AutoMovieArchetypeUnits.FOOT / 2,
       height / 2,

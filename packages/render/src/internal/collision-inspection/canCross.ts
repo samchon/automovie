@@ -1,4 +1,7 @@
-import type { IAutoMovieSpatialQueryEntry, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSpatialQueryEntry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Whether a ray from the point can cross the entry's bounds. */
 export function canCross(

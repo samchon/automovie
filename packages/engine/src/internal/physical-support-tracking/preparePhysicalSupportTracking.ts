@@ -12,17 +12,17 @@ import type { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEng
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { preparePhysicalShapeBoundsLowest } from "../physical-bounds/preparePhysicalShapeBoundsLowest";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
+import { prepareAccumulatePhysicalMotorTorques } from "../physical-joint-actuation/prepareAccumulatePhysicalMotorTorques";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { preparePhysicalTrackingForce } from "../physical-tracking/preparePhysicalTrackingForce";
+import { rotateVector } from "../rotation/quaternion";
+import { add, cross, length, subtract } from "../vectors/vector3";
 import { ZERO } from "../vectors/vector3/ZERO";
 import type { IPhysicalSupportTrackingFloorPoint } from "./IPhysicalSupportTrackingFloorPoint";
 import type { IPhysicalSupportTrackingFloorShape } from "./IPhysicalSupportTrackingFloorShape";
 import type { IPhysicalSupportTrackingLimb } from "./IPhysicalSupportTrackingLimb";
 import type { IPhysicalSupportTrackingLowest } from "./IPhysicalSupportTrackingLowest";
 import type { IPhysicalSupportTrackingTrackLimb } from "./IPhysicalSupportTrackingTrackLimb";
-import { preparePhysicalTrackingForce } from "../physical-tracking/preparePhysicalTrackingForce";
-import { add, cross, length, subtract } from "../vectors/vector3";
-import { prepareAccumulatePhysicalMotorTorques } from "../physical-joint-actuation/prepareAccumulatePhysicalMotorTorques";
-import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
-import { rotateVector } from "../rotation/quaternion";
 
 /** Prepare a body's support tracking of its footfall pattern. */
 export function preparePhysicalSupportTracking(
@@ -42,16 +42,12 @@ export function preparePhysicalSupportTracking(
       index: physicalSegmentIndex(body.profile, limb.bone),
       localPoint: limb.localPoint,
       matchesFloor: prepareMatchesFloor(limb),
-      point: preparePhysicalSupportPoint(
-        limb.localPoint,
-      ),
-      accumulate: prepareAccumulatePhysicalMotorTorques(
-        {
-          profile: body.profile,
-          chain: limb.chain,
-          carrier: limb.bone,
-        },
-      ),
+      point: preparePhysicalSupportPoint(limb.localPoint),
+      accumulate: prepareAccumulatePhysicalMotorTorques({
+        profile: body.profile,
+        chain: limb.chain,
+        carrier: limb.bone,
+      }),
     }),
   );
   return (
@@ -113,10 +109,7 @@ export function preparePhysicalSupportTracking(
     // the articulation propagates the bounded force through the complete body.
       const force: IAutoMovieVector3 = forceOf(
         subtract(desired, actual),
-        subtract(
-          rigid.velocityAtPoint(actual),
-          velocity,
-        ),
+        subtract(rigid.velocityAtPoint(actual), velocity),
         rigid.mass(),
         policy.stiffness * strength,
         policy.damping * strength,
@@ -177,19 +170,19 @@ export function preparePhysicalSupportTracking(
           Record<string, IAutoMovieSamplePhysicalTarget.IResult>
         >,
       ): boolean =>
-        points.every(({ bone, point, minimum }: IPhysicalSupportTrackingFloorPoint): boolean => {
-          const clearance: number = point(goals[bone]!.pose).y - floor;
-          return (clearance <= tolerance && clearance >= minimum);
-        });
+        points.every(
+          ({ bone, point, minimum }: IPhysicalSupportTrackingFloorPoint): boolean => {
+            const clearance: number = point(goals[bone]!.pose).y - floor;
+            return (clearance <= tolerance && clearance >= minimum);
+          },
+        );
     }
     const shapes: readonly IPhysicalSupportTrackingFloorShape[] = parts.flatMap(
       (segment: IAutoMoviePhysicalSegment): IPhysicalSupportTrackingFloorShape[] =>
         segment.shapes.map(
           (shape: IAutoMoviePhysicalShape): IPhysicalSupportTrackingFloorShape => ({
             bone: segment.bone,
-            lowest: preparePhysicalShapeBoundsLowest(
-              shape,
-            ),
+            lowest: preparePhysicalShapeBoundsLowest(shape),
             compression: compressionOf(shape),
           }),
         ),

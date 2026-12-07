@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
+
 import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
-import { humanSupportContactsOn } from "./humanSupportContactsOn";
 import { HUMAN_SUPPORT_CONTACTS_FEET } from "./HUMAN_SUPPORT_CONTACTS_FEET";
 import { HUMAN_SUPPORT_SCRAMBLE_HALF_KNEEL } from "./HUMAN_SUPPORT_SCRAMBLE_HALF_KNEEL";
+import { humanSupportContactsOn } from "./humanSupportContactsOn";
 
 export function createScramble(): IAutoMovieMotionHumanSupport.IPreset {
   /**

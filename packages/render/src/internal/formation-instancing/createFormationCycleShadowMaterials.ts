@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
-import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
-import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+
 import type { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
 
 /** Create this cycle tier's owned shadow projections and palette selector. */

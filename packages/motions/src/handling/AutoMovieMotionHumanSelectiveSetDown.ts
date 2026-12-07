@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanSelectiveSetDown } from "@automovie/interface";
+
 import { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
 import { selectiveSetDownStage } from "../internal/selective-set-down/selectiveSetDownStage";
 

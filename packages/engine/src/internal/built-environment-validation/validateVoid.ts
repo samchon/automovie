@@ -6,10 +6,10 @@ import type {
   IAutoMovieViolationAppendItemsSink,
 } from "@automovie/interface";
 
+import { appendRegionDefects } from "../built-outline/appendRegionDefects";
+import { outlineIsClosed } from "../built-outline/outlineIsClosed";
 import { outlineHull } from "../planar-outline/outlineHull";
 import { polygonInside } from "../planar-outline/polygonInside";
-import { outlineIsClosed } from "../built-outline/outlineIsClosed";
-import { appendRegionDefects } from "../built-outline/appendRegionDefects";
 
 /*
  * One opening's void: its outline and bulges, the region its arc hull encloses,
@@ -62,9 +62,7 @@ export function validateVoid(
   // The region an arc encloses is the hull's, not the corner polygon's: two
   // corners and two half turns are a circle, which the corners alone call flat.
   if (collector.items.length !== before) return null;
-  const hull: IAutoMoviePlanarPoint[] = outlineHull(
-    opening.profile,
-  );
+  const hull: IAutoMoviePlanarPoint[] = outlineHull(opening.profile);
   appendRegionDefects(
     hull,
     `${profilePath}.outline`,

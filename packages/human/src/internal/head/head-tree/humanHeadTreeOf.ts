@@ -1,4 +1,13 @@
-import type { IAutoMovieConstruction, IAutoMovieConstructionCurvatureWidth, IAutoMovieConstructionJoin, IAutoMovieConstructionNode, IAutoMovieHumanHeadComposer, IAutoMovieHumanHeadFeatures } from "@automovie/interface";
+import type {
+  IAutoMovieConstruction,
+  IAutoMovieConstructionCurvatureWidth,
+  IAutoMovieConstructionJoin,
+  IAutoMovieConstructionNode,
+  IAutoMovieHumanHeadComposer,
+  IAutoMovieHumanHeadFeatures,
+} from "@automovie/interface";
+
+import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
 import { HUMAN_HEAD_TREE_COUNT } from "./HUMAN_HEAD_TREE_COUNT";
 import { HUMAN_HEAD_TREE_END } from "./HUMAN_HEAD_TREE_END";
 import { HUMAN_HEAD_TREE_GRAZING } from "./HUMAN_HEAD_TREE_GRAZING";
@@ -6,8 +15,6 @@ import { HUMAN_HEAD_TREE_METRES } from "./HUMAN_HEAD_TREE_METRES";
 import { HUMAN_HEAD_TREE_ROWS } from "./HUMAN_HEAD_TREE_ROWS";
 import { HUMAN_HEAD_TREE_SHARE } from "./HUMAN_HEAD_TREE_SHARE";
 import { HUMAN_HEAD_TREE_TOLERANCE } from "./HUMAN_HEAD_TREE_TOLERANCE";
-import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
-
 
 /**
  * The head's tree.

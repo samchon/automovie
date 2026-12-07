@@ -1,9 +1,16 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanSegment, IAutoMovieMotionInterval, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import { findHumanAnchor } from "../../action-placement";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareHumanBearingDisplay } from "../prepareHumanBearingDisplay";
 import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
-import { findHumanAnchor } from "../../action-placement";
-import { prepareHumanBearingDisplay } from "../prepareHumanBearingDisplay";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Have each action verify its contacts with other performers on what is

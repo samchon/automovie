@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanMutual,
 } from "@automovie/interface";
+
 import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
 
 /**

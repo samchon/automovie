@@ -14,42 +14,42 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
+import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
 import { expectHumanBase } from "../../entry-support/expectHumanBase";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { standEntry } from "../../locomotion/standEntry";
+import { admitBasePhaseSupport } from "../../phase-clock/admitBasePhaseSupport";
+import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { KNEEL_PHASE_SECONDS } from "../kneeling/KNEEL_PHASE_SECONDS";
+import { prepareDryKneeSupport } from "../kneeling/prepareDryKneeSupport";
 import { CRAWL_ARM } from "./CRAWL_ARM";
-import { crawlContacts } from "./crawlContacts";
-import { crawlDown } from "./crawlDown";
 import type {
   ICrawlDescentInput,
 } from "./ICrawlDescentInput";
-import {
-  resolvePlantedCrawlFoot,
-} from "./resolvePlantedCrawlFoot";
+import { crawlContacts } from "./crawlContacts";
+import { crawlDown } from "./crawlDown";
 import { crawlFootPlacing } from "./crawlFootPlacing";
-import {
-  findCrawlWristOffsets,
-} from "./findCrawlWristOffsets";
-import {
-  prepareCrawlRootForHips,
-} from "./prepareCrawlRootForHips";
-import {
-  prepareCrawlLaidPalms,
-} from "./prepareCrawlLaidPalms";
 import { crawlKneeling } from "./crawlKneeling";
 import { crawlNominal } from "./crawlNominal";
 import { crawlPosed } from "./crawlPosed";
 import { crawlSolvedPitch } from "./crawlSolvedPitch";
 import { crawlUnder } from "./crawlUnder";
-import { KNEEL_PHASE_SECONDS } from "../kneeling/KNEEL_PHASE_SECONDS";
-import { prepareDryKneeSupport } from "../kneeling/prepareDryKneeSupport";
-import { planHumanAction } from "../../action-preparation/planHumanAction";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import {
+  findCrawlWristOffsets,
+} from "./findCrawlWristOffsets";
 import { humanFrameForward } from "./humanFrameForward";
-import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
-import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-import { admitBasePhaseSupport } from "../../phase-clock/admitBasePhaseSupport";
-import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
+import {
+  prepareCrawlLaidPalms,
+} from "./prepareCrawlLaidPalms";
+import {
+  prepareCrawlRootForHips,
+} from "./prepareCrawlRootForHips";
+import {
+  resolvePlantedCrawlFoot,
+} from "./resolvePlantedCrawlFoot";
 
 /** Prepare the crawl kernel's descent without preparing a gait cycle. */
 export function prepareBaseCrawlDescent<Instant extends string>(

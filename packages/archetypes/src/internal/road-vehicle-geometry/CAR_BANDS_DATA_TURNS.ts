@@ -1,8 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
-import { rangeHatchbackCarFigures } from "./rangeHatchbackCarFigures";
 import { CAR_BANDS_DATA_HATCH } from "./CAR_BANDS_DATA_HATCH";
+import { rangeHatchbackCarFigures } from "./rangeHatchbackCarFigures";
 
 /**
  * The turns lock to lock of a class whose models state none: the span of the

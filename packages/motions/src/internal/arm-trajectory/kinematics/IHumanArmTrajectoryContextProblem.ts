@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-import type { IHumanArmBase } from "./IHumanArmBase";
-import type { IProblemArmsItem } from "../solver/IProblemArmsItem";
+
 import type { IMaterialSource as IHumanArmTrajectoryModelMaterialSource } from "../human-arm-trajectory-model/IMaterialSource";
+import type { IProblemArmsItem } from "../solver/IProblemArmsItem";
+import type { IHumanArmBase } from "./IHumanArmBase";
 
 /**
  * What the context is built from: the trajectory's problem, or a still

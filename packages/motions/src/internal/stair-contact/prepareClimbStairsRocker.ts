@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import type { IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
 import type { IClimbStairsRockerFoot } from "./IClimbStairsRockerFoot";
 import { prepareFoot } from "./prepare-climb-stairs-rocker/prepareFoot";

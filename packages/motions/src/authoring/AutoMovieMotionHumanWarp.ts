@@ -1,8 +1,9 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanWarp,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanWarp,
 } from "@automovie/interface";
+
 import { prepareHumanWarpEffector } from "../internal/pose-warp/prepareHumanWarpEffector";
 import { prepareHumanWarpRoot } from "../internal/pose-warp/prepareHumanWarpRoot";
 

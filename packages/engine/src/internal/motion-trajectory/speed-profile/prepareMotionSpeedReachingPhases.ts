@@ -10,8 +10,7 @@ export function prepareMotionSpeedReachingPhases(all: readonly number[]): IMotio
   const phases: number[] = [];
   for (const [index, end] of all.entries()) {
     const previous: number | undefined = ends[ends.length - 1];
-    if (previous !== undefined && end <= previous)
-      continue;
+    if (previous !== undefined && end <= previous) continue;
     ends.push(end);
     phases.push(index);
   }

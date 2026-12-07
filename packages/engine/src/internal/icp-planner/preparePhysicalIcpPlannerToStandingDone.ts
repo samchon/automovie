@@ -4,7 +4,10 @@ import { PHYSICAL_ICP_PLANNER_DEFAULTS } from "./PHYSICAL_ICP_PLANNER_DEFAULTS";
 export function preparePhysicalIcpPlannerToStandingDone(
   parameters?: Partial<AutoMovieEnginePhysicalIcpPlanner.IParameters>,
 ): (input: AutoMovieEnginePhysicalIcpPlanner.IToStandingDoneInput) => boolean {
-  const { maxErrorToStanding }: AutoMovieEnginePhysicalIcpPlanner.IParameters = { ...PHYSICAL_ICP_PLANNER_DEFAULTS, ...parameters };
+  const { maxErrorToStanding }: AutoMovieEnginePhysicalIcpPlanner.IParameters = {
+    ...PHYSICAL_ICP_PLANNER_DEFAULTS,
+    ...parameters,
+  };
   return (input: AutoMovieEnginePhysicalIcpPlanner.IToStandingDoneInput): boolean => {
     if (!input.output.done) return false;
     return (

@@ -4,4 +4,6 @@ import type {
 
 import { standingWorkoutUpright } from "./standingWorkoutUpright";
 
-export const STANDING_WORKOUT_REST: IAutoMovieMotionHumanExerciseKey.IKey = standingWorkoutUpright({});
+export const STANDING_WORKOUT_REST: IAutoMovieMotionHumanExerciseKey.IKey = standingWorkoutUpright(
+  {},
+);

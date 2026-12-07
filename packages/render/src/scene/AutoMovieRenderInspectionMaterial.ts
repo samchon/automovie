@@ -3,6 +3,7 @@ import type {
   IAutoMovieInspectionColorAssignment,
 } from "@automovie/interface";
 import type * as THREE from "three";
+
 import { colorInspectionObjects } from "../internal/diagnostic-overlays/colorInspectionObjects";
 
 /** Public operations for Auto Movie Render Inspection Material. */

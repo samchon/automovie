@@ -1,9 +1,6 @@
 import type { AutoMovieHumanNativeSiteReaches } from "../../../generation/AutoMovieHumanNativeSiteReaches";
 import { humanNativeSiteReachesPositive } from "./humanNativeSiteReachesPositive";
 
-
-type IShares = AutoMovieHumanNativeSiteReaches.IShares;
-
 /**
  * The four reaches of a published depth and breadth, mm, split by the site's shares.
  *
@@ -30,3 +27,5 @@ export function humanNativeSiteReachesSplit(depth: number, breadth: number, shar
     medial: breadth * (1 - shares.lateral),
   };
 }
+
+type IShares = AutoMovieHumanNativeSiteReaches.IShares;

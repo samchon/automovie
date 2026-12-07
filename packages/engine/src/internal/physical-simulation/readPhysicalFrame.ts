@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalSegmentState, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSegmentState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 
 /**

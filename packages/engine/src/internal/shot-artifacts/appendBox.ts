@@ -1,4 +1,7 @@
-import type { IAutoMovieSurfaceGraphicLayer, IAutoMovieViolationCollector } from "@automovie/interface";
+import type {
+  IAutoMovieSurfaceGraphicLayer,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
 
 /**
  * Check one layer's face-fraction box: a negative corner, a nonpositive size

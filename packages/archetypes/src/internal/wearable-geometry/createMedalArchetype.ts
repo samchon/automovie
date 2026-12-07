@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeMedal } from "../../props/AutoMovieArchetypeMedal";
 import { MEDAL_BANDS } from "./MEDAL_BANDS";
 import { MEDAL_UNITS } from "./MEDAL_UNITS";
@@ -70,11 +66,7 @@ export function createMedalArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        0,
-        -d.ribbon - d.diameter / 2,
-        -thick / 2,
-      ),
+      AutoMovieEngineVector3.create(0, -d.ribbon - d.diameter / 2, -thick / 2),
       AutoMovieEngineVector3.create(0, 0, -1),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),

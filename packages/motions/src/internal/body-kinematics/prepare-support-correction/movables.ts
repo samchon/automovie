@@ -1,14 +1,15 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanJacobian,
-  AutoMovieHumanoidBone,
 } from "@automovie/interface";
-import type { IContact } from "./IContact";
-import type { IPin } from "./IPin";
-import type { IMovable } from "./IMovable";
+
 import {
   HUMAN_FIT_VARIABLES_BODY,
 } from "../../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
+import type { IContact } from "./IContact";
+import type { IMovable } from "./IMovable";
+import type { IPin } from "./IPin";
 
 /**
  * The selected lumbar joint or the pelvis's place and the pinned limbs' joints,

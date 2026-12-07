@@ -25,7 +25,11 @@ export function wardrobeFootPresentations(
     hand === side ? [mean, mean + 9, mean - 9] : [mean - 9, mean, mean + 9];
   return knees.flatMap((knee) =>
     [ABDUCTION, away].map(
-      (abduction): IWardrobeFootPresentation => ({ knee, abduction, lean: "auto" }),
+      (abduction): IWardrobeFootPresentation => ({
+        knee,
+        abduction,
+        lean: "auto",
+      }),
     ),
   );
 }

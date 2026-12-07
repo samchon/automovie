@@ -1,4 +1,8 @@
-import type { IAutoMovieGaitTable, IAutoMovieMotionCycle } from "@automovie/interface";
+import type {
+  IAutoMovieGaitTable,
+  IAutoMovieMotionCycle,
+} from "@automovie/interface";
+
 import type { ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
 import type { ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 import { wrapLeggedTablePhase } from "../leggedTable-operations/wrapLeggedTablePhase";

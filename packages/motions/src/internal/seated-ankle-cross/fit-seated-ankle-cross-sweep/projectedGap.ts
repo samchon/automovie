@@ -1,6 +1,10 @@
-import { type AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { ISweepPlane } from "./ISweepPlane";
+import {
+  AutoMovieEngineQuaternion,
+  type AutoMovieEnginePhysics,
+} from "@automovie/engine";
+
 import type { ISeatedAnkleCrossShape } from "../ISeatedAnkleCrossShape";
+import type { ISweepPlane } from "./ISweepPlane";
 import { projectionScale } from "./projectionScale";
 
 export function projectedGap(

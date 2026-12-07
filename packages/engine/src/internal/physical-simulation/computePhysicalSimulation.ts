@@ -8,6 +8,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalSpanContacts } from "../../physics/AutoMovieEnginePhysicalSpanContacts";
 import type { AutoMovieEnginePhysicalStepPlanner } from "../../physics/AutoMovieEnginePhysicalStepPlanner";
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
@@ -17,18 +18,18 @@ import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbd
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import { bindPhysicalWorld } from "./bindPhysicalWorld";
+import { prepareSolvePhysicalCompliantContacts } from "../compliant-contact/prepareSolvePhysicalCompliantContacts";
+import { preparePhysicalSupportReceiptIndex } from "../physical-balance/preparePhysicalSupportReceiptIndex";
 import { capturePhysicalSimulationCheckpoint } from "../physical-checkpoint/capturePhysicalSimulationCheckpoint";
 import { checkpointPhysicalSimulation } from "../physical-checkpoint/checkpointPhysicalSimulation";
-import { computePhysicalKinematicFrames } from "./computePhysicalKinematicFrames";
-import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
-import { physicalInputDigest } from "../physical-playback/physicalInputDigest";
-import { prepareAssertPhysicalReturnPath } from "../physical-outcomes/prepareAssertPhysicalReturnPath";
-import { preparePhysicalReleaseReceiptIndex } from "../physical-contact-release/preparePhysicalReleaseReceiptIndex";
-import { preparePhysicalSupportReceiptIndex } from "../physical-balance/preparePhysicalSupportReceiptIndex";
-import { prepareReadPhysicalFrame } from "./prepareReadPhysicalFrame";
-import { prepareTrackPhysicalWorld } from "./prepareTrackPhysicalWorld";
 import { restorePhysicalSimulationCheckpoint } from "../physical-checkpoint/restorePhysicalSimulationCheckpoint";
+import { prepareCollectPhysicalContacts } from "../physical-contact-recording/prepareCollectPhysicalContacts";
+import { preparePhysicalContactHooks } from "../physical-contact-recording/preparePhysicalContactHooks";
+import { prepareRecordPhysicalContact } from "../physical-contact-recording/prepareRecordPhysicalContact";
+import { preparePhysicalReleaseReceiptIndex } from "../physical-contact-release/preparePhysicalReleaseReceiptIndex";
+import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
+import { prepareAssertPhysicalReturnPath } from "../physical-outcomes/prepareAssertPhysicalReturnPath";
+import { physicalInputDigest } from "../physical-playback/physicalInputDigest";
 import type { IPhysicalSettlingContext } from "../physical-settling/IPhysicalSettlingContext";
 import { preparePhysicalSettle } from "../physical-settling/preparePhysicalSettle";
 import { preparePhysicalSettledHold } from "../physical-settling/preparePhysicalSettledHold";
@@ -36,23 +37,23 @@ import { preparePhysicalSettledMembership } from "../physical-settling/preparePh
 import { preparePhysicalSettledReach } from "../physical-settling/preparePhysicalSettledReach";
 import { preparePhysicalWake } from "../physical-settling/preparePhysicalWake";
 import { restorePhysicalSettledBodies } from "../physical-settling/restorePhysicalSettledBodies";
-import { yieldPhysicalSimulation } from "./yieldPhysicalSimulation";
+import { prepareInPhysicalFloorBounds } from "../physical-shape-reads/prepareInPhysicalFloorBounds";
+import { preparePhysicalSpanContactsRecord } from "../physical-span/preparePhysicalSpanContactsRecord";
+import { preparePhysicalSpanPoseEntry } from "../physical-span/preparePhysicalSpanPoseEntry";
+import { preparePhysicalTargetInterval } from "../physical-target-interval/preparePhysicalTargetInterval";
+import { physicalStepPlannerPlan } from "../step-planner/physicalStepPlannerPlan";
+import { length, scale } from "../vectors/vector3";
+import { prepareXpbdArticulationImpulse } from "../xpbd-articulation/prepareXpbdArticulationImpulse";
 import type { IPhysicalSimulationAdmitted } from "./IPhysicalSimulationAdmitted";
 import type { IPhysicalSimulationBlow } from "./IPhysicalSimulationBlow";
 import type { IPhysicalSimulationFloored } from "./IPhysicalSimulationFloored";
 import { admitPhysicalSimulationInput } from "./admitPhysicalSimulationInput";
-import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
-import { length, scale } from "../vectors/vector3";
-import { physicalStepPlannerPlan } from "../step-planner/physicalStepPlannerPlan";
-import { prepareCollectPhysicalContacts } from "../physical-contact-recording/prepareCollectPhysicalContacts";
-import { prepareInPhysicalFloorBounds } from "../physical-shape-reads/prepareInPhysicalFloorBounds";
-import { preparePhysicalContactHooks } from "../physical-contact-recording/preparePhysicalContactHooks";
-import { preparePhysicalSpanContactsRecord } from "../physical-span/preparePhysicalSpanContactsRecord";
-import { preparePhysicalSpanPoseEntry } from "../physical-span/preparePhysicalSpanPoseEntry";
-import { preparePhysicalTargetInterval } from "../physical-target-interval/preparePhysicalTargetInterval";
-import { prepareRecordPhysicalContact } from "../physical-contact-recording/prepareRecordPhysicalContact";
-import { prepareSolvePhysicalCompliantContacts } from "../compliant-contact/prepareSolvePhysicalCompliantContacts";
-import { prepareXpbdArticulationImpulse } from "../xpbd-articulation/prepareXpbdArticulationImpulse";
+import { bindPhysicalWorld } from "./bindPhysicalWorld";
+import { computePhysicalKinematicFrames } from "./computePhysicalKinematicFrames";
+import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
+import { prepareReadPhysicalFrame } from "./prepareReadPhysicalFrame";
+import { prepareTrackPhysicalWorld } from "./prepareTrackPhysicalWorld";
+import { yieldPhysicalSimulation } from "./yieldPhysicalSimulation";
 
 /**
  * Compute a physical simulation run, borrowing a proven prefix of `previous`.
@@ -136,13 +137,7 @@ export async function computePhysicalSimulation(
       progress,
       coupling,
     );
-    return build(
-      owned,
-      cache,
-      0,
-      diagnostics,
-      coupling?.fits,
-    );
+    return build(owned, cache, 0, diagnostics, coupling?.fits);
   }
   {
     const kept: number = checkpointPhysicalSimulation(owned, previous);
@@ -155,11 +150,7 @@ export async function computePhysicalSimulation(
         ? 0
         : kept;
     const plan: AutoMovieEnginePhysicalStepPlanner.IResult =
-      physicalStepPlannerPlan(
-        start,
-        count,
-        owned.checkpointEvery,
-      );
+      physicalStepPlannerPlan(start, count, owned.checkpointEvery);
 
     const world: AutoMovieEngineXpbdWorld =
       restorePhysicalSimulationCheckpoint(
@@ -412,9 +403,7 @@ export async function computePhysicalSimulation(
       bound.surfaces,
       world.timestep,
     );
-    const recordContact = prepareRecordPhysicalContact(
-      bound.colliders,
-    );
+    const recordContact = prepareRecordPhysicalContact(bound.colliders);
     const noteReceipt: ((receipt: IAutoMovieContactReceipt) => void) | undefined =
       supportIndex === undefined && releaseIndex === undefined
         ? undefined
@@ -431,19 +420,10 @@ export async function computePhysicalSimulation(
         };
     const collect: ReturnType<
       typeof AutoMovieEnginePhysics.prepareCollectPhysicalContacts
-    > = prepareCollectPhysicalContacts(
-      world,
-      owned,
-      bound,
-      record,
-    );
+    > = prepareCollectPhysicalContacts(world, owned, bound, record);
     const recordSpans: ReturnType<
       typeof AutoMovieEnginePhysicalSpanContacts.prepareRecord
-    > = preparePhysicalSpanContactsRecord(
-      owned,
-      bound,
-      record,
-    );
+    > = preparePhysicalSpanContactsRecord(owned, bound, record);
     const sampleDuration: number = 1 / owned.rate;
     const soften = new Map(
       owned.bodies.map((body, place) => [
@@ -492,8 +472,7 @@ export async function computePhysicalSimulation(
             // The blow acts through the struck body's whole articulation
             // (`AutoMovieEngineXpbdArticulation.prepareImpulse`).
             strike(blow.struck, blow.point, blow.impulse);
-            if (blow.softens)
-              blow.struck.softened = t + blow.complianceSeconds;
+            if (blow.softens) blow.struck.softened = t + blow.complianceSeconds;
           }
         // Settled bodies the predicted poses reach wake before detection.
         advance(reach);
@@ -577,12 +556,6 @@ export async function computePhysicalSimulation(
           progress,
         );
     }
-    return build(
-      owned,
-      cache,
-      solved,
-      diagnostics,
-      coupling?.fits,
-    );
+    return build(owned, cache, solved, diagnostics, coupling?.fits);
   }
 }

@@ -16,13 +16,14 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
+
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import type { ISpan } from "./prepare-bend-floor-thumb/ISpan";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
-import type { ISpan } from "./prepare-bend-floor-thumb/ISpan";
 
 /**
  * The twist a flat hand's thumb metacarpal turns by so the thumb clears the

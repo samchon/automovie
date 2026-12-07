@@ -1,14 +1,28 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedLimb, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionFrameSample, IAutoMovieResolvedBones } from "@automovie/interface";
-import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
-import type { IHumanMeetingLinkKey } from "./IHumanMeetingLinkKey";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { HUMAN_MEETING_LINK_COMMAND } from "./HUMAN_MEETING_LINK_COMMAND";
-import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
+import type { IHumanMeetingLinkKey } from "./IHumanMeetingLinkKey";
 
 /** Fit and verify the wrist at the boundaries and authored interior keys. */
 export function fitHumanMeetingLinkHand(

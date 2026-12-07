@@ -8,9 +8,9 @@ import type {
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 
+import type { IDrawPlacement } from "../internal/draw-session/IDrawPlacement";
 import { createDrawPlacement } from "../internal/draw-session/createDrawPlacement";
 import { frameDrawPlacement } from "../internal/draw-session/frameDrawPlacement";
-import type { IDrawPlacement } from "../internal/draw-session/IDrawPlacement";
 import { inspectDrawPlacement } from "../internal/draw-session/inspectDrawPlacement";
 import { readDrawPlacementMouths } from "../internal/draw-session/readDrawPlacementMouths";
 import { replaceDrawInspection } from "../internal/draw-session/replaceDrawInspection";

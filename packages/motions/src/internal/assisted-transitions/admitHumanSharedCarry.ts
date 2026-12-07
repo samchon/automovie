@@ -1,12 +1,21 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanSharedCarry, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform } from "@automovie/interface";
-import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
-import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
-import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact-windows/human-performance-hold/prepareProp";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanSharedCarry,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact-windows/human-performance-hold/prepareProp";
+import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { SHARED_CLOCK } from "./admit-human-shared-carry/SHARED_CLOCK";
 import { admitRole } from "./admit-human-shared-carry/admitRole";
+import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
 
 /**
  * Admit every declared shared carry against the realized segments and their

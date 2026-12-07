@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { bunkBedConstruction } from "./bunkBedConstruction";
-
 import type { AutoMovieArchetypeBunkBed } from "../../furniture/AutoMovieArchetypeBunkBed";
+import { bunkBedConstruction } from "./bunkBedConstruction";
 
 /** Build a bunk bed with two 0.90 by 2.00 metre mattresses. */
 export function createBunkBedArchetype(

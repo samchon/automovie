@@ -4,11 +4,11 @@ import type {
   IAutoMovieMeshCrossingOptions,
 } from "@automovie/interface";
 
-import { prepareMeshCrossingGeometry } from "../internal/mesh-crossing/prepareMeshCrossingGeometry";
-import { replaceMeshCrossingPositions } from "../internal/mesh-crossing/replaceMeshCrossingPositions";
 import type { IMeshCrossingSnapshot } from "../internal/mesh-crossing/IMeshCrossingSnapshot";
 import type { IMeshCrossingTriangle } from "../internal/mesh-crossing/IMeshCrossingTriangle";
 import { measureMeshCrossings } from "../internal/mesh-crossing/measureMeshCrossings";
+import { prepareMeshCrossingGeometry } from "../internal/mesh-crossing/prepareMeshCrossingGeometry";
+import { replaceMeshCrossingPositions } from "../internal/mesh-crossing/replaceMeshCrossingPositions";
 
 /**
  * Query strict triangle crossings against an immutable target mesh snapshot.

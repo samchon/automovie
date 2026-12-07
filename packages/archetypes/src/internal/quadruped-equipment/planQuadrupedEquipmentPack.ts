@@ -1,10 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
-import { packQuadrupedEquipmentBearing } from "./packQuadrupedEquipmentBearing";
 import { QUADRUPED_EQUIPMENT_METAL } from "./QUADRUPED_EQUIPMENT_METAL";
 import { QUADRUPED_EQUIPMENT_WOOD } from "./QUADRUPED_EQUIPMENT_WOOD";
+import { packQuadrupedEquipmentBearing } from "./packQuadrupedEquipmentBearing";
 
 /**
  * Fit pads to the side planes; their rails and over-back bridges share those
@@ -73,7 +74,13 @@ export function planQuadrupedEquipmentPack(
       y: pack.width,
       z: pack.length,
     };
-    plan.box(`pack-${side}-pad`, size, at, QUADRUPED_EQUIPMENT_WOOD, pack.clearance);
+    plan.box(
+      `pack-${side}-pad`,
+      size,
+      at,
+      QUADRUPED_EQUIPMENT_WOOD,
+      pack.clearance,
+    );
     plan.rod(
       `pack-${side}-rail`,
       pack.railRadius,

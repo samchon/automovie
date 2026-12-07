@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** List declared layer anchors in order, optionally restricted to those already placed. */

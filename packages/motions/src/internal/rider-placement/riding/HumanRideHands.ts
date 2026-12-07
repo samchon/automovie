@@ -17,24 +17,16 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanMountReachReach } from "../mount-transfers/prepareHumanMountReachReach";
-import { HUMAN_MOUNT_RIDER_LEAN } from "../mount-transfers/HUMAN_MOUNT_RIDER_LEAN";
-import { addHumanSpineFlexion } from "../mount-transfers/addHumanSpineFlexion";
-import { prepareHumanMountRiderWrist } from "../mount-transfers/prepareHumanMountRiderWrist";
-import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
-import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
-import { closeRideHandGrips } from "./closeRideHandGrips";
-import { crossRideReinGrip } from "./crossRideReinGrip";
-import { measureRidePalmDepthHandles } from "./measureRidePalmDepthHandles";
+
+import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import { prepareFixedSeatGripPosture } from "../equestrian/prepareFixedSeatGripPosture";
 import { prepareFixedSeatGripReach } from "../equestrian/prepareFixedSeatGripReach";
 import { prepareFixedSeatWorkingPostures } from "../equestrian/prepareFixedSeatWorkingPostures";
-import { readRideHandles } from "./readRideHandles";
-import { sideRideGrips } from "./sideRideGrips";
-import type { IHumanRideHandsShown } from "./IHumanRideHandsShown";
-import type { IHumanRideHandsMaterialGrip } from "./IHumanRideHandsMaterialGrip";
-import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
-import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
+import { HUMAN_MOUNT_RIDER_LEAN } from "../mount-transfers/HUMAN_MOUNT_RIDER_LEAN";
+import { addHumanSpineFlexion } from "../mount-transfers/addHumanSpineFlexion";
+import { prepareHumanMountReachReach } from "../mount-transfers/prepareHumanMountReachReach";
+import { prepareHumanMountRiderWrist } from "../mount-transfers/prepareHumanMountRiderWrist";
 import type { Grips } from "./HumanRideHands-operations/Grips";
 import type { IAcross } from "./HumanRideHands-operations/IAcross";
 import type { ICrossed } from "./HumanRideHands-operations/ICrossed";
@@ -43,6 +35,15 @@ import type { IReader } from "./HumanRideHands-operations/IReader";
 import type { OfBowAngles } from "./HumanRideHands-operations/OfBowAngles";
 import { PELVIC_LEAN } from "./HumanRideHands-operations/PELVIC_LEAN";
 import { ROWING } from "./HumanRideHands-operations/ROWING";
+import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
+import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
+import type { IHumanRideHandsMaterialGrip } from "./IHumanRideHandsMaterialGrip";
+import type { IHumanRideHandsShown } from "./IHumanRideHandsShown";
+import { closeRideHandGrips } from "./closeRideHandGrips";
+import { crossRideReinGrip } from "./crossRideReinGrip";
+import { measureRidePalmDepthHandles } from "./measureRidePalmDepthHandles";
+import { readRideHandles } from "./readRideHandles";
+import { sideRideGrips } from "./sideRideGrips";
 
 /**
  * Read the hands of a ride.

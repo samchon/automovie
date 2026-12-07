@@ -1,4 +1,9 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanWebChild, IAutoMovieHumanWebColumnPlain, IAutoMovieHumanWebSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanWebChild,
+  IAutoMovieHumanWebColumnPlain,
+  IAutoMovieHumanWebSurface,
+} from "@automovie/interface";
 
 import { humanWebSurfaceOf } from "../internal/attachment/web-surface/humanWebSurfaceOf";
 

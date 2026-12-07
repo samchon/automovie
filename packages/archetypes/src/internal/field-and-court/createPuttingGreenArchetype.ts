@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -68,11 +69,7 @@ export function createPuttingGreenArchetype(
   builder.box(
     "cupBottom",
     AutoMovieEngineVector3.create(2 * radius, base, 2 * radius),
-    AutoMovieEngineVector3.create(
-      0,
-      -PUTTING_GREEN_CUP_DEPTH - base / 2,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, -PUTTING_GREEN_CUP_DEPTH - base / 2, 0),
     { color: "#e9e9e4" },
   );
   builder.affordance({

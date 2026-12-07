@@ -1,17 +1,21 @@
-import { type IAutoMoviePose, AutoMovieHumanoidBone, type IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  type IAutoMoviePose,
+  type IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
 import { prepareSolveChainFit } from "../motion-chain/prepareSolveChainFit";
-
+import type { IContactEffector } from "./IContactEffector";
+import type { IContactPoint } from "./IContactPoint";
 import type { ICorrectFrameFixed } from "./ICorrectFrameFixed";
 import type { ICorrectFrameMoment } from "./ICorrectFrameMoment";
 import type { ICorrectedFrame } from "./ICorrectedFrame";
-import type { IContactPoint } from "./IContactPoint";
-import { prepareEffectors } from "./prepareEffectors";
-import type { IContactEffector } from "./IContactEffector";
-import { NOOP_EPSILON } from "./NOOP_EPSILON";
-import type { IFramePin } from "./IFramePin";
 import type { IEffectorResidual } from "./IEffectorResidual";
+import type { IFramePin } from "./IFramePin";
+import { NOOP_EPSILON } from "./NOOP_EPSILON";
+import { prepareEffectors } from "./prepareEffectors";
 
 /**
  * Prepare the correction of keyframes on one rig.

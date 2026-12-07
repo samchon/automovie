@@ -1,18 +1,25 @@
-import type { IAutoMovieJointConstraint, IAutoMovieJointRotationFrame, IAutoMovieQuaternion, IAutoMovieRestFrame, IAutoMovieSwingTwistBasis, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieJointRotationFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieRestFrame,
+  IAutoMovieSwingTwistBasis,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareAxisAngle } from "../../rotation/quaternion";
-import { cross, dot } from "../../vectors/vector3";
 import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
+import { cross, dot } from "../../vectors/vector3";
 import type { ISwingTwistReachBound } from "../swing-twist/ISwingTwistReachBound";
+import { SWING_TWIST_RAYS } from "../swing-twist/SWING_TWIST_RAYS";
 import { prepareSwingTwistRay } from "../swing-twist/prepareSwingTwistRay";
 import { prepareSwingTwistReachBound } from "../swing-twist/prepareSwingTwistReachBound";
-import { SWING_TWIST_RAYS } from "../swing-twist/SWING_TWIST_RAYS";
 import { swingTwistBasisOf } from "../swing-twist/swingTwistBasisOf";
-import { coneFree } from "./coneFree";
 import { HALVINGS } from "./HALVINGS";
+import { SCAN } from "./SCAN";
+import { coneFree } from "./coneFree";
 import { latticed } from "./latticed";
 import { prepareReached } from "./prepareReached";
-import { SCAN } from "./SCAN";
 
 /**
  * Find the farthest swing on each ray that flexion and abduction reach.
@@ -41,13 +48,8 @@ export function reach(
     flexionFirst && joint.frame !== undefined
       ? { flexion: joint.frame.abduction, abduction: joint.frame.flexion }
       : joint.frame;
-  const table: Float64Array = new Float64Array(
-    SWING_TWIST_RAYS,
-  );
-  const across: number = dot(
-    cross(basis.f, basis.u),
-    basis.a,
-  );
+  const table: Float64Array = new Float64Array(SWING_TWIST_RAYS);
+  const across: number = dot(cross(basis.f, basis.u), basis.a);
 
   // No swing past the intervals' closed-form reach on a ray can be inside
   // (`swingTwistReachBound`), and no grid step past the farthest one an

@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWeapon, IAutoMovieMotionHumanDefenceOutcome } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefenceOutcome,
+  IAutoMovieMotionHumanWeapon,
+} from "@automovie/interface";
+
 import { humanWeaponDefenceDecide } from "../weapon-defence/humanWeaponDefenceDecide";
 
 /**

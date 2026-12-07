@@ -1,4 +1,11 @@
-import type { IAutoMovieHumanLegGuides, IAutoMovieHumanLegProfile, IAutoMovieHumanLegSectionRows, IAutoMovieHumanLegStations, IAutoMoviePolarSector } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLegGuides,
+  IAutoMovieHumanLegProfile,
+  IAutoMovieHumanLegSectionRows,
+  IAutoMovieHumanLegStations,
+  IAutoMoviePolarSector,
+} from "@automovie/interface";
+
 import { humanLegProfileChannel } from "../leg-profile/humanLegProfileChannel";
 import { HUMAN_LEG_SECTION_ROWS_GUIDES } from "../leg-section-rows/HUMAN_LEG_SECTION_ROWS_GUIDES";
 import { HUMAN_LEG_SECTION_ROWS_SECTORS } from "../leg-section-rows/HUMAN_LEG_SECTION_ROWS_SECTORS";

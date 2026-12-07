@@ -1,4 +1,10 @@
-import { type IAutoMovieHumanoidRigCharacterization, AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieJointAxes, type IAutoMovieRestFrame } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieJointAxes,
+  type IAutoMovieHumanoidRigCharacterization,
+  type IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 import type { ICharacterizeRigProps } from "./ICharacterizeRigProps";
 

@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanHandSequencePose } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanPlay } from "../../play/AutoMovieMotionHumanPlay";
-import { THUMB } from "./THUMB";
 import { FOLDED } from "./FOLDED";
 import { OPEN } from "./OPEN";
+import { THUMB } from "./THUMB";
 
 /** The three rulebook signs as direct digit keys. */
 export const SIGNS: Readonly<

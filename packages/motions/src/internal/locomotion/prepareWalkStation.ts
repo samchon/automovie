@@ -1,7 +1,13 @@
-import type { IAutoMovieMotionHumanActionPlan, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
+import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
+import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
+import type { IPrepareWalkStationStretch as IStretch } from "./IPrepareWalkStationStretch";
 import { WALK_STATION_CRUISE } from "./WALK_STATION_CRUISE";
 import { WALK_STATION_FASTEST } from "./WALK_STATION_FASTEST";
 import { WALK_STATION_GAIN } from "./WALK_STATION_GAIN";
@@ -9,12 +15,9 @@ import { WALK_STATION_SAMPLES } from "./WALK_STATION_SAMPLES";
 import { WALK_STATION_STEP } from "./WALK_STATION_STEP";
 import { WALK_STATION_TICK } from "./WALK_STATION_TICK";
 import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
-import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
 import type { WalkStationHorizontalRoot } from "./WalkStationHorizontalRoot";
-import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
-import type { IPrepareWalkStationStretch as IStretch } from "./IPrepareWalkStationStretch";
-import { prepareWalkStationWay as prepareWay } from "./prepareWalkStationWay";
 import { prepareWalkStationSecondAt as prepareSecondAt } from "./prepareWalkStationSecondAt";
+import { prepareWalkStationWay as prepareWay } from "./prepareWalkStationWay";
 
 /**
  * A stepping plan walked to keep station on a moving point: a formation's slot,

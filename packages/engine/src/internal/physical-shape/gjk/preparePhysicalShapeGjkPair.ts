@@ -1,17 +1,17 @@
 import type {
   IAutoMoviePhysicalShape,
-  IAutoMovieVector3,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
-import { admitsGjkPoints } from "./admitsGjkPoints";
-import { admitsGjkRadius } from "./admitsGjkRadius";
-import { certifyGjkDistance } from "./certifyGjkDistance";
 import { GjkEnclosure } from "./GjkEnclosure";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";
 import type { IGjkInterval } from "./IGjkInterval";
 import type { IGjkSupportProbe } from "./IGjkSupportProbe";
+import { admitsGjkPoints } from "./admitsGjkPoints";
+import { admitsGjkRadius } from "./admitsGjkRadius";
+import { certifyGjkDistance } from "./certifyGjkDistance";
 import { isGjkProjectionBelow } from "./isGjkProjectionBelow";
 import { midpointGjkInterval } from "./midpointGjkInterval";
 import { negateGjkInterval } from "./negateGjkInterval";
@@ -116,7 +116,11 @@ function prepareRotation(
       return (point) => [point[0], negateGjkInterval(point[1]), negateGjkInterval(point[2])];
     if (q.y !== 0)
       return (point) => [negateGjkInterval(point[0]), point[1], negateGjkInterval(point[2])];
-    return (point) => [negateGjkInterval(point[0]), negateGjkInterval(point[1]), point[2]];
+    return (point) => [
+      negateGjkInterval(point[0]),
+      negateGjkInterval(point[1]),
+      point[2],
+    ];
   }
   const largest: number = Math.max(
     Math.abs(q.x),
@@ -151,7 +155,10 @@ function prepareRotation(
     );
   }
   function diagonal(a: IGjkInterval, b: IGjkInterval): IGjkInterval {
-    return arithmetic.add(toGjkExactInterval(1), negateGjkInterval(twiceSum(a, b)));
+    return arithmetic.add(
+      toGjkExactInterval(1),
+      negateGjkInterval(twiceSum(a, b)),
+    );
   }
   const rowX: IGjkEnclosedVector = [
     diagonal(yy, zz),

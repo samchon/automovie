@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanWalkFacing, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanWalkFacing,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { unwrap } from "./unwrap";
 
 /**

@@ -1,27 +1,34 @@
 import { AutoMovieEnginePhysicalProjectile } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieProjectileFirstContact, IAutoMovieMotionHumanPropFlight } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMoviePhysicalShape,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { Bound as HumanPropSweepCollidersBound } from "../../prop-contact/human-prop-sweep-colliders/Bound";
+import type { ISurface as IHumanPropSweepCollidersSurface } from "../../prop-contact/human-prop-sweep-colliders/ISurface";
+import type { Surface as HumanPropSweepCollidersSurface } from "../../prop-contact/human-prop-sweep-colliders/Surface";
+import { culled as humanPropSweepCollidersCulled } from "../../prop-contact/human-prop-sweep-colliders/culled";
+import { preparePointVelocity } from "../../prop-contact/human-prop-sweep-colliders/preparePointVelocity";
+import { prepareSeparating } from "../../prop-contact/human-prop-sweep-colliders/prepareSeparating";
+import { reach as humanPropSweepCollidersReach } from "../../prop-contact/human-prop-sweep-colliders/reach";
+import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
+import { carriers as humanPropSweepHandsCarriers } from "../human-prop-sweep-hands/carriers";
+import { still as humanPropSweepHandsStill } from "../human-prop-sweep-hands/still";
+import { until as humanPropSweepHandsUntil } from "../human-prop-sweep-hands/until";
+import { prepareHumanPerformanceProjectileRoot } from "../prepareHumanPerformanceProjectileRoot";
 import { prepareHumanPerformanceProp } from "../prepareHumanPerformanceProp";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
-import { prepareHumanPerformanceProjectileRoot } from "../prepareHumanPerformanceProjectileRoot";
-import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
-
-import type { IHandback as IHumanPropSweepHandback } from "./IHandback";
 import type { Collide as HumanPropSweepCollide } from "./Collide";
-import { reach as humanPropSweepCollidersReach } from "../../prop-contact/human-prop-sweep-colliders/reach";
-import { preparePointVelocity } from "../../prop-contact/human-prop-sweep-colliders/preparePointVelocity";
-import type { ISpan as IHumanPropSweepSpan } from "./ISpan";
-import type { IMet as IHumanPropSweepMet } from "./IMet";
-import { still as humanPropSweepHandsStill } from "../human-prop-sweep-hands/still";
 import type { ICarried as IHumanPropSweepCarried } from "./ICarried";
-import { carriers as humanPropSweepHandsCarriers } from "../human-prop-sweep-hands/carriers";
-import type { Bound as HumanPropSweepCollidersBound } from "../../prop-contact/human-prop-sweep-colliders/Bound";
+import type { IHandback as IHumanPropSweepHandback } from "./IHandback";
+import type { IMet as IHumanPropSweepMet } from "./IMet";
+import type { ISpan as IHumanPropSweepSpan } from "./ISpan";
 import { distanceFromRoot } from "./distanceFromRoot";
-import { culled as humanPropSweepCollidersCulled } from "../../prop-contact/human-prop-sweep-colliders/culled";
-import type { Surface as HumanPropSweepCollidersSurface } from "../../prop-contact/human-prop-sweep-colliders/Surface";
-import type { ISurface as IHumanPropSweepCollidersSurface } from "../../prop-contact/human-prop-sweep-colliders/ISurface";
-import { prepareSeparating } from "../../prop-contact/human-prop-sweep-colliders/prepareSeparating";
-import { until as humanPropSweepHandsUntil } from "../human-prop-sweep-hands/until";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * A prop's colliders, one a shape; none while the launcher carries it.

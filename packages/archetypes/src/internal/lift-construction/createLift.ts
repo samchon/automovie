@@ -5,12 +5,12 @@ import type {
   IAutoMovieSubjectContribution,
 } from "@automovie/interface";
 
-import { createElevatorArchetype } from "../passenger-conveyance/createElevatorArchetype";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import { buildLiftEnvironment } from "./buildLiftEnvironment";
+import { createElevatorArchetype } from "../passenger-conveyance/createElevatorArchetype";
 import type { IBuildLiftEnvironmentResult } from "./IBuildLiftEnvironmentResult";
 import type { ILiftInterval } from "./ILiftInterval";
 import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";
+import { buildLiftEnvironment } from "./buildLiftEnvironment";
 import { liftObjectMotion } from "./liftObjectMotion";
 import { liftStopHeights } from "./liftStopHeights";
 import { prepareLiftSchedule } from "./prepareLiftSchedule";

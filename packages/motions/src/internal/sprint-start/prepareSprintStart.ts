@@ -1,11 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanAthletics, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAthletics,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { ATHLETICS_ACTION_NAME } from "./ATHLETICS_ACTION_NAME";
-import { planSprintStart } from "./planSprintStart";
 import { SPRINT_START_INTERRUPTS } from "./SPRINT_START_INTERRUPTS";
+import { planSprintStart } from "./planSprintStart";
 
 /**
  * Prepare the sprint set and the optional drive away from the blocks.
@@ -22,10 +28,10 @@ export function prepareSprintStart(
   );
   const phases: IAutoMovieMotionHumanPhases<"sprintStart" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "sprintStart", length: start.end, fixed: true, event: false },
-    ],
-  });
+      phases: [
+        { name: "sprintStart", length: start.end, fixed: true, event: false },
+      ],
+    });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases: { ...phases, events: () => [] },
     base: prepareHumanPlan(start),

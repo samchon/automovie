@@ -1,12 +1,8 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { admitVariantOption } from "./admitVariantOption";
-
 import { AutoMovieArchetypeCarryBasket } from "../../props/AutoMovieArchetypeCarryBasket";
-
 import { AutoMovieArchetypeServingTray } from "../../props/AutoMovieArchetypeServingTray";
-
 import { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
+import { admitVariantOption } from "./admitVariantOption";
 
 /**
  * Replay a saved tray variant with the original dimensions, identifier and

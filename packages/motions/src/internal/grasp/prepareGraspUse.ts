@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -14,32 +19,21 @@ import type {
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type { IGraspUseRequest } from "./IGraspUseRequest";
-import type { IPreparedGraspUseGeometry } from "./IPreparedGraspUseGeometry";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
-import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
-import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
+import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
+import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
+import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 import { prepareWornGraspKey } from "../worn-prop/prepareWornGraspKey";
+import type { IGraspUseRequest } from "./IGraspUseRequest";
+import type { IPreparedGraspUseGeometry } from "./IPreparedGraspUseGeometry";
 import { prepareGraspDemandKey } from "./prepareGraspDemandKey";
 import { prepareGraspUseGeometry } from "./prepareGraspUseGeometry";
-
-/**
- * The refinement step of the roll about the tool's line when it is presented,
- * and the spacing of the rolls tried first round it, degrees (search
- * resolution: an eighth of a turn, halving to under 6).
- */
-const GRASP_USE_ROLL_STEP: number = 45;
+import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
 
 /*
  * A grasp chosen for what the tool is taken up for, and not only for the reach:
@@ -88,10 +82,7 @@ export function prepareGraspUse(
     ahead,
     socket,
     roll: rollAt,
-  }: IPreparedGraspUseGeometry = prepareGraspUseGeometry(
-    props,
-    closure,
-  );
+  }: IPreparedGraspUseGeometry = prepareGraspUseGeometry(props, closure);
 
   // Worn: the key is the thing on the place it is worn (`HumanGraspWorn`).
   if (props.use.line === "worn")
@@ -149,7 +140,10 @@ export function prepareGraspUse(
     [`${props.side}Hand`],
   );
   // The hand's own order of rolls, and its refinement's first sense with it.
-  const seeds: number[] = humanFreedomChoiceTurns(GRASP_USE_ROLL_STEP, props.side);
+  const seeds: number[] = humanFreedomChoiceTurns(
+    GRASP_USE_ROLL_STEP,
+    props.side,
+  );
   const demand: ReturnType<typeof prepareGraspDemandKey> =
     prepareGraspDemandKey(context.body, props.side);
   return (
@@ -275,10 +269,7 @@ export function prepareGraspUse(
       bend: hang,
       elbow: "strain",
     };
-      const arm: IAutoMovieSeededChainFit = fit(base, goal, [
-        "left",
-        "right",
-      ]);
+      const arm: IAutoMovieSeededChainFit = fit(base, goal, ["left", "right"]);
     // Both judges read the hand bone alone (the grip socket and the held
     // point ride it), so only the hand is placed.
       const bones: IAutoMovieResolvedBones = placeHand(arm.pose);
@@ -301,7 +292,9 @@ export function prepareGraspUse(
       freedoms: [
         {
           kind: "wrapped",
-          step: props.side === "left" ? -GRASP_USE_ROLL_STEP : GRASP_USE_ROLL_STEP,
+          step: props.side === "left"
+            ? -GRASP_USE_ROLL_STEP
+            : GRASP_USE_ROLL_STEP,
           period: 360,
         },
       ],
@@ -311,3 +304,10 @@ export function prepareGraspUse(
     return selected;
   };
 }
+
+/**
+ * The refinement step of the roll about the tool's line when it is presented,
+ * and the spacing of the rolls tried first round it, degrees (search
+ * resolution: an eighth of a turn, halving to under 6).
+ */
+const GRASP_USE_ROLL_STEP: number = 45;

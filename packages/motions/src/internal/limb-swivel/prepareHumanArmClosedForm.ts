@@ -53,7 +53,11 @@ export function prepareHumanArmClosedForm(
       if (stops === null || stops.length === 0) return null;
       const index: number = Math.min(Math.max(0, branch), stops.length - 1);
       const stop: IAutoMovieHingedArmSwivel.IStop = stops[index]!;
-      return { index, shortfall: stop.shortfall, posed: aimed.pose(stop.theta) };
+      return {
+        index,
+        shortfall: stop.shortfall,
+        posed: aimed.pose(stop.theta),
+      };
     };
     const admissibleOf = (posed: IBranch["posed"]): IAutoMovieSwivelArcs.IArc[] | "all" =>
       feasible((swivel: number): IAutoMovieQuaternion => posed(swivel).upper);

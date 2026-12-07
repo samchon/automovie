@@ -4,8 +4,8 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import { prepareSamplePose } from "../keyframes/motion-sampling/prepareSamplePose";
+import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 
 /** Prepare pose sampling and FK for a validation's fixed motion and rig. */
 export function prepareValidationPose(
@@ -13,9 +13,7 @@ export function prepareValidationPose(
   topology: IAutoMovieSkeletonTopology,
 ): (t: number) => IAutoMovieResolvedBone[] {
   try {
-    const sample = prepareSamplePose(
-      actor.motion,
-    );
+    const sample = prepareSamplePose(actor.motion);
     const resolve = prepareResolvePose(
       actor.skeleton,
       actor.jointAxes,

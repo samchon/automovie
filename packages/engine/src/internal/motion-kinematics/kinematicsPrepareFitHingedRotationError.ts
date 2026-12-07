@@ -1,14 +1,25 @@
-import type { IAutoMovieFitChainToTargetProps, IAutoMoviePreparedChainPlant, IAutoMovieJointAxes, IAutoMovieQuaternion, IAutoMovieBone, IAutoMovieRestFrame, IAutoMovieJointPose, IAutoMoviePrepareJointRotationProjection, IAutoMovieResolvedJointAngles, IAutoMovieSwivelNear } from "@automovie/interface";
-import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
+import type {
+  IAutoMovieBone,
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMoviePrepareJointRotationProjection,
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieRestFrame,
+  IAutoMovieSwivelNear,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
 import { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
-import { basisOf } from "../motion-frame/basisOf";
-
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
+import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { basisOf } from "../motion-frame/basisOf";
 
 /**
  * Prepare the scores of the displayed effector-rotation error of one chain's

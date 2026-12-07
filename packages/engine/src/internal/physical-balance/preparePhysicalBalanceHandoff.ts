@@ -1,4 +1,9 @@
-import type { IAutoMoviePhysicalRecoveryState, IAutoMovieStepPlanner, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalRecoveryState,
+  IAutoMovieStepPlanner,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import { physicalRecoverySwing } from "../physical-recovery-steps/physicalRecoverySwing";
 import { resolvePhysicalRecoveryStep } from "../physical-recovery-steps/resolvePhysicalRecoveryStep";
@@ -22,9 +27,7 @@ export function preparePhysicalBalanceHandoff(
     input: Omit<AutoMovieEnginePhysicalBalance.IHandoffInput, "trace">,
   ): IAutoMoviePhysicalRecoveryState => {
     let state: IAutoMoviePhysicalRecoveryState = input.state;
-    const owned: IAutoMovieStepPlanner.IStep[] = physicalRecoverySwing(
-      state,
-    );
+    const owned: IAutoMovieStepPlanner.IStep[] = physicalRecoverySwing(state);
     if (
     owned.some(
       (step: IAutoMovieStepPlanner.IStep): boolean =>

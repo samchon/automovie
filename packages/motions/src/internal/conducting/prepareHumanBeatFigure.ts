@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetRoot,
@@ -6,15 +7,15 @@ import type {
   IAutoMovieMotionHumanPhasesBeats,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type {
   AutoMovieMotionHumanInstrumentStroke,
 } from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law";
 import { AutoMovieMotionHumanObject } from "../../perform";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import { HUMAN_BEAT_FIGURE_HALF } from "./HUMAN_BEAT_FIGURE_HALF";
 import { HUMAN_BEAT_FIGURE_REBOUND } from "./HUMAN_BEAT_FIGURE_REBOUND";
 
@@ -107,7 +108,11 @@ export function prepareHumanBeatFigure(
   );
   const points: IAutoMovieVector3[] = [
     tip,
-    AutoMovieEngineVector3.add(center, { x: 0, y: HUMAN_BEAT_FIGURE_HALF, z: 0 }),
+    AutoMovieEngineVector3.add(center, {
+      x: 0,
+      y: HUMAN_BEAT_FIGURE_HALF,
+      z: 0,
+    }),
   ];
   const ratios: number[] = [0, first / 4 / phases.end];
   for (const [i, time] of beats.entries()) {

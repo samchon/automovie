@@ -1,10 +1,10 @@
 import type { IAutoMovieGatherSoftBodyCorrections } from "@automovie/interface";
 
-import { foldSlot } from "../soft-body-lattice/foldSlot";
 import type { ISoftBodyEdge } from "../soft-body-lattice/ISoftBodyEdge";
 import {
   SOFT_BODY_NEIGHBOURS,
 } from "../soft-body-lattice/SOFT_BODY_NEIGHBOURS";
+import { foldSlot } from "../soft-body-lattice/foldSlot";
 import { softBodyEdges } from "../soft-body-lattice/softBodyEdges";
 
 /**

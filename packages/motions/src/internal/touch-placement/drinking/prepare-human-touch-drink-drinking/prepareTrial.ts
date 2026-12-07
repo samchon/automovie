@@ -1,5 +1,20 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieHumanLimbReference, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDrinkingArm, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTarget, IAutoMovieMotionHumanTouchDrink, IAutoMovieMotionHumanTouchEffector, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanLimbReference,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDrinkingArm,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionHumanTouchDrink,
+  IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanTouchEffectorAxis } from "../../prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorLocal } from "../../prepareHumanTouchEffectorLocal";
 import { prepareHumanTouchLaidRest } from "../../prepareHumanTouchLaidRest";

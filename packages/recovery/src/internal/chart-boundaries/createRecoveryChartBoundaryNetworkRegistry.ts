@@ -122,9 +122,7 @@ export function createRecoveryChartBoundaryNetworkRegistry(
       const key: string = chart.physicalKeys[i]!,
         point: Readonly<AutoMovieVector3Tuple> = chart.verticesMm[i]!;
       if (!key) throw new Error("Private physical observations must be named");
-      const old: Readonly<AutoMovieVector3Tuple> | undefined = points.get(
-        key,
-      );
+      const old: Readonly<AutoMovieVector3Tuple> | undefined = points.get(key);
       if (
         old &&
         !insertionKeys.has(key) &&
@@ -192,9 +190,7 @@ export function createRecoveryChartBoundaryNetworkRegistry(
     const a: Readonly<AutoMovieVector3Tuple> | undefined = points.get(
       endpoints[0],
     ),
-      b: Readonly<AutoMovieVector3Tuple> | undefined = points.get(
-        endpoints[1],
-      );
+      b: Readonly<AutoMovieVector3Tuple> | undefined = points.get(endpoints[1]);
     if (
       !a ||
       !b ||
@@ -206,11 +202,7 @@ export function createRecoveryChartBoundaryNetworkRegistry(
       );
     let previous: Readonly<AutoMovieVector3Tuple> = a;
     for (const cut of orderedCuts.get(base)!) {
-      const point: Readonly<AutoMovieVector3Tuple> = blend(
-        a,
-        b,
-        cut.fraction,
-      );
+      const point: Readonly<AutoMovieVector3Tuple> = blend(a, b, cut.fraction);
       if (
         point.every((v: number, k: number): boolean => v === previous[k]) ||
         point.every((v: number, k: number): boolean => v === b[k])

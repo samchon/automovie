@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
-import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 import type { IPickUpLift } from "./IPickUpLift";
+import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 import { planPickUpGrasp } from "./planPickUpGrasp";
 
 /**
@@ -47,9 +47,7 @@ export function planCalibratedPickUpGrasp(
     reader.launchAt?.(context.offset) !== undefined
   )
     return undefined;
-  const aperture = prop.affordances?.find(
-    (site) => site.id === params.handle,
-  );
+  const aperture = prop.affordances?.find((site) => site.id === params.handle);
   if (aperture === undefined || (aperture.grip ?? "power") !== "power")
     return undefined;
   const target = placePickUpTargetAlongGrip(

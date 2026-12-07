@@ -1,4 +1,12 @@
-import type { IAutoMovieMotionHumanBase, AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { vehicleCabinDrive } from "../internal/vehicle-cabin/vehicleCabinDrive";
 import { vehicleCabinPilot } from "../internal/vehicle-cabin/vehicleCabinPilot";
 

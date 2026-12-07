@@ -12,27 +12,28 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import {
-  prepareHumanArmSwingEntry,
-} from "./swing/prepareHumanArmSwingEntry";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
+import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
+import { prepareHumanArmFollowFollower } from "../arm-contact/surface/prepareHumanArmFollowFollower";
 import type { HumanArmJointTrajectoryReader } from "../arm-joint-tracks/HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "../arm-joint-tracks/IHumanArmJointTrajectoryInput";
+import { prepareHumanArmJointTrajectory } from "../arm-joint-tracks/prepareHumanArmJointTrajectory";
 import type { IHumanArmPlannedDecision } from "../arm-pose-planning/IHumanArmPlannedDecision";
 import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
+import { prepareHeld as humanHandAttitudePrepareHeld } from "../body-kinematics/human-hand-attitude/prepareHeld";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
 import { prepareHumanArmCarryHungEntering } from "./prepareHumanArmCarryHungEntering";
 import { prepareHumanArmCarryPace } from "./prepareHumanArmCarryPace";
 import { prepareHumanArmCarrySpan } from "./prepareHumanArmCarrySpan";
 import { prepareHumanArmChainContinued } from "./prepareHumanArmChainContinued";
-import { prepareHumanArmFollowFollower } from "../arm-contact/surface/prepareHumanArmFollowFollower";
 import { prepareHumanArmJointCarry } from "./prepareHumanArmJointCarry";
-import { prepareHumanArmJointTrajectory } from "../arm-joint-tracks/prepareHumanArmJointTrajectory";
-import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
-import { prepareHeld as humanHandAttitudePrepareHeld } from "../body-kinematics/human-hand-attitude/prepareHeld";
+import {
+  prepareHumanArmSwingEntry,
+} from "./swing/prepareHumanArmSwingEntry";
 
 /*
  * An arm carried toward a goal: the joint-space carry between held angles

@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -7,34 +11,35 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanFootPitch } from "../foot-support/humanFootPitch";
-import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
+import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
+import { prepareWalkReachSwingPrepareFlexion } from "../locomotion/prepareWalkReachSwingPrepareFlexion";
+import { walkReachPrepareSwing } from "../locomotion/walkReachPrepareSwing";
 import { prepareHumanKeyReader } from "../prepared-tracks/prepareHumanKeyReader";
-import type { IHumanWalkBearing } from "./IHumanWalkBearing";
-import type { IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
-import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
-import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
-import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
+import { ZERO } from "../reference-frames/ZERO";
 import { type IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 import { type IWalkFootSwing } from "../walk-foot-contacts/IWalkFootSwing";
 import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "../walk-foot-contacts/WALK_FOOT_LEAVING_PITCH";
 import { WALK_FOOT_RISING_PITCH as RISING } from "../walk-foot-contacts/WALK_FOOT_RISING_PITCH";
 import { WALK_FOOT_STRIKING_PITCH as STRIKING } from "../walk-foot-contacts/WALK_FOOT_STRIKING_PITCH";
 import { WALK_NATIVE_SWING_LIFT } from "../walk-foot-contacts/WALK_NATIVE_SWING_LIFT";
-import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { flatWalkFootKey as flat } from "../walk-foot-contacts/flatWalkFootKey";
 import { prepareWalkFootSwing } from "../walk-foot-contacts/prepareWalkFootSwing";
 import { prepareWalkFootTakeoff } from "../walk-foot-contacts/prepareWalkFootTakeoff";
-import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
-import { prepareWalkReachSwingPrepareFlexion } from "../locomotion/prepareWalkReachSwingPrepareFlexion";
-import { walkReachPrepareSwing } from "../locomotion/walkReachPrepareSwing";
+import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
+import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
+import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
+import type { IHumanWalkBearing } from "./IHumanWalkBearing";
+import type { IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
+import type { IWalkFootSpan } from "./prepare-human-walk-foot-tracks/IWalkFootSpan";
 import type { IWalkSwingPelvis } from "./prepare-human-walk-foot-tracks/IWalkSwingPelvis";
+import { bake } from "./prepare-human-walk-foot-tracks/bake";
+import { preparePivot } from "./prepare-human-walk-foot-tracks/preparePivot";
 import { prepareTerrainClearance } from "./prepare-human-walk-foot-tracks/prepareTerrainClearance";
 import { stepsBackward } from "./prepare-human-walk-foot-tracks/stepsBackward";
-import { preparePivot } from "./prepare-human-walk-foot-tracks/preparePivot";
-import type { IWalkFootSpan } from "./prepare-human-walk-foot-tracks/IWalkFootSpan";
-import { bake } from "./prepare-human-walk-foot-tracks/bake";
 
 /**
  * Prepare native walk foot tracks on the planned footfalls.

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanCut } from "@automovie/interface";
+
 import { prepareHumanCutRow } from "./prepareHumanCutRow";
 
 /** Declare and validate the matched marker of a cycle change. */

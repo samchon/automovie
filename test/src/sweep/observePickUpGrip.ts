@@ -29,12 +29,12 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionHumanBody } from "../support/human/motionHumanBody";
 import { captureRefusal } from "../support/motions/captureRefusal";
 import { humanFixtureBody } from "../support/motions/humanFixtureBody";
 import { motionActionContext } from "../support/motions/motionActionContext";
-import { motionHumanBody } from "../support/human/motionHumanBody";
-import { nclose } from "../support/numeric/nclose";
 import { pickUpBottle } from "../support/motions/pickUpBottle";
+import { nclose } from "../support/numeric/nclose";
 import { qclose } from "../support/numeric/qclose";
 import { vclose } from "../support/numeric/vclose";
 

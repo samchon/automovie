@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 
-import { layerEquineTieArchetype } from "../internal/equine-equipment/layerEquineTieArchetype";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { endEquineTieArchetype } from "../internal/equine-body-placement/endEquineTieArchetype";
+import { layerEquineTieArchetype } from "../internal/equine-equipment/layerEquineTieArchetype";
 
 /**
  * An equid tied by its lead to a ring or rail and untied again: the lead's held

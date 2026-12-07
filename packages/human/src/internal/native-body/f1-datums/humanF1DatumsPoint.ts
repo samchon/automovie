@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import type { AutoMovieHumanSkinDatum } from "../../../generation/AutoMovieHumanSkinDatum";
-import { HUMAN_F1_DATUMS_SKIN } from "./HUMAN_F1_DATUMS_SKIN";
-import { humanSkinDatumSkin } from "../../body-surface/skin-datum/humanSkinDatumSkin";
 
+import type { AutoMovieHumanSkinDatum } from "../../../generation/AutoMovieHumanSkinDatum";
+import { humanSkinDatumSkin } from "../../body-surface/skin-datum/humanSkinDatumSkin";
+import { HUMAN_F1_DATUMS_SKIN } from "./HUMAN_F1_DATUMS_SKIN";
 
 /**
  * A stored datum at a person: a declared skin datum (`SKIN`) on the scaled trunk wall at its own station, any other datum as given.

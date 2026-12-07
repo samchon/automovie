@@ -1,7 +1,13 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmBones, IAutoMovieHumanArmJointWindows, IAutoMovieHumanArmWalk, IAutoMovieHumanSourceRealization } from "@automovie/interface";
-import { humanArmWalkDefine } from "./humanArmWalkDefine";
-import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmBones,
+  IAutoMovieHumanArmJointWindows,
+  IAutoMovieHumanArmWalk,
+  IAutoMovieHumanSourceRealization,
+} from "@automovie/interface";
 
+import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import { humanArmWalkDefine } from "./humanArmWalkDefine";
 
 /** Loft the same normalized definition that attachment consumers can retain. */
 export function humanArmWalkCreate(

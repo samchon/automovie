@@ -1,5 +1,13 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSlipRing, AutoMovieHumanSide, IAutoMovieMotionContactFreedomSlab, IAutoMovieMotionHumanCustody, IAutoMovieAffordance } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionContactFreedomSlab,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanSlipRing,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { readWardrobeAffordance } from "../hands/readWardrobeAffordance";
 

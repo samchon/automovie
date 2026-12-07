@@ -12,13 +12,13 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { preparePoseOverlay } from "../../pose-overlay/preparePoseOverlay";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedRigReaders } from "./IPreparedRigReaders";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import type { IPoseFrames } from "./IPoseFrames";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { prepareComposePreparedPose } from "./prepareComposePreparedPose";

@@ -9,6 +9,7 @@ import type {
   IAutoMovieSingularDecomposition,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   isRecoveryCameraNumericalRefusal,
 } from "../camera-constraints/isRecoveryCameraNumericalRefusal";

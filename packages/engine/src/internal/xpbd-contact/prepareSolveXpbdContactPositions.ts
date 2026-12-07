@@ -1,24 +1,18 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { applyXpbdPositionPair } from "../xpbd-dynamics/applyXpbdPositionPair";
+import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
 import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { prepareCorrectXpbdContactRow } from "./prepareCorrectXpbdContactRow";
 import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
-import { applyXpbdPositionPair } from "../xpbd-dynamics/applyXpbdPositionPair";
-import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
 import { previousSolveXpbdContactPositions } from "./previousSolveXpbdContactPositions";
 import { twistSolveXpbdContactPositions } from "./twistSolveXpbdContactPositions";
 
 const EXTREME_LOW: number = 2 ** -511;
 const EXTREME_HIGH: number = 2 ** 511;
-
-function vecLen(x: number, y: number, z: number): number {
-  const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
-  return largest === 0 || (largest >= EXTREME_LOW && largest <= EXTREME_HIGH)
-    ? Math.sqrt(x * x + y * y + z * z)
-    : Math.hypot(x, y, z);
-}
 
 /**
  * One position pass over the contacts.
@@ -202,14 +196,7 @@ export function prepareSolveXpbdContactPositions(
           }
         } else {
           const read: () => IAutoMovieXpbdContactRow =
-            preparePairXpbdContactRow(
-              trees,
-              first,
-              second,
-              back,
-              armA,
-              armB,
-            );
+            preparePairXpbdContactRow(trees, first, second, back, armA, armB);
           for (;;) {
             const along: IAutoMovieXpbdContactRow = read();
             if (along.weight <= 0) break;
@@ -268,4 +255,11 @@ export function prepareSolveXpbdContactPositions(
         );
     }
   };
+}
+
+function vecLen(x: number, y: number, z: number): number {
+  const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  return largest === 0 || (largest >= EXTREME_LOW && largest <= EXTREME_HIGH)
+    ? Math.sqrt(x * x + y * y + z * z)
+    : Math.hypot(x, y, z);
 }

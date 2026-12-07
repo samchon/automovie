@@ -3,22 +3,22 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
+import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
-import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
+import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
+import { EQUINE_PAW } from "./EQUINE_PAW";
+import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
+import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
 import { alongEquineStanceSupport } from "./alongEquineStanceSupport";
 import { movedEquineStanceSupport } from "./movedEquineStanceSupport";
 import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
 import { prepareArcEquineStanceSupport } from "./prepareArcEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSupport";
 import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
-
-import { EQUINE_PAW } from "./EQUINE_PAW";
-import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 
 /*
  * The comfort rows that move one hoof: pawing, stamping and the cow-kick.
@@ -49,14 +49,11 @@ export function pawEquineHoofRows<Id extends string, D extends string>(
   const limb: AutoMovieArchetypeQuadrupedBody.Limb = `${cue.side}Fore`;
   const loaded: AutoMovieArchetypeFrame.IMotion = movedEquineStanceSupport(
     start.trunk,
-    AutoMovieEngineVector3.add(
-      transferEquineStanceSupport(body, start, limb),
-      {
-        x: 0,
-        y: -EQUINE_PAW.settle,
-        z: 0,
-      },
-    ),
+    AutoMovieEngineVector3.add(transferEquineStanceSupport(body, start, limb), {
+      x: 0,
+      y: -EQUINE_PAW.settle,
+      z: 0,
+    }),
   );
   const place: IAutoMovieVector3 = start.anchors[limb];
   const forward: IAutoMovieVector3 = alongEquineStanceSupport(start.trunk, {
@@ -111,7 +108,9 @@ export function pawEquineHoofRows<Id extends string, D extends string>(
             trunk: load(share / EQUINE_STANCE_LOAD),
             limbs: placedEquineStanceSupport(start.anchors),
           }
-        : placed(lift(eased((share - EQUINE_STANCE_LOAD) / (1 - EQUINE_STANCE_LOAD)))),
+        : placed(
+            lift(eased((share - EQUINE_STANCE_LOAD) / (1 - EQUINE_STANCE_LOAD))),
+          ),
     hold: (t: number): IEquineBodyPoseGoal => {
       const k: number = Math.min(cue.strokes - 1, Math.floor(t / period));
       const u: number = Math.min(1, t / period - k);

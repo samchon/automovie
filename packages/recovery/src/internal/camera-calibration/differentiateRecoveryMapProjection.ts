@@ -2,10 +2,11 @@ import type {
   IAutoMovieRecoveryMapLocalCurvature,
   IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
-import { differentiateRecoveryMapTangent } from "./differentiateRecoveryMapTangent";
-import { evaluateRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
+
 import type { IRecoveryMapPointCoordinates } from "./IRecoveryMapPointCoordinates";
 import type { IRecoveryMapProjectionChart } from "./IRecoveryMapProjectionChart";
+import { differentiateRecoveryMapTangent } from "./differentiateRecoveryMapTangent";
+import { evaluateRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
 import { isRecoveryCameraArithmeticOverflow } from "./isRecoveryCameraArithmeticOverflow";
 import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
 
@@ -98,10 +99,7 @@ export function differentiateRecoveryMapProjection(
       );
       if ([squared, fourth, ...products].some(isRecoveryCameraArithmeticOverflow)) return null;
       const differential: [number, number, number][] | null =
-        differentiateRecoveryMapTangent(
-          pose.translation,
-          tangent,
-        );
+        differentiateRecoveryMapTangent(pose.translation, tangent);
       if (differential === null) return null;
       for (let axis: number = 0; axis < 2; axis++)
         for (let component: number = 0; component < 3; component++) {

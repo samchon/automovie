@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
-import type { IHumanArmSurfaceLiftReading } from "../../arm-contact/surface/IHumanArmSurfaceLiftReading";
 
-import type { IWorst as IHumanArmTrajectoryModelWorst } from "./IWorst";
-import type { IPairsItemItem } from "./IPairsItemItem";
-import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
+import type { IHumanArmSurfaceLiftReading } from "../../arm-contact/surface/IHumanArmSurfaceLiftReading";
 import type { ICrossing as IHumanArmTrajectoryOverlapCrossing } from "../human-arm-trajectory-overlap/ICrossing";
+import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
+import type { IPairsItemItem } from "./IPairsItemItem";
+import type { IWorst as IHumanArmTrajectoryModelWorst } from "./IWorst";
 
 /**
  * An iterate's reading.

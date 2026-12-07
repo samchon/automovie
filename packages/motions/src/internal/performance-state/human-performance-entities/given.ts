@@ -1,8 +1,14 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanAuthoring } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 
-import type { IGiven } from "./IGiven";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";
+import type { IGiven } from "./IGiven";
 
 /**
  * The cues the placed actions give, in walk order: each cue at its action's

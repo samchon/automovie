@@ -5,12 +5,12 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
 } from "@automovie/interface";
 
+import { humanFootPitch } from "../foot-support/humanFootPitch";
 import {
   prepareReadPreparedRotation,
 } from "../prepared-track-sampling/prepareReadPreparedRotation";
-import { humanFootPitch } from "../foot-support/humanFootPitch";
-import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 
 /** Extend the toes by the swing's heel rise about the toe joint. */
 export function prepareRangedShuffleToes(
@@ -18,7 +18,9 @@ export function prepareRangedShuffleToes(
   nominal: IAutoMovieMotionHumanPreparedLimb,
   ranged: IAutoMovieMotionHumanPreparedLimb,
 ): IAutoMovieMotionHumanPreparedJoint {
-  const bone: "leftToes" | "rightToes" = ranged.limb === "leftLeg" ? "leftToes" : "rightToes";
+  const bone: "leftToes" | "rightToes" = ranged.limb === "leftLeg"
+    ? "leftToes"
+    : "rightToes";
   const [flexion, abduction, twist] = context.entry.posture.joints[bone] ?? ZERO_TUPLE;
   const flat: ReturnType<typeof prepareReadPreparedRotation> = prepareReadPreparedRotation(
     nominal.rotation,

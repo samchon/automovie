@@ -8,6 +8,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { runDirection } from "./runDirection";
 
 /**

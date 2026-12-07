@@ -1,15 +1,16 @@
-import type { IJointReach } from "./IJointReach";
-import type { ILink } from "./ILink";
-import { READ } from "./READ";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+
+import type { IJointReach } from "./IJointReach";
+import type { ILink } from "./ILink";
+import { READ } from "./READ";
 
 /**
  * Read a body's joint reaches from its profile at rest: for each joint that

@@ -1,4 +1,8 @@
-import type { IAutoMovieRetargetContactProps, IAutoMovieViolationAppendRangeSink, IAutoMovieRetargetHandContact } from "@automovie/interface";
+import type {
+  IAutoMovieRetargetContactProps,
+  IAutoMovieRetargetHandContact,
+  IAutoMovieViolationAppendRangeSink,
+} from "@automovie/interface";
 
 /**
  * Append field-located errors for an enabled retarget contact policy before

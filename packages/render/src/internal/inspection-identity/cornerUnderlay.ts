@@ -1,7 +1,8 @@
 import type { IAutoMovieInspectionUnderlayCorners } from "@automovie/interface";
+
+import type { IFloorText } from "./IFloorText";
 import { UNDERLAY_OPACITY } from "./UNDERLAY_OPACITY";
 import { parseInspectionRequestFloor } from "./parseInspectionRequestFloor";
-import type { IFloorText } from "./IFloorText";
 
 /**
  * The corner form `name:x0,z0,x1,z1` with optional `@y=` and `@opacity=`.

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanTypeText } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { PITCH as HUMAN_TYPING_PASSAGE_PITCH } from "./PITCH";
 import { ROWS as HUMAN_TYPING_PASSAGE_ROWS } from "./ROWS";
 

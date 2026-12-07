@@ -1,4 +1,9 @@
-import type { IAutoMovieModel, IAutoMoviePhysicalShapeSphere, IAutoMoviePhysicalShapeCapsule, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMoviePhysicalShapeCapsule,
+  IAutoMoviePhysicalShapeSphere,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 export interface IStagedRoundShape {
   readonly model: IAutoMovieModel;

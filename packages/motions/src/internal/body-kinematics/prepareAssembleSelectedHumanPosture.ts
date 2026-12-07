@@ -12,13 +12,13 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { turnHumanPosture } from "./turnHumanPosture";
-import type {
-  ISelected,
-} from "./prepare-assemble-selected-human-posture/ISelected";
 import type {
   IDirect,
 } from "./prepare-assemble-selected-human-posture/IDirect";
+import type {
+  ISelected,
+} from "./prepare-assemble-selected-human-posture/ISelected";
+import { turnHumanPosture } from "./turnHumanPosture";
 
 /** Assemble the root, turned goals and only the joints a track writes. */
 export function prepareAssembleSelectedHumanPosture(

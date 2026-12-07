@@ -1,11 +1,26 @@
-import type { IAutoMovieQuaternion, IAutoMovieSwivelArcs, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelArcs,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareSphericalBoxMiss } from "../../joint-rom/prepareSphericalBoxMiss";
 import { ROM_TOLERANCE } from "../../joint-rom/ROM_TOLERANCE";
-import { DEG2RAD, prepareAxisAngle, rotateVector } from "../../rotation/quaternion";
+import { prepareSphericalBoxMiss } from "../../joint-rom/prepareSphericalBoxMiss";
+import {
+  DEG2RAD,
+  prepareAxisAngle,
+  rotateVector,
+} from "../../rotation/quaternion";
 import { fittedSinusoid } from "../../swivel-arcs/fittedSinusoid";
 import { sinusoidRoots } from "../../swivel-arcs/sinusoidRoots";
-import { cross, dot, length as lengthVector3, normalize, scale, subtract } from "../../vectors/vector3";
+import {
+  cross,
+  dot,
+  length as lengthVector3,
+  normalize,
+  scale,
+  subtract,
+} from "../../vectors/vector3";
 import type { IDistalTwistSwivelRange } from "./IDistalTwistSwivelRange";
 import type { IDistalTwistSwivelRangeProps } from "./IDistalTwistSwivelRangeProps";
 import type { IHarmonic } from "./IHarmonic";
@@ -22,18 +37,11 @@ export function prepareDistalTwistSwivelRange(
   const turn: (angle: number) => IAutoMovieQuaternion =
     prepareAxisAngle(u);
   const ends: readonly IAutoMovieVector3[] = props.range.map(
-    (end: number): IAutoMovieVector3 =>
-      rotateVector(turn(end), props.normal),
+    (end: number): IAutoMovieVector3 => rotateVector(turn(end), props.normal),
   );
   const length: number = lengthVector3(props.normal);
   const across: number = lengthVector3(
-    subtract(
-      props.normal,
-      scale(
-        u,
-        dot(props.normal, u),
-      ),
-    ),
+    subtract(props.normal, scale(u, dot(props.normal, u))),
   );
   const levels: number[] = [];
   if (length > 0) levels.push(across / length);
@@ -41,10 +49,7 @@ export function prepareDistalTwistSwivelRange(
   // The reading itself is undefined where the twisted axis lies along the
   // line perpendicular to both directions (both components vanish): past
   // such a swivel the twist kept is the other root.
-  const pole: IAutoMovieVector3 = cross(
-    props.normal,
-    props.ahead,
-  );
+  const pole: IAutoMovieVector3 = cross(props.normal, props.ahead);
   if (lengthVector3(pole) > 0)
     levels.push(
       Math.abs(
@@ -56,9 +61,7 @@ export function prepareDistalTwistSwivelRange(
   const onAhead: IHarmonic = prepareHarmonic(props.ahead, u);
 
   // The rectangle's frame, for the miss.
-  const meridian: IAutoMovieVector3 = normalize(
-    props.ahead,
-  );
+  const meridian: IAutoMovieVector3 = normalize(props.ahead);
   const side: IAutoMovieVector3 = cross(u, meridian);
   const outer: readonly [number, number] | null =
     props.range[1] - props.range[0] >= 360 ? null : props.range;
@@ -81,12 +84,8 @@ export function prepareDistalTwistSwivelRange(
       };
     }
     function carriedAt(swivel: number): IAutoMovieVector3 {
-      const cos: number = Math.cos(
-        swivel * DEG2RAD,
-      );
-      const sin: number = Math.sin(
-        swivel * DEG2RAD,
-      );
+      const cos: number = Math.cos(swivel * DEG2RAD);
+      const sin: number = Math.sin(swivel * DEG2RAD);
       return {
         x: onX.a + onX.b * cos + onX.c * sin,
         y: onY.a + onY.b * cos + onY.c * sin,
@@ -96,9 +95,8 @@ export function prepareDistalTwistSwivelRange(
 
     // The twist asked reaches an end r0 where (T(u, r0) normal) . x(s) = 0,
     // and stops existing where |u . x(s)| passes the cone's half width.
-    const breaks: number[] = ends.flatMap(
-      (end: IAutoMovieVector3): number[] =>
-        sinusoidRoots(along(end)),
+    const breaks: number[] = ends.flatMap((end: IAutoMovieVector3): number[] =>
+      sinusoidRoots(along(end)),
     );
     const onAxis: IAutoMovieSwivelArcs.ISinusoid = along(u);
     for (const height of levels)

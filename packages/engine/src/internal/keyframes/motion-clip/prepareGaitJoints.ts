@@ -2,6 +2,7 @@ import type {
   IAutoMovieGaitLimb,
   IAutoMovieJointPose,
 } from "@automovie/interface";
+
 import type { IGaitJoint } from "./IGaitJoint";
 import { prepareGaitLimbFlexion } from "./prepareGaitLimbFlexion";
 

@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieMotionHumanBearing,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBearing,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";

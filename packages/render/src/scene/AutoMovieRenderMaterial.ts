@@ -4,16 +4,17 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 import type * as THREE from "three";
+
+import type { IApplyMaterialShaderPatchesPatch } from "../internal/material-textures/IApplyMaterialShaderPatchesPatch";
+import { addRenderShaderPatch } from "../internal/material-textures/addRenderShaderPatch";
+import { applyPracticalSurfaceMaterials as applyPracticalSurfaceMaterialsImplementation } from "../internal/material-textures/applyPracticalSurfaceMaterials";
+import { applyRenderShaderPatches } from "../internal/material-textures/applyRenderShaderPatches";
+import { buildRenderMaterial } from "../internal/material-textures/buildRenderMaterial";
+import { createDefaultRenderMaterial } from "../internal/material-textures/createDefaultRenderMaterial";
+import { readMaterialTextureSources as readMaterialTextureSourcesImplementation } from "../internal/material-textures/readMaterialTextureSources";
 import type { IAutoMovieRenderMaterialShaderPatch } from "./IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderTextureResolver } from "./IAutoMovieRenderTextureResolver";
-import type { IApplyMaterialShaderPatchesPatch } from "../internal/material-textures/IApplyMaterialShaderPatchesPatch";
-import { buildRenderMaterial } from "../internal/material-textures/buildRenderMaterial";
-import { addRenderShaderPatch } from "../internal/material-textures/addRenderShaderPatch";
-import { applyRenderShaderPatches } from "../internal/material-textures/applyRenderShaderPatches";
-import { applyPracticalSurfaceMaterials as applyPracticalSurfaceMaterialsImplementation } from "../internal/material-textures/applyPracticalSurfaceMaterials";
-import { createDefaultRenderMaterial } from "../internal/material-textures/createDefaultRenderMaterial";
-import { readMaterialTextureSources as readMaterialTextureSourcesImplementation } from "../internal/material-textures/readMaterialTextureSources";
 
 /** Public operations for Auto Movie Render Material. */
 export namespace AutoMovieRenderMaterial {
@@ -97,7 +98,12 @@ export namespace AutoMovieRenderMaterial {
       material: string,
     ) => THREE.Material | undefined,
   ): void {
-    applyPracticalSurfaceMaterialsImplementation(shot, seconds, resolveNode, resolveMaterial);
+    applyPracticalSurfaceMaterialsImplementation(
+      shot,
+      seconds,
+      resolveNode,
+      resolveMaterial,
+    );
   }
 
   /**

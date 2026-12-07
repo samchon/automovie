@@ -1,9 +1,10 @@
-import type {
-  IAutoMovieMotionHumanJacobian,
-  IAutoMovieAngleRange,
-  AutoMovieHumanoidBone,
-} from "@automovie/interface";
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieAngleRange,
+  IAutoMovieMotionHumanJacobian,
+} from "@automovie/interface";
+
 import { UNBOUNDED } from "./UNBOUNDED";
 
 /**

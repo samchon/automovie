@@ -1,5 +1,16 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewParallelAxis } from "@automovie/engine";
-import type { IAutoMovieConstructionAxis, IAutoMovieConstructionFullness, IAutoMovieConstructionOutline, IAutoMovieConstructionView, IAutoMovieLoftSectionFrame, IAutoMovieVector3, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewParallelAxis,
+} from "@automovie/engine";
+import type {
+  IAutoMovieConstructionAxis,
+  IAutoMovieConstructionFullness,
+  IAutoMovieConstructionOutline,
+  IAutoMovieConstructionView,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieVector3,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { HUMAN_HEAD_TREE_METRES } from "./HUMAN_HEAD_TREE_METRES";
 
@@ -22,7 +33,9 @@ export function humanHeadTreeView(part: IAutoMovieViewPart): IAutoMovieConstruct
     type: "view",
     name: part.name,
     axis: axis(part),
-    stations: part.stations.map((s: number): number => s * HUMAN_HEAD_TREE_METRES),
+    stations: part.stations.map(
+      (s: number): number => s * HUMAN_HEAD_TREE_METRES,
+    ),
     front: {
       positive: outline(part.front.positive),
       negative: outline(part.front.negative),
@@ -129,7 +142,11 @@ function axis(part: IAutoMovieViewPart): IAutoMovieConstructionAxis {
 function outline(
   o: IAutoMovieViewPart.IOutline,
 ): IAutoMovieConstructionOutline {
-  return AutoMovieEngineViewOutline.scale(o, HUMAN_HEAD_TREE_METRES, HUMAN_HEAD_TREE_METRES);
+  return AutoMovieEngineViewOutline.scale(
+    o,
+    HUMAN_HEAD_TREE_METRES,
+    HUMAN_HEAD_TREE_METRES,
+  );
 }
 
 /**

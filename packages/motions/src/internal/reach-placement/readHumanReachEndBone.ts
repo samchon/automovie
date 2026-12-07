@@ -6,7 +6,11 @@ export function readHumanReachEndBone(
   left: boolean,
 ): "leftHand" | "rightHand" | "leftFoot" | "rightFoot" {
   const limb: keyof typeof HUMAN_CHAIN_LIMB_BONES = arm
-    ? left ? "leftArm" : "rightArm"
-    : left ? "leftLeg" : "rightLeg";
+    ? left
+      ? "leftArm"
+      : "rightArm"
+    : left
+      ? "leftLeg"
+      : "rightLeg";
   return HUMAN_CHAIN_LIMB_BONES[limb][2];
 }

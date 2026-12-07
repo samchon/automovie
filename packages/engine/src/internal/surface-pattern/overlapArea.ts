@@ -10,7 +10,5 @@ export function overlapArea(
   subject: readonly IAutoMoviePatternPoint[],
   clipper: readonly IAutoMoviePatternPoint[],
 ): number {
-  return patternPolygonArea(
-    clipPatternPolygon(subject, clipper),
-  );
+  return patternPolygonArea(clipPatternPolygon(subject, clipper));
 }

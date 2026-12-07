@@ -1,9 +1,18 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanBend, IAutoMovieVector3 } from "@automovie/interface";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import type { IHumanBendCarried as ICarried } from "../bend-search/IHumanBendCarried";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import type { IHumanBendCarried as ICarried } from "../bend-search/IHumanBendCarried";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /**
  * An elbow's bend hint from a preset.

@@ -15,10 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
-import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
+import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
 import type { IWardrobeFootCrossing } from "./prepare-wardrobe-foot-crossing/IWardrobeFootCrossing";
 
 /** Bind the supporting thigh and shank the crossing arm passes above. */

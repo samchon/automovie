@@ -1,10 +1,13 @@
-import type { IAutoMovieIntegrateMotionTrajectory, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import { prepareMotionTrajectoryPolynomialValue } from "../polynomial/prepareMotionTrajectoryPolynomialValue";
-import { copyMotionTrajectoryQuaternion } from "./copyMotionTrajectoryQuaternion";
 import type { IDenseReader } from "./IDenseReader";
 import type { IMotionTrajectoryDenseStep } from "./IMotionTrajectoryDenseStep";
 import type { IMotionTrajectoryIntervalResult } from "./IMotionTrajectoryIntervalResult";
+import { copyMotionTrajectoryQuaternion } from "./copyMotionTrajectoryQuaternion";
 import { prepareDenseMotionTrajectoryQuaternion } from "./prepareDenseMotionTrajectoryQuaternion";
 import { prepareMotionTrajectoryInterval } from "./prepareMotionTrajectoryInterval";
 

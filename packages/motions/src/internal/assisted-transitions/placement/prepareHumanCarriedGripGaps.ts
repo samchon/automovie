@@ -4,15 +4,15 @@ import type {
   IAutoMovieMotionHumanCarried,
 } from "@automovie/interface";
 
-import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 import type { IHumanCarriedGripGapsPlantedContact } from "../IHumanCarriedGripGapsPlantedContact";
 import { prepareHumanCarriedGripGapsGap } from "../prepareHumanCarriedGripGapsGap";
 import { prepareHumanCarriedStraddleGaps } from "../prepareHumanCarriedStraddleGaps";
-import type { Grip } from "./prepare-human-carried-grip-gaps/Grip";
-import type { Gaps } from "./prepare-human-carried-grip-gaps/Gaps";
+import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 import type { Gap } from "./prepare-human-carried-grip-gaps/Gap";
-import { prepareHand } from "./prepare-human-carried-grip-gaps/prepareHand";
+import type { Gaps } from "./prepare-human-carried-grip-gaps/Gaps";
+import type { Grip } from "./prepare-human-carried-grip-gaps/Grip";
 import { none } from "./prepare-human-carried-grip-gaps/none";
+import { prepareHand } from "./prepare-human-carried-grip-gaps/prepareHand";
 import {
   preparePlanted,
 } from "./prepare-human-carried-grip-gaps/preparePlanted";

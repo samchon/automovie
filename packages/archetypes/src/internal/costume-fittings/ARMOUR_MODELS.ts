@@ -47,12 +47,7 @@ export const ARMOUR_MODELS: Readonly<{
   },
   cuirass: {
     met22359: armourRecordDimensions(36.2, 30.5, 30.5, 4536),
-    met23084: armourRecordDimensions(
-      37.5,
-      37.5,
-      19.5,
-      3112 + 2340,
-    ),
+    met23084: armourRecordDimensions(37.5, 37.5, 19.5, 3112 + 2340),
   },
   mail: {
     met34324: armourRecordDimensions(91.5, 143, 62, 9071.9),

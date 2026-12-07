@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import { isInterleavedBufferAttribute } from "../three-kinds/isInterleavedBufferAttribute";
 
 /**

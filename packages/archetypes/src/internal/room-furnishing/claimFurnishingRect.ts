@@ -1,15 +1,14 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
+import { FURNISHING_RECT_EPSILON } from "./FURNISHING_RECT_EPSILON";
+import type { IFurnishingRectOrigin } from "./IFurnishingRectOrigin";
 import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
-import { projectFurnishingRect } from "./projectFurnishingRect";
-import { planFurnishingRect } from "./planFurnishingRect";
-import type { IFurnishingRectOrigin } from "./IFurnishingRectOrigin";
-import { withinFurnishingRect } from "./withinFurnishingRect";
-import { FURNISHING_RECT_EPSILON } from "./FURNISHING_RECT_EPSILON";
 import { furnishingRectRange } from "./furnishingRectRange";
-import { obstructionFurnishingRect } from "./obstructionFurnishingRect";
 import { nearestClearFurnishingRect } from "./nearestClearFurnishingRect";
+import { obstructionFurnishingRect } from "./obstructionFurnishingRect";
+import { planFurnishingRect } from "./planFurnishingRect";
+import { projectFurnishingRect } from "./projectFurnishingRect";
+import { withinFurnishingRect } from "./withinFurnishingRect";
 
 /**
  * Accept a placement only when its box fits the room and enters no blocked
@@ -40,7 +39,10 @@ export function claimFurnishingRect(
   room: IFurnishingRectRect,
   blocked: Map<string, IFurnishingRectRect>,
 ): void {
-  const local: IFurnishingRectRect = projectFurnishingRect(planFurnishingRect(placed.bounds), placed.rotation);
+  const local: IFurnishingRectRect = projectFurnishingRect(
+    planFurnishingRect(placed.bounds),
+    placed.rotation,
+  );
   const value: IFurnishingRectOrigin = { x: placed.x, z: placed.z };
   if (!withinFurnishingRect(placed.rect, room)) {
     const xMinimum: number = room.minX - local.minX;
@@ -67,9 +69,17 @@ export function claimFurnishingRect(
         : "turn it or enlarge the room, because its box is wider than the room at this heading",
     });
   }
-  const conflict: string | undefined = obstructionFurnishingRect(placed.rect, blocked);
+  const conflict: string | undefined = obstructionFurnishingRect(
+    placed.rect,
+    blocked,
+  );
   if (conflict !== undefined) {
-    const nearest: IFurnishingRectOrigin | null = nearestClearFurnishingRect(local, room, blocked, value);
+    const nearest: IFurnishingRectOrigin | null = nearestClearFurnishingRect(
+      local,
+      room,
+      blocked,
+      value,
+    );
     throw new AutoMovieArchetypeRefusal({
       kind: "site",
       archetype: id,

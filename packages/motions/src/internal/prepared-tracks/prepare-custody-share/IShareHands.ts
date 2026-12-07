@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IShareApproach } from "./IShareApproach";
-import type { IShareHolder } from "./IShareHolder";
 import type { IShareFitKey } from "./IShareFitKey";
+import type { IShareHolder } from "./IShareHolder";
 
 export interface IShareHands {
   model: IAutoMovieMotionHumanPropReader;

@@ -1,6 +1,10 @@
-import type { IAutoMovieJointPose, IAutoMovieQuaternion } from "@automovie/interface";
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { readNormalizedQuaternionScalars } from "../../internal/rotation/readNormalizedQuaternionScalars";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import type { ICandidate } from "./ICandidate";
 import { normalizedScore } from "./normalizedScore";
 

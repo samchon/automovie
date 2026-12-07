@@ -1,6 +1,6 @@
 import { IAutoMovieModel } from "@automovie/interface";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
 /**
  * Longest root-to-bone translation sum over the bones geometry rides.

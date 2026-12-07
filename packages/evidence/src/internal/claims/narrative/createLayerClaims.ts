@@ -1,19 +1,19 @@
 import type { IEvidenceClaim, IEvidenceReference } from "@wrtnlabs/evidence";
 
 import type { AutoMovieEvidenceProductionStage } from "../../../narrative/AutoMovieEvidenceProductionStage";
-import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
 import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
-import { constructionStage } from "../../manuscript/constructionStage";
-import { createNarrativeUnitFiles } from "../../manuscript/createNarrativeUnitFiles";
-import { isCanonLayer } from "../../manuscript/isCanonLayer";
 import { createCoverageReference } from "../../contracts/references/createCoverageReference";
 import { createLanguagePrincipleReferences } from "../../contracts/references/createLanguagePrincipleReferences";
 import { createLineageReference } from "../../contracts/references/createLineageReference";
 import { createPrincipleReferences } from "../../contracts/references/createPrincipleReferences";
 import { createUpstreamReference } from "../../contracts/references/createUpstreamReference";
-import { createTopologyFiles } from "../../manuscript/topology/createTopologyFiles";
+import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
 import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
+import { constructionStage } from "../../manuscript/constructionStage";
+import { createNarrativeUnitFiles } from "../../manuscript/createNarrativeUnitFiles";
 import { createUnitFiles } from "../../manuscript/createUnitFiles";
+import { isCanonLayer } from "../../manuscript/isCanonLayer";
+import { createTopologyFiles } from "../../manuscript/topology/createTopologyFiles";
 import { createSettingCoverageClaim } from "./createSettingCoverageClaim";
 
 /**

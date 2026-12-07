@@ -1,5 +1,15 @@
-import type { IAutoMovieMotionHumanColliders, IAutoMovieRigidTransform, IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import { DOWN } from "../../reference-frames/DOWN";
 

@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { MIRROR_BANDS } from "../internal/mounted-fixtures/MIRROR_BANDS";
 import { MIRROR_SIZES } from "../internal/mounted-fixtures/MIRROR_SIZES";
 import { MIRROR_UNITS } from "../internal/mounted-fixtures/MIRROR_UNITS";
-
 import { createMirrorArchetype } from "../internal/mounted-fixtures/createMirrorArchetype";
 
 /** Constructs the mirror archetype from its recipe. */

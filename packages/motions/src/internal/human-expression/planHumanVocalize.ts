@@ -3,15 +3,16 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import type { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMotionHumanExpression";
-import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
-import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import type { IHumanVocalEffort as IVocal } from "./IHumanVocalEffort";
+import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { VOCAL_EFFORTS as VOCAL } from "./VOCAL_EFFORTS";
+import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
 
 /**
  * Open the jaw and recruit the upper body for a scream or a shout.

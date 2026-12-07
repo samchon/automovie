@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-
 import { createCandleArchetype } from "../internal/practical-lighting/createCandleArchetype";
+import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
 /** Constructs an upright candle with a precision hold and a wick socket. */
 export namespace AutoMovieArchetypeCandle {

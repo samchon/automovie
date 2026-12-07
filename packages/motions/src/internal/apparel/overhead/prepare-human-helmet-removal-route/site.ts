@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPropReader, IAutoMovieAffordance } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
 import { refuse } from "./refuse";
 

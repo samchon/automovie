@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IKneelKey } from "./IKneelKey";
-import { prepareKneelFootTurn } from "./prepareKneelFootTurn";
-import { prepareKneelFoot } from "./prepareKneelFoot";
 import type { IPair } from "./prepare-kneel-phases/IPair";
 import type { IPhase } from "./prepare-kneel-phases/IPhase";
+import { prepareKneelFoot } from "./prepareKneelFoot";
+import { prepareKneelFootTurn } from "./prepareKneelFootTurn";
 
 /**
  * Prepare the two foot trajectories and fixed root line or seated-back arc for each

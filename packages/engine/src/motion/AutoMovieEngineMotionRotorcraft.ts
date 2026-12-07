@@ -1,8 +1,12 @@
-import type { IAutoMovieVector3, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { rotorcraftAutorotate } from "../internal/motion-rotorcraft/rotorcraftAutorotate";
+import { rotorcraftPrepare } from "../internal/motion-rotorcraft/rotorcraftPrepare";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { rotorcraftPrepare } from "../internal/motion-rotorcraft/rotorcraftPrepare";
-import { rotorcraftAutorotate } from "../internal/motion-rotorcraft/rotorcraftAutorotate";
 
 /** Rotorcraft body frames and blade angles by local seconds. */
 export namespace AutoMovieEngineMotionRotorcraft {

@@ -1,4 +1,5 @@
 import type { AutoMovieHumanLimb } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ITraceMiss } from "./ITraceMiss";
 import { courseDetail } from "./courseDetail";

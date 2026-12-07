@@ -13,16 +13,16 @@ import type {
 } from "@automovie/interface";
 
 import { preparePosedHumanArmClearance } from "../arm-clearance/HumanArmClearance";
+import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHumanArmObservationLimbs";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { trajectoryLimbSwivelsSwivels } from "../limb-swivel/trajectoryLimbSwivelsSwivels";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHumanArmObservationLimbs";
 import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
-import { trajectoryLimbSwivelsSwivels } from "../limb-swivel/trajectoryLimbSwivelsSwivels";
 
 /**
  * The arms a display shows as trajectories that start after their action take them

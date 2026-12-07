@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { WIDTH as HUMAN_TYPING_PASSAGE_WIDTH } from "../../../internal/device-touch/human-typing-passage/WIDTH";
 
 /**

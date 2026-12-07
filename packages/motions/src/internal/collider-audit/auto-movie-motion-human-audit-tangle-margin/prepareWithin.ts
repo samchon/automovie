@@ -1,23 +1,27 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareHumanPartContacts } from "../../arm-trajectory/clearance/prepareHumanPartContacts";
+import { prepareCentre as autoMovieMotionHumanAuditTangleModelPrepareCentre } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareCentre";
+import type { IAutoMovieMotionHumanAuditExemption } from "../../human-motion-verdict/IAutoMovieMotionHumanAuditExemption";
+import type { Pair as IAutoMovieMotionHumanAuditExemptionPair } from "../../human-motion-verdict/i-auto-movie-motion-human-audit-exemption/Pair";
 import { prepareHumanLinkCertificatePair } from "../../limb-chain-placement/prepareHumanLinkCertificatePair";
 import { prepareHumanLinkCertificateSegment } from "../../limb-chain-placement/prepareHumanLinkCertificateSegment";
-import { prepareHumanPartContacts } from "../../arm-trajectory/clearance/prepareHumanPartContacts";
-import type { IAutoMovieMotionHumanAuditExemption } from "../../human-motion-verdict/IAutoMovieMotionHumanAuditExemption";
 import { prepareMotionHumanAuditDepths } from "../prepareMotionHumanAuditDepths";
-
-import type { Due as AutoMovieMotionHumanAuditTangleMarginDue } from "./Due";
-import type { IReading as IAutoMovieMotionHumanAuditTangleMarginReading } from "./IReading";
 import type { Centre } from "./Centre";
-import { prepareCentre as autoMovieMotionHumanAuditTangleModelPrepareCentre } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareCentre";
 import type { Depths } from "./Depths";
-import type { IWithinPair } from "./IWithinPair";
-import type { IWithinContact } from "./IWithinContact";
-import type { Pair as IAutoMovieMotionHumanAuditExemptionPair } from "../../human-motion-verdict/i-auto-movie-motion-human-audit-exemption/Pair";
-import { prepareOwn as autoMovieMotionHumanAuditTangleMarginPrepareOwn } from "./prepareOwn";
-import { prepareExact as autoMovieMotionHumanAuditTangleMarginPrepareExact } from "./prepareExact";
+import type { Due as AutoMovieMotionHumanAuditTangleMarginDue } from "./Due";
 import type { IOwnResult } from "./IOwnResult";
+import type { IReading as IAutoMovieMotionHumanAuditTangleMarginReading } from "./IReading";
+import type { IWithinContact } from "./IWithinContact";
+import type { IWithinPair } from "./IWithinPair";
 import { NANOMETRE as AUTO_MOVIE_MOTION_HUMAN_AUDIT_TANGLE_MARGIN_NANOMETRE } from "./NANOMETRE";
+import { prepareExact as autoMovieMotionHumanAuditTangleMarginPrepareExact } from "./prepareExact";
+import { prepareOwn as autoMovieMotionHumanAuditTangleMarginPrepareOwn } from "./prepareOwn";
 
 /*
  * What lets the penetration audits (`AutoMovieMotionHumanAuditTangle` of one

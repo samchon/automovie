@@ -1,10 +1,11 @@
 import { Camera, Mesh, Object3D } from "three";
+
+import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isLine } from "../three-kinds/isLine";
 import { isMesh } from "../three-kinds/isMesh";
 import { isPoints } from "../three-kinds/isPoints";
 import { isSprite } from "../three-kinds/isSprite";
-import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
 import { keepsVertices } from "./keepsVertices";
 
 /**

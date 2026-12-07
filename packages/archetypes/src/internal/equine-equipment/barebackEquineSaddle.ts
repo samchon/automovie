@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import type { EquineTackDimensions } from "./EquineTackDimensions";
-
 import { EQUINE_SADDLE_BAREBACK } from "./EQUINE_SADDLE_BAREBACK";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
+import type { EquineTackDimensions } from "./EquineTackDimensions";
 import { reinEquineSaddle } from "./reinEquineSaddle";
 
 /**
@@ -31,7 +31,11 @@ export function barebackEquineSaddle(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, rig.back, rig.hitch.z + EQUINE_SADDLE_BAREBACK / 2),
+      AutoMovieEngineVector3.create(
+        0,
+        rig.back,
+        rig.hitch.z + EQUINE_SADDLE_BAREBACK / 2,
+      ),
     ),
     extent: null,
     depth: EQUINE_SADDLE_BAREBACK,

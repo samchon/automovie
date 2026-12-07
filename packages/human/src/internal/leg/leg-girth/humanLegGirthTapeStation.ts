@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanLegGirth } from "@automovie/interface";
+
+import { humanLegStationsHeightAt } from "../leg-stations/humanLegStationsHeightAt";
 import { HUMAN_LEG_GIRTH_THIGH } from "./HUMAN_LEG_GIRTH_THIGH";
 import { HUMAN_LEG_GIRTH_THIGH_SITE } from "./HUMAN_LEG_GIRTH_THIGH_SITE";
-import { humanLegStationsHeightAt } from "../leg-stations/humanLegStationsHeightAt";
-
 
 /**
  * The thigh tape's station: the person's furrow height when it stands above

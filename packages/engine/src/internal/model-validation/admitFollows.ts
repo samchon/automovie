@@ -5,10 +5,10 @@ import {
 } from "@automovie/interface";
 
 import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
+import type { IEndpointDomain } from "../affordance-admission/IEndpointDomain";
 import { affordanceFollowedTravel } from "../affordance-admission/affordanceFollowedTravel";
 import { affordanceLeadingTravel } from "../affordance-admission/affordanceLeadingTravel";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
-import type { IEndpointDomain } from "../affordance-admission/IEndpointDomain";
 
 /**
  * Admit one follower's coupling, its invertibility when requested, and its
@@ -50,12 +50,8 @@ export function admitFollows(
   }
 
   // One rule, with a table's leader travels rising over the leader's whole range.
-  const lead: IEndpointDomain = affordanceTravelRange(
-    leader,
-  );
-  const own: IEndpointDomain = affordanceTravelRange(
-    follower,
-  );
+  const lead: IEndpointDomain = affordanceTravelRange(leader);
+  const own: IEndpointDomain = affordanceTravelRange(follower);
   if (
     follows.reversible === true &&
     affordanceLeadingTravel(follows, follows.table?.[0]?.follower ?? 0) === null
@@ -136,14 +132,8 @@ export function admitFollows(
 
     // Linear between rows, so the travels it gives are extreme at rows inside the leader's range or at the range's ends.
     outputs.push(
-      affordanceFollowedTravel(
-        follows,
-        lead.minimum,
-      ),
-      affordanceFollowedTravel(
-        follows,
-        lead.maximum,
-      ),
+      affordanceFollowedTravel(follows, lead.minimum),
+      affordanceFollowedTravel(follows, lead.maximum),
     );
     for (const { leader: input, follower: output } of table)
       if (input > lead.minimum && input < lead.maximum) outputs.push(output);

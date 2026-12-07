@@ -1,7 +1,8 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
-import { RECEIVED_CHECK } from "./RECEIVED_CHECK";
 import type { IPlacedCheckIdentity } from "./IPlacedCheckIdentity";
+import { RECEIVED_CHECK } from "./RECEIVED_CHECK";
 
 /**
  * The optional coverage row of a rule's received contact evidence at this

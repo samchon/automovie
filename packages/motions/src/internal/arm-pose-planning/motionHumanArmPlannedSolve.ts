@@ -7,24 +7,24 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareHumanArmPlayed } from "../arm-contact-playback/prepareHumanArmPlayed";
+import { motionHumanArmRetimed } from "../arm-motion-phrases/motionHumanArmRetimed";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../arm-trajectory/human-arm-trajectory-model/IEvaluation";
+import type { IWorst as IHumanArmTrajectoryModelWorst } from "../arm-trajectory/human-arm-trajectory-model/IWorst";
+import type { IMirrorTold as IHumanArmTrajectoryMirrorTold } from "../arm-trajectory/human-arm-trajectory/IMirrorTold";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
+import type { ISolved as IHumanArmTrajectorySolved } from "../arm-trajectory/human-arm-trajectory/ISolved";
+import { solve as humanArmTrajectorySolve } from "../arm-trajectory/human-arm-trajectory/solve";
 import type {
   IAdmittedHumanArmTrajectory,
 } from "../arm-trajectory/solver/IAdmittedHumanArmTrajectory";
-import { mirrorHumanArmRefusal } from "../bone-symmetry/mirrorHumanArmRefusal";
 import { prepareCertifyHumanArmTracks } from "../arm-trajectory/timing/prepareCertifyHumanArmTracks";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { mirrorHumanArmRefusal } from "../bone-symmetry/mirrorHumanArmRefusal";
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
 import type { IHumanArmPlannedSolveScope } from "./IHumanArmPlannedSolveScope";
-import { motionHumanArmRetimed } from "../arm-motion-phrases/motionHumanArmRetimed";
-import { prepareHumanArmPlayed } from "../arm-contact-playback/prepareHumanArmPlayed";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../arm-trajectory/human-arm-trajectory-model/IEvaluation";
-import type { IWorst as IHumanArmTrajectoryModelWorst } from "../arm-trajectory/human-arm-trajectory-model/IWorst";
-import type { IMirrorTold as IHumanArmTrajectoryMirrorTold } from "../arm-trajectory/human-arm-trajectory/IMirrorTold";
-import type { ISolved as IHumanArmTrajectorySolved } from "../arm-trajectory/human-arm-trajectory/ISolved";
-import { solve as humanArmTrajectorySolve } from "../arm-trajectory/human-arm-trajectory/solve";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 
 /**
  * The solve of an arms' plan (`humanArmPlannedPlanned`): the

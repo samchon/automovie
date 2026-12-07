@@ -4,9 +4,9 @@ import type {
   IAutoMovieHumanWebInput,
   IAutoMovieHumanWebResult,
 } from "@automovie/interface";
-import type { AutoMovieHumanWebSurface } from "./AutoMovieHumanWebSurface";
-import { humanWebMeshOf } from "../internal/attachment/web-mesh/humanWebMeshOf";
 
+import { humanWebMeshOf } from "../internal/attachment/web-mesh/humanWebMeshOf";
+import type { AutoMovieHumanWebSurface } from "./AutoMovieHumanWebSurface";
 
 /**
  * The last stage of a web's build: the surface's vertices and cells in the

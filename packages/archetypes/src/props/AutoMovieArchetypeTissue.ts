@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IGroomingPropDrawParams } from "../internal/handheld-accessories/IGroomingPropDrawParams";
-
 import { createTissueArchetype } from "../internal/handheld-accessories/createTissueArchetype";
 
 /** Constructs a flat tissue with a centred pinch and upward wiping surface. */

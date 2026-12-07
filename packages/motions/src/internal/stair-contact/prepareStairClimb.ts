@@ -1,20 +1,21 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanStep,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { climbStairsStepTiming } from "./climbStairsStepTiming";
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
-import { planHumanClimb } from "./planHumanClimb";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { climbStairsStepTiming } from "./climbStairsStepTiming";
+import { planHumanClimb } from "./planHumanClimb";
 import { STAIR_STEP } from "./prepare-stair-climb/STAIR_STEP";
 
 /** Prepare the climb using one duration draw per step, in step order. */

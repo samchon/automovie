@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandStarField } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandStarField,
+} from "@automovie/interface";
 
 import { humanHandStarStarPoint } from "./humanHandStarStarPoint";
 

@@ -1,4 +1,5 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
+
 import type { IMaterialPairShape } from "./IMaterialPairShape";
 import type { IMaterialPairShapeOf } from "./IMaterialPairShapeOf";
 

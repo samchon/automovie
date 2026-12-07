@@ -1,8 +1,13 @@
-import { IAutoMovieCompiledInstanceSet, IAutoMovieSemanticMaskGap, type IAutoMovieRenderSubject } from "@automovie/interface";
+import {
+  IAutoMovieCompiledInstanceSet,
+  IAutoMovieSemanticMaskGap,
+  type IAutoMovieRenderSubject,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSemanticMaskMaxEntries } from "../../render/AutoMovieEngineSemanticMaskMaxEntries";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IClaim } from "./IClaim";
 import type { ICollectSlotClaimsResult } from "./ICollectSlotClaimsResult";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /*
  * Per-slot claims for instanced sets, and the sets that did not fit.

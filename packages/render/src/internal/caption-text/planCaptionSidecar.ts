@@ -1,4 +1,7 @@
-import { AutoMovieEngineEditorial, AutoMovieEnginePlayback } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import type {
   IAutoMovieBeatCaption,
   IAutoMovieCaptionEntry,

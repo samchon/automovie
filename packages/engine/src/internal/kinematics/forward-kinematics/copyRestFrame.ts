@@ -1,4 +1,5 @@
 import type { IAutoMovieRestFrame } from "@automovie/interface";
+
 import { axisFrame } from "./axisFrame";
 
 /** Copy only the affine maps present on the source frame. */

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolveContactEventsAffinePath, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolveContactEventsAffinePath,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 

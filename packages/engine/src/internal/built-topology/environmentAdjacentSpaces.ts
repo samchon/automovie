@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
 } from "@automovie/interface";
+
 import { connectorStops } from "../built-connector/connectorStops";
 import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
 
@@ -9,10 +10,7 @@ export function environmentAdjacentSpaces(
   environment: IAutoMovieBuiltEnvironment,
   spaceId: string,
 ): string[] {
-  const space: IAutoMovieBuiltSpace = requireBuiltSpace(
-    environment,
-    spaceId,
-  );
+  const space: IAutoMovieBuiltSpace = requireBuiltSpace(environment, spaceId);
   const adjacent: string[] = [];
   for (const boundary of environment.boundaries)
     if (boundary.spaces.includes(space.id))

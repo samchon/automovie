@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import type { IViewCameras } from "./IViewCameras";
 
 /** Set the complete perspective frustum of this inspection picture. */

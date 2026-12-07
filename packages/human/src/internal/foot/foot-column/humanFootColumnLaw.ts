@@ -1,8 +1,11 @@
-import type { IAutoMovieHumanFootColumnLaw, IAutoMovieHumanFootGuide } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootColumnLaw,
+  IAutoMovieHumanFootGuide,
+} from "@automovie/interface";
 import { Singleton } from "tstl";
-import { HUMAN_FOOT_COLUMN_KNOTS } from "./HUMAN_FOOT_COLUMN_KNOTS";
-import { humanFootColumnLawPlan } from "../foot-column-law/humanFootColumnLawPlan";
 
+import { humanFootColumnLawPlan } from "../foot-column-law/humanFootColumnLawPlan";
+import { HUMAN_FOOT_COLUMN_KNOTS } from "./HUMAN_FOOT_COLUMN_KNOTS";
 
 /**
  * A border's plan law through its knots.
@@ -12,18 +15,17 @@ import { humanFootColumnLawPlan } from "../foot-column-law/humanFootColumnLawPla
 export function humanFootColumnLaw(
   which: "lateral" | "medial",
 ): Singleton<IAutoMovieHumanFootColumnLaw.IPlan> {
-  return new Singleton(
-    (): IAutoMovieHumanFootColumnLaw.IPlan =>
-      humanFootColumnLawPlan(
-        HUMAN_FOOT_COLUMN_KNOTS[which].map(
-          (q: IAutoMovieHumanFootGuide.IFanKnot): number => q[4],
-        ),
-        HUMAN_FOOT_COLUMN_KNOTS[which].map(
-          (q: IAutoMovieHumanFootGuide.IFanKnot): number => q[1],
-        ),
-        HUMAN_FOOT_COLUMN_KNOTS[which].map(
-          (q: IAutoMovieHumanFootGuide.IFanKnot): number => q[2],
-        ),
+  return new Singleton((): IAutoMovieHumanFootColumnLaw.IPlan =>
+    humanFootColumnLawPlan(
+      HUMAN_FOOT_COLUMN_KNOTS[which].map(
+        (q: IAutoMovieHumanFootGuide.IFanKnot): number => q[4],
       ),
+      HUMAN_FOOT_COLUMN_KNOTS[which].map(
+        (q: IAutoMovieHumanFootGuide.IFanKnot): number => q[1],
+      ),
+      HUMAN_FOOT_COLUMN_KNOTS[which].map(
+        (q: IAutoMovieHumanFootGuide.IFanKnot): number => q[2],
+      ),
+    ),
   );
 }

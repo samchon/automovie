@@ -1,4 +1,7 @@
-import type { IAutoMovieBuildup, IAutoMovieBuildupState } from "@automovie/interface";
+import type {
+  IAutoMovieBuildup,
+  IAutoMovieBuildupState,
+} from "@automovie/interface";
 
 import { resolveBuildup } from "../internal/buildup/resolveBuildup";
 

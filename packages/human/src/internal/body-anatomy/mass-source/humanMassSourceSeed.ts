@@ -1,5 +1,19 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineSolidVector, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanGlutealParent, IAutoMovieHumanMassSource, IAutoMovieResult, IAutoMovieResultFailure, IAutoMovieRootSearch, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanGlutealParent,
+  IAutoMovieHumanMassSource,
+  IAutoMovieResult,
+  IAutoMovieResultFailure,
+  IAutoMovieRootSearch,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
 
@@ -40,9 +54,7 @@ export function humanMassSourceSeed(
     if (chords.value.length !== 1)
       return humanResultFailure("The lower source guide has no unique admitted parent chord");
     const boundary: IAutoMovieHumanGlutealParent.IBoundary =
-      connection.normal[0] > 0
-        ? chords.value[0]!.front
-        : chords.value[0]!.back;
+      connection.normal[0] > 0 ? chords.value[0]!.front : chords.value[0]!.back;
     return {
       success: true,
       value: {
@@ -117,7 +129,9 @@ export function humanMassSourceSeed(
   if (!exit.success) return exit;
   const value: IGuideReading = exit.value;
   return Math.abs(value.residual) > 1e-9
-    ? humanResultFailure("The lower source parent exit has an unsupported residual")
+    ? humanResultFailure(
+        "The lower source parent exit has an unsupported residual",
+      )
     : {
         success: true,
         value: {

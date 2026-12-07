@@ -1,5 +1,8 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { BOUND_ROUNDING } from "./BOUND_ROUNDING";
 import type { IShapeReading } from "./IShapeReading";

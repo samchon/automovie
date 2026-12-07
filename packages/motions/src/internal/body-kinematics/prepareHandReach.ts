@@ -15,14 +15,15 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { HAND } from "./prepare-hand-reach/HAND";
 import { HAND_BONE } from "./prepare-hand-reach/HAND_BONE";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /**
  * How far a hand laid at a world rotation reaches past one of its own surfaces

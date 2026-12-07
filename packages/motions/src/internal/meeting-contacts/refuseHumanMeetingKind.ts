@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionMeetingRole } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**

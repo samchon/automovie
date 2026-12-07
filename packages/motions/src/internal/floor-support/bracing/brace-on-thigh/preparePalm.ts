@@ -1,12 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanFrame } from "../../../reference-frames/prepareHumanFrame";
-import { prepareAlignHumanHandSurface } from "../../../hand-kinematics/prepareAlignHumanHandSurface";
-import { palmSagitta } from "../../../grasp/palmSagitta";
-import { prepareHandReach } from "../../../body-kinematics/prepareHandReach";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { Read as BraceOnThighRead } from "./Read";
+import { prepareHandReach } from "../../../body-kinematics/prepareHandReach";
+import { palmSagitta } from "../../../grasp/palmSagitta";
+import { prepareAlignHumanHandSurface } from "../../../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "../../../hand-placement/human-hand/prepareOffset";
+import { prepareHumanFrame } from "../../../reference-frames/prepareHumanFrame";
+import type { Read as BraceOnThighRead } from "./Read";
 
 /**
  * The braced palm's reader for one hand: the `aboveKnee` place read on the

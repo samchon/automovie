@@ -1,6 +1,6 @@
 import type { AutoMovieRenderTransitionDisplays } from "../../scene/AutoMovieRenderTransitionDisplays";
-import { compositeTransitionDisplays } from "./compositeTransitionDisplays";
 import type { IDrawBeauty } from "./IDrawBeauty";
+import { compositeTransitionDisplays } from "./compositeTransitionDisplays";
 
 /** Composite the held layers of a transition onto the canvas. */
 export function compositeBeautyLayers(

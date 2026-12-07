@@ -1,16 +1,21 @@
-import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/AutoMovieHumanBodySurfacePoles";
-import { humanBodySurfaceReadCapHeight } from "../body-surface-read/humanBodySurfaceReadCapHeight";
-import { humanBodySurfaceReadEndHeight } from "../body-surface-read/humanBodySurfaceReadEndHeight";
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import type { IAutoMovieHumanSurfaceContext, IAutoMovieHumanSurfacePole, IAutoMovieLoftChain } from "@automovie/interface";
-import { HUMAN_BODY_SURFACE_POLES_DOME } from "./HUMAN_BODY_SURFACE_POLES_DOME";
-import { HUMAN_BODY_SURFACE_POLES_DOME_MOST } from "./HUMAN_BODY_SURFACE_POLES_DOME_MOST";
-import { HUMAN_BODY_SURFACE_POLES_DOME_TURN } from "./HUMAN_BODY_SURFACE_POLES_DOME_TURN";
+import type {
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieHumanSurfacePole,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
+import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/AutoMovieHumanBodySurfacePoles";
 import { humanLoftMeshBand } from "../../loft-sampling/loft-mesh/humanLoftMeshBand";
 import { humanLoftMeshCap } from "../../loft-sampling/loft-mesh/humanLoftMeshCap";
 import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
 import { humanLoftMeshPosition } from "../../loft-sampling/loft-mesh/humanLoftMeshPosition";
 import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
+import { humanBodySurfaceReadCapHeight } from "../body-surface-read/humanBodySurfaceReadCapHeight";
+import { humanBodySurfaceReadEndHeight } from "../body-surface-read/humanBodySurfaceReadEndHeight";
+import { HUMAN_BODY_SURFACE_POLES_DOME } from "./HUMAN_BODY_SURFACE_POLES_DOME";
+import { HUMAN_BODY_SURFACE_POLES_DOME_MOST } from "./HUMAN_BODY_SURFACE_POLES_DOME_MOST";
+import { HUMAN_BODY_SURFACE_POLES_DOME_TURN } from "./HUMAN_BODY_SURFACE_POLES_DOME_TURN";
 
 /**
  * Close a chain end with a fan to its pole.
@@ -37,10 +42,7 @@ export function humanBodySurfacePolesPole(
   ring: number[],
   domes: AutoMovieHumanBodySurfacePoles.DomeNormals,
 ): void {
-  const tip: number | null = humanBodySurfaceReadCapHeight(
-    target,
-    end,
-  );
+  const tip: number | null = humanBodySurfaceReadCapHeight(target, end);
   const y: number = tip ?? humanBodySurfaceReadEndHeight(target, end);
   const calibrated: IAutoMovieHumanSurfacePole | undefined =
     context.poles.get(target.name + ":" + end);
@@ -99,9 +101,7 @@ export function humanBodySurfacePolesPole(
       point[2] - c[2],
     );
     const steep: number =
-      radius > 0 && height > 0
-        ? Math.max(radius / height, height / radius)
-        : 1;
+      radius > 0 && height > 0 ? Math.max(radius / height, height / radius) : 1;
     // A step shorter than the surface's own tolerance needs no splitting,
     // which keeps a flat crown or a sub-millimetre tip from taking dozens.
     const arc: number =
@@ -111,7 +111,9 @@ export function humanBodySurfacePolesPole(
       Math.max(
         HUMAN_BODY_SURFACE_POLES_DOME,
         Math.min(
-          Math.ceil(((Math.PI / 2) * steep) / HUMAN_BODY_SURFACE_POLES_DOME_TURN),
+          Math.ceil(
+            ((Math.PI / 2) * steep) / HUMAN_BODY_SURFACE_POLES_DOME_TURN,
+          ),
           Math.ceil(arc / context.tolerance),
         ),
       ),
@@ -158,16 +160,13 @@ export function humanBodySurfacePolesPole(
             normal[2] / length,
           ]);
       });
-      if (end === "top")
-        humanLoftMeshBand(context.mesh, last, next);
+      if (end === "top") humanLoftMeshBand(context.mesh, last, next);
       else humanLoftMeshBand(context.mesh, next, last);
       last = next;
     }
   }
 
   context.coordinates.push(context.indices.get(target.name)!, y, Infinity);
-  const apex: number = humanLoftMeshVertices(context.mesh, [
-    point,
-  ])[0]!;
+  const apex: number = humanLoftMeshVertices(context.mesh, [point])[0]!;
   humanLoftMeshCap(context.mesh, last, apex, end === "top");
 }

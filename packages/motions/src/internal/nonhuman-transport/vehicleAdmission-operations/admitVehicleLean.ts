@@ -1,5 +1,13 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMotionVehicle } from "@automovie/engine";
-import type { IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDriveFailure, IAutoMovieVehicleTwoWheel } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionVehicle,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieMotionVehicleDriveFailure,
+  IAutoMovieVehicleTwoWheel,
+} from "@automovie/interface";
+
 import { RADIANS } from "../../angle-units/RADIANS";
 import { ideal } from "./admitVehicleLean-operations/ideal";
 

@@ -1,4 +1,7 @@
-import type { AutoMovieBernsteinPolynomial64, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieBernsteinPolynomial64,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 import { elevateBernsteinScalar } from "./elevateBernsteinScalar";
 

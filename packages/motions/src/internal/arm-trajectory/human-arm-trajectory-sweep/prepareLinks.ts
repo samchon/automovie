@@ -1,36 +1,39 @@
 import {
   AutoMovieEngineQuaternion,
-  type AutoMovieEnginePhysicsGjkTypes,
   type AutoMovieEngineMotionBound,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
-import { type IPlacedHumanArmColliders, prepareFixedArmCollisionSolid } from "../../arm-shape/HumanArmShapes";
+
+import {
+  prepareFixedArmCollisionSolid,
+  type IPlacedHumanArmColliders,
+} from "../../arm-shape/HumanArmShapes";
+import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import type { IHumanArmSweepStepNear } from "../clearance/IHumanArmSweepStepNear";
-import { prepareHumanArmSweepHalfStepPoint } from "../clearance/prepareHumanArmSweepHalfStepPoint";
-import { prepareHumanArmSweepHalfStepTravel } from "../clearance/prepareHumanArmSweepHalfStepTravel";
-import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
 import type { IHumanArmSweepStepTravel } from "../clearance/IHumanArmSweepStepTravel";
-import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
-import type { IHumanArmTrajectoryLinksStep } from "../kinematics/IHumanArmTrajectoryLinksStep";
-import { castHumanArmLink } from "../solver/castHumanArmLink";
 import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
 import { isHumanArmTrajectoryBoxSeparated } from "../clearance/isHumanArmTrajectoryBoxSeparated";
 import { prepareHumanArmLinkShapes } from "../clearance/prepareHumanArmLinkShapes";
 import { prepareHumanArmSweepBound } from "../clearance/prepareHumanArmSweepBound";
+import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
+import { prepareHumanArmSweepHalfStepPoint } from "../clearance/prepareHumanArmSweepHalfStepPoint";
+import { prepareHumanArmSweepHalfStepTravel } from "../clearance/prepareHumanArmSweepHalfStepTravel";
 import { prepareHumanArmTrajectoryBoxCandidates } from "../clearance/prepareHumanArmTrajectoryBoxCandidates";
-import { prepareHumanArmTrajectoryDeepestStep } from "../solver/prepareHumanArmTrajectoryDeepestStep";
-import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
-import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
-
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { ISwept as IHumanArmTrajectorySweepSwept } from "./ISwept";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
+import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
+import type { IHumanArmTrajectoryLinksStep } from "../kinematics/IHumanArmTrajectoryLinksStep";
+import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
+import { castHumanArmLink } from "../solver/castHumanArmLink";
+import { prepareHumanArmTrajectoryDeepestStep } from "../solver/prepareHumanArmTrajectoryDeepestStep";
 import type { IReachable } from "./IReachable";
+import type { ISwept as IHumanArmTrajectorySweepSwept } from "./ISwept";
 import { samePose } from "./samePose";
 
 /*

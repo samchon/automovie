@@ -1,4 +1,8 @@
-import type { IAutoMovieIntegrateMotionTrajectory, IAutoMovieMotionTrajectoryInterval } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionTrajectoryInterval,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 /** Check each displayed Hermite height at its endpoints and stationary points. */

@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeSnorkel } from "../../props/AutoMovieArchetypeSnorkel";
 import { SNORKEL_BANDS } from "./SNORKEL_BANDS";
 import { SNORKEL_UNITS } from "./SNORKEL_UNITS";
@@ -21,12 +17,7 @@ export function createSnorkelArchetype(
   AutoMovieArchetypeSnorkel.Dimension
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSnorkel.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "snorkel",
-      SNORKEL_UNITS,
-      seed,
-      params,
-    );
+    new AutoMovieArchetypeDrawSession("snorkel", SNORKEL_UNITS, seed, params);
   const d: Record<AutoMovieArchetypeSnorkel.Dimension, number> =
     draw.dimensions(SNORKEL_BANDS);
   const builder: AutoMovieArchetypeBuilder<

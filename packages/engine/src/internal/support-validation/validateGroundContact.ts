@@ -12,7 +12,6 @@ import type {
 
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { AutoMovieEngineShapeValidation } from "../../validation/AutoMovieEngineShapeValidation";
-import type { IGroundPenetration } from "./IGroundPenetration";
 import { prepareWindowSampleTimes } from "../keyframes/motion-sampling/prepareWindowSampleTimes";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { DEFAULT_FRAME_RATE } from "../production-clock/DEFAULT_FRAME_RATE";
@@ -21,6 +20,7 @@ import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/Aut
 import { admitMotionSampleRate } from "../validation-shared/admitMotionSampleRate";
 import { prepareValidationPose } from "../validation-shared/prepareValidationPose";
 import { DEFAULT_FOOT_BONES } from "./DEFAULT_FOOT_BONES";
+import type { IGroundPenetration } from "./IGroundPenetration";
 
 /**
  * Sample FK and compare configured foot points and valid capsule endpoints to
@@ -66,11 +66,7 @@ export function validateGroundContact(
       ),
   );
 
-  const rateValid: boolean = admitMotionSampleRate(
-    collector,
-    path,
-    sampleRate,
-  );
+  const rateValid: boolean = admitMotionSampleRate(collector, path, sampleRate);
   if (!rateValid) return collector.toValidation();
 
   const feet = footBones.map((bone) => ({

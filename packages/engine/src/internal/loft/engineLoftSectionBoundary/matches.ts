@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftSectionBoundaryControls, IAutoMovieLoftViewRead } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionBoundaryControls,
+  IAutoMovieLoftViewRead,
+} from "@automovie/interface";
 
 import { transform } from "./transform";
 

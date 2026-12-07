@@ -1,8 +1,8 @@
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 
-import type { IPrepared as IMotionCycleDistancePrepared } from "./IPrepared";
+import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import type { IPhase as IMotionCycleDistancePhase } from "./IPhase";
+import type { IPrepared as IMotionCycleDistancePrepared } from "./IPrepared";
 
 /**
  * Read turns since the profile opened, by local seconds on its clock.

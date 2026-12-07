@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalJoint, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/prepareProjectPhysicalJointRotation";
 import { prepareSetPhysicalTargetJointRotation } from "../physical-joint-targets/prepareSetPhysicalTargetJointRotation";
 import type { IPhysicalTargetForestInput } from "./IPhysicalTargetForestInput";
@@ -23,10 +27,7 @@ export function prepareSolvePhysicalTargetForestBuild(
 ) => Record<string, IAutoMovieRigidTransform> {
   const updates = joints.map((joint, index) => ({
     project: prepareProjectPhysicalJointRotation(joint),
-    set: prepareSetPhysicalTargetJointRotation(
-      joint,
-      descendants[index]!,
-    ),
+    set: prepareSetPhysicalTargetJointRotation(joint, descendants[index]!),
   }));
   return (
     input: Pick<IPhysicalTargetForestInput, "targets">,

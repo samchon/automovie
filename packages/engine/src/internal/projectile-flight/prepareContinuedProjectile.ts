@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieProjectileContinue,
-  IAutoMovieProjectileState,
   IAutoMovieProjectile,
+  IAutoMovieProjectileContinue,
   IAutoMovieProjectileFlight,
+  IAutoMovieProjectileState,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareProjectileDragSearch } from "./prepareProjectileDragSearch";
-import { add, length, scale } from "../vectors/vector3";
 import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
+import { add, length, scale } from "../vectors/vector3";
+import { prepareProjectileDragSearch } from "./prepareProjectileDragSearch";
 
 /**
  * Prepare a segment for its centre and velocity at any second: a flight read
@@ -50,9 +50,7 @@ export function prepareContinuedProjectile(
     case "roll": {
       const speed: number = length(segment.velocity);
       const along: IAutoMovieVector3 =
-        speed > 0
-          ? scale(segment.velocity, 1 / speed)
-          : segment.velocity;
+        speed > 0 ? scale(segment.velocity, 1 / speed) : segment.velocity;
       const turned: Pick<IAutoMovieProjectileState, "rotation"> =
         segment.rotation === undefined ? {} : { rotation: segment.rotation };
       return (t: number): IAutoMovieProjectileState => {

@@ -1,8 +1,9 @@
-import { normalize } from "./normalize";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { normalize } from "./normalize";
 
 /** Normalize an X, Y, Z tuple with {@link normalize} into a fresh tuple. */
 export function normalizeTuple(

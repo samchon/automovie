@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSocial,
 } from "@automovie/interface";
+
 import type { HumanSocialToastRole } from "./HumanSocialToastRole";
 
 /**

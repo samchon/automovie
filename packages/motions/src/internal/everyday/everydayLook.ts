@@ -1,10 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLook, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanGaze, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGaze,
+  IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
-
 import { LOOK_HOLD } from "./LOOK_HOLD";
 
 /**

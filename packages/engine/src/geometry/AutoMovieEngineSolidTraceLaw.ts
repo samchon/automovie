@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidIntersection, IAutoMovieSolidTraceLaw } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidTraceLaw,
+} from "@automovie/interface";
 
 import { solidTraceLawArc } from "../internal/solid-trace/solidTraceLawArc";
 import { solidTraceLawOf } from "../internal/solid-trace/solidTraceLawOf";

@@ -1,5 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -19,7 +25,10 @@ export function frameQuadrupedFootingPlane(
     y: 1,
     z: -plane.slope.z,
   });
-  const rotation: IAutoMovieQuaternion = rotateBetweenUnitDirections(normal, UP);
+  const rotation: IAutoMovieQuaternion = rotateBetweenUnitDirections(
+    normal,
+    UP,
+  );
   return {
     normal,
     frame: {

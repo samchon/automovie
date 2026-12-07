@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
-
 import { createFieldHockeyStickArchetype } from "../internal/sport-implements/createFieldHockeyStickArchetype";
+import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 
 /** Canonical producer and authoring contract for FieldHockeyStick. */
 export namespace AutoMovieArchetypeFieldHockeyStick {

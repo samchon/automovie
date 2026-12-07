@@ -1,9 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
 import { BIN_MODELS } from "../street-fixtures/BIN_MODELS";
 import { BIN_ESTIMATES as ESTIMATES } from "./BIN_ESTIMATES";
 import { BIN_UNITS } from "./BIN_UNITS";

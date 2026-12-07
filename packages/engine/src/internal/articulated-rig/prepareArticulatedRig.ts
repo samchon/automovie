@@ -1,4 +1,7 @@
-import type { IAutoMovieArticulatedRig, IAutoMovieArticulatedRigReader } from "@automovie/interface";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieArticulatedRigReader,
+} from "@automovie/interface";
 
 import { prepareArticulatedRigBinding } from "./prepareArticulatedRigBinding";
 import { prepareArticulatedRigReader } from "./prepareArticulatedRigReader";

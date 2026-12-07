@@ -1,10 +1,11 @@
 import * as THREE from "three";
+
+import type { AutoMovieRenderInspectionMaterial } from "../../scene/AutoMovieRenderInspectionMaterial";
 import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
-import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
-import type { AutoMovieRenderInspectionMaterial } from "../../scene/AutoMovieRenderInspectionMaterial";
 import type { IColorInspectionObjectsImplementationSwap } from "./IColorInspectionObjectsImplementationSwap";
 
 /**

@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
-import type { IEquineLateralWindow } from "./IEquineLateralWindow";
 import type { IEquineLateralSpan } from "./IEquineLateralSpan";
+import type { IEquineLateralWindow } from "./IEquineLateralWindow";
 import { spansOfEquineLateral } from "./spansOfEquineLateral";
 
 /**
@@ -14,7 +14,9 @@ export function prepareHeadingEquineLateral(
   windows: readonly IEquineLateralWindow[],
 ): (t: number) => number {
   const holding: (t: number) => IEquineLateralSpan | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(spansOfEquineLateral(windows));
+    AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+      spansOfEquineLateral(windows),
+    );
   return (t: number): number => {
     // A figure holds the seconds strictly inside both of its ends.
     const span: IEquineLateralSpan | undefined = holding(t);

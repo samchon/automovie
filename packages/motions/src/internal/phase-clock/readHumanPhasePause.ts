@@ -1,4 +1,5 @@
 import type { AutoMovieMotionHumanTimingPause } from "@automovie/interface";
+
 import { HUMAN_TIMING_PAUSES } from "../authored-motion-timing/HUMAN_TIMING_PAUSES";
 
 /**

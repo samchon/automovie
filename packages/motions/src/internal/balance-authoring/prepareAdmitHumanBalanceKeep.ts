@@ -1,12 +1,13 @@
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalanceWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
-import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
 import { preparePlacedHumanBalanceCentre } from "./preparePlacedHumanBalanceCentre";
 
 /**
@@ -19,7 +20,9 @@ export function prepareAdmitHumanBalanceKeep(
 ): (t: number) => void {
   const placedCentre: (
     posture: IAutoMovieMotionHumanPosture,
-  ) => [IAutoMovieVector3, IAutoMovieVector3[]] = preparePlacedHumanBalanceCentre(context);
+  ) => [IAutoMovieVector3, IAutoMovieVector3[]] = preparePlacedHumanBalanceCentre(
+    context,
+  );
   return (t: number): void => {
     const [centre, base]: [IAutoMovieVector3, IAutoMovieVector3[]] =
       placedCentre(stance(t));

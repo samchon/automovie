@@ -1,5 +1,5 @@
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /**
  * The load on each side. An estimate of the range a film stages, not a rule.

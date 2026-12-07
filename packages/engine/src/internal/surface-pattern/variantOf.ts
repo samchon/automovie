@@ -1,8 +1,8 @@
 import type { IAutoMovieSurfacePattern } from "@automovie/interface";
 
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
-import { hashOf } from "./hashOf";
 import { VARIANT_DOMAIN } from "./VARIANT_DOMAIN";
+import { hashOf } from "./hashOf";
 
 /*
  * The seeded variant index of one occurrence id, in `[0, variants)`.

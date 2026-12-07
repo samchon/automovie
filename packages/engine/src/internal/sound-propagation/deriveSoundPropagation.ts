@@ -1,7 +1,11 @@
-import { IAutoMovieProductionSoundEvent, type IAutoMovieDeriveSoundPropagation } from "@automovie/interface";
+import {
+  IAutoMovieProductionSoundEvent,
+  type IAutoMovieDeriveSoundPropagation,
+} from "@automovie/interface";
+
+import { assertAtLeast } from "./assertAtLeast";
 import { assertNonnegative } from "./assertNonnegative";
 import { assertPositive } from "./assertPositive";
-import { assertAtLeast } from "./assertAtLeast";
 
 export function deriveSoundPropagation(
   props: IAutoMovieDeriveSoundPropagation.IProps,

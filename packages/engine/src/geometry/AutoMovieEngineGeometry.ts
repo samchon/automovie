@@ -72,90 +72,91 @@ import {
   type IAutoMovieTriangleAttachmentContactBound,
   type IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { admitBicubicAtlas as admitBicubicAtlasImplementation } from "../internal/bicubic-atlas/admitBicubicAtlas";
+import { realizeBicubicAtlas64 as realizeBicubicAtlas64Implementation } from "../internal/bicubic-atlas/realizeBicubicAtlas64";
+import { createEllipticLoftAtlas as createEllipticLoftAtlasImplementation } from "../internal/ellipse-atlas/createEllipticLoftAtlas";
+import { ellipsePerimeterRamanujan1 as ellipsePerimeterRamanujan1Implementation } from "../internal/ellipse-atlas/ellipsePerimeterRamanujan1";
+import { featureEdgeDistance as featureEdgeDistanceImplementation } from "../internal/feature-edges/featureEdgeDistance";
+import { measureFeatureEdges as measureFeatureEdgesImplementation } from "../internal/feature-edges/measureFeatureEdges";
+import { prepareFeatureEdgeDistance as prepareFeatureEdgeDistanceImplementation } from "../internal/feature-edges/prepareFeatureEdgeDistance";
+import { checkFormExpectation as checkFormExpectationImplementation } from "../internal/form-check/checkFormExpectation";
+import { countAtLeast as countAtLeastImplementation } from "../internal/form-check/countAtLeast";
+import { buildConvexHull as buildConvexHullImplementation } from "../internal/mesh-building/buildConvexHull";
+import { buildPolyhedron as buildPolyhedronImplementation } from "../internal/mesh-building/buildPolyhedron";
+import { buildWall as buildWallImplementation } from "../internal/mesh-building/buildWall";
+import { displaceSurface as displaceSurfaceImplementation } from "../internal/mesh-building/displaceSurface";
+import { emptyMeshTarget as emptyMeshTargetImplementation } from "../internal/mesh-building/emptyMeshTarget";
+import { extrudeProfile as extrudeProfileImplementation } from "../internal/mesh-building/extrudeProfile";
+import { mergeMeshParts as mergeMeshPartsImplementation } from "../internal/mesh-building/mergeMeshParts";
+import { mergeMeshes as mergeMeshesImplementation } from "../internal/mesh-building/mergeMeshes";
+import { meshOf as meshOfImplementation } from "../internal/mesh-building/meshOf";
+import { pushFlatTriangle as pushFlatTriangleImplementation } from "../internal/mesh-building/pushFlatTriangle";
+import { revolveProfile as revolveProfileImplementation } from "../internal/mesh-building/revolveProfile";
+import { transformMesh as transformMeshImplementation } from "../internal/mesh-building/transformMesh";
+import { markMeshClearance as markMeshClearanceImplementation } from "../internal/mesh-clearance/markMeshClearance";
+import { measureMeshClearance as measureMeshClearanceImplementation } from "../internal/mesh-clearance/measureMeshClearance";
+import { minimizeMeshClearance as minimizeMeshClearanceImplementation } from "../internal/mesh-clearance/minimizeMeshClearance";
+import { assertDeformedTriangles as assertDeformedTrianglesImplementation } from "../internal/mesh-deformation/assertDeformedTriangles";
+import { createMeshDeformer as createMeshDeformerImplementation } from "../internal/mesh-deformation/createMeshDeformer";
+import { countMeshComponents as countMeshComponentsImplementation } from "../internal/mesh-inspection/countMeshComponents";
+import { inspectMeshTopology as inspectMeshTopologyImplementation } from "../internal/mesh-inspection/inspectMeshTopology";
+import { measureMeshDefects as measureMeshDefectsImplementation } from "../internal/mesh-inspection/measureMeshDefects";
+import { measureMeshPieces as measureMeshPiecesImplementation } from "../internal/mesh-inspection/measureMeshPieces";
+import { weldedDegenerateTriangles as weldedDegenerateTrianglesImplementation } from "../internal/mesh-inspection/weldedDegenerateTriangles";
+import { subjectBoxesOverlap as subjectBoxesOverlapImplementation } from "../internal/mesh-measures/subjectBoxesOverlap";
+import { boundMeshQueryPoint as boundMeshQueryPointImplementation } from "../internal/mesh-query-hierarchy/boundMeshQueryPoint";
+import { buildMeshQueryHierarchy as buildMeshQueryHierarchyImplementation } from "../internal/mesh-query-hierarchy/buildMeshQueryHierarchy";
+import { collectSpatialQueryCandidates as collectSpatialQueryCandidatesImplementation } from "../internal/mesh-query-hierarchy/collectSpatialQueryCandidates";
+import { refitMeshQueryHierarchy as refitMeshQueryHierarchyImplementation } from "../internal/mesh-query-hierarchy/refitMeshQueryHierarchy";
+import { createMeshDepthSampler as createMeshDepthSamplerImplementation } from "../internal/mesh-ray-query/createMeshDepthSampler";
+import { createMeshRayCaster as createMeshRayCasterImplementation } from "../internal/mesh-ray-query/createMeshRayCaster";
+import { createMeshRayRefitter as createMeshRayRefitterImplementation } from "../internal/mesh-ray-query/createMeshRayRefitter";
 import { boundConvexSeparation as proveConvexSeparation } from "../internal/mesh-separation/boundConvexSeparation";
 import { boundProjectionSeparation as proveProjectionSeparation } from "../internal/mesh-separation/boundProjectionSeparation";
 import { boundTriangleAttachmentContact as proveTriangleAttachmentContact } from "../internal/mesh-separation/boundTriangleAttachmentContact";
 import { createMeshSeparationQuery as buildMeshSeparation } from "../internal/mesh-separation/createMeshSeparationQuery";
 import { measureProjectionIntervals as readProjectionIntervals } from "../internal/mesh-separation/measureProjectionIntervals";
 import { prepareMeshSeparationQuery as bindMeshSeparation } from "../internal/mesh-separation/prepareMeshSeparationQuery";
-import { triangleIndicesOf as readTriangleIndices } from "../internal/mesh-topology/triangleIndicesOf";
-import { admitBicubicAtlas as admitBicubicAtlasImplementation } from "../internal/bicubic-atlas/admitBicubicAtlas";
-import { admitSubdivisionCage as admitSubdivisionCageImplementation } from "../internal/subdivision-refinement/admitSubdivisionCage";
-import { assertDeformedTriangles as assertDeformedTrianglesImplementation } from "../internal/mesh-deformation/assertDeformedTriangles";
-import { boundMeshQueryPoint as boundMeshQueryPointImplementation } from "../internal/mesh-query-hierarchy/boundMeshQueryPoint";
-import { buildConvexHull as buildConvexHullImplementation } from "../internal/mesh-building/buildConvexHull";
-import { buildMeshQueryHierarchy as buildMeshQueryHierarchyImplementation } from "../internal/mesh-query-hierarchy/buildMeshQueryHierarchy";
-import { buildPolyhedron as buildPolyhedronImplementation } from "../internal/mesh-building/buildPolyhedron";
-import { buildSubdivisionTopology as buildSubdivisionTopologyImplementation } from "../internal/subdivision-refinement/buildSubdivisionTopology";
-import { buildWall as buildWallImplementation } from "../internal/mesh-building/buildWall";
-import { checkFormExpectation as checkFormExpectationImplementation } from "../internal/form-check/checkFormExpectation";
-import { collectSpatialQueryCandidates as collectSpatialQueryCandidatesImplementation } from "../internal/mesh-query-hierarchy/collectSpatialQueryCandidates";
-import { countAtLeast as countAtLeastImplementation } from "../internal/form-check/countAtLeast";
-import { countMeshComponents as countMeshComponentsImplementation } from "../internal/mesh-inspection/countMeshComponents";
-import { createEllipticLoftAtlas as createEllipticLoftAtlasImplementation } from "../internal/ellipse-atlas/createEllipticLoftAtlas";
-import { createMeshDeformer as createMeshDeformerImplementation } from "../internal/mesh-deformation/createMeshDeformer";
-import { createMeshDepthSampler as createMeshDepthSamplerImplementation } from "../internal/mesh-ray-query/createMeshDepthSampler";
-import { createMeshRayCaster as createMeshRayCasterImplementation } from "../internal/mesh-ray-query/createMeshRayCaster";
-import { createMeshRayRefitter as createMeshRayRefitterImplementation } from "../internal/mesh-ray-query/createMeshRayRefitter";
-import { createMeshWindingQuery as createMeshWindingQueryImplementation } from "../internal/mesh-winding/createMeshWindingQuery";
 import { createSignedMeshQuery as createSignedMeshQueryImplementation } from "../internal/mesh-signed-query/createSignedMeshQuery";
-import { createSupportSectionQuery as createSupportSectionQueryImplementation } from "../internal/support-section/createSupportSectionQuery";
-import { decaySubdivisionSharpness as decaySubdivisionSharpnessImplementation } from "../internal/subdivision-refinement/decaySubdivisionSharpness";
-import { displaceSurface as displaceSurfaceImplementation } from "../internal/mesh-building/displaceSurface";
-import { ellipsePerimeterRamanujan1 as ellipsePerimeterRamanujan1Implementation } from "../internal/ellipse-atlas/ellipsePerimeterRamanujan1";
-import { emptyMeshTarget as emptyMeshTargetImplementation } from "../internal/mesh-building/emptyMeshTarget";
-import { evaluateSubdivisionLevel as evaluateSubdivisionLevelImplementation } from "../internal/subdivision-refinement/evaluateSubdivisionLevel";
-import { evaluateSupportSection as evaluateSupportSectionImplementation } from "../internal/support-section/evaluateSupportSection";
-import { extrudeProfile as extrudeProfileImplementation } from "../internal/mesh-building/extrudeProfile";
-import { featureEdgeDistance as featureEdgeDistanceImplementation } from "../internal/feature-edges/featureEdgeDistance";
-import { fitSubdivisionDomain as fitSubdivisionDomainImplementation } from "../internal/subdivision-fitting/fitSubdivisionDomain";
-import { fitSubdivisionRegions as fitSubdivisionRegionsImplementation } from "../internal/subdivision-fitting/fitSubdivisionRegions";
-import { inspectMeshTopology as inspectMeshTopologyImplementation } from "../internal/mesh-inspection/inspectMeshTopology";
-import { integrateRadialField as integrateRadialFieldImplementation } from "../internal/radial-field/integrateRadialField";
-import { intersectConvexPolygons as intersectConvexPolygonsImplementation } from "../internal/planar-intersection/intersectConvexPolygons";
-import { limitSubdivisionLevel as limitSubdivisionLevelImplementation } from "../internal/subdivision-ring/limitSubdivisionLevel";
-import { limitSubdivisionRing as limitSubdivisionRingImplementation } from "../internal/subdivision-ring/limitSubdivisionRing";
-import { markMeshClearance as markMeshClearanceImplementation } from "../internal/mesh-clearance/markMeshClearance";
-import { measureFeatureEdges as measureFeatureEdgesImplementation } from "../internal/feature-edges/measureFeatureEdges";
-import { measureMeshClearance as measureMeshClearanceImplementation } from "../internal/mesh-clearance/measureMeshClearance";
-import { measureMeshDefects as measureMeshDefectsImplementation } from "../internal/mesh-inspection/measureMeshDefects";
-import { measureMeshPieces as measureMeshPiecesImplementation } from "../internal/mesh-inspection/measureMeshPieces";
+import { triangleIndicesOf as readTriangleIndices } from "../internal/mesh-topology/triangleIndicesOf";
+import { createMeshWindingQuery as createMeshWindingQueryImplementation } from "../internal/mesh-winding/createMeshWindingQuery";
 import { measureModelContacts as measureModelContactsImplementation } from "../internal/model-contacts/measureModelContacts";
 import { measureModelCrossings as measureModelCrossingsImplementation } from "../internal/model-contacts/measureModelCrossings";
-import { mergeMeshParts as mergeMeshPartsImplementation } from "../internal/mesh-building/mergeMeshParts";
-import { mergeMeshes as mergeMeshesImplementation } from "../internal/mesh-building/mergeMeshes";
-import { meshOf as meshOfImplementation } from "../internal/mesh-building/meshOf";
-import { minimizeMeshClearance as minimizeMeshClearanceImplementation } from "../internal/mesh-clearance/minimizeMeshClearance";
-import { normalizeSurfaceFrame as normalizeSurfaceFrameImplementation } from "../internal/surface-placement/normalizeSurfaceFrame";
-import { placeSurfaceFrame as placeSurfaceFrameImplementation } from "../internal/surface-placement/placeSurfaceFrame";
+import { separateMeshSequence as separateMeshSequenceImplementation } from "../internal/model-contacts/separateMeshSequence";
+import { intersectConvexPolygons as intersectConvexPolygonsImplementation } from "../internal/planar-intersection/intersectConvexPolygons";
 import { planarCross as planarCrossImplementation } from "../internal/planar-intersection/planarCross";
 import { planarSegmentsMeet as planarSegmentsMeetImplementation } from "../internal/planar-intersection/planarSegmentsMeet";
 import { pointInPlanarRing as pointInPlanarRingImplementation } from "../internal/planar-intersection/pointInPlanarRing";
-import { prepareFeatureEdgeDistance as prepareFeatureEdgeDistanceImplementation } from "../internal/feature-edges/prepareFeatureEdgeDistance";
-import { prepareSurfaceFrame as prepareSurfaceFrameImplementation } from "../internal/surface-placement/prepareSurfaceFrame";
-import { pushFlatTriangle as pushFlatTriangleImplementation } from "../internal/mesh-building/pushFlatTriangle";
-import { realizeBicubicAtlas64 as realizeBicubicAtlas64Implementation } from "../internal/bicubic-atlas/realizeBicubicAtlas64";
 import { realizeGeometry as realizeGeometryImplementation } from "../internal/primitive-meshing/realizeGeometry";
-import { refineSubdivisionLevel as refineSubdivisionLevelImplementation } from "../internal/subdivision-refinement/refineSubdivisionLevel";
-import { refineSubdivisionPoints as refineSubdivisionPointsImplementation } from "../internal/subdivision-refinement/refineSubdivisionPoints";
-import { refineSubdivisionStencils as refineSubdivisionStencilsImplementation } from "../internal/subdivision-fitting/refineSubdivisionStencils";
-import { refineSubdivisionUvs as refineSubdivisionUvsImplementation } from "../internal/subdivision-refinement/refineSubdivisionUvs";
-import { refitMeshQueryHierarchy as refitMeshQueryHierarchyImplementation } from "../internal/mesh-query-hierarchy/refitMeshQueryHierarchy";
-import { revolveProfile as revolveProfileImplementation } from "../internal/mesh-building/revolveProfile";
-import { selectTriangleRegion as selectTriangleRegionImplementation } from "../internal/triangle-regions/selectTriangleRegion";
-import { separateMeshSequence as separateMeshSequenceImplementation } from "../internal/model-contacts/separateMeshSequence";
-import { stepSubdivisionRing as stepSubdivisionRingImplementation } from "../internal/subdivision-ring/stepSubdivisionRing";
-import { subdivideSurface as subdivideSurfaceImplementation } from "../internal/subdivision-refinement/subdivideSurface";
-import { subdivisionBendingRows as subdivisionBendingRowsImplementation } from "../internal/subdivision-fitting/subdivisionBendingRows";
-import { subdivisionEdgeSmoothness as subdivisionEdgeSmoothnessImplementation } from "../internal/subdivision-refinement/subdivisionEdgeSmoothness";
-import { subdivisionRingEigenbasis as subdivisionRingEigenbasisImplementation } from "../internal/subdivision-ring/subdivisionRingEigenbasis";
-import { subdivisionVertexMask as subdivisionVertexMaskImplementation } from "../internal/subdivision-refinement/subdivisionVertexMask";
-import { subjectBoxesOverlap as subjectBoxesOverlapImplementation } from "../internal/mesh-measures/subjectBoxesOverlap";
 import { tessellate as tessellateImplementation } from "../internal/primitive-meshing/tessellate";
 import { tessellateSurface as tessellateSurfaceImplementation } from "../internal/primitive-meshing/tessellateSurface";
 import { tessellateToMesh as tessellateToMeshImplementation } from "../internal/primitive-meshing/tessellateToMesh";
-import { transformMesh as transformMeshImplementation } from "../internal/mesh-building/transformMesh";
-import { weldedDegenerateTriangles as weldedDegenerateTrianglesImplementation } from "../internal/mesh-inspection/weldedDegenerateTriangles";
+import { integrateRadialField as integrateRadialFieldImplementation } from "../internal/radial-field/integrateRadialField";
+import { fitSubdivisionDomain as fitSubdivisionDomainImplementation } from "../internal/subdivision-fitting/fitSubdivisionDomain";
+import { fitSubdivisionRegions as fitSubdivisionRegionsImplementation } from "../internal/subdivision-fitting/fitSubdivisionRegions";
+import { refineSubdivisionStencils as refineSubdivisionStencilsImplementation } from "../internal/subdivision-fitting/refineSubdivisionStencils";
+import { subdivisionBendingRows as subdivisionBendingRowsImplementation } from "../internal/subdivision-fitting/subdivisionBendingRows";
+import { admitSubdivisionCage as admitSubdivisionCageImplementation } from "../internal/subdivision-refinement/admitSubdivisionCage";
+import { buildSubdivisionTopology as buildSubdivisionTopologyImplementation } from "../internal/subdivision-refinement/buildSubdivisionTopology";
+import { decaySubdivisionSharpness as decaySubdivisionSharpnessImplementation } from "../internal/subdivision-refinement/decaySubdivisionSharpness";
+import { evaluateSubdivisionLevel as evaluateSubdivisionLevelImplementation } from "../internal/subdivision-refinement/evaluateSubdivisionLevel";
+import { refineSubdivisionLevel as refineSubdivisionLevelImplementation } from "../internal/subdivision-refinement/refineSubdivisionLevel";
+import { refineSubdivisionPoints as refineSubdivisionPointsImplementation } from "../internal/subdivision-refinement/refineSubdivisionPoints";
+import { refineSubdivisionUvs as refineSubdivisionUvsImplementation } from "../internal/subdivision-refinement/refineSubdivisionUvs";
+import { subdivideSurface as subdivideSurfaceImplementation } from "../internal/subdivision-refinement/subdivideSurface";
+import { subdivisionEdgeSmoothness as subdivisionEdgeSmoothnessImplementation } from "../internal/subdivision-refinement/subdivisionEdgeSmoothness";
+import { subdivisionVertexMask as subdivisionVertexMaskImplementation } from "../internal/subdivision-refinement/subdivisionVertexMask";
+import { limitSubdivisionLevel as limitSubdivisionLevelImplementation } from "../internal/subdivision-ring/limitSubdivisionLevel";
+import { limitSubdivisionRing as limitSubdivisionRingImplementation } from "../internal/subdivision-ring/limitSubdivisionRing";
+import { stepSubdivisionRing as stepSubdivisionRingImplementation } from "../internal/subdivision-ring/stepSubdivisionRing";
+import { subdivisionRingEigenbasis as subdivisionRingEigenbasisImplementation } from "../internal/subdivision-ring/subdivisionRingEigenbasis";
+import { createSupportSectionQuery as createSupportSectionQueryImplementation } from "../internal/support-section/createSupportSectionQuery";
+import { evaluateSupportSection as evaluateSupportSectionImplementation } from "../internal/support-section/evaluateSupportSection";
+import { normalizeSurfaceFrame as normalizeSurfaceFrameImplementation } from "../internal/surface-placement/normalizeSurfaceFrame";
+import { placeSurfaceFrame as placeSurfaceFrameImplementation } from "../internal/surface-placement/placeSurfaceFrame";
+import { prepareSurfaceFrame as prepareSurfaceFrameImplementation } from "../internal/surface-placement/prepareSurfaceFrame";
+import { selectTriangleRegion as selectTriangleRegionImplementation } from "../internal/triangle-regions/selectTriangleRegion";
 
 /** Public operations for Auto Movie Engine Geometry. */
 export namespace AutoMovieEngineGeometry {
@@ -239,7 +240,12 @@ export namespace AutoMovieEngineGeometry {
     indices: readonly number[],
     cofactors: readonly (readonly number[])[],
   ): void {
-    return assertDeformedTrianglesImplementation(source, target, indices, cofactors);
+    return assertDeformedTrianglesImplementation(
+      source,
+      target,
+      indices,
+      cofactors,
+    );
   }
 
   /**
@@ -372,7 +378,12 @@ export namespace AutoMovieEngineGeometry {
     cell: number,
     population: "overlap" | "shared-cell",
   ): T[] {
-    return collectSpatialQueryCandidatesImplementation(hierarchy, subject, cell, population);
+    return collectSpatialQueryCandidatesImplementation(
+      hierarchy,
+      subject,
+      cell,
+      population,
+    );
   }
 
   /**
@@ -1690,7 +1701,12 @@ export namespace AutoMovieEngineGeometry {
     faceVertices: number[],
     sharpnessOf: (a: number, b: number) => number,
   ): IAutoMovieSubdivisionTopology {
-    return buildSubdivisionTopologyImplementation(vertexCount, faceOffsets, faceVertices, sharpnessOf);
+    return buildSubdivisionTopologyImplementation(
+      vertexCount,
+      faceOffsets,
+      faceVertices,
+      sharpnessOf,
+    );
   }
 
   /**

@@ -1,5 +1,11 @@
 import { AutoMovieEngineEnvelope } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmLaw, IAutoMovieHumanArmPrior, IAutoMovieHumanHandHeel } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmLaw,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanHandHeel,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanHandFormOmega } from "../hand-form/humanHandFormOmega";
 import { humanHandStarWholeSkin } from "../hand-star/humanHandStarWholeSkin";

@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildingRectangle } from "./buildingRectangle";
 import type { IBuildingAssembly } from "./IBuildingAssembly";
+import { buildingRectangle } from "./buildingRectangle";
 
 /**
  * Let the opening's own clear footprint bridge the wall's depth at sill

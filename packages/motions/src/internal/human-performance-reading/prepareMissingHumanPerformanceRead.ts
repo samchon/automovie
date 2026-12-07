@@ -1,5 +1,5 @@
-import { refuseMissingHumanPerformer } from "./refuseMissingHumanPerformer";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { refuseMissingHumanPerformer } from "./refuseMissingHumanPerformer";
 
 /**
  * A reader of a person the performance declares none under, refused where it

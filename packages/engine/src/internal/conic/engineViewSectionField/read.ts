@@ -1,8 +1,11 @@
-import type { IAutoMovieViewConic, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieViewConic,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
+
 import { read as conicRead } from "../engineViewConic/read";
 import { evaluate } from "../engineViewSectionReading/evaluate";
 import { validate } from "../engineViewSectionReading/validate";
-
 import { failure } from "./failure";
 
 /** Read one polar ray and its radial 2-jet over the station. */

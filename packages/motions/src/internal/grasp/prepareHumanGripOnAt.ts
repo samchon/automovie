@@ -12,10 +12,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanGripOnGrip } from "./IHumanGripOnGrip";
-import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import type { IHumanGripOnGrip } from "./IHumanGripOnGrip";
+import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
 import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
 
 /*

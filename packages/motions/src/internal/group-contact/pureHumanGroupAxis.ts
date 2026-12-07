@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
+
 import type { HumanGroupWorldAxis } from "./HumanGroupWorldAxis";
 
 /** A placed curve's quaternion origins and rotation vectors share one axis. */

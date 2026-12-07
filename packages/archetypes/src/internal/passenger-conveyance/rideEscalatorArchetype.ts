@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 import { profileEscalatorArchetype } from "./profileEscalatorArchetype";
 import { stationEscalatorArchetype } from "./stationEscalatorArchetype";
 
@@ -38,12 +38,17 @@ export function rideEscalatorArchetype(
   placement: IAutoMovieTransform,
   direction: AutoMovieArchetypeEscalator.RideDirection,
 ): AutoMovieArchetypeEscalator.IRideResult {
-  const profile: AutoMovieArchetypeEscalator.IProfile = profileEscalatorArchetype(escalator);
+  const profile: AutoMovieArchetypeEscalator.IProfile = profileEscalatorArchetype(
+    escalator,
+  );
   const velocity: number = (direction === "up" ? 1 : -1) * profile.speed;
   const rise: number = Math.sin(profile.angle);
   const run: number = Math.cos(profile.angle);
   function at(offset: IAutoMovieVector3): IAutoMovieTransform {
-    return AutoMovieArchetypeFrame.compose(placement, AutoMovieArchetypeFrame.upright(offset));
+    return AutoMovieArchetypeFrame.compose(
+      placement,
+      AutoMovieArchetypeFrame.upright(offset),
+    );
   }
   function along(station: number, t: number): IAutoMovieVector3 {
     return stationEscalatorArchetype(profile, station + velocity * t);

@@ -1,7 +1,10 @@
-import type { IAutoMovieBuiltPopulation, IAutoMovieViolationAppendSink } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltPopulation,
+  IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
 
-import { ordered } from "./ordered";
 import { VALIDATE_BUILT_POPULATION_AXES } from "./VALIDATE_BUILT_POPULATION_AXES";
+import { ordered } from "./ordered";
 
 export function validatePrototypeBounds(
   bounds: IAutoMovieBuiltPopulation["prototypeBounds"],

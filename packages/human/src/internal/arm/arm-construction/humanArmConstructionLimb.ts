@@ -1,17 +1,28 @@
-import { humanHandSideSided } from "../../hand/hand-side/humanHandSideSided";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmConstruction, IAutoMovieHumanArmLaw, IAutoMovieHumanArmLawInputs, IAutoMovieHumanArmScye, IAutoMovieHumanBodyCalibration, IAutoMovieHumanCalibrationBone, IAutoMovieHumanHandConstruction, IAutoMovieHumanHandForm, IAutoMovieHumanHandScales } from "@automovie/interface";
-import type { IHumanArmConstructionLimb } from "./IHumanArmConstructionLimb";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmConstruction,
+  IAutoMovieHumanArmLaw,
+  IAutoMovieHumanArmLawInputs,
+  IAutoMovieHumanArmScye,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanHandConstruction,
+  IAutoMovieHumanHandForm,
+  IAutoMovieHumanHandScales,
+} from "@automovie/interface";
+
 import { AutoMovieHumanHandConstruction } from "../../../generation/AutoMovieHumanHandConstruction";
+import "../../../generation/AutoMovieHumanHandEvents";
+import "../../../generation/AutoMovieHumanHandSide";
+import { humanHandSideSided } from "../../hand/hand-side/humanHandSideSided";
 import { HUMAN_ARM_BONES_ACROMION } from "../arm-bones/HUMAN_ARM_BONES_ACROMION";
-import { humanArmConstructionElbowOf } from "./humanArmConstructionElbowOf";
 import { humanArmLawCentreOf } from "../arm-law/humanArmLawCentreOf";
 import { humanArmLawPrepare } from "../arm-law/humanArmLawPrepare";
 import { humanArmLayersOf } from "../arm-layers/humanArmLayersOf";
 import { humanArmScyeOf } from "../arm-scye/humanArmScyeOf";
 import { humanArmShoulderGlenohumeral } from "../arm-shoulder/humanArmShoulderGlenohumeral";
-import "../../../generation/AutoMovieHumanHandEvents";
-import "../../../generation/AutoMovieHumanHandSide";
-
+import type { IHumanArmConstructionLimb } from "./IHumanArmConstructionLimb";
+import { humanArmConstructionElbowOf } from "./humanArmConstructionElbowOf";
 
 /**
  * One side: the law and the hand in the left frame, and from them the
@@ -33,10 +44,7 @@ export function humanArmConstructionLimb(
   lofted: boolean = true,
 ): IHumanArmConstructionLimb {
   const sign: 1 | -1 = side === "left" ? 1 : -1;
-  const ring: IAutoMovieHumanArmScye.IRing = humanArmScyeOf(
-    calibration,
-    side,
-  );
+  const ring: IAutoMovieHumanArmScye.IRing = humanArmScyeOf(calibration, side);
   const elbow: AutoMovieVector3Tuple | undefined = humanArmConstructionElbowOf(
     skeleton,
     side,
@@ -51,11 +59,7 @@ export function humanArmConstructionLimb(
     calibration.trunk !== undefined
       ? [...calibration.trunk.glenohumeral]
       : humanHandSideSided(
-          humanArmShoulderGlenohumeral(
-            calibration,
-            side,
-            inputs.upper,
-          ),
+          humanArmShoulderGlenohumeral(calibration, side, inputs.upper),
           sign,
         );
   const lawInputs: IAutoMovieHumanArmLawInputs.IInputs = {

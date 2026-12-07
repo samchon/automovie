@@ -1,6 +1,10 @@
-import type { IAutoMovieLoftViewRead, IAutoMovieResult, IAutoMovieViewChain } from "@automovie/interface";
-import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
+import type {
+  IAutoMovieLoftViewRead,
+  IAutoMovieResult,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
+import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
 import { declares } from "./declares";
 import { valued } from "./valued";
 

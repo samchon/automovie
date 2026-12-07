@@ -1,5 +1,8 @@
 import { AutoMovieEngineAnkleDorsiflexion } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";

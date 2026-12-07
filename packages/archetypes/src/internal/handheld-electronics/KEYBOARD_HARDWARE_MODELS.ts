@@ -1,7 +1,7 @@
-import type { KeyboardHardwareKind } from "./KeyboardHardwareKind";
 import type { IKeyboardHardwareKindModels } from "./IKeyboardHardwareKindModels";
-import type { KeyboardHardwareFigures } from "./KeyboardHardwareFigures";
 import { KEYBOARD_HARDWARE_LID_THICKNESS } from "./KEYBOARD_HARDWARE_LID_THICKNESS";
+import type { KeyboardHardwareFigures } from "./KeyboardHardwareFigures";
+import type { KeyboardHardwareKind } from "./KeyboardHardwareKind";
 
 /**
  * Each kind's models whole, the default first. The keyboards: 41.87 cm wide,

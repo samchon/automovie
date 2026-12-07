@@ -1,35 +1,36 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionCoupling,
-  IAutoMovieMotionHumanCarried,
-  IAutoMovieMotionHumanCarriedCouplingPose,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBones,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionCoupling,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type {
   prepareHumanColliderPlacement,
 } from "../../collider-placement/prepareHumanColliderPlacement";
+import {
+  prepareResolveHumanTrunk,
+} from "../../trunk-pose/prepareResolveHumanTrunk";
 import type {
   prepareHumanCarriedCouplingPoseKey,
 } from "../placement/prepareHumanCarriedCouplingPoseKey";
 import type { MaybeContact } from "./MaybeContact";
-import type { Surface } from "./Surface";
-import {
-  prepareResolveHumanTrunk,
-} from "../../trunk-pose/prepareResolveHumanTrunk";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { MaybeGrip } from "./MaybeGrip";
+import type { Surface } from "./Surface";
 
 /**
  * One bearer's two holds.

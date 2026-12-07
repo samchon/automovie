@@ -1,5 +1,17 @@
-import { AutoMovieEngineViewAxis, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadEarRidge, IAutoMovieHumanHeadEarRidgeAxis, IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHeadEarRidge,
+  IAutoMovieHumanHeadEarRidgeAxis,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Keep path points while a borrowed fork owns its entire initial plane.

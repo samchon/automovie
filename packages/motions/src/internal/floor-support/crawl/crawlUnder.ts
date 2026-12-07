@@ -1,5 +1,9 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IPreparedCrawlUnder } from "./IPreparedCrawlUnder";
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * A palm's floor place under its shoulder: the shoulder's point less its

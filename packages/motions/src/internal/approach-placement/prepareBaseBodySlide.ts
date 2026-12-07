@@ -7,11 +7,12 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
 /** Keep an existing ground bearing as the Engine's Coulomb slide comes to rest. */
 export function prepareBaseBodySlide<Instant extends string>(

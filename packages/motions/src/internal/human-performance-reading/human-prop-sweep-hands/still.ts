@@ -1,6 +1,12 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieMotionHumanTether } from "@automovie/interface";
-import { prepareHumanPerformanceProp } from "../prepareHumanPerformanceProp";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanTether,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareHumanPerformanceProp } from "../prepareHumanPerformanceProp";
 
 /**
  * A prop's frame when it stands still over a sweep: nothing moves it by

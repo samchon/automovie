@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -12,28 +16,25 @@ import type {
   IAutoMovieResolveBalanceOutcome,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
 import {
   composeMotionHumanAction,
 } from "../../../../phase-clock/composeMotionHumanAction";
-import { humanBaseStill } from "../../../../stance-preparation/humanBaseStill";
-import { humanTrunkPoseSway } from "../../../../trunk-pose/humanTrunkPoseSway";
 import { motionClock } from "../../../../phase-clock/motionClock";
 import {
   prepareHumanFrameLocal,
 } from "../../../../reference-frames/prepareHumanFrameLocal";
+import { humanBaseStill } from "../../../../stance-preparation/humanBaseStill";
 import {
   prepareStrikingLegGoals,
 } from "../../../../striking-legs/prepareStrikingLegGoals";
 import {
   readStrikingEntryFeet,
 } from "../../../../striking-target/readStrikingEntryFeet";
-import { prepareShift } from "./prepareShift";
-import { SETTLED } from "./SETTLED";
+import { humanTrunkPoseSway } from "../../../../trunk-pose/humanTrunkPoseSway";
 import type { AbsorbPlantPart } from "./AbsorbPlantPart";
+import { SETTLED } from "./SETTLED";
+import { prepareShift } from "./prepareShift";
 
 /**
  * The absorb: the hips carried along the push and back over the feet by the

@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { boxSolid } from "./boxSolid";
 import { nclose } from "../numeric/nclose";
+import { boxSolid } from "./boxSolid";
 
 /**
  * Execute the next ordered assertions of test_analysis_daylight_workplane.

@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionTrajectory, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
 import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
 import { REVERSED } from "./REVERSED";
 import { prepareRunOn } from "./prepareRunOn";

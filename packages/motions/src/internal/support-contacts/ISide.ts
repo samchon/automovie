@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { Region } from "./Region";
 
 /**

@@ -1,18 +1,11 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { admitVariantOption } from "./admitVariantOption";
-
 import { AutoMovieArchetypeCamera } from "../../props/AutoMovieArchetypeCamera";
-
-import { AutoMovieArchetypePhone } from "../../props/AutoMovieArchetypePhone";
-
-import { AutoMovieArchetypeRadio } from "../../props/AutoMovieArchetypeRadio";
-
-import { AutoMovieArchetypeRemote } from "../../props/AutoMovieArchetypeRemote";
-
-import { AutoMovieArchetypeTablet } from "../../props/AutoMovieArchetypeTablet";
-
 import { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
+import { AutoMovieArchetypePhone } from "../../props/AutoMovieArchetypePhone";
+import { AutoMovieArchetypeRadio } from "../../props/AutoMovieArchetypeRadio";
+import { AutoMovieArchetypeRemote } from "../../props/AutoMovieArchetypeRemote";
+import { AutoMovieArchetypeTablet } from "../../props/AutoMovieArchetypeTablet";
+import { admitVariantOption } from "./admitVariantOption";
 
 /** Build the saved phone, camera, remote, tablet or two-way radio. */
 export function createDeviceArchetype(

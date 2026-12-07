@@ -20,36 +20,38 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
-import { humanBaseStill } from "../../stance-preparation/humanBaseStill";
-import { motionClock } from "../../phase-clock/motionClock";
-import { motionManner } from "../../phase-clock/motionManner";
-import { prepareBearingTrunkBalance } from "../bracing/prepareBearingTrunkBalance";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameForward } from "./humanFrameForward";
-import type { prepareHumanFootAt } from "./prepareHumanFootAt";
-import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
-import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
-import { CRAWL_HOVER } from "./CRAWL_HOVER";
+import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
+import { fromClock as humanPhysicsFromClock } from "../../law/human-physics/fromClock";
+import { prepareDuring as humanPhysicsPrepareDuring } from "../../law/human-physics/prepareDuring";
+import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { motionClock } from "../../phase-clock/motionClock";
+import { motionManner } from "../../phase-clock/motionManner";
+import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
+import { humanBaseStill } from "../../stance-preparation/humanBaseStill";
+import type { IFloorEntryStart } from "../IFloorEntryStart";
+import { prepareBearingTrunkBalance } from "../bracing/prepareBearingTrunkBalance";
+import { prepareDryKneeSupport } from "../kneeling/prepareDryKneeSupport";
+import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
 import { CRAWL_ARM } from "./CRAWL_ARM";
 import { CRAWL_CYCLE } from "./CRAWL_CYCLE";
-import { CRAWL_STRIDE } from "./CRAWL_STRIDE";
-import { CRAWL_DUTY } from "./CRAWL_DUTY";
-import { CRAWL_PHASES } from "./CRAWL_PHASES";
 import { CRAWL_DOWN } from "./CRAWL_DOWN";
-import { CRAWL_LIFT } from "./CRAWL_LIFT";
+import { CRAWL_DUTY } from "./CRAWL_DUTY";
+import { CRAWL_HOVER } from "./CRAWL_HOVER";
 import { CRAWL_KNEE_LIFT } from "./CRAWL_KNEE_LIFT";
+import { CRAWL_LIFT } from "./CRAWL_LIFT";
+import { CRAWL_PHASES } from "./CRAWL_PHASES";
+import { CRAWL_STRIDE } from "./CRAWL_STRIDE";
+import type { ICrawlDescentInput } from "./ICrawlDescentInput";
+import type { ICrawlSwing } from "./ICrawlSwing";
 import { crawlContacts } from "./crawlContacts";
 import { crawlCorrected } from "./crawlCorrected";
 import { crawlCrawling } from "./crawlCrawling";
-import type { ICrawlDescentInput } from "./ICrawlDescentInput";
-import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
 import { crawlFootPlacing } from "./crawlFootPlacing";
-import { findCrawlWristOffsets } from "./findCrawlWristOffsets";
-import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
-import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import { crawlKneeling } from "./crawlKneeling";
 import { crawlLanded } from "./crawlLanded";
 import { crawlNominal } from "./crawlNominal";
@@ -58,17 +60,15 @@ import { crawlPosed } from "./crawlPosed";
 import { crawlPrint } from "./crawlPrint";
 import { crawlSolvedPitch } from "./crawlSolvedPitch";
 import { crawlTrajectory } from "./crawlTrajectory";
-import type { ICrawlSwing } from "./ICrawlSwing";
 import { crawlUnder } from "./crawlUnder";
 import { crawlWayDown } from "./crawlWayDown";
 import { crawlWhole } from "./crawlWhole";
-import type { IFloorEntryStart } from "../IFloorEntryStart";
-import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
-import { prepareDryKneeSupport } from "../kneeling/prepareDryKneeSupport";
-import { fromClock as humanPhysicsFromClock } from "../../law/human-physics/fromClock";
-import { prepareDuring as humanPhysicsPrepareDuring } from "../../law/human-physics/prepareDuring";
-import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
-import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
+import { findCrawlWristOffsets } from "./findCrawlWristOffsets";
+import { humanFrameForward } from "./humanFrameForward";
+import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
+import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
+import type { prepareHumanFootAt } from "./prepareHumanFootAt";
+import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
 
 /**
  * Prepare a prone crawl from standing or an existing floor base. Knees and
@@ -279,18 +279,15 @@ export function motionHumanCrawl(
     limb: IAutoMovieMotionHumanCrawl.Limb,
     phase: number,
   ): ICrawlSwing[] {
-    return Array.from(
-      { length: cycles },
-      (_, index): ICrawlSwing => {
-        const start: number = downAt + (index + phase) * period;
-        const end: number = start + swing;
-        instants.push(
-          { name: `${limb}Liftoff${index + 1}`, time: start },
-          { name: `${limb}Touchdown${index + 1}`, time: end },
-        );
-        return { start, end };
-      },
-    );
+    return Array.from({ length: cycles }, (_, index): ICrawlSwing => {
+      const start: number = downAt + (index + phase) * period;
+      const end: number = start + swing;
+      instants.push(
+        { name: `${limb}Liftoff${index + 1}`, time: start },
+        { name: `${limb}Touchdown${index + 1}`, time: end },
+      );
+      return { start, end };
+    });
   }
   const swings = {
     leftHand: prepareSwings("leftHand", leftHandPhase),

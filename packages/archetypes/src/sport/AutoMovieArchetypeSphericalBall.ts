@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
 import { BALL_BUILD_KINDS } from "../internal/ball-equipment/BALL_BUILD_KINDS";
-
 import { createSphericalBallArchetype } from "../internal/ball-equipment/createSphericalBallArchetype";
+import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
 
 /** Canonical producer and authoring contract for Spherical Ball. */
 export namespace AutoMovieArchetypeSphericalBall {

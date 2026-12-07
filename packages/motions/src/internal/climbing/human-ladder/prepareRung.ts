@@ -1,7 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanLadder, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
+import type {
+  IAutoMovieMotionHumanLadder,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFrame } from "../../floor-support/crawl/prepareHumanFrame";
+import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
 
 /*
  * A ladder as a climb reads it off the scene's prop: a fixture whose rungs are
@@ -43,10 +47,7 @@ export function prepareRung(
         y: index * spacing + (surface === "crown" ? radius : 0),
         z: ahead,
       });
-    const lane: number = Math.max(
-      -rung.width / 2,
-      Math.min(rung.width / 2, x),
-    );
+    const lane: number = Math.max(-rung.width / 2, Math.min(rung.width / 2, x));
     const center: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       rung.center,
       rung.axis,

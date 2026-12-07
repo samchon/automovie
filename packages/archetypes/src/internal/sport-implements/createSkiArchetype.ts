@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -47,7 +48,11 @@ export function createSkiArchetype(
   const contactLength: number = 2 * Math.min(SKI_STANCE, half - SKI_STANCE);
   builder.box(
     "forebody",
-    AutoMovieEngineVector3.create((SKI_WIDTH.tip + SKI_WIDTH.waist) / 2, thick, half),
+    AutoMovieEngineVector3.create(
+      (SKI_WIDTH.tip + SKI_WIDTH.waist) / 2,
+      thick,
+      half,
+    ),
     AutoMovieEngineVector3.create(0, thick / 2, -half / 2),
     { color: "#d6202b" },
   );

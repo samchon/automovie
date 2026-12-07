@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /**
  * Each sex's read figures, the default first: Velásquez Mosquera, Corrales

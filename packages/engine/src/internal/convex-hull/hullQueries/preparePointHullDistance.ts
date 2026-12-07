@@ -1,10 +1,11 @@
-import { preparePointInHull } from "./preparePointInHull";
-import { prepareNearestHullEdge } from "./prepareNearestHullEdge";
 import {
   IAutoMovieVector3,
   type IAutoMovieHullEdge,
 } from "@automovie/interface";
+
 import { horizontalDistance } from "../../vectors/vector3/horizontalDistance";
+import { prepareNearestHullEdge } from "./prepareNearestHullEdge";
+import { preparePointInHull } from "./preparePointInHull";
 
 /**
  * Prepare a reader of a point's distance to a convex hull on the XZ plane.

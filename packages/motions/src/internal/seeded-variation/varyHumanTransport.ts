@@ -1,14 +1,14 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanSkill,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { requireNonnegativeHumanVariationValue as nonNegative } from "./requireNonnegativeHumanVariationValue";
+import { HUMAN_VARIATION_FREE as FREE } from "./HUMAN_VARIATION_FREE";
 import type { IHumanVariationFitts as IFitts } from "./IHumanVariationFitts";
 import { prepareHumanVariationLaw as prepareLaw } from "./prepareHumanVariationLaw";
 import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
-import { HUMAN_VARIATION_FREE as FREE } from "./HUMAN_VARIATION_FREE";
+import { requireNonnegativeHumanVariationValue as nonNegative } from "./requireNonnegativeHumanVariationValue";
 
 /** Read the movement time implied by distance and accuracy. */
 export function varyHumanTransport(

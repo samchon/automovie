@@ -1,8 +1,8 @@
 import type { IAutoMovieComposition } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
-import { readHumanActionChainParts } from "./readHumanActionChainParts";
 import { overlayHumanActionChainMarkOverlay as markOverlay } from "./overlayHumanActionChainMarkOverlay";
+import { readHumanActionChainParts } from "./readHumanActionChainParts";
 
 /** Admit a carrier before building and marking its overlay. */
 export function overlayHumanActionChain(

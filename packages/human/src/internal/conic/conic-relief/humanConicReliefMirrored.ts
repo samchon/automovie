@@ -36,5 +36,7 @@ export function humanConicReliefMirrored(
   for (let a: number = 0; a < rows; ++a)
     for (let b: number = 0; b < columns; ++b)
       out[a * columns + b] = half[a * kept + Math.min(b, columns - 1 - b)]!;
-  return Object.defineProperty(out, HUMAN_CONIC_RELIEF_STORED, { value: half.length });
+  return Object.defineProperty(out, HUMAN_CONIC_RELIEF_STORED, {
+    value: half.length,
+  });
 }

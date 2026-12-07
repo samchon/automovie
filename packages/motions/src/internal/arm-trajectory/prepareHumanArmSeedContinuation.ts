@@ -6,10 +6,11 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
 import {
   prepareHumanContactFreedomHeld,
 } from "../contact-freedom/prepareHumanContactFreedomHeld";
-import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import { preparePad as humanArmTrajectoryPairsPreparePad } from "./human-arm-trajectory-pairs/preparePad";

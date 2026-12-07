@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanHeadJet } from "@automovie/interface";
+
 import { humanSeamQuintic } from "../../seam/seam/humanSeamQuintic";
 
 /**

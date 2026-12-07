@@ -7,8 +7,5 @@ export function flat(
   v: IAutoMovieVector3,
   axis: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return subtract(
-    v,
-    scale(axis, dot(v, axis)),
-  );
+  return subtract(v, scale(axis, dot(v, axis)));
 }

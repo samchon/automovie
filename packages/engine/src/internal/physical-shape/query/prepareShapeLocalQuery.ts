@@ -1,8 +1,8 @@
 import type {
-  IAutoMoviePhysicalShape,
   IAutoMoviePhysicalHullFaces,
-  IAutoMovieVector3,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
@@ -11,21 +11,21 @@ import { prepareDeepestHullSegment } from "../../convex-hull/physical-hull/prepa
 import { prepareReadPhysicalHullFacesPoint } from "../../convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint";
 import { prepareSolveHullSegment } from "../../convex-hull/physical-hull/prepareSolveHullSegment";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
+import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
 import type { IPreparedClosestSegment } from "../../segment-geometry/IPreparedClosestSegment";
 import { prepareClosestSegment } from "../../segment-geometry/prepareClosestSegment";
 import { solveClosestSegmentParameters } from "../../segment-geometry/solveClosestSegmentParameters";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { distance as distanceVector3 } from "../../vectors/vector3/distance";
+import { length as lengthVector3 } from "../../vectors/vector3/length";
+import { scale as scaleVector3 } from "../../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
 import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
 import type { IPhysicalShapeQuery } from "./IPhysicalShapeQuery";
 import type { PhysicalShapeQueryWidening } from "./PhysicalShapeQueryWidening";
 import { preparePhysicalShapeQueryWidening } from "./preparePhysicalShapeQueryWidening";
 import { readExteriorShapeDistance } from "./readExteriorShapeDistance";
-import { add as addVector3 } from "../../vectors/vector3/add";
-import { distance as distanceVector3 } from "../../vectors/vector3/distance";
-import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
-import { length as lengthVector3 } from "../../vectors/vector3/length";
-import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
-import { scale as scaleVector3 } from "../../vectors/vector3/scale";
-import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
 
 /**
  * The single numerical owner behind full and distance-only proximity reads.
@@ -43,15 +43,11 @@ export function prepareShapeLocalQuery(
       : prepareRoundEnds(shape.kind === "capsule" ? shape.halfLength : 0);
   // The segment search, its probes and the final contact share one hull.
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
-    shape.kind === "hull"
-      ? readPhysicalShapeHull(shape)
-      : undefined;
+    shape.kind === "hull" ? readPhysicalShapeHull(shape) : undefined;
   const hullSegment:
     | ((a: IAutoMovieVector3, b: IAutoMovieVector3) => number)
     | undefined =
-    hull === undefined
-      ? undefined
-      : prepareSolveHullSegment(hull);
+    hull === undefined ? undefined : prepareSolveHullSegment(hull);
   const localShape: IAutoMoviePhysicalShape =
     shape.kind === "box"
       ? { ...shape, halfExtents: { ...shape.halfExtents } }
@@ -83,10 +79,7 @@ export function prepareShapeLocalQuery(
       const lb: IAutoMovieVector3 =
         a === b
           ? la
-          : rotateVectorQuaternion(
-              inverse,
-              subtractVector3(b, centre),
-            );
+          : rotateVectorQuaternion(inverse, subtractVector3(b, centre));
       const dx: number = lb.x - la.x;
       const dy: number = lb.y - la.y;
       const dz: number = lb.z - la.z;
@@ -215,14 +208,8 @@ function prepareRoundEnds(
 ) => readonly [IAutoMovieVector3, IAutoMovieVector3] {
   const own: IAutoMovieVector3 = { x: 0, y: halfLength, z: 0 };
   return (centre, rotation) => {
-    const axis: IAutoMovieVector3 = rotateVectorQuaternion(
-      rotation,
-      own,
-    );
-    return [
-      subtractVector3(centre, axis),
-      addVector3(centre, axis),
-    ];
+    const axis: IAutoMovieVector3 = rotateVectorQuaternion(rotation, own);
+    return [subtractVector3(centre, axis), addVector3(centre, axis)];
   };
 }
 
@@ -356,10 +343,7 @@ function prepareBoxMinimum(
     if (interior !== null)
       return distance(along(interior)) < gap ? interior : parameter;
 
-    const segment: IPreparedClosestSegment = prepareClosestSegment(
-      a,
-      b,
-    );
+    const segment: IPreparedClosestSegment = prepareClosestSegment(a, b);
     for (const edge of edges) {
       let candidate: number;
       try {
@@ -419,10 +403,7 @@ function prepareBox(h: IAutoMovieVector3): ISolid {
       return {
         distance: outside,
         point,
-        normal: scaleVector3(
-          subtractVector3(p, point),
-          1 / outside,
-        ),
+        normal: scaleVector3(subtractVector3(p, point), 1 / outside),
       };
     },
   };

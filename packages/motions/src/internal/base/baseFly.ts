@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { prepareHumanBaseFly } from "../prepared-tracks/prepareHumanBaseFly";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { prepareHumanBaseFly } from "../prepared-tracks/prepareHumanBaseFly";
 
 /**
  * Carry the body through the air along a route, as on a wire.
@@ -10,5 +14,9 @@ export function baseFly<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IFly<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  return prepareHumanBaseFly(context, props, AutoMovieMotionHumanBase.entered(context, props));
+  return prepareHumanBaseFly(
+    context,
+    props,
+    AutoMovieMotionHumanBase.entered(context, props),
+  );
 }

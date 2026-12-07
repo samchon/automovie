@@ -7,19 +7,19 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareClampHumanArmJoint";
 import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/prepareEncodeHumanArm";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/preparePlaceHumanArm";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-pairs/prepareLocated";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-pairs/preparePad";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/IProblem";
+import type { ISolved as IHumanArmTrajectorySolved } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/ISolved";
+import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareClampHumanArmJoint";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/preparePlaceHumanArm";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/IProblem";
-import type { ISolved as IHumanArmTrajectorySolved } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/ISolved";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
-import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-pairs/prepareLocated";
-import { preparePad as humanArmTrajectoryPairsPreparePad } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-pairs/preparePad";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
 /** Report distal range violations and discontinuous joints in played motion. */
 export function armPlannerPlayback(

@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanFootPart, IAutoMovieHumanSourceRealization } from "@automovie/interface";
-import { humanFootPartDefine } from "./humanFootPartDefine";
-import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import type {
+  IAutoMovieHumanFootPart,
+  IAutoMovieHumanSourceRealization,
+} from "@automovie/interface";
 
+import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import { humanFootPartDefine } from "./humanFootPartDefine";
 
 /**
  * Build and loft the foot.

@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { prepareActive as humanPropFlightPrepareActive } from "./prepareActive";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareActive as humanPropFlightPrepareActive } from "./prepareActive";
 
 /**
  * A prop's world frame at a film second from its latest flight launched at or

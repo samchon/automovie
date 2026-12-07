@@ -1,10 +1,11 @@
 import { type Matrix4, type Object3D } from "three";
-import type { IPlacedObligation } from "./IPlacedObligation";
+
 import type { ICollisionCheckInput } from "./ICollisionCheckInput";
+import type { IPlacedObligation } from "./IPlacedObligation";
 import { checked } from "./checked";
-import { nativeContact } from "./nativeContact";
 import { measureContact } from "./measureContact";
 import { measureContinuity } from "./measureContinuity";
+import { nativeContact } from "./nativeContact";
 
 /**
  * Measure one placed obligation with Engine's canonical predicates.

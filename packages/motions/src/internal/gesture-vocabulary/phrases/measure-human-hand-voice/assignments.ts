@@ -1,16 +1,20 @@
-import type { IAutoMovieMotionHumanPropReader, AutoMovieHumanSide, IAutoMovieAffordance } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanVoiceTiming as IPrepareHumanHandVoiceTimingHumanVoiceTiming } from "../prepare-human-hand-voice-timing/IHumanVoiceTiming";
+import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
+import type { ISpot as IMeasureHumanHandVoiceSpot } from "./ISpot";
 import type { Instrument as MeasureHumanHandVoiceInstrument } from "./Instrument";
 import type { Note as MeasureHumanHandVoiceNote } from "./Note";
-import type { IHumanVoiceTiming as IPrepareHumanHandVoiceTimingHumanVoiceTiming } from "../prepare-human-hand-voice-timing/IHumanVoiceTiming";
 import type { Surface as MeasureHumanHandVoiceSurface } from "./Surface";
-import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
-import { refuse as measureHumanHandVoiceRefuse } from "./refuse";
-import type { ISpot as IMeasureHumanHandVoiceSpot } from "./ISpot";
-import { missing as measureHumanHandVoiceMissing } from "./missing";
-import { tipOf as measureHumanHandVoiceTipOf } from "./tipOf";
 import { TIPS as MEASURE_HUMAN_HAND_VOICE_TIPS } from "./TIPS";
+import { missing as measureHumanHandVoiceMissing } from "./missing";
+import { refuse as measureHumanHandVoiceRefuse } from "./refuse";
+import { tipOf as measureHumanHandVoiceTipOf } from "./tipOf";
 
 /** List the finger assignments that can play one note. */
 export function assignments(

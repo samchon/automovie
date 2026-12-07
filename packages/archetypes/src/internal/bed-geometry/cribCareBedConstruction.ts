@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import type { CareBedConstructionBuilder } from "./CareBedConstructionBuilder";
-import type { CareBedConstructionDrawn } from "./CareBedConstructionDrawn";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { CARE_BED_CONSTRUCTION_ESTIMATES } from "./CARE_BED_CONSTRUCTION_ESTIMATES";
 import { CARE_BED_CONSTRUCTION_FRAME } from "./CARE_BED_CONSTRUCTION_FRAME";
 import { CARE_BED_CONSTRUCTION_LINEN } from "./CARE_BED_CONSTRUCTION_LINEN";
 import { CARE_BED_CONSTRUCTION_SLAT_GAP } from "./CARE_BED_CONSTRUCTION_SLAT_GAP";
+import type { CareBedConstructionBuilder } from "./CareBedConstructionBuilder";
+import type { CareBedConstructionDrawn } from "./CareBedConstructionDrawn";
 
 /**
  * A full-size crib: its mattress on a support panel, four corner posts, a top
@@ -95,7 +95,11 @@ export function cribCareBedConstruction(builder: CareBedConstructionBuilder, d: 
         `slat-side-${tag}-${k + 1}`,
         CARE_BED_CONSTRUCTION_ESTIMATES.slat / 2,
         AutoMovieEngineVector3.create(sign * x, support, at),
-        AutoMovieEngineVector3.create(sign * x, rail - CARE_BED_CONSTRUCTION_ESTIMATES.bar, at),
+        AutoMovieEngineVector3.create(
+          sign * x,
+          rail - CARE_BED_CONSTRUCTION_ESTIMATES.bar,
+          at,
+        ),
         { color: CARE_BED_CONSTRUCTION_FRAME },
       );
     }
@@ -105,7 +109,11 @@ export function cribCareBedConstruction(builder: CareBedConstructionBuilder, d: 
         `slat-end-${tag}-${k + 1}`,
         CARE_BED_CONSTRUCTION_ESTIMATES.slat / 2,
         AutoMovieEngineVector3.create(at, support, sign * z),
-        AutoMovieEngineVector3.create(at, rail - CARE_BED_CONSTRUCTION_ESTIMATES.bar, sign * z),
+        AutoMovieEngineVector3.create(
+          at,
+          rail - CARE_BED_CONSTRUCTION_ESTIMATES.bar,
+          sign * z,
+        ),
         { color: CARE_BED_CONSTRUCTION_FRAME },
       );
     }

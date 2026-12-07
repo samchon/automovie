@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 
 /**

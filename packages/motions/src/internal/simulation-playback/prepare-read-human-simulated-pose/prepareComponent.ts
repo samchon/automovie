@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalJoint, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 /**
  * A quaternion's component along an axis.

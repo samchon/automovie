@@ -1,7 +1,24 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3, type AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanContactWindow, IAutoMoviePhysicalShapeNearest, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMoviePhysicalShapeNearest,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
+import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
 import type { IMaterialPairDistance } from "./IMaterialPairDistance";
 import type { IMaterialPairShape } from "./IMaterialPairShape";
 import type { IMaterialPairShapeOf } from "./IMaterialPairShapeOf";
@@ -53,11 +70,12 @@ export function prepareHumanMaterialContactPair(
       shapes: ownShapes[at]!,
       distances: otherSegments.map((other) =>
         segment.shapes.map((shape: IMaterialPairShapeOf) =>
-          other.shapes.map((target: IMaterialPairShapeOf): IMaterialPairDistance =>
-            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-              shape,
-              target,
-            ),
+          other.shapes.map(
+            (target: IMaterialPairShapeOf): IMaterialPairDistance =>
+              AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                shape,
+                target,
+              ),
           ),
         ),
       ),

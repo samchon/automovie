@@ -1,9 +1,17 @@
-import type { IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkContext, IAutoMovieHumanTrunkFeatures, IAutoMovieHumanTrunkInputs, IAutoMovieHumanTrunkKey, IAutoMovieHumanTrunkKeys, IAutoMovieHumanTrunkState } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkContext,
+  IAutoMovieHumanTrunkFeatures,
+  IAutoMovieHumanTrunkInputs,
+  IAutoMovieHumanTrunkKey,
+  IAutoMovieHumanTrunkKeys,
+  IAutoMovieHumanTrunkState,
+} from "@automovie/interface";
+
 import { HUMAN_TRUNK_GUIDES_SHARE } from "../trunk-guides/HUMAN_TRUNK_GUIDES_SHARE";
 import { HUMAN_TRUNK_SHAPES_BUTTOCK } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_BUTTOCK";
-import { humanTrunkKeysHeights } from "./humanTrunkKeysHeights";
 import { humanTrunkShapesKey } from "../trunk-shapes/humanTrunkShapesKey";
-
+import { humanTrunkKeysHeights } from "./humanTrunkKeysHeights";
 
 /**
  * What the features stand on, for a state and its column.

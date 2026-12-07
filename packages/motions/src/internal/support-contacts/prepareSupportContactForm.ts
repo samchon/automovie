@@ -9,18 +9,18 @@ import type {
 import { HUMAN_BONES_TOES } from "../body-kinematics/HUMAN_BONES_TOES";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import type { ISupportContactForm } from "./ISupportContactForm";
-import type { SupportContactForm } from "./SupportContactForm";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { supportContactOnFloor } from "./supportContactOnFloor";
 import type { IAimed } from "./IAimed";
 import type { ISide } from "./ISide";
-import { toeDown } from "./toeDown";
-import { prepareHeel } from "./prepareHeel";
-import { prepareFoot } from "./prepareFoot";
-import { prepareTrunk } from "./prepareTrunk";
+import type { ISupportContactForm } from "./ISupportContactForm";
+import type { SupportContactForm } from "./SupportContactForm";
 import { prepareBone } from "./prepareBone";
+import { prepareFoot } from "./prepareFoot";
 import { prepareHand } from "./prepareHand";
+import { prepareHeel } from "./prepareHeel";
+import { prepareTrunk } from "./prepareTrunk";
+import { supportContactOnFloor } from "./supportContactOnFloor";
+import { toeDown } from "./toeDown";
 
 /**
  * Prepare contact forms for one unchanged body operation. Foot normals come

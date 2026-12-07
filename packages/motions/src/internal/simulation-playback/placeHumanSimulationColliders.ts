@@ -1,12 +1,22 @@
-import { AutoMovieEnginePhysicalHullFaces, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMoviePhysicalMaterial, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePhysicalMaterial,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPerformanceProp } from "../human-performance-reading/prepareHumanPerformanceProp";
-import type { IClock as IPlaceHumanSimulationCollidersClock } from "./place-human-simulation-colliders/IClock";
-import type { IBox as IPlaceHumanSimulationCollidersBox } from "./place-human-simulation-colliders/IBox";
-import type { IResult as IPlaceHumanSimulationCollidersResult } from "./place-human-simulation-colliders/IResult";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-
+import type { IBox as IPlaceHumanSimulationCollidersBox } from "./place-human-simulation-colliders/IBox";
+import type { IClock as IPlaceHumanSimulationCollidersClock } from "./place-human-simulation-colliders/IClock";
+import type { IResult as IPlaceHumanSimulationCollidersResult } from "./place-human-simulation-colliders/IResult";
 import { bounds } from "./place-human-simulation-colliders/bounds";
 import { carried } from "./place-human-simulation-colliders/carried";
 import { grown } from "./place-human-simulation-colliders/grown";

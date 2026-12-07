@@ -1,5 +1,5 @@
-import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import type { IHingedSwivelBoundedBranch } from "./IHingedSwivelBoundedBranch";
+import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 
 /** The argument of the prepared sweep. */
 export interface IHingedSwivelBoundedSweepProps<T extends IHingedSwivelScore> {

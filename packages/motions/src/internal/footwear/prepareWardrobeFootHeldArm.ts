@@ -2,23 +2,30 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanArmClearance, IAutoMovieMotionHumanBody, IAutoMoviePose } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { mirrorHumanArmTrajectory } from "../arm-trajectory/mirrorHumanArmTrajectory";
 import { prepareDecodeHumanArm } from "../arm-placement/prepareDecodeHumanArm";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
+import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
+import { turn as humanArmMirrorTurn } from "../arm-trajectory/human-arm-mirror/turn";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
+import { mirrorHumanArmTrajectory } from "../arm-trajectory/mirrorHumanArmTrajectory";
 import {
   prepareHumanArmTrajectoryContactCircle,
 } from "../arm-trajectory/prepareHumanArmTrajectoryContactCircle";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../arm-trajectory/prepareHumanArmTrajectoryContext";
-import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
-import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
-import { turn as humanArmMirrorTurn } from "../arm-trajectory/human-arm-mirror/turn";
 import type { IWardrobeFootHeldArm } from "./prepare-wardrobe-foot-held-arm/IWardrobeFootHeldArm";
 
 /** Choose a material hold on the fixed body's native elbow circle. */

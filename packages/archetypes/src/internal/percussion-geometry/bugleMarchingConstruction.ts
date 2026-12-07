@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BUGLE_MARCHING_BRASS } from "./BUGLE_MARCHING_BRASS";
+import { MARCHING_CONSTRUCTION_ESTIMATES } from "./MARCHING_CONSTRUCTION_ESTIMATES";
 import type { MarchingConstructionBuilder } from "./MarchingConstructionBuilder";
 import type { MarchingConstructionDrawn } from "./MarchingConstructionDrawn";
-import { MARCHING_CONSTRUCTION_ESTIMATES } from "./MARCHING_CONSTRUCTION_ESTIMATES";
 
 /**
  * A bugle lying on its side: two straight runs of tube along `X` joined at

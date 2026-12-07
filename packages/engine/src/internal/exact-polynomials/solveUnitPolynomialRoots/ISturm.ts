@@ -1,5 +1,5 @@
-import type { ISturmPoint } from "./ISturmPoint";
 import { type IMotionKeyFraction } from "../motionKeyFraction";
+import type { ISturmPoint } from "./ISturmPoint";
 
 /** A square-free Sturm sequence and its evaluator. */
 export interface ISturm {

@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanHeadDomeHost, IAutoMovieLoftSectionFrame, IAutoMovieLoftViewSource, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadDomeHost,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftViewSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Locate a plane using an already-admitted identical parent source.

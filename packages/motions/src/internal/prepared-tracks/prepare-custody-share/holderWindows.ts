@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import type { IShareKey } from "./IShareKey";
 import type { IShareHolder } from "./IShareHolder";
+import type { IShareKey } from "./IShareKey";
 
 /** Resolve shared windows and require continuous coverage of the path. */
 export function holderWindows<Instant extends string>(

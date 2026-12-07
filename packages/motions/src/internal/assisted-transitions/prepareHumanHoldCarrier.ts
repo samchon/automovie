@@ -1,10 +1,15 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPerformanceState, IAutoMovieResolvedBone, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { prepareHumanPerformanceBones } from "../human-performance-reading/prepareHumanPerformanceBones";
 import { prepareHumanPerformanceHand } from "../human-performance-reading/prepareHumanPerformanceHand";
-import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-
+import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import { prepareSocket } from "./prepare-human-hold-carrier/prepareSocket";
 
 /**

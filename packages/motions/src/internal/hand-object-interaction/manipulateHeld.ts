@@ -1,3 +1,12 @@
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -19,24 +28,16 @@ import type {
   IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
-import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
+import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
-import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
 
 /**
  * Plan keyed presses by the free thumb of the hand that holds a prop.

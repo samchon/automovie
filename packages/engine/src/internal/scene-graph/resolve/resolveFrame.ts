@@ -1,4 +1,8 @@
-import type { IAutoMovieResolveInput, IAutoMovieResolveOutput } from "@automovie/interface";
+import type {
+  IAutoMovieResolveInput,
+  IAutoMovieResolveOutput,
+} from "@automovie/interface";
+
 import { prepareResolveFrame } from "./prepareResolveFrame";
 
 /**

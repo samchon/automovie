@@ -1,5 +1,4 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { FOOTBALL_FLAG_LENGTH } from "../internal/sport-implements/FOOTBALL_FLAG_LENGTH";
 import { FOOTBALL_FLAG_THICKNESS } from "../internal/sport-implements/FOOTBALL_FLAG_THICKNESS";
 import { FOOTBALL_FLAG_WIDTH } from "../internal/sport-implements/FOOTBALL_FLAG_WIDTH";

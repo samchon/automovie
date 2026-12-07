@@ -1,15 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { ratioArchetypeMassArithmetic } from "../physical-properties/ratioArchetypeMassArithmetic";
-import type { IPrimitiveMassArchetype } from "../physical-properties/IPrimitiveMassArchetype";
-import { primitiveMassArchetype } from "../physical-properties/primitiveMassArchetype";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArchetypeQuadrupedEars";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import type { IPrimitiveMassArchetype } from "../physical-properties/IPrimitiveMassArchetype";
 import { prepareQuadrupedEarsArchetype } from "../physical-properties/prepareQuadrupedEarsArchetype";
+import { primitiveMassArchetype } from "../physical-properties/primitiveMassArchetype";
+import { ratioArchetypeMassArithmetic } from "../physical-properties/ratioArchetypeMassArithmetic";
+import type { IQuadrupedProportionsHead } from "./IQuadrupedProportionsHead";
 import { layQuadrupedJaw as quadrupedJawLay } from "./layQuadrupedJaw";
 import { layQuadrupedLip as quadrupedLipLay } from "./layQuadrupedLip";
 import { layQuadrupedNostrils as quadrupedNostrilsLay } from "./layQuadrupedNostrils";
-import type { IQuadrupedProportionsHead } from "./IQuadrupedProportionsHead";
 
 /** Head geometry operations shared by quadruped archetypes. */
 /**

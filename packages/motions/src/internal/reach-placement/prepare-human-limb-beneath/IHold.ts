@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPosture,
+} from "@automovie/interface";
+
 import type { IHumanLimbBeneath } from "../IHumanLimbBeneath";
 
 /** A track that may hold the limb. */

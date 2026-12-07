@@ -1,13 +1,21 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmLaw, IAutoMovieHumanArmPrior, IAutoMovieHumanLimbFrame, IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { HUMAN_HAND_VECTOR_TWO_PI } from "../../hand/hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmLaw,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanLimbFrame,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
+
 import { humanHandSideReflect } from "../../hand/hand-side/humanHandSideReflect";
 import { humanHandSideSidedFrame } from "../../hand/hand-side/humanHandSideSidedFrame";
+import { HUMAN_HAND_VECTOR_TWO_PI } from "../../hand/hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
 import { humanHandVectorMean } from "../../hand/hand-vector/humanHandVectorMean";
 import { humanLimbFrame } from "../../kinematics/limb-frame/humanLimbFrame";
 import { humanLimbFrameCarry } from "../../kinematics/limb-frame/humanLimbFrameCarry";
 import { humanLimbFrameLayer } from "../../kinematics/limb-frame/humanLimbFrameLayer";
+import { HUMAN_ARM_PRIOR_PRIOR } from "../arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 
 /**
  * The chain of a side.

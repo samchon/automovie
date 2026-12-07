@@ -1,9 +1,14 @@
-import type { IAutoMovieFamily, IAutoMovieLoftChain, IAutoMovieLoftSectionConnect, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieFamily,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionConnect,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { capture } from "./capture";
-import { bounds } from "./bounds";
-import { connect } from "./connect";
 import type { Layer } from "./Layer";
+import { bounds } from "./bounds";
+import { capture } from "./capture";
+import { connect } from "./connect";
 
 /**
  * Connect every layer span touching a section source by an explicit law.

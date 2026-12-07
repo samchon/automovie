@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanHeadBackProfile } from "@automovie/interface";
+
 import { humanSeamQuintic } from "../../seam/seam/humanSeamQuintic";
 
 /**
@@ -17,8 +18,7 @@ export function humanHeadBackProfileAt(
     return p.centre - p.reach * Math.sqrt(Math.max(0, 1 - u * u));
   }
   const h: number = p.occiput - p.ring.y;
-  if (y <= p.ring.y || h <= 0)
-    return p.ring.x + p.ring.slope * (y - p.ring.y);
+  if (y <= p.ring.y || h <= 0) return p.ring.x + p.ring.slope * (y - p.ring.y);
   return humanSeamQuintic(
     [[p.ring.x], [p.ring.slope], [0]],
     [[p.centre - p.reach], [0], [p.reach / (top * top)]],

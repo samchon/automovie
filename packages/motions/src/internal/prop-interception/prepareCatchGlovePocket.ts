@@ -1,5 +1,18 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanProp, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieResolvedBones } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";

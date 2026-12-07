@@ -1,7 +1,7 @@
 import type {
-  IAutoMoviePose,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanJoints,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 /**

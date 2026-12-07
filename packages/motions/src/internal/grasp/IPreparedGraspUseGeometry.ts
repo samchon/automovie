@@ -1,3 +1,4 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
 /**
  * The setup a presented key is built from.

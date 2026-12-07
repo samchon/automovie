@@ -1,7 +1,12 @@
-import type { IAutoMovieResult, IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieSolidBody,
+  IAutoMovieSolidClip,
+  IAutoMovieSolidCycle,
+} from "@automovie/interface";
 
-import { solidCycleRead } from "../solid-cycle/solidCycleRead";
 import { solidCyclePiece } from "../solid-cycle/solidCyclePiece";
+import { solidCycleRead } from "../solid-cycle/solidCycleRead";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
 import type { SolidClipDisposition } from "./SolidClipDisposition";

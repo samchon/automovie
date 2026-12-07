@@ -1,22 +1,27 @@
-import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieSceneCollision, IAutoMovieSubjectBox } from "@automovie/interface";
+import type {
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieSceneCollision,
+  IAutoMovieSubjectBox,
+} from "@automovie/interface";
 import * as THREE from "three";
-import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
-import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import { readCollisionTopology } from "./readCollisionTopology";
-import { admitCollisionVertices } from "./admitCollisionVertices";
-import type { ICollisionTopology } from "./ICollisionTopology";
-import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
-import { readCollisionWorldBox } from "./readCollisionWorldBox";
+
+import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
 import { readRigidDisplayedGeometry } from "../displayed-geometry/readRigidDisplayedGeometry";
 import { readSkinnedDisplayEnvelope } from "../displayed-geometry/readSkinnedDisplayEnvelope";
 import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
-import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { AddCollisionPart } from "./AddCollisionPart";
-import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
-import { readSkin } from "./readSkin";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
+import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import type { ICollisionTopology } from "./ICollisionTopology";
+import { admitCollisionVertices } from "./admitCollisionVertices";
+import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
+import { readCollisionTopology } from "./readCollisionTopology";
+import { readCollisionWorldBox } from "./readCollisionWorldBox";
+import { readSkin } from "./readSkin";
 
 /**
  * Read one ordinary drawn mesh: an exact box, a closed static surface or a
@@ -91,9 +96,7 @@ export function readCollisionMesh(
       .applyMatrix4(world);
   }
   const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
-    localBox === null
-      ? null
-      : placeDisplayedBox(identity.id, localBox, world);
+    localBox === null ? null : placeDisplayedBox(identity.id, localBox, world);
   if (box !== null)
     return add(
       {

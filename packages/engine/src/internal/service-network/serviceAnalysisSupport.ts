@@ -5,6 +5,7 @@ import type {
   IAutoMovieServiceCheckReport,
   IAutoMovieServicePenetration,
 } from "@automovie/interface";
+
 import {
   builtSpaceStatesVolume,
 } from "../built-space-volume/builtSpaceStatesVolume";

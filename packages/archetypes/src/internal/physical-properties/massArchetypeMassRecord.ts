@@ -8,6 +8,5 @@
  * @throws {Error} Unless mass is positive.
  */
 export function massArchetypeMassRecord(value: number): void {
-  if (value <= 0)
-    throw new Error("Mass properties need a positive total mass");
+  if (value <= 0) throw new Error("Mass properties need a positive total mass");
 }

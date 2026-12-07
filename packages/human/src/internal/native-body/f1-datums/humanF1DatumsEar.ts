@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanSegmentFrame, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanSkinDatum } from "../../../generation/AutoMovieHumanSkinDatum";
 import { humanSkinDatumAttach } from "../../body-surface/skin-datum/humanSkinDatumAttach";
 import { humanSkinDatumSkin } from "../../body-surface/skin-datum/humanSkinDatumSkin";

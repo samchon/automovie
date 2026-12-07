@@ -15,18 +15,19 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { humanFootBones } from "../foot-support/humanFootBones";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
+
 import { prepareReadHumanJacobian } from "../arm-trajectory/kinematics/prepareReadHumanJacobian";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import type { ISupport as IPrepareHumanTrunkBalanceSupport } from "./prepare-human-trunk-balance/ISupport";
+import { humanFootBones } from "../foot-support/humanFootBones";
+import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { Balance } from "./prepare-human-trunk-balance/Balance";
 import { FLEXION } from "./prepare-human-trunk-balance/FLEXION";
 import type { IArc } from "./prepare-human-trunk-balance/IArc";
+import type { ISupport as IPrepareHumanTrunkBalanceSupport } from "./prepare-human-trunk-balance/ISupport";
 import { crossings } from "./prepare-human-trunk-balance/crossings";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /**
  * Tilt a supported trunk only enough to put its centre over its actual foot

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SNORKEL_BANDS } from "../internal/handheld-accessories/SNORKEL_BANDS";
 import { SNORKEL_UNITS } from "../internal/handheld-accessories/SNORKEL_UNITS";
 import { createSnorkelArchetype } from "../internal/handheld-accessories/createSnorkelArchetype";

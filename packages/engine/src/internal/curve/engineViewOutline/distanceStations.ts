@@ -1,4 +1,8 @@
-import type { IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+} from "@automovie/interface";
+
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { station as stationViewParameter } from "../engineViewParameter/station";
@@ -40,14 +44,8 @@ export function distanceStations(
       .filter((s: number): boolean => s > domain[0] && s < domain[1]),
     domain[1],
   ];
-  const start: number = atViewParameter(
-    outline.parameter,
-    domain[0],
-  );
-  const end: number = atViewParameter(
-    outline.parameter,
-    domain[1],
-  );
+  const start: number = atViewParameter(outline.parameter, domain[0]);
+  const end: number = atViewParameter(outline.parameter, domain[1]);
   for (let i: number = 0; i + 1 < xs.length; i++) {
     const x0: number = xs[i]!;
     const h: number = xs[i + 1]! - x0;

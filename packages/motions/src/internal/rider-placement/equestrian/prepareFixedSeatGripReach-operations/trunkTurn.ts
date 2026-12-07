@@ -1,5 +1,11 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
-import type { IAutoMovieBone, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  IAutoMovieBone,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import { angle } from "./angle";
 import { excursion } from "./excursion";
 import { restTurn } from "./restTurn";

@@ -1,8 +1,8 @@
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { FINGER as HUMAN_PROP_SWEEP_COLLIDERS_FINGER } from "./FINGER";
 import { size as humanPropSweepCollidersSize } from "./size";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * The colliders a prop's flight sweep reads (`HumanPropSweep`): how far a prop

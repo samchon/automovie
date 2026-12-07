@@ -1,9 +1,10 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanKneel,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanKneel,
 } from "@automovie/interface";
+
 import type { IKneelPhase } from "./IKneelPhase";
 
 /*

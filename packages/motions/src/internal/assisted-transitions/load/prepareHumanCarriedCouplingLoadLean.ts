@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanCarriedCouplingPoseStood } from "../placement/prepareHumanCarriedCouplingPoseStood";
 import type { IHumanCarriedCouplingLoadStanding } from "./IHumanCarriedCouplingLoadStanding";
 import { prepareHumanCarriedCouplingLoadStanding } from "./prepareHumanCarriedCouplingLoadStanding";
-import { prepareHumanCarriedCouplingPoseStood } from "../placement/prepareHumanCarriedCouplingPoseStood";
 
 /**
  * The tip of a bearer standing still in the coupling's stance that brings its

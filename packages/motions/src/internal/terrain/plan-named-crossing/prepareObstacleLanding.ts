@@ -2,9 +2,16 @@ import {
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMovieRigidTransform } from "@automovie/interface";
-import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
 import { refusal as crossingSurfaceRefusal } from "../crossing-surface/refusal";
 import { BEYOND } from "./BEYOND";
 import type { ILanding } from "./ILanding";

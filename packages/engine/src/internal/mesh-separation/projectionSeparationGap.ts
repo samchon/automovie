@@ -12,7 +12,5 @@ export function projectionSeparationGap(
     adjacentFloat64(leftLow - rightHigh, false),
     adjacentFloat64(rightLow - leftHigh, false),
   );
-  return gap > 0
-    ? Math.max(0, adjacentFloat64(gap / normUpper, false))
-    : 0;
+  return gap > 0 ? Math.max(0, adjacentFloat64(gap / normUpper, false)) : 0;
 }

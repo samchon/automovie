@@ -1,4 +1,7 @@
-import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPreparedPosture,
+} from "@automovie/interface";
 
 import type { IHumanRetiming } from "../action-admission/IHumanRetiming";
 import { retimeHumanTrackRead as retimeRead } from "./retimeHumanTrackRead";

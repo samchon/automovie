@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionFrameTargetOffset, IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionFrameTargetSite,
+} from "@automovie/interface";
 
-import { stagedHangHoldName } from "./stagedHangHoldName";
 import { OFFSET } from "./read-staged-hang-hold/OFFSET";
+import { stagedHangHoldName } from "./stagedHangHoldName";
 
 /** Recover a placed contact's exact offset on the named site. */
 export function readStagedHangHold(

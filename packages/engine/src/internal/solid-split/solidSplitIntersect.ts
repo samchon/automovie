@@ -1,6 +1,14 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { MOTION_KEY_ZERO, addMotionKeyFractions, divideMotionKeyFractions, multiplyMotionKeyFractions, roundMotionKeyFraction, subtractMotionKeyFractions, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import {
+  MOTION_KEY_ZERO,
+  addMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { ISolidSplitVertex } from "./ISolidSplitVertex";
 import type { SolidSplitScalar } from "./SolidSplitScalar";
 
@@ -16,7 +24,10 @@ export function solidSplitIntersect(a: ISolidSplitVertex, b: ISolidSplitVertex):
     return roundMotionKeyFraction(
       addMotionKeyFractions(
         from,
-        multiplyMotionKeyFractions(fraction, subtractMotionKeyFractions(toMotionKeyFraction(b), from)),
+        multiplyMotionKeyFractions(
+          fraction,
+          subtractMotionKeyFractions(toMotionKeyFraction(b), from),
+        ),
       ),
     );
   }

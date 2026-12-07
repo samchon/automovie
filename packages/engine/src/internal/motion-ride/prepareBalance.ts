@@ -1,4 +1,9 @@
-import type { IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionRide } from "@automovie/interface";
+import type {
+  IAutoMovieMotionRide,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 

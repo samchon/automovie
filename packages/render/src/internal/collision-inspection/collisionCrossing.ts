@@ -1,7 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { ISign } from "./ISign";
-import { normalProduct } from "./normalProduct";
 import { certifiedSign } from "./certifiedSign";
+import { normalProduct } from "./normalProduct";
 
 /**
  * Classify a positive X-axis ray crossing. The YZ edge determinants must

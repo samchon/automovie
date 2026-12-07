@@ -1,5 +1,9 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieFitHumanPhysicalStandingPose, IAutoMoviePhysicalJoint, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFitHumanPhysicalStandingPose,
+  IAutoMoviePhysicalJoint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { HumanPhysicalSolePoses } from "./HumanPhysicalSolePoses";
 

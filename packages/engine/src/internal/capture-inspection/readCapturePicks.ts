@@ -1,5 +1,6 @@
-import { isCapturePick } from "./isCapturePick";
 import type { IAutoMovieInspectionPick } from "@automovie/interface";
+
+import { isCapturePick } from "./isCapturePick";
 
 /**
  * Read the picks a drawn row records: what lies under each point the capture

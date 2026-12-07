@@ -1,4 +1,7 @@
-import type { IAutoMovieComposition, IAutoMovieMotionHumanPerformance } from "@automovie/interface";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieMotionHumanPerformance,
+} from "@automovie/interface";
 
 /** Read whether a subject has an authored overlay or layer, including waiting ones. */
 export function prepareAdditionalDisplay(

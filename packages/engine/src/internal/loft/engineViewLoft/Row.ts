@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
 
 /** One emitted station's plane, radius reader and quarter metadata. */
 export interface Row {

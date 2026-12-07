@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { IWorkingSeatRidePlanWritten } from "./IWorkingSeatRidePlanWritten";
 
 /**

@@ -6,6 +6,7 @@ import type {
   IAutoMovieSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IBuiltRouteFloor } from "../built-route-floor/IBuiltRouteFloor";
 import {
   prepareBuiltRouteFloor,
@@ -71,9 +72,7 @@ export function floorReader(
     prepared.set(space, floors);
     const surfaces = surfacesBySpace.get(space);
     if (surfaces === undefined) return floors;
-    const bounded: boolean = builtSpaceStatesVolume(
-      record,
-    );
+    const bounded: boolean = builtSpaceStatesVolume(record);
     const contains = bounded && prepareBuiltSpaceContainment(record);
     const obstacles = obstaclesBySpace.get(space) ?? [];
     const serving = connectorsBySpace.get(space) ?? [];

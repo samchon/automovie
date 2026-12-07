@@ -11,10 +11,7 @@ export function selectPiece(
   const turn: number = 2 * Math.PI;
   const quarter: number = Math.PI / 2;
   const remainder: number = phi % turn;
-  const index: number = Math.min(
-    3,
-    Math.floor(Math.abs(remainder) / quarter),
-  );
+  const index: number = Math.min(3, Math.floor(Math.abs(remainder) / quarter));
   const distance: number = Math.abs(remainder) - index * quarter;
   const reflected: boolean = remainder < 0 && distance !== 0;
   const q: number = reflected

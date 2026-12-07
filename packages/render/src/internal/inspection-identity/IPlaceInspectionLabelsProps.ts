@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import type { IPlaceInspectionLabelsPropsBox } from "./IPlaceInspectionLabelsPropsBox";
 
 export interface IPlaceInspectionLabelsProps {

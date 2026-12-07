@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ILongToolStrokeProps } from "./ILongToolStrokeProps";
-import type { ILongToolStrokePose } from "./ILongToolStrokePose";
-import type { ILongToolStroke } from "./ILongToolStroke";
 import { UP } from "../reference-frames/UP";
+import type { ILongToolStroke } from "./ILongToolStroke";
+import type { ILongToolStrokePose } from "./ILongToolStrokePose";
+import type { ILongToolStrokeProps } from "./ILongToolStrokeProps";
 
 /** Prepare the timed poses and events of a long-tool stroke. */
 export function prepareLongToolStroke(

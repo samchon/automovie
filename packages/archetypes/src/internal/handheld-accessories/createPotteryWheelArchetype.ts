@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -99,7 +100,11 @@ export function createPotteryWheelArchetype(
     kind: "socket",
     rides: "raise",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top + POTTERY_WHEEL_SIZE.start, POTTERY_WHEEL_SIZE.clay),
+      AutoMovieEngineVector3.create(
+        0,
+        top + POTTERY_WHEEL_SIZE.start,
+        POTTERY_WHEEL_SIZE.clay,
+      ),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),

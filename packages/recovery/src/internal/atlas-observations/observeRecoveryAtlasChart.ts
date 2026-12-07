@@ -11,6 +11,7 @@ import type {
   IAutoMovieRecoveryPendingChartObservation,
   IAutoMovieRecoverySourceComponent,
 } from "@automovie/interface";
+
 import {
   refineRecoveryChartBoundaryChords,
 } from "../chart-boundaries/refineRecoveryChartBoundaryChords";
@@ -172,15 +173,13 @@ export function observeRecoveryAtlasChart(
       duplicatedFanVertices = cut.duplicatedFanVertices;
       sourceAreaDifferenceMm2 = cut.sourceAreaDifferenceMm2;
     }
-    const disk: IAutoMovieRecoveryDiskChart.IResult = prepareRecoveryDiskChart(
-      {
-        verticesMm: positions,
-        triangles,
-        vertexKeys: keys,
-        boundaryCycle,
-        cornerDegrees: input.cornerDegrees,
-      },
-    );
+    const disk: IAutoMovieRecoveryDiskChart.IResult = prepareRecoveryDiskChart({
+      verticesMm: positions,
+      triangles,
+      vertexKeys: keys,
+      boundaryCycle,
+      cornerDegrees: input.cornerDegrees,
+    });
     sides = disk.sides;
     insertions = disk.insertedBoundaryVertices;
     const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult =

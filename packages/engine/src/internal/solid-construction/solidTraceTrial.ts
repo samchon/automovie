@@ -24,12 +24,7 @@ export function solidTraceTrial(
     const jet: IAutoMovieSolidSurface.IJet | null =
       AutoMovieEngineSolidDomain.jet(current, u, v);
     return jet === null
-      ? rejectSolidTraceTrial(
-          observation,
-          "host-jet-unavailable",
-          [u, v],
-          face,
-        )
+      ? rejectSolidTraceTrial(observation, "host-jet-unavailable", [u, v], face)
       : { face, u, v, crossed: false, jet };
   }
   if (!canCross)

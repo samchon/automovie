@@ -18,10 +18,7 @@ export function humanPosturePreparationArticulated(placed: IHumanPosturePreparat
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     placed.solved;
   const joints: IAutoMovieMotionHumanPosture["joints"] = Object.fromEntries(
-    solved.pose.joints.map((joint) => [
-      joint.bone,
-      humanJointTriple(joint),
-    ]),
+    solved.pose.joints.map((joint) => [joint.bone, humanJointTriple(joint)]),
   );
   const posture: IAutoMovieMotionHumanPosture = placed.posture;
   return {

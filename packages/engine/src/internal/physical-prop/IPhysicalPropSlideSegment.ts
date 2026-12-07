@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameSample, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Read a moving segment by elapsed seconds on the slide clock. */
 export interface IPhysicalPropSlideSegment {

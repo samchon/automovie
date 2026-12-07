@@ -1,11 +1,24 @@
-import { IAutoMovieAnalysisMetric, IAutoMovieAnalysisMetricGap, IAutoMovieAnalysisRun, IAutoMovieAnalysisSample, IAutoMovieAnalysisWarning, type IAutoMovieAcousticPartition, type IAutoMovieAcousticReceiver, type IAutoMovieAcousticRequest, type IAutoMovieAcousticSource, type IAutoMovieAcousticSurface, type IAutoMovieAnalyzeAcoustics } from "@automovie/interface";
+import {
+  IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisMetricGap,
+  IAutoMovieAnalysisRun,
+  IAutoMovieAnalysisSample,
+  IAutoMovieAnalysisWarning,
+  type IAutoMovieAcousticPartition,
+  type IAutoMovieAcousticReceiver,
+  type IAutoMovieAcousticRequest,
+  type IAutoMovieAcousticSource,
+  type IAutoMovieAcousticSurface,
+  type IAutoMovieAnalyzeAcoustics,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSabineConstant } from "../../analysis/AutoMovieEngineSabineConstant";
 import { analysisMetric } from "../analysis-run/analysisMetric";
 import { sealAnalysisRun } from "../analysis-run/sealAnalysisRun";
 import { warnAnalysisTargetKeys } from "../analysis-run/warnAnalysisTargetKeys";
+import type { IAnalyzeAcousticsMetricEntry } from "./IAnalyzeAcousticsMetricEntry";
 import { acousticSettings } from "./acousticSettings";
 import { directField } from "./directField";
-import type { IAnalyzeAcousticsMetricEntry } from "./IAnalyzeAcousticsMetricEntry";
 import { validateAcousticRequest } from "./validateAcousticRequest";
 
 export function analyzeRoomAcoustics(
@@ -66,9 +79,7 @@ export function analyzeRoomAcoustics(
   const levels: number[] | null =
     diffuse === null || request.sources.length === 0
       ? null
-      : direct.map(
-          (field: number): number => 10 * Math.log10(field + diffuse),
-        );
+      : direct.map((field: number): number => 10 * Math.log10(field + diffuse));
   const noField: IAutoMovieAnalysisMetricGap =
     request.sources.length === 0
       ? {

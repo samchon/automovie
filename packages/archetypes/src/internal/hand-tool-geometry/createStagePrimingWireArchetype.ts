@@ -1,16 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { PRIMING_WIRE } from "./PRIMING_WIRE";
-
+import { AutoMovieArchetypeStagePrimingWire } from "../../props/AutoMovieArchetypeStagePrimingWire";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
+import { PRIMING_WIRE } from "./PRIMING_WIRE";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
-
-import { AutoMovieArchetypeStagePrimingWire } from "../../props/AutoMovieArchetypeStagePrimingWire";
 
 /** Inert priming-wire display prop with a ring pinch and a tip locator. */
 export function createStagePrimingWireArchetype(
@@ -25,10 +21,10 @@ export function createStagePrimingWireArchetype(
     d,
   }: IHandToolDrawPrepareResult<"primingWire", AutoMovieArchetypeStagePrimingWire.Affordance> =
     prepareHandToolDraw<"primingWire", AutoMovieArchetypeStagePrimingWire.Affordance>(
-    "primingWire",
-    params,
-    seed,
-  );
+      "primingWire",
+      params,
+      seed,
+    );
   const length: number = d.length;
 
   // The ring a finger and thumb pinch, then the stem to its point.

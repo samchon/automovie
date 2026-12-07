@@ -1,11 +1,21 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedRoot, IAutoMovieMotionHumanPreparedInput } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { readHumanPostureRootFrame } from "../reference-frames/readHumanPostureRootFrame";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { readHumanPostureRootFrame } from "../reference-frames/readHumanPostureRootFrame";
 import type { IPrepareHumanWarpRootRootReader as IRootReader } from "./IPrepareHumanWarpRootRootReader";
 import type { IPrepareHumanWarpRootRootTrack as IRootTrack } from "./IPrepareHumanWarpRootRootTrack";
 

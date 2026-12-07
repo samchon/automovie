@@ -18,10 +18,7 @@ export function resolvePhysicalRecoveryStep(
    * @param resolved When the step was resolved, local seconds, and how.
    * @returns A new list, or the input itself when the limb has no record.
    */
-  const at: number = physicalRecoveryStepRecord(
-    steps,
-    bone,
-  );
+  const at: number = physicalRecoveryStepRecord(steps, bone);
   return at < 0
     ? steps
     : steps.map(

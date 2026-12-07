@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * One hand read at a second: the hand's request on the stroke's goal and the

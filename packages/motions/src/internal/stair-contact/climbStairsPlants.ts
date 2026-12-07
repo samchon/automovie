@@ -2,9 +2,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
+
 import type { IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
-import { footPlants } from "./climb-stairs-plants/footPlants";
 import type { IClimbStairsPlantsFlight } from "./climb-stairs-plants/IClimbStairsPlantsFlight";
+import { footPlants } from "./climb-stairs-plants/footPlants";
 
 /**
  * A stair climb's plant windows: each foot bears between its swings, from the

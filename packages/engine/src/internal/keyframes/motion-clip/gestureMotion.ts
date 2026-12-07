@@ -5,6 +5,7 @@ import {
   IAutoMovieMotion,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { AutoMovieEngineTransform } from "../../../math/AutoMovieEngineTransform";
 import { prepareKey } from "./prepareKey";
 
@@ -339,42 +340,6 @@ const JUMP_STOPS: readonly IJumpStop[] = [
   { ratio: 1, rootY: 0, legFlex: 0 }, // recover
 ];
 
-interface IJumpStop {
-  /** Its share of the jump's duration. */
-  ratio: number;
-
-  /** The root's rise, metres. */
-  rootY: number;
-
-  /** The legs' bend, degrees. */
-  legFlex: number;
-}
-
-/**
- * The pose at a jump stop: symmetric leg bend + a root risen to `rootY`.
- */
-function jumpPose(
-  skeleton: string,
-  rootY: number,
-  legFlex: number,
-): IAutoMoviePose {
-  const knee: number = Math.min(legFlex * 1.4, 62);
-  return {
-    skeleton,
-    root: AutoMovieEngineTransform.of(
-      { x: 0, y: rootY, z: 0 },
-      { x: 0, y: 0, z: 0, w: 1 },
-    ),
-    joints: [
-      gestureJoint("leftUpperLeg", { flexion: legFlex }),
-      gestureJoint("rightUpperLeg", { flexion: legFlex }),
-      gestureJoint("leftLowerLeg", { flexion: knee }),
-      gestureJoint("rightLowerLeg", { flexion: knee }),
-      gestureJoint("spine", { flexion: legFlex * 0.12 }),
-    ],
-  };
-}
-
 /**
  * Bake a supported generic gesture or jump over the requested duration using
  * engine-authored clinical stops; targeted strike and unknown kinds return
@@ -409,4 +374,40 @@ export function gestureMotion(
       }),
   );
   return { id, skeleton, duration, loop: "none", keyframes };
+}
+
+interface IJumpStop {
+  /** Its share of the jump's duration. */
+  ratio: number;
+
+  /** The root's rise, metres. */
+  rootY: number;
+
+  /** The legs' bend, degrees. */
+  legFlex: number;
+}
+
+/**
+ * The pose at a jump stop: symmetric leg bend + a root risen to `rootY`.
+ */
+function jumpPose(
+  skeleton: string,
+  rootY: number,
+  legFlex: number,
+): IAutoMoviePose {
+  const knee: number = Math.min(legFlex * 1.4, 62);
+  return {
+    skeleton,
+    root: AutoMovieEngineTransform.of(
+      { x: 0, y: rootY, z: 0 },
+      { x: 0, y: 0, z: 0, w: 1 },
+    ),
+    joints: [
+      gestureJoint("leftUpperLeg", { flexion: legFlex }),
+      gestureJoint("rightUpperLeg", { flexion: legFlex }),
+      gestureJoint("leftLowerLeg", { flexion: knee }),
+      gestureJoint("rightLowerLeg", { flexion: knee }),
+      gestureJoint("spine", { flexion: legFlex * 0.12 }),
+    ],
+  };
 }

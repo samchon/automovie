@@ -1,13 +1,22 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
-import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import type { IHumanShuffle } from "./IHumanShuffle";
+import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { prepareCircled } from "./prepare-swing-human-shuffle-foot/prepareCircled";
 import { prepareStraight } from "./prepare-swing-human-shuffle-foot/prepareStraight";
 

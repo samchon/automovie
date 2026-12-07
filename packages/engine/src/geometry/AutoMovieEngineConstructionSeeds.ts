@@ -57,6 +57,14 @@ export namespace AutoMovieEngineConstructionSeeds {
     tolerance: number,
     trace?: IAutoMovieConstructionSeedTrace.Sink,
   ): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"]> {
-    return createConstructionSeeds(seed, part, layers, host, face, tolerance, trace);
+    return createConstructionSeeds(
+      seed,
+      part,
+      layers,
+      host,
+      face,
+      tolerance,
+      trace,
+    );
   }
 }

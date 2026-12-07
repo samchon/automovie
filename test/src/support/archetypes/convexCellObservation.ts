@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { convexCellClosedBox } from "./convexCellClosedBox";
 import { qclose } from "../numeric/qclose";
 import { vclose } from "../numeric/vclose";
+import { convexCellClosedBox } from "./convexCellClosedBox";
 
 /**
  * Observe actual convex-cell meshes and colliders against authored box fixtures.

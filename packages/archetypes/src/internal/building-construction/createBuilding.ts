@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
+import type { IBuildingPlansPlan } from "./IBuildingPlansPlan";
 import { assembleBuilding } from "./assembleBuilding";
 import { buildingPlans } from "./buildingPlans";
-import type { IBuildingPlansPlan } from "./IBuildingPlansPlan";
 
 /**
  * Prepare a placed building from metre floor plans or an exterior footprint.

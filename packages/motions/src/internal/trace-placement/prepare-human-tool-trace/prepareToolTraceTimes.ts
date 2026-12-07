@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanTraceKeySeconds } from "../../trace-timing/admitHumanTraceKeySeconds";
 import { humanTraceRatioTimes } from "../../trace-timing/humanTraceRatioTimes";

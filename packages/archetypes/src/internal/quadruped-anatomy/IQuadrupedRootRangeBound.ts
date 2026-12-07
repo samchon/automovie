@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
 import type { IQuadrupedRootRangeRange } from "./IQuadrupedRootRangeRange";
 
 /**

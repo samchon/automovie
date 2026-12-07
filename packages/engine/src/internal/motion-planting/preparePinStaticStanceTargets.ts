@@ -1,7 +1,11 @@
-import { type IAutoMoviePinStanceTargets, type IAutoMovieFootPlant, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieFootPlant,
+  type IAutoMoviePinStanceTargets,
+} from "@automovie/interface";
 
-import type { IStaticPinLeg } from "./IStaticPinLeg";
 import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import type { IStaticPinLeg } from "./IStaticPinLeg";
 import { sampleSteps } from "./sampleSteps";
 import { stanceRuns } from "./stanceRuns";
 import { stepVelocity } from "./stepVelocity";

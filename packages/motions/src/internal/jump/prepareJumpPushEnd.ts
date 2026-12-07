@@ -7,18 +7,18 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
-import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
-import { prepareHumanFrameFixedPoint } from "./prepareHumanFrameFixedPoint";
-import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
 import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
-import { JUMP_PUSH_HEEL } from "./JUMP_PUSH_HEEL";
-import { prepareJumpPushStanding } from "./prepareJumpPushStanding";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import type { IJumpPushProps } from "./IJumpPushProps";
+import { JUMP_PUSH_HEEL } from "./JUMP_PUSH_HEEL";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
+import { prepareHumanFrameFixedPoint } from "./prepareHumanFrameFixedPoint";
+import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
+import { prepareJumpPushStanding } from "./prepareJumpPushStanding";
 
 /**
  * The raw end of the planted push, shared with the airborne initial state. All
@@ -74,11 +74,7 @@ export function prepareJumpPushEnd(
   );
   // The push writer's own rule at its end, read at the hip the planted leg
   // stands from (`prepareJumpPushStanding`), so the end meets the push it ends.
-  const asked: number = Math.min(
-    props.supportPitch,
-    0,
-    -JUMP_PUSH_HEEL,
-  );
+  const asked: number = Math.min(props.supportPitch, 0, -JUMP_PUSH_HEEL);
   const ankle: IAutoMovieVector3 = pivot(asked).ankle;
   const contact: IAutoMovieVector3 = prepareHumanFootOffset(
     props.body,

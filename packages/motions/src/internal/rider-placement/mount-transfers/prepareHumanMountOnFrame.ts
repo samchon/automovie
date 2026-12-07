@@ -5,13 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
 import { HUMAN_MOUNT_LEAN } from "./HUMAN_MOUNT_LEAN";
 import { HUMAN_MOUNT_OPEN } from "./HUMAN_MOUNT_OPEN";
 import type { IHumanMountOnFrameClimb } from "./IHumanMountOnFrameClimb";
 import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
 import { humanMountOnFrameCrossing } from "./humanMountOnFrameCrossing";
-import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 
 /**
  * The trajectory's reader.
@@ -36,9 +36,7 @@ export function prepareHumanMountOnFrame(
   };
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const rootOf: ReturnType<typeof seatedPrepareRoot> = seatedPrepareRoot(
-    body,
-  );
+  const rootOf: ReturnType<typeof seatedPrepareRoot> = seatedPrepareRoot(body);
   const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
     prepareHumanTrunkPoseIncline();
   const finish: [AutoMovieHumanoidBone, readonly [number, number, number]][] =

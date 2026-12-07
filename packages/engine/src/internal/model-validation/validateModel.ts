@@ -10,12 +10,12 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import { validateAffordance } from "../affordance-admission/validateAffordance";
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
+import { validateAffordance } from "../affordance-admission/validateAffordance";
 import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { validateBody } from "../shape-validation/validateBody";
 import { validateMesh } from "../shape-validation/validateMesh";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { validateColor } from "../validation-diagnostics/validateColor";
 import { materialTextureSlots } from "./materialTextureSlots";
 import { validateAffordanceArticulation } from "./validateAffordanceArticulation";
@@ -195,11 +195,9 @@ export function validateModel(
 
   if (model.body !== null) validateBody(model.body, `${path}.body`, collector);
 
-  const profileValidation: IAutoMovieValidation = validateProfileCapabilities(
-    {
-      profiles: model.profiles ?? [],
-    },
-  );
+  const profileValidation: IAutoMovieValidation = validateProfileCapabilities({
+    profiles: model.profiles ?? [],
+  });
   collector.items.push(
     ...(profileValidation.success
       ? (profileValidation.warnings ?? [])
@@ -219,11 +217,7 @@ export function validateModel(
       collector,
     );
     affordances.forEach((affordance: IAutoMovieAffordance, i: number): void =>
-      validateAffordance(
-        affordance,
-        `${path}.affordances[${i}]`,
-        collector,
-      ),
+      validateAffordance(affordance, `${path}.affordances[${i}]`, collector),
     );
     validateAffordanceArticulation(
       affordances,

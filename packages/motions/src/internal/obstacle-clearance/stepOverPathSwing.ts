@@ -1,21 +1,30 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanClearance, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanClearance,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareHumanClearancePath } from "../pose-clearance/prepareHumanClearancePath";
-import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
-import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
-import type { IScope as IStepOverPathSwingScope } from "./step-over-path-swing/IScope";
-import type { ISwing as IStepOverPathSwingSwing } from "./step-over-path-swing/ISwing";
 import { MARGIN as STEP_OVER_MARGIN } from "../body-kinematics/step-over/MARGIN";
-import { TRAIL as STEP_OVER_TRAIL } from "../body-kinematics/step-over/TRAIL";
-import type { IPlan as IStepOverPathPlan } from "../foot-support/step-over-path/IPlan";
-import { TOE_UP as STEP_OVER_TOE_UP } from "../body-kinematics/step-over/TOE_UP";
 import { PUSH as STEP_OVER_PUSH } from "../body-kinematics/step-over/PUSH";
+import { TOE_UP as STEP_OVER_TOE_UP } from "../body-kinematics/step-over/TOE_UP";
+import { TRAIL as STEP_OVER_TRAIL } from "../body-kinematics/step-over/TRAIL";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
+import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
+import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
+import type { IPlan as IStepOverPathPlan } from "../foot-support/step-over-path/IPlan";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareHumanClearancePath } from "../pose-clearance/prepareHumanClearancePath";
 import type { StepOverPathSwingFootPoint as FootPoint } from "./StepOverPathSwingFootPoint";
 import type { StepOverPathSwingRockFoot as RockFoot } from "./StepOverPathSwingRockFoot";
+import type { IScope as IStepOverPathSwingScope } from "./step-over-path-swing/IScope";
+import type { ISwing as IStepOverPathSwingSwing } from "./step-over-path-swing/ISwing";
 
 /**
  * A step over's swings (`stepOverPath`): the heights each sole must clear over

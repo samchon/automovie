@@ -1,18 +1,21 @@
-import type { IAutoMovieHalfSpacePlane, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHalfSpacePlane,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IDrawingCellVolumeBasis } from "./IDrawingCellVolumeBasis";
-import type { IUnitPlane } from "./IUnitPlane";
-import { ON_PLANE_TOLERANCE } from "./ON_PLANE_TOLERANCE";
+import { prepareConvexHull2D as prepareConvexHull2DImplementation } from "../convex-hull/hullQueries/prepareConvexHull2D";
+import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { create as createVector3 } from "../vectors/vector3/create";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
-import { faceBasis } from "./faceBasis";
-import { intersectPlanes } from "./intersectPlanes";
 import { length as lengthVector3 } from "../vectors/vector3/length";
 import { normalize as normalizeVector3 } from "../vectors/vector3/normalize";
-import { prepareConvexHull2D as prepareConvexHull2DImplementation } from "../convex-hull/hullQueries/prepareConvexHull2D";
-import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import type { IDrawingCellVolumeBasis } from "./IDrawingCellVolumeBasis";
+import type { IUnitPlane } from "./IUnitPlane";
+import { ON_PLANE_TOLERANCE } from "./ON_PLANE_TOLERANCE";
+import { faceBasis } from "./faceBasis";
+import { intersectPlanes } from "./intersectPlanes";
 
 export function drawingCellVolume(
   planes: readonly IAutoMovieHalfSpacePlane[],
@@ -113,7 +116,6 @@ export function drawingCellVolume(
     );
     facing += area;
   }
-  if (lengthVector3(closure) > facing * ON_PLANE_TOLERANCE)
-    return null;
+  if (lengthVector3(closure) > facing * ON_PLANE_TOLERANCE) return null;
   return volume;
 }

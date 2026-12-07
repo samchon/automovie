@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareTwoBonePlacement } from "../internal/motion-chain/prepareTwoBonePlacement";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * Places a two-bone limb, such as an arm, a leg or a boom, so its end meets a

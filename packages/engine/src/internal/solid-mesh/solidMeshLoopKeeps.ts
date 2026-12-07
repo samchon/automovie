@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSolidMesh,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { solidCycleRead } from "../solid-cycle/solidCycleRead";
 import { solidMeshLoopMinimum } from "./solidMeshLoopMinimum";

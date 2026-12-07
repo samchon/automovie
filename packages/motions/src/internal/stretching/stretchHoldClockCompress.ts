@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionClockInstant,
 } from "@automovie/interface";
 
-import type { IStretchHoldClockCompressed } from "./IStretchHoldClockCompressed";
 import { motionClock } from "../phase-clock/motionClock";
+import type { IStretchHoldClockCompressed } from "./IStretchHoldClockCompressed";
 
 /**
  * Collapse the whole grid intervals of a stretch's hold onto its first one:

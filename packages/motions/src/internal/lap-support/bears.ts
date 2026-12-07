@@ -1,5 +1,5 @@
-import { SIT_ON_LAP_BEARING } from "./SIT_ON_LAP_BEARING";
 import type { IHumanMaterialContactPair } from "../material-contact/geometry/IHumanMaterialContactPair";
+import { SIT_ON_LAP_BEARING } from "./SIT_ON_LAP_BEARING";
 
 /**
  * Whether both thighs bear the pelvis.

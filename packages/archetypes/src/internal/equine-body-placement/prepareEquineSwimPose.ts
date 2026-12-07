@@ -8,14 +8,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import type { IQuadrupedWorldPosePose } from "../quadruped-placement/IQuadrupedWorldPosePose";
 import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
-import { parentEquineSwimPose } from "./parentEquineSwimPose";
 import type { IEquineSwimStrokeAngles } from "./IEquineSwimStrokeAngles";
+import { parentEquineSwimPose } from "./parentEquineSwimPose";
 import { prepareEquineSwimStroke } from "./prepareEquineSwimStroke";
 
 /**

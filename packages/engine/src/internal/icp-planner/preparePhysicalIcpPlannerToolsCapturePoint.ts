@@ -1,6 +1,6 @@
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
-import { interpolatePhysicalIcpPlannerTools } from "./interpolatePhysicalIcpPlannerTools";
 import { PHYSICAL_ICP_PLANNER_TOOLS_EPSILON } from "./PHYSICAL_ICP_PLANNER_TOOLS_EPSILON";
+import { interpolatePhysicalIcpPlannerTools } from "./interpolatePhysicalIcpPlannerTools";
 
 export function preparePhysicalIcpPlannerToolsCapturePoint(
   omega: number,

@@ -42,11 +42,7 @@ export function materialTextureSlots(
         overlay.baseColorTexture,
         "srgb",
       );
-      add(
-        `.overlays[${index}].normalTexture`,
-        overlay.normalTexture,
-        "linear",
-      );
+      add(`.overlays[${index}].normalTexture`, overlay.normalTexture, "linear");
     },
   );
   return slots;

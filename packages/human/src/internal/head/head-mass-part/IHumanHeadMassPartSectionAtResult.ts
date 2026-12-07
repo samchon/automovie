@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftSectionFrame, IAutoMovieViewSection } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
 
 /** Head mass section at a station, with its frame and four extents. */
 export interface IHumanHeadMassPartSectionAtResult {

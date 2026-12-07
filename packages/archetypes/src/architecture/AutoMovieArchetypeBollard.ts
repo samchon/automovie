@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createBollardArchetype } from "../internal/street-fixtures/createBollardArchetype";
 
 /** Public operations for Auto Movie Archetype Bollard. */

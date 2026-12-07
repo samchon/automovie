@@ -1,9 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCane } from "./AutoMovieArchetypeCane";
-import { AutoMovieArchetypeInfusionStand } from "./AutoMovieArchetypeInfusionStand";
-import { AutoMovieArchetypeWalker } from "./AutoMovieArchetypeWalker";
 import { CANE_HANDLE } from "../internal/mobility-aid-geometry/CANE_HANDLE";
 import { INFUSION_STAND } from "../internal/mobility-aid-geometry/INFUSION_STAND";
 import { MOBILITY_AID_BANDS } from "../internal/mobility-aid-geometry/MOBILITY_AID_BANDS";
@@ -11,6 +8,9 @@ import { MOBILITY_AID_MODELS } from "../internal/mobility-aid-geometry/MOBILITY_
 import { MOBILITY_AID_UNITS } from "../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
 import { WALKER_HANDLE_HEIGHTS } from "../internal/mobility-aid-geometry/WALKER_HANDLE_HEIGHTS";
 import { createMobilityAidArchetype } from "../internal/mobility-aid-geometry/createMobilityAidArchetype";
+import { AutoMovieArchetypeCane } from "./AutoMovieArchetypeCane";
+import { AutoMovieArchetypeInfusionStand } from "./AutoMovieArchetypeInfusionStand";
+import { AutoMovieArchetypeWalker } from "./AutoMovieArchetypeWalker";
 
 /** Constructs the mobility aid archetype from its recipe. */
 export namespace AutoMovieArchetypeMobilityAid {

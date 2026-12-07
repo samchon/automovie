@@ -1,19 +1,20 @@
 import type {
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import type { IHumanBodyFitMeritMerit } from "../IHumanBodyFitMeritMerit";
-import type { Candidate } from "./Candidate";
-import {
-  prepareHumanFitVariablesVector,
-} from "../variables/prepareHumanFitVariablesVector";
-import {
-  HUMAN_FIT_VARIABLES_BODY,
-} from "../variables/HUMAN_FIT_VARIABLES_BODY";
+
+import { HUMAN_BODY_FIT_TOLERANCE } from "../HUMAN_BODY_FIT_TOLERANCE";
 import type {
   IHumanBodyFitMeritEvaluation,
 } from "../IHumanBodyFitMeritEvaluation";
-import { HUMAN_BODY_FIT_TOLERANCE } from "../HUMAN_BODY_FIT_TOLERANCE";
+import type { IHumanBodyFitMeritMerit } from "../IHumanBodyFitMeritMerit";
+import {
+  HUMAN_FIT_VARIABLES_BODY,
+} from "../variables/HUMAN_FIT_VARIABLES_BODY";
+import {
+  prepareHumanFitVariablesVector,
+} from "../variables/prepareHumanFitVariablesVector";
+import type { Candidate } from "./Candidate";
 
 /**
  * Every world-height row changes by the same signed rigid translation. A common

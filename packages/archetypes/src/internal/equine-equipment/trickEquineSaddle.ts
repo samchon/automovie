@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import type { EquineTackDimensions } from "./EquineTackDimensions";
-
-import { EQUINE_SADDLE_TRICK } from "./EQUINE_SADDLE_TRICK";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
+import { EQUINE_SADDLE_TRICK } from "./EQUINE_SADDLE_TRICK";
+import type { EquineTackDimensions } from "./EquineTackDimensions";
 
 /**
  * Lay a trick rider's fittings on the riding saddle: a tall horn over the
@@ -60,7 +60,11 @@ export function trickEquineSaddle(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(sign * (EQUINE_SADDLE_SEAT_WIDTH / 2), top, pommel),
+        AutoMovieEngineVector3.create(
+          sign * (EQUINE_SADDLE_SEAT_WIDTH / 2),
+          top,
+          pommel,
+        ),
       ),
       extent: null,
       grip: "power",

@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IQuadrupedLimbPrepared } from "../quadruped-anatomy/IQuadrupedLimbPrepared";
 import { prepareQuadrupedLimb } from "../quadruped-anatomy/prepareQuadrupedLimb";
-
-import type { EquineTuckTuck } from "./EquineTuckTuck";
 import { EQUINE_TUCK_SHORTENING } from "./EQUINE_TUCK_SHORTENING";
+import type { EquineTuckTuck } from "./EquineTuckTuck";
 import { prepareEquineTuck } from "./prepareEquineTuck";
 
 /**

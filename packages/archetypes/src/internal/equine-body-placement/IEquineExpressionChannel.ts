@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { EquineExpressionConstantsHeld } from "../equine-animation-data/EquineExpressionConstantsHeld";
 
 /** A held expression cue with its envelope and its authored carriage, resolved once. */

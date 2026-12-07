@@ -1,5 +1,9 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { projectStaggerVectorToFloor } from "./stagger-pendulum/projectStaggerVectorToFloor";
 import type { IStaggerRecoveryPhase } from "./stagger-recover/IStaggerRecoveryPhase";
 import type { IStaggerRecoveryPhaseState } from "./stagger-recover/IStaggerRecoveryPhaseState";
@@ -42,7 +46,9 @@ export function prepareStaggerPendulumTrajectories(
   return {
     trajectory: (t: number): IAutoMovieVector3 => stateAt(t).s,
     pressure: (t: number): IAutoMovieVector3 =>
-      projectStaggerVectorToFloor(AutoMovieEngineVector3.add(centre, stateAt(t).p)),
+      projectStaggerVectorToFloor(
+        AutoMovieEngineVector3.add(centre, stateAt(t).p),
+      ),
     extrapolated: (t: number): IAutoMovieVector3 => {
       const { s, v }: ReturnType<typeof stateAt> = stateAt(t);
       return projectStaggerVectorToFloor(

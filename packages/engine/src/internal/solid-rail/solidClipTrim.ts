@@ -1,4 +1,9 @@
-import type { IAutoMovieResult, IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieSolidBody,
+  IAutoMovieSolidClip,
+  IAutoMovieSolidCycle,
+} from "@automovie/interface";
 
 import type { SolidClipDisposition } from "./SolidClipDisposition";
 import { solidClipClip } from "./solidClipClip";

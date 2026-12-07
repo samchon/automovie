@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidRegion, IAutoMovieMotionHumanEffectorHead } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanEffectorHead,
+} from "@automovie/interface";
 
 /**
  * The surface region each head point names.

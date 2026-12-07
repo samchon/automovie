@@ -1,13 +1,22 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileFlight, IAutoMovieVector3, IAutoMovieIntegrateMotionTrajectory, IAutoMovieProjectileDragInterval, IAutoMovieMotionTrajectoryInterval, IAutoMovieProjectileState } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionTrajectoryInterval,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileDragInterval,
+  IAutoMovieProjectileFlight,
+  IAutoMovieProjectileState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { integrateMotionTrajectoryStepImplementation } from "../motion-trajectory/integrateMotionTrajectoryStepImplementation";
+import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
+import { length, scale, subtract } from "../vectors/vector3";
 import type { IProjectileDragSearch } from "./IProjectileDragSearch";
 import { PROJECTILE_DRAG_INTEGRATION } from "./PROJECTILE_DRAG_INTEGRATION";
-import { projectileDragSearchStart } from "./projectileDragSearchStart";
-import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
-import { integrateMotionTrajectoryStepImplementation } from "../motion-trajectory/integrateMotionTrajectoryStepImplementation";
-import { length, scale, subtract } from "../vectors/vector3";
 import type { ProjectileDragFlightChunk } from "./ProjectileDragFlightChunk";
 import { flightProjectileDragFlightTime } from "./flightProjectileDragFlightTime";
+import { projectileDragSearchStart } from "./projectileDragSearchStart";
 
 /**
  * A projectile's flight under gravity and quadratic drag, read by time: `dx/dt
@@ -134,10 +143,7 @@ export function prepareProjectileDragFlight(
   const initial: IAutoMovieVector3 =
     wind === undefined
       ? projectile.velocity
-      : subtract(
-          projectile.velocity,
-          wind({ ...projectile.origin }, 0),
-        );
+      : subtract(projectile.velocity, wind({ ...projectile.origin }, 0));
   const v0: number = length(initial);
   const gravity: number = length(g);
 
@@ -281,7 +287,10 @@ export function prepareProjectileDragFlight(
   if (end !== undefined) {
     const chunks: ProjectileDragFlightChunk[] = [launch];
     extend(chunks, chunkIndex(end));
-    return reader((index: number): ProjectileDragFlightChunk => chunks[index]!, end);
+    return reader(
+      (index: number): ProjectileDragFlightChunk => chunks[index]!,
+      end,
+    );
   }
   function unrestricted(
     retained: readonly ProjectileDragFlightChunk[],
@@ -303,7 +312,9 @@ export function prepareProjectileDragFlight(
       return {
         flight: reader(read, flightProjectileDragFlightTime(through)),
         finish(lastTime: number): IAutoMovieProjectileFlight {
-          const end: number = chunkIndex(flightProjectileDragFlightTime(lastTime));
+          const end: number = chunkIndex(
+            flightProjectileDragFlightTime(lastTime),
+          );
           if (end <= last) return flight;
           read(end);
           return unrestricted(extended!.slice(0, end + 1));

@@ -1,10 +1,23 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMath, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import { BLEND } from "./BLEND";
-import type { IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanInterruptRow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSegment, IAutoMoviePose, IAutoMoviePoseJointCodec, IAutoMoviePoseState } from "@automovie/interface";
-import { carrySeatTransition } from "./carrySeatTransition";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+  IAutoMoviePoseJointCodec,
+  IAutoMoviePoseState,
+} from "@automovie/interface";
+
 import { humanRig } from "../body-kinematics/humanRig";
 import { prepareContinueHumanFrameWithCodec } from "../frame-composition/prepareContinueHumanFrameWithCodec";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
+import { BLEND } from "./BLEND";
+import { carrySeatTransition } from "./carrySeatTransition";
 
 /**
  * The transition into an action: the difference at the cut between what its

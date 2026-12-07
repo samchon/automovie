@@ -2,6 +2,7 @@ import type {
   IAutoMoviePolylineFit,
   IAutoMoviePolylineFitInput,
 } from "@automovie/interface";
+
 import { fitRecoveryBezierPolyline } from "../internal/polyline-fitting/fitRecoveryBezierPolyline";
 
 /** Fits ordered physical observations with adaptive tangent-constrained cubics. */

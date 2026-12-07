@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSail, type IAutoMovieEngineRefusal } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSail,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 
 /**

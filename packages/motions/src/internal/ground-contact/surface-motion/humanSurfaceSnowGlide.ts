@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanSurface,
   IAutoMovieMotionHumanSurfaceSnowGlide,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { normalizeSnowGlide } from "../../snow/normalizeSnowGlide";
 import { planSnowGlide } from "../../surface-glide/planSnowGlide";

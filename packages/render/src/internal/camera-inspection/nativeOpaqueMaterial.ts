@@ -1,10 +1,11 @@
 import * as THREE from "three";
+
+import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
-import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 
 /**
  * Admits only built-in rigid surface coverage reproduced by the binary mask.

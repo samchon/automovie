@@ -1,15 +1,15 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSkill,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { varyHumanQuantity as quantity } from "./varyHumanQuantity";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";
+import { varyHumanQuantity as quantity } from "./varyHumanQuantity";
 
 /** Apply a sampled fault to the matching prepared command. */
 export function varyHumanFault(

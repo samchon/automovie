@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanTrunkGuides, IAutoMovieHumanTrunkSection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkGuides,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
 
 import { HUMAN_TRUNK_GUIDES_SHARE } from "./HUMAN_TRUNK_GUIDES_SHARE";
 

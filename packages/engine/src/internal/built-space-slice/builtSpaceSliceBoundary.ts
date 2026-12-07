@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltSpace,
   IAutoMovieConvexSpaceCell,
 } from "@automovie/interface";
+
 import type { IBuiltSpaceSliceSegment } from "./IBuiltSpaceSliceSegment";
 import type { IInterval } from "./IInterval";
 import type { ISection } from "./ISection";

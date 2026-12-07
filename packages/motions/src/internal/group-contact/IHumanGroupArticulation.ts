@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
 import type { IHumanGroupSpeed } from "./IHumanGroupSpeed";
 
 export interface IHumanGroupArticulation {

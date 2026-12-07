@@ -10,6 +10,7 @@ import type {
   IAutoMovieRegisteredPlanarCurvePiece,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
+
 import {
   approximateRecoveryConicsAhn,
 } from "../conic-approximation/approximateRecoveryConicsAhn";
@@ -54,14 +55,11 @@ export function approximateRecoveryCompactCurve(
    * Hausdorff error or likeness. No source observation is retained in the
    * result.
    */
-  const diagnostics: string[] = validateRecoveryConicApproximation(
-    curve,
-    {
-      toleranceMm: options.toleranceMm,
-      maximumArcs: options.maximumPieces,
-      maximumDepth: options.maximumDepth,
-    },
-  );
+  const diagnostics: string[] = validateRecoveryConicApproximation(curve, {
+    toleranceMm: options.toleranceMm,
+    maximumArcs: options.maximumPieces,
+    maximumDepth: options.maximumDepth,
+  });
   if (options.maximumQueries < 1)
     diagnostics.push("A query budget of at least one is required.");
   if (
@@ -280,10 +278,7 @@ export function approximateRecoveryCompactCurve(
         p[0] + solution[2 + 2 * (j - 2)]!,
         p[1] + solution[3 + 2 * (j - 2)]!,
       ]);
-    controls.push(
-      [q[0] - solution[1]! * v[0], q[1] - solution[1]! * v[1]],
-      q,
-    );
+    controls.push([q[0] - solution[1]! * v[0], q[1] - solution[1]! * v[1]], q);
     return {
       kind: "polynomial",
       degree,
@@ -338,10 +333,7 @@ export function approximateRecoveryCompactCurve(
       if (t === piece.domain[0]) return 0;
       if (t === piece.domain[1]) return 1;
       const q: Readonly<AutoMovieVector2Tuple> = observe(t);
-      const delta: Readonly<AutoMovieVector2Tuple> = [
-        q[0] - p[0],
-        q[1] - p[1],
-      ];
+      const delta: Readonly<AutoMovieVector2Tuple> = [q[0] - p[0], q[1] - p[1]];
       if (area === 0) {
         const length: number = y[0] ** 2 + y[1] ** 2;
         return length === 0

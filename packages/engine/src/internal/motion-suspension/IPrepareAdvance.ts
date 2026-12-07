@@ -1,7 +1,6 @@
 import type { IState as IDampedOscillatorState } from "../secondary-motion/damped-oscillator/IState";
-
-import type { ILine } from "./ILine";
 import type { IAdvance } from "./IAdvance";
+import type { ILine } from "./ILine";
 
 export type IPrepareAdvance = (
   state: IDampedOscillatorState,

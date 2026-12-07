@@ -1,5 +1,5 @@
-import type { LongGunLockDrawn } from "./LongGunLockDrawn";
 import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
+import type { LongGunLockDrawn } from "./LongGunLockDrawn";
 
 /**
  * The front pipe's middle along the gun, metres: `ESTIMATES.rod.pipe` behind

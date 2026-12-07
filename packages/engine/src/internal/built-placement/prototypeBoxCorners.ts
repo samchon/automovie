@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltPopulation,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { boxCorners } from "../vectors/vector3/boxCorners";
 
 /*

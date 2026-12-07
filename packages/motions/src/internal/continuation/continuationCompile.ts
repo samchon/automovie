@@ -1,14 +1,24 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieComposition, IAutoMovieMotionHumanContinuation, IAutoMovieScheduleEntry, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanEntryState, IAutoMoviePose, IAutoMovieRigidTransform, IAutoMovieInteractionEvent } from "@automovie/interface";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieInteractionEvent,
+  IAutoMovieMotionHumanContinuation,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMoviePose,
+  IAutoMovieRigidTransform,
+  IAutoMovieScheduleEntry,
+} from "@automovie/interface";
 
-import { refuse } from "./refuse";
-import { count } from "./count";
+import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { checkFlights } from "./checkFlights";
 import { checkTail } from "./checkTail";
+import { count } from "./count";
+import { entryState } from "./entryState";
+import { joinEntry } from "./joinEntry";
+import { refuse } from "./refuse";
 import { same } from "./same";
 import { timing } from "./timing";
-import { joinEntry } from "./joinEntry";
-import { entryState } from "./entryState";
-import { checkFlights } from "./checkFlights";
 
 /**
  * Rebuild an authored take with a replacement after complete action groups.

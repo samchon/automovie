@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IGroomingPropDrawParams } from "../internal/handheld-accessories/IGroomingPropDrawParams";
-
 import { createToothbrushArchetype } from "../internal/handheld-accessories/createToothbrushArchetype";
 
 /** Constructs a toothbrush with an upward bristle contact and a handle grip. */

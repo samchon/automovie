@@ -1,4 +1,3 @@
-
 /** TwoProduct, Ogita, Rump and Oishi (2005), algorithm 3.3. */
 export function readGjkProductError(a: number, b: number, value: number): number {
   const absA: number = Math.abs(a);

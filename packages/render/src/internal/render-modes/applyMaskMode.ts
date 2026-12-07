@@ -1,18 +1,18 @@
 import * as THREE from "three";
 
+import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { colorForSemanticMaskIndex } from "../semantic-mask/colorForSemanticMaskIndex";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
-import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
-import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import type { IMaterialSwap } from "./IMaterialSwap";
 import type { RenderModeMesh } from "./RenderModeMesh";
-import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
+import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { restoreRenderModeState } from "./restoreRenderModeState";
+import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
 /**
  * Per-top-level-node flat colors on a black background.

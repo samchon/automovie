@@ -1,12 +1,16 @@
-import { AutoMovieEngineEntity, AutoMovieEngineMotionFrame } from "@automovie/engine";
+import {
+  AutoMovieEngineEntity,
+  AutoMovieEngineMotionFrame,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieMotionProp,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { articulate } from "../prop-motion/articulate";
+
 import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
+import { articulate } from "../prop-motion/articulate";
 
 /** Place the authored drives and bind the load to the displayed holder. */
 export function moveLoad<Machine extends string, Load extends string>(

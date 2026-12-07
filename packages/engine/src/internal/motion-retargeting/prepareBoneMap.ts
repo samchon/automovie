@@ -25,21 +25,13 @@ import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
  */
 export function prepareBoneMap(
   skeleton: IAutoMovieSkeleton,
-  topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(
-    skeleton,
-  ),
+  topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(skeleton),
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
   requested?: readonly AutoMovieHumanoidBone[],
 ): (pose: IAutoMoviePose) => IAutoMovieResolvedBones {
   const resolve: (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] =
-    prepareResolvePose(
-      skeleton,
-      jointAxes,
-      restFrames,
-      topology,
-      requested,
-    );
+    prepareResolvePose(skeleton, jointAxes, restFrames, topology, requested);
   return (pose: IAutoMoviePose): IAutoMovieResolvedBones => {
     const resolved: (IAutoMovieResolvedBone | undefined)[] =
       AutoMovieEngineBoneNames.map((): undefined => undefined);

@@ -1,5 +1,8 @@
 import { AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanSiteConstraints, IAutoMovieViewSection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSiteConstraints,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
 
 /** Prepare an invocation-local owner bounded by the actual named measurement sites. */
 export function humanSiteConstraintsCreate(): IAutoMovieHumanSiteConstraints.IOwner {

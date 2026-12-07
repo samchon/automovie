@@ -1,11 +1,19 @@
-import { type AutoMovieBernsteinPolynomial64, type AutoMovieVector3Tuple, type IAutoMovieBicubicAtlasTessellation64, type IAutoMovieCanonicalBoundaryPhase64, type IAutoMoviePrepareBicubicAtlasBoundary64, type IAutoMoviePrepareBicubicAtlasBoundary64Binding } from "@automovie/interface";
+import {
+  type AutoMovieBernsteinPolynomial64,
+  type AutoMovieVector3Tuple,
+  type IAutoMovieBicubicAtlasTessellation64,
+  type IAutoMovieCanonicalBoundaryPhase64,
+  type IAutoMoviePrepareBicubicAtlasBoundary64,
+  type IAutoMoviePrepareBicubicAtlasBoundary64Binding,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../../geometry/AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
+import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
+import { clone as clone64 } from "../engineCurveMath64/clone";
 import type { IAtlasIdentifiedPoint } from "./IAtlasIdentifiedPoint";
 import type { IPrepareBicubicAtlasBoundary64DeclaredItem } from "./IPrepareBicubicAtlasBoundary64DeclaredItem";
 import type { PrepareBicubicAtlasBoundary64Use } from "./PrepareBicubicAtlasBoundary64Use";
-import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
-import { clone as clone64 } from "../engineCurveMath64/clone";
 
 /**
  * Prepare canonical curves, coefficient identities and edge uses.

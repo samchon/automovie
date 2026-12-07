@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanRefusalAlternatives,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { PREFIX as HUMAN_HIT_TRACK_PREFIX } from "../human-hit-resolution/human-hit-track/PREFIX";
 import {
   UNPLAYED_HUMAN_ACTION_EVENT_FIX,
 } from "../performance-cues/UNPLAYED_HUMAN_ACTION_EVENT_FIX";
-import { PREFIX as HUMAN_HIT_TRACK_PREFIX } from "../human-hit-resolution/human-hit-track/PREFIX";
 
 /** Translate repairable scheduler errors with occurrence context while preserving law and timing errors by identity. */
 export function createHumanScheduleRefusal(

@@ -1,6 +1,9 @@
-import type { IAutoMovieMotionCycle, IAutoMovieSpeedProfile } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
+import type {
+  IAutoMovieMotionCycle,
+  IAutoMovieSpeedProfile,
+} from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import type { IAffine as IMotionCycleDistanceAffine } from "./IAffine";
 import type { IMark as IMotionCycleDistanceMark } from "./IMark";
 import { prepareAffineTurns } from "./prepareAffineTurns";

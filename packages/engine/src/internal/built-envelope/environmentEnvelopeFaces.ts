@@ -6,10 +6,12 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineEnvelopeFacadeLimit,
 } from "../../architecture/AutoMovieEngineEnvelopeFacadeLimit";
 import { PROBE_METERS } from "../built-space-observation/PROBE_METERS";
+import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
 import { outlineCentroid } from "../planar-outline/outlineCentroid";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
@@ -18,7 +20,6 @@ import { normalize } from "../vectors/vector3/normalize";
 import { scale } from "../vectors/vector3/scale";
 import { environmentBuildingOfSpace } from "./environmentBuildingOfSpace";
 import { placeOnFace } from "./placeOnFace";
-import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
 
 export function environmentEnvelopeFaces(
   environment: IAutoMovieBuiltEnvironment,
@@ -45,20 +46,11 @@ export function environmentEnvelopeFaces(
     );
     const normal: IAutoMovieVector3 = builtSpaceContainsPoint(
       space,
-      add(
-        centroid,
-        scale(
-          authored,
-          PROBE_METERS,
-        ),
-      ),
+      add(centroid, scale(authored, PROBE_METERS)),
     )
       ? scale(authored, -1)
       : authored;
-    const building: string = environmentBuildingOfSpace(
-      environment,
-      space.id,
-    );
+    const building: string = environmentBuildingOfSpace(environment, space.id);
     faces.push({
       boundary: boundary.id,
       building,

@@ -11,12 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { appendLightMotionsArtifact } from "../shot-artifacts/appendLightMotionsArtifact";
-import { admitPracticalLightBinding } from "./admitPracticalLightBinding";
-import { compilePracticalLightClip } from "./compilePracticalLightClip";
 import type { IPracticalLightBake } from "./IPracticalLightBake";
 import type { IPracticalLightPlan } from "./IPracticalLightPlan";
 import type { IPracticalLightRefused } from "./IPracticalLightRefused";
 import type { IPracticalPropGroup } from "./IPracticalPropGroup";
+import { admitPracticalLightBinding } from "./admitPracticalLightBinding";
+import { compilePracticalLightClip } from "./compilePracticalLightClip";
 import { preparePracticalLightTimes } from "./preparePracticalLightTimes";
 import { samplePracticalPropWorlds } from "./samplePracticalPropWorlds";
 import { selectPracticalPropClips } from "./selectPracticalPropClips";

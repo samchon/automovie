@@ -1,5 +1,11 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanCalibrationBone, IAutoMovieHumanEyeSeat, IAutoMovieHumanJointCentres, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanEyeSeat,
+  IAutoMovieHumanJointCentres,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 /**
  * Every joint of the stickman skeleton.
@@ -34,9 +40,7 @@ export function humanJointCentresDerive(
     if (found !== undefined) return found;
     const [kind, side] = name.split(".");
     const host: IAutoMovieLoftChain | undefined =
-      HOSTS[kind!] !== undefined
-        ? find(`${HOSTS[kind!]}.${side}`)
-        : undefined;
+      HOSTS[kind!] !== undefined ? find(`${HOSTS[kind!]}.${side}`) : undefined;
     if (host === undefined)
       throw new Error(`Stickman skeleton needs the ${name} chain`);
     return host;
@@ -121,8 +125,7 @@ export function humanJointCentresDerive(
 
   function radius(bone: string): number {
     if (bone === "hips") return girth(trunk, 0.518 * S);
-    if (bone === "spine")
-      return girth(trunk, byBone.get("spine")!.position[1]);
+    if (bone === "spine") return girth(trunk, byBone.get("spine")!.position[1]);
     // The chest segment's girth at its middle, as every segment's: the
     // trunk's top ring is the neck seat, a neck girth, not the thorax.
     if (bone === "chest") return girth(trunk, middleOf("chest")[1]);
@@ -143,10 +146,7 @@ export function humanJointCentresDerive(
     // them (the deltoid's breadth), so their reach covers the axilla.
     if (part === "Shoulder" || part === "Scapula" || part === "UpperArm") {
       const arm: IAutoMovieLoftChain = chain(`arm.${side}`);
-      return girth(
-        arm,
-        nearest(arm, byBone.get(`${side}UpperArm`)!.position),
-      );
+      return girth(arm, nearest(arm, byBone.get(`${side}UpperArm`)!.position));
     }
     if (part === "LowerArm" || part === "Hand")
       return around(chain(`arm.${side}`), bone);

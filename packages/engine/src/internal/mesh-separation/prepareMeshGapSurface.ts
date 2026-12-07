@@ -1,9 +1,9 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IMeshGapSurface } from "./IMeshGapSurface";
 import type { IMeshGapTriangle } from "./IMeshGapTriangle";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 
 /**
  * Prepare a mesh's triangles once for gap measurement.
@@ -14,10 +14,7 @@ export function prepareMeshGapSurface(
   mesh: IAutoMovieMesh,
   label: string,
 ): IMeshGapSurface {
-  const indices: number[] = triangleIndicesOf(
-    mesh,
-    label,
-  );
+  const indices: number[] = triangleIndicesOf(mesh, label);
   if (indices.length === 0)
     throw new Error(`${label} needs at least one triangle`);
   const triangles: IMeshGapTriangle[] = [];

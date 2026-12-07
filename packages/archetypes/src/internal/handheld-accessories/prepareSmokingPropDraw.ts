@@ -1,16 +1,15 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import type { ISmokingPropDrawModel } from "./ISmokingPropDrawModel";
-import type { SmokingPropDrawAffordance } from "./SmokingPropDrawAffordance";
-import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
 import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
 import type { ISmokingPropDrawPrepareResult } from "./ISmokingPropDrawPrepareResult";
-import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
-import { SMOKING_PROP_DRAW_UNITS } from "./SMOKING_PROP_DRAW_UNITS";
 import { SMOKING_PROP_DRAW_BANDS } from "./SMOKING_PROP_DRAW_BANDS";
-import type { SmokingPropDrawModel } from "./SmokingPropDrawModel";
 import { SMOKING_PROP_DRAW_MODELS } from "./SMOKING_PROP_DRAW_MODELS";
+import { SMOKING_PROP_DRAW_UNITS } from "./SMOKING_PROP_DRAW_UNITS";
+import type { SmokingPropDrawAffordance } from "./SmokingPropDrawAffordance";
+import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
+import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
+import type { SmokingPropDrawModel } from "./SmokingPropDrawModel";
 
 /**
  * Prepare an empty builder and the previously recorded smoking dimensions.

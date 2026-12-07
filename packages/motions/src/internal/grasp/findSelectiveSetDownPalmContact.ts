@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShapeBox,
@@ -45,5 +48,7 @@ export function findSelectiveSetDownPalmContact(
   const outside: number = length;
   if (gapAt(inside) > 0) inside = 0;
   if (gapAt(inside) > 0 || gapAt(outside) <= 0) return undefined;
-  return at(bisectGripExterior((distance) => gapAt(distance) <= 0, inside, outside));
+  return at(
+    bisectGripExterior((distance) => gapAt(distance) <= 0, inside, outside),
+  );
 }

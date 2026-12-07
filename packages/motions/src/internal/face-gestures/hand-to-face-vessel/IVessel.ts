@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanTouchEffector, IAutoMovieMotionHumanTouchDrink } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanTouchDrink,
+  IAutoMovieMotionHumanTouchEffector,
+} from "@automovie/interface";
 
 /**
  * The side found and its drink.

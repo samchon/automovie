@@ -1,4 +1,5 @@
 import type { IAutoMovieSpaceAirRequest } from "@automovie/interface";
+
 import { assertAnalysisTargets } from "../analysis-run/assertAnalysisTargets";
 
 /*

@@ -1,8 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceAim, IAutoMovieMotionHumanPosture, IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
-import type { HumanAimReader } from "./HumanAimReader";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type {
+  IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { HumanAimReader } from "./HumanAimReader";
 import { heading } from "./prepare-human-aim-target/heading";
 import { preparePersonAim } from "./prepare-human-aim-target/preparePersonAim";
 import { preparePointAim } from "./prepare-human-aim-target/preparePointAim";

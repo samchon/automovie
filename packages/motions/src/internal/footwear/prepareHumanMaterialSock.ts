@@ -1,12 +1,32 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePlanarGeometry, AutoMovieEngineRigidTransform, AutoMovieEngineSoftBody, AutoMovieEngineVector3 as vector } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanReach, IAutoMoviePropBox, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePlanarGeometry,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineSoftBody,
+  AutoMovieEngineVector3 as vector,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanReach,
+  IAutoMoviePropBox,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePlacePreparedBones } from "../prepared-track-sampling/preparePlacePreparedBones";
-import { frameHumanSurface } from "../reference-frames/frameHumanSurface";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThreadOpening";
+import { preparePlacePreparedBones } from "../prepared-track-sampling/preparePlacePreparedBones";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { frameHumanSurface } from "../reference-frames/frameHumanSurface";
+import { readSoftClothCuff } from "../soft-prop-boundary/readSoftClothCuff";
 import type { ISockProbe } from "./prepare-human-material-sock/ISockProbe";
 import type { ISockSample } from "./prepare-human-material-sock/ISockSample";
 import type { ISockSight } from "./prepare-human-material-sock/ISockSight";
@@ -15,7 +35,6 @@ import type { ISockTimes } from "./prepare-human-material-sock/ISockTimes";
 import { placeSolids } from "./prepare-human-material-sock/placeSolids";
 import { prepareProbes } from "./prepare-human-material-sock/prepareProbes";
 import { prepareSamples } from "./prepare-human-material-sock/prepareSamples";
-import { readSoftClothCuff } from "../soft-prop-boundary/readSoftClothCuff";
 import { refuse } from "./prepare-human-material-sock/refuse";
 import { slotOf } from "./prepare-human-material-sock/slotOf";
 import { slotsOf } from "./prepare-human-material-sock/slotsOf";
@@ -125,7 +144,11 @@ export function prepareHumanMaterialSock<Instant extends string>(
   const heelSite: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[`heel${suffix}`];
   // The shin, foot and toes take slots 0 to 2; a sole site on another bone
   // takes the next. One placement per posture serves every solid and site.
-  const bones: AutoMovieHumanoidBone[] = [`${side}LowerLeg`, `${side}Foot`, `${side}Toes`];
+  const bones: AutoMovieHumanoidBone[] = [
+    `${side}LowerLeg`,
+    `${side}Foot`,
+    `${side}Toes`,
+  ];
   const toeSlot: number = slotOf(bones, toeSite.bone);
   const heelSlot: number = slotOf(bones, heelSite.bone);
   const place: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform[] =
@@ -205,8 +228,16 @@ export function prepareHumanMaterialSock<Instant extends string>(
     sight: (posture: IAutoMovieMotionHumanPosture): ISockSight => {
       const frames: IAutoMovieRigidTransform[] = place(posture);
       return {
-        front: project(AutoMovieEngineRigidTransform.preparePoint(frames[toeSlot]!)(toeSite.point)),
-        back: project(AutoMovieEngineRigidTransform.preparePoint(frames[heelSlot]!)(heelSite.point)),
+        front: project(
+          AutoMovieEngineRigidTransform.preparePoint(frames[toeSlot]!)(
+            toeSite.point,
+          ),
+        ),
+        back: project(
+          AutoMovieEngineRigidTransform.preparePoint(frames[heelSlot]!)(
+            heelSite.point,
+          ),
+        ),
         solids: placeSolids(relative, frames, probes, legSlots),
       };
     },

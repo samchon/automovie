@@ -1,4 +1,7 @@
-import type { IAutoMovieDesignLineage, IAutoMovieDesignVariant } from "@automovie/interface";
+import type {
+  IAutoMovieDesignLineage,
+  IAutoMovieDesignVariant,
+} from "@automovie/interface";
 
 export function requireDesignVariant(
   lineage: IAutoMovieDesignLineage,

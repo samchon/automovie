@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";

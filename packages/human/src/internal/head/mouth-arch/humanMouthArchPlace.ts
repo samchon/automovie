@@ -1,10 +1,14 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { IAutoMovieHumanMouthArch, IAutoMovieHumanMouthPrior, IAutoMovieHumanToothPlacement } from "@automovie/interface";
-import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
+import type {
+  IAutoMovieHumanMouthArch,
+  IAutoMovieHumanMouthPrior,
+  IAutoMovieHumanToothPlacement,
+} from "@automovie/interface";
+
 import { HUMAN_MOUTH_PRIOR_OVERBITE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_OVERBITE";
+import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
 import { humanMouthArchBeta } from "./humanMouthArchBeta";
 import { humanMouthArchWalk } from "./humanMouthArchWalk";
-
 
 /**
  * Teeth of one jaw, both sides, on the upper arch inset by an offset.

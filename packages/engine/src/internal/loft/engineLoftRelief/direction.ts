@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
 import { width } from "./width";
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import type { IHumanNativeSourceSpec } from "./IHumanNativeSourceSpec";
 import { equalHumanNativeSourceCaps } from "./equalHumanNativeSourceCaps";
@@ -10,7 +13,10 @@ import { readNamedHumanNativeSource } from "./readNamedHumanNativeSource";
  */
 export function chooseHumanNativeSource(spec: IHumanNativeSourceSpec, family: IAutoMovieHumanConicLoft.IFamily, expected: IAutoMovieHumanConicLoft.IFamily,
   originals: ReadonlyMap<string, IAutoMovieViewPart>): IAutoMovieViewPart {
-  const source: IAutoMovieViewPart = readNamedHumanNativeSource(spec, family.name);
+  const source: IAutoMovieViewPart = readNamedHumanNativeSource(
+    spec,
+    family.name,
+  );
   const original: IAutoMovieViewPart | undefined = originals.get(family.name);
   if (!equalHumanNativeSourceControls(family, expected) ||
     !equalHumanNativeSourceCaps(family.tips?.[0], expected.tips?.[0]) ||

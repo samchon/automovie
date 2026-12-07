@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionInfluence } from "@automovie/interface";
-import type { HumanTrunkPoseKneeAtShare } from "../trunk-pose/HumanTrunkPoseKneeAtShare";
 import { AutoMovieEngineMotionStack } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionInfluence,
+} from "@automovie/interface";
+
+import type { HumanTrunkPoseKneeAtShare } from "../trunk-pose/HumanTrunkPoseKneeAtShare";
 
 /**
  * A crouch by a knee's flexion: the ankle and the pelvis each reach their peak

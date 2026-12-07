@@ -8,21 +8,22 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
-import { humanTrunkPoseBow } from "../trunk-pose/humanTrunkPoseBow";
-import { prepareHumanArmJointCarry } from "../arm-trajectory/prepareHumanArmJointCarry";
-import { prepareGestureCurl } from "./prepareGestureCurl";
 import { prepareHandGoals } from "../arm-targeting/prepareHandGoals";
-import type { IGesturePlanningScope } from "./IGesturePlanningScope";
-import type { IPreparedGesturePlan } from "./IPreparedGesturePlan";
-import { prepareAdd as gestureJointsPrepareAdd } from "./gesture-joints/prepareAdd";
+import { prepareHumanArmJointCarry } from "../arm-trajectory/prepareHumanArmJointCarry";
 import type { IHandRead as IGestureHandsHandRead } from "../gesture-vocabulary/phrases/gesture-hands/IHandRead";
+import type { IMovingArm as IGestureHandsMovingArm } from "../gesture-vocabulary/phrases/gesture-hands/IMovingArm";
 import type { IPrior as IGestureHandsPrior } from "../gesture-vocabulary/phrases/gesture-hands/IPrior";
 import { planned as gestureHandsPlanned } from "../gesture-vocabulary/phrases/gesture-hands/planned";
 import { prepareWritten as gestureHandsPrepareWritten } from "../gesture-vocabulary/phrases/gesture-hands/prepareWritten";
-import type { IMovingArm as IGestureHandsMovingArm } from "../gesture-vocabulary/phrases/gesture-hands/IMovingArm";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
+import { humanTrunkPoseBow } from "../trunk-pose/humanTrunkPoseBow";
+import type { IGesturePlanningScope } from "./IGesturePlanningScope";
+import type { IPreparedGesturePlan } from "./IPreparedGesturePlan";
+import { prepareAdd as gestureJointsPrepareAdd } from "./gesture-joints/prepareAdd";
+import { prepareGestureCurl } from "./prepareGestureCurl";
 
 /**
  * The gesture stroke's prepared posture: the envelope that rises in the

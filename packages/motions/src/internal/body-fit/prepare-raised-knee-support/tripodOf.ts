@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieMotionHumanSupport,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
+
 import type { ITripod } from "./ITripod";
 
 /**

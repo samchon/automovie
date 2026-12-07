@@ -15,9 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { crossAnkleEntry } from "../seated-ankle-cross/crossAnkleEntry";
 import { fitSeatedAnkleCross } from "../seated-ankle-cross/fitSeatedAnkleCross";
 import { prepareSeatedAnkleCrossInterpolation } from "../seated-ankle-cross/prepareSeatedAnkleCrossInterpolation";

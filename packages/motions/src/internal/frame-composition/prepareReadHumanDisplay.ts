@@ -58,6 +58,13 @@ export function prepareReadHumanDisplay<Sample>(
           : settled(shown);
     const time: number =
       segment === undefined ? shown : Math.max(shown, segment.entryTime);
-    return read(time, segment, channels, near, entering, shown < clamped || clamped < t);
+    return read(
+      time,
+      segment,
+      channels,
+      near,
+      entering,
+      shown < clamped || clamped < t,
+    );
   };
 }

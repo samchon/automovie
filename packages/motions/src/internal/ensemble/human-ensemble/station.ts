@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanFormation } from "@automovie/interface";
-import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "../HUMAN_ATTRIBUTE_EFFECT_READERS";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanFormation,
+} from "@automovie/interface";
 
-import { DRESS as HUMAN_ENSEMBLE_DRESS } from "./DRESS";
+import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "../HUMAN_ATTRIBUTE_EFFECT_READERS";
 import { stream as humanAttributeStream } from "../human-attribute/stream";
+import { DRESS as HUMAN_ENSEMBLE_DRESS } from "./DRESS";
 
 /**
  * A member's station in a formation, for the walk family's `station`: its

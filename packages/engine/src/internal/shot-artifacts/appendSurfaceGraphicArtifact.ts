@@ -1,9 +1,14 @@
-import type { IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicLayer, IAutoMovieViolationCollector } from "@automovie/interface";
+import type {
+  IAutoMovieSurfaceGraphic,
+  IAutoMovieSurfaceGraphicLayer,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { validateColor } from "../validation-diagnostics/validateColor";
+import type { IAppendSurfaceGraphicArtifactContext } from "./IAppendSurfaceGraphicArtifactContext";
 import { appendBox } from "./appendBox";
 import { appendFeedLayer } from "./appendFeedLayer";
 import { appendTextLayer } from "./appendTextLayer";
-import type { IAppendSurfaceGraphicArtifactContext } from "./IAppendSurfaceGraphicArtifactContext";
 
 /**
  * Append the findings of one surface graphic at `path`: its emission, its

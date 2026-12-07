@@ -1,9 +1,9 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import { prepareReadHumanArmKnots } from "../prepareReadHumanArmKnots";
-import { prepareReduceHumanArmKnots } from "../prepareReduceHumanArmKnots";
-import { prepareHumanArmKnotWeights } from "../prepareHumanArmKnotWeights";
 
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
+import { prepareHumanArmKnotWeights } from "../prepareHumanArmKnotWeights";
+import { prepareReadHumanArmKnots } from "../prepareReadHumanArmKnots";
+import { prepareReduceHumanArmKnots } from "../prepareReduceHumanArmKnots";
 import type { IKnots as IHumanArmOptimiserKnots } from "./IKnots";
 
 /**

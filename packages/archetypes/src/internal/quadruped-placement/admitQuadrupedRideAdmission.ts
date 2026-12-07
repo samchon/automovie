@@ -1,14 +1,13 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { calledQuadrupedChange } from "../quadruped-gait/calledQuadrupedChange";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
+import { calledQuadrupedChange } from "../quadruped-gait/calledQuadrupedChange";
 import { prepareCollectedQuadrupedSpeed } from "../quadruped-gait/prepareCollectedQuadrupedSpeed";
 import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
 import { timingQuadrupedGaitArchetype } from "../quadruped-gait/timingQuadrupedGaitArchetype";
-
 import type { IQuadrupedRideAdmissionDomain } from "./IQuadrupedRideAdmissionDomain";
 import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
 

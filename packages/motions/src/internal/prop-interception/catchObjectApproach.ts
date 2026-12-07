@@ -1,15 +1,25 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCatchObject, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionHumanThrowObjectLaunch, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineGravity } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCatchObject,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionHumanThrowObjectLaunch,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanBall } from "../ballStrike/prepareHumanBall";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { CATCH_APPROACH_REACH } from "./CATCH_APPROACH_REACH";
-import { prepareHumanBall } from "../ballStrike/prepareHumanBall";
 import { CATCH_TOSS_HEIGHT } from "./CATCH_TOSS_HEIGHT";
-import { tossFlight } from "./tossFlight";
-import { meetFlight } from "./meetFlight";
+import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { prepareCentre } from "./catch-object-approach/prepareCentre";
+import { meetFlight } from "./meetFlight";
+import { tossFlight } from "./tossFlight";
 
 /**
  * Find where and when the hands meet the partner's launch.
@@ -65,22 +75,14 @@ export function catchObjectApproach(
     const fall: number =
       launch.point.y - CATCH_TOSS_HEIGHT * context.body.measure.stature;
     const vy: number = launch.velocity.y;
-    const flight: number = tossFlight(
-      context.params.partner,
-      vy,
-      fall,
-    );
+    const flight: number = tossFlight(context.params.partner, vy, fall);
     return {
       contact: released + flight,
       speed: { ...launch.velocity, y: vy - g * flight },
       before,
     };
   }
-  const flight: number = meetFlight(
-    context.params.partner,
-    ahead,
-    closing,
-  );
+  const flight: number = meetFlight(context.params.partner, ahead, closing);
   return {
     contact: released + flight,
     speed: {

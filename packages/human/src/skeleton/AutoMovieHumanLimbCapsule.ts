@@ -1,9 +1,9 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBindingLimb,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import { HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS } from "../internal/anatomical-support/limb-capsule/HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS";
 import { humanLimbCapsuleDepth } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleDepth";
 import { humanLimbCapsuleFamily } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleFamily";

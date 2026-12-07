@@ -1,7 +1,10 @@
-import type { AutoMovieHumanSex, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
-import { HUMAN_FACE_PLAN_NORMS } from "./HUMAN_FACE_PLAN_NORMS";
-import { humanHeadArcsOf } from "../head-arcs/humanHeadArcsOf";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanHeadIdentity,
+} from "@automovie/interface";
 
+import { humanHeadArcsOf } from "../head-arcs/humanHeadArcsOf";
+import { HUMAN_FACE_PLAN_NORMS } from "./HUMAN_FACE_PLAN_NORMS";
 
 /**
  * The face plan's exponent for a person.

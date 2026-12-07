@@ -1,5 +1,3 @@
-
-
 /** An along-track and vertical point in the sagittal plane. */
 export interface ISprintSetChainPoint {
   /**

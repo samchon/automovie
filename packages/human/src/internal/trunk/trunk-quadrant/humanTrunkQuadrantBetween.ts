@@ -1,4 +1,8 @@
-import type { IAutoMovieArcLengthJet, IAutoMovieHumanTrunkQuadrant, IAutoMovieHumanTrunkSection } from "@automovie/interface";
+import type {
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanTrunkQuadrant,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
 
 import { humanTrunkQuadrantFold } from "./humanTrunkQuadrantFold";
 import { humanTrunkQuadrantPhase } from "./humanTrunkQuadrantPhase";
@@ -37,5 +41,13 @@ export function humanTrunkQuadrantBetween(
     : null;
 
   return (t: number): [number[], number[], number[]] =>
-    humanTrunkQuadrantSector(a, b, humanTrunkQuadrantPhase(knots[0]), humanTrunkQuadrantPhase(knots[1]), speeds, t, shift);
+    humanTrunkQuadrantSector(
+      a,
+      b,
+      humanTrunkQuadrantPhase(knots[0]),
+      humanTrunkQuadrantPhase(knots[1]),
+      speeds,
+      t,
+      shift,
+    );
 }

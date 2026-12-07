@@ -1,10 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
-import { planSupport } from "../support-contacts/planSupport";
-import { prepareHumanKeyedSupport } from "../locomotion/prepareHumanKeyedSupport";
-import { supportBalance } from "../locomotion/supportBalance";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { prepareHumanKeyedSupport } from "../locomotion/prepareHumanKeyedSupport";
+import { supportBalance } from "../locomotion/supportBalance";
+import { planSupport } from "../support-contacts/planSupport";
 
 /**
  * Prepare a support part: authored stances planned, rebased and balanced, or a

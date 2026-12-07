@@ -1,4 +1,8 @@
-import type { IAutoMovieConstraintViolation, IAutoMovieInteractionEvent } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintViolation,
+  IAutoMovieInteractionEvent,
+} from "@automovie/interface";
+
 import { pushViolation } from "../validation-shared/pushViolation";
 import { EVENT_TIME_EPSILON } from "./EVENT_TIME_EPSILON";
 

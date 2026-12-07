@@ -1,5 +1,13 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieAngleRange } from "@automovie/interface";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAngleRange,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The fingers' direction for a palm laid on a surface: the surface's own

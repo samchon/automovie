@@ -1,6 +1,10 @@
-import type { IAutoMovieHeightRule, IAutoMovieHeightSurface } from "@automovie/interface";
-import { prepareGroundRule } from "./prepareGroundRule";
+import type {
+  IAutoMovieHeightRule,
+  IAutoMovieHeightSurface,
+} from "@automovie/interface";
+
 import { prepareAnchoredHeight } from "./prepareAnchoredHeight";
+import { prepareGroundRule } from "./prepareGroundRule";
 
 /**
  * Prepare the canonical surface height at XZ, without checking footprint

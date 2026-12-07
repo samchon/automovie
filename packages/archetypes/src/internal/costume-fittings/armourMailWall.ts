@@ -13,7 +13,9 @@ export function armourMailWall(
   mass: number,
   fitted: boolean,
 ): number {
-  const breadth: number = fitted ? size.x : size.x * ARMOUR_PROFILE_TORSO.breadthShare;
+  const breadth: number = fitted
+    ? size.x
+    : size.x * ARMOUR_PROFILE_TORSO.breadthShare;
   const depth: number = size.z;
   const sleeve: number = (spread - breadth) / 2;
   const widthRate: number = fitted ? 2 : 0;

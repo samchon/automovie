@@ -1,18 +1,36 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanMeeting, IAutoMovieMotionHumanEffectorChest, IAutoMovieMotionHumanEffectorElbow, IAutoMovieMotionHumanEffectorForearm, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionHumanPreparedContact, IAutoMoviePose, IAutoMovieResolvedBones, AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedTrack, IAutoMovieJointPose } from "@automovie/interface";
-import { meetingBearingRefusal } from "./meetingBearingRefusal";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorChest,
+  IAutoMovieMotionHumanEffectorElbow,
+  IAutoMovieMotionHumanEffectorForearm,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import type { IHumanMeetingBearingSites } from "./IHumanMeetingBearingSites";
+import { holdsMeetingCompleteBase } from "./holdsMeetingCompleteBase";
+import { meetingBearingRefusal } from "./meetingBearingRefusal";
+import { prepareMovingMeetingBearing } from "./prepareMovingMeetingBearing";
 import { readMeetingBearingAnchor } from "./readMeetingBearingAnchor";
 import { stationaryMeetingBearing } from "./stationaryMeetingBearing";
-import type { IHumanMeetingBearingSites } from "./IHumanMeetingBearingSites";
-import { prepareMovingMeetingBearing } from "./prepareMovingMeetingBearing";
-import { holdsMeetingCompleteBase } from "./holdsMeetingCompleteBase";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { verifyMeetingBearingGround } from "./verifyMeetingBearingGround";
 import { verifyMeetingBearingContact } from "./verifyMeetingBearingContact";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { verifyMeetingBearingGround } from "./verifyMeetingBearingGround";
 
 /** Admit material bearing with the actors' relative pose held throughout. */
 export function prepareHumanMeetingBearing<Instant extends string>(
@@ -60,7 +78,10 @@ export function prepareHumanMeetingBearing<Instant extends string>(
   if (local.bone !== part || (side !== undefined && chain === undefined))
     throw meetingBearingRefusal("affordance", "holds[0].effector", region, `the rig lacks the ${region} surface on its supporting segment`);
 
-  const placed: IAutoMovieMotionHumanPlacedAction = readMeetingBearingAnchor(context, anchor);
+  const placed: IAutoMovieMotionHumanPlacedAction = readMeetingBearingAnchor(
+    context,
+    anchor,
+  );
   const first: number = context.offset + start - placed.offset;
   const last: number = context.offset + end - placed.offset;
   if (placed.subject !== partner || context.offset + start < placed.entryTime ||
@@ -68,7 +89,11 @@ export function prepareHumanMeetingBearing<Instant extends string>(
       placed.motion.overlay === true || placed.motion.physical === true)
     throw meetingBearingRefusal("base", "anchor", anchor, "the partner's placed action needs to cover the contact on the film clock");
   const beneath: readonly IAutoMovieMotionHumanPreparedPart[] = context.beneath ?? [];
-  const partnerStill: boolean = stationaryMeetingBearing(placed.motion, first, last);
+  const partnerStill: boolean = stationaryMeetingBearing(
+    placed.motion,
+    first,
+    last,
+  );
   const actorStill: boolean = beneath.every((part): boolean =>
     stationaryMeetingBearing(part, start, end),
   );
@@ -81,7 +106,12 @@ export function prepareHumanMeetingBearing<Instant extends string>(
     end: end / phases.end,
     support: { kind: "person", type: "region", subject: partner, region: site },
   };
-  const sites: IHumanMeetingBearingSites = { local, receiving, region, contact };
+  const sites: IHumanMeetingBearingSites = {
+    local,
+    receiving,
+    region,
+    contact,
+  };
   if (!partnerStill || !actorStill)
     return prepareMovingMeetingBearing(context, other, placed, anchor!, type, sites, {
       actor: { start, end },
@@ -113,9 +143,20 @@ export function prepareHumanMeetingBearing<Instant extends string>(
         contact.start * phases.end <= start && contact.end * phases.end >= end,
       ))
     : context.entry.supports;
-  verifyMeetingBearingGround(context.body, bones, ownPlants, "holds[0].effector");
+  verifyMeetingBearingGround(
+    context.body,
+    bones,
+    ownPlants,
+    "holds[0].effector",
+  );
   verifyMeetingBearingGround(other.body, partnerBones, partnerPlants, "anchor");
-  verifyMeetingBearingContact(context.body, other.body, bones, partnerBones, sites);
+  verifyMeetingBearingContact(
+    context.body,
+    other.body,
+    bones,
+    partnerBones,
+    sites,
+  );
 
   // The chest follows the already verified stationary base without taking
   // ownership of any of its joint channels.

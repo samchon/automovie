@@ -21,7 +21,10 @@ export function roundedTangent(
     const knot: ICarrySolidBlendRailCurve = rail.at(c);
     const before: CarrySolidBlendRailV2 = rail.jerk(c - step / 2);
     const after: CarrySolidBlendRailV2 = rail.jerk(c + step / 2);
-    const jump: CarrySolidBlendRailV2 = [after[0] - before[0], after[1] - before[1]];
+    const jump: CarrySolidBlendRailV2 = [
+      after[0] - before[0],
+      after[1] - before[1],
+    ];
     const speed: number = Math.hypot(...knot.d1);
     if (speed <= 0) return null;
     const limit: number = step / 4;

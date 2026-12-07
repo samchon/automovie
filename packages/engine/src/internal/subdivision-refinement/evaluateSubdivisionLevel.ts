@@ -1,4 +1,10 @@
-import type { IAutoMovieLimitSubdivisionLevel, IAutoMovieSubdivisionLevel, IAutoMovieSubdivisionParameter, IAutoMovieSubdivisionSurface } from "@automovie/interface";
+import type {
+  IAutoMovieLimitSubdivisionLevel,
+  IAutoMovieSubdivisionLevel,
+  IAutoMovieSubdivisionParameter,
+  IAutoMovieSubdivisionSurface,
+} from "@automovie/interface";
+
 import { limitSubdivisionLevel } from "../subdivision-ring/limitSubdivisionLevel";
 
 export function evaluateSubdivisionLevel(

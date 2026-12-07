@@ -9,14 +9,15 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+
+import { opposite as humanArmMirrorOpposite } from "../arm-trajectory/human-arm-mirror/opposite";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { opposite as humanArmMirrorOpposite } from "../arm-trajectory/human-arm-mirror/opposite";
-import type { Seed } from "./Seed";
-import type { Frames } from "./Frames";
-import type { Target } from "./Target";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import type { Angles } from "./Angles";
+import type { Frames } from "./Frames";
+import type { Seed } from "./Seed";
+import type { Target } from "./Target";
 import { prepareError } from "./prepareError";
 
 /**

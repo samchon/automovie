@@ -22,14 +22,7 @@ export function window(
     out.items,
   );
   if (end === null) return;
-  validateRange(
-    end,
-    `${path}.end`,
-    0,
-    Infinity,
-    "activity end",
-    out.items,
-  );
+  validateRange(end, `${path}.end`, 0, Infinity, "activity end", out.items);
   if (end <= start)
     out.push(
       "range",

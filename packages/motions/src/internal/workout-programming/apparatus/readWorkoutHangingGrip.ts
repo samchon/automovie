@@ -1,15 +1,21 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
-import { prepareExerciseKeyAt } from "../../exercise-keys/prepareExerciseKeyAt";
 import { exerciseKeyPosed } from "../../exercise-keys/exerciseKeyPosed";
-import { WORKOUT_HANGING_SHOULDER_ANGLE } from "./WORKOUT_HANGING_SHOULDER_ANGLE";
+import { prepareExerciseKeyAt } from "../../exercise-keys/prepareExerciseKeyAt";
+import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 import { WORKOUT_HANGING_ELBOW_ANGLE } from "./WORKOUT_HANGING_ELBOW_ANGLE";
 import { WORKOUT_HANGING_FREE_GRIP_RATIO } from "./WORKOUT_HANGING_FREE_GRIP_RATIO";
 import { WORKOUT_HANGING_SEARCH_RESOLUTION } from "./WORKOUT_HANGING_SEARCH_RESOLUTION";
+import { WORKOUT_HANGING_SHOULDER_ANGLE } from "./WORKOUT_HANGING_SHOULDER_ANGLE";
 
 /**
  * Read the shoulder abduction that admits the free hanging grip.

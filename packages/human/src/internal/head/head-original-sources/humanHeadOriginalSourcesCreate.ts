@@ -1,14 +1,24 @@
 import { AutoMovieEngineViewLoft } from "@automovie/engine";
-import type { IAutoMovieHumanEar, IAutoMovieHumanHeadComposer, IAutoMovieHumanHeadDome, IAutoMovieHumanHeadFeatures, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadOriginalSources, IAutoMovieHumanPair, IAutoMovieViewLoft, IAutoMovieViewPart } from "@automovie/interface";
-import { HUMAN_HEAD_ORIGINAL_SOURCES_INNER } from "./HUMAN_HEAD_ORIGINAL_SOURCES_INNER";
-import { HUMAN_HEAD_ORIGINAL_SOURCES_TOP } from "./HUMAN_HEAD_ORIGINAL_SOURCES_TOP";
+import type {
+  IAutoMovieHumanEar,
+  IAutoMovieHumanHeadComposer,
+  IAutoMovieHumanHeadDome,
+  IAutoMovieHumanHeadFeatures,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadOriginalSources,
+  IAutoMovieHumanPair,
+  IAutoMovieViewLoft,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanHeadEarPartsOf } from "../head-ear-parts/humanHeadEarPartsOf";
 import { humanHeadEyePartsOf } from "../head-eye-parts/humanHeadEyePartsOf";
 import { humanHeadFeaturesPrepare } from "../head-features/humanHeadFeaturesPrepare";
 import { humanHeadInnerPartsOf } from "../head-inner-parts/humanHeadInnerPartsOf";
+import { HUMAN_HEAD_ORIGINAL_SOURCES_INNER } from "./HUMAN_HEAD_ORIGINAL_SOURCES_INNER";
+import { HUMAN_HEAD_ORIGINAL_SOURCES_TOP } from "./HUMAN_HEAD_ORIGINAL_SOURCES_TOP";
 import { humanHeadOriginalSourcesNames } from "./humanHeadOriginalSourcesNames";
 import { humanHeadOriginalSourcesTapeInvariant } from "./humanHeadOriginalSourcesTapeInvariant";
-
 
 /**
  * Retain actual original objects and failures in this one immutable source
@@ -19,7 +29,10 @@ export function humanHeadOriginalSourcesCreate(
   ears: IAutoMovieHumanPair<IAutoMovieHumanEar>,
   places?: IAutoMovieHumanHeadComposer.IPlaces,
 ): IAutoMovieHumanHeadOriginalSources.IOutput {
-  const known: Set<string> = new Set([...humanHeadOriginalSourcesNames(), base.guides.name]);
+  const known: Set<string> = new Set([
+    ...humanHeadOriginalSourcesNames(),
+    base.guides.name,
+  ]);
   const empty: IAutoMovieHumanHeadComposer.IDefinition = {
     base,
     requestScope: "unrequested",
@@ -144,7 +157,9 @@ export function humanHeadOriginalSourcesCreate(
     );
     const factories: IAutoMovieHumanHeadFeatures.IPrepared = lowerTop;
     const outer: IAutoMovieHumanHeadFeatures.IFeature[] = factories.read(
-      names.filter((name: string): boolean => HUMAN_HEAD_ORIGINAL_SOURCES_TOP.has(name)),
+      names.filter((name: string): boolean =>
+        HUMAN_HEAD_ORIGINAL_SOURCES_TOP.has(name),
+      ),
     );
 
     // The nested parts take the mass and the nose as parents; both are the

@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieJointPose } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /**

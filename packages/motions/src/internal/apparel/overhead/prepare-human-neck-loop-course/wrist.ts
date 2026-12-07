@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../../../authoring/AutoMovieMotionHumanFrame";
 
 /** Read the wrist already carrying the prop, in world space. */

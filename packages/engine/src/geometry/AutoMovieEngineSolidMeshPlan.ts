@@ -1,4 +1,8 @@
-import type { AutoMovieVector2Tuple, IAutoMovieSolidMeshConstraints, IAutoMovieSolidMeshPlan } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieSolidMeshConstraints,
+  IAutoMovieSolidMeshPlan,
+} from "@automovie/interface";
 
 import { solidMeshPlanTriangulate } from "../internal/solid-mesh/solidMeshPlanTriangulate";
 
@@ -69,6 +73,15 @@ export namespace AutoMovieEngineSolidMeshPlan {
       charts: readonly [number, number][],
     ) => [number, number],
   ): IAutoMovieSolidMeshPlan.IResult {
-    return solidMeshPlanTriangulate(vertices, constraints, keeps, period, indexed, occupied, scale, local);
+    return solidMeshPlanTriangulate(
+      vertices,
+      constraints,
+      keeps,
+      period,
+      indexed,
+      occupied,
+      scale,
+      local,
+    );
   }
 }

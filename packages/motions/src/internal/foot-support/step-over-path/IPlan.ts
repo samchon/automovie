@@ -1,7 +1,12 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IWindow } from "./IWindow";
 import type { IOfFootAtResult } from "./IOfFootAtResult";
+import type { IWindow } from "./IWindow";
 
 /**
  * The fixed footprint geometry and random-access readers of one crossing.

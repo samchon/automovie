@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import type { IHandoverUprightFrame } from "./IHandoverUprightFrame";
 import { handoverPosedYawGoal } from "./handoverPosedYawGoal";
 

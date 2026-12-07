@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IWalkStepFootStep } from "../IWalkStepFootStep";
 import type { ILeaving } from "./ILeaving";
 

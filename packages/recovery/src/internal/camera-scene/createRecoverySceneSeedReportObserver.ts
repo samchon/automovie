@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryMapJointFit,
   IAutoMovieRecoverySceneWork,
 } from "@automovie/interface";
+
 import type { RecoverySceneSeedReportObserver } from "./RecoverySceneSeedReportObserver";
 import { spendRecoverySceneWork } from "./spendRecoverySceneWork";
 
@@ -24,12 +25,7 @@ export function createRecoverySceneSeedReportObserver(
     report: IAutoMovieRecoveryMapJointFit | null,
   ): void => {
     if (!pending) {
-      spendRecoverySceneWork(
-        work,
-        budget,
-        "linearWork",
-        64,
-      );
+      spendRecoverySceneWork(work, budget, "linearWork", 64);
       pending = true;
       return;
     }

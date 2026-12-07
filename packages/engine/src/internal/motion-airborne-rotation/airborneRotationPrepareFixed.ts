@@ -1,17 +1,25 @@
-import type { IAutoMovieSkeleton, IAutoMovieResolvedBones, IAutoMovieIntegrateAirborneRotation, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieBodyMomentum, IAutoMoviePrincipalTensorFrame } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMomentum,
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMoviePrincipalTensorFrame,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { prepareResolveBoneRates } from "../bone-rates/prepareResolveBoneRates";
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import type { IPosedBody } from "../body-momentum/IPosedBody";
+import type { AutoMovieEngineMotionAirborneRotation } from "../../motion/AutoMovieEngineMotionAirborneRotation";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
-import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
-import { preparePhysicalInertiaFactor } from "../physical-inertia/preparePhysicalInertiaFactor";
 import type { IAirborneOwnedInstant } from "../airborne-motion/IAirborneOwnedInstant";
 import type { IReduction as IAirborneShapeReductionReduction } from "../airborne-motion/airborne-shape-reduction/IReduction";
 import { prepareAirborneShapeReduction } from "../airborne-motion/airborne-shape-reduction/prepareAirborneShapeReduction";
 import { declareConstantAirborneFactor } from "../airborne-motion/constant-airborne-factor/declareConstantAirborneFactor";
-
-import type { AutoMovieEngineMotionAirborneRotation } from "../../motion/AutoMovieEngineMotionAirborneRotation";
+import type { IPosedBody } from "../body-momentum/IPosedBody";
+import { prepareResolveBoneRates } from "../bone-rates/prepareResolveBoneRates";
+import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
+import { preparePhysicalInertiaFactor } from "../physical-inertia/preparePhysicalInertiaFactor";
 
 /**
  * Prepare the history of a shape held fixed over its span, from a copied rig
@@ -58,11 +66,7 @@ export function airborneRotationPrepareFixed(
   const posed: IPosedBody = reduction.pose(bones);
   const matrix: number[][] = reduction.tensor(posed);
   reduction.admit(matrix);
-  const momentum: IAutoMovieBodyMomentum = reduction.rates(
-    posed,
-    bones,
-    rates,
-  );
+  const momentum: IAutoMovieBodyMomentum = reduction.rates(posed, bones, rates);
   if (
     !(
       momentum.angular.x === 0 &&

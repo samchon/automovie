@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** The actor's underlying pose and all receiving frames at one hold key. */
 export interface IHumanMeetingLinkKey {

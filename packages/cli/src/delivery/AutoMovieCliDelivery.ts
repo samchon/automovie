@@ -1,13 +1,18 @@
-import type { IAutoMovieProductionVideoProfile, IAutoMovieLoudnessMeter, IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieLoudnessMeter,
+  IAutoMovieProductionVideoProfile,
+} from "@automovie/interface";
+
+import type { Expected } from "../internal/delivery/Expected";
+import type { Thresholds } from "../internal/delivery/Thresholds";
+import { decodeDelivery } from "../internal/delivery/decodeDelivery";
 import { readMp4DeliveryProbe } from "../internal/delivery/mp4/readMp4DeliveryProbe";
 import { readMp4File } from "../internal/delivery/mp4/readMp4File";
 import { runDeliveryReferenceDecode } from "../internal/delivery/runDeliveryReferenceDecode";
 import type { runFfmpeg } from "../internal/ffmpeg/runFfmpeg";
 import type { IAutoMovieCliDeliveryProbe } from "./IAutoMovieCliDeliveryProbe";
 import type { IAutoMovieCliDeliveryReferenceDecode } from "./IAutoMovieCliDeliveryReferenceDecode";
-import type { Expected } from "../internal/delivery/Expected";
-import type { Thresholds } from "../internal/delivery/Thresholds";
-import { decodeDelivery } from "../internal/delivery/decodeDelivery";
 
 /** Node CLI delivery file probes and FFmpeg decode evidence. */
 export namespace AutoMovieCliDelivery {

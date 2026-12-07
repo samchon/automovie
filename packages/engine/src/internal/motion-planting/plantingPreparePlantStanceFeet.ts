@@ -1,17 +1,31 @@
-import { type IAutoMovieMotion, type IAutoMoviePlantedFeet, type IAutoMovieFootLeg, type IAutoMovieSkeletonTopology, type IAutoMovieSkeletonPoseResolution, AutoMovieHumanoidBone, type IAutoMoviePose, type IAutoMovieResolvedBones, type IAutoMovieTimedGround, type IAutoMovieMotionSample, IAutoMovieVector3, type IAutoMoviePinStanceTargets, type IAutoMovieKeyframe } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieVector3,
+  type IAutoMovieFootLeg,
+  type IAutoMovieKeyframe,
+  type IAutoMovieMotion,
+  type IAutoMovieMotionSample,
+  type IAutoMoviePinStanceTargets,
+  type IAutoMoviePlantedFeet,
+  type IAutoMoviePose,
+  type IAutoMovieResolvedBones,
+  type IAutoMovieSkeletonPoseResolution,
+  type IAutoMovieSkeletonTopology,
+  type IAutoMovieTimedGround,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { prepareSampleMotion } from "../keyframes/motion-sampling/prepareSampleMotion";
+import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
 import { sampleStanceTimes } from "../motion-stance/sampleStanceTimes";
-
-import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import { DEFAULT_GROUND_Y } from "./DEFAULT_GROUND_Y";
+import { DEFAULT_LEGS } from "./DEFAULT_LEGS";
+import { DEFAULT_STANCE_TOLERANCE } from "./DEFAULT_STANCE_TOLERANCE";
 import { plantingAssemblePlantedFeet } from "./plantingAssemblePlantedFeet";
 import { plantingPrepareRekeyPlantedFeet } from "./plantingPrepareRekeyPlantedFeet";
-import { DEFAULT_GROUND_Y } from "./DEFAULT_GROUND_Y";
-import { DEFAULT_STANCE_TOLERANCE } from "./DEFAULT_STANCE_TOLERANCE";
-import { DEFAULT_LEGS } from "./DEFAULT_LEGS";
 import { preparePinLegs } from "./preparePinLegs";
 
 /**
@@ -31,8 +45,7 @@ export function plantingPreparePlantStanceFeet(
     AutoMovieEngineSpace.groundFunction(props.groundY ?? DEFAULT_GROUND_Y);
   const tolerance: number = props.tolerance ?? DEFAULT_STANCE_TOLERANCE;
   const legs: readonly IAutoMovieFootLeg[] = props.legs ?? DEFAULT_LEGS;
-  if (tolerance < 0)
-    throw new Error("contact tolerance must be non-negative");
+  if (tolerance < 0) throw new Error("contact tolerance must be non-negative");
 
   if (props.sampleRate !== undefined && props.sampleRate <= 0)
     throw new Error(`sampleRate must be > 0, but was ${props.sampleRate}`);
@@ -62,12 +75,14 @@ export function plantingPreparePlantStanceFeet(
       poseResolution: props.poseResolution,
     });
   const support: IAutoMovieTimedGround | undefined = props.support;
-  const pin: (times: readonly number[]) => AutoMovieEngineMotionPlanting.PinStance = preparePinLegs({
-    legs,
-    groundAt,
-    support,
-    tolerance,
-  });
+  const pin: (times: readonly number[]) => AutoMovieEngineMotionPlanting.PinStance = preparePinLegs(
+    {
+      legs,
+      groundAt,
+      support,
+      tolerance,
+    },
+  );
   const { sampleRate } = props;
   return (
     motion: IAutoMovieMotion,
@@ -109,10 +124,6 @@ export function plantingPreparePlantStanceFeet(
 
     const keyframes: IAutoMovieKeyframe[] = rekey({ times, poses, targets });
 
-    return plantingAssemblePlantedFeet(
-      motion,
-      keyframes,
-      plants,
-    );
+    return plantingAssemblePlantedFeet(motion, keyframes, plants);
   };
 }

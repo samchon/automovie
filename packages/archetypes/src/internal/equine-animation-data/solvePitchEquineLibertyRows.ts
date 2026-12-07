@@ -15,8 +15,6 @@ export function solvePitchEquineLibertyRows(
   const y: number = offset.y;
   const length: number = Math.hypot(z, y);
   const alpha: number = Math.atan2(z, y);
-  const spread: number = Math.acos(
-    Math.max(-1, Math.min(1, height / length)),
-  );
+  const spread: number = Math.acos(Math.max(-1, Math.min(1, height / length)));
   return ((up ? alpha + spread : alpha - spread) * 180) / Math.PI;
 }

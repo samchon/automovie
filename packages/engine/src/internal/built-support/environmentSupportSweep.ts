@@ -5,6 +5,7 @@ import type {
   IAutoMovieBuiltSupportSweepReport,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineSupportTolerance,
 } from "../../architecture/AutoMovieEngineSupportTolerance";
@@ -55,10 +56,7 @@ export function environmentSupportSweep(
     }
     let nearest: IAutoMovieBuiltFloatingBody["below"] = null;
     for (
-      let index: number = firstAtOrBelow(
-        descending,
-        bounds.min.y + tolerance,
-      );
+      let index: number = firstAtOrBelow(descending, bounds.min.y + tolerance);
       index < descending.length;
       ++index
     ) {

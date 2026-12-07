@@ -1,9 +1,13 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareStandRootReach as prepareReach } from "./prepareStandRootReach";
 import { prepareStandRootLevel as prepareLevel } from "./prepareStandRootLevel";
+import { prepareStandRootReach as prepareReach } from "./prepareStandRootReach";
 
 /**
  * The root of a quiet stance over two ankle points : the pelvis

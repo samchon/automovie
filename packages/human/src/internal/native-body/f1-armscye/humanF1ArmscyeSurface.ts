@@ -1,8 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
-import type { AutoMovieHumanLandmarkSurface } from "../../../generation/AutoMovieHumanLandmarkSurface";
-import { HUMAN_F1_ARMSCYE_LANDMARKS_MM } from "./HUMAN_F1_ARMSCYE_LANDMARKS_MM";
-import { humanLandmarkSurfaceCreate } from "../../body-surface/landmark-surface/humanLandmarkSurfaceCreate";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
+import type { AutoMovieHumanLandmarkSurface } from "../../../generation/AutoMovieHumanLandmarkSurface";
+import { humanLandmarkSurfaceCreate } from "../../body-surface/landmark-surface/humanLandmarkSurfaceCreate";
+import { HUMAN_F1_ARMSCYE_LANDMARKS_MM } from "./HUMAN_F1_ARMSCYE_LANDMARKS_MM";
 
 /**
  * The surface that divides the shoulder's skin between the trunk and the +Z arm: through the four landmarks, about the shoulder

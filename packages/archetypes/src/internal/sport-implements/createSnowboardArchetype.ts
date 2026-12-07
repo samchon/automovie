@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -83,14 +84,22 @@ export function createSnowboardArchetype(
     builder.box(
       id,
       AutoMovieEngineVector3.create(SNOWBOARD_SIZE.waist, padHeight, padDepth),
-      AutoMovieEngineVector3.create(0, SNOWBOARD_FORM.thickness + padHeight / 2, z),
+      AutoMovieEngineVector3.create(
+        0,
+        SNOWBOARD_FORM.thickness + padHeight / 2,
+        z,
+      ),
       { color: "#25384a" },
     );
     builder.affordance({
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, SNOWBOARD_FORM.thickness + padHeight, z),
+        AutoMovieEngineVector3.create(
+          0,
+          SNOWBOARD_FORM.thickness + padHeight,
+          z,
+        ),
       ),
       extent: null,
       width: SNOWBOARD_SIZE.waist,

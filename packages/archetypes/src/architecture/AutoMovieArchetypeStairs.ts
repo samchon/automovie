@@ -8,7 +8,6 @@ import { STAIRS_LANDING } from "../internal/building-access/STAIRS_LANDING";
 import { STAIRS_OCCUPANCIES } from "../internal/building-access/STAIRS_OCCUPANCIES";
 import { STAIRS_STEPS } from "../internal/building-access/STAIRS_STEPS";
 import { STAIRS_UNITS } from "../internal/building-access/STAIRS_UNITS";
-
 import { createStairsArchetype } from "../internal/building-access/createStairsArchetype";
 
 /**

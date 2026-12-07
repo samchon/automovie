@@ -1,20 +1,39 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineMath, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanSide, IAutoMoviePose, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieMotionHumanDefault, IAutoMovieResolvedBone, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanReach,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanAimTrack } from "../prepared-tracks/prepareHumanAimTrack";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { measureHumanReachMargin as marginReach } from "../reach-placement/measureHumanReachMargin";
 import { readHumanDefaultNumber as numeric } from "../reach-placement/readHumanDefaultNumber";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
-
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { straight } from "./straight";
 
 /**

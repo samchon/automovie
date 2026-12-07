@@ -1,6 +1,7 @@
-import { isObjectVisibleInHierarchy } from "../displayed-geometry/isObjectVisibleInHierarchy";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
+
+import { isObjectVisibleInHierarchy } from "../displayed-geometry/isObjectVisibleInHierarchy";
 
 /**
  * Which world points something hides from a camera: a visible mesh of the

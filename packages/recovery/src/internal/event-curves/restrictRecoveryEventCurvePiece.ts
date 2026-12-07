@@ -2,6 +2,7 @@ import type {
   IAutoMovieRecoveryEventCurveArc,
   IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
+
 import { restrictRecoveryEventCurve } from "./restrictRecoveryEventCurve";
 
 /**
@@ -13,7 +14,11 @@ export function restrictRecoveryEventCurvePiece(
   a: number,
   b: number,
 ): IAutoMovieRecoveryEventCurvePiece {
-  const part: IAutoMovieRecoveryEventCurveArc = restrictRecoveryEventCurve(arc, a, b);
+  const part: IAutoMovieRecoveryEventCurveArc = restrictRecoveryEventCurve(
+    arc,
+    a,
+    b,
+  );
   if (part.pieces.length !== 1)
     throw new Error("A cubic chart cell crosses an undeclared native knot");
   return part.pieces[0]!;

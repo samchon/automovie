@@ -1,5 +1,5 @@
-import { max } from "./max";
 import { MAX_PRAC } from "./MAX_PRAC";
+import { max } from "./max";
 import { min } from "./min";
 import { spanPoints } from "./spanPoints";
 

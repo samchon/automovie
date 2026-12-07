@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
 import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
 
 /**

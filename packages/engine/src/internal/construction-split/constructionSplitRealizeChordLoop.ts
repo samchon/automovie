@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
-import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
-import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
 import type { IRoundSplitBandFork } from "../solid-construction/IRoundSplitBandFork";
 import type { Loop } from "../solid-construction/Loop";
+import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
+import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
 
 /*
  * The loop of a band of a split in two as one curve of its clock, by the law
@@ -35,7 +35,11 @@ export function constructionSplitRealizeChordLoop(
     const x: number = (((clock % turn) + turn) % turn) / Math.PI;
     if (x <= 1)
       return constructionSplitRealizeOnRing(host, station, alpha + (beta - alpha) * x, hostRate);
-    return constructionSplitRealizeOnSeam(curve, reversed ? 2 - x : x - 1, seamRate);
+    return constructionSplitRealizeOnSeam(
+      curve,
+      reversed ? 2 - x : x - 1,
+      seamRate,
+    );
   };
   const forks: readonly IRoundSplitBandFork[] = [
     {

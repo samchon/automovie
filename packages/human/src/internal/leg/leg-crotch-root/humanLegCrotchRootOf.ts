@@ -1,13 +1,22 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanLegCrotchRoot, IAutoMovieHumanLimbRootStrip, IAutoMovieLoftChain } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanLegCrotchRoot,
+  IAutoMovieHumanLimbRootStrip,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
+import { humanLimbRootStripEdge } from "../../body-anatomy/limb-root-strip/humanLimbRootStripEdge";
+import { humanLegCrotchFilletOf } from "../leg-crotch-fillet/humanLegCrotchFilletOf";
+import { HUMAN_LEG_SAMPLING_ORDER } from "../leg-sampling/HUMAN_LEG_SAMPLING_ORDER";
 import { HUMAN_LEG_CROTCH_ROOT_CORNER } from "./HUMAN_LEG_CROTCH_ROOT_CORNER";
 import { HUMAN_LEG_CROTCH_ROOT_TRUNK_STEP } from "./HUMAN_LEG_CROTCH_ROOT_TRUNK_STEP";
-import { HUMAN_LEG_SAMPLING_ORDER } from "../leg-sampling/HUMAN_LEG_SAMPLING_ORDER";
-import { humanLegCrotchFilletOf } from "../leg-crotch-fillet/humanLegCrotchFilletOf";
 import { humanLegCrotchRootArcs } from "./humanLegCrotchRootArcs";
 import { humanLegCrotchRootPhases } from "./humanLegCrotchRootPhases";
-import { humanLimbRootStripEdge } from "../../body-anatomy/limb-root-strip/humanLimbRootStripEdge";
-
 
 /**
  * The crotch ring a leg takes, with the trunk's own jet along it.
@@ -24,11 +33,15 @@ export function humanLegCrotchRootOf(
   sign: 1 | -1,
   centre: IAutoMovieHumanLegCrotchRoot.OfCentre,
 ): IAutoMovieHumanLegCrotchRoot.IRoot {
-  const taken: IAutoMovieHumanLegCrotchRoot.IArcs = humanLegCrotchRootArcs(calibration, side);
+  const taken: IAutoMovieHumanLegCrotchRoot.IArcs = humanLegCrotchRootArcs(
+    calibration,
+    side,
+  );
   const trunk: IAutoMovieLoftChain = taken.trunk;
   const y: number = trunk.layers[0]!.y;
   const ringPhases: number[] = taken.arcs.flatMap(
-    ([from, to]: [number, number]): number[] => humanLegCrotchRootPhases(from, to),
+    ([from, to]: [number, number]): number[] =>
+      humanLegCrotchRootPhases(from, to),
   );
 
   // The trunk's rings a run down from its bottom ring: a negative run reads

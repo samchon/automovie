@@ -14,23 +14,23 @@ import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMov
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
-import { prepareFitHingedChainBend } from "../hinged-arm-fit/prepareFitHingedChainBend";
-import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
-import { prepareFromRotations } from "./resolve-prepared-chain-lower/prepareFromRotations";
 import type { IFitHingedChainBendResult as IPrepareFitHingedChainBendFitHingedChainBendResult } from "../hinged-arm-fit/prepare-fit-hinged-chain-bend/IFitHingedChainBendResult";
-import { betterPlant } from "./fit-chain-bend/betterPlant";
-import { comparePlantCandidate } from "./fit-chain-bend/comparePlantCandidate";
+import { prepareFitHingedChainBend } from "../hinged-arm-fit/prepareFitHingedChainBend";
 import type { IPlantBendCandidate } from "./fit-chain-bend/IPlantBendCandidate";
 import type { IPlantCandidate } from "./fit-chain-bend/IPlantCandidate";
 import type { IPlantCandidateScore } from "./fit-chain-bend/IPlantCandidateScore";
 import type { IPlantFittedCandidate } from "./fit-chain-bend/IPlantFittedCandidate";
 import { PLANT_SWEEP } from "./fit-chain-bend/PLANT_SWEEP";
 import { PLANT_SWEEP_SEGMENTS } from "./fit-chain-bend/PLANT_SWEEP_SEGMENTS";
+import { betterPlant } from "./fit-chain-bend/betterPlant";
+import { comparePlantCandidate } from "./fit-chain-bend/comparePlantCandidate";
 import { plantPose } from "./fit-chain-bend/plantPose";
 import { prepareCanFinish } from "./fit-chain-bend/prepareCanFinish";
 import { prepareHintNormal } from "./fit-chain-bend/prepareHintNormal";
 import { prepareSweepNormal } from "./fit-chain-bend/prepareSweepNormal";
 import { prepareTurn } from "./fit-chain-bend/prepareTurn";
+import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
+import { prepareFromRotations } from "./resolve-prepared-chain-lower/prepareFromRotations";
 
 /**
  * A reader of the bend-plane fit of `fitSeededChainToTarget`, before its effector is

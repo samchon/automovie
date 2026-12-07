@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import type { IHumanAuditHeldSole } from "./IHumanAuditHeldSole";
 import type { Local } from "./Local";
 

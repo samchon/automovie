@@ -1,16 +1,20 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type { IHumanBendChain } from "./IHumanBendChain";
+import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
+import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
 import type {
   IHumanBendSearchCandidate,
 } from "./IHumanBendSearchCandidate";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
-import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
 import {
   prepareHumanBendLevelSolver,
 } from "./prepareHumanBendLevelSolver";
-import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 
 /** Place the elbow as close as admitted to wrist height. */
 export function prepareHumanBendForearmLevel(

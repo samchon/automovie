@@ -12,6 +12,7 @@ import type {
   IAutoMovieRecoveryOpenSlabGraph,
   IAutoMovieRecoveryScalarIndex,
 } from "@automovie/interface";
+
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import {
   findRecoveryCriticalVertices,
@@ -89,14 +90,12 @@ export function observeRecoveryOpenContinuation(
   ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(mesh, heights);
   const open: (
     input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
-  ) => IAutoMovieRecoveryOpenSlabGraph.IResult = prepareRecoveryOpenSlabGraph(
-    {
-      vertices,
-      triangles: mesh.triangles,
-      canon,
-      heights,
-    },
-  );
+  ) => IAutoMovieRecoveryOpenSlabGraph.IResult = prepareRecoveryOpenSlabGraph({
+    vertices,
+    triangles: mesh.triangles,
+    canon,
+    heights,
+  });
   const edgeFaces: Map<string, Set<number>> = new Map(),
     vertexFaces: Map<number, Set<number>> = new Map();
   function edgeKey(a: number, b: number): string {
@@ -226,9 +225,7 @@ export function observeRecoveryOpenContinuation(
         const a: Readonly<AutoMovieVector3Tuple> = vertices[triangle[0]]!,
           b: Readonly<AutoMovieVector3Tuple> = vertices[triangle[1]]!,
           c: Readonly<AutoMovieVector3Tuple> = vertices[triangle[2]]!;
-        const u: number[] = b.map(
-          (x: number, j: number): number => x - a[j]!,
-        ),
+        const u: number[] = b.map((x: number, j: number): number => x - a[j]!),
           v: number[] = c.map((x: number, j: number): number => x - a[j]!);
         const n: number[] = [
           u[1]! * v[2]! - u[2]! * v[1]!,

@@ -11,10 +11,11 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
+
 import {
-  walk as walkImplementation,
   bindWings as bindWingsImplementation,
   flight as flightImplementation,
+  walk as walkImplementation,
 } from "../internal/nonhuman-propulsion/bird";
 
 /** Bird actions on an articulated rig and an authored course. */

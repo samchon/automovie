@@ -1,5 +1,4 @@
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-
 import type { AutoMovieEngineMotionPlantedSpring } from "../../motion/AutoMovieEngineMotionPlantedSpring";
 import { PLANTED_SPRING_STEP } from "./PLANTED_SPRING_STEP";
 import { advance } from "./advance";
@@ -46,15 +45,20 @@ export function plantedSpringPrepare(props: AutoMovieEngineMotionPlantedSpring.I
       up: outward * (now.position.up / chord) - gravity,
     };
     samples.push(now);
-    const next: AutoMovieEngineMotionPlantedSpring.ISample = advance(now, k * PLANTED_SPRING_STEP);
-    const reached: number = Math.hypot(
-      next.position.forward,
-      next.position.up,
+    const next: AutoMovieEngineMotionPlantedSpring.ISample = advance(
+      now,
+      k * PLANTED_SPRING_STEP,
     );
+    const reached: number = Math.hypot(next.position.forward, next.position.up);
     if (reached >= length) {
       if (k === 1)
         return { success: false, reason: "the plant carries the moving end away from the pivot" };
-      const released: AutoMovieEngineMotionPlantedSpring.ISample = release(now, next, length, chord);
+      const released: AutoMovieEngineMotionPlantedSpring.ISample = release(
+        now,
+        next,
+        length,
+        chord,
+      );
       if (released.position.up <= 0)
         return { success: false, reason: "the moving end falls to the pivot's height" };
       samples.push(released);

@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionChain } from "@automovie/engine";
+
 import type { AutoMovieMotionFish } from "../../../entity/AutoMovieMotionFish";
 
 /**

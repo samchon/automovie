@@ -1,16 +1,27 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineKeyframeSearch, AutoMovieEngineQuaternion, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPreparedRoot, IAutoMovieMotionHumanWalkFoot, IAutoMovieQuaternion } from "@automovie/interface";
-import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineQuaternion,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanWalkFoot,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
+import { WALK_REACH_TWIST } from "../../locomotion/WALK_REACH_TWIST";
+import { walkReachTurn } from "../../locomotion/walkReachTurn";
 import { prepareHumanAdaptiveKnots } from "../../posture-curves/prepareHumanAdaptiveKnots";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import type { IHumanWalkPlan } from "../../walk-footprints/IHumanWalkPlan";
 import type { IHumanWalkPrint } from "../../walk-footprints/IHumanWalkPrint";
 import type { IHumanWalkStep } from "../../walk-footprints/IHumanWalkStep";
-import { WALK_REACH_TWIST } from "../../locomotion/WALK_REACH_TWIST";
-import { walkReachTurn } from "../../locomotion/walkReachTurn";
 
 /**
  * A stance holds the print's heading while it bears on the same heel or toe.

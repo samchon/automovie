@@ -1,4 +1,3 @@
-
 import type { ISockProbe } from "./ISockProbe";
 
 /** The distinct slots a set of solids reads, ascending. */

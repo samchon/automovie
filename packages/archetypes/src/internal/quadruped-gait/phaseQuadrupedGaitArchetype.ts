@@ -1,7 +1,5 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-
 import { ofQuadrupedGaitArchetype } from "./ofQuadrupedGaitArchetype";
 
 /** Reads a foot's touchdown as a fraction of the stride. */

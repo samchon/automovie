@@ -1,12 +1,24 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandDigit, IAutoMovieHumanHandFinger, IAutoMovieHumanLimbFrame, IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanHandDigit,
+  IAutoMovieHumanHandFinger,
+  IAutoMovieHumanLimbFrame,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { humanDigitStationsOf } from "../digit-stations/humanDigitStationsOf";
 import { humanHandSideReflect } from "../../hand/hand-side/humanHandSideReflect";
 import { humanHandSideSidedFrame } from "../../hand/hand-side/humanHandSideSidedFrame";
 import { humanLimbFrame } from "../../kinematics/limb-frame/humanLimbFrame";
 import { humanLimbFrameCarry } from "../../kinematics/limb-frame/humanLimbFrameCarry";
 import { humanLimbFrameLayer } from "../../kinematics/limb-frame/humanLimbFrameLayer";
+import { humanDigitStationsOf } from "../digit-stations/humanDigitStationsOf";
 
 /**
  * A digit's chain, its sections square to its line and their frames

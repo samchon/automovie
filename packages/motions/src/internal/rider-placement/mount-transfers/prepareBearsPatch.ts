@@ -8,6 +8,7 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { DOWN } from "../../reference-frames/DOWN";
 import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
 

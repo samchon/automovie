@@ -1,14 +1,22 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanArmColliderReaders } from "../../arm-shape/HumanArmShapes";
 import { prepareHumanContactFreedomPoint } from "../../contact-freedom/prepareHumanContactFreedomPoint";
-
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
-import type { LocatedPlaced } from "./LocatedPlaced";
 import type { ILocated as IHumanArmTrajectoryPairsLocated } from "./ILocated";
-import { preparePad as humanArmTrajectoryPairsPreparePad } from "./preparePad";
 import type { ILocatedRotation } from "./ILocatedRotation";
+import type { LocatedPlaced } from "./LocatedPlaced";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "./preparePad";
 
 /**
  * Prepare a site where an iterate puts it.
@@ -53,7 +61,9 @@ export function prepareLocated(
       site.rotation,
       site.freedom,
     );
-      const padOf: ReturnType<typeof humanArmTrajectoryPairsPreparePad> = humanArmTrajectoryPairsPreparePad(site.contact);
+      const padOf: ReturnType<typeof humanArmTrajectoryPairsPreparePad> = humanArmTrajectoryPairsPreparePad(
+        site.contact,
+      );
       const distance: AutoMovieEnginePhysics.ISegmentDistance | undefined =
       shape === undefined
         ? undefined

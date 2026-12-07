@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionChain } from "@automovie/interface";
 
-import { REACH_TOLERANCE } from "./REACH_TOLERANCE";
 import type { ILink } from "./ILink";
 import type { IReachBinding } from "./IReachBinding";
+import { REACH_TOLERANCE } from "./REACH_TOLERANCE";
 import { admitBudget } from "./admitBudget";
 import { admitChain } from "./admitChain";
 import { prepareHeld } from "./prepareHeld";

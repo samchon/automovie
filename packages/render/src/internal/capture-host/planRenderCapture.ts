@@ -8,12 +8,13 @@ import type {
   IAutoMovieInspectionView,
   IAutoMoviePlaybackEvent,
 } from "@automovie/interface";
-import { parseInspectionView } from "../inspection-identity/parseInspectionView";
-import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+
 import { planCaptureFrames } from "../capture-layout/planCaptureFrames";
 import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
-import { captureFileSlug } from "./captureFileSlug";
+import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import type { ICaptureStage } from "./ICaptureStage";
+import { captureFileSlug } from "./captureFileSlug";
 import { passDrawsColors } from "./passDrawsColors";
 import { planCaptureCaption } from "./planCaptureCaption";
 import { planCaptureStage } from "./planCaptureStage";

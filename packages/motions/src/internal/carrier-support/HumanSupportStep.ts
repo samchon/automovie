@@ -1,27 +1,46 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSupportCarry, IAutoMovieMotionHumanSurface, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { planWalk } from "../gait-admission/planWalk";
-import { prepareHumanMountPushTip } from "../rider-placement/mount-transfers/prepareHumanMountPushTip";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieMotionHumanSurface,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import { prepareHumanFootSole } from "../foot-support/prepareHumanFootSole";
-import type { PrepareMoved as HumanSupportStepPlantsPrepareMoved } from "./human-support-step-plants/PrepareMoved";
-import { contact as humanSupportFrameContact } from "./human-support-frame/contact";
-import { admitRise as humanSupportStepAdmitRise } from "./human-support-step/admitRise";
-import { prepareAt as humanSupportFramePrepareAt } from "./human-support-frame/prepareAt";
-import { posture as humanSupportCarryPosture } from "./human-support-carry/posture";
-import { transformPosture } from "./human-support-carry/transformPosture";
-import type { ISurface as IHumanSupportStepPlantsSurface } from "./human-support-step-plants/ISurface";
-import { prepareSurfaces } from "./human-support-step-plants/prepareSurfaces";
-import { holds as humanSupportStepPlantsHolds } from "./human-support-step-plants/holds";
-import { prepareAssign as humanSupportStepPlantsPrepareAssign } from "./human-support-step-plants/prepareAssign";
-import type { IAssigned as IHumanSupportStepPlantsAssigned } from "./human-support-step-plants/IAssigned";
-import type { IPlant as IHumanSupportStepPlantsPlant } from "./human-support-step-plants/IPlant";
-import { EASE as HUMAN_SUPPORT_STEP_DATA_EASE } from "./human-support-step-data/EASE";
+import { planWalk } from "../gait-admission/planWalk";
 import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "../reference-frames/UP";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { prepareHumanMountPushTip } from "../rider-placement/mount-transfers/prepareHumanMountPushTip";
 import type { IBore } from "./HumanSupportStep-operations/IBore";
 import type { IMaterial } from "./HumanSupportStep-operations/IMaterial";
 import { translate } from "./HumanSupportStep-operations/translate";
+import { posture as humanSupportCarryPosture } from "./human-support-carry/posture";
+import { transformPosture } from "./human-support-carry/transformPosture";
+import { contact as humanSupportFrameContact } from "./human-support-frame/contact";
+import { prepareAt as humanSupportFramePrepareAt } from "./human-support-frame/prepareAt";
+import { EASE as HUMAN_SUPPORT_STEP_DATA_EASE } from "./human-support-step-data/EASE";
+import type { IAssigned as IHumanSupportStepPlantsAssigned } from "./human-support-step-plants/IAssigned";
+import type { IPlant as IHumanSupportStepPlantsPlant } from "./human-support-step-plants/IPlant";
+import type { ISurface as IHumanSupportStepPlantsSurface } from "./human-support-step-plants/ISurface";
+import type { PrepareMoved as HumanSupportStepPlantsPrepareMoved } from "./human-support-step-plants/PrepareMoved";
+import { holds as humanSupportStepPlantsHolds } from "./human-support-step-plants/holds";
+import { prepareAssign as humanSupportStepPlantsPrepareAssign } from "./human-support-step-plants/prepareAssign";
+import { prepareSurfaces } from "./human-support-step-plants/prepareSurfaces";
+import { admitRise as humanSupportStepAdmitRise } from "./human-support-step/admitRise";
 
 /**
  * Step from one support to another, either of which may move: from a fixed
@@ -274,13 +293,9 @@ export function HumanSupportStep(
     context.entry.feet.right.ankle,
   )(0.5);
   const fromSurfaces: ((t: number) => IHumanSupportStepPlantsSurface[]) | undefined =
-    from === undefined
-      ? undefined
-      : prepareSurfaces(context, from);
+    from === undefined ? undefined : prepareSurfaces(context, from);
   const ontoSurfaces: ((t: number) => IHumanSupportStepPlantsSurface[]) | undefined =
-    onto === undefined
-      ? undefined
-      : prepareSurfaces(context, onto);
+    onto === undefined ? undefined : prepareSurfaces(context, onto);
   const settled: number =
     fromSurfaces === undefined
       ? 0

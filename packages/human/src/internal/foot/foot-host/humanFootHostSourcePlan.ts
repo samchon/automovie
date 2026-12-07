@@ -1,9 +1,15 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanFootFrame, IAutoMovieHumanFootHost, IAutoMovieHumanReferenceOutlineTypes } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootHost,
+  IAutoMovieHumanReferenceOutlineTypes,
+} from "@automovie/interface";
+
+import { HUMAN_REFERENCE_OUTLINES_FOOT } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_FOOT";
+import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 import { HUMAN_FOOT_PLACES_TOES } from "../foot-places/HUMAN_FOOT_PLACES_TOES";
 import { HUMAN_FOOT_PRIOR_CASCADE_FOOT } from "../foot-prior/HUMAN_FOOT_PRIOR_CASCADE_FOOT";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
-import { HUMAN_REFERENCE_OUTLINES_FOOT } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_FOOT";
-import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 
 /**
  * Preserve every anatomical/table station once, so inserting the public ball
@@ -47,9 +53,7 @@ export function humanFootHostSourcePlan(
         ): [string, number] => [`outline ${row.share}`, row.share],
       ),
   ];
-  named.sort(
-    (a: [string, number], b: [string, number]): number => a[1] - b[1],
-  );
+  named.sort((a: [string, number], b: [string, number]): number => a[1] - b[1]);
   const kept: [string, number][] = named.filter(
     (row: [string, number], index: number): boolean =>
       index === 0 || row[1] !== named[index - 1]![1],

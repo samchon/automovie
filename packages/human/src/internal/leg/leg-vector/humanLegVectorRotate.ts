@@ -1,7 +1,6 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-
 /** A vector turned about a unit axis by an angle (Rodrigues' formula). */
 export function humanLegVectorRotate(
   v: AutoMovieVector3Tuple,

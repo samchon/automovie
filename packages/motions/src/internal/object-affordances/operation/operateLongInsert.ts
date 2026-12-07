@@ -28,33 +28,33 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
-import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
-import { humanArmCarryCarried } from "../../arm-trajectory/humanArmCarryCarried";
-import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
-import { prepareHumanGraspHand } from "../../grasp-target/prepareHumanGraspHand";
+import { humanArmCarryCarried } from "../../arm-trajectory/humanArmCarryCarried";
+import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
-import { prepareHumanHandSurface } from "../../hand-kinematics/prepareHumanHandSurface";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { prepareHumanGraspHand } from "../../grasp-target/prepareHumanGraspHand";
+import { prepareHumanHandSurface } from "../../hand-kinematics/prepareHumanHandSurface";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
+import { prepareGrip as operateInsertPrepareGrip } from "../../striking-held/operate-insert/prepareGrip";
+import type { IRun as IOperateLongInsertStaffRun } from "./operate-long-insert-staff/IRun";
+import { prepareGrips as operateLongInsertStepPrepareGrips } from "./operate-long-insert-step/prepareGrips";
+import { standing as operateLongInsertStepStanding } from "./operate-long-insert-step/standing";
+import type { IResult as IOperateLongInsertTrajectoryResult } from "./operate-long-insert-trajectory/IResult";
+import type { IState as IOperateLongInsertTrajectoryState } from "./operate-long-insert-trajectory/IState";
+import { BREADTH as OPERATE_LONG_INSERT_BREADTH } from "./operate-long-insert/BREADTH";
+import type { IPlanned } from "./operate-long-insert/IPlanned";
+import type { IProps as IOperateLongInsertProps } from "./operate-long-insert/IProps";
+import type { ITimed } from "./operate-long-insert/ITimed";
+import type { IWindow as IOperateLongInsertWindow } from "./operate-long-insert/IWindow";
 import { operateLongInsertStaff } from "./operateLongInsertStaff";
 import { operateLongInsertStep } from "./operateLongInsertStep";
 import { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
-import type { IProps as IOperateLongInsertProps } from "./operate-long-insert/IProps";
-import { BREADTH as OPERATE_LONG_INSERT_BREADTH } from "./operate-long-insert/BREADTH";
-import type { IRun as IOperateLongInsertStaffRun } from "./operate-long-insert-staff/IRun";
-import { prepareGrip as operateInsertPrepareGrip } from "../../striking-held/operate-insert/prepareGrip";
-import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-import type { IResult as IOperateLongInsertTrajectoryResult } from "./operate-long-insert-trajectory/IResult";
-import type { IState as IOperateLongInsertTrajectoryState } from "./operate-long-insert-trajectory/IState";
-import type { IWindow as IOperateLongInsertWindow } from "./operate-long-insert/IWindow";
-import { standing as operateLongInsertStepStanding } from "./operate-long-insert-step/standing";
-import { prepareGrips as operateLongInsertStepPrepareGrips } from "./operate-long-insert-step/prepareGrips";
-import type { IPlanned } from "./operate-long-insert/IPlanned";
-import type { ITimed } from "./operate-long-insert/ITimed";
 
 /**
  * A staff driven down a bore deeper than one grip reaches, `operate`'s

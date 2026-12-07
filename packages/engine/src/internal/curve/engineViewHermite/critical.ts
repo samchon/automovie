@@ -1,4 +1,5 @@
 import type { IAutoMovieViewHermite } from "@automovie/interface";
+
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
 
 /** Isolated zero-slope parameters strictly inside each source span. */

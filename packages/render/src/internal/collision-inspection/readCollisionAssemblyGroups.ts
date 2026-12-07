@@ -1,10 +1,11 @@
 import * as THREE from "three";
-import type { IAssemblyPart } from "./IAssemblyPart";
+
 import { ASSEMBLY } from "./ASSEMBLY";
-import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
-import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
-import { assemblyPartsByUuid } from "./assemblyPartsByUuid";
 import type { IAssemblyGroup } from "./IAssemblyGroup";
+import type { IAssemblyPart } from "./IAssemblyPart";
+import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
+import { assemblyPartsByUuid } from "./assemblyPartsByUuid";
+import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 
 /**
  * Group built parts by root-relative rigid motion in original part order.

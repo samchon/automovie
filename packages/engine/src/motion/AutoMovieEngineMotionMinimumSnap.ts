@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+
 import { minimumSnapPrepare } from "../internal/motion-minimum-snap/minimumSnapPrepare";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * A trajectory that minimizes integrated squared snap at fixed key times.

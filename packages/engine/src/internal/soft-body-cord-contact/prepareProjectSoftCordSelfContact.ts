@@ -2,10 +2,10 @@ import type {
   IAutoMovieProjectSoftCordSelfContact,
 } from "@automovie/interface";
 
+import type { ISoftCordBuffers } from "./ISoftCordBuffers";
 import { appendCordCandidates } from "./appendCordCandidates";
 import { cordCellNeighbours } from "./cordCellNeighbours";
 import { cordGridOrigin } from "./cordGridOrigin";
-import type { ISoftCordBuffers } from "./ISoftCordBuffers";
 import {
   prepareSeparateSoftCordSegments,
 } from "./prepareSeparateSoftCordSegments";

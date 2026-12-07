@@ -1,5 +1,11 @@
 import { AutoMovieEngineIllinois } from "@automovie/engine";
-import type { IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadTape, IAutoMovieHumanHeadTapeBrow, IAutoMovieHumanHeadTapeSource } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadTape,
+  IAutoMovieHumanHeadTapeBrow,
+  IAutoMovieHumanHeadTapeSource,
+} from "@automovie/interface";
+
 import { humanHeadTapeBrowMaximum } from "../head-tape-brow/humanHeadTapeBrowMaximum";
 import { humanHeadTapeSourceOf } from "../head-tape-source/humanHeadTapeSourceOf";
 

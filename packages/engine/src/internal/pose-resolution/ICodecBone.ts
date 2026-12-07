@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieResolvedJointAngles } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+} from "@automovie/interface";
 
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 

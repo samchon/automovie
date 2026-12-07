@@ -1,20 +1,34 @@
-import { AutoMovieEnginePhysicalProjectile, AutoMovieEngineAir } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieProjectile, IAutoMovieMotionHumanPropFlight, AutoMovieHumanSide, IAutoMovieMotionHumanSegment, IAutoMovieVector3, IAutoMovieProjectileFirstContact, IAutoMoviePhysicalShape, IAutoMovieProjectileState } from "@automovie/interface";
-import { prepareHumanProjectileWindow } from "../../prop-flight/prepareHumanProjectileWindow";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEnginePhysicalProjectile,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
-import type { IHandback as IHumanPropSweepHandback } from "./IHandback";
-import type { IResult as IHumanPropSweepResult } from "./IResult";
-import type { IMet as IHumanPropSweepMet } from "./IMet";
-import { handbackSides as humanPropSweepHandsHandbackSides } from "../human-prop-sweep-hands/handbackSides";
-import type { Collide as HumanPropSweepCollide } from "./Collide";
-import { preparePerson as humanPropSweepPreparePerson } from "./preparePerson";
-import { launched as humanPropSweepHandsLaunched } from "../human-prop-sweep-hands/launched";
-import { prepareProp as humanPropSweepPrepareProp } from "./prepareProp";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { prepareThinnest } from "../../prop-contact/human-prop-sweep-colliders/prepareThinnest";
+import { prepareHumanProjectileWindow } from "../../prop-flight/prepareHumanProjectileWindow";
+import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
+import { handbackSides as humanPropSweepHandsHandbackSides } from "../human-prop-sweep-hands/handbackSides";
+import { launched as humanPropSweepHandsLaunched } from "../human-prop-sweep-hands/launched";
+import type { Collide as HumanPropSweepCollide } from "./Collide";
+import type { IHandback as IHumanPropSweepHandback } from "./IHandback";
+import type { IMet as IHumanPropSweepMet } from "./IMet";
+import type { IResult as IHumanPropSweepResult } from "./IResult";
 import type { ISpan as IHumanPropSweepSpan } from "./ISpan";
 import { end as humanPropSweepEnd } from "./end";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { preparePerson as humanPropSweepPreparePerson } from "./preparePerson";
+import { prepareProp as humanPropSweepPrepareProp } from "./prepareProp";
 
 /*
  * The one sweep of a flying prop (`HumanPropFlight`): its flight from a film

@@ -1,10 +1,11 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingBlade,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type {
   IStrikingBladePathInput,
 } from "./prepare-striking-blade-path/IStrikingBladePathInput";

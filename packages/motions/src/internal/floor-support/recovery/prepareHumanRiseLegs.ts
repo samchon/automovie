@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
 
-import { prepareHumanRiseFoot } from "./prepareHumanRiseFoot";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../pool-transitions/prepareLiveHumanLegGoal";
+import { prepareHumanRiseFoot } from "./prepareHumanRiseFoot";
 
 /**
  * The legs of a rise: each foot's goal on its raised placement, planted, with

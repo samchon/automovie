@@ -1,7 +1,7 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
-import { compareDeliveryTimestamps } from "./compareDeliveryTimestamps";
 import type { IDeliveryInterval } from "./IDeliveryInterval";
+import { compareDeliveryTimestamps } from "./compareDeliveryTimestamps";
 
 /**
  * Whether a sorted list of half-open windows contains an instant.

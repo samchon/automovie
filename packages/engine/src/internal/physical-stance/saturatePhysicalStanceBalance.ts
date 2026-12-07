@@ -1,4 +1,5 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import { inverse, multiply } from "../rotation/quaternion";
 
 export function saturatePhysicalStanceBalance(
@@ -6,10 +7,7 @@ export function saturatePhysicalStanceBalance(
   intended: IAutoMovieQuaternion,
   limit: number,
 ): IAutoMovieQuaternion {
-  let turn: IAutoMovieQuaternion = multiply(
-    intended,
-    inverse(actual),
-  );
+  let turn: IAutoMovieQuaternion = multiply(intended, inverse(actual));
   if (turn.w < 0) turn = { x: -turn.x, y: -turn.y, z: -turn.z, w: -turn.w };
   const sine: number = Math.hypot(turn.x, turn.y, turn.z);
   const angle: number = 2 * Math.atan2(sine, turn.w);

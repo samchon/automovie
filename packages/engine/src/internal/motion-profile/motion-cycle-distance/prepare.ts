@@ -1,9 +1,12 @@
-import type { IAutoMovieSpeedProfile, IAutoMovieMotionCycle } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCycle,
+  IAutoMovieSpeedProfile,
+} from "@automovie/interface";
 
-import type { IPrepared as IMotionCycleDistancePrepared } from "./IPrepared";
 import type { IAffine as IMotionCycleDistanceAffine } from "./IAffine";
-import { preparePiece as motionCycleDistancePreparePiece } from "./preparePiece";
 import type { IPhase as IMotionCycleDistancePhase } from "./IPhase";
+import type { IPrepared as IMotionCycleDistancePrepared } from "./IPrepared";
+import { preparePiece as motionCycleDistancePreparePiece } from "./preparePiece";
 import { prepareSpan as motionCycleDistancePrepareSpan } from "./prepareSpan";
 
 /*
@@ -44,7 +47,9 @@ export function prepare(
         `AutoMovieEngineMotionCycle: stride row ${k}'s speed does not increase`,
       );
   });
-  const piece: (speed: number) => IMotionCycleDistanceAffine = motionCycleDistancePreparePiece(strides);
+  const piece: (speed: number) => IMotionCycleDistanceAffine = motionCycleDistancePreparePiece(
+    strides,
+  );
   function length(speed: number): number {
     const { base, slope }: IMotionCycleDistanceAffine = piece(speed);
     return base + slope * speed;

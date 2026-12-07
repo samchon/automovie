@@ -1,11 +1,21 @@
-import { AutoMovieEngineGeometry, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource } from "@automovie/engine";
-import type { AutoMovieVector2Tuple, IAutoMovieHumanConicLoft, IAutoMovieHumanConicSection, IAutoMovieViewPart, IAutoMovieViewPartTop } from "@automovie/interface";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicSection,
+  IAutoMovieViewPart,
+  IAutoMovieViewPartTop,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanNativeFamily } from "../../../generation/AutoMovieHumanNativeFamily";
-import { humanNativeControlLawOutline } from "../../calibration/native-control-law/humanNativeControlLawOutline";
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
-import { chooseHumanNativeSource } from "../native-source-authority/chooseHumanNativeSource";
-import { equalHumanNativeSourceCaps } from "../native-source-authority/equalHumanNativeSourceCaps";
-import { equalHumanNativeSourceControls } from "../native-source-authority/equalHumanNativeSourceControls";
+import { humanNativeControlLawOutline } from "../../calibration/native-control-law/humanNativeControlLawOutline";
+import { humanNativeControlLawSection } from "../../calibration/native-control-law/humanNativeControlLawSection";
+import { humanNativeScaleProfileOf } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileOf";
 import { humanConicLoftMirror } from "../conic-loft/humanConicLoftMirror";
 import { humanConicLoftPart } from "../conic-loft/humanConicLoftPart";
 import { humanConicLoftPhaseCount } from "../conic-loft/humanConicLoftPhaseCount";
@@ -17,15 +27,14 @@ import { humanConicSectionOffsets } from "../conic-section/humanConicSectionOffs
 import { humanConicSectionResolve } from "../conic-section/humanConicSectionResolve";
 import { humanConicSectionUnits } from "../conic-section/humanConicSectionUnits";
 import { humanConicSectionUnplace } from "../conic-section/humanConicSectionUnplace";
-import { humanNativeControlLawSection } from "../../calibration/native-control-law/humanNativeControlLawSection";
-import { humanNativeScaleProfileOf } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileOf";
-import { humanNativeSourceLawCreate } from "../native-source-law/humanNativeSourceLawCreate";
+import { chooseHumanNativeSource } from "../native-source-authority/chooseHumanNativeSource";
+import { equalHumanNativeSourceCaps } from "../native-source-authority/equalHumanNativeSourceCaps";
+import { equalHumanNativeSourceControls } from "../native-source-authority/equalHumanNativeSourceControls";
 import { readHumanNativeSourceEnds } from "../native-source-authority/readHumanNativeSourceEnds";
 import { readNamedHumanNativeSource } from "../native-source-authority/readNamedHumanNativeSource";
 import { reflectHumanNativeSourceAxis } from "../native-source-authority/reflectHumanNativeSourceAxis";
 import { sampleHumanNativeSourceRows } from "../native-source-authority/sampleHumanNativeSourceRows";
-
-type ISpec = AutoMovieHumanNativeFamily.ISpec;
+import { humanNativeSourceLawCreate } from "../native-source-law/humanNativeSourceLawCreate";
 
 /**
  * Generate complete planar controls, independent fixed-direction features and native source functions together.
@@ -86,9 +95,7 @@ export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.I
       ? {}
       : { tips: [tip(prior.tips[0]), tip(prior.tips[1])] }),
   };
-  const stored: IAutoMovieViewPart | undefined = spec.originals.get(
-    prior.name,
-  );
+  const stored: IAutoMovieViewPart | undefined = spec.originals.get(prior.name);
   if (stored === undefined)
     throw new Error("native original controls absent for " + prior.name);
   // The hoisted source preparation below sees the controls the refusal established.
@@ -119,12 +126,7 @@ export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.I
   function prepareSource(family: IAutoMovieHumanConicLoft.IFamily): IPreparedSource {
     const selected: IAutoMovieViewPart | undefined = spec.authority === undefined
       ? undefined
-      : chooseHumanNativeSource(
-          spec.authority,
-          family,
-          made,
-          spec.originals,
-        );
+      : chooseHumanNativeSource(spec.authority, family, made, spec.originals);
     if (
       prepared === undefined ||
       prepared.values !== family.values ||
@@ -478,6 +480,8 @@ export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.I
   };
   return made;
 }
+
+type ISpec = AutoMovieHumanNativeFamily.ISpec;
 
 /**
  * Encode every affine original point/tangent back into its unchanged native layout. With a centre off the chart origin each point

@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * The record of `IKindProps`'s site.

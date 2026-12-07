@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** A position error as a ratio of the refinement tolerance. */

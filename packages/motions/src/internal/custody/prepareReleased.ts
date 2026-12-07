@@ -1,11 +1,18 @@
 import { AutoMovieEngineAir, AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieRigidTransform, IAutoMovieMotionHumanCustody, IAutoMovieBallisticSolution, IAutoMovieVector3, IAutoMovieMotionHumanHeld } from "@automovie/interface";
-import { prepareHumanCustodyRebound } from "../prop-custody/prepareHumanCustodyRebound";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import type {
+  IAutoMovieBallisticSolution,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IReleased } from "./IReleased";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanCustodyRebound } from "../prop-custody/prepareHumanCustodyRebound";
 import type { IPlannedAim } from "./IPlannedAim";
+import type { IReleased } from "./IReleased";
 import { prepareAimed } from "./prepareAimed";
 
 /**

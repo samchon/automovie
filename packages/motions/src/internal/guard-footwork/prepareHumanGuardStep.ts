@@ -1,3 +1,4 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -9,20 +10,20 @@ import type {
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readHumanGuardStance } from "../guard-pose/readHumanGuardStance";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { prepareHumanGuardHold } from "../guard-pose/prepareHumanGuardHold";
-import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanGuardHold } from "../guard-pose/prepareHumanGuardHold";
+import { readHumanGuardStance } from "../guard-pose/readHumanGuardStance";
 
 /** Plan the guarded step and exchange of bearing. */
 export function prepareHumanGuardStep(
@@ -41,7 +42,9 @@ export function prepareHumanGuardStep(
     90 * count,
     "deg",
   );
-  const stood: IAutoMovieMotionHumanGuard.IStance = readHumanGuardStance(context);
+  const stood: IAutoMovieMotionHumanGuard.IStance = readHumanGuardStance(
+    context,
+  );
   const lead: AutoMovieHumanSide = stood.lead;
   const forward: IAutoMovieVector3 = stood.line;
   const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
@@ -108,13 +111,16 @@ export function prepareHumanGuardStep(
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       step,
-      prepareHumanGuardHold(AutoMovieMotionHumanAuthoring.over(context, [step]), {
-        phases,
-        start: "start",
-        end: "end",
-        lead,
-        ...(p.guard === undefined ? {} : { style: p.guard }),
-      }),
+      prepareHumanGuardHold(
+        AutoMovieMotionHumanAuthoring.over(context, [step]),
+        {
+          phases,
+          start: "start",
+          end: "end",
+          lead,
+          ...(p.guard === undefined ? {} : { style: p.guard }),
+        },
+      ),
       prepareHumanPart({ defaults: [share.use, period.use] }),
     ],
   };

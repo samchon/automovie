@@ -1,4 +1,7 @@
-import type { IAutoMoviePlanarPoint, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePlanarPoint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ITerrainGradePath } from "./ITerrainGradePath";
 import type { ITerrainGradePoint } from "./ITerrainGradePoint";

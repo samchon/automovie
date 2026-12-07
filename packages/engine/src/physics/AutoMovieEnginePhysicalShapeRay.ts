@@ -43,4 +43,3 @@ export namespace AutoMovieEnginePhysicalShapeRay {
     distance: number;
   }
 }
-

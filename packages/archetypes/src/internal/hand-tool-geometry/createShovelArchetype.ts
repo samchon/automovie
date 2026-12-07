@@ -1,17 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypeShovel } from "../../props/AutoMovieArchetypeShovel";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { LONG_IMPLEMENT_DRAW_BLADE_WIDTH } from "./LONG_IMPLEMENT_DRAW_BLADE_WIDTH";
 import { LONG_IMPLEMENT_DRAW_D_GRIP } from "./LONG_IMPLEMENT_DRAW_D_GRIP";
 import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";
-import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
-
-import { AutoMovieArchetypeShovel } from "../../props/AutoMovieArchetypeShovel";
 
 /** Shovel resting on its blade edge with a two-hand shaft and top D grip. */
 export function createShovelArchetype(
@@ -29,10 +26,10 @@ export function createShovelArchetype(
     d,
   }: ILongImplementDrawPrepareResult<"shovel", AutoMovieArchetypeShovel.Affordance> =
     prepareLongImplementDraw<"shovel", AutoMovieArchetypeShovel.Affordance>(
-    "shovel",
-    params,
-    seed,
-  );
+      "shovel",
+      params,
+      seed,
+    );
   const radius: number = d.shaftDiameter / 2;
   const length: number = d.length;
   const top: number = length - 0.1;

@@ -3,6 +3,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import {
+  prepareHumanColliderPlacementPlace,
+} from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type {
   IHumanColliderDistanceRead as IDistance,
 } from "./IHumanColliderDistanceRead";
@@ -15,9 +18,6 @@ import {
 import {
   prepareHumanColliderPartDistance as prepareDistance,
 } from "./prepareHumanColliderPartDistance";
-import {
-  prepareHumanColliderPlacementPlace,
-} from "../collider-placement/prepareHumanColliderPlacementPlace";
 
 /**
  * Keep each body's segment geometry with its placement, even when missing

@@ -1,14 +1,24 @@
-import { AutoMovieEngineLoftJet, AutoMovieEngineSolidVector, AutoMovieEngineSplineCurve } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyStrip, IAutoMovieHumanSurfaceAppendage, IAutoMovieLoftChain, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftJet,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineSplineCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyStrip,
+  IAutoMovieHumanSurfaceAppendage,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSurfaceJet,
+} from "@automovie/interface";
+
+import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
 import { humanSeamAdopt } from "../../seam/seam/humanSeamAdopt";
+import { humanSeamArc } from "../../seam/seam/humanSeamArc";
+import { humanSeamSquare } from "../../seam/seam/humanSeamSquare";
 import { HumanBodyStripH } from "./HumanBodyStripH";
 import { humanBodyStripAcross } from "./humanBodyStripAcross";
 import { humanBodyStripClamp } from "./humanBodyStripClamp";
 import { humanBodyStripSurface } from "./humanBodyStripSurface";
-import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
-import { humanSeamArc } from "../../seam/seam/humanSeamArc";
-import { humanSeamSquare } from "../../seam/seam/humanSeamSquare";
-
 
 /**
  * Control rows of the strip's column at ring phase u, from the appendage
@@ -200,7 +210,11 @@ function metric(
       1 / (2 * HumanBodyStripH),
     );
   }
-  return [AutoMovieEngineSolidVector.dot(Pt, Pt), AutoMovieEngineSolidVector.dot(Pt, Ps), AutoMovieEngineSolidVector.dot(Ps, Ps)];
+  return [
+    AutoMovieEngineSolidVector.dot(Pt, Pt),
+    AutoMovieEngineSolidVector.dot(Pt, Ps),
+    AutoMovieEngineSolidVector.dot(Ps, Ps),
+  ];
 }
 
 /**
@@ -262,15 +276,40 @@ function station(
       u,
     );
     return humanSeamArc(
-      AutoMovieEngineSolidVector.scale(j.s, outward),
+      AutoMovieEngineSolidVector.scale(
+        j.s,
+        outward,
+      ),
       j.ss,
     ) as IAutoMovieHumanBodyStrip.AcrossResult;
   }
   const p0: AutoMovieVector3Tuple = humanBodyStripSurface(chain, end, u);
-  const p1: AutoMovieVector3Tuple = humanBodyStripSurface(chain, end - outward * HumanBodyStripH, u);
-  const p2: AutoMovieVector3Tuple = humanBodyStripSurface(chain, end - 2 * outward * HumanBodyStripH, u);
+  const p1: AutoMovieVector3Tuple = humanBodyStripSurface(
+    chain,
+    end - outward * HumanBodyStripH,
+    u,
+  );
+  const p2: AutoMovieVector3Tuple = humanBodyStripSurface(
+    chain,
+    end - 2 * outward * HumanBodyStripH,
+    u,
+  );
   return humanSeamArc(
-    AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.sum(AutoMovieEngineSolidVector.scale(p0, 3), AutoMovieEngineSolidVector.scale(p1, -4), p2), 1 / (2 * HumanBodyStripH)),
-    AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.sum(p0, AutoMovieEngineSolidVector.scale(p1, -2), p2), 1 / (HumanBodyStripH * HumanBodyStripH)),
+    AutoMovieEngineSolidVector.scale(
+      AutoMovieEngineSolidVector.sum(
+        AutoMovieEngineSolidVector.scale(p0, 3),
+        AutoMovieEngineSolidVector.scale(p1, -4),
+        p2,
+      ),
+      1 / (2 * HumanBodyStripH),
+    ),
+    AutoMovieEngineSolidVector.scale(
+      AutoMovieEngineSolidVector.sum(
+        p0,
+        AutoMovieEngineSolidVector.scale(p1, -2),
+        p2,
+      ),
+      1 / (HumanBodyStripH * HumanBodyStripH),
+    ),
   ) as IAutoMovieHumanBodyStrip.AcrossResult;
 }

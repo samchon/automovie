@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
@@ -11,8 +14,8 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
-import { humanReachVariationKey } from "./humanReachVariationKey";
 import type { IHumanReachVariationAimed } from "./IHumanReachVariationAimed";
+import { humanReachVariationKey } from "./humanReachVariationKey";
 import { prepareHumanReachVariationWidth } from "./prepareHumanReachVariationWidth";
 
 /**

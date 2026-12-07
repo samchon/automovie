@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import type { IApplySubsurfaceShadingImplementationRadius } from "./IApplySubsurfaceShadingImplementationRadius";
 import { getSubsurfaceTexture } from "./getSubsurfaceTexture";
 import { subsurfaceFragment } from "./subsurfaceFragment";
-import type { IApplySubsurfaceShadingImplementationRadius } from "./IApplySubsurfaceShadingImplementationRadius";
 
 /**
  * Register the existing direct-diffuse subsurface shader approximation on a

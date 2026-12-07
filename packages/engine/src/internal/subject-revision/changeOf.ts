@@ -1,6 +1,10 @@
-import { IAutoMovieSubjectChange, IAutoMovieSubjectDescription } from "@automovie/interface";
-import { fanoutOf } from "./fanoutOf";
+import {
+  IAutoMovieSubjectChange,
+  IAutoMovieSubjectDescription,
+} from "@automovie/interface";
+
 import type { IRevision } from "./IRevision";
+import { fanoutOf } from "./fanoutOf";
 
 export function changeOf(
   previous: IAutoMovieSubjectDescription | null,

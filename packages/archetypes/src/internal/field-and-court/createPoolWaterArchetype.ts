@@ -1,12 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-
 import { AutoMovieArchetypePoolWater } from "../../sport/AutoMovieArchetypePoolWater";
 import { POOL_WATER_BANDS } from "./POOL_WATER_BANDS";
 import { POOL_WATER_UNITS } from "./POOL_WATER_UNITS";

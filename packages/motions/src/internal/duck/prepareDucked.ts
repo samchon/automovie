@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanDuck } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDuck,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { prepareHumanTrunkPoseCrouch } from "../trunk-pose/prepareHumanTrunkPoseCrouch";
 import { prepareHumanTrunkPoseCrouched } from "../trunk-pose/prepareHumanTrunkPoseCrouched";
-
 import { duckPrepareBowed } from "./duckPrepareBowed";
 
 /**

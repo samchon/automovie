@@ -1,25 +1,26 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanGrasp,
-  IAutoMovieHumanLimbReference,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMoviePose,
-  IAutoMovieResolvedBones,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IFitted } from "./IFitted";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanLimbReference,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import type { IHumanPoseBones } from "../IHumanPoseBones";
 import { preparePoseBones } from "../preparePoseBones";
 import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
-import { departureOf } from "./departureOf";
+import type { IFitted } from "./IFitted";
 import { angle } from "./angle";
+import { departureOf } from "./departureOf";
 
 /**
  * One key pose fitted, at the key, its reference and whether the whole body is

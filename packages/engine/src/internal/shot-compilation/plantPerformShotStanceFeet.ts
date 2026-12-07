@@ -22,10 +22,10 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionPlanting } from "../../motion";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
-import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../motion-stance/STATIC_SUPPORT_HEIGHT_EPSILON";
-import { sampleStanceTimes } from "../motion-stance/sampleStanceTimes";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../motion-stance/STATIC_SUPPORT_HEIGHT_EPSILON";
+import { sampleStanceTimes } from "../motion-stance/sampleStanceTimes";
 import type { IStageGround } from "../scene-staging/IStageGround";
 import { prepareStageSupport } from "../scene-staging/prepareStageSupport";
 import type { IScopedGaitGround } from "./IScopedGaitGround";

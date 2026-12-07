@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { bakeFilmLightProbes } from "./bakeFilmLightProbes";
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/IAutoMovieRenderFilmIndirectRenderer";
-import { createFilmProbeTexture } from "./createFilmProbeTexture";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmProbeBake } from "./IFilmProbeBake";
+import { bakeFilmLightProbes } from "./bakeFilmLightProbes";
+import { createFilmProbeTexture } from "./createFilmProbeTexture";
 
 /**
  * Bake the probes when their request differs from the last bake's (box,

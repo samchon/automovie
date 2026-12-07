@@ -4,13 +4,14 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { CHEST_PASS_KEYS } from "./CHEST_PASS_KEYS";
 import { CHEST_PASS_FRAME } from "./CHEST_PASS_FRAME";
-import type { IChestPassGrip } from "./IChestPassGrip";
+import { CHEST_PASS_KEYS } from "./CHEST_PASS_KEYS";
 import { CHEST_PASS_PALMS } from "./CHEST_PASS_PALMS";
+import type { IChestPassGrip } from "./IChestPassGrip";
 
 /** Place the ball's centre or a palm on the selected shoulder-relative key. */
 export function chestPassGoal(

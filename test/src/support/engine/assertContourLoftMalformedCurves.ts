@@ -7,8 +7,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { contourLoftBoundaryOracle as B } from "../contourLoftBoundaryOracle";
-import { contourStripOracle as O } from "./contourStripOracle";
 import { nclose } from "../numeric/nclose";
+import { contourStripOracle as O } from "./contourStripOracle";
 
 const { intervalTriangles, aligned }: typeof B = B;
 

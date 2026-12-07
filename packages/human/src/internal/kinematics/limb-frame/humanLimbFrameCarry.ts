@@ -20,11 +20,22 @@ export function humanLimbFrameCarry(
   const s: number = AutoMovieEngineSolidVector.norm(k);
   if (s < 1e-12) return humanLimbFrameOrthogonal(u, b);
   // Rodrigues' rotation by the angle between the normals about k / |k|.
-  const axis: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(k, 1 / s);
+  const axis: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+    k,
+    1 / s,
+  );
   const turned: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-    AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(u, c), AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(axis, u), s)),
-    AutoMovieEngineSolidVector.scale(axis, AutoMovieEngineSolidVector.dot(axis, u) * (1 - c)),
+    AutoMovieEngineSolidVector.add(
+      AutoMovieEngineSolidVector.scale(u, c),
+      AutoMovieEngineSolidVector.scale(
+        AutoMovieEngineSolidVector.cross(axis, u),
+        s,
+      ),
+    ),
+    AutoMovieEngineSolidVector.scale(
+      axis,
+      AutoMovieEngineSolidVector.dot(axis, u) * (1 - c),
+    ),
   );
   return humanLimbFrameOrthogonal(turned, b);
 }
-

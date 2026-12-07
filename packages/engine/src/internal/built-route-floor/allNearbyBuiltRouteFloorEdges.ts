@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import type { IBuiltRouteFloorEdge } from "./IBuiltRouteFloorEdge";
 import type { IBuiltRouteFloorGrid } from "./IBuiltRouteFloorGrid";
@@ -17,12 +18,18 @@ export function allNearbyBuiltRouteFloorEdges(
 ): boolean {
   const grid: IBuiltRouteFloorGrid = floor.grid;
   const stamp: number = ++grid.stamp;
-  return visitBuiltRouteFloorGridCells(grid, a, b, floor.radius, (cell: number): boolean => {
-    for (const index of grid.cells[cell]!) {
-      if (grid.marks[index] === stamp) continue;
-      grid.marks[index] = stamp;
-      if (!test(floor.edges[index]!)) return false;
-    }
-    return true;
-  });
+  return visitBuiltRouteFloorGridCells(
+    grid,
+    a,
+    b,
+    floor.radius,
+    (cell: number): boolean => {
+      for (const index of grid.cells[cell]!) {
+        if (grid.marks[index] === stamp) continue;
+        grid.marks[index] = stamp;
+        if (!test(floor.edges[index]!)) return false;
+      }
+      return true;
+    },
+  );
 }

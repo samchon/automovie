@@ -62,8 +62,16 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
   for (let index: number = 0; index < count; ++index) {
     const record: number = 12 + index * 16;
     const name: string = readTrueTypeTag(reader, record, "table record");
-    const offset: number = readTrueTypeUint32(reader, record + 8, "table record");
-    const length: number = readTrueTypeUint32(reader, record + 12, "table record");
+    const offset: number = readTrueTypeUint32(
+      reader,
+      record + 8,
+      "table record",
+    );
+    const length: number = readTrueTypeUint32(
+      reader,
+      record + 12,
+      "table record",
+    );
     requireTrueTypeSpan(reader, offset, length, `table "${name}"`);
     tables.set(name, { offset, length });
   }
@@ -76,7 +84,12 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
       throw new Error(
         `TrueType table "${name}" is ${found.length} bytes and requires at least ${minimum}`,
       );
-    return sliceTrueTypeBytes(reader, found.offset, found.length, `"${name}" table`);
+    return sliceTrueTypeBytes(
+      reader,
+      found.offset,
+      found.length,
+      `"${name}" table`,
+    );
   }
 
   const head: ITrueTypeBytes = table("head", 54);

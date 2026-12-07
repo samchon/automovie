@@ -1,11 +1,11 @@
 import type { IInspectorPlayheadState } from "../internal/playhead/IInspectorPlayheadState";
-import { setInspectorPlayheadDuration } from "../internal/playhead/setInspectorPlayheadDuration";
-import { playInspectorPlayhead } from "../internal/playhead/playInspectorPlayhead";
-import { pauseInspectorPlayhead } from "../internal/playhead/pauseInspectorPlayhead";
-import { seekInspectorPlayhead } from "../internal/playhead/seekInspectorPlayhead";
-import { setInspectorPlayheadRate } from "../internal/playhead/setInspectorPlayheadRate";
 import { advanceInspectorPlayhead } from "../internal/playhead/advanceInspectorPlayhead";
 import { initializeInspectorPlayhead } from "../internal/playhead/initializeInspectorPlayhead";
+import { pauseInspectorPlayhead } from "../internal/playhead/pauseInspectorPlayhead";
+import { playInspectorPlayhead } from "../internal/playhead/playInspectorPlayhead";
+import { seekInspectorPlayhead } from "../internal/playhead/seekInspectorPlayhead";
+import { setInspectorPlayheadDuration } from "../internal/playhead/setInspectorPlayheadDuration";
+import { setInspectorPlayheadRate } from "../internal/playhead/setInspectorPlayheadRate";
 import { subscribeInspectorPlayhead } from "../internal/playhead/subscribeInspectorPlayhead";
 
 /**

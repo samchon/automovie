@@ -19,7 +19,12 @@ export function partConstructionViewsFullness(
       IAutoMovieConstructionOutline,
     ],
   ): IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> {
-    return [partConstructionViewsShare(q[0]), partConstructionViewsShare(q[1]), partConstructionViewsShare(q[2]), partConstructionViewsShare(q[3])];
+    return [
+      partConstructionViewsShare(q[0]),
+      partConstructionViewsShare(q[1]),
+      partConstructionViewsShare(q[2]),
+      partConstructionViewsShare(q[3]),
+    ];
   }
   switch (f.type) {
     case "girth":

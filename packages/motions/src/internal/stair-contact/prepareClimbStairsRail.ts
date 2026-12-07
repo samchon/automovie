@@ -19,28 +19,29 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  prepareHumanHandTargetFrame,
-} from "../hand-kinematics/prepareHumanHandTargetFrame";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { HumanArmJointTrajectoryReader } from "../arm-joint-tracks/HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryCarrier } from "../arm-joint-tracks/IHumanArmJointTrajectoryCarrier";
 import type { IHumanArmJointTrajectoryInput } from "../arm-joint-tracks/IHumanArmJointTrajectoryInput";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmJointTrajectoryCarrier } from "../arm-joint-tracks/prepareHumanArmJointTrajectoryCarrier";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
-import { type IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
-import { prepareClimbStairsRailLine } from "./prepareClimbStairsRailLine";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import {
+  prepareHumanHandTargetFrame,
+} from "../hand-kinematics/prepareHumanHandTargetFrame";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
-import { MISS } from "./prepare-climb-stairs-rail/MISS";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { type IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
 import { LOAD } from "./prepare-climb-stairs-rail/LOAD";
+import { MISS } from "./prepare-climb-stairs-rail/MISS";
 import { TRANSIT } from "./prepare-climb-stairs-rail/TRANSIT";
 import { TRANSIT_SHARE } from "./prepare-climb-stairs-rail/TRANSIT_SHARE";
+import { prepareClimbStairsRailLine } from "./prepareClimbStairsRailLine";
 
 /**
  * Carry a stance hand along a fixed rail on the stair's existing clock. The

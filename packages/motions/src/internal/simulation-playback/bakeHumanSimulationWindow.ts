@@ -1,31 +1,45 @@
-import { AutoMovieEngineGravity, AutoMovieEnginePhysicalSimulation, AutoMovieEnginePhysicsCache, AutoMovieEngineKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSimulationWindow, IAutoMoviePerformanceMode, IAutoMovieMotionHumanPerformer, IAutoMoviePhysicalSimulationInput, IAutoMoviePhysicalSimulation } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
-import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
-import type { IHumanSimulationMember } from "./IHumanSimulationMember";
-import { placeHumanSimulationColliders } from "./placeHumanSimulationColliders";
-import { placeHumanSimulationImpulses } from "./placeHumanSimulationImpulses";
-import { prepareSites as prepareHumanSimulationImpulseSites } from "./place-human-simulation-impulses/prepareSites";
-import { planHumanSimulationBody } from "./planHumanSimulationBody";
-import { prepareHumanSimulationGripGroups } from "./prepareHumanSimulationGripGroups";
-import { prepareReadHumanSimulatedPose } from "./prepareReadHumanSimulatedPose";
-import { reachHumanSimulation } from "./reachHumanSimulation";
-import { sampleHumanSimulationTargets } from "./sampleHumanSimulationTargets";
-import type { IHumanSimulatedPerformer } from "./IHumanSimulatedPerformer";
-import type { IHumanSimulationReading } from "./IHumanSimulationReading";
-import type { IClock as IBindHumanSimulationGripsClock } from "./bind-human-simulation-grips/IClock";
-import { HANDOFF as PLAN_HUMAN_SIMULATION_BODY_HANDOFF } from "./plan-human-simulation-body/HANDOFF";
-import type { IGrip as IBindHumanSimulationGripsGrip } from "./bind-human-simulation-grips/IGrip";
-import type { IBox as IReachHumanSimulationBox } from "./reach-human-simulation/IBox";
-import type { IResult as IPlaceHumanSimulationCollidersResult } from "./place-human-simulation-colliders/IResult";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysicsCache,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanSimulationWindow,
+  IAutoMoviePerformanceMode,
+  IAutoMoviePhysicalSimulation,
+  IAutoMoviePhysicalSimulationInput,
+} from "@automovie/interface";
 
-import type { IBoundPerformer } from "./bake-human-simulation-window/IBoundPerformer";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { IHumanSimulatedPerformer } from "./IHumanSimulatedPerformer";
+import type { IHumanSimulationMember } from "./IHumanSimulationMember";
+import type { IHumanSimulationReading } from "./IHumanSimulationReading";
 import { FLOOR } from "./bake-human-simulation-window/FLOOR";
+import type { IBoundPerformer } from "./bake-human-simulation-window/IBoundPerformer";
 import { RATE } from "./bake-human-simulation-window/RATE";
 import { falls } from "./bake-human-simulation-window/falls";
 import { refusal } from "./bake-human-simulation-window/refusal";
+import type { IClock as IBindHumanSimulationGripsClock } from "./bind-human-simulation-grips/IClock";
+import type { IGrip as IBindHumanSimulationGripsGrip } from "./bind-human-simulation-grips/IGrip";
+import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
+import type { IResult as IPlaceHumanSimulationCollidersResult } from "./place-human-simulation-colliders/IResult";
+import { prepareSites as prepareHumanSimulationImpulseSites } from "./place-human-simulation-impulses/prepareSites";
+import { placeHumanSimulationColliders } from "./placeHumanSimulationColliders";
+import { placeHumanSimulationImpulses } from "./placeHumanSimulationImpulses";
+import { HANDOFF as PLAN_HUMAN_SIMULATION_BODY_HANDOFF } from "./plan-human-simulation-body/HANDOFF";
+import { planHumanSimulationBody } from "./planHumanSimulationBody";
+import { prepareHumanSimulationGripGroups } from "./prepareHumanSimulationGripGroups";
+import { prepareReadHumanSimulatedPose } from "./prepareReadHumanSimulatedPose";
+import type { IBox as IReachHumanSimulationBox } from "./reach-human-simulation/IBox";
+import { reachHumanSimulation } from "./reachHumanSimulation";
+import { sampleHumanSimulationTargets } from "./sampleHumanSimulationTargets";
 
 /** Admit a film window before sampling targets and preparing its physical solve. */
 export async function bakeHumanSimulationWindow(

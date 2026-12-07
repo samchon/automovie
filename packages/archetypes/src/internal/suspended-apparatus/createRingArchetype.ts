@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -92,15 +93,9 @@ export function createRingArchetype(
       const to: IAutoMovieVector3 = along
         ? AutoMovieEngineVector3.create(half, y, sign * half)
         : AutoMovieEngineVector3.create(sign * half, y, half);
-      builder.rod(
-        `${side}Rope${level}`,
-        RING_ROPE / 2,
-        from,
-        to,
-        {
-          color: "#b22222",
-        },
-      );
+      builder.rod(`${side}Rope${level}`, RING_ROPE / 2, from, to, {
+        color: "#b22222",
+      });
     }
   }
   for (const [side, id] of [

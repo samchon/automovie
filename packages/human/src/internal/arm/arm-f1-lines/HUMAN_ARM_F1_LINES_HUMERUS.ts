@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanArmF1Lines } from "@automovie/interface";
+
 import { createHumanArmLineKey } from "../arm-f1-lines-data/createHumanArmLineKey";
 
 /** The upper arm from GH. */

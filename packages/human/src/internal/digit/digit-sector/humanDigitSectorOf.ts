@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanDigitSector, IAutoMovieHumanSeamKnot } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDigitSector,
+  IAutoMovieHumanSeamKnot,
+} from "@automovie/interface";
+
 import { humanSeamAdopt } from "../../seam/seam/humanSeamAdopt";
 import { humanSeamQuintic } from "../../seam/seam/humanSeamQuintic";
 

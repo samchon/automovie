@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGestureStroke,
 } from "@automovie/interface";
-import { prepareGestureStrokeUpright } from "./prepareGestureStrokeUpright";
+
+import { GESTURE_TRUNK_POSED_KINDS as TRUNK_POSED } from "./GESTURE_TRUNK_POSED_KINDS";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import { carryGestureHandGoal as carried } from "./carryGestureHandGoal";
-import { GESTURE_TRUNK_POSED_KINDS as TRUNK_POSED } from "./GESTURE_TRUNK_POSED_KINDS";
+import { prepareGestureStrokeUpright } from "./prepareGestureStrokeUpright";
 
 /**
  * A hand's goal at a share of the stroke.

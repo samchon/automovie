@@ -1,8 +1,14 @@
-import type { IAutoMovieBuiltOpening, IAutoMovieDrawingDesignIndex, IAutoMovieDrawingFrame, IAutoMovieDrawingGap, IAutoMovieDrawingOpeningMark } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltOpening,
+  IAutoMovieDrawingDesignIndex,
+  IAutoMovieDrawingFrame,
+  IAutoMovieDrawingGap,
+  IAutoMovieDrawingOpeningMark,
+} from "@automovie/interface";
 
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { drawingOpeningMark } from "../opening-profile/drawingOpeningMark";
 import { openingHasArc } from "../opening-profile/openingHasArc";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /*
  * Select openings through any host-boundary space, derive profile/fill/absent

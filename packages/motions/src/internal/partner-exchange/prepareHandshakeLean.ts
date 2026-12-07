@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
-import type { IHandshakeMeetingRead } from "./IHandshakeMeetingRead";
-import type { IHandshakeLeanedPhases } from "./IHandshakeLeanedPhases";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import { prepareHumanSeatedReachPose } from "../seated-reach/prepareHumanSeatedReachPose";
+import type { IHandshakeLeanedPhases } from "./IHandshakeLeanedPhases";
+import type { IHandshakeMeetingRead } from "./IHandshakeMeetingRead";
 
 /**
  * A handshake's base with the trunk leaned over the seat: in over the reach,

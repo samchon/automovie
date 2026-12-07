@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanHeadNeck, IAutoMovieHumanHeadNeckScalars } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadNeck,
+  IAutoMovieHumanHeadNeckScalars,
+} from "@automovie/interface";
 
 /** The retained mean/pose coefficients declare this affine lower source, not a Taylor continuation of emitted geometry. */
 export function humanHeadNeckScalarsAxis(

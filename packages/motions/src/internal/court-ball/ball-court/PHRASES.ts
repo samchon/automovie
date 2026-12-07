@@ -1,5 +1,5 @@
-import type { Kind } from "./Kind";
 import type { IPHRASESEntryItem } from "./IPHRASESEntryItem";
+import type { Kind } from "./Kind";
 
 /**
  * Planted motion parameters. Depth scales by stature; lean is forward degrees.

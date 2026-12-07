@@ -1,11 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import type { IGestureCarryInput } from "./IGestureCarryInput";
 import type { IGestureStrokeBend } from "./IGestureStrokeBend";
 

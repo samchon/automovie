@@ -1,6 +1,6 @@
 import { disposeFilmMediumPass } from "../volumetric-lighting/disposeFilmMediumPass";
-import { disposeFilmSampleSum } from "./disposeFilmSampleSum";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
+import { disposeFilmSampleSum } from "./disposeFilmSampleSum";
 import { releaseFilmResponseTargets } from "./releaseFilmResponseTargets";
 
 /** Release the response stage's targets, sample sum, medium, programs and quad. */

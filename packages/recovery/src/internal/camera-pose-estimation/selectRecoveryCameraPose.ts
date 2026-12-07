@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryCameraPoseSelection,
   IAutoMovieRecoveryEpipolarMatrixCalibrate,
 } from "@automovie/interface";
+
 import {
   triangulateRecoveryCameraPoint,
 } from "../camera-calibration/triangulateRecoveryCameraPoint";
@@ -27,12 +28,7 @@ export function selectRecoveryCameraPose(
   if (firstPoints.length === 0 || firstPoints.length !== secondPoints.length)
     throw new Error("camera-pose: nonempty paired pose evidence required");
   const calibrated: IAutoMovieRecoveryEpipolarMatrixCalibrate.IResult =
-    calibrateRecoveryEpipolarMatrix(
-      fundamental,
-      first,
-      second,
-      maxSweeps,
-    );
+    calibrateRecoveryEpipolarMatrix(fundamental, first, second, maxSweeps);
   const counts: number[] = [];
 
   interface IBest {

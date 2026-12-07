@@ -1,5 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IHumanKnotTimingLimit } from "../posture-curves/IHumanKnotTimingLimit";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
 import { prepareHumanKnotTrajectory } from "../posture-curves/prepareHumanKnotTrajectory";

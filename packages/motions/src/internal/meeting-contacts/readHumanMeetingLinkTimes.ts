@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import type { IHumanMeetingLinkedFollow } from "./IHumanMeetingLinkedFollow";
 
 /** Collect the hold boundaries and the phase and gait keys inside them. */

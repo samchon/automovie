@@ -1,6 +1,7 @@
 import type { IAutoMovieProjectile } from "@automovie/interface";
-import { prepareProjectileDragFlight } from "./prepareProjectileDragFlight";
+
 import { placeProjectileContinueWind } from "./placeProjectileContinueWind";
+import { prepareProjectileDragFlight } from "./prepareProjectileDragFlight";
 
 /**
  * The projectile launched on again from a new state: its launch fields replaced

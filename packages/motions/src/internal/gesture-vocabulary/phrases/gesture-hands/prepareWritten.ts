@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { prepareHumanArmPlayedWritten } from "../../../arm-contact-playback/prepareHumanArmPlayedWritten";
 
 /**

@@ -1,5 +1,16 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
-import type { IAutoMovieHumanHeadNeckBase, IAutoMovieHumanHeadNeckBaseTrial, IAutoMovieHumanHeadNeckCurves, IAutoMovieHumanHeadNeckScalars, IAutoMovieViewOutline, IAutoMovieViewSection } from "@automovie/interface";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadNeckBase,
+  IAutoMovieHumanHeadNeckBaseTrial,
+  IAutoMovieHumanHeadNeckCurves,
+  IAutoMovieHumanHeadNeckScalars,
+  IAutoMovieViewOutline,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
+
 import { humanHeadNeckBaseTrialCreate } from "../head-neck-base-trial/humanHeadNeckBaseTrialCreate";
 import { humanHeadNeckBaseTrialPrepareNative } from "../head-neck-base-trial/humanHeadNeckBaseTrialPrepareNative";
 import { humanHeadNeckScalarsAxis } from "../head-neck-scalars/humanHeadNeckScalarsAxis";
@@ -57,11 +68,7 @@ export function humanHeadNeckBaseCreate(
       "Neck base tape is incompatible with the named-height lower bound: " +
         JSON.stringify({ target, necessary, named }),
     );
-  const domain: readonly [number, number] = admissible(
-    input,
-    family,
-    extents,
-  );
+  const domain: readonly [number, number] = admissible(input, family, extents);
   const prior: number = input.neck.radius;
   const start: number =
     prior > domain[0] && prior < domain[1]

@@ -1,8 +1,23 @@
-import type { IAutoMovieProjectileFirstContact, IAutoMovieMotionPreparationSuccess, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieProjectileFirstContact,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
-import { toMotionKeyFraction, addMotionKeyFractions, scaleMotionKeyFraction, multiplyMotionKeyFractions, subtractMotionKeyFractions, divideMotionKeyFractions, compareMotionKeyFractions, roundMotionKeyFraction, type IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import {
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+  type IMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import { addScaled, length } from "../vectors/vector3";
 import type { IFirstProjectilePlaneContactPlaneCandidate } from "./IFirstProjectilePlaneContactPlaneCandidate";
 import type { IFirstProjectilePlaneContactPlaneCrossing } from "./IFirstProjectilePlaneContactPlaneCrossing";
@@ -84,13 +99,23 @@ export function findFirstProjectilePlaneContact(
         slot,
         "Bind a fixed plane with a nonzero outward normal.",
       );
-    const gap: IFirstProjectilePlaneContactPlaneGap = planeFirstProjectilePlaneContactGap(trajectory, plane, radius);
-    const initial: bigint = valueFirstProjectilePlaneContactAt(gap, begin).numerator;
+    const gap: IFirstProjectilePlaneContactPlaneGap = planeFirstProjectilePlaneContactGap(
+      trajectory,
+      plane,
+      radius,
+    );
+    const initial: bigint = valueFirstProjectilePlaneContactAt(
+      gap,
+      begin,
+    ).numerator;
     let crossing: IFirstProjectilePlaneContactPlaneCrossing | undefined;
     if (slot === departing && initial <= 0n) {
       const slope: IMotionKeyFraction = addMotionKeyFractions(
         gap.linear,
-        scaleMotionKeyFraction(multiplyMotionKeyFractions(gap.quadratic, begin), 2n),
+        scaleMotionKeyFraction(
+          multiplyMotionKeyFractions(gap.quadratic, begin),
+          2n,
+        ),
       );
       if (
         initial < 0n ||
@@ -123,7 +148,13 @@ export function findFirstProjectilePlaneContact(
       crossing = enteringPlaneRoot(gap, begin, close, start, end, includeEnd);
     }
     if (crossing === undefined) continue;
-    const candidate: IFirstProjectilePlaneContactPlaneCandidate = { ...crossing, slot, id, plane, gap };
+    const candidate: IFirstProjectilePlaneContactPlaneCandidate = {
+      ...crossing,
+      slot,
+      id,
+      plane,
+      gap,
+    };
     candidates.push(candidate);
     if (
       first === undefined ||
@@ -174,9 +205,7 @@ export function findFirstProjectilePlaneContact(
     );
   const before: AutoMovieEngineMotionBallistic.IFlightLegState =
     flight.at(time);
-  const height: IMotionKeyFraction = first.gap.height(
-    before.position,
-  );
+  const height: IMotionKeyFraction = first.gap.height(before.position);
   if (compareMotionKeyFractions(height, radius) > 0)
     return refusePlaneContact(
       "resolution",
@@ -196,11 +225,7 @@ export function findFirstProjectilePlaneContact(
       before,
       witness: {
         distance,
-        point: addScaled(
-          before.position,
-          first.plane.normal,
-          -distance,
-        ),
+        point: addScaled(before.position, first.plane.normal, -distance),
         normal: { ...first.plane.normal },
       },
     },

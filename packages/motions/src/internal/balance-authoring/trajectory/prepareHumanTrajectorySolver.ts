@@ -11,11 +11,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBalanceCentre } from "../../balance-reading/prepareHumanBalanceCentre";
-import { HUMAN_TRAJECTORY_STEP } from "./HUMAN_TRAJECTORY_STEP";
 import { HUMAN_TRAJECTORY_CORRECTIONS } from "./HUMAN_TRAJECTORY_CORRECTIONS";
-import type { IHumanTrajectorySpan } from "./IHumanTrajectorySpan";
+import { HUMAN_TRAJECTORY_STEP } from "./HUMAN_TRAJECTORY_STEP";
 import type { IHumanTrajectoryGrid } from "./IHumanTrajectoryGrid";
 import type { IHumanTrajectorySolver } from "./IHumanTrajectorySolver";
+import type { IHumanTrajectorySpan } from "./IHumanTrajectorySpan";
 import { interpolate } from "./interpolate";
 
 /** Bind the body's mass and heading once for its trajectory stages. */

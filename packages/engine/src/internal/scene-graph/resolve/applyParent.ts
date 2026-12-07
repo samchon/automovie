@@ -3,9 +3,10 @@ import {
   IAutoMovieParentDriver,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
+import { compose, decompose } from "../../matrix/matrix4";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
-import { decompose, compose } from "../../matrix/matrix4";
 
 /**
  * Give the owner the parent's world translation, rotation or scale, as flagged.
@@ -22,9 +23,7 @@ export function applyParent(
   const own: IAutoMovieMatrix4.IDecomposeResult =
     decompose(readWorld(world, d.owner, "parent owner"));
   const par: IAutoMovieMatrix4.IDecomposeResult =
-    decompose(
-      readWorld(world, d.parent, "parent parent"),
-    );
+    decompose(readWorld(world, d.parent, "parent parent"));
   world.set(
     d.owner,
     compose(

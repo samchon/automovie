@@ -1,4 +1,5 @@
 import type { IAutoMovieKeyframe, IAutoMoviePose } from "@automovie/interface";
+
 import type { IPoseJointIndex } from "./IPoseJointIndex";
 import { prepareJointIndex } from "./prepareJointIndex";
 import { preparePoseInterval } from "./preparePoseInterval";

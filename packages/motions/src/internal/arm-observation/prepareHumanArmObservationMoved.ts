@@ -6,13 +6,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { clearHumanLimbGoal } from "../limb-chain-placement/clearHumanLimbGoal";
+
+import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { clearHumanLimbGoal } from "../limb-chain-placement/clearHumanLimbGoal";
 import type { IHumanArmObservationMoved } from "./IHumanArmObservationMoved";
 import { prepareHumanArmObservationAim } from "./prepareHumanArmObservationAim";
 import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 import { prepareHumanArmObservationSite } from "./prepareHumanArmObservationSite";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
 
 /**
  * How far a planned arm's goal has moved at a time of its hold since the

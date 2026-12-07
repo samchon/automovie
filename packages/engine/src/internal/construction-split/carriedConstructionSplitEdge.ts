@@ -8,9 +8,9 @@ import type {
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
+import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 import type { ICarriedConstructionSplitEdgeEdgeResult } from "./ICarriedConstructionSplitEdgeEdgeResult";
 import { carrySurfaceConstructionSplitEdge } from "./carrySurfaceConstructionSplitEdge";
-import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 
 export function carriedConstructionSplitEdge(
   strip: IAutoMovieSolidSurface,

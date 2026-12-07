@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBase, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBase,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A wall's fixed face: its foot on the floor, its outward normal and its run,

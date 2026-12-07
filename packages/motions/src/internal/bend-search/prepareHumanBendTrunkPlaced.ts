@@ -1,7 +1,13 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieJointPose, IAutoMovieMotionHumanBend, IAutoMovieMotionHumanBody, IAutoMoviePose } from "@automovie/interface";
-import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 
 /**
  * Bind elbow search to a placed pose and its optional obstacle profile.

@@ -3,6 +3,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryEventCurveArc,
 } from "@automovie/interface";
+
 import { createRecoveryEventCurve } from "./createRecoveryEventCurve";
 
 /** Create one named straight millimetre cubic between two explicit points. */

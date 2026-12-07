@@ -1,7 +1,7 @@
 import type { IQuadrupedPelvisHip } from "./IQuadrupedPelvisHip";
+import { QUADRUPED_PELVIS_STEPS } from "./QUADRUPED_PELVIS_STEPS";
 import { lowestQuadrupedPelvis } from "./lowestQuadrupedPelvis";
 import { searchQuadrupedPelvis } from "./searchQuadrupedPelvis";
-import { QUADRUPED_PELVIS_STEPS } from "./QUADRUPED_PELVIS_STEPS";
 
 /**
  * The turn nearest rest at which every hind reaches its goal at a root

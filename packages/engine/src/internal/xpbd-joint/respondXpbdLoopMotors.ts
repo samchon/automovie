@@ -1,7 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
+
 import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
 import type { IXpbdLoopMotorsChange } from "./IXpbdLoopMotorsChange";
 import type { IXpbdLoopMotorsImpulse } from "./IXpbdLoopMotorsImpulse";
 import type { IXpbdLoopMotorsPair } from "./IXpbdLoopMotorsPair";
@@ -19,16 +20,20 @@ export function respondXpbdLoopMotors(
   x: readonly number[],
 ): number[] {
   const impulse: IXpbdLoopMotorsImpulse = impulsesXpbdLoopMotors(rows, x);
-  const c: IXpbdLoopMotorsChange = changeXpbdLoopMotors(pair.child, pair.armC, impulse, 1);
-  const q: IXpbdLoopMotorsChange = changeXpbdLoopMotors(pair.parent, pair.armP, impulse, -1);
-  const du: IAutoMovieVector3 = subtractVector3(
-    c.linear,
-    q.linear,
+  const c: IXpbdLoopMotorsChange = changeXpbdLoopMotors(
+    pair.child,
+    pair.armC,
+    impulse,
+    1,
   );
-  const dw: IAutoMovieVector3 = subtractVector3(
-    c.angular,
-    q.angular,
+  const q: IXpbdLoopMotorsChange = changeXpbdLoopMotors(
+    pair.parent,
+    pair.armP,
+    impulse,
+    -1,
   );
+  const du: IAutoMovieVector3 = subtractVector3(c.linear, q.linear);
+  const dw: IAutoMovieVector3 = subtractVector3(c.angular, q.angular);
   return [
     du.x,
     du.y,

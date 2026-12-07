@@ -1,6 +1,13 @@
-import type { IAutoMovieJointRotationDomain, IAutoMovieJointAxes, IAutoMovieRestFrame, IAutoMovieJointPose, IAutoMoviePrepareJointRotationProjection } from "@automovie/interface";
-import type { IAutoMovieEngineMotionWristChord } from "./IAutoMovieEngineMotionWristChord";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMovieJointRotationDomain,
+  IAutoMoviePrepareJointRotationProjection,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
+
 import { jointProjectionPrepare } from "../internal/motion-joint-projection/jointProjectionPrepare";
+import type { IAutoMovieEngineMotionWristChord } from "./IAutoMovieEngineMotionWristChord";
 
 /** Same-query access to the selected joint's already completed composition. */
 export namespace AutoMovieEngineMotionJointProjection {

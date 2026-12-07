@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { sameInputsVector as vector } from "./sameInputsVector";
 import { sameInputsQuaternion as quaternion } from "./sameInputsQuaternion";
+import { sameInputsVector as vector } from "./sameInputsVector";
 
 export function sameInputsTransform(p: IAutoMovieTransform, q: IAutoMovieTransform): boolean {
   return (

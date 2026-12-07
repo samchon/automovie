@@ -1,12 +1,19 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieQuaternion, IAutoMovieRestFrame, IAutoMovieSwingTwistBasis, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMovieQuaternion,
+  IAutoMovieRestFrame,
+  IAutoMovieSwingTwistBasis,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareToClinicalAngle } from "../../joint-rom/prepareToClinicalAngle";
 import { prepareToRigAngle } from "../../joint-rom/prepareToRigAngle";
 import { rotateVector } from "../../rotation/quaternion";
+import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import { prepareNearestAngleAlias } from "../../rotation/rotationOperations";
 import { clamp } from "../../scalar-arithmetic/scalarArithmetic/clamp";
 import { cross, dot, length } from "../../vectors/vector3";
-import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import { flat } from "./flat";
 import { prepareAdmits } from "./prepareAdmits";
 
@@ -53,10 +60,7 @@ export function prepareReached(
       // A branch outside the flexion interval is unreachable for every abduction.
       const clinical: number = flexionAlias(clinicalFlexion(f)!);
       if (clinical < flexion.min || clinical > flexion.max) continue;
-      const swung: IAutoMovieVector3 = rotateVector(
-        flexed(f),
-        basis.u,
-      );
+      const swung: IAutoMovieVector3 = rotateVector(flexed(f), basis.u);
       const from: IAutoMovieVector3 = flat(swung, basis.a);
       const to: IAutoMovieVector3 = projected;
       if (

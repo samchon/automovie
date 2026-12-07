@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../../authoring/AutoMovieMotionHumanAuthoring";
@@ -24,20 +25,20 @@ import {
 import {
   AutoMovieMotionHumanVariation,
 } from "../../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
-import { LANDED } from "./collapse/LANDED";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import type { CollapseInstant } from "./collapse/CollapseInstant";
 import { HANDS } from "./collapse/HANDS";
+import { LANDED } from "./collapse/LANDED";
+import { SAG } from "./collapse/SAG";
 import { SETTLE } from "./collapse/SETTLE";
 import { SIZE } from "./collapse/SIZE";
-import { SAG } from "./collapse/SAG";
 import { away } from "./collapse/away";
-import { route } from "./collapse/route";
-import { folded } from "./collapse/folded";
 import { braced } from "./collapse/braced";
-import type { CollapseInstant } from "./collapse/CollapseInstant";
+import { folded } from "./collapse/folded";
+import { route } from "./collapse/route";
 
 /**
  * A collapse's act: the sag, the fall along the direction's route, the hold.

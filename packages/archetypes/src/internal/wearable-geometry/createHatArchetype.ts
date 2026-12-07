@@ -1,14 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import type { AutoMovieArchetypeHat } from "../../props/AutoMovieArchetypeHat";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { prepareWornPropDraw } from "./prepareWornPropDraw";
-
-import type { AutoMovieArchetypeHat } from "../../props/AutoMovieArchetypeHat";
 
 /** Build a hat standing on a circular brim with its crown toward `+Y`. */
 export function createHatArchetype(

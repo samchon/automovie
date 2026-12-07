@@ -9,18 +9,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { uprightHumanPropFrame } from "../../partner-exchange/uprightHumanPropFrame";
+import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import { isFixedWorldFrameTarget } from "../../reference-frames/isFixedWorldFrameTarget";
 import {
   prepareExternalHumanFrame,
 } from "../../reference-frames/prepareExternalHumanFrame";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
-import { uprightHumanPropFrame } from "../../partner-exchange/uprightHumanPropFrame";
 import { prepareHumanDrivenBasePosture } from "../prepareHumanDrivenBasePosture";
-import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import type { Action } from "./Action";
-import { rootSources } from "./rootSources";
 import { refuse } from "./refuse";
+import { rootSources } from "./rootSources";
 
 export function prepareSpan(
   action: Action,

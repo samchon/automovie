@@ -1,13 +1,26 @@
-import type { IAutoMovieHumanApertureSpan, IAutoMovieHumanBodyApertures, IAutoMovieHumanBodyCalibration, IAutoMovieHumanBodySurface, IAutoMovieHumanConstructionPath, IAutoMovieHumanSurfaceContext, IAutoMovieHumanSurfacePole, IAutoMovieLoftChain, IAutoMovieResult } from "@automovie/interface";
-import { humanBodyRootsPolygon } from "../../root-attachment/body-roots/humanBodyRootsPolygon";
+import type {
+  IAutoMovieHumanApertureSpan,
+  IAutoMovieHumanBodyApertures,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanBodySurface,
+  IAutoMovieHumanConstructionPath,
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieHumanSurfacePole,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/AutoMovieHumanBodySurfaceContact";
 import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/AutoMovieHumanBodySurfacePoles";
-import { HUMAN_BODY_SURFACE_LOFT_LOOP } from "../body-surface-loft/HUMAN_BODY_SURFACE_LOFT_LOOP";
+import { humanLoftMeshCreate } from "../../loft-sampling/loft-mesh/humanLoftMeshCreate";
+import { humanLoftMeshNormals } from "../../loft-sampling/loft-mesh/humanLoftMeshNormals";
 import { humanApertureSpanKey } from "../../root-attachment/aperture-span/humanApertureSpanKey";
 import { humanApertureSpanOf } from "../../root-attachment/aperture-span/humanApertureSpanOf";
 import { humanBodyAperturesPrepare } from "../../root-attachment/body-apertures/humanBodyAperturesPrepare";
+import { humanBodyRootsPolygon } from "../../root-attachment/body-roots/humanBodyRootsPolygon";
 import { humanBodySurfaceContact } from "../body-surface-contact/humanBodySurfaceContact";
 import { humanBodySurfaceContactHeld } from "../body-surface-contact/humanBodySurfaceContactHeld";
+import { HUMAN_BODY_SURFACE_LOFT_LOOP } from "../body-surface-loft/HUMAN_BODY_SURFACE_LOFT_LOOP";
 import { humanBodySurfaceLoft } from "../body-surface-loft/humanBodySurfaceLoft";
 import { humanBodySurfaceLoftJoin } from "../body-surface-loft/humanBodySurfaceLoftJoin";
 import { humanBodySurfaceNormals } from "../body-surface-normals/humanBodySurfaceNormals";
@@ -17,8 +30,6 @@ import { humanBodySurfacePolesDomed } from "../body-surface-poles/humanBodySurfa
 import { humanBodySurfaceReadChain } from "../body-surface-read/humanBodySurfaceReadChain";
 import { humanBodySurfaceSolidsDraw } from "../body-surface-solids/humanBodySurfaceSolidsDraw";
 import { humanBodySurfaceSolidsNames } from "../body-surface-solids/humanBodySurfaceSolidsNames";
-import { humanLoftMeshCreate } from "../../loft-sampling/loft-mesh/humanLoftMeshCreate";
-import { humanLoftMeshNormals } from "../../loft-sampling/loft-mesh/humanLoftMeshNormals";
 
 /**
  * Loft the whole calibrated body.
@@ -139,8 +150,7 @@ export function humanBodySurfaceGenerate(
   const solids: Set<string> =
     humanBodySurfaceSolidsNames(calibration);
   for (const target of calibration.chains)
-    if (!solids.has(target.name))
-      humanBodySurfaceLoft(context, target, domes);
+    if (!solids.has(target.name)) humanBodySurfaceLoft(context, target, domes);
 
   // 3a. The solids: every chain a merge names, drawn as trimmed faces and
   // blends with their rails shared.

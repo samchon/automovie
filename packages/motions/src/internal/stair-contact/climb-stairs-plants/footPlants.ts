@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+
 import type { IClimbStairsPrintsEntry } from "../IClimbStairsPrintsEntry";
 import type { IClimbStairsPlantsFlight } from "./IClimbStairsPlantsFlight";
 

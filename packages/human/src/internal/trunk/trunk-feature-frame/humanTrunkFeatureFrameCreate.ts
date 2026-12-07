@@ -1,6 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanTrunkFeatureFrame } from "@automovie/interface";
-
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanTrunkFeatureFrame,
+} from "@automovie/interface";
 
 /**
  * A frame from an origin, an axis and a hint of the up direction.
@@ -21,6 +23,10 @@ export function humanTrunkFeatureFrameCreate(
   const u: AutoMovieVector3Tuple =
     AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(up, AutoMovieEngineSolidVector.scale(a, d))) ?? [0, 0, 0];
 
-  return { origin, axis: a, up: u, lateral: AutoMovieEngineSolidVector.cross(a, u) };
+  return {
+    origin,
+    axis: a,
+    up: u,
+    lateral: AutoMovieEngineSolidVector.cross(a, u),
+  };
 }
-

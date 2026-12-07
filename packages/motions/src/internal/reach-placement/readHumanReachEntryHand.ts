@@ -1,11 +1,12 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { readHumanReachEndBone as endBone } from "./readHumanReachEndBone";
 

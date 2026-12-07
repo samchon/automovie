@@ -1,17 +1,25 @@
-import type { AutoMovieDrawingScheduleSubject, IAutoMovieBuiltEnvironment, IAutoMovieDeriveDrawingSchedule, IAutoMovieDrawingGap, IAutoMovieDrawingSchedule, IAutoMovieDrawingScheduleRow, IAutoMovieValidation } from "@automovie/interface";
+import type {
+  AutoMovieDrawingScheduleSubject,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieDeriveDrawingSchedule,
+  IAutoMovieDrawingGap,
+  IAutoMovieDrawingSchedule,
+  IAutoMovieDrawingScheduleRow,
+  IAutoMovieValidation,
+} from "@automovie/interface";
 
+import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
+import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
+import { validateBuiltEnvironment } from "../built-environment-validation/validateBuiltEnvironment";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { DRAWING_SCHEDULE_MAX_MEMBERS } from "./DRAWING_SCHEDULE_MAX_MEMBERS";
 import type { IOccurrence } from "./IOccurrence";
 import type { IOccurrenceGroup } from "./IOccurrenceGroup";
-import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
-import { DRAWING_SCHEDULE_MAX_MEMBERS } from "./DRAWING_SCHEDULE_MAX_MEMBERS";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { compareOccurrences } from "./compareOccurrences";
 import { connectorOccurrences } from "./connectorOccurrences";
 import { openingOccurrences } from "./openingOccurrences";
 import { scheduleGaps } from "./scheduleGaps";
 import { spaceOccurrences } from "./spaceOccurrences";
-import { validateBuiltEnvironment } from "../built-environment-validation/validateBuiltEnvironment";
 
 export function deriveDrawingSchedule(
   props: IAutoMovieDeriveDrawingSchedule.IProps,
@@ -23,11 +31,9 @@ export function deriveDrawingSchedule(
     environment: IAutoMovieBuiltEnvironment;
     subject: AutoMovieDrawingScheduleSubject;
   } = props;
-  const validated: IAutoMovieValidation = validateBuiltEnvironment(
-    {
-      environment,
-    },
-  );
+  const validated: IAutoMovieValidation = validateBuiltEnvironment({
+    environment,
+  });
   if (validated.success === false) {
     const first: (typeof validated.violations)[number] =
       validated.violations[0]!;

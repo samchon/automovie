@@ -4,30 +4,30 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { IQuadrupedLimbPrepared } from "../quadruped-anatomy/IQuadrupedLimbPrepared";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
-import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
-import { emitApplyQuadrupedCarrierPose } from "../quadruped-placement/emitApplyQuadrupedCarrierPose";
-import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
-import type { IQuadrupedLimbPrepared } from "../quadruped-anatomy/IQuadrupedLimbPrepared";
 import { prepareQuadrupedLimb as quadrupedLimbPrepare } from "../quadruped-anatomy/prepareQuadrupedLimb";
+import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import type { QuadrupedRestFloorPartFloor } from "../quadruped-footing/QuadrupedRestFloorPartFloor";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
-
-import type { IEquineBodyPosePrepared } from "./IEquineBodyPosePrepared";
-import { foldEquineBodyPose } from "./foldEquineBodyPose";
+import { emitApplyQuadrupedCarrierPose } from "../quadruped-placement/emitApplyQuadrupedCarrierPose";
+import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
+import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 import type { EquineBodyPoseLimb } from "./EquineBodyPoseLimb";
 import type { IEquineBodyPoseGoal } from "./IEquineBodyPoseGoal";
+import type { IEquineBodyPosePrepared } from "./IEquineBodyPosePrepared";
+import { foldEquineBodyPose } from "./foldEquineBodyPose";
 
 /**
  * Prepare an equid's rest data.

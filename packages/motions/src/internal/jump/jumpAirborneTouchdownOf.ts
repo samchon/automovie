@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanPostureRotation, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanPostureRotation,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IJumpAirborneTouchdown } from "./IJumpAirborneTouchdown";
 import { JUMP_AIRBORNE_STILL } from "./JUMP_AIRBORNE_STILL";
 

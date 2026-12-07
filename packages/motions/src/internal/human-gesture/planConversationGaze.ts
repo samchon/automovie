@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
-import { prepareHumanGlances } from "../gaze/prepareHumanGlances";
 
+import { prepareHumanGlances } from "../gaze/prepareHumanGlances";
 import type { IConversationGazeProps } from "./IConversationGazeProps";
 
 /**

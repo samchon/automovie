@@ -1,18 +1,22 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
-import type { IAutoMovieInspectionDiagnostics, IAutoMoviePlacedContinuity } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMoviePlacedContinuity,
+} from "@automovie/interface";
 import type { Matrix4, Object3D } from "three";
+
 import type { IAutoMovieRenderObservePlacedSceneProps } from "../../scene/IAutoMovieRenderObservePlacedSceneProps";
 import type { IAutoMovieRenderObservePlacedSceneResult } from "../../scene/IAutoMovieRenderObservePlacedSceneResult";
 import type { IPlacedObligation } from "../collision-inspection/IPlacedObligation";
+import { NATIVE_CHECK } from "../collision-inspection/NATIVE_CHECK";
 import { inspectNativePlacement } from "../collision-inspection/inspectNativePlacement";
 import { measurePlacedObligation } from "../collision-inspection/measurePlacedObligation";
-import { NATIVE_CHECK } from "../collision-inspection/NATIVE_CHECK";
 import { CHECK_NAMES } from "./CHECK_NAMES";
-import { SOURCE_CHECKS } from "./SOURCE_CHECKS";
 import type { IPlacedCheckIdentity } from "./IPlacedCheckIdentity";
+import { SOURCE_CHECKS } from "./SOURCE_CHECKS";
+import { appendViolations } from "./appendViolations";
 import { receivedCoverage } from "./receivedCoverage";
 import { withReceivedContact } from "./withReceivedContact";
-import { appendViolations } from "./appendViolations";
 
 /**
  * Observe displayed native placement and the source checks selected for a

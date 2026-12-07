@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanFoot,
+} from "@automovie/interface";
+
 import type { IStrikingEntryPlacement } from "./IStrikingEntryPlacement";
 
 /** Read the ankle and rotation of both feet from the entry. */

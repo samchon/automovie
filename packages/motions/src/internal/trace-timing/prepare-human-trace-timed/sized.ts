@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTrace, IAutoMovieMotionHumanVariation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanTrace,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanTrace } from "../../../authoring/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";

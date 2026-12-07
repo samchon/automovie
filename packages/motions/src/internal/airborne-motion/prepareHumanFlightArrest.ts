@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
 /**

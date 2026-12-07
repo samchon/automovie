@@ -1,6 +1,10 @@
-import type { IAutoMovieHumanHeadTape, IAutoMovieHumanHeadTapeSource } from "@automovie/interface";
-import { humanHeadTapeSourceMeasure } from "../head-tape-source/humanHeadTapeSourceMeasure";
+import type {
+  IAutoMovieHumanHeadTape,
+  IAutoMovieHumanHeadTapeSource,
+} from "@automovie/interface";
+
 import { AutoMovieHumanHeadTapeSource } from "../../../generation/AutoMovieHumanHeadTapeSource";
+import { humanHeadTapeSourceMeasure } from "../head-tape-source/humanHeadTapeSourceMeasure";
 import { humanHeadTapeSourcePlane } from "../head-tape-source/humanHeadTapeSourcePlane";
 
 /**

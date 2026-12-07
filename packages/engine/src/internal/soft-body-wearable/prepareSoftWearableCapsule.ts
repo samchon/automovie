@@ -23,11 +23,15 @@ export function prepareSoftWearableCapsule(
   const from: (
     actor: ISoftWearableActor,
     step: number,
-  ) => IAutoMovieResolvedBone = prepareSoftWearableResolvedBone(collider.capsule.from);
+  ) => IAutoMovieResolvedBone = prepareSoftWearableResolvedBone(
+    collider.capsule.from,
+  );
   const to: (
     actor: ISoftWearableActor,
     step: number,
-  ) => IAutoMovieResolvedBone = prepareSoftWearableResolvedBone(collider.capsule.to);
+  ) => IAutoMovieResolvedBone = prepareSoftWearableResolvedBone(
+    collider.capsule.to,
+  );
   return (
     frame: ISoftWearableFrame,
     step: number,

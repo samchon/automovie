@@ -1,7 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSupport, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanBase } from "@automovie/interface";
-import { HUMAN_SUPPORT_SLIDE_OFF } from "../ground-contact/support-transitions/HUMAN_SUPPORT_SLIDE_OFF";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSupport,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
+import { HUMAN_SUPPORT_SLIDE_OFF } from "../ground-contact/support-transitions/HUMAN_SUPPORT_SLIDE_OFF";
 
 /**
  * Slide off the edge of a surface, plant both feet on the floor and stand.

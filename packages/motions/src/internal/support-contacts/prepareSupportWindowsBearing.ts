@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
+
+import { PARTS as HUMAN_CONTACT_WINDOW_PARTS } from "../mobility-aids/crutches/human-contact-window/PARTS";
 import type { SupportWindowsContextField as ContextField } from "./SupportWindowsContextField";
 import { supportContactWindow } from "./supportContactWindow";
-import { PARTS as HUMAN_CONTACT_WINDOW_PARTS } from "../mobility-aids/crutches/human-contact-window/PARTS";
 
 /**
  * Describe how and where a stance contact bears.

@@ -1,5 +1,9 @@
 import { AutoMovieEngineLoftViewSource } from "@automovie/engine";
-import type { IAutoMovieHumanFootSource, IAutoMovieLoftViewSource, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootSource,
+  IAutoMovieLoftViewSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Prepare the actual direct source once; generic girth and failed sources

@@ -1,15 +1,21 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieHit, IAutoMovieVector3 } from "@automovie/interface";
-import type { IFixedRoundCollider } from "./IFixedRoundCollider";
-import type { IPreparedProjectileCollider } from "./IPreparedProjectileCollider";
-import { prepareProjectileRoundContact } from "./prepareProjectileRoundContact";
-import { projectileFixedRound } from "./projectileFixedRound";
-import { add } from "../vectors/vector3";
-import { identity, rotateVector } from "../rotation/quaternion";
+import type {
+  IAutoMovieHit,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
+import { identity, rotateVector } from "../rotation/quaternion";
+import { add } from "../vectors/vector3";
 import type { IFirstProjectileContactPlaneCollider } from "./IFirstProjectileContactPlaneCollider";
 import type { IFirstProjectileContactRoundCollider } from "./IFirstProjectileContactRoundCollider";
+import type { IFixedRoundCollider } from "./IFixedRoundCollider";
+import type { IPreparedProjectileCollider } from "./IPreparedProjectileCollider";
 import { prepareFirstProjectileContactAdjacent } from "./prepareFirstProjectileContactAdjacent";
 import { preparePlaneCrossing } from "./preparePlaneCrossing";
+import { prepareProjectileRoundContact } from "./prepareProjectileRoundContact";
+import { projectileFixedRound } from "./projectileFixedRound";
 
 export function firstFixedRoundContact(
   projectile: IAutoMovieProjectile,
@@ -47,8 +53,12 @@ export function firstFixedRoundContact(
     options.radius,
     tail,
   );
-  const doubleAbove: (x: number) => number = prepareFirstProjectileContactAdjacent(1);
-  const doubleBelow: (x: number) => number = prepareFirstProjectileContactAdjacent(-1);
+  const doubleAbove: (x: number) => number = prepareFirstProjectileContactAdjacent(
+    1,
+  );
+  const doubleBelow: (x: number) => number = prepareFirstProjectileContactAdjacent(
+    -1,
+  );
   let time: number = Infinity;
   let which: IAutoMovieProjectileFirstContact.ICollider | undefined;
   for (const entry of fixed) {

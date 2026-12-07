@@ -1,4 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidAtlas, IAutoMovieSolidRailSolve, IAutoMovieSolidRailSolveAtlasSection, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidRailSolve,
+  IAutoMovieSolidRailSolveAtlasSection,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { solidRailSolveAtlas } from "../internal/solid-rail/solidRailSolveAtlas";
 import { solidRailSolveOffset } from "../internal/solid-rail/solidRailSolveOffset";
@@ -38,7 +44,19 @@ export namespace AutoMovieEngineSolidRailSolve {
     switches: number,
     report?: IAutoMovieSolidRailSolve.IAtlasReport,
   ): IAutoMovieSolidRailSolveAtlasSection | null {
-    return solidRailSolveAtlas(host, face, start, from, m, direction, width, steps, rounding, switches, report);
+    return solidRailSolveAtlas(
+      host,
+      face,
+      start,
+      from,
+      m,
+      direction,
+      width,
+      steps,
+      rounding,
+      switches,
+      report,
+    );
   }
 
   /** Settle a positive-width normal section from a regional chart guess. */
@@ -51,7 +69,15 @@ export namespace AutoMovieEngineSolidRailSolve {
     steps: number,
     rounding: number,
   ): [number, number] | null {
-    return solidRailSolveSection(surface, start, from, m, width, steps, rounding);
+    return solidRailSolveSection(
+      surface,
+      start,
+      from,
+      m,
+      width,
+      steps,
+      rounding,
+    );
   }
 
   /** Solve positive world chord length along a supplied owned-chart jet reader. */

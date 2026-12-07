@@ -1,4 +1,8 @@
-import { IAutoMovieChannelLimit, type IAutoMovieClampOutcome } from "@automovie/interface";
+import {
+  IAutoMovieChannelLimit,
+  type IAutoMovieClampOutcome,
+} from "@automovie/interface";
+
 import { applyKeyedChannelLimit } from "../../animation-channels/applyKeyedChannelLimit";
 import { channelKey } from "./channelKey";
 

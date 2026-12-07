@@ -1,5 +1,4 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -166,11 +165,7 @@ export function createBicycleArchetype(
     builder.rod(name, tube, from, to, { color: steel });
   builder.box(
     "saddle",
-    AutoMovieEngineVector3.create(
-      d.saddleWidth,
-      0.03,
-      BICYCLE_SADDLE,
-    ),
+    AutoMovieEngineVector3.create(d.saddleWidth, 0.03, BICYCLE_SADDLE),
     AutoMovieEngineVector3.create(0, saddle.y - 0.015, saddle.z),
     { color: "#22262b" },
   );

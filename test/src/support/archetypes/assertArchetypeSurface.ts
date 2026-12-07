@@ -44,7 +44,10 @@ export function assertArchetypeSurface(
     (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
   );
   assert.ok(surface !== undefined, `${label} is listed`);
-  assert.ok(surface.width! > 0 && surface.depth! > 0, `${label} states an area`);
+  assert.ok(
+    surface.width! > 0 && surface.depth! > 0,
+    `${label} states an area`,
+  );
 
   const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.mergeMeshes(
     model.parts.map(placedMesh),
@@ -79,7 +82,10 @@ export function assertArchetypeSurface(
   assert.ok(offset <= MILLIMETRE, `${label}: met ${offset} m from the centre`);
 
   const normal: IAutoMovieVector3 = triangleNormal(mesh, hit.triangle);
-  assert.ok(angle(normal, out) <= DEGREE, `${label}: +Y is the met face's normal`);
+  assert.ok(
+    angle(normal, out) <= DEGREE,
+    `${label}: +Y is the met face's normal`,
+  );
   const expected: IAutoMovieVector3 =
     top === "upright"
       ? AutoMovieEngineVector3.addScaled(
@@ -88,7 +94,10 @@ export function assertArchetypeSurface(
           -normal.y,
         )
       : top;
-  assert.ok(angle(reading, expected) <= DEGREE, `${label}: -Z points to the top`);
+  assert.ok(
+    angle(reading, expected) <= DEGREE,
+    `${label}: -Z points to the top`,
+  );
 }
 
 /** One rigid root part's triangles in the model frame. */
@@ -108,7 +117,9 @@ function placedMesh(part: IAutoMovieModelPart): IAutoMovieMesh {
 function triangleNormal(mesh: IAutoMovieMesh, triangle: number): IAutoMovieVector3 {
   const corner = (k: number): IAutoMovieVector3 => {
     const index: number =
-      mesh.indices === null ? 3 * triangle + k : mesh.indices[3 * triangle + k]!;
+      mesh.indices === null
+        ? 3 * triangle + k
+        : mesh.indices[3 * triangle + k]!;
     return AutoMovieEngineVector3.create(
       mesh.positions[3 * index]!,
       mesh.positions[3 * index + 1]!,

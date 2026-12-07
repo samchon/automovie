@@ -1,4 +1,8 @@
-import type { IAutoMovieFitChainToTargetProps, IAutoMoviePreparedChainPlant } from "@automovie/interface";
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMoviePreparedChainPlant,
+} from "@automovie/interface";
+
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 

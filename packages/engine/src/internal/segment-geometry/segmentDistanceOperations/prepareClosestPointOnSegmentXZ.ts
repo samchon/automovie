@@ -1,4 +1,5 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
+
 import { closestPreparedSegmentPoints } from "../closestPreparedSegmentPoints";
 import { prepareClosestSegment } from "../prepareClosestSegment";
 
@@ -15,10 +16,7 @@ export function prepareClosestPointOnSegmentXZ(
 ): (point: Pick<IAutoMovieVector3, "x" | "z">) => IAutoMovieVector3 {
   const flatStart: IAutoMovieVector3 = { x: start.x, y: 0, z: start.z };
   const flatEnd: IAutoMovieVector3 = { x: end.x, y: 0, z: end.z };
-  const flat = prepareClosestSegment(
-    flatStart,
-    flatEnd,
-  );
+  const flat = prepareClosestSegment(flatStart, flatEnd);
   return (point: Pick<IAutoMovieVector3, "x" | "z">): IAutoMovieVector3 => {
     const query: IAutoMovieVector3 = { x: point.x, y: 0, z: point.z };
     return closestPreparedSegmentPoints(

@@ -23,34 +23,35 @@ import {
   type IAutoMovieShotLightingInput,
   type IAutoMovieValueDriver,
 } from "@automovie/interface";
+
 import { blendVector } from "../internal/animation-channels/blendVector";
-import { indexNodeChildren } from "../internal/scene-graph/indexNodeChildren";
 import { formatAnimationLightPointer } from "../internal/animation-channels/light-pointers/formatAnimationLightPointer";
 import { isAnimatedLightProperty } from "../internal/animation-channels/light-pointers/isAnimatedLightProperty";
 import { parseAnimationLightPointer } from "../internal/animation-channels/light-pointers/parseAnimationLightPointer";
-import { applyIterativeIK as applyIterativeIKImplementation } from "../internal/scene-graph/resolve/applyIterativeIK";
-import { composeScene as composeSceneImplementation } from "../internal/scene-graph/resolve/composeScene";
-import { lowerSkeletonNodes as lowerSkeletonNodesImplementation } from "../internal/scene-graph/resolve/lowerSkeletonNodes";
-import { resolveDrivers as resolveDriversImplementation } from "../internal/scene-graph/resolve/resolveDrivers";
-import { resolveFrame as resolveFrameImplementation } from "../internal/scene-graph/resolve/resolveFrame";
-import { prepareResolveFrame as prepareResolveFrameImplementation } from "../internal/scene-graph/resolve/prepareResolveFrame";
-import { resolveShotLighting as resolveShotLightingImplementation } from "../internal/scene-graph/resolve/resolveShotLighting";
-import { resolveWorldDrivers as resolveWorldDriversImplementation } from "../internal/scene-graph/resolve/resolveWorldDrivers";
-import { sceneToNodes as sceneToNodesImplementation } from "../internal/scene-graph/resolve/sceneToNodes";
+import { indexNodeChildren } from "../internal/scene-graph/indexNodeChildren";
 import { applyChannelLimit as applyChannelLimitImplementation } from "../internal/scene-graph/resolve/applyChannelLimit";
+import { applyIterativeIK as applyIterativeIKImplementation } from "../internal/scene-graph/resolve/applyIterativeIK";
 import { applyLightOverride as applyLightOverrideImplementation } from "../internal/scene-graph/resolve/applyLightOverride";
 import { bindProfile as bindProfileImplementation } from "../internal/scene-graph/resolve/bindProfile";
 import { channelIsRotation as channelIsRotationImplementation } from "../internal/scene-graph/resolve/channelIsRotation";
 import { channelKey as channelKeyImplementation } from "../internal/scene-graph/resolve/channelKey";
+import { composeScene as composeSceneImplementation } from "../internal/scene-graph/resolve/composeScene";
 import { evaluateDrivenCurve as evaluateDrivenCurveImplementation } from "../internal/scene-graph/resolve/evaluateDrivenCurve";
-import { prepareEvaluateDrivenCurve as prepareEvaluateDrivenCurveImplementation } from "../internal/scene-graph/resolve/prepareEvaluateDrivenCurve";
+import { lowerSkeletonNodes as lowerSkeletonNodesImplementation } from "../internal/scene-graph/resolve/lowerSkeletonNodes";
 import { orderValueDrivers as orderValueDriversImplementation } from "../internal/scene-graph/resolve/orderValueDrivers";
 import { placementChildNode as placementChildNodeImplementation } from "../internal/scene-graph/resolve/placementChildNode";
 import { placementNodePrefix as placementNodePrefixImplementation } from "../internal/scene-graph/resolve/placementNodePrefix";
+import { prepareEvaluateDrivenCurve as prepareEvaluateDrivenCurveImplementation } from "../internal/scene-graph/resolve/prepareEvaluateDrivenCurve";
+import { prepareResolveFrame as prepareResolveFrameImplementation } from "../internal/scene-graph/resolve/prepareResolveFrame";
 import { profileSemanticKeys as profileSemanticKeysImplementation } from "../internal/scene-graph/resolve/profileSemanticKeys";
 import { readLocal as readLocalImplementation } from "../internal/scene-graph/resolve/readLocal";
 import { readWorld as readWorldImplementation } from "../internal/scene-graph/resolve/readWorld";
 import { recompose as recomposeImplementation } from "../internal/scene-graph/resolve/recompose";
+import { resolveDrivers as resolveDriversImplementation } from "../internal/scene-graph/resolve/resolveDrivers";
+import { resolveFrame as resolveFrameImplementation } from "../internal/scene-graph/resolve/resolveFrame";
+import { resolveShotLighting as resolveShotLightingImplementation } from "../internal/scene-graph/resolve/resolveShotLighting";
+import { resolveWorldDrivers as resolveWorldDriversImplementation } from "../internal/scene-graph/resolve/resolveWorldDrivers";
+import { sceneToNodes as sceneToNodesImplementation } from "../internal/scene-graph/resolve/sceneToNodes";
 import { validateInfluence as validateInfluenceImplementation } from "../internal/scene-graph/resolve/validateInfluence";
 
 /** Public operations for Auto Movie Engine Resolve. */
@@ -171,7 +172,12 @@ export namespace AutoMovieEngineResolve {
     localById: Map<string, IAutoMovieTransform>,
     childrenById: Map<string, string[]>,
   ): IAutoMovieDriver[] {
-    return resolveWorldDriversImplementation(drivers, world, localById, childrenById);
+    return resolveWorldDriversImplementation(
+      drivers,
+      world,
+      localById,
+      childrenById,
+    );
   }
 
   /**

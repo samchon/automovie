@@ -1,5 +1,5 @@
-import { readInspectionNumber } from "./readInspectionNumber";
 import type { IFloorText } from "./IFloorText";
+import { readInspectionNumber } from "./readInspectionNumber";
 
 /**
  * The floor rectangle `x0,z0,x1,z1` and its `@key=value` options, or null when

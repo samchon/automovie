@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanContactWindow, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
-import type { IHull as IAquaticCrewHull } from "./IHull";
 import type { Context as AquaticPostureContext } from "../aquatic-posture/Context";
+import type { IHull as IAquaticCrewHull } from "./IHull";
 
 /**
  * Hold articulated sockets without taking ownership of the entire hull.

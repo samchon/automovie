@@ -1,20 +1,35 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPropReader, IAutoMoviePhysicalShape, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { wardrobeOpeningMidpoint } from "./wardrobeOpeningMidpoint";
-import { createWardrobeRefusal } from "./createWardrobeRefusal";
-import { readWardrobeAffordance } from "./readWardrobeAffordance";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
 import type { HumanThreadInput } from "../overhead/HumanThreadInput";
 import type { IHumanClosedCollarCourse as ICollarCourse } from "../overhead/IHumanClosedCollarCourse";
-import { certifyCourse } from "./prepare-human-closed-collar-course/certifyCourse";
 import { CLOSED_COLLAR_HEAD as HEAD } from "./CLOSED_COLLAR_HEAD";
-import type { IHeadFootprint } from "./prepare-human-closed-collar-course/IHeadFootprint";
-import { readHead } from "./prepare-human-closed-collar-course/readHead";
 import { CLOSED_COLLAR_UPPER as UPPER } from "./CLOSED_COLLAR_UPPER";
+import { createWardrobeRefusal } from "./createWardrobeRefusal";
+import type { IHeadFootprint } from "./prepare-human-closed-collar-course/IHeadFootprint";
+import { certifyCourse } from "./prepare-human-closed-collar-course/certifyCourse";
+import { readHead } from "./prepare-human-closed-collar-course/readHead";
+import { readWardrobeAffordance } from "./readWardrobeAffordance";
+import { wardrobeOpeningMidpoint } from "./wardrobeOpeningMidpoint";
 
 /**
  * Clegg et al.'s alignment and traversal split, specialized to rigid axial

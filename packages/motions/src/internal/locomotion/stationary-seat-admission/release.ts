@@ -1,5 +1,5 @@
-import type { IHandover as IStationarySeatAdmissionHandover } from "./IHandover";
 import type { IExchange as IStationarySeatAdmissionExchange } from "./IExchange";
+import type { IHandover as IStationarySeatAdmissionHandover } from "./IHandover";
 
 /**
  * Final placement owns its bound paths, so it needs no trial receipts.

@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftSectionFrame, IAutoMovieViewJointedPath } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewJointedPath,
+} from "@automovie/interface";
 
 /**
  * One value-only path walk; derivative vectors are allocated only by the

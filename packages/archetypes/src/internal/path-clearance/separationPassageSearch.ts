@@ -1,8 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { sidesPassageSearch } from "./sidesPassageSearch";
 import { insidePassageSearch } from "./insidePassageSearch";
+import { sidesPassageSearch } from "./sidesPassageSearch";
 
 /**
  * The least distance between two convex floor hulls: over every pair of edges,
@@ -25,5 +25,7 @@ export function separationPassageSearch(
           b[(j + 1) % b.length]!,
         ),
       );
-  return least > 0 && (insidePassageSearch(a[0]!, b) || insidePassageSearch(b[0]!, a)) ? 0 : least;
+  return least > 0 && (insidePassageSearch(a[0]!, b) || insidePassageSearch(b[0]!, a))
+    ? 0
+    : least;
 }

@@ -1,17 +1,18 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanPosture,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IReaders } from "./IReaders";
-import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
+
 import { preparePoseBones } from "../preparePoseBones";
+import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
 import type { IFields } from "./IFields";
 import type { IFoot } from "./IFoot";
+import type { IReaders } from "./IReaders";
 
 /**
  * Prepare one foot's two readings.

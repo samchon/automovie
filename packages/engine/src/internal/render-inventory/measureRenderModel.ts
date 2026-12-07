@@ -1,9 +1,15 @@
+import type {
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieRealizeGeometry,
+  IAutoMovieRenderModelCost,
+} from "@automovie/interface";
+
 import { AutoMovieEngineIndexBytes } from "../../render/AutoMovieEngineIndexBytes";
 import { AutoMovieEngineNormalBytes } from "../../render/AutoMovieEngineNormalBytes";
 import { AutoMovieEnginePositionBytes } from "../../render/AutoMovieEnginePositionBytes";
 import { AutoMovieEngineSkinBytes } from "../../render/AutoMovieEngineSkinBytes";
 import { AutoMovieEngineUvBytes } from "../../render/AutoMovieEngineUvBytes";
-import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieRealizeGeometry, IAutoMovieRenderModelCost } from "@automovie/interface";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 

@@ -1,6 +1,10 @@
-import type { IAutoMovieLoftSectionJet, IAutoMovieLoftSectionLegacy, IAutoMovieLoftSectionPhase } from "@automovie/interface";
-import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
+import type {
+  IAutoMovieLoftSectionJet,
+  IAutoMovieLoftSectionLegacy,
+  IAutoMovieLoftSectionPhase,
+} from "@automovie/interface";
 
+import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
 import { phase } from "./phase";
 
 /**

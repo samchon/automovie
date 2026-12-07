@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionLeggedFailure,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
+
 import { type ILeggedStancesResult } from "../leggedStances-operations/ILeggedStancesResult";
 import { planLeggedStances } from "../leggedStances-operations/planLeggedStances";
 import { type ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
@@ -26,7 +27,9 @@ export function planFootfalls<Gait extends string, Effector extends string>(
 ):
   | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
   | IAutoMovieMotionLeggedFailure {
-  const defect: IAutoMovieMotionLeggedFailure | null = admitLeggedFootfalls(props);
+  const defect: IAutoMovieMotionLeggedFailure | null = admitLeggedFootfalls(
+    props,
+  );
   if (defect !== null) return defect;
   // `admitLeggedFootfalls` refuses a timed or jerk-capped trajectory, whose profile is null.
   const profile: IAutoMovieSpeedProfile.IProfile = props.trajectory.profile!;

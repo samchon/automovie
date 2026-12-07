@@ -1,6 +1,6 @@
-import { evaluateMotionTransferPolynomial } from "./evaluateMotionTransferPolynomial";
-import { MOTION_TRANSFER_ROOT_TOLERANCE } from "./MOTION_TRANSFER_ROOT_TOLERANCE";
 import { AutoMovieEngineMath } from "../../../../math/AutoMovieEngineMath";
+import { MOTION_TRANSFER_ROOT_TOLERANCE } from "./MOTION_TRANSFER_ROOT_TOLERANCE";
+import { evaluateMotionTransferPolynomial } from "./evaluateMotionTransferPolynomial";
 
 /** Refine an already bracketed isolated real root. */
 export function refineBracketedMotionTransferRoot(

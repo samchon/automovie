@@ -3,14 +3,15 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
-import type { Rooms } from "./Rooms";
-import {
-  prepareResolveHumanPosture,
-} from "../../body-kinematics/prepareResolveHumanPosture";
+
 import {
   prepareHumanArmClearanceRoom,
 } from "../../arm-clearance/HumanArmClearance";
+import {
+  prepareResolveHumanPosture,
+} from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IArms } from "./IArms";
+import type { Rooms } from "./Rooms";
 import { armsOf } from "./armsOf";
 
 /**

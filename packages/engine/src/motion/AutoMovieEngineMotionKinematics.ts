@@ -1,22 +1,39 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieSeededChainFit, IAutoMovieJointPose, IAutoMoviePose, IAutoMovieChainBone, IAutoMovieFitChainToTargetProps, IAutoMovieResolvedBones, IAutoMoviePreparedChainPlant, IAutoMovieSwivelNear, IAutoMovieSkeletonPoseResolution, IAutoMoviePrepareChainFit, IAutoMovieSwivelSeed, IAutoMovieJointAxes, IAutoMovieSolvedChainPlant } from "@automovie/interface";
-import type { IAutoMovieEngineChainContinuationObserver } from "./IAutoMovieEngineChainContinuationObserver";
+import type {
+  IAutoMovieChainBone,
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+  IAutoMoviePrepareChainFit,
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieSeededChainFit,
+  IAutoMovieSkeletonPoseResolution,
+  IAutoMovieSolvedChainPlant,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { root as continueHingedOrientationRoot } from "../internal/hinged-arm-fit/continue-hinged-orientation/root";
 import { bindChainFitOptions } from "../internal/motion-chain/bindChainFitOptions";
+import type { ILimb as IPrepareChainFitLimb } from "../internal/motion-chain/prepare-chain-fit/ILimb";
+import type { ILimbOptions as IPrepareChainFitLimbOptions } from "../internal/motion-chain/prepare-chain-fit/ILimbOptions";
+import type { IWorkspace as IPrepareChainFitWorkspace } from "../internal/motion-chain/prepare-chain-fit/IWorkspace";
 import { prepareChainFit } from "../internal/motion-chain/prepareChainFit";
 import { prepareChainFitSource } from "../internal/motion-chain/prepareChainFitSource";
 import { prepareChainFitWorkspace } from "../internal/motion-chain/prepareChainFitWorkspace";
+import { prepareSeededChainFitLimb as prepareChainFitLimb } from "../internal/motion-chain/prepareSeededChainFitLimb";
 import { prepareSolveChainContinuation } from "../internal/motion-chain/prepareSolveChainContinuation";
 import { prepareSolveChainFit } from "../internal/motion-chain/prepareSolveChainFit";
-import type { IWorkspace as IPrepareChainFitWorkspace } from "../internal/motion-chain/prepare-chain-fit/IWorkspace";
-import type { ILimb as IPrepareChainFitLimb } from "../internal/motion-chain/prepare-chain-fit/ILimb";
-import type { ILimbOptions as IPrepareChainFitLimbOptions } from "../internal/motion-chain/prepare-chain-fit/ILimbOptions";
-import { prepareSeededChainFitLimb as prepareChainFitLimb } from "../internal/motion-chain/prepareSeededChainFitLimb";
-import { root as continueHingedOrientationRoot } from "../internal/hinged-arm-fit/continue-hinged-orientation/root";
 import { kinematicsPrepareFitChainToTarget } from "../internal/motion-kinematics/kinematicsPrepareFitChainToTarget";
+import { kinematicsPrepareFitHingedChainCandidate } from "../internal/motion-kinematics/kinematicsPrepareFitHingedChainCandidate";
+import { kinematicsPrepareFitHingedRotationError } from "../internal/motion-kinematics/kinematicsPrepareFitHingedRotationError";
 import { kinematicsPrepareFitSeededChainToTarget } from "../internal/motion-kinematics/kinematicsPrepareFitSeededChainToTarget";
 import { kinematicsPrepareHingedChainAt } from "../internal/motion-kinematics/kinematicsPrepareHingedChainAt";
 import { kinematicsPrepareReadHingedChainSeed } from "../internal/motion-kinematics/kinematicsPrepareReadHingedChainSeed";
-import { kinematicsPrepareFitHingedRotationError } from "../internal/motion-kinematics/kinematicsPrepareFitHingedRotationError";
-import { kinematicsPrepareFitHingedChainCandidate } from "../internal/motion-kinematics/kinematicsPrepareFitHingedChainCandidate";
+import type { IAutoMovieEngineChainContinuationObserver } from "./IAutoMovieEngineChainContinuationObserver";
 
 /** Public articulated-chain fitting operations for Auto Movie Engine Motion. */
 export namespace AutoMovieEngineMotionKinematics {
@@ -524,7 +541,13 @@ export namespace AutoMovieEngineMotionKinematics {
     rotation: IAutoMovieQuaternion,
     rig?: IHingedChainFitRig,
   ): IHingedRotationError {
-    return kinematicsPrepareFitHingedRotationError(source, prepared, axes, rotation, rig);
+    return kinematicsPrepareFitHingedRotationError(
+      source,
+      prepared,
+      axes,
+      rotation,
+      rig,
+    );
   }
 
   /**
@@ -625,6 +648,12 @@ export namespace AutoMovieEngineMotionKinematics {
     rotation: IAutoMovieQuaternion | undefined,
     rig: IHingedChainFitRig,
   ): (goal: IHingedChainGoal) => IAutoMovieSolvedChainPlant | null {
-    return kinematicsPrepareFitHingedChainCandidate(source, prepared, axes, rotation, rig);
+    return kinematicsPrepareFitHingedChainCandidate(
+      source,
+      prepared,
+      axes,
+      rotation,
+      rig,
+    );
   }
 }

@@ -1,12 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { MULE_RECIPE_ARCHETYPE } from "../internal/quadruped-anatomy/MULE_RECIPE_ARCHETYPE";
 import { MULE_RECIPE_BANDS } from "../internal/quadruped-anatomy/MULE_RECIPE_BANDS";
 import { MULE_RECIPE_MEASURES } from "../internal/quadruped-anatomy/MULE_RECIPE_MEASURES";
-
 import { createMuleArchetype } from "../internal/quadruped-anatomy/createMuleArchetype";
 import { profileMuleRecipe } from "../internal/quadruped-anatomy/profileMuleRecipe";
+import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
 /** Public operations for Auto Movie Archetype Mule. */
 export namespace AutoMovieArchetypeMule {

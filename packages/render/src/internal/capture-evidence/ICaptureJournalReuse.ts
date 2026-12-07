@@ -1,4 +1,8 @@
-import type { IAutoMovieInspectionDiagnostics, IAutoMovieRasterImage } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieRasterImage,
+} from "@automovie/interface";
+
 import type { CaptureJournalDrawnRow } from "./CaptureJournalDrawnRow";
 
 /** A reused still: its bytes, decoded pixels, row and diagnostics. */

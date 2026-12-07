@@ -1,5 +1,5 @@
-import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
+import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 
 /**
  * Each reach instant's name on the clock's phrase: the approach is its

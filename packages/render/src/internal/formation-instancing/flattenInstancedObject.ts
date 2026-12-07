@@ -1,7 +1,7 @@
-import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
-import { flattenRigidParts } from "./flattenRigidParts";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
+import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
+import { flattenRigidParts } from "./flattenRigidParts";
 
 /**
  * Flatten one already-loaded rigid generated or imported model prototype.

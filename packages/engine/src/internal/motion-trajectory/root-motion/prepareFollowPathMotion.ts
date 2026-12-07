@@ -1,16 +1,24 @@
-import type { IAutoMovieFollowPathMotion, IAutoMovieKeyframe, IAutoMoviePathFrame, IAutoMoviePathLocomotion, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFollowPathMotion,
+  IAutoMovieKeyframe,
+  IAutoMoviePathFrame,
+  IAutoMoviePathLocomotion,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { MOTION_ROOT_IDENTITY_ROTATION } from "./MOTION_ROOT_IDENTITY_ROTATION";
-import { MOTION_ROOT_IDENTITY_SCALE } from "./MOTION_ROOT_IDENTITY_SCALE";
-import { MOTION_ROOT_WORLD_UP } from "./MOTION_ROOT_WORLD_UP";
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { FOLLOW_PATH_TURN_WINDOW } from "./FOLLOW_PATH_TURN_WINDOW";
 import type { IFollowPathSegment } from "./IFollowPathSegment";
+import { MOTION_ROOT_IDENTITY_ROTATION } from "./MOTION_ROOT_IDENTITY_ROTATION";
+import { MOTION_ROOT_IDENTITY_SCALE } from "./MOTION_ROOT_IDENTITY_SCALE";
+import { MOTION_ROOT_WORLD_UP } from "./MOTION_ROOT_WORLD_UP";
 import { buildFollowPathSegments } from "./buildFollowPathSegments";
 import { prepareFollowPathCornerHalfWindows } from "./prepareFollowPathCornerHalfWindows";
+import { prepareFollowPathGroundHeight } from "./prepareFollowPathGroundHeight";
 import { prepareFollowPathSegmentIndex } from "./prepareFollowPathSegmentIndex";
 import { prepareFollowPathYaws } from "./prepareFollowPathYaws";
-import { prepareFollowPathGroundHeight } from "./prepareFollowPathGroundHeight";
 
 /** Bake an admitted polyline and its corner turns onto the clip's root. */
 export function prepareFollowPathMotion(
@@ -20,10 +28,11 @@ export function prepareFollowPathMotion(
   if (props.speed <= 0) throw new Error("path speed must be positive");
   if (props.gait.duration <= 0)
     throw new Error("path gait duration must be positive");
-  if (turnWindow < 0)
-    throw new Error("path turn window must be non-negative");
+  if (turnWindow < 0) throw new Error("path turn window must be non-negative");
 
-  const segments: IFollowPathSegment[] = buildFollowPathSegments(props.waypoints);
+  const segments: IFollowPathSegment[] = buildFollowPathSegments(
+    props.waypoints,
+  );
   const last: IFollowPathSegment = segments[segments.length - 1]!;
   const length: number = last.from + last.length;
   const cycles: number = Math.max(

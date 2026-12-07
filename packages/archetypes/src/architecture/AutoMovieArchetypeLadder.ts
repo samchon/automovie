@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { LADDER_BANDS } from "../internal/building-access/LADDER_BANDS";
 import { LADDER_RUNGS } from "../internal/building-access/LADDER_RUNGS";
 import { LADDER_UNITS } from "../internal/building-access/LADDER_UNITS";
-
 import { createLadderArchetype } from "../internal/building-access/createLadderArchetype";
 
 /** Creates upright or leaning ladders with numbered rung and rail grips. */

@@ -1,6 +1,5 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /** Accepts a finite normal restitution ratio or returns null for omission. */
 export function restitutionMaterialArchetype(

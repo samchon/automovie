@@ -1,4 +1,10 @@
-import type { IAutoMovieHumanBodyLaw, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters, IAutoMovieHumanTrunkInputs } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyLaw,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanTrunkInputs,
+} from "@automovie/interface";
+
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
 

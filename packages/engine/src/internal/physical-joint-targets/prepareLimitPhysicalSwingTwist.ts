@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add, cross, dot, scale } from "../vectors/vector3";
-import { inverse, multiply } from "../rotation/quaternion";
 import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
 import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
+import { inverse, multiply } from "../rotation/quaternion";
+import { add, cross, dot, scale } from "../vectors/vector3";
 
 /**
  * A joint rotation brought inside its clinical swing-twist limit (Baerlocher
@@ -31,10 +31,7 @@ export function prepareLimitPhysicalSwingTwist(
   limit: IAutoMoviePhysicalJoint.ISwingTwist,
 ): (rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
   const a: IAutoMovieVector3 = limit.twistAxis;
-  const v: IAutoMovieVector3 = cross(
-    a,
-    limit.swingAxis,
-  );
+  const v: IAutoMovieVector3 = cross(a, limit.swingAxis);
   return (rotation: IAutoMovieQuaternion): IAutoMovieQuaternion => {
     const q: IAutoMovieQuaternion =
       rotation.w < 0
@@ -51,18 +48,13 @@ export function prepareLimitPhysicalSwingTwist(
             w: q.w / norm,
           }
         : { x: 0, y: 0, z: 0, w: 1 };
-    const swing: IAutoMovieQuaternion = multiply(
-      q,
-      inverse(twist),
-    );
+    const swing: IAutoMovieQuaternion = multiply(q, inverse(twist));
     const angle: number = 2 * Math.atan2(projection, q.w);
     const limitedAngle: number = Math.max(
       limit.twist.minimum,
       Math.min(limit.twist.maximum, angle),
     );
-    const vector: IAutoMovieVector3 = rotationVectorLog(
-      swing,
-    );
+    const vector: IAutoMovieVector3 = rotationVectorLog(swing);
     const su: number = dot(vector, limit.swingAxis);
     const sv: number = dot(vector, v);
     const bu: number = su >= 0 ? limit.swingU.maximum : -limit.swingU.minimum;
@@ -73,10 +65,7 @@ export function prepareLimitPhysicalSwingTwist(
     if (measure <= 1 && limitedAngle === angle) return rotation;
     const shrink: number = measure > 1 ? 1 / Math.sqrt(measure) : 1;
     const limitedSwing: IAutoMovieQuaternion = rotationVectorExp(
-      add(
-        scale(limit.swingAxis, su * shrink),
-        scale(v, sv * shrink),
-      ),
+      add(scale(limit.swingAxis, su * shrink), scale(v, sv * shrink)),
     );
     const limitedTwist: IAutoMovieQuaternion = rotationVectorExp(
       scale(a, limitedAngle),

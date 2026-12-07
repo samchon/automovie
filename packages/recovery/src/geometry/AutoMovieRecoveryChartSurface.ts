@@ -1,8 +1,8 @@
 import type {
   IAutoMovieRecoveryChartSurface,
 } from "@automovie/interface";
-import { fitRecoveryChartSurface } from "../internal/chart-fitting/fitRecoveryChartSurface";
 
+import { fitRecoveryChartSurface } from "../internal/chart-fitting/fitRecoveryChartSurface";
 
 /**
  * Fits four-sided disk observations to bicubic charts.

@@ -13,12 +13,12 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
 import { GESTURE_STROKE_RHYTHM } from "../../internal/human-gesture/GESTURE_STROKE_RHYTHM";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayGestureVerdicts } from "./everydayGestureVerdicts";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
 
 /*
  * The gesture cases of `everydayCases` (`everyday-gesture-<kind>`): each

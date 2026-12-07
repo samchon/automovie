@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
+
 import type { IHumanGraspPlacement } from "../../grasp/IHumanGraspPlacement";
 
 export type IGoal =

@@ -4,10 +4,10 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
-import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import type { IHumanPosturePreparationSource } from "../body-kinematics/IHumanPosturePreparationSource";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 
 /**
  * Snapshot a placeable preparation's canonical source facts: its joints'
@@ -19,7 +19,10 @@ export function prepareHumanPosturePreparationSource(
 ): (
   prepared: IHumanPosturePreparationPrepared,
 ) => IHumanPosturePreparationObservation | undefined {
-  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, requested);
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    requested,
+  );
   return (
     prepared: IHumanPosturePreparationPrepared,
   ): IHumanPosturePreparationObservation | undefined => {

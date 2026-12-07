@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { assertMetricRasterBudget } from "../render-budget/assertMetricRasterBudget";
-import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
-import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+
 import type { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
+import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
+import { assertMetricRasterBudget } from "../render-budget/assertMetricRasterBudget";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 
 /**
  * Capture the caller's current scene through an explicit calibrated camera.

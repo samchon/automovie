@@ -1,6 +1,10 @@
-import type { IAutoMovieAngleRange, IAutoMovieAxisFrame } from "@automovie/interface";
-import { SWING_TWIST_REACH_MARGIN } from "./SWING_TWIST_REACH_MARGIN";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieAxisFrame,
+} from "@automovie/interface";
+
 import type { IInterval } from "./IInterval";
+import { SWING_TWIST_REACH_MARGIN } from "./SWING_TWIST_REACH_MARGIN";
 
 /*
  * The rig angles within `[from, to]` whose clinical reading (`sign * rig +

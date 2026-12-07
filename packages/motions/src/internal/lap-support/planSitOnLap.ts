@@ -1,26 +1,43 @@
-import { SIT_ON_LAP_LEGS } from "./SIT_ON_LAP_LEGS";
-import { SIT_ON_LAP_CLEARANCE } from "./SIT_ON_LAP_CLEARANCE";
-import { SIT_ON_LAP_THIGHS } from "./SIT_ON_LAP_THIGHS";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanSitOnLap, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPerformerReader, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieMotionHumanSeated, IAutoMovieMotionHumanSit, IAutoMovieMotionHumanContactWindow, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieMotionHumanSit,
+  IAutoMovieMotionHumanSitOnLap,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { personContactSupport } from "../law/personContactSupport";
-import type { IHumanMaterialContactPair } from "../material-contact/geometry/IHumanMaterialContactPair";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import { prepareHumanMaterialContactPair } from "../material-contact/geometry/prepareHumanMaterialContactPair";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
+import { personContactSupport } from "../law/personContactSupport";
+import type { IHumanMaterialContactPair } from "../material-contact/geometry/IHumanMaterialContactPair";
+import { prepareHumanMaterialContactPair } from "../material-contact/geometry/prepareHumanMaterialContactPair";
 import { requireOtherPerformer } from "../partner-contact/requireOtherPerformer";
 import { plan as sitPlan } from "../seated-placement/sit/plan";
-import type { IThigh } from "./IThigh";
+import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
+import type { ILap } from "./ILap";
 import type { IReceiver } from "./IReceiver";
+import type { IThigh } from "./IThigh";
 import type { Placed } from "./Placed";
-import { preparePlaced } from "./preparePlaced";
+import { SIT_ON_LAP_CLEARANCE } from "./SIT_ON_LAP_CLEARANCE";
+import { SIT_ON_LAP_LEGS } from "./SIT_ON_LAP_LEGS";
+import { SIT_ON_LAP_THIGHS } from "./SIT_ON_LAP_THIGHS";
 import { bears } from "./bears";
 import { prepareLap } from "./prepareLap";
-import type { ILap } from "./ILap";
+import { preparePlaced } from "./preparePlaced";
 
 /**
  * Sit on a seated partner's lap. The lap is the seated partner's thighs where

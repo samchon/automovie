@@ -1,7 +1,13 @@
-import type { IAutoMovieHumanHeadCompiled, IAutoMovieHumanHeadInputs, IAutoMovieHumanHeadLayout, IAutoMovieHumanNeckSource } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadCompiled,
+  IAutoMovieHumanHeadInputs,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanNeckSource,
+} from "@automovie/interface";
+
+import { HUMAN_HEAD_LANDMARKS_NONE } from "../head-landmarks/HUMAN_HEAD_LANDMARKS_NONE";
 import { humanHeadLandmarksCompile } from "../head-landmarks/humanHeadLandmarksCompile";
 import { humanHeadLandmarksLayout } from "../head-landmarks/humanHeadLandmarksLayout";
-import { HUMAN_HEAD_LANDMARKS_NONE } from "../head-landmarks/HUMAN_HEAD_LANDMARKS_NONE";
 import { humanHeadVaultClosing } from "../head-vault/humanHeadVaultClosing";
 
 /**

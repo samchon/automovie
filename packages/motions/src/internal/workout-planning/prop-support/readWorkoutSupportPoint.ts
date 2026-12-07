@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readWorkoutPropSupport } from "./readWorkoutPropSupport";
 import type { WorkoutSupportContext } from "./WorkoutSupportContext";
+import { readWorkoutPropSupport } from "./readWorkoutPropSupport";
 
 /**
  * Read the point where a prop bears the workout at entry.

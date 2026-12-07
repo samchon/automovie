@@ -1,31 +1,48 @@
-import { AutoMovieEngineAnkleDorsiflexion, AutoMovieEngineBoneIndex, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDive, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMovieMotionHumanFrame, AutoMovieHumanoidBone, AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieResolvedBones, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import {
+  AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDive,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../../airborne-motion/gymnastics-flight/prepareFrozen";
 import { prepareFloorEntryFeetCheck } from "../../floor-support/prepareFloorEntryFeetCheck";
-import { HUMAN_BONES_FEET } from "../HUMAN_BONES_FEET";
-import { HUMAN_BONES_HIPS } from "../HUMAN_BONES_HIPS";
-import type { IHumanPoseBones } from "../IHumanPoseBones";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
-import { preparePoseBones } from "../preparePoseBones";
-import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
-import { diveAnkleMid } from "../diveAnkleMid";
 import { diveContacts } from "../../floor/diveContacts";
 import { diveCrouched } from "../../floor/diveCrouched";
 import { diveCrouchedOn } from "../../floor/diveCrouchedOn";
 import { diveFootRoll } from "../../floor/diveFootRoll";
 import { diveLift } from "../../floor/diveLift";
-
-import { PHASES as DIVE_PHASES } from "./PHASES";
-import { SHAPES as DIVE_SHAPES } from "./SHAPES";
-import type { ShapeReader as DiveShapeReader } from "./ShapeReader";
+import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { HUMAN_BONES_FEET } from "../HUMAN_BONES_FEET";
+import { HUMAN_BONES_HIPS } from "../HUMAN_BONES_HIPS";
+import type { IHumanPoseBones } from "../IHumanPoseBones";
+import { diveAnkleMid } from "../diveAnkleMid";
+import { preparePoseBones } from "../preparePoseBones";
+import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
+import { APEX as DIVE_APEX } from "./APEX";
+import type { Feet as DiveFeet } from "./Feet";
 import type { FootRoll as DiveFootRoll } from "./FootRoll";
 import type { Lift as DiveLift } from "./Lift";
-import type { Feet as DiveFeet } from "./Feet";
-import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../../airborne-motion/gymnastics-flight/prepareFrozen";
+import { PHASES as DIVE_PHASES } from "./PHASES";
+import { REACH as DIVE_REACH } from "./REACH";
+import { SHAPES as DIVE_SHAPES } from "./SHAPES";
+import type { ShapeReader as DiveShapeReader } from "./ShapeReader";
 import { TOE_OFF as DIVE_TOE_OFF } from "./TOE_OFF";
 import { TURN as DIVE_TURN } from "./TURN";
-import { REACH as DIVE_REACH } from "./REACH";
-import { APEX as DIVE_APEX } from "./APEX";
 
 /*
  * A fall onto the floor on purpose from a stance: a goalkeeper's dive to the
@@ -121,10 +138,10 @@ export function plan(
     // The joints the shape leaves alone stay as `from` holds them.
     const blend: (
       ratio: number,
-    ) => IAutoMovieMotionHumanPosture["joints"] = prepareHumanShapeBlend(
-      from,
-      { ...from, ...targets },
-    );
+    ) => IAutoMovieMotionHumanPosture["joints"] = prepareHumanShapeBlend(from, {
+      ...from,
+      ...targets,
+    });
     return (ratio: number, turn: number): IAutoMovieMotionHumanPosture => {
       return {
         ...entry,
@@ -149,10 +166,7 @@ export function plan(
       joint.twist ?? 0,
     ];
   const shape: DiveShapeReader = prepareShape({ ...entry.joints, ...shown });
-  const readAnkles: IHumanPoseBones = preparePoseBones(
-    body,
-    HUMAN_BONES_FEET,
-  );
+  const readAnkles: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_FEET);
   const ankleMid = diveAnkleMid({ readAnkles, body });
 
   // Take-off: crouched on the feet, a third of the way into the shape. The

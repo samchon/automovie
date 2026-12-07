@@ -1,14 +1,14 @@
-
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+
 import { humanContactFreedomUnresolved } from "../../internal/contact-freedom/humanContactFreedomUnresolved";
 import { prepareHumanContactFreedomTwisted } from "../../internal/contact-freedom/prepareHumanContactFreedomTwisted";
 import type { Turned } from "./Turned";
+import { prepareBetween } from "./prepareBetween";
 import { prepareSwung } from "./prepareSwung";
 import { tangent } from "./tangent";
-import { prepareBetween } from "./prepareBetween";
 
 /**
  * The asked rotation turned by the hand's free turns: what the hand's swing

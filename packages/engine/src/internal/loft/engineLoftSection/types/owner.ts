@@ -1,4 +1,8 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionConnect, IAutoMovieLoftSectionSource } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionConnect,
+  IAutoMovieLoftSectionSource,
+} from "@automovie/interface";
 
 import { active } from "../../engineLoftSectionConnect/active";
 import { endpoint as readEndpoint } from "../../engineLoftSectionSource/endpoint";

@@ -11,9 +11,9 @@ import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { insertSolidMeshPointsAdmitted } from "./insertSolidMeshPointsAdmitted";
 import { insertSolidMeshPointsCavity } from "./insertSolidMeshPointsCavity";
 import { insertSolidMeshPointsDescribe } from "./insertSolidMeshPointsDescribe";
-import { solidMeshTriangleEdgeKey } from "./solidMeshTriangleEdgeKey";
 import { insertSolidMeshPointsLocate } from "./insertSolidMeshPointsLocate";
 import { insertSolidMeshPointsSide } from "./insertSolidMeshPointsSide";
+import { solidMeshTriangleEdgeKey } from "./solidMeshTriangleEdgeKey";
 
 export function insertSolidMeshPoints(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
@@ -65,7 +65,9 @@ export function insertSolidMeshPoints(
       point,
       period,
     );
-    const hits: IInsertSolidMeshPointsHit[] = !located.success ? [] : located.value;
+    const hits: IInsertSolidMeshPointsHit[] = !located.success
+      ? []
+      : located.value;
 
     /*
      * A named refusal with the inserted point and the triangles that located
@@ -93,8 +95,9 @@ export function insertSolidMeshPoints(
       );
 
     // A zero sign names the side the point lies on; a strict interior point has none.
-    const onEdges: number[] = hits.map((hit: IInsertSolidMeshPointsHit): number =>
-      hit.signs.findIndex((sign: number): boolean => sign === 0),
+    const onEdges: number[] = hits.map(
+      (hit: IInsertSolidMeshPointsHit): number =>
+        hit.signs.findIndex((sign: number): boolean => sign === 0),
     );
     if (hits.length === 1 && onEdges[0] !== -1)
       return refuse(

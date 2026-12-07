@@ -1,30 +1,37 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
-import { HUMAN_ARM_EXCESS_CROSSING } from "../solver/HUMAN_ARM_EXCESS_CROSSING";
-import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
-import { type IPlacedHumanArmColliders, preparePlacedHumanArmColliders, readHumanArmShapeSegment } from "../../arm-shape/HumanArmShapes";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import {
+  preparePlacedHumanArmColliders,
+  readHumanArmShapeSegment,
+  type IPlacedHumanArmColliders,
+} from "../../arm-shape/HumanArmShapes";
+import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
+import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import { HumanArmTrajectoryShapeOwners } from "../clearance/HumanArmTrajectoryShapeOwners";
-import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryProbeBox } from "../clearance/humanArmTrajectoryProbeBox";
 import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
-import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
-import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
-import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
-
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
+import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
+import { HUMAN_ARM_EXCESS_CROSSING } from "../solver/HUMAN_ARM_EXCESS_CROSSING";
+import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 import type { ICrossing as IHumanArmTrajectoryOverlapCrossing } from "./ICrossing";
 import type { ICrossingArm } from "./ICrossingArm";
-import { boundsOf } from "./boundsOf";
-import { prepareCentres } from "./prepareCentres";
 import { OWNERS } from "./OWNERS";
+import { boundsOf } from "./boundsOf";
 import { indexOf } from "./indexOf";
-import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
-import { note } from "./note";
-import { partOf } from "./partOf";
 import { keep } from "./keep";
+import { note } from "./note";
 import { noteExact } from "./noteExact";
+import { partOf } from "./partOf";
+import { prepareCentres } from "./prepareCentres";
 
 /**
  * Each arm's deepest collider probe against each of the other arm's collider

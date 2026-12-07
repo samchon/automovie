@@ -15,30 +15,27 @@ import type { AutoMovieEnginePhysicalStanceSwing } from "../../physics/AutoMovie
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "../../physics/IAutoMovieEnginePhysicalBalanceTrace";
+import { preparePhysicalBalanceCentroidalTask } from "../physical-balance/preparePhysicalBalanceCentroidalTask";
 import { preparePhysicalSupportFootprint } from "../physical-balance/preparePhysicalSupportFootprint";
 import { readNativePhysicalSupportPose } from "../physical-balance/readNativePhysicalSupportPose";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
 import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
-import { preparePhysicalRootDemandIntegrate } from "./preparePhysicalRootDemandIntegrate";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { PHYSICAL_STANCE_BALANCE_TORSO_ERROR } from "../physical-stance/PHYSICAL_STANCE_BALANCE_TORSO_ERROR";
-import { add, dot, scale } from "../vectors/vector3";
-import { inverse, multiply } from "../rotation/quaternion";
-import { preparePhysicalBalanceCentroidalTask } from "../physical-balance/preparePhysicalBalanceCentroidalTask";
 import { preparePhysicalStanceDemand } from "../physical-stance/preparePhysicalStanceDemand";
 import { preparePhysicalStanceSwingMomentum } from "../physical-stance/preparePhysicalStanceSwingMomentum";
-import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { saturatePhysicalStanceBalance } from "../physical-stance/saturatePhysicalStanceBalance";
 import { spinPhysicalStanceSwing } from "../physical-stance/spinPhysicalStanceSwing";
+import { inverse, multiply } from "../rotation/quaternion";
+import { add, dot, scale } from "../vectors/vector3";
+import { preparePhysicalRootDemandIntegrate } from "./preparePhysicalRootDemandIntegrate";
 
 /** Prepare the root's momentum demand under internal actuation and the centre-of-pressure integral after it. */
 export function preparePhysicalRootDemand(
   prepared: AutoMovieEnginePhysicalRootDemand.IPrepareInput,
 ): (input: AutoMovieEnginePhysicalRootDemand.IInput) => AutoMovieEnginePhysicalRootDemand.IResult {
   const { settings, body, segments, base, limbs } = prepared;
-  const nativeSupport = readNativePhysicalSupportPose(
-    body.profile,
-    segments,
-  );
+  const nativeSupport = readNativePhysicalSupportPose(body.profile, segments);
   const edge = limbs.map((limb) =>
     preparePhysicalSupportFootprint(body.profile, limb, settings.floor),
   );

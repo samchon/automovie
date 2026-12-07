@@ -1,4 +1,9 @@
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A hull frame reader from the action's film clock, with poised local contact

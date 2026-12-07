@@ -1,4 +1,16 @@
-import type { IAutoMovieArticulatedRig, IAutoMovieArticulatedRigReader, IAutoMovieEffector, IAutoMovieEntity, IAutoMovieJoint, IAutoMovieMotionPose, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieSite, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieArticulatedRigReader,
+  IAutoMovieEffector,
+  IAutoMovieEntity,
+  IAutoMovieJoint,
+  IAutoMovieMotionPose,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieSite,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import type { IArticulatedRigBinding } from "../articulated-rig/IArticulatedRigBinding";
 import { prepareArticulatedRigBinding } from "../articulated-rig/prepareArticulatedRigBinding";
 import { prepareArticulatedRigReader } from "../articulated-rig/prepareArticulatedRigReader";
@@ -37,10 +49,7 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
     },
   );
   admitBodies(entity.bodies, places);
-  const sites: IAutoMovieSite<Link, Site>[] = admitSites(
-    entity.sites,
-    places,
-  );
+  const sites: IAutoMovieSite<Link, Site>[] = admitSites(entity.sites, places);
   admitSlots(entity.slots, sites);
   const effectors: IAutoMovieEffector<Link>[] = admitEffectors(
     entity.effectors,

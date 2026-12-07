@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanSegment, AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanLimb, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 
 /**
  * The bone an action's goal for an arm rides at a film second; none for a goal

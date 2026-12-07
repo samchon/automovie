@@ -1,13 +1,15 @@
 import { AutoMovieEngineViewJointedPath } from "@automovie/engine";
-import type { IAutoMovieHumanConicLoft, IAutoMovieViewAxis, IAutoMovieViewJointedPath } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieViewAxis,
+  IAutoMovieViewJointedPath,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1Centres } from "../../../generation/AutoMovieHumanF1Centres";
-import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
+import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
 import { humanF1CentresSection } from "./humanF1CentresSection";
-
-
-type ITurn = AutoMovieHumanF1Centres.ITurn;
 
 /**
  * A family's turns, measured: each interior centre's stored half length beside the turn's angle, set-back, distance from its centre and
@@ -29,9 +31,7 @@ export function humanF1CentresTurns(family: IAutoMovieHumanConicLoft.IFamily): I
   const prepared = preparedResult.value;
   const names: readonly string[] = HUMAN_F1_PLACING_PATHS[family.name] ?? [];
   const axis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(family);
-  const read: (s: number) => number[] = humanConicLoftReader(
-    family,
-  );
+  const read: (s: number) => number[] = humanConicLoftReader(family);
   return prepared.turns.map((turn: IAutoMovieViewJointedPath.ITurn): ITurn => {
     const station: number = turn.start + turn.half;
     const centre: readonly number[] = family.centres[turn.centre]!;
@@ -42,9 +42,17 @@ export function humanF1CentresTurns(family: IAutoMovieHumanConicLoft.IFamily): I
       half: turn.half,
       angle: turn.angle,
       setback: turn.setback,
-      gap: Math.hypot(at[0]! - centre[0]!, at[1]! - centre[1]!, at[2]! - centre[2]!),
+      gap: Math.hypot(
+        at[0]! - centre[0]!,
+        at[1]! - centre[1]!,
+        at[2]! - centre[2]!,
+      ),
       station,
-      radius: inside ? humanF1CentresSection(family, read, station).radius : null,
+      radius: inside
+        ? humanF1CentresSection(family, read, station).radius
+        : null,
     };
   });
 }
+
+type ITurn = AutoMovieHumanF1Centres.ITurn;

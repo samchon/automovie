@@ -1,9 +1,13 @@
-import type { IAutoMovieVector3, IAutoMovieAngleRange, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
-import { prepareBoxed } from "./prepareBoxed";
 import { IDENTITY } from "./IDENTITY";
+import { prepareBoxed } from "./prepareBoxed";
 
 /**
  * Prepare an articulation held within a swing reach and a twist interval about a

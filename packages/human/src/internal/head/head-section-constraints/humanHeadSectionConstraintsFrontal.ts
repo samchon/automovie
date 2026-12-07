@@ -25,7 +25,12 @@ export function humanHeadSectionConstraintsFrontal(
   forward: number,
   half: number,
 ): number {
-  humanHeadSectionConstraintsAdmit(extents, [posterior, posterior, posterior, posterior]);
+  humanHeadSectionConstraintsAdmit(extents, [
+    posterior,
+    posterior,
+    posterior,
+    posterior,
+  ]);
   const u: number = forward / extents[0];
   const v: number = half / extents[1];
   if (u <= 0 || u >= 1 || v <= 0 || v >= 1 || u + v <= 1)

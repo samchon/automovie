@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "./IHumanPoseBones";
-import type { IPrepareHumanFloorRestRest } from "../floor-support/IPrepareHumanFloorRestRest";
 import { prepareLowestHumanColliders } from "../collider-placement/bounds/prepareLowestHumanColliders";
+import type { IPrepareHumanFloorRestRest } from "../floor-support/IPrepareHumanFloorRestRest";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 

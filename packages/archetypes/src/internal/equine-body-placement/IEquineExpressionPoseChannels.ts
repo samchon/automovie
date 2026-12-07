@@ -1,7 +1,6 @@
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
-
-import type { IEquineExpressionPoseHead } from "./IEquineExpressionPoseHead";
 import type { IEquineExpressionPoseEar } from "./IEquineExpressionPoseEar";
+import type { IEquineExpressionPoseHead } from "./IEquineExpressionPoseHead";
 import type { IEquineExpressionPoseTail } from "./IEquineExpressionPoseTail";
 
 /*

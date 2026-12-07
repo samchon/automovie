@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { HUMAN_REFERENCE_OUTLINES_BREAST_FOOTPRINT } from "../reference-outlines/HUMAN_REFERENCE_OUTLINES_BREAST_FOOTPRINT";
 

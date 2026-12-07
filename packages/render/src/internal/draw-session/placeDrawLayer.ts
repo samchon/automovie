@@ -1,5 +1,9 @@
 import { AutoMovieEnginePlayback } from "@automovie/engine";
-import type { IAutoMoviePlaybackEntry, IAutoMoviePlaybackLayer } from "@automovie/interface";
+import type {
+  IAutoMoviePlaybackEntry,
+  IAutoMoviePlaybackLayer,
+} from "@automovie/interface";
+
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { nextDrawBelow } from "./nextDrawBelow";
 
@@ -39,6 +43,8 @@ export async function placeDrawLayer(
   const next: number =
     entries[layer.entry + 1]?.start ?? Number.POSITIVE_INFINITY;
   return scene.seek(
-    seconds < entry.start ? entry.start : Math.max(entry.start, nextDrawBelow(next)),
+    seconds < entry.start
+      ? entry.start
+      : Math.max(entry.start, nextDrawBelow(next)),
   );
 }

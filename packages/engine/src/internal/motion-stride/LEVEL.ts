@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionGround,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A level ground at y = 0.

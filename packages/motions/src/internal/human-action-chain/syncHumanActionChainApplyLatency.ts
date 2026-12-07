@@ -1,4 +1,7 @@
-import type { IAutoMovieComposition, IAutoMovieMotionHumanChainCore } from "@automovie/interface";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieMotionHumanChainCore,
+} from "@automovie/interface";
 
 /** Place the draw on the carrier when the last action has overlays. */
 export function syncHumanActionChainApplyLatency(
@@ -16,7 +19,10 @@ export function syncHumanActionChainApplyLatency(
     : node.type === "parallel"
       ? {
           type: "parallel",
-          parts: [syncHumanActionChainApplyLatency(node.parts[0]!, sync), ...node.parts.slice(1)],
+          parts: [
+            syncHumanActionChainApplyLatency(node.parts[0]!, sync),
+            ...node.parts.slice(1),
+          ],
         }
       : node;
 }

@@ -1,15 +1,19 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieRigidTransform, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRigidTransform } from "../../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-
 import type { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
+import { meanAttachedPair } from "./meanAttachedPair";
 import { prepareCompose } from "./prepareCompose";
 import { prepareDifference } from "./prepareDifference";
-import { meanAttachedPair } from "./meanAttachedPair";
 import { weightedQuaternionRow } from "./weightedQuaternionRow";
 
 /**
@@ -117,7 +121,11 @@ export function frameAttach(
       offsets,
       transform,
       sample: (t) =>
-        difference(transform(t - MOTION_TRAJECTORY_INTEGRATION_STEP), transform(t), transform(t + MOTION_TRAJECTORY_INTEGRATION_STEP)),
+        difference(
+          transform(t - MOTION_TRAJECTORY_INTEGRATION_STEP),
+          transform(t),
+          transform(t + MOTION_TRAJECTORY_INTEGRATION_STEP),
+        ),
     },
   };
 }

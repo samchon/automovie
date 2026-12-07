@@ -1,7 +1,6 @@
-
-import type { ILaunches } from "./ILaunches";
-import type { ILaunched } from "./ILaunched";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { ILaunched } from "./ILaunched";
+import type { ILaunches } from "./ILaunches";
 
 /** Collect a prop's placed launches through a second, in time order, with the sweep's film end. */
 export function collectLaunches(

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanFlightRotated, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFlightRotated,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 export interface IFlightRotationTurn {
   measure: IAutoMovieMotionHumanFlightRotated;

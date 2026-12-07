@@ -4,10 +4,11 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { GIMBAL } from "./human-posture-heading-angles/GIMBAL";
 import type {
   HumanPostureHeadingAnglesResult,
 } from "./human-posture-heading-angles/HumanPostureHeadingAnglesResult";
-import { GIMBAL } from "./human-posture-heading-angles/GIMBAL";
 
 /**
  * Read the original three world axes, then apply the same degree atan2/asin

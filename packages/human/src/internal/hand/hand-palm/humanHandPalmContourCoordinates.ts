@@ -1,8 +1,11 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandPalm } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandPalm,
+} from "@automovie/interface";
+
 import type { IHumanHandPalmPhysicalPlane } from "./IHumanHandPalmPhysicalPlane";
 import { humanHandPalmWorld } from "./humanHandPalmWorld";
-
 
 /**
  * Read each exact observed plane in the contour loft's common numerical
@@ -56,7 +59,10 @@ function physicalPlane(
   row: IAutoMovieHumanHandPalm.IFixedSection,
 ): IHumanHandPalmPhysicalPlane {
   const u: AutoMovieVector3Tuple = humanHandPalmWorld(row.u);
-  const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(humanHandPalmWorld(row.v), -1);
+  const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+    humanHandPalmWorld(row.v),
+    -1,
+  );
   return {
     origin: humanHandPalmWorld(row.originMm),
     u,

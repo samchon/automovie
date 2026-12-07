@@ -3,7 +3,6 @@ import { ownsEquineComfortRows } from "../equine-animation-data/ownsEquineComfor
 import { ownsEquineEncounterRows } from "../equine-animation-data/ownsEquineEncounterRows";
 import { ownsEquineLibertyRows } from "../equine-animation-data/ownsEquineLibertyRows";
 import { ownsEquineHobbleRows } from "../equine-equipment/ownsEquineHobbleRows";
-
 import type { EquineStanceExtrasRow } from "./EquineStanceExtrasRow";
 
 /**

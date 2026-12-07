@@ -1,14 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeClimbingHold } from "../../architecture/AutoMovieArchetypeClimbingHold";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { CLIMBING_HOLD_BANDS } from "./CLIMBING_HOLD_BANDS";
 import { CLIMBING_HOLD_UNITS } from "./CLIMBING_HOLD_UNITS";
 

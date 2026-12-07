@@ -1,9 +1,10 @@
-import type { IHumanGuardStanceState } from "./IHumanGuardStanceState";
-import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import { HUMAN_STANCE_BOUNCE } from "./HUMAN_STANCE_BOUNCE";
 import { HUMAN_STANCE_RATE } from "./HUMAN_STANCE_RATE";
 import { HUMAN_STANCE_TUCK } from "./HUMAN_STANCE_TUCK";
+import type { IHumanGuardStanceState } from "./IHumanGuardStanceState";
 
 /** Prepare a read of the root, neck and head through the stance clock. */
 export function prepareHumanGuardStanceRead(

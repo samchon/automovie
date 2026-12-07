@@ -97,10 +97,7 @@ export function prepareSoftBodySkinTargets(
         for (const weight of blend) {
           const bone: IAutoMovieResolvedBone = bones[weight.bone]!;
           const moved: IAutoMovieVector3 =
-            rotateVectorQuaternion(
-              bone.worldRotation,
-              weight.offset,
-            );
+            rotateVectorQuaternion(bone.worldRotation, weight.offset);
           x += weight.weight * (moved.x + bone.worldPosition.x);
           y += weight.weight * (moved.y + bone.worldPosition.y);
           z += weight.weight * (moved.z + bone.worldPosition.z);

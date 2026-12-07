@@ -1,12 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { SERVICE_CABINET_BANDS } from "../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
+import { SERVICE_CABINET_MODELS } from "../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
+import { createMachineArchetype } from "../internal/mounted-fixtures/createMachineArchetype";
+import { fixtureDrawMachine } from "../internal/mounted-fixtures/fixtureDrawMachine";
 import { AutoMovieArchetypeAtm } from "./AutoMovieArchetypeAtm";
 import { AutoMovieArchetypePayStation } from "./AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
-import { fixtureDrawMachine } from "../internal/mounted-fixtures/fixtureDrawMachine";
-import { SERVICE_CABINET_MODELS } from "../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
-import { SERVICE_CABINET_BANDS } from "../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
-
-import { createMachineArchetype } from "../internal/mounted-fixtures/createMachineArchetype";
 
 /** Constructs the machine archetype from its recipe. */
 export namespace AutoMovieArchetypeMachine {

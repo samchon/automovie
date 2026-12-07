@@ -1,11 +1,16 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareOrbitAscent } from "../internal/flight-motion/prepareOrbitAscent";
+import { orbitDock } from "../internal/motion-orbit/orbitDock";
+import { orbitLand } from "../internal/motion-orbit/orbitLand";
 import { prepareKeplerOrbit } from "../internal/orbit/prepareKeplerOrbit";
 import { prepareReadOrbitalElements } from "../internal/orbit/prepareReadOrbitalElements";
-import { prepareOrbitAscent } from "../internal/flight-motion/prepareOrbitAscent";
-import { orbitLand } from "../internal/motion-orbit/orbitLand";
-import { orbitDock } from "../internal/motion-orbit/orbitDock";
+import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * A spacecraft's path: orbit, launch, powered landing and docking.

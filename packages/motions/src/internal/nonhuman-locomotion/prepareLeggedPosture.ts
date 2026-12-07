@@ -1,17 +1,35 @@
-import { AutoMovieEngineEntity, AutoMovieEngineMath, AutoMovieEngineMotionGroundFit, AutoMovieEngineMotionKeyCurve, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieArticulatedRig, IAutoMovieEffector, IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieMotionLegged, IAutoMovieMotionPose, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineEntity,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionGroundFit,
+  AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieEffector,
+  IAutoMovieEntity,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionLegged,
+  IAutoMovieMotionPose,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IPostureFoot } from "./IPostureFoot";
 import type { IPostureFootKey } from "./IPostureFootKey";
 import type { IPostureLimbReader } from "./IPostureLimbReader";
 import type { IPosturePlacedFoot } from "./IPosturePlacedFoot";
-import { prepareLeggedPostureLimb } from "./prepareLeggedPostureLimb";
-import { prepareLeggedPostureLimbCurves } from "./prepareLeggedPostureLimbCurves";
-import { refuseLeggedPosture } from "./refuseLeggedPosture";
+import { FACE_DOWN } from "./prepareLeggedPosture-operations/FACE_DOWN";
 import type { IPostureLink } from "./prepareLeggedPosture-operations/IPostureLink";
 import type { Shake } from "./prepareLeggedPosture-operations/Shake";
 import { prepareShakes } from "./prepareLeggedPosture-operations/prepareShakes";
-import { ORIGIN } from "../reference-frames/ORIGIN";
-import { FACE_DOWN } from "./prepareLeggedPosture-operations/FACE_DOWN";
+import { prepareLeggedPostureLimb } from "./prepareLeggedPostureLimb";
+import { prepareLeggedPostureLimbCurves } from "./prepareLeggedPostureLimbCurves";
+import { refuseLeggedPosture } from "./refuseLeggedPosture";
 
 /** Prepare each key and each held contact before returning the pose reader. */
 export function prepareLeggedPosture<

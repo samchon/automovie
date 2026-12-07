@@ -19,33 +19,33 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_PLANNED_LEAST } from "../arm-pose-planning/HUMAN_ARM_PLANNED_LEAST";
-import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
-import type { TrajectoryHumanElbowPathLimb } from "../walk-tempo/TrajectoryHumanElbowPathLimb";
-import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { fitHumanSegment } from "../action-placement/fitHumanSegment";
+import { prepareFindEnteredHumanSegment } from "../action-placement/prepareFindEnteredHumanSegment";
+import { prepareHumanTransition } from "../action-placement/prepareHumanTransition";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { HUMAN_ARM_PLANNED_LEAST } from "../arm-pose-planning/HUMAN_ARM_PLANNED_LEAST";
+import { humanCarriedGoal } from "../assisted-transitions/humanCarriedGoal";
+import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
+import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
+import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
+import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
+import { prepareHumanCarry } from "../human-contact-windows/prepareHumanCarry";
+import { haltHumanMotion } from "../human-hit-resolution/haltHumanMotion";
+import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
+import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { TrajectoryHumanElbowPathLimb } from "../walk-tempo/TrajectoryHumanElbowPathLimb";
 import { prepareTrajectoryHumanElbowPathSeed } from "../walk-tempo/prepareTrajectoryHumanElbowPathSeed";
+import { trajectoryHumanElbowPathLaid } from "../walk-tempo/trajectoryHumanElbowPathLaid";
+import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
+import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
 } from "./prepareTrajectoryLimbSwivelKnotsBetween";
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
 } from "./prepareTrajectoryLimbSwivelKnotsRates";
-import { trajectoryHumanElbowPathLaid } from "../walk-tempo/trajectoryHumanElbowPathLaid";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
-import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
-import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
-import { fitHumanSegment } from "../action-placement/fitHumanSegment";
-import { haltHumanMotion } from "../human-hit-resolution/haltHumanMotion";
-import { humanCarriedGoal } from "../assisted-transitions/humanCarriedGoal";
-import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
-import { prepareFindEnteredHumanSegment } from "../action-placement/prepareFindEnteredHumanSegment";
-import { prepareHumanCarry } from "../human-contact-windows/prepareHumanCarry";
-import { prepareHumanTransition } from "../action-placement/prepareHumanTransition";
-import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
-import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Solve every placed action once more and its limb fits once, on the action as

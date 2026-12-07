@@ -22,8 +22,8 @@ import {
 import { planHumanAction } from "../../../../packages/motions/src/internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
 import { humanRideRide } from "../../../../packages/motions/src/internal/rider-placement/riding/humanRideRide";
-import { locationTrackedRideFixture } from "./locationTrackedRideFixture";
 import { motionHumanBody } from "../human/motionHumanBody";
+import { locationTrackedRideFixture } from "./locationTrackedRideFixture";
 
 /**
  * The existing seated ride law consumes the same baked carrier transform as

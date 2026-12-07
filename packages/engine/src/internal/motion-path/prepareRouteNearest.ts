@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
-import type { IStop } from "./IStop";
 import type { IPiece } from "./IPiece";
+import type { IStop } from "./IStop";
 
 export function prepareRouteNearest(
   sampleAt: (distance: number) => AutoMovieEngineMotionPath.ISample,

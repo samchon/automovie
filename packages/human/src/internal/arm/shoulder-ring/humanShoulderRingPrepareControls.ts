@@ -1,12 +1,17 @@
 import { AutoMovieEngineEnvelope } from "@automovie/engine";
-import type { IAutoMovieHumanDeltoidCap, IAutoMovieHumanShoulderRing, IAutoMovieHumanTrunkSection, IAutoMovieHumanTrunkSolve } from "@automovie/interface";
-import { HUMAN_SHOULDER_RING_MINIMUM_RX } from "./HUMAN_SHOULDER_RING_MINIMUM_RX";
+import type {
+  IAutoMovieHumanDeltoidCap,
+  IAutoMovieHumanShoulderRing,
+  IAutoMovieHumanTrunkSection,
+  IAutoMovieHumanTrunkSolve,
+} from "@automovie/interface";
+
+import { humanTrunkRingControls } from "../../trunk/trunk-ring/humanTrunkRingControls";
 import { humanArmRootArcCreate } from "../arm-root-arc/humanArmRootArcCreate";
 import { humanArmRootOvalAt } from "../arm-root-oval/humanArmRootOvalAt";
 import { humanArmRootOvalOutline } from "../arm-root-oval/humanArmRootOvalOutline";
 import { humanShoulderGirdleSection } from "../shoulder-girdle/humanShoulderGirdleSection";
-import { humanTrunkRingControls } from "../../trunk/trunk-ring/humanTrunkRingControls";
-
+import { HUMAN_SHOULDER_RING_MINIMUM_RX } from "./HUMAN_SHOULDER_RING_MINIMUM_RX";
 
 /**
  * The ring's controls at a height, from the axilla vault up: at the vault
@@ -23,10 +28,7 @@ export function humanShoulderRingPrepareControls(
   const smooth: (ratio: number) => number =
     AutoMovieEngineEnvelope.prepareSmooth();
   return (y: number): number[] => {
-    const s: IAutoMovieHumanTrunkSection = humanShoulderGirdleSection(
-      input,
-      y,
-    );
+    const s: IAutoMovieHumanTrunkSection = humanShoulderGirdleSection(input, y);
     if (y >= input.line.from) return humanTrunkRingControls(s);
 
     // Below the shoulder point the arm's ellipse and the outline's extreme

@@ -1,5 +1,8 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootPath } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootPath,
+} from "@automovie/interface";
 
 /**
  * Sample an objective at 64 phases and refine its best bracket by 40 golden-section steps.

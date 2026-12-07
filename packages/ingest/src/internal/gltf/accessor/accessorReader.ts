@@ -1,8 +1,8 @@
+import { object } from "../properties/object";
 import { COMPONENT_BYTES } from "./COMPONENT_BYTES";
 import type { IAccessorSource } from "./IAccessorSource";
 import type { IExternalModelAccessorReader } from "./IExternalModelAccessorReader";
 import { accessorElementByteLength } from "./accessorElementByteLength";
-import { object } from "../properties/object";
 
 /**
  * Borrows resident bytes for a checked dense accessor.

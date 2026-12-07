@@ -2,6 +2,7 @@ import type {
   AutoMovieMotionLoop,
   AutoMovieMotionSampleSide,
 } from "@automovie/interface";
+
 import { preparePlaybackTime } from "../motion-sampling/preparePlaybackTime";
 import type { ClipReader } from "./ClipReader";
 

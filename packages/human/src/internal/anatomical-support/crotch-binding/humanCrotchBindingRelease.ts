@@ -1,5 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanCrotchBinding } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanCrotchBinding,
+} from "@automovie/interface";
 
 /**
  * Place a leg's release below the crotch.

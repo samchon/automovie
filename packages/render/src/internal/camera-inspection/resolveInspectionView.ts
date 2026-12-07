@@ -1,17 +1,21 @@
-import type { IAutoMovieInspectionView, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionView,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IAutoMovieRenderDrawView } from "../../draw/IAutoMovieRenderDrawView";
-import { viewerNamedViewpoints } from "./viewerNamedViewpoints";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
-import { frameViewerSubject } from "./frameViewerSubject";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import type { IViewCameras } from "./IViewCameras";
 import { DEGENERATE_RADIUS } from "./DEGENERATE_RADIUS";
-import { upOf } from "./upOf";
+import type { IViewCameras } from "./IViewCameras";
 import { aimInspectionCamera } from "./aimInspectionCamera";
+import { frameViewerSubject } from "./frameViewerSubject";
 import { perspectiveViewCamera } from "./perspectiveViewCamera";
 import { resolveInspectionViewRecord } from "./resolveInspectionViewRecord";
+import { upOf } from "./upOf";
+import { viewerNamedViewpoints } from "./viewerNamedViewpoints";
 
 /**
  * Resolve an inspection view to the camera that draws it and its record.

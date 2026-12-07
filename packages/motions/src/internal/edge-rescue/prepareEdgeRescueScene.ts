@@ -17,10 +17,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import {
   prepareStuntFallLowest,
 } from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallLowest";
@@ -55,14 +55,11 @@ export function prepareEdgeRescueScene(
       z: 0,
     },
   );
-  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    turn,
-    {
-      x: 0,
-      y: 0,
-      z: 1,
-    },
-  );
+  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
+    x: 0,
+    y: 0,
+    z: 1,
+  });
   const lip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     AutoMovieEngineVector3.add(
       world.position,

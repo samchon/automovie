@@ -1,5 +1,5 @@
-
 import type { IAutoMovieMotionHumanAquaticCrew } from "@automovie/interface";
+
 import { aquaticCrewPrepareScull } from "../internal/aquatic-crew/aquaticCrewPrepareScull";
 
 /** Contacts for the bow and stroke rowers of a double scull. */

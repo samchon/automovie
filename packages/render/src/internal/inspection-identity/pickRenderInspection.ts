@@ -1,6 +1,7 @@
 import type { IAutoMovieInspectionPick } from "@automovie/interface";
-import { pickInspection } from "../diagnostic-overlays/pickInspection";
+
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { pickInspection } from "../diagnostic-overlays/pickInspection";
 
 /**
  * Read drawn surfaces under one camera point in depth order.

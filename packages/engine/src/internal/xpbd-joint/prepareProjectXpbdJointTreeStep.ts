@@ -1,12 +1,12 @@
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
+import { displaceXpbdBody } from "../xpbd-dynamics/displaceXpbdBody";
 import type { IProjectXpbdJointTreeJoint } from "./IProjectXpbdJointTreeJoint";
 import type { IProjectXpbdJointTreeJointRows } from "./IProjectXpbdJointTreeJointRows";
 import type { IProjectXpbdJointTreeNode } from "./IProjectXpbdJointTreeNode";
 import type { IProjectXpbdJointTreeStep } from "./IProjectXpbdJointTreeStep";
 import { bodyProjectXpbdJointTreeNode } from "./bodyProjectXpbdJointTreeNode";
 import { transposeProjectXpbdJointTree } from "./transposeProjectXpbdJointTree";
-import { displaceXpbdBody } from "../xpbd-dynamics/displaceXpbdBody";
-import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
 
 /**
  * Prepare one substep's Newton steps, its mass blocks given.

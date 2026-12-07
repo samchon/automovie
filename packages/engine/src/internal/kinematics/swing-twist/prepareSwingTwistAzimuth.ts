@@ -1,7 +1,10 @@
-import type { IAutoMovieSwingTwistBasis, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSwingTwistBasis,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { dot } from "../../vectors/vector3";
 import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
+import { dot } from "../../vectors/vector3";
 
 export function prepareSwingTwistAzimuth(
   basis: IAutoMovieSwingTwistBasis.IBasis,

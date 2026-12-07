@@ -1,5 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
+import type {
+  IHumanBendCarried as ICarried,
+} from "./IHumanBendCarried";
 import type { IHumanBendChain } from "./IHumanBendChain";
+import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
+import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
 import type {
   IHumanBendSearchCandidate,
 } from "./IHumanBendSearchCandidate";
@@ -7,13 +15,6 @@ import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
 import {
   prepareSearchHumanBendSearch,
 } from "./prepareSearchHumanBendSearch";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
-import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
-import type {
-  IHumanBendCarried as ICarried,
-} from "./IHumanBendCarried";
-import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 
 /** Choose an admitted elbow by target height and its stable tie score. */
 export function prepareHumanBendLevelSolver(
@@ -27,11 +28,7 @@ export function prepareHumanBendLevelSolver(
   const fallback: ((posture: ICarried) => IAutoMovieVector3) | undefined =
     props.fallback === undefined
       ? undefined
-      : preparePreset(
-          props.body,
-          props.side,
-          props.fallback,
-        );
+      : preparePreset(props.body, props.side, props.fallback);
   const search: ReturnType<typeof prepareSearchHumanBendSearch> =
     prepareSearchHumanBendSearch(props.body, props.side);
   return (moment: IMoment): IAutoMovieVector3 => {

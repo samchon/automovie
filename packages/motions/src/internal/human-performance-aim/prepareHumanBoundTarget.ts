@@ -1,5 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareSite } from "./prepare-human-bound-target/prepareSite";
 

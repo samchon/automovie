@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-
 import { createStageQuiverArchetype } from "../internal/stage-prop-geometry/createStageQuiverArchetype";
+import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 
 /** Public operations for Auto Movie Archetype Stage Quiver. */
 export namespace AutoMovieArchetypeStageQuiver {

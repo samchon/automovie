@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBlast } from "@automovie/interface";
+
 import { HUMAN_BLAST_REFERENCE } from "./HUMAN_BLAST_REFERENCE";
 
 /**

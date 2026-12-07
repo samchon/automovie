@@ -1,12 +1,11 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import type { IPracticalLightConstructionDrawn } from "./IPracticalLightConstructionDrawn";
 import { LIGHT_BANDS } from "./LIGHT_BANDS";
 import { LIGHT_UNITS } from "./LIGHT_UNITS";
-
-import type { IPracticalLightConstructionDrawn } from "./IPracticalLightConstructionDrawn";
-import type { PracticalLightConstructionBuilder } from "./PracticalLightConstructionBuilder";
 import { PRACTICAL_LIGHT_CONSTRUCTION_NAMES } from "./PRACTICAL_LIGHT_CONSTRUCTION_NAMES";
+import type { PracticalLightConstructionBuilder } from "./PracticalLightConstructionBuilder";
 
 /**
  * Open the saved draw stream for the light's particular body and mounting form.

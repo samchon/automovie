@@ -1,10 +1,17 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanTypeText, IAutoMovieVector3, IAutoMovieAffordance, IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanTypeText,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-
-import type { IKeyboardStroke } from "./IKeyboardStroke";
 import { HOVER as HUMAN_TYPING_PASSAGE_HOVER } from "./HOVER";
+import type { IKeyboardStroke } from "./IKeyboardStroke";
 import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "./TRAVEL";
 
 /**

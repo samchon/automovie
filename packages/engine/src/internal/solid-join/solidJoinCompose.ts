@@ -1,4 +1,14 @@
-import type { IAutoMovieLoftContract, IAutoMovieResult, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidJoin, IAutoMovieSolidJoinWidthLaw, IAutoMovieSolidRail, IAutoMovieSolidRailPartWidth, IAutoMovieSolidRailStation } from "@automovie/interface";
+import type {
+  IAutoMovieLoftContract,
+  IAutoMovieResult,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidJoin,
+  IAutoMovieSolidJoinWidthLaw,
+  IAutoMovieSolidRail,
+  IAutoMovieSolidRailPartWidth,
+  IAutoMovieSolidRailStation,
+} from "@automovie/interface";
 
 import { solidJoinCrossing } from "../solid-construction/solidJoinCrossing";
 import { solidJoinNormalCheck } from "../solid-construction/solidJoinNormalCheck";
@@ -24,9 +34,7 @@ export function solidJoinCompose(
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
     ...traced.diagnostics,
   ];
-  const host: IAutoMovieSolidAtlas = solidIntersectionTraceAtlas(
-    input.host,
-  );
+  const host: IAutoMovieSolidAtlas = solidIntersectionTraceAtlas(input.host);
   const producer: string = `solid.join.${input.part.name}.${host.name}`;
 
   /**

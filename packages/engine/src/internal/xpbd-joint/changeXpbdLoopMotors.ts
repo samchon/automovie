@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { cross as crossVector3 } from "../vectors/vector3/cross";
@@ -20,10 +21,7 @@ export function changeXpbdLoopMotors(
     return { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
   const spin: IAutoMovieVector3 = scaleVector3(
     body.frozenInverseInertia(
-      addVector3(
-        crossVector3(arm, impulse.point),
-        impulse.angular,
-      ),
+      addVector3(crossVector3(arm, impulse.point), impulse.angular),
     ),
     sign,
   );

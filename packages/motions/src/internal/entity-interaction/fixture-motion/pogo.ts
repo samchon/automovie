@@ -1,7 +1,14 @@
-import { AutoMovieEngineMotionHop, type IAutoMovieEngineRefusal } from "@automovie/engine";
-import type { IAutoMovieMotionFixture, IAutoMovieMotionPose } from "@automovie/interface";
-import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
+import {
+  AutoMovieEngineMotionHop,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionFixture,
+  IAutoMovieMotionPose,
+} from "@automovie/interface";
+
 import type { AutoMovieMotionFixture } from "../../../entity/AutoMovieMotionFixture";
+import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
 
 /**
  * Bounce a pogo stick repeatedly against one fixed ground point.

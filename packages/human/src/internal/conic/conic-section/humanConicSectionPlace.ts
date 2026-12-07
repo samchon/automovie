@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanConicSection } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanConicSection,
+} from "@automovie/interface";
 
 /**
  * Places a feature point and tangent on the chord from `p0` to `p2`.

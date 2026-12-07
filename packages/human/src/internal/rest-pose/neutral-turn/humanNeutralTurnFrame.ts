@@ -1,12 +1,15 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple } from "@automovie/interface";
-import { humanNeutralTurnArc } from "./humanNeutralTurnArc";
-import { humanNeutralTurnPerpendicular } from "./humanNeutralTurnPerpendicular";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
+
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { humanSkeletonMathFromAxisAngle } from "../../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../../kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-
+import { humanNeutralTurnArc } from "./humanNeutralTurnArc";
+import { humanNeutralTurnPerpendicular } from "./humanNeutralTurnPerpendicular";
 
 /**
  * The turn taking one direction and a square side to another pair.
@@ -31,7 +34,10 @@ export function humanNeutralTurnFrame(
     humanNeutralTurnPerpendicular(toSide, to),
   );
   const angle: number = Math.atan2(
-    AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.cross(carried, wanted), to),
+    AutoMovieEngineSolidVector.dot(
+      AutoMovieEngineSolidVector.cross(carried, wanted),
+      to,
+    ),
     AutoMovieEngineSolidVector.dot(carried, wanted),
   );
   return humanSkeletonMathMultiply(

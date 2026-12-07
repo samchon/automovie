@@ -1,4 +1,8 @@
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanPreparedWeapon, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanPreparedWeapon,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 
 import type { IHumanSweptWeapon } from "../IHumanSweptWeapon";
 

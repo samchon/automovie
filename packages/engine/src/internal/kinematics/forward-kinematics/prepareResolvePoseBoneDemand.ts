@@ -9,17 +9,17 @@ import type {
 
 import { identity } from "../../rotation/quaternion/identity";
 import { create } from "../../vectors/vector3/create";
-import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
-import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
+import type { IPoseFrameReaders } from "./IPoseFrameReaders";
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";
 import type { IPoseFrames } from "./IPoseFrames";
+import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
+import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { createPoseFrames } from "./createPoseFrames";
-import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
-import { selectPoseFrameTables } from "./selectPoseFrameTables";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
+import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 import { prepareReadPoseFrameBones } from "./prepareReadPoseFrameBones";
-import type { IPoseFrameReaders } from "./IPoseFrameReaders";
+import { selectPoseFrameTables } from "./selectPoseFrameTables";
 
 /** Admit and compose a fixed public demand with its own numeric workspace. */
 export function prepareResolvePoseBoneDemand(

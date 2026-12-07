@@ -8,8 +8,8 @@ import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEng
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { IWaveClock } from "../motion-chain/IWaveClock";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-import { axialFrame } from "./axialFrame";
 import type { IPeristalticLink } from "./IPeristalticLink";
+import { axialFrame } from "./axialFrame";
 
 /**
  * Prepares axial shortening in the chain's local frame.

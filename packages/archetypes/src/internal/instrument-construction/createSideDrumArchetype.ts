@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
-
-import { sideDrumMarchingConstruction } from "../percussion-geometry/sideDrumMarchingConstruction";
-
 import { AutoMovieArchetypeSideDrum } from "../../music/AutoMovieArchetypeSideDrum";
+import { sideDrumMarchingConstruction } from "../percussion-geometry/sideDrumMarchingConstruction";
+import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
 
 /** A side drum with separate batter-head and carrier contacts. */
 export function createSideDrumArchetype(

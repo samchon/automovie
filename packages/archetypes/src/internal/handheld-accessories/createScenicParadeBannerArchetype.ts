@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeScenicParadeBanner } from "../../props/AutoMovieArchetypeScenicParadeBanner";
-
 import { SCENIC_PARADE_BANNER_BANDS } from "./SCENIC_PARADE_BANNER_BANDS";
 import { SCENIC_PARADE_BANNER_UNITS } from "./SCENIC_PARADE_BANNER_UNITS";
 import type { ScenicParadeBannerAffordance } from "./ScenicParadeBannerAffordance";
@@ -29,7 +29,9 @@ export function createScenicParadeBannerArchetype(
     poleHeight,
     poleDiameter,
     mass,
-  }: Record<ScenicParadeBannerDimension, number> = draw.dimensions(SCENIC_PARADE_BANNER_BANDS);
+  }: Record<ScenicParadeBannerDimension, number> = draw.dimensions(
+    SCENIC_PARADE_BANNER_BANDS,
+  );
   const builder: AutoMovieArchetypeBuilder<ScenicParadeBannerAffordance, ScenicParadeBannerDimension> =
     new AutoMovieArchetypeBuilder({
       material: "wood",

@@ -4,10 +4,10 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
 /**
  * The body beneath placed at a second.

@@ -1,10 +1,11 @@
-import { prepareAxisAngle } from "./prepareAxisAngle";
-import { identity } from "./identity";
-import { multiply } from "./multiply";
 import type {
   IAutoMovieEuler,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+
+import { identity } from "./identity";
+import { multiply } from "./multiply";
+import { prepareAxisAngle } from "./prepareAxisAngle";
 
 /**
  * Prepare the three axis readers of intrinsic Euler angles and return a
@@ -17,27 +18,21 @@ import type {
 export function prepareFromEuler(): (
   euler: IAutoMovieEuler,
 ) => IAutoMovieQuaternion {
-  const aboutX: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle(
-    {
-      x: 1,
-      y: 0,
-      z: 0,
-    },
-  );
-  const aboutY: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle(
-    {
-      x: 0,
-      y: 1,
-      z: 0,
-    },
-  );
-  const aboutZ: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle(
-    {
-      x: 0,
-      y: 0,
-      z: 1,
-    },
-  );
+  const aboutX: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle({
+    x: 1,
+    y: 0,
+    z: 0,
+  });
+  const aboutY: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
+  const aboutZ: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle({
+    x: 0,
+    y: 0,
+    z: 1,
+  });
   return (euler: IAutoMovieEuler): IAutoMovieQuaternion => {
     let result: IAutoMovieQuaternion = identity();
     for (const letter of euler.order) {

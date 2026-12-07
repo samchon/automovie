@@ -1,6 +1,6 @@
 import type { IAutoMovieFurnishingLayout } from "@automovie/interface";
-import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 
+import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 
 /**

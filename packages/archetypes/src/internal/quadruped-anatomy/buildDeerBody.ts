@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 import { DEER_BODY_CONSTRUCTION } from "./DEER_BODY_CONSTRUCTION";
 import { DEER_COHORTS_DEFAULT } from "./DEER_COHORTS_DEFAULT";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
@@ -7,6 +6,7 @@ import { DEER_COHORTS_SKELETONS } from "./DEER_COHORTS_SKELETONS";
 import type { DeerCohortsName } from "./DeerCohortsName";
 import type { IDeerCohortsMeasures } from "./IDeerCohortsMeasures";
 import type { IDeerCohortsSkeleton } from "./IDeerCohortsSkeleton";
+import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 
 /**
  * A coarse adult Boso sika body with separately sampled same-sex skeletal

@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
-import { boundGroundImprintPoints } from "./boundGroundImprintPoints";
 import type { IGroundImprintBounds } from "./IGroundImprintBounds";
 import type { IGroundImprintGrid } from "./IGroundImprintGrid";
+import { boundGroundImprintPoints } from "./boundGroundImprintPoints";
 
 /** Prepare the interior column mask of a simple rectilinear lattice outline. */
 export function prepareGroundImprintGrid(

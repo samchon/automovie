@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionModifier } from "@automovie/interface";
+
 import { prepareWeight } from "./prepareWeight";
 
 /**

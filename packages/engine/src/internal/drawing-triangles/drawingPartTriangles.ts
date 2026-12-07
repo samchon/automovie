@@ -1,4 +1,10 @@
-import type { IAutoMovieDrawingTriangle, IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingTriangle,
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 import { compose as composeMatrix4 } from "../matrix/matrix4/compose";
@@ -47,9 +53,7 @@ export function drawingPartTriangles(
           part.transform.scale,
         );
   function place(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return matrix === null
-      ? point
-      : transformPointMatrix4(matrix, point);
+    return matrix === null ? point : transformPointMatrix4(matrix, point);
   }
   const triangles: IAutoMovieDrawingTriangle[] = [];
   for (let index: number = 0; index < indices.length; index += 3)

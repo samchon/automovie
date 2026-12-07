@@ -1,14 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { readXpbdSupportTwistCapacity } from "./readXpbdSupportTwistCapacity";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
-import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import type { IXpbdSupportTree } from "./IXpbdSupportTree";
+import { readXpbdSupportTwistCapacity } from "./readXpbdSupportTwistCapacity";
 import { tangentsCollectXpbdSupportRows } from "./tangentsCollectXpbdSupportRows";
 
 /** Read the contact rows and their support patches on one articulation. */
@@ -65,16 +66,10 @@ export function prepareCollectXpbdSupportRows(
         point: IAutoMovieVector3,
         direction: IAutoMovieVector3,
       ): number {
-        const at: IAutoMovieVector3 = addVector3(
-          point,
-          tree.origin,
-        );
+        const at: IAutoMovieVector3 = addVector3(point, tree.origin);
         return dotVector3(
           direction,
-          subtractVector3(
-            body.velocityAtPoint(at),
-            other.velocityAtPoint(at),
-          ),
+          subtractVector3(body.velocityAtPoint(at), other.velocityAtPoint(at)),
         );
       }
       const basis: IAutoMovieVector3[] = tangentsCollectXpbdSupportRows(push);

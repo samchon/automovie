@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolveBuiltPlacementBody,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 import { instanceSetPlacementBounds } from "./instanceSetPlacementBounds";
 

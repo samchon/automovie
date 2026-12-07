@@ -4,13 +4,17 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePlaybackTimeline,
 } from "@automovie/interface";
-import { AutoMovieRenderDelivery, AutoMovieRenderMp4SrgbColour, AutoMovieRenderVideo } from "@automovie/render";
+import {
+  AutoMovieRenderDelivery,
+  AutoMovieRenderMp4SrgbColour,
+  AutoMovieRenderVideo,
+} from "@automovie/render";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import type { AutoMovieCliRender } from "../../../../packages/cli/src/render/AutoMovieCliRender";
 import { renderVideoImplementation } from "../../../../packages/cli/src/internal/render/renderVideoImplementation";
+import type { AutoMovieCliRender } from "../../../../packages/cli/src/render/AutoMovieCliRender";
 import { writeDeliveryMp4Header } from "./writeDeliveryMp4Header";
 
 /**
@@ -153,7 +157,10 @@ function picture(fullRange: boolean = true, aspect?: readonly [number, number]) 
 
 /* A video-only file of the picture track. */
 function silent(fullRange: boolean = true, aspect?: readonly [number, number]): Buffer {
-  return writeDeliveryMp4Header({ movieTimescale: 4, video: picture(fullRange, aspect) });
+  return writeDeliveryMp4Header({
+    movieTimescale: 4,
+    video: picture(fullRange, aspect),
+  });
 }
 
 /* A 48 kHz AAC track of half a second of priming and one second; the edit's milliseconds end it. */

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanSignature, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSignature,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
 import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
 
@@ -11,7 +15,9 @@ export function prepareHumanSignatureSeparation(
   reader: IAutoMovieMotionHumanSignature.IReader,
   partner: IAutoMovieMotionHumanSignature.IReader,
 ): (t: number) => number {
-  const bones: (t: number) => IAutoMovieResolvedBones = prepareHumanSignatureBones(reader);
+  const bones: (t: number) => IAutoMovieResolvedBones = prepareHumanSignatureBones(
+    reader,
+  );
   const others: (t: number) => IAutoMovieResolvedBones =
     prepareHumanSignatureBones(partner);
   const distanceTo: ReturnType<typeof prepareHumanCollidersDistance> =

@@ -1,12 +1,21 @@
-import type { AutoMovieBuiltinTexturePurpose, IAutoMovieMaterial, IAutoMovieMaterialTextureSlotsMaterialTextureSlot, IAutoMovieRenderTextureResidency, IAutoMovieRenderTextureResident, IAutoMovieRenderTextureSource, IAutoMovieRenderTextureTarget } from "@automovie/interface";
+import type {
+  AutoMovieBuiltinTexturePurpose,
+  IAutoMovieMaterial,
+  IAutoMovieMaterialTextureSlotsMaterialTextureSlot,
+  IAutoMovieRenderTextureResidency,
+  IAutoMovieRenderTextureResident,
+  IAutoMovieRenderTextureSource,
+  IAutoMovieRenderTextureTarget,
+} from "@automovie/interface";
+
 import { materialTextureSlots } from "../model-validation/materialTextureSlots";
-import { addGroup } from "./addGroup";
+import { digestRenderText } from "../render-id-encoding/digestRenderText";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IRenderTextureDigestPrevious } from "./IRenderTextureDigestPrevious";
 import type { IRenderTextureDigestSampler } from "./IRenderTextureDigestSampler";
 import type { IRenderTextureDigestScope } from "./IRenderTextureDigestScope";
 import type { IRenderTextureDigestScopedEntry } from "./IRenderTextureDigestScopedEntry";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { digestRenderText } from "../render-id-encoding/digestRenderText";
+import { addGroup } from "./addGroup";
 
 export function renderTextureDigest(
   sources: readonly IAutoMovieRenderTextureSource[],

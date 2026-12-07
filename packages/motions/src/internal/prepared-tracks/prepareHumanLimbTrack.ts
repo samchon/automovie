@@ -1,15 +1,15 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
 
+import { admitHumanLimbSpeed } from "../action-preparation/admitHumanLimbSpeed";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
-import { admitHumanLimbSpeed } from "../action-preparation/admitHumanLimbSpeed";
 import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
+import type { IFitted } from "./prepare-human-limb-track/IFitted";
 import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 import { radiansHumanCurve } from "./radiansHumanCurve";
-import type { IFitted } from "./prepare-human-limb-track/IFitted";
 
 /*
  * Each key fits from its own pose and goal (fitting.md, "Limbs"), or

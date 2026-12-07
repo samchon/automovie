@@ -4,13 +4,13 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../../part-composition/joinHumanParts";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
+import { prepareHumanClosedCollarCourse as course } from "../hands/prepareHumanClosedCollarCourse";
 import type { IHumanClosedCollarCourse as ICollarCourse } from "./IHumanClosedCollarCourse";
 import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
-import { prepareHumanClosedCollarCourse as course } from "../hands/prepareHumanClosedCollarCourse";
-import { ORIGIN } from "../../reference-frames/ORIGIN";
 
 /** Lower a closed rigid collar over a stationary head and wear it at release. */
 export function prepareHumanReachClosedCollar<Instant extends string>(

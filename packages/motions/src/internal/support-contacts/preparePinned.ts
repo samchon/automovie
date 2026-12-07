@@ -1,5 +1,12 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareSupportHeldLegs } from "../body-kinematics/prepareSupportHeldLegs";
 import type { IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSupportHeldFramesHeld";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
@@ -16,11 +23,11 @@ import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportPinFloor } from "./ISupportPinFloor";
 import { LIFTS } from "./LIFTS";
 import type { Point } from "./Point";
+import { SINK } from "./SINK";
 import { prepareHeldGoal } from "./prepareHeldGoal";
 import { prepareRetainedPoint } from "./prepareRetainedPoint";
 import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
 import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
-import { SINK } from "./SINK";
 
 /**
  * The pin, retained-limb frames and lift of an interval with a pin: its bounded

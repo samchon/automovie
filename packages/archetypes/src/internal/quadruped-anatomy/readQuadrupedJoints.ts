@@ -2,8 +2,9 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
+
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 import type { IQuadrupedAttachmentsParent } from "../quadruped-equipment/IQuadrupedAttachmentsParent";
 import type { QuadrupedAttachmentsParent } from "../quadruped-equipment/QuadrupedAttachmentsParent";
 import { readQuadrupedAttachments } from "../quadruped-equipment/readQuadrupedAttachments";
@@ -89,12 +90,7 @@ export function readQuadrupedJoints(animal: {
   }
   const neck: IQuadrupedJointsBar = bar("neck");
   const head: IQuadrupedJointsBar = bar("head");
-  closure(
-    neck.to,
-    head.from,
-    Math.max(neck.height, head.height),
-    "neck/head",
-  );
+  closure(neck.to, head.from, Math.max(neck.height, head.height), "neck/head");
   closure(
     bar("trunk").from,
     bar("hindquarters").from,

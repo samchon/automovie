@@ -1,10 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPose, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanBase } from "@automovie/interface";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { prepareHumanExerciseKeys } from "../exercise-keys/prepareHumanExerciseKeys";
-
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { prepareHumanExerciseKeys } from "../exercise-keys/prepareHumanExerciseKeys";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /**
  * Prepare exercise postures, bearing windows and an existing one-hand grip.
@@ -17,16 +23,13 @@ export function poseExercise<Instant extends string>(
   const carry: IAutoMovieMotionHumanPreparedPart | undefined =
     load === undefined
       ? undefined
-      : AutoMovieMotionHumanCustody.carry<Instant | "start" | "end">(
-          context,
-          {
-            phases,
-            prop: load.prop,
-            sides: [load.hand ?? "right"],
-            start: "start",
-            end: "end",
-          },
-        );
+      : AutoMovieMotionHumanCustody.carry<Instant | "start" | "end">(context, {
+          phases,
+          prop: load.prop,
+          sides: [load.hand ?? "right"],
+          start: "start",
+          end: "end",
+        });
   // Source: AutoMovie f49a2d2e0, exercise/workout/WorkoutLoad.ts (one hand).
   const fingers: IAutoMovieMotionHumanPosture["joints"] | undefined =
     carry?.holds[0]?.fingers;

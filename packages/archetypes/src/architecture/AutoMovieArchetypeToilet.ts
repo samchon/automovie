@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createToiletArchetype } from "../internal/mounted-fixtures/createToiletArchetype";
 
 /** Public operations for Auto Movie Archetype Toilet. */

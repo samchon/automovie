@@ -2,7 +2,6 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { STARTING_GATE_ESTIMATE_SOURCE } from "../internal/field-and-court/STARTING_GATE_ESTIMATE_SOURCE";
 import { createStartingGateArchetype } from "../internal/track-apparatus/createStartingGateArchetype";
 

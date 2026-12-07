@@ -1,8 +1,8 @@
 import "@automovie/engine";
-import { STORAGE_CONSTRUCTION_STEEL } from "./STORAGE_CONSTRUCTION_STEEL";
-import { STORAGE_CONSTRUCTION_WOOD } from "./STORAGE_CONSTRUCTION_WOOD";
 
 import type { IStorageConstructionDrawersEntry } from "./IStorageConstructionDrawersEntry";
+import { STORAGE_CONSTRUCTION_STEEL } from "./STORAGE_CONSTRUCTION_STEEL";
+import { STORAGE_CONSTRUCTION_WOOD } from "./STORAGE_CONSTRUCTION_WOOD";
 
 /*
  * How createStorage builds each kind of cabinet: a wardrobe, a chest of

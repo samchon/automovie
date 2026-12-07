@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanTrunkColumn } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanTrunkColumn,
+} from "@automovie/interface";
 
 import { humanTrunkPathsTaut } from "./humanTrunkPathsTaut";
 

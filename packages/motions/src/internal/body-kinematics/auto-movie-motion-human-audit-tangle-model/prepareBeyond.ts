@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 
 import type { Target as AutoMovieMotionHumanAuditTangleModelTarget } from "./Target";
 import { reference as autoMovieMotionHumanAuditTangleModelReference } from "./reference";
@@ -25,7 +28,11 @@ export function prepareBeyond(
   room?: Float64Array,
 ) => Float64Array {
   const { probes }: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[i]!;
-  const baseline: Float64Array = autoMovieMotionHumanAuditTangleModelReference(m, i, j);
+  const baseline: Float64Array = autoMovieMotionHumanAuditTangleModelReference(
+    m,
+    i,
+    j,
+  );
   return (
     placed: IAutoMovieMotionHumanColliders.IPlaced,
     target: AutoMovieMotionHumanAuditTangleModelTarget,

@@ -11,15 +11,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IBuildingAssembly } from "./IBuildingAssembly";
+import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
+import type { IBuildingWallTrim } from "./IBuildingWallTrim";
+import type { IBuildingWallsWall } from "./IBuildingWallsWall";
 import { addBuildingElement } from "./addBuildingElement";
 import { addBuildingOpening } from "./addBuildingOpening";
 import { buildingFrame } from "./buildingFrame";
 import { buildingModel } from "./buildingModel";
 import { buildingRectangle } from "./buildingRectangle";
-import type { IBuildingAssembly } from "./IBuildingAssembly";
-import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
-import type { IBuildingWallTrim } from "./IBuildingWallTrim";
-import type { IBuildingWallsWall } from "./IBuildingWallsWall";
 
 /**
  * Record one shared or exterior wall and pass its owned apertures to the mesh

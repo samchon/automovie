@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanAttribute, IAutoMovieRandom } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAttribute,
+  IAutoMovieRandom,
+} from "@automovie/interface";
 
-import { stream as humanAttributeStream } from "./stream";
 import { normal as humanSkillNormal } from "../../striking-timing/human-skill/normal";
+import { stream as humanAttributeStream } from "./stream";
 
 /*
  * A group member's attributes: the named qualities a group's distribution gives
@@ -47,7 +50,12 @@ export function draw(
       `The ${name} distribution's spread ${spread} is negative`,
     );
   if (spread === 0) return mean;
-  const random: IAutoMovieRandom = humanAttributeStream(seed, ensemble, index, name);
+  const random: IAutoMovieRandom = humanAttributeStream(
+    seed,
+    ensemble,
+    index,
+    name,
+  );
   const deviate: number =
     distribution.shape === "uniform"
       ? Math.sqrt(3) * (2 * random.float(0) - 1)

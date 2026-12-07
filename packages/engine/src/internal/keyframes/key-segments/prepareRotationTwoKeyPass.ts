@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  type IMotionKeyFraction,
   divideMotionKeyFractions,
   makeMotionKeyFraction,
   multiplyMotionKeyFractions,
@@ -12,6 +11,7 @@ import {
   scaleMotionKeyFraction,
   sqrtMotionKeyFraction,
   toMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 import { create } from "../../vectors/vector3/create";
 import type { IRotationSpan } from "./IRotationSpan";
@@ -40,7 +40,10 @@ export function prepareRotationTwoKeyPass(
   // Rounded hemisphere alignment alone can hide a small negative dot.
   if (along.numerator < 0n) return span;
 
-  const cross: readonly IMotionKeyFraction[] = rotationParentImaginary(left, right);
+  const cross: readonly IMotionKeyFraction[] = rotationParentImaginary(
+    left,
+    right,
+  );
   const crossSquared: IMotionKeyFraction = dotMotionKeyFractions(cross, cross);
   if (crossSquared.numerator === 0n)
     return { ...span, restsAtEnds: true, rate: (): IAutoMovieVector3 => create(), peak: 0, speedBound: 0 };
@@ -52,11 +55,17 @@ export function prepareRotationTwoKeyPass(
   // Im(B conj(A)) points along the turn axis in the parent frame.
   const tangentGain: IMotionKeyFraction | undefined =
     along.numerator > 0n
-      ? divideMotionKeyFractions(makeMotionKeyFraction(3n), multiplyMotionKeyFractions(h, along))
+      ? divideMotionKeyFractions(
+          makeMotionKeyFraction(3n),
+          multiplyMotionKeyFractions(h, along),
+        )
       : undefined;
   // The binary64 value immediately above pi gives an exact rational cap.
   const piBound: number = roundMotionKeyFraction(
-    divideMotionKeyFractions(scaleMotionKeyFraction(toMotionKeyFraction(3.1415926535897936), 3n, 2n), h),
+    divideMotionKeyFractions(
+      scaleMotionKeyFraction(toMotionKeyFraction(3.1415926535897936), 3n, 2n),
+      h,
+    ),
     1,
   );
   // Bound the exact angle independently of libm: angle <= pi and
@@ -65,7 +74,10 @@ export function prepareRotationTwoKeyPass(
     tangentGain === undefined
       ? piBound
       : sqrtMotionKeyFraction(
-          multiplyMotionKeyFractions(crossSquared, multiplyMotionKeyFractions(tangentGain, tangentGain)),
+          multiplyMotionKeyFractions(
+            crossSquared,
+            multiplyMotionKeyFractions(tangentGain, tangentGain),
+          ),
           1,
         );
   const bound: number = Math.min(piBound, tangentBound);
@@ -80,7 +92,12 @@ export function prepareRotationTwoKeyPass(
     length < 2 ** -27 && tangentGain !== undefined
       ? tangentGain
       : divideMotionKeyFractions(
-          scaleMotionKeyFraction(toMotionKeyFraction(Math.atan2(length, roundMotionKeyFraction(along)) / length), 3n),
+          scaleMotionKeyFraction(
+            toMotionKeyFraction(
+              Math.atan2(length, roundMotionKeyFraction(along)) / length,
+            ),
+            3n,
+          ),
           h,
         );
   const midpoint: number[] = cross.map((value: IMotionKeyFraction): number =>
@@ -89,10 +106,16 @@ export function prepareRotationTwoKeyPass(
   if (midpoint.some((value: number): boolean => Math.abs(value) === Infinity))
     return resting;
   const rounded: IMotionKeyFraction[] = midpoint.map(toMotionKeyFraction);
-  const roundedSquared: IMotionKeyFraction = dotMotionKeyFractions(rounded, rounded);
+  const roundedSquared: IMotionKeyFraction = dotMotionKeyFractions(
+    rounded,
+    rounded,
+  );
   // Also enclose the norm of the rounded rate vector. Scaling by [0, 1]
   // cannot increase any component's magnitude after binary64 rounding.
-  const speedBound: number = Math.max(bound, sqrtMotionKeyFraction(roundedSquared, 1));
+  const speedBound: number = Math.max(
+    bound,
+    sqrtMotionKeyFraction(roundedSquared, 1),
+  );
   if (speedBound === Infinity) return resting;
   const [x, y, z]: number[] = midpoint;
   return {

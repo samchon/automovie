@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
 import { BARBELL_BANDS } from "./BARBELL_BANDS";
 import { BARBELL_BETWEEN } from "./BARBELL_BETWEEN";
@@ -38,10 +34,7 @@ export function createBarbellArchetype(
     );
   const kind: AutoMovieArchetypeBarbell.Kind = params.kind;
   const d: Partial<Record<AutoMovieArchetypeBarbell.Dimension, number>> =
-    draw.dimensions(
-      BARBELL_BANDS[kind],
-      BARBELL_BANDS,
-    );
+    draw.dimensions(BARBELL_BANDS[kind], BARBELL_BANDS);
   const half: number = d.length! / 2;
   const collar: number = BARBELL_BETWEEN / 2;
   const builder: AutoMovieArchetypeBuilder<
@@ -63,10 +56,7 @@ export function createBarbellArchetype(
   // collider nearest a grip is the shaft a hand closes on and never a disc.
   const hand: number = d.grip! / 2;
   const inner: number = Math.max(0, hand - BARBELL_HAND);
-  const outer: number = Math.min(
-    collar,
-    hand + BARBELL_HAND,
-  );
+  const outer: number = Math.min(collar, hand + BARBELL_HAND);
   function shaft(id: string, from: number, to: number): void {
     if (to - from > 1e-6)
       builder.rod(id, d.diameter! / 2, along(from), along(to), {

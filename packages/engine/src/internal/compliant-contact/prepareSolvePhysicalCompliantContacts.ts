@@ -21,11 +21,6 @@ import {
   readShapePairContact,
 } from "../physical-pair-contact/readShapePairContact";
 import { round } from "../physical-pair-contact/round";
-import type { ICompliantShape } from "./ICompliantShape";
-import { inverseMass } from "./inverseMass";
-import { prepareCompliantShape } from "./prepareCompliantShape";
-import { received } from "./received";
-import { transfer } from "./transfer";
 import {
   add,
   dot,
@@ -33,6 +28,11 @@ import {
   scale as scaleVector3,
   subtract,
 } from "../vectors/vector3";
+import type { ICompliantShape } from "./ICompliantShape";
+import { inverseMass } from "./inverseMass";
+import { prepareCompliantShape } from "./prepareCompliantShape";
+import { received } from "./received";
+import { transfer } from "./transfer";
 
 export function prepareSolvePhysicalCompliantContacts(
   world: AutoMovieEngineXpbdWorld,
@@ -162,10 +162,7 @@ export function prepareSolvePhysicalCompliantContacts(
       if (impulse <= 0) return null;
       const tangent: IAutoMovieVector3 = subtract(
         velocity,
-        scaleVector3(
-          normal,
-          dot(velocity, normal),
-        ),
+        scaleVector3(normal, dot(velocity, normal)),
       );
       const speed: number = length(tangent);
       const direction: IAutoMovieVector3 =

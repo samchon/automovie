@@ -1,5 +1,5 @@
-import type { QuadrupedScapulaFore } from "./QuadrupedScapulaFore";
 import type { QuadrupedScapulaBone } from "./QuadrupedScapulaBone";
+import type { QuadrupedScapulaFore } from "./QuadrupedScapulaFore";
 
 /**
  * Each fore limb's shoulder blade, which is also the id of the part that

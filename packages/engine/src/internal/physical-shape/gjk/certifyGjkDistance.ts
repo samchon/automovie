@@ -1,17 +1,18 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
-import { appendGjkSimplex } from "./appendGjkSimplex";
-import { createGjkSimplex } from "./createGjkSimplex";
-import { gjkConvergenceGap } from "./gjkConvergenceGap";
+import { dot as dotVector3 } from "../../vectors/vector3/dot";
 import { GjkEnclosure } from "./GjkEnclosure";
-import { gjkZeroDistance } from "./gjkZeroDistance";
-import { gjkZeroInterval } from "./gjkZeroInterval";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";
 import type { IGjkInterval } from "./IGjkInterval";
 import type { IGjkProofPair } from "./IGjkProofPair";
 import type { IGjkSimplex } from "./IGjkSimplex";
 import type { IGjkSupportProbe } from "./IGjkSupportProbe";
+import { appendGjkSimplex } from "./appendGjkSimplex";
+import { createGjkSimplex } from "./createGjkSimplex";
+import { gjkConvergenceGap } from "./gjkConvergenceGap";
+import { gjkZeroDistance } from "./gjkZeroDistance";
+import { gjkZeroInterval } from "./gjkZeroInterval";
 import { isGjkZeroInterval } from "./isGjkZeroInterval";
 import { midpointGjkInterval } from "./midpointGjkInterval";
 import { negateGjkInterval } from "./negateGjkInterval";
@@ -19,7 +20,6 @@ import { reduceGjkSimplex } from "./reduceGjkSimplex";
 import { toGjkExactInterval } from "./toGjkExactInterval";
 import { toGjkExactVector } from "./toGjkExactVector";
 import { unresolvedGjkBound } from "./unresolvedGjkBound";
-import { dot as dotVector3 } from "../../vectors/vector3/dot";
 
 export function certifyGjkDistance<Point>(
   a: readonly Point[],
@@ -128,7 +128,14 @@ export function certifyGjkDistance<Point>(
   // the limit before the query needs a simplex.
   const simplex: IGjkSimplex = createGjkSimplex(true);
   let direction: IAutoMovieVector3 = representative(start.difference);
-  appendGjkSimplex(simplex, direction.x, direction.y, direction.z, undefined, start);
+  appendGjkSimplex(
+    simplex,
+    direction.x,
+    direction.y,
+    direction.z,
+    undefined,
+    start,
+  );
   let squared: number = dotVector3(direction, direction);
   for (;;) {
     const length: number = Math.sqrt(squared);
@@ -185,7 +192,11 @@ function scaledDirection(
 function feasibleUpper(simplex: IGjkSimplex, arithmetic: GjkEnclosure): number {
   if (simplex.count === 1) return Infinity; // This vertex was already admitted.
   let sum: IGjkInterval = gjkZeroInterval;
-  let point: IGjkEnclosedVector = [gjkZeroInterval, gjkZeroInterval, gjkZeroInterval];
+  let point: IGjkEnclosedVector = [
+    gjkZeroInterval,
+    gjkZeroInterval,
+    gjkZeroInterval,
+  ];
   for (let i: number = 0; i < simplex.count; ++i) {
     const weight: number = simplex.proof!.weights[i]!;
     // A rounded reduction weight that is negative or overflowed proves nothing.

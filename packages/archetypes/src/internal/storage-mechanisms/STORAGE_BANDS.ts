@@ -1,8 +1,8 @@
-import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { STORAGE_ADM } from "./STORAGE_ADM";
 import { STORAGE_BILLY } from "./STORAGE_BILLY";
 import { STORAGE_HON } from "./STORAGE_HON";

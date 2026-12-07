@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { HAMMER_THROW_BANDS } from "../internal/sport-implements/HAMMER_THROW_BANDS";
 import { HAMMER_THROW_HANDLE } from "../internal/sport-implements/HAMMER_THROW_HANDLE";
 import { HAMMER_THROW_HANDLE_WIDTH } from "../internal/sport-implements/HAMMER_THROW_HANDLE_WIDTH";

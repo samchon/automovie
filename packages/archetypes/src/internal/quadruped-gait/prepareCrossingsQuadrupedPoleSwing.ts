@@ -1,12 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedMotion } from "../../animals/AutoMovieArchetypeQuadrupedMotion";
-import { prepareSwingQuadrupedMotionArchetype } from "../quadruped-anatomy/prepareSwingQuadrupedMotionArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IEquineFlightClockAim } from "../equine-flight/IEquineFlightClockAim";
+import { prepareSwingQuadrupedMotionArchetype } from "../quadruped-anatomy/prepareSwingQuadrupedMotionArchetype";
 import type { IQuadrupedPoleSwingAxis } from "./IQuadrupedPoleSwingAxis";
 import type { IQuadrupedPoleSwingBar } from "./IQuadrupedPoleSwingBar";
 import type { IQuadrupedPoleSwingClearance } from "./IQuadrupedPoleSwingClearance";

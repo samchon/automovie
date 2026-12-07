@@ -1,7 +1,12 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieQuaternion } from "@automovie/interface";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { prepareClearedHumanArm } from "../arm-clearance/HumanArmClearance";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 
 export interface IHangingArm {
   side: AutoMovieHumanSide;

@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotion,
   IAutoMovieMotionSample,
 } from "@automovie/interface";
-import { prepareSampleMotion } from "../keyframes/motionSampling";
 
+import { prepareSampleMotion } from "../keyframes/motionSampling";
 
 /** Replay admission errors when the envelope first contributes to a key. */
 export function prepareClipSample(

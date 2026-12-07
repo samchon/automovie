@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
+
 import { prepareStrikingHeldDeviation } from "../../striking-held/prepareStrikingHeldDeviation";
 
 /**

@@ -4,9 +4,10 @@ import type {
   IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySlabGraph,
 } from "@automovie/interface";
-import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
+
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 import { joinRecoverySlabComponents } from "./joinRecoverySlabComponents";
+import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 
 /**
  * Prepares open-slab incidence queries over borrowed millimetre arrays.
@@ -62,9 +63,7 @@ export function prepareRecoveryOpenSlabGraph(
   }
   for (let ti: number = 0; ti < source.triangles.length; ti++) {
     const triangle: readonly number[] = source.triangles[ti]!;
-    const ids: number[] = triangle.map(
-      (i: number): number => source.canon[i]!,
-    );
+    const ids: number[] = triangle.map((i: number): number => source.canon[i]!);
     const face: string = [...ids]
       .sort((a: number, b: number): number => a - b)
       .join(",");

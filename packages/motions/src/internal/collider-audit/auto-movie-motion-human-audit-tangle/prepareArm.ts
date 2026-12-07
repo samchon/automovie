@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineBoneIndex,
-  type AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -20,20 +20,11 @@ import type {
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import type { IHumanAuditPreparedShapes } from "../IHumanAuditPreparedShapes";
 import type { IHumanAuditProbeBall } from "../IHumanAuditProbeBall";
-import { armPairs } from "./armPairs";
 import type { IArmPair } from "./IArmPair";
+import { armPairs } from "./armPairs";
 
 const ORDINARY_MIN: number = 2 ** -1000;
 const ORDINARY_MAX: number = 2 ** 1000;
-
-interface IWorkspace {
-  readonly cx: Float64Array;
-  readonly cy: Float64Array;
-  readonly cz: Float64Array;
-  readonly inverses: (IAutoMovieQuaternion | undefined)[];
-  readonly touched: number[];
-  stopped: boolean;
-}
 
 /**
  * How far one arm's segments (the upper arm, the forearm, the hand and its
@@ -246,6 +237,15 @@ export function prepareArm(
       if (ownShared) busy = false;
     }
   };
+}
+
+interface IWorkspace {
+  readonly cx: Float64Array;
+  readonly cy: Float64Array;
+  readonly cz: Float64Array;
+  readonly inverses: (IAutoMovieQuaternion | undefined)[];
+  readonly touched: number[];
+  stopped: boolean;
 }
 
 /** Allocate per-call centre and lazy-inverse scratch buffers. */

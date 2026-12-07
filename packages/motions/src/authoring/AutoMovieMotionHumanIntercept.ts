@@ -1,12 +1,16 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanIntercept,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanIntercept, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import { prepareHumanPairedIntercept } from "../internal/action-preparation/prepareHumanPairedIntercept";
+import { interceptGive } from "../internal/intercept/interceptGive";
+import { interceptPrepareSingle } from "../internal/intercept/interceptPrepareSingle";
+import { interceptTake } from "../internal/intercept/interceptTake";
 import {
   prepareHumanReachIntercept,
 } from "../internal/reach-placement/prepareHumanReachIntercept";
-import { prepareHumanPairedIntercept } from "../internal/action-preparation/prepareHumanPairedIntercept";
-import { interceptGive } from "../internal/intercept/interceptGive";
-import { interceptTake } from "../internal/intercept/interceptTake";
-import { interceptPrepareSingle } from "../internal/intercept/interceptPrepareSingle";
 
 /**
  * Meets a moving object with a hand, and absorbs its momentum after the

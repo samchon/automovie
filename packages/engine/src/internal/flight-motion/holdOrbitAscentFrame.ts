@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
+
 import { create } from "../vectors/vector3/create";
 import { copyOrbitAscentTransform } from "./copyOrbitAscentTransform";
 

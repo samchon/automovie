@@ -21,10 +21,7 @@ export function canonicalEdges(
     for (let index: number = 0; index < 3; ++index) {
       const from: IWelded = corners[index]!;
       const to: IWelded = corners[(index + 1) % 3]!;
-      const forward: number = compareWeldedPoints(
-        from,
-        to,
-      );
+      const forward: number = compareWeldedPoints(from, to);
       if (forward === 0) continue;
       const ordered: IWeldedEdge =
         forward < 0 ? { from, to } : { from: to, to: from };

@@ -8,14 +8,14 @@ import type {
 import type {
   AutoMovieEngineSwingTwistRange,
 } from "../../kinematics/AutoMovieEngineSwingTwistRange";
+import { prepareProjectSwingTwist } from "../kinematics/swing-twist/prepareProjectSwingTwist";
+import { prepareJointChartCompose } from "../physical-joint-chart/prepareJointChartCompose";
+import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";
 import {
   inverse as inverseQuaternion,
   multiply,
   normalize,
 } from "../rotation/quaternion";
-import { prepareJointChartCompose } from "../physical-joint-chart/prepareJointChartCompose";
-import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";
-import { prepareProjectSwingTwist } from "../kinematics/swing-twist/prepareProjectSwingTwist";
 
 export function prepareProjectPhysicalJointRotation(
   joint: IAutoMoviePhysicalJoint,
@@ -58,10 +58,7 @@ export function prepareProjectPhysicalJointRotation(
       inverseQuaternion(gate.basis);
     const project: ReturnType<
       typeof AutoMovieEngineSwingTwistRange.prepareProject
-    > = prepareProjectSwingTwist(
-      gate.constraint,
-      gate.frame,
-    );
+    > = prepareProjectSwingTwist(gate.constraint, gate.frame);
     return (
       rotation: IAutoMovieRigidTransform["rotation"],
     ): IAutoMovieRigidTransform["rotation"] => {
@@ -73,20 +70,12 @@ export function prepareProjectPhysicalJointRotation(
         w: rotation.w / norm,
       };
       const own: IAutoMovieRigidTransform["rotation"] =
-        multiply(
-          multiply(gate.basis, unit),
-          inverse,
-        );
+        multiply(multiply(gate.basis, unit), inverse);
       const admitted: IAutoMovieRigidTransform["rotation"] =
         project(own);
       return admitted === own
         ? unit
-        : normalize(
-            multiply(
-              multiply(inverse, admitted),
-              gate.basis,
-            ),
-          );
+        : normalize(multiply(multiply(inverse, admitted), gate.basis));
     };
   }
   // A joint with a sequential chart is admitted in it: each angle of the

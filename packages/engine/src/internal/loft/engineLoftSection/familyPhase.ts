@@ -1,4 +1,8 @@
-import type { IAutoMovieLoftSectionLegacy, IAutoMovieLoftSectionPhase, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionLegacy,
+  IAutoMovieLoftSectionPhase,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
 
 import { phase as legacyPhase } from "../engineLoftSectionLegacy/phase";
 import { phase as nativePhase } from "../engineLoftSectionNative/phase";

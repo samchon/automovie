@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { LURE_BANDS } from "../internal/handheld-accessories/LURE_BANDS";
 import { LURE_UNITS } from "../internal/handheld-accessories/LURE_UNITS";
 import { createLureArchetype } from "../internal/handheld-accessories/createLureArchetype";

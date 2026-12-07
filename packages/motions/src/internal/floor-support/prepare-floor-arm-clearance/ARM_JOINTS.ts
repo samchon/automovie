@@ -1,4 +1,5 @@
 import type { IAutoMoviePose } from "@automovie/interface";
+
 import type { ArmJointAddress } from "./ArmJointAddress";
 
 export const ARM_JOINTS: Partial<

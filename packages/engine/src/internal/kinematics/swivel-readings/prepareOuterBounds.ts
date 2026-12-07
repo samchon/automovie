@@ -31,13 +31,7 @@ export function prepareOuterBounds(
     x,
     y,
   }: IOuterSwivelRead): IAutoMovieSwivelArcs.ISinusoid[] => [
-    scaledSinusoid(
-      combinedSinusoids(y, cosBeta, x, sinBeta),
-      sign,
-    ),
-    scaledSinusoid(
-      combinedSinusoids(x, sinAlpha, y, cosAlpha),
-      sign,
-    ),
+    scaledSinusoid(combinedSinusoids(y, cosBeta, x, sinBeta), sign),
+    scaledSinusoid(combinedSinusoids(x, sinAlpha, y, cosAlpha), sign),
   ];
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieViewSection } from "@automovie/interface";
-import { samples } from "../engineViewConic/samples";
 
+import { samples } from "../engineViewConic/samples";
 import type { Measured } from "./Measured";
 
 /** Build the public observation records, keeping failed-source numbers. */

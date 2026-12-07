@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanEffort, IAutoMovieMotionHumanStyle } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEffort,
+  IAutoMovieMotionHumanStyle,
+} from "@automovie/interface";
 
 /**
  * An action's own Effort with the style's factors where it leaves them unset.

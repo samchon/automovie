@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPreparedCuts } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring";
 
 /** Allow another act at the completed chore while keeping supports and grip. */

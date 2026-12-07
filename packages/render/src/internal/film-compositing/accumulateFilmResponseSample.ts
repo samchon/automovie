@@ -2,8 +2,8 @@ import type * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/AutoMovieRenderFilmResponseStage";
 import { applyFilmMediumPass } from "../volumetric-lighting/applyFilmMediumPass";
-import { addFilmSample } from "./addFilmSample";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
+import { addFilmSample } from "./addFilmSample";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
 
 /**

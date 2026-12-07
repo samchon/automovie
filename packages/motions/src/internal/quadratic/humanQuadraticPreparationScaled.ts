@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { admitHumanQuadraticProgram } from "./admitHumanQuadraticProgram";
-import { equilibrateHumanQuadraticProgram } from "./equilibrateHumanQuadraticProgram";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticPreparationCore } from "./IHumanQuadraticPreparationCore";
 import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
+import { admitHumanQuadraticProgram } from "./admitHumanQuadraticProgram";
+import { equilibrateHumanQuadraticProgram } from "./equilibrateHumanQuadraticProgram";
 
 /**
  * Admit every original entry, omit exact zeros and equilibrate P, q and A.

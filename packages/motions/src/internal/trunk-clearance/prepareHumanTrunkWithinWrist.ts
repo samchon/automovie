@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -6,13 +10,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IHumanTrunkWithinWristGoal } from "./IHumanTrunkWithinWristGoal";
-import { readHumanTrunkWithinArmSide } from "./readHumanTrunkWithinArmSide";
+
 import { prepareHumanHeadTargetPoint } from "../head-placement/prepareHumanHeadTargetPoint";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
+import type { IHumanTrunkWithinWristGoal } from "./IHumanTrunkWithinWristGoal";
 import { prepareHumanTrunkTargetPoint } from "./prepareHumanTrunkTargetPoint";
+import { readHumanTrunkWithinArmSide } from "./readHumanTrunkWithinArmSide";
 
 /**
  * A goal as the trunk's hinge reads it at a second: the goal's point on its

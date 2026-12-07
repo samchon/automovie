@@ -1,14 +1,29 @@
-import { type IAutoMovieFitChainToTargetProps, type IAutoMovieSkeletonPoseResolution, type IAutoMoviePose, type IAutoMoviePreparedChainPlant, type IAutoMovieResolvedBones, AutoMovieHumanoidBone, type IAutoMovieJointRotationDomain, type IAutoMovieBone, type IAutoMovieJointAxes, IAutoMovieVector3, type IAutoMovieJointPose, type IAutoMovieResolvedBone, type IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieVector3,
+  type IAutoMovieBone,
+  type IAutoMovieFitChainToTargetProps,
+  type IAutoMovieJointAxes,
+  type IAutoMovieJointPose,
+  type IAutoMovieJointRotationDomain,
+  type IAutoMoviePose,
+  type IAutoMoviePreparedChainPlant,
+  type IAutoMovieQuaternion,
+  type IAutoMovieResolvedBone,
+  type IAutoMovieResolvedBones,
+  type IAutoMovieSkeletonPoseResolution,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
+import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { isDescendant as resolveChainEffectorBaseRotationIsDescendant } from "../motion-chain/resolve-chain-effector-base-rotation/isDescendant";
 import { prepareFromPrepared } from "../motion-chain/resolve-chain-effector-base-rotation/prepareFromPrepared";
+import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
 
 /**
  * Prepare a rig's two-bone chain, read under a pose: the pose-dependent frames
@@ -79,10 +94,7 @@ export function plantingPrepareChainPlant(
       : undefined;
   const baseRotation: ReturnType<
     typeof prepareFromPrepared
-  > = prepareFromPrepared(
-    props,
-    poseResolution,
-  );
+  > = prepareFromPrepared(props, poseResolution);
   return (pose: IAutoMoviePose): IAutoMoviePreparedChainPlant | null => {
   // The limb at rest under the current parent pose: zero its own articulation
   // so the recovered world rotations carry the torso pose but not the limb's.

@@ -24,8 +24,6 @@ export function prepareXpbdLoopMotorClamp(
       const mu: number = solution[3 + index]!;
       const cap: number = capOf(row.motor, mu);
       const fixed: number | null = held[index]!;
-      return fixed === null && Math.abs(mu) > cap
-        ? Math.sign(mu) * cap
-        : fixed;
+      return fixed === null && Math.abs(mu) > cap ? Math.sign(mu) * cap : fixed;
     });
 }

@@ -1,3 +1,4 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -14,59 +15,59 @@ import type {
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/AutoMovieMotionHumanPhases";
 import {
-  composeMotionHumanAction,
-} from "../phase-clock/composeMotionHumanAction";
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
 import {
-  humanArmPlannedTogether,
-} from "../arm-pose-planning/humanArmPlannedTogether";
-import { humanBasePlants } from "../stance-preparation/humanBasePlants";
-import { humanBaseStill } from "../stance-preparation/humanBaseStill";
-import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
-import { humanTrunkPoseCrouch } from "../trunk-pose/humanTrunkPoseCrouch";
-import { humanTrunkPoseSway } from "../trunk-pose/humanTrunkPoseSway";
-import { motionManner } from "../phase-clock/motionManner";
+  AutoMovieMotionHumanCourt,
+} from "../../sport/AutoMovieMotionHumanCourt";
 import {
   prepareHumanArmAnglesAngles,
 } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanPlacedGrid } from "../stretching/prepareHumanPlacedGrid";
+import {
+  humanArmPlannedTogether,
+} from "../arm-pose-planning/humanArmPlannedTogether";
+import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
+import {
+  prepareHumanPlacedShoulders,
+} from "../body-placement/prepareHumanPlacedShoulders";
+import { ballCourt } from "../court-ball/ballCourt";
 import {
   prepareHumanPlacedJoint,
 } from "../martial-forms/prepareHumanPlacedJoint";
 import {
-  prepareHumanPlacedShoulders,
-} from "../body-placement/prepareHumanPlacedShoulders";
-import {
-  prepareHumanTrunkPosePivot,
-} from "../trunk-pose/prepareHumanTrunkPosePivot";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
+  composeMotionHumanAction,
+} from "../phase-clock/composeMotionHumanAction";
+import { motionManner } from "../phase-clock/motionManner";
+import { courtStroke } from "../racket-stroke/courtStroke";
 import {
   prepareHumanFramePoint,
 } from "../reference-frames/prepareHumanFramePoint";
+import { humanBasePlants } from "../stance-preparation/humanBasePlants";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
+import { prepareHumanPlacedGrid } from "../stretching/prepareHumanPlacedGrid";
+import { humanTrunkPoseCrouch } from "../trunk-pose/humanTrunkPoseCrouch";
+import { humanTrunkPoseSway } from "../trunk-pose/humanTrunkPoseSway";
 import {
-  AutoMovieMotionHumanCourt,
-} from "../../sport/AutoMovieMotionHumanCourt";
-import { ballCourt } from "../court-ball/ballCourt";
-import { courtStroke } from "../racket-stroke/courtStroke";
-import { throwInRelease } from "./throwInRelease";
-import { palmExtent } from "./plan-ball-sport/palmExtent";
-import { BOUNCES } from "./plan-ball-sport/BOUNCES";
-import { BEHIND } from "./plan-ball-sport/BEHIND";
+  prepareHumanTrunkPosePivot,
+} from "../trunk-pose/prepareHumanTrunkPosePivot";
 import { ARCH } from "./plan-ball-sport/ARCH";
-import { FLEX } from "./plan-ball-sport/FLEX";
-import { RELEASE } from "./plan-ball-sport/RELEASE";
 import { BALL } from "./plan-ball-sport/BALL";
-import { PLATFORM } from "./plan-ball-sport/PLATFORM";
+import { BEHIND } from "./plan-ball-sport/BEHIND";
+import { BOUNCES } from "./plan-ball-sport/BOUNCES";
+import { FLEX } from "./plan-ball-sport/FLEX";
+import { HOLD } from "./plan-ball-sport/HOLD";
 import { LIFT } from "./plan-ball-sport/LIFT";
+import { PLATFORM } from "./plan-ball-sport/PLATFORM";
 import { REACH } from "./plan-ball-sport/REACH";
 import { READY } from "./plan-ball-sport/READY";
-import { HOLD } from "./plan-ball-sport/HOLD";
+import { RELEASE } from "./plan-ball-sport/RELEASE";
+import { palmExtent } from "./plan-ball-sport/palmExtent";
+import { throwInRelease } from "./throwInRelease";
 
 /**
  * Team ball skills. The original stationary dribble, volleyball dig and set,

@@ -1,18 +1,28 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanBase, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieQuaternion } from "@automovie/interface";
 import { prepareHumanFootSockets } from "../internal/foot-support/prepareHumanFootSockets";
-import { prepareHumanFootPedal } from "../internal/prepared-tracks/prepareHumanFootPedal";
-import { footPattern } from "../internal/foot/footPattern";
-import { footEntryContact } from "../internal/foot/footEntryContact";
-import { footBounceDuration } from "../internal/foot/footBounceDuration";
-import { footBounce } from "../internal/foot/footBounce";
-import { footSlide } from "../internal/foot/footSlide";
-import { footPrepareSockets } from "../internal/foot/footPrepareSockets";
 import { footAttitude } from "../internal/foot/footAttitude";
-import { footPlant } from "../internal/foot/footPlant";
+import { footBounce } from "../internal/foot/footBounce";
+import { footBounceDuration } from "../internal/foot/footBounceDuration";
+import { footEntryContact } from "../internal/foot/footEntryContact";
 import { footKeep } from "../internal/foot/footKeep";
-import { footRock } from "../internal/foot/footRock";
+import { footPattern } from "../internal/foot/footPattern";
 import { footPivot } from "../internal/foot/footPivot";
+import { footPlant } from "../internal/foot/footPlant";
+import { footPrepareSockets } from "../internal/foot/footPrepareSockets";
+import { footRock } from "../internal/foot/footRock";
+import { footSlide } from "../internal/foot/footSlide";
+import { prepareHumanFootPedal } from "../internal/prepared-tracks/prepareHumanFootPedal";
 
 /**
  * Places a foot: planted on a surface bearing on a point, rocked about its

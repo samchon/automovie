@@ -1,7 +1,7 @@
 import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
 
-import type { IConstantFactor } from "./constant-airborne-factor/IConstantFactor";
 import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
+import type { IConstantFactor } from "./constant-airborne-factor/IConstantFactor";
 
 /**
  * What the engine's own pure histories add to a reader of seconds.

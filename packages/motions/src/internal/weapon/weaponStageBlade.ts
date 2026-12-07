@@ -1,13 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanAuthoring } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+} from "@automovie/interface";
+
+import type { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { humanSwordCut } from "../staged-motion/partner-sequences/humanSwordCut";
 import { humanSwordGuardGuard } from "../staged-motion/partner-sequences/humanSwordGuardGuard";
 import { humanSwordParryParry } from "../staged-motion/partner-sequences/humanSwordParryParry";
 import { humanSwordTakenTaken } from "../staged-motion/partner-sequences/humanSwordTakenTaken";
 import { humanSwordThrustThrust } from "../staged-motion/partner-sequences/humanSwordThrustThrust";
-import { stageBladeFootwork } from "../staged-motion/partner-sequences/stageBladeFootwork";
 import { HUMAN_BLADE_BIND } from "../staged-motion/partner-sequences/presets/HUMAN_BLADE_BIND";
-
-import type { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
+import { stageBladeFootwork } from "../staged-motion/partner-sequences/stageBladeFootwork";
 import { prepareBlade } from "./prepareBlade";
 
 /**

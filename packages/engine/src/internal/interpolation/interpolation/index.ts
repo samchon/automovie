@@ -1,2 +1,2 @@
-export { prepareCubicHermiteValue } from "./prepareCubicHermiteValue";
 export { interpolateTrianglePoint } from "./interpolateTrianglePoint";
+export { prepareCubicHermiteValue } from "./prepareCubicHermiteValue";

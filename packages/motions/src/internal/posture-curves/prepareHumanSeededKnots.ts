@@ -6,11 +6,11 @@ import type { IPrepareHumanAdaptiveKnotsSeededProps } from "./IPrepareHumanAdapt
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
 import type { IPrepareHumanSeededKnotsKnots as IKnots } from "./IPrepareHumanSeededKnotsKnots";
 import type { IPrepareHumanSeededKnotsSplit as ISplit } from "./IPrepareHumanSeededKnotsSplit";
+import { PREPARE_HUMAN_SEEDED_KNOTS_CONVERGED as CONVERGED } from "./PREPARE_HUMAN_SEEDED_KNOTS_CONVERGED";
 import { PREPARE_HUMAN_SEEDED_KNOTS_INITIAL as INITIAL } from "./PREPARE_HUMAN_SEEDED_KNOTS_INITIAL";
 import { PREPARE_HUMAN_SEEDED_KNOTS_ROUNDING as ROUNDING } from "./PREPARE_HUMAN_SEEDED_KNOTS_ROUNDING";
-import { PREPARE_HUMAN_SEEDED_KNOTS_CONVERGED as CONVERGED } from "./PREPARE_HUMAN_SEEDED_KNOTS_CONVERGED";
-import { prepareHumanSeededKnotsJoin as join } from "./prepareHumanSeededKnotsJoin";
 import { prepareHumanSeededKnotsGauss as gauss } from "./prepareHumanSeededKnotsGauss";
+import { prepareHumanSeededKnotsJoin as join } from "./prepareHumanSeededKnotsJoin";
 
 /**
  * AutoKnots where each evaluation is seeded from the knot before it, and a

@@ -1,8 +1,9 @@
 import type * as THREE from "three";
-import type { IAutoMovieRenderSurfaceGraphicLegibility } from "./IAutoMovieRenderSurfaceGraphicLegibility";
+
 import { hideSurfaceGraphic } from "../internal/surface-graphics/hideSurfaceGraphic";
-import { prepare as prepareInternal } from "../internal/surface-graphics/prepare";
 import { measureSurfaceGraphicLegibility } from "../internal/surface-graphics/measureSurfaceGraphicLegibility";
+import { prepare as prepareInternal } from "../internal/surface-graphics/prepare";
+import type { IAutoMovieRenderSurfaceGraphicLegibility } from "./IAutoMovieRenderSurfaceGraphicLegibility";
 
 /** Mount surface graphics and control their pass visibility. */
 export namespace AutoMovieRenderSurfaceGraphic {
@@ -68,6 +69,13 @@ export namespace AutoMovieRenderSurfaceGraphic {
     size: IAutoMovieRenderSurfaceGraphicLegibility.ISize,
     viewport: IAutoMovieRenderSurfaceGraphicLegibility.IViewport,
   ): IAutoMovieRenderSurfaceGraphicLegibility {
-    return measureSurfaceGraphicLegibility(scene, camera, node, surface, size, viewport);
+    return measureSurfaceGraphicLegibility(
+      scene,
+      camera,
+      node,
+      surface,
+      size,
+      viewport,
+    );
   }
 }

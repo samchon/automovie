@@ -1,34 +1,44 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBend, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles } from "@automovie/interface";
-import type { IHumanBendFixed as IFixed } from "../internal/bend-search/IHumanBendFixed";
-import type { IHumanBendMoment as IMoment } from "../internal/bend-search/IHumanBendMoment";
-import type { IHumanBendPlaced as IPlaced } from "../internal/bend-search/IHumanBendPlaced";
-import type { IHumanBendGoal as IGoal } from "../internal/bend-search/IHumanBendGoal";
 import type {
   IHumanBendCarried as ICarried,
 } from "../internal/bend-search/IHumanBendCarried";
-import { prepareHumanBendSolve } from "../internal/bend-search/prepareHumanBendSolve";
+import type { IHumanBendFixed as IFixed } from "../internal/bend-search/IHumanBendFixed";
+import type { IHumanBendGoal as IGoal } from "../internal/bend-search/IHumanBendGoal";
+import type { IHumanBendMoment as IMoment } from "../internal/bend-search/IHumanBendMoment";
+import type { IHumanBendPlaced as IPlaced } from "../internal/bend-search/IHumanBendPlaced";
 import {
-  prepareHumanBendSolveKeys,
-} from "../internal/bend-search/prepareHumanBendSolveKeys";
-import { prepareHumanBendSolveAt } from "../internal/bend-search/prepareHumanBendSolveAt";
-import { prepareHumanBendLevel } from "../internal/bend-search/prepareHumanBendLevel";
+  prepareHumanBendFittedStrain,
+} from "../internal/bend-search/prepareHumanBendFittedStrain";
 import {
   prepareHumanBendForearmLevel,
 } from "../internal/bend-search/prepareHumanBendForearmLevel";
 import {
   prepareHumanBendHintStrain,
 } from "../internal/bend-search/prepareHumanBendHintStrain";
-import { prepareHumanBendTurn } from "../internal/bend-search/prepareHumanBendTurn";
+import { prepareHumanBendLevel } from "../internal/bend-search/prepareHumanBendLevel";
+import { prepareHumanBendSolve } from "../internal/bend-search/prepareHumanBendSolve";
+import { prepareHumanBendSolveAt } from "../internal/bend-search/prepareHumanBendSolveAt";
 import {
-  prepareHumanBendFittedStrain,
-} from "../internal/bend-search/prepareHumanBendFittedStrain";
+  prepareHumanBendSolveKeys,
+} from "../internal/bend-search/prepareHumanBendSolveKeys";
+import { prepareHumanBendTurn } from "../internal/bend-search/prepareHumanBendTurn";
 import { readHumanBendHanging } from "../internal/bend-search/readHumanBendHanging";
-import { bendPreparePlacedElbows } from "../internal/bend/bendPreparePlacedElbows";
 import { bendCrossed } from "../internal/bend/bendCrossed";
 import { bendPrepareArm } from "../internal/bend/bendPrepareArm";
 import { bendPrepareHang } from "../internal/bend/bendPrepareHang";
 import { bendPrepareKnee } from "../internal/bend/bendPrepareKnee";
+import { bendPreparePlacedElbows } from "../internal/bend/bendPreparePlacedElbows";
 
 /**
  * Bend hints: the world point an elbow or a knee bends toward, from a named

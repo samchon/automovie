@@ -1,20 +1,20 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { IQuadrupedBarrelSection } from "../quadruped-anatomy/IQuadrupedBarrelSection";
 import type { IQuadrupedBarrelWrap } from "../quadruped-anatomy/IQuadrupedBarrelWrap";
 import { wrapQuadrupedBarrel } from "../quadruped-anatomy/wrapQuadrupedBarrel";
-import type { EquineTackDimensions } from "./EquineTackDimensions";
-
-import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
-import { passesEquineHarness } from "./passesEquineHarness";
-import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
-import { chestEquineHarness } from "./chestEquineHarness";
+import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_HARNESS_LEATHER } from "./EQUINE_HARNESS_LEATHER";
+import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
+import type { EquineTackDimensions } from "./EquineTackDimensions";
+import { chestEquineHarness } from "./chestEquineHarness";
+import { passesEquineHarness } from "./passesEquineHarness";
 
 /**
  * Lay the harness on a horse under construction.
@@ -79,7 +79,11 @@ export function layEquineHarness(
   }
   rods(
     "collar",
-    arc((angle: number): IAutoMovieVector3 => chestEquineHarness(rig, angle), 0, Math.PI),
+    arc(
+      (angle: number): IAutoMovieVector3 => chestEquineHarness(rig, angle),
+      0,
+      Math.PI,
+    ),
   );
 
   // The neck strap: from the collar's front up over the neck just ahead of the withers, a ring on each side carrying a driving line.
@@ -244,7 +248,12 @@ export function layEquineHarness(
     const ring: IAutoMovieVector3 = mirror(pass.bit, sign);
     builder.rod(`crown-${side}`, r, crown, top, strap);
     builder.rod(`cheek-${side}`, r, top, ring, strap);
-    builder.ball(EQUINE_HARNESS_ENDS.bit[side], EQUINE_HARNESS_ESTIMATES.ring, ring, metal);
+    builder.ball(
+      EQUINE_HARNESS_ENDS.bit[side],
+      EQUINE_HARNESS_ESTIMATES.ring,
+      ring,
+      metal,
+    );
     builder.box(
       `blinker-${side}`,
       AutoMovieEngineVector3.create(

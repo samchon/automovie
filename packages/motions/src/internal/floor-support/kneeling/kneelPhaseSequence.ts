@@ -6,8 +6,8 @@ import type {
 import {
   WALK_ROOT_REFERENCE_HIP,
 } from "../../locomotion/WALK_ROOT_REFERENCE_HIP";
-import { KNEEL_PHASE_SECONDS } from "./KNEEL_PHASE_SECONDS";
 import type { IKneelPhase } from "./IKneelPhase";
+import { KNEEL_PHASE_SECONDS } from "./KNEEL_PHASE_SECONDS";
 
 /**
  * A kneel's phases in order.

@@ -1,9 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { motionSeaArchetype } from "./motionSeaArchetype";
 
 /**
@@ -15,7 +15,11 @@ export function floatedSeaArchetype(
   level: IAutoMovieTransform,
   t: number,
 ): IAutoMovieTransform {
-  const moved: AutoMovieArchetypeSea.IMotion = motionSeaArchetype(sea, level, t);
+  const moved: AutoMovieArchetypeSea.IMotion = motionSeaArchetype(
+    sea,
+    level,
+    t,
+  );
   const tilt: IAutoMovieTransform["rotation"] =
     AutoMovieEngineQuaternion.multiply(
       pitchTurn(moved.pitch / AutoMovieArchetypeUnits.DEGREE),

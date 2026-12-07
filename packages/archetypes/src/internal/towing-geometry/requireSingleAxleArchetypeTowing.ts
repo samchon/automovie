@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { ArchetypeTowingSupport } from "./ArchetypeTowingSupport";
 import type { IArchetypeTowingSingleAxleSupport } from "./IArchetypeTowingSingleAxleSupport";
 import { refuseTowingArchetypeTowing } from "./refuseTowingArchetypeTowing";

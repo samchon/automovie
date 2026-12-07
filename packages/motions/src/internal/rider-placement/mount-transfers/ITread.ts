@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";
 import type { IPrepareMountTreadPlate } from "./IPrepareMountTreadPlate";
 import type { prepareMountTread } from "./prepareMountTread";

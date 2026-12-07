@@ -14,15 +14,6 @@ export const FINGER_RING_BANDS: Readonly<
     0.072,
     FINGER_RING_SIZE_SOURCE,
   ),
-  wire: AutoMovieArchetypeBand.metres(
-    0.0015,
-    0.0025,
-    FINGER_RING_WIRE_SOURCE,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    0.002,
-    0.008,
-    FINGER_RING_MASS_SOURCE,
-  ),
+  wire: AutoMovieArchetypeBand.metres(0.0015, 0.0025, FINGER_RING_WIRE_SOURCE),
+  mass: AutoMovieArchetypeBand.of("kg", 0.002, 0.008, FINGER_RING_MASS_SOURCE),
 };

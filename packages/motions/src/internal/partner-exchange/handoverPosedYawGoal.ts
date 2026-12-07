@@ -1,5 +1,6 @@
-import type { IHandoverUprightFrame } from "./IHandoverUprightFrame";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
+
+import type { IHandoverUprightFrame } from "./IHandoverUprightFrame";
 
 /**
  * The acting arm's goal with its rotation at a yaw.

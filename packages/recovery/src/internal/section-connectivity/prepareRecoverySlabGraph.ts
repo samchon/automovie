@@ -2,6 +2,7 @@ import type {
   IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySlabGraph,
 } from "@automovie/interface";
+
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 import { joinRecoverySlabComponents } from "./joinRecoverySlabComponents";
 
@@ -88,8 +89,7 @@ export function prepareRecoverySlabGraph(
           b: number = source.canon[triangle[(k + 1) % 3]!]!;
         const key: string = a < b ? `${a},${b}` : `${b},${a}`;
         const prior: IPreparePrior | undefined = edgeOwner.get(key);
-        if (prior === undefined)
-          edgeOwner.set(key, { triangle: ti, count: 1 });
+        if (prior === undefined) edgeOwner.set(key, { triangle: ti, count: 1 });
         else {
           joinRecoverySlabComponents(parent, rank, ti, prior.triangle);
           prior.count++;

@@ -1,10 +1,11 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IPosedSurface } from "./IPosedSurface";
-import { queryEntry } from "./queryEntry";
 import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { queryEntry } from "./queryEntry";
 
 /** Borrow the drawn triangles whose boxes overlap a padded segment box. */
 export function readCrossingCollisionTriangles(

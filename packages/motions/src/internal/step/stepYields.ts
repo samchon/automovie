@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
+
 import { WALK_YIELDS } from "../locomotion/WALK_YIELDS";
 
 /**

@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { sealedAnalysisRun } from "./sealedAnalysisRun";
 import { hasViolation } from "../archetypes/hasViolation";
 import { throwsError } from "../throwsError";
+import { sealedAnalysisRun } from "./sealedAnalysisRun";
 
 /**
  * Execute the next ordered assertions of test_analysis_run_contract.

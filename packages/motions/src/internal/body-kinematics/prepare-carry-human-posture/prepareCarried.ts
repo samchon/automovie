@@ -1,12 +1,12 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieMotionHumanCarryHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
 
 /**
  * A world point carried by the frame.

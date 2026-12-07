@@ -1,5 +1,11 @@
-import { AutoMovieEngineMath, AutoMovieEngineMotionBound } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionInterval } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionBound,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 import { coversCell } from "./coversCell";
 

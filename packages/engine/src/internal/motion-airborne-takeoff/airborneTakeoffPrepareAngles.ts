@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieSolveAirborneTakeoff } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieSolveAirborneTakeoff,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { prepareAirborneTakeoffAngles } from "../airborne-motion/prepareAirborneTakeoffAngles";
 
@@ -10,7 +14,5 @@ export function airborneTakeoffPrepareAngles(
 ): (
   q: IAutoMovieQuaternion,
 ) => IAutoMovieSolveAirborneTakeoff.IAngles {
-  return prepareAirborneTakeoffAngles(
-    AutoMovieEngineQuaternion.inverse(frame),
-  );
+  return prepareAirborneTakeoffAngles(AutoMovieEngineQuaternion.inverse(frame));
 }

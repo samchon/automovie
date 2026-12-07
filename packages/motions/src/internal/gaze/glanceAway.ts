@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionTarget } from "@automovie/interface";
+
 import { GLANCE_AWAY_RANGE } from "./GLANCE_AWAY_RANGE";
 import { GLANCE_EYE_SHARE } from "./GLANCE_EYE_SHARE";
 import type { GlanceAversion } from "./GlanceAversion";

@@ -1,8 +1,9 @@
-import { normalizationScale } from "./normalizationScale";
-import { length } from "./length";
-import { create } from "./create";
-import { scale } from "./scale";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { create } from "./create";
+import { length } from "./length";
+import { normalizationScale } from "./normalizationScale";
+import { scale } from "./scale";
 
 /**
  * Scale a vector to unit length, or return a fresh zero vector for a zero

@@ -1,5 +1,5 @@
-import type { IState as IOperateLongInsertTrajectoryState } from "./IState";
 import type { ISegment as IOperateLongInsertTrajectorySegment } from "./ISegment";
+import type { IState as IOperateLongInsertTrajectoryState } from "./IState";
 
 /**
  * The trajectory.

@@ -1,7 +1,8 @@
-import { CRAB_WALK_BOUNDS_LOWEST } from "./CRAB_WALK_BOUNDS_LOWEST";
-import { CRAB_WALK_BOUNDS_HIGHEST } from "./CRAB_WALK_BOUNDS_HIGHEST";
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { CRAB_WALK_BOUNDS_HIGHEST } from "./CRAB_WALK_BOUNDS_HIGHEST";
+import { CRAB_WALK_BOUNDS_LOWEST } from "./CRAB_WALK_BOUNDS_LOWEST";
 
 /**
  * The pelvis's height over the floor.

@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanDigitProfile, IAutoMovieHumanDigitSection, IAutoMovieHumanDigitSpan } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDigitProfile,
+  IAutoMovieHumanDigitSection,
+  IAutoMovieHumanDigitSpan,
+} from "@automovie/interface";
+
 import { HUMAN_DIGIT_SPAN_KNOTS } from "../digit-span/HUMAN_DIGIT_SPAN_KNOTS";
 import { humanDigitSpanShape } from "../digit-span/humanDigitSpanShape";
 
@@ -31,11 +36,7 @@ export function humanDigitProfileSpan(
           ? (s - pip) / (dip - pip)
           : (s - dip) / Math.max(1e-6, cap - dip);
     const shape: IAutoMovieHumanDigitSection.IShape =
-      humanDigitSpanShape(
-        { root: root[0], apex: 1 },
-        phalanx,
-        sigma,
-      );
+      humanDigitSpanShape({ root: root[0], apex: 1 }, phalanx, sigma);
 
     return [shape.width, shape.palmar * depth, shape.dorsal * depth];
   };

@@ -1,4 +1,10 @@
-import type { AutoMovieHumanoidBone, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { indexResolvedBones } from "../kinematics/indexResolvedBones";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";

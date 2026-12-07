@@ -1,8 +1,12 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { readRotationVectorExponential } from "../../rotation/readRotationVectorExponential";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { identity } from "../../rotation/quaternion/identity";
 import { multiply } from "../../rotation/quaternion/multiply";
 import { normalize } from "../../rotation/quaternion/normalize";
+import { readRotationVectorExponential } from "../../rotation/readRotationVectorExponential";
 import { length } from "../../vectors/vector3/length";
 import { scale } from "../../vectors/vector3/scale";
 import { subtract } from "../../vectors/vector3/subtract";
@@ -34,8 +38,7 @@ export function prepareInertialRotation(
   duration: number,
   through: boolean = false,
 ): (t: number, rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
-  if (step <= 0)
-    throw new RangeError("Inertialization needs a positive step");
+  if (step <= 0) throw new RangeError("Inertialization needs a positive step");
   if (duration <= 0)
     throw new RangeError("Inertialization needs a positive duration");
   const [earlier, from] = source;

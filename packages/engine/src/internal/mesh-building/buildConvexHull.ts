@@ -1,4 +1,9 @@
-import type { IAutoMovieMesh, IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { buildPolyhedron } from "./buildPolyhedron";
 

@@ -1,9 +1,20 @@
-import { AutoMovieEngineMath, AutoMovieEngineFilmTolerance, type AutoMovieEngineMotionKeyCurve, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /** Refine the inherited attitude against the rotation the root track displays. */
 export function prepareArcRotation(

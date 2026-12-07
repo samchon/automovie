@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
-
 import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
 
 /**

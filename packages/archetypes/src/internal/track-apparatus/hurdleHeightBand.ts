@@ -1,6 +1,5 @@
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { createArchetypeBand } from "../seeded-parameters/createArchetypeBand";
-
 import { HURDLE_RULE_SOURCE } from "./HURDLE_RULE_SOURCE";
 
 /**

@@ -1,4 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanFootFrame, IAutoMovieHumanFootPart, IAutoMovieHumanLegWalk } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootPart,
+  IAutoMovieHumanLegWalk,
+} from "@automovie/interface";
 
 import { humanFootInterimPrepare } from "./humanFootInterimPrepare";
 

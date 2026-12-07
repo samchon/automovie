@@ -1,5 +1,6 @@
 import { AutoMovieEngineSplineCurve } from "@automovie/engine";
 import type { IAutoMovieHumanTrunkQuadrant } from "@automovie/interface";
+
 import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
 import { humanTrunkQuadrantPhase } from "../trunk-quadrant/humanTrunkQuadrantPhase";
 

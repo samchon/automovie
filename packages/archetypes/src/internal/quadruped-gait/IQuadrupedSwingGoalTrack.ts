@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IEquineJumpFlight } from "../equine-flight/IEquineJumpFlight";
 import type { prepareWeightEquineTuck } from "../equine-footing/prepareWeightEquineTuck";
 import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";

@@ -1,13 +1,14 @@
-import type {
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanFitBalanceRider } from "../IHumanFitBalanceRider";
 
 /**

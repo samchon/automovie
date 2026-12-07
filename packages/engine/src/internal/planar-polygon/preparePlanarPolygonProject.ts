@@ -14,7 +14,9 @@ import { preparePlanarPolygonInside } from "./preparePlanarPolygonInside";
  */
 export function preparePlanarPolygonProject(
   polygon: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
-  inside: (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => boolean = preparePlanarPolygonInside(polygon),
+  inside: (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => boolean = preparePlanarPolygonInside(
+    polygon,
+  ),
 ): (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => AutoMovieEnginePhysicalPlanarPolygon.IPoint {
   const boundary: (
     point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,

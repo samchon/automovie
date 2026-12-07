@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { preparePoseBones } from "./preparePoseBones";
 import type { ICapsule } from "./prepare-human-grip-phalanges/ICapsule";
+import { preparePoseBones } from "./preparePoseBones";
 
 /*
  * The line of the bar a power grip wraps: of the object's capsule colliders,

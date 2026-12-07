@@ -6,8 +6,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareProjectPhysicalTargets } from "../physical-simulation/prepareProjectPhysicalTargets";
 import { prepareRebasePhysicalTargets } from "../physical-joint-targets/prepareRebasePhysicalTargets";
+import { prepareProjectPhysicalTargets } from "../physical-simulation/prepareProjectPhysicalTargets";
 
 /**
  * Project a body's authored joint limits and place the coherent tree at its

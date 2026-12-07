@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionJet } from "@automovie/engine";
+
 import type { AutoMovieMotionJellyfish } from "../../../entity/AutoMovieMotionJellyfish";
 
 /**

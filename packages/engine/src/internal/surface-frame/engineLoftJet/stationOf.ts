@@ -1,4 +1,13 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftCapRead, IAutoMovieLoftChain, IAutoMovieLoftCoefficientSource, IAutoMovieLoftSectionJet, IAutoMovieStationHermite, IAutoMovieViewAxisJet } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftCapRead,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftCoefficientSource,
+  IAutoMovieLoftSectionJet,
+  IAutoMovieStationHermite,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
+
 import { AutoMovieEngineLoftCapRead } from "../../../geometry/AutoMovieEngineLoftCapRead";
 import { AutoMovieEngineLoftChain } from "../../../geometry/AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftCoefficientSource } from "../../../geometry/AutoMovieEngineLoftCoefficientSource";
@@ -6,7 +15,6 @@ import { AutoMovieEngineLoftFrameSource } from "../../../geometry/AutoMovieEngin
 import { AutoMovieEngineLoftSection } from "../../../geometry/AutoMovieEngineLoftSection";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
-
 import type { IStation } from "./IStation";
 import { liftFits } from "./liftFits";
 
@@ -17,10 +25,7 @@ export function stationOf(chain: IAutoMovieLoftChain, s: number): IStation {
   if (cap !== null) {
     return { controls: null, ...cap };
   }
-  const [lo, hi]: [number, number] = AutoMovieEngineLoftChain.bracket(
-    chain,
-    s,
-  );
+  const [lo, hi]: [number, number] = AutoMovieEngineLoftChain.bracket(chain, s);
   const a: IAutoMovieLoftChain.ILayer = chain.layers[lo]!;
   const b: IAutoMovieLoftChain.ILayer = chain.layers[hi]!;
   const H: number = b.y - a.y;
@@ -115,12 +120,7 @@ export function stationOf(chain: IAutoMovieLoftChain, s: number): IStation {
       ...(quintic ? { curvature: b.liftCurvatures! } : {}),
     };
     const weights: number[][] = [0, 1, 2].map((order: number): number[] =>
-      AutoMovieEngineStationHermite.weights(
-        u,
-        H,
-        order as 0 | 1 | 2,
-        quintic,
-      ),
+      AutoMovieEngineStationHermite.weights(u, H, order as 0 | 1 | 2, quintic),
     );
     const rows: number[][] = weights.map((x: number[]): number[] => {
       if (lazy) return new Array<number>(2 * n);

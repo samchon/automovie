@@ -1,6 +1,7 @@
+import type { IAutoMovieInspectionPick } from "@automovie/interface";
+
 import { hasCaptureRecordFields as isObject } from "../capture-journal/hasCaptureRecordFields";
 import { isCapturePickHit } from "./isCapturePickHit";
-import type { IAutoMovieInspectionPick } from "@automovie/interface";
 
 /** Admit the result of one stored pick request. */
 export function isCapturePick(value: unknown): value is IAutoMovieInspectionPick {

@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieMotionHumanBearing,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBearing,
 } from "@automovie/interface";
+
 import type {
   IHumanCarriedCouplingSeatSeat,
 } from "../seat/IHumanCarriedCouplingSeatSeat";

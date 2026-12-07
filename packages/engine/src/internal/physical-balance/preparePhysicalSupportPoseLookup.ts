@@ -1,8 +1,12 @@
-import type { IAutoMoviePhysicalProfile, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import { indexPhysicalSupportSegments } from "./indexPhysicalSupportSegments";
-import { readPhysicalSupportSegmentPose } from "./readPhysicalSupportSegmentPose";
 import { isPhysicalSupportPoseLookupBodies } from "./isPhysicalSupportPoseLookupBodies";
+import { readPhysicalSupportSegmentPose } from "./readPhysicalSupportSegmentPose";
 
 /**
  * Prepare the bone pose lookup of any support pose source.

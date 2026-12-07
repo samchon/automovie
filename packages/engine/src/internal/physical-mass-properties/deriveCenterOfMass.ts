@@ -5,6 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { rotateVector } from "../rotation/quaternion";
+import { add, scale } from "../vectors/vector3";
 import { IDENTITY } from "./IDENTITY";
 import type { IPhysicalRestBone } from "./IPhysicalRestBone";
 import { applyTransform } from "./applyTransform";
@@ -12,8 +14,6 @@ import { physicalModelRestTransforms } from "./physicalModelRestTransforms";
 import { primitiveCentroid } from "./primitiveCentroid";
 import { primitiveVolume } from "./primitiveVolume";
 import { scaleVolume } from "./scaleVolume";
-import { add, scale } from "../vectors/vector3";
-import { rotateVector } from "../rotation/quaternion";
 
 export function deriveCenterOfMass(
   model: IAutoMovieModel,

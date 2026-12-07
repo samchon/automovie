@@ -1,4 +1,9 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { dot, subtract } from "../vectors/vector3";
 import { prepareFirstNonPositive } from "./prepareFirstNonPositive";
 

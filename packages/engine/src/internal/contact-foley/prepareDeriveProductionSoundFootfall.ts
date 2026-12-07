@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
-import { CONTACT_MODES } from "./CONTACT_MODES";
 import { length } from "../vectors/vector3";
+import { CONTACT_MODES } from "./CONTACT_MODES";
 
 /**
  * The contact of one recorded footfall: the performer's foot striking the

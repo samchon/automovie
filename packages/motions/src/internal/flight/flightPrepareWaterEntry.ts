@@ -1,15 +1,26 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieVector3, IAutoMovieResolvedBones, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepare as prepareHumanFlightWaterImmersionPrepare } from "../airborne-motion/prepare-human-flight-water-immersion/prepare";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanPostureRawTranslated } from "../body-kinematics/prepareHumanPostureRawTranslated";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepare as prepareHumanFlightWaterImmersionPrepare } from "../airborne-motion/prepare-human-flight-water-immersion/prepare";
-
-import { waterEntrySupport } from "./waterEntrySupport";
 import { positive } from "./positive";
 import { prepareDisplacement } from "./prepareDisplacement";
+import { waterEntrySupport } from "./waterEntrySupport";
 
 /**
  * Prepare a hands-first crossing of a horizontal water plane.

@@ -1,14 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeLoadingTower } from "../../architecture/AutoMovieArchetypeLoadingTower";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { LOADING_TOWER_BANDS } from "./LOADING_TOWER_BANDS";
 import { LOADING_TOWER_UNITS } from "./LOADING_TOWER_UNITS";
 
@@ -86,11 +82,7 @@ export function createLoadingTowerArchetype(
 
   builder.box(
     "lower-floor",
-    AutoMovieEngineVector3.create(
-      d.width - 2 * thickness,
-      thickness,
-      d.depth,
-    ),
+    AutoMovieEngineVector3.create(d.width - 2 * thickness, thickness, d.depth),
     AutoMovieEngineVector3.create(0, boardingY - thickness / 2, 0),
     { color: floor },
   );

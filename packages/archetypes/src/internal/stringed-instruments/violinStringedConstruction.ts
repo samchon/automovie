@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import type { StringedConstructionBuilder } from "./StringedConstructionBuilder";
-import type { StringedConstructionDrawn } from "./StringedConstructionDrawn";
-import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
 import { STRINGED_CONSTRUCTION_ESTIMATES } from "./STRINGED_CONSTRUCTION_ESTIMATES";
+import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
+import type { StringedConstructionBuilder } from "./StringedConstructionBuilder";
+import type { StringedConstructionDrawn } from "./StringedConstructionDrawn";
 import { stringsStringedConstruction } from "./stringsStringedConstruction";
 
 /**
@@ -54,7 +54,11 @@ export function violinStringedConstruction(builder: StringedConstructionBuilder,
   );
   builder.box(
     "scroll",
-    AutoMovieEngineVector3.create(STRINGED_CONSTRUCTION_ESTIMATES.scroll, thick, board),
+    AutoMovieEngineVector3.create(
+      STRINGED_CONSTRUCTION_ESTIMATES.scroll,
+      thick,
+      board,
+    ),
     AutoMovieEngineVector3.create(
       nutX + STRINGED_CONSTRUCTION_ESTIMATES.scroll / 2,
       rib + thick / 2,

@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IMeetingClaspPalm } from "./IMeetingClaspPalm";
@@ -19,8 +22,14 @@ export function fitHumanMeetingClasp(
 ): Readonly<Record<string, number>> {
   const [first, second]: readonly [IMeetingClaspPalm, IMeetingClaspPalm] =
     a.role.subject < b.role.subject ? [a, b] : [b, a];
-  const one: ReturnType<typeof meetingClaspCandidates> = meetingClaspCandidates(first, amplitude);
-  const two: ReturnType<typeof meetingClaspCandidates> = meetingClaspCandidates(second, amplitude);
+  const one: ReturnType<typeof meetingClaspCandidates> = meetingClaspCandidates(
+    first,
+    amplitude,
+  );
+  const two: ReturnType<typeof meetingClaspCandidates> = meetingClaspCandidates(
+    second,
+    amplitude,
+  );
   const clears: ReturnType<typeof prepareMeetingClaspClearance> = prepareMeetingClaspClearance(
     one.segments,
     two.segments,

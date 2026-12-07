@@ -1,9 +1,9 @@
 import * as THREE from "three";
 
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
-import { createDisplayCompositor } from "./createDisplayCompositor";
 import type { IDisplayCompositor } from "./IDisplayCompositor";
 import type { ITransitionDisplays } from "./ITransitionDisplays";
+import { createDisplayCompositor } from "./createDisplayCompositor";
 
 /**
  * Open a transition's held displays with the replay quad in its scene and

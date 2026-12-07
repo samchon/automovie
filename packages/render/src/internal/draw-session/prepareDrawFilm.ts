@@ -2,9 +2,9 @@ import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
+import type { IDrawFilm } from "./IDrawFilm";
 import { drawFilmPicture } from "./drawFilmPicture";
 import { holdDrawFilmLayer } from "./holdDrawFilmLayer";
-import type { IDrawFilm } from "./IDrawFilm";
 import { sampleDrawFilmLayer } from "./sampleDrawFilmLayer";
 
 /**

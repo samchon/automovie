@@ -1,7 +1,7 @@
-import { orderedMinimum } from "../numeric-search/orderedMinimum";
 import { HINGED_SWIVEL_GOLDEN } from "../kinematics/hinged-swivel/HINGED_SWIVEL_GOLDEN";
 import { HINGED_SWIVEL_SWEEP_STEP } from "../kinematics/hinged-swivel/HINGED_SWIVEL_SWEEP_STEP";
 import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwivelScore";
+import { orderedMinimum } from "../numeric-search/orderedMinimum";
 import { SWIVEL_REFINE_LIMIT } from "./SWIVEL_REFINE_LIMIT";
 import { swivelProposal } from "./swivelProposal";
 

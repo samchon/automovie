@@ -1,4 +1,8 @@
-import type { IAutoMovieJointAxes, IAutoMovieHingedChainGeometry, IAutoMovieHingedArmSwivel } from "@automovie/interface";
+import type {
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedChainGeometry,
+  IAutoMovieJointAxes,
+} from "@automovie/interface";
 
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../../motion-chain/prepare-chain-fit/IWorkspace";
 

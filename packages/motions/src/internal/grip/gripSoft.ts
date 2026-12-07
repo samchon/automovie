@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { ordered } from "./ordered";
 
 /**

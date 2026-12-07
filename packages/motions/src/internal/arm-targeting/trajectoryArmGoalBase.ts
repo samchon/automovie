@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
+import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHumanArmObservationLimbs";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalBaseScope } from "./ITrajectoryArmGoalBaseScope";
 import type { ITrajectoryArmGoalEndings } from "./ITrajectoryArmGoalEndings";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
-import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHumanArmObservationLimbs";
 import { prepareTrajectoryArmGoalBaseEnded } from "./prepareTrajectoryArmGoalBaseEnded";
 
 /**

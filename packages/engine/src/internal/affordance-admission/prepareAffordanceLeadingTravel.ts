@@ -19,11 +19,7 @@ export function prepareAffordanceLeadingTravel(
     const endpoint =
       domain === undefined
         ? undefined
-        : prepareEndpoint(
-            (leader) => ratio * leader,
-            domain,
-            Math.sign(ratio),
-          );
+        : prepareEndpoint((leader) => ratio * leader, domain, Math.sign(ratio));
     return (follower): number | null => {
       const end: number | null | undefined = endpoint?.(follower);
       if (end !== undefined) return end;

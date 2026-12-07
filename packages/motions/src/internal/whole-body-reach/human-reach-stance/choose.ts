@@ -1,13 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareAttemptHumanTouchStance } from "../../touch-placement/prepareAttemptHumanTouchStance";
-import { pickUpAdjustStepped } from "../../pickup/pickUpAdjustStepped";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { turned as pickUpAdjustTurned } from "../../pickup/pick-up-adjust/turned";
+import type { IStance as IPickUpPostureStance } from "../../pickup/pick-up-posture/IStance";
+import { lowered as pickUpPostureLowered } from "../../pickup/pick-up-posture/lowered";
+import { pickUpAdjustStepped } from "../../pickup/pickUpAdjustStepped";
+import { prepareAttemptHumanTouchStance } from "../../touch-placement/prepareAttemptHumanTouchStance";
 import type { IChoice as IHumanReachStanceChoice } from "./IChoice";
 import type { IChosen as IHumanReachStanceChosen } from "./IChosen";
 import type { ITested as IHumanReachStanceTested } from "./ITested";
-import type { IStance as IPickUpPostureStance } from "../../pickup/pick-up-posture/IStance";
-import { lowered as pickUpPostureLowered } from "../../pickup/pick-up-posture/lowered";
-import { turned as pickUpAdjustTurned } from "../../pickup/pick-up-adjust/turned";
 
 /**
  * The body a hand works from: the entry's where the law's hand reaches from

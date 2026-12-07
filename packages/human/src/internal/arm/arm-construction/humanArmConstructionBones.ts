@@ -1,9 +1,13 @@
-import type { IAutoMovieHumanArmConstruction, IAutoMovieHumanBodyCalibration, IAutoMovieHumanHandForm } from "@automovie/interface";
-import "../../../generation/AutoMovieHumanHandEvents";
-import { humanArmConstructionLimb } from "./humanArmConstructionLimb";
-import { humanHandForm } from "../../hand/hand-form/humanHandForm";
-import "../../../generation/AutoMovieHumanHandSide";
+import type {
+  IAutoMovieHumanArmConstruction,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanHandForm,
+} from "@automovie/interface";
 
+import "../../../generation/AutoMovieHumanHandEvents";
+import "../../../generation/AutoMovieHumanHandSide";
+import { humanHandForm } from "../../hand/hand-form/humanHandForm";
+import { humanArmConstructionLimb } from "./humanArmConstructionLimb";
 
 /**
  * Both arms' bone landmarks from the shoulder rings and the inputs, before

@@ -2,6 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BOW_BANDS } from "../internal/archery-geometry/BOW_BANDS";
+import { createBowArchetype } from "../internal/seeded-parameters/createBowArchetype";
 import { BOW_BRACE } from "../internal/stage-prop-geometry/BOW_BRACE";
 import { BOW_BRACES } from "../internal/stage-prop-geometry/BOW_BRACES";
 import { BOW_CROSSBOW } from "../internal/stage-prop-geometry/BOW_CROSSBOW";
@@ -11,12 +12,10 @@ import { BOW_MODELS } from "../internal/stage-prop-geometry/BOW_MODELS";
 import { BOW_STRING } from "../internal/stage-prop-geometry/BOW_STRING";
 import { BOW_UNITS } from "../internal/stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../internal/stage-prop-geometry/BOW_WEIGHTS";
+import { bowLimbs } from "../internal/stage-prop-geometry/bowLimbs";
+import { launchSpeedBowArchetype } from "../internal/stage-prop-geometry/launchSpeedBowArchetype";
 import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
-import { bowLimbs } from "../internal/stage-prop-geometry/bowLimbs";
-
-import { createBowArchetype } from "../internal/seeded-parameters/createBowArchetype";
-import { launchSpeedBowArchetype } from "../internal/stage-prop-geometry/launchSpeedBowArchetype";
 
 /** Constructs the bow archetype from its recipe. */
 export namespace AutoMovieArchetypeBow {

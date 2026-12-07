@@ -17,11 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { wardrobeOpeningMidpoint } from "./wardrobeOpeningMidpoint";
-import { createWardrobeRefusal } from "./createWardrobeRefusal";
-import { readWardrobeAffordance } from "./readWardrobeAffordance";
-import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
 import type { HumanThreadInput } from "../overhead/HumanThreadInput";
 import type {
@@ -29,6 +26,9 @@ import type {
 } from "../overhead/IHumanClosedCollarRemovalCourse";
 import { CLOSED_COLLAR_HEAD as HEAD } from "./CLOSED_COLLAR_HEAD";
 import { CLOSED_COLLAR_UPPER as UPPER } from "./CLOSED_COLLAR_UPPER";
+import { createWardrobeRefusal } from "./createWardrobeRefusal";
+import { readWardrobeAffordance } from "./readWardrobeAffordance";
+import { wardrobeOpeningMidpoint } from "./wardrobeOpeningMidpoint";
 
 /**
  * Reverse the rigid axial passage of `prepareHumanReachClosedCollar` about

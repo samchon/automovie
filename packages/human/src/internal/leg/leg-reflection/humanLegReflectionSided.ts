@@ -1,5 +1,9 @@
 import { AutoMovieEngineSplineCurve } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegReflection } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegReflection,
+} from "@automovie/interface";
+
 import { HUMAN_LEG_SAMPLING_ORDER } from "../leg-sampling/HUMAN_LEG_SAMPLING_ORDER";
 
 /**

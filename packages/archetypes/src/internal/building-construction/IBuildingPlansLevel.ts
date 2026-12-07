@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-
 import type { IBuildingPlansRoom } from "./IBuildingPlansRoom";
 
 /**

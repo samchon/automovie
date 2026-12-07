@@ -1,9 +1,9 @@
-import type { ISturm } from "./ISturm";
-import { sturm } from "./sturm";
-import { divide } from "./divide";
-import type { ISturmPoint } from "./ISturmPoint";
-import { signAt } from "./signAt";
 import { type IMotionKeyFraction } from "../motionKeyFraction";
+import type { ISturm } from "./ISturm";
+import type { ISturmPoint } from "./ISturmPoint";
+import { divide } from "./divide";
+import { signAt } from "./signAt";
+import { sturm } from "./sturm";
 
 /**
  * Prepare the Sturm sequence of a polynomial's square-free part.

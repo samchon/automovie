@@ -13,10 +13,7 @@ export function prepareFormationSlotSegment(
 ): IHeldFormationSegment<IAutoMovieFormationSlotState> {
   const ratio = prepareFormationCueRatio(cue);
   const offset = prepareFormationVectorBlend(cue.from.offset, cue.to.offset);
-  const facing = prepareLerp(
-    cue.from.facingOffsetDeg,
-    cue.to.facingOffsetDeg,
-  );
+  const facing = prepareLerp(cue.from.facingOffsetDeg, cue.to.facingOffsetDeg);
   return {
     start: cue.start,
     end: cue.end,

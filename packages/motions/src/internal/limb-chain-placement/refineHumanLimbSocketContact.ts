@@ -2,7 +2,11 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { PASSES as REFINE_HUMAN_LIMB_SOCKET_CONTACT_PASSES } from "./refine-human-limb-socket-contact/PASSES";
 import { TOLERANCE as REFINE_HUMAN_LIMB_SOCKET_CONTACT_TOLERANCE } from "./refine-human-limb-socket-contact/TOLERANCE";
 

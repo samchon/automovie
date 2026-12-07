@@ -1,10 +1,11 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+
 import type { HumanSignatureJointPointReader } from "./HumanSignatureJointPointReader";
 
 /**

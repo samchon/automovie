@@ -1,9 +1,10 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
-import { crcPngChunk } from "./crcPngChunk";
+
 import type { IPngChunkWalk } from "./IPngChunkWalk";
 import type { IPngColourType } from "./IPngColourType";
 import { PNG_COLOUR_TYPES } from "./PNG_COLOUR_TYPES";
 import { SIGNATURE } from "./SIGNATURE";
+import { crcPngChunk } from "./crcPngChunk";
 import { unfilterPngScanlines } from "./unfilterPngScanlines";
 import { walkPngChunks } from "./walkPngChunks";
 

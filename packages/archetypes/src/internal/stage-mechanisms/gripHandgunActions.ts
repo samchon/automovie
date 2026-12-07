@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 import type { HandgunActionsBuilder } from "./HandgunActionsBuilder";
 import type { HandgunActionsDrawn } from "./HandgunActionsDrawn";
-import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 
 /**
  * The contacts of the hand that holds a handgun: the `grip` taken from behind

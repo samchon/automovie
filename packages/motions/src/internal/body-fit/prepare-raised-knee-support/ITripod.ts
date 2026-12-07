@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBodyFitTypes } from "@automovie/interface";
+
 import type { IKnee } from "./IKnee";
 
 /**

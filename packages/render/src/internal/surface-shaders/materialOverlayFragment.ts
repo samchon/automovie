@@ -1,5 +1,5 @@
-import { spliceDetailTangentNormal } from "./spliceDetailTangentNormal";
 import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/IAutoMovieRenderMaterialOverlayShape";
+import { spliceDetailTangentNormal } from "./spliceDetailTangentNormal";
 
 /**
  * The fragment shader compositing each overlay's colour, roughness and slopes.

@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 
-import type { Note as PrepareHumanHandVoiceTimingNote } from "./Note";
+import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanVoiceTiming as IPrepareHumanHandVoiceTimingHumanVoiceTiming } from "./IHumanVoiceTiming";
+import type { Note as PrepareHumanHandVoiceTimingNote } from "./Note";
 import { badTiming as prepareHumanHandVoiceTimingBadTiming } from "./badTiming";
 
 /** Admit explicit physical boundaries and keep the inferred timing for ordinary notes. */

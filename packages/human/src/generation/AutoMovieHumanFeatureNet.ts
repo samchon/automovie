@@ -2,9 +2,9 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
-import type { AutoMovieHumanFeatureTemplate } from "./AutoMovieHumanFeatureTemplate";
-import { humanFeatureNetCreate } from "../internal/body-surface/feature-net/humanFeatureNetCreate";
 
+import { humanFeatureNetCreate } from "../internal/body-surface/feature-net/humanFeatureNetCreate";
+import type { AutoMovieHumanFeatureTemplate } from "./AutoMovieHumanFeatureTemplate";
 
 /**
  * A relief net (`IAutoMovieLoftRelief`) drawn from feature templates over a base wall's chart window: the templates' height field

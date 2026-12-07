@@ -1,5 +1,11 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanPalmOnSphereAxes } from "./IHumanPalmOnSphereAxes";
 import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";

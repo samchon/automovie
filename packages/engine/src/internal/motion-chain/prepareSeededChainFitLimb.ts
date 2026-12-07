@@ -7,20 +7,20 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import type { IRig as IHingedChainRig } from "../hinged-arm-fit/prepare-hinged-chain-source/IRig";
 import { prepareHingedChainRig } from "../hinged-arm-fit/prepareHingedChainRig";
+import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { plantingPrepareChainConstants } from "../motion-planting/plantingPrepareChainConstants";
 import { plantingPreparePlaceChainPlant } from "../motion-planting/plantingPreparePlaceChainPlant";
 import { identity } from "../rotation/quaternion/identity";
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import { chainFitLimbRequest } from "./chainFitLimbRequest";
+import { chainFitReference } from "./chainFitReference";
 import type { ILimb } from "./prepare-chain-fit/ILimb";
 import type { ILimbOptions } from "./prepare-chain-fit/ILimbOptions";
 import type { IStage } from "./prepare-chain-fit/IStage";
-import { chainFitLimbRequest } from "./chainFitLimbRequest";
-import { chainFitReference } from "./chainFitReference";
 import { prepareChainBoneDemand } from "./prepareChainBoneDemand";
 import { prepareChainFitAt } from "./prepareChainFitAt";
 import { prepareChainFitReaders } from "./prepareChainFitReaders";
@@ -116,4 +116,3 @@ export function prepareSeededChainFitLimb(
     );
   };
 }
-

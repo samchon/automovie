@@ -1,24 +1,24 @@
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
-import { prepareReadHumanArmKnots } from "./prepareReadHumanArmKnots";
-import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
-import { prepareReadHumanArmKnotPosition } from "./prepareReadHumanArmKnotPosition";
-import type { IHumanArmTrajectoryReading } from "../solver/IHumanArmTrajectoryReading";
+import type { IHolds as IHumanArmSeedHolds } from "../clearance/human-arm-seed/IHolds";
+import { prepareHolds as humanArmSeedPrepareHolds } from "../clearance/human-arm-seed/prepareHolds";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
+import type { IHumanArmTrajectoryReading } from "../solver/IHumanArmTrajectoryReading";
 import { prepareHumanArmTrajectoryEvaluate } from "../solver/prepareHumanArmTrajectoryEvaluate";
 import { splitHumanArmWaypoints } from "../solver/splitHumanArmWaypoints";
+import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
 import type { IHumanArmTrajectoryStretchKnots } from "./IHumanArmTrajectoryStretchKnots";
 import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
-import { placeHumanArmTrajectoryKnots } from "./placeHumanArmTrajectoryKnots";
-import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStretchAdmitted";
-import type { IHolds as IHumanArmSeedHolds } from "../clearance/human-arm-seed/IHolds";
 import type { IOptimised as IHumanArmOptimiserOptimised } from "./human-arm-optimiser/IOptimised";
 import { prepareOptimise } from "./human-arm-optimiser/prepareOptimise";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
-import { prepareHolds as humanArmSeedPrepareHolds } from "../clearance/human-arm-seed/prepareHolds";
+import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStretchAdmitted";
+import { placeHumanArmTrajectoryKnots } from "./placeHumanArmTrajectoryKnots";
+import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
+import { prepareReadHumanArmKnotPosition } from "./prepareReadHumanArmKnotPosition";
+import { prepareReadHumanArmKnots } from "./prepareReadHumanArmKnots";
 
 /**
  * The knots' trajectory solved from a seed, and solved again only where the
@@ -203,9 +203,8 @@ function solve(
         );
       },
     );
-    const carried: number[][][] = values.map(
-      (arm: number[][][]): number[][] =>
-        arm.map((v: number[][]): number[] => v[0]!),
+    const carried: number[][][] = values.map((arm: number[][][]): number[][] =>
+      arm.map((v: number[][]): number[] => v[0]!),
     );
     at = next;
     if (pinned !== undefined)

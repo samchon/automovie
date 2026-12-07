@@ -1,6 +1,7 @@
 import type { IAutoMovieSteerCrowd } from "@automovie/interface";
-import type { ISteerCrowdContactLaw as IPrepareSteerCrowdContactSteerCrowdContactLaw } from "./prepare-steer-crowd-contact/ISteerCrowdContactLaw";
+
 import type { ISteerCrowdContactAcceleration } from "./prepare-steer-crowd-contact/ISteerCrowdContactAcceleration";
+import type { ISteerCrowdContactLaw as IPrepareSteerCrowdContactSteerCrowdContactLaw } from "./prepare-steer-crowd-contact/ISteerCrowdContactLaw";
 
 /**
  * Prepare mass-normalized compression and sliding response for planar discs.

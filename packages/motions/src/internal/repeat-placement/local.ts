@@ -1,6 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEffector, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { ILocal } from "./ILocal";
 import { humanStrokeFramed } from "./humanStrokeFramed";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";

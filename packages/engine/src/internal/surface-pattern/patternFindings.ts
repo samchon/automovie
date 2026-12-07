@@ -4,8 +4,8 @@ import type {
   IAutoMovieSurfacePattern,
 } from "@automovie/interface";
 
-import { bucketKey } from "./bucketKey";
 import { COVERAGE_EPSILON } from "./COVERAGE_EPSILON";
+import { bucketKey } from "./bucketKey";
 import { judgePair } from "./judgePair";
 
 export function patternFindings(

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** The observed frame during preparation of the played stroke. */
 export interface IObservedReachFit {

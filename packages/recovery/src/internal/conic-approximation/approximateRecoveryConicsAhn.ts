@@ -4,6 +4,7 @@ import type {
   IAutoMoviePlanarCurveSource,
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
+
 import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";
 import { measureRecoveryConicDistance } from "./measureRecoveryConicDistance";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
@@ -170,10 +171,7 @@ export function approximateRecoveryConicsAhn(
           2,
           i === 0 ? "right" : i === 32 ? "left" : undefined,
         );
-        const turn: number = crossRecoveryConicDirections(
-          d1,
-          d2,
-        );
+        const turn: number = crossRecoveryConicDirections(d1, d2);
         const endpoint: boolean = i === 0 || i === 32;
         const jerk: Readonly<AutoMovieVector2Tuple> | undefined = endpoint
           ? observe(t, 3, i === 0 ? "right" : "left")
@@ -205,10 +203,7 @@ export function approximateRecoveryConicsAhn(
     const chordSquared: number = chord[0] * chord[0] + chord[1] * chord[1];
     const length: number = Math.hypot(...chord);
     if (length === 0) return undefined;
-    const determinant: number = crossRecoveryConicDirections(
-      first,
-      last,
-    );
+    const determinant: number = crossRecoveryConicDirections(first, last);
     const relativeRoundoff: number = 64 * Number.EPSILON;
 
     // A conic's degenerate case, the line, within the caller's tolerance:
@@ -305,10 +300,7 @@ export function approximateRecoveryConicsAhn(
     if (p1.some((value: number): boolean => Math.abs(value) === Infinity))
       return straight();
     const side: Readonly<AutoMovieVector2Tuple> = minus(p1, p0);
-    const area: number = crossRecoveryConicDirections(
-      side,
-      chord,
-    );
+    const area: number = crossRecoveryConicDirections(side, chord);
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (area === 0 || Math.abs(area) === Infinity) return straight();
     const samples: Radial[] = [];

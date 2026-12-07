@@ -1,5 +1,4 @@
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-
 import type { IProximal } from "./IProximal";
 
 /**

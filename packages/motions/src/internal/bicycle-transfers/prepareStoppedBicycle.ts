@@ -1,5 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { BICYCLE_ORIENTATION_AXES } from "./BICYCLE_ORIENTATION_AXES";
 import { BICYCLE_STOP_TOLERANCE } from "./BICYCLE_STOP_TOLERANCE";
 import type { IHumanBikeTransferLineAxis } from "./prepareStoppedBicycle-operations/IHumanBikeTransferLineAxis";

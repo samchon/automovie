@@ -11,29 +11,29 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
+import { UP } from "../world-axes/UP";
+import type { IQuadrupedFootingGeometry } from "./IQuadrupedFootingGeometry";
+import type { IQuadrupedFootingPatch } from "./IQuadrupedFootingPatch";
+import type { IQuadrupedFootingPlaneFrame } from "./IQuadrupedFootingPlaneFrame";
+import type { IQuadrupedFootingSource } from "./IQuadrupedFootingSource";
+import type { IQuadrupedFootingSurface } from "./IQuadrupedFootingSurface";
+import type { QuadrupedFootingSolidCheck } from "./QuadrupedFootingSolidCheck";
+import type { QuadrupedFootingVerify } from "./QuadrupedFootingVerify";
+import { QuadrupedObstacleShape } from "./QuadrupedObstacleShape";
 import { coversQuadrupedFootingPlane } from "./coversQuadrupedFootingPlane";
 import { frameQuadrupedFootingPlane } from "./frameQuadrupedFootingPlane";
 import { heightQuadrupedFootingPlane } from "./heightQuadrupedFootingPlane";
-import type { IQuadrupedFootingPlaneFrame } from "./IQuadrupedFootingPlaneFrame";
+import { orderedQuadrupedFootingInterval } from "./orderedQuadrupedFootingInterval";
 import { prepareQuadrupedFootingClip } from "./prepareQuadrupedFootingClip";
 import { prepareQuadrupedFootingOverlap } from "./prepareQuadrupedFootingOverlap";
-import { solidQuadrupedFootingClip } from "./solidQuadrupedFootingClip";
-import { QuadrupedObstacleShape } from "./QuadrupedObstacleShape";
 import { prepareQuadrupedRestFloor } from "./prepareQuadrupedRestFloor";
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { UP } from "../world-axes/UP";
-
-import type { IQuadrupedFootingPatch } from "./IQuadrupedFootingPatch";
-import type { IQuadrupedFootingSource } from "./IQuadrupedFootingSource";
-import type { IQuadrupedFootingGeometry } from "./IQuadrupedFootingGeometry";
-import type { IQuadrupedFootingSurface } from "./IQuadrupedFootingSurface";
-import { orderedQuadrupedFootingInterval } from "./orderedQuadrupedFootingInterval";
-import type { QuadrupedFootingSolidCheck } from "./QuadrupedFootingSolidCheck";
-import type { QuadrupedFootingVerify } from "./QuadrupedFootingVerify";
+import { solidQuadrupedFootingClip } from "./solidQuadrupedFootingClip";
 
 /** Snapshot the route's requested terrain and make its two independent queries. */
 export function prepareQuadrupedFootingArchetype(
@@ -107,7 +107,9 @@ export function prepareQuadrupedFootingArchetype(
    */
   function prepareVerify(source: IQuadrupedFootingSource): QuadrupedFootingVerify {
     const flexible: ReadonlySet<string> = new Set(
-      source.spans.map((span: IQuadrupedFootingSource["spans"][number]): string => span.id),
+      source.spans.map(
+        (span: IQuadrupedFootingSource["spans"][number]): string => span.id,
+      ),
     );
     const checks: readonly QuadrupedFootingVerify[] = source.parts.map(
       (part: IAutoMovieModelPart, index: number): QuadrupedFootingVerify => {
@@ -233,8 +235,7 @@ export function prepareQuadrupedFootingArchetype(
     for (const { plane, normal } of surfaces) {
       if (!coversQuadrupedFootingPlane(plane, point)) continue;
       const y: number = heightQuadrupedFootingPlane(plane, point.x, point.z);
-      if (result !== undefined && y <= result.point.y + result.depth)
-        continue;
+      if (result !== undefined && y <= result.point.y + result.depth) continue;
       const depth: number = plane.yield?.depth ?? 0;
       result = {
         surface: plane.id,
@@ -270,4 +271,3 @@ export function prepareQuadrupedFootingArchetype(
     });
   }
 }
-

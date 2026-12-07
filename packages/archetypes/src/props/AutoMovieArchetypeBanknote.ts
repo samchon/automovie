@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { TabletopStackContact } from "../internal/handheld-accessories/TabletopStackContact";
-
 import { createBanknoteArchetype } from "../internal/handheld-accessories/createBanknoteArchetype";
 
 /** Public operations for Auto Movie Archetype Banknote. */

@@ -1,11 +1,12 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
+
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
 
 /**
  * Prepare the root that puts a tilted posture's hip joints' middle at a

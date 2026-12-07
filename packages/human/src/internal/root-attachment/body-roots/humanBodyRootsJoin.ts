@@ -1,15 +1,21 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyRoots, IAutoMovieHumanLoftMesh, IAutoMovieHumanSurfaceAppendage, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyRoots,
+  IAutoMovieHumanLoftMesh,
+  IAutoMovieHumanSurfaceAppendage,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
+import { humanBodyStripControls } from "../../body-anatomy/body-strip/humanBodyStripControls";
+import { humanBodyStripPoint } from "../../body-anatomy/body-strip/humanBodyStripPoint";
+import { humanLoftMeshBand } from "../../loft-sampling/loft-mesh/humanLoftMeshBand";
+import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
 import { humanBodyRootsNormal } from "./humanBodyRootsNormal";
 import { humanBodyRootsOriented } from "./humanBodyRootsOriented";
 import { humanBodyRootsPoint } from "./humanBodyRootsPoint";
 import { humanBodyRootsPolygon } from "./humanBodyRootsPolygon";
 import { humanBodyRootsSeam } from "./humanBodyRootsSeam";
 import { humanBodyRootsWrap } from "./humanBodyRootsWrap";
-import { humanBodyStripControls } from "../../body-anatomy/body-strip/humanBodyStripControls";
-import { humanBodyStripPoint } from "../../body-anatomy/body-strip/humanBodyStripPoint";
-import { humanLoftMeshBand } from "../../loft-sampling/loft-mesh/humanLoftMeshBand";
-import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
-
 
 /**
  * Join an appendage to its base: the strip from the appendage's end ring
@@ -57,8 +63,9 @@ export function humanBodyRootsJoin(
 
   // Columns: the strip's control rows at each end ring vertex's phase,
   // and the loop's chart point there.
-  const columns: AutoMovieVector3Tuple[][] = phases.map((u: number): AutoMovieVector3Tuple[] =>
-    humanBodyStripControls(base, appendage, root, u, sense),
+  const columns: AutoMovieVector3Tuple[][] = phases.map(
+    (u: number): AutoMovieVector3Tuple[] =>
+      humanBodyStripControls(base, appendage, root, u, sense),
   );
   const charts: [number, number][] = phases.map(
     (u: number): [number, number] => {
@@ -75,8 +82,9 @@ export function humanBodyRootsJoin(
   // the base (w = 1).
   const rings: number[][] = [[...ring]];
   for (let k: number = 1; k <= STEPS; k++) {
-    const points: AutoMovieVector3Tuple[] = columns.map((c: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple =>
-      humanBodyStripPoint(c, k / STEPS),
+    const points: AutoMovieVector3Tuple[] = columns.map(
+      (c: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple =>
+        humanBodyStripPoint(c, k / STEPS),
     );
     const vertices: number[] = humanLoftMeshVertices(mesh, points);
     for (const [s, t] of charts)
@@ -84,7 +92,11 @@ export function humanBodyRootsJoin(
       else coordinates.push(Infinity, Infinity, Infinity);
     rings.push(vertices);
   }
-  const reference: AutoMovieVector3Tuple = humanBodyRootsNormal(base, charts[0]![0], charts[0]![1]);
+  const reference: AutoMovieVector3Tuple = humanBodyRootsNormal(
+    base,
+    charts[0]![0],
+    charts[0]![1],
+  );
   for (let k: number = 0; k < STEPS; k++)
     humanBodyRootsOriented(mesh, reference, (): void =>
       humanLoftMeshBand(mesh, rings[k]!, rings[k + 1]!),

@@ -1,12 +1,12 @@
-import type { IAutoMovieAffordance, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 
 /** A ride of an archetype along a trajectory. */
 export function alongRideArchetype<Id extends string, D extends string>(
@@ -24,7 +24,10 @@ export function alongRideArchetype<Id extends string, D extends string>(
       : AutoMovieArchetypeTrajectory.plan(archetype.archetype, trajectory);
   function read(t: number): AutoMovieArchetypeRide.IReading<Id, D> {
     const state: AutoMovieArchetypeTrajectory.IState = plan.at(t);
-    const posed: AutoMovieArchetypeRide.IPose<Id, D> | undefined = pose?.(state, t);
+    const posed: AutoMovieArchetypeRide.IPose<Id, D> | undefined = pose?.(
+      state,
+      t,
+    );
     const placement: IAutoMovieTransform = posed?.placement ?? state.placement;
     // The posed model is read only when the caller first reads it, and
     // once: a caller of the placement or the trajectory alone poses nothing.

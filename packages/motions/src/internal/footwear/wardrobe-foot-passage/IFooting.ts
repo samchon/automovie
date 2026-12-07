@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanHand, IAutoMovieVector3, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHand,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IFootPose } from "./IFootPose";
 import type { IFootwearLean } from "./IFootwearLean";

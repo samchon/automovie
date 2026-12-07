@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanCanonicalBody, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieHumanCanonicalBody,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 import { humanCanonicalBodyPlacer } from "./humanCanonicalBodyPlacer";
 

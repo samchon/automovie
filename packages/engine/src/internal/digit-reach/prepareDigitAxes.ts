@@ -1,9 +1,22 @@
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieJointAxes, IAutoMovieJointPose, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRestFrame, IAutoMovieVector3 } from "@automovie/interface";
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRestFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IJacobianVariable } from "../kinematics/jacobian/IJacobianVariable";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import { scale } from "../vectors/vector3";
@@ -12,8 +25,6 @@ import type { IDigitAxisReader } from "./IDigitAxisReader";
 import type { IDigitFit } from "./IDigitFit";
 import type { IDigitLink } from "./IDigitLink";
 import type { IDigitVariable } from "./IDigitVariable";
-import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
-import type { IJacobianVariable } from "../kinematics/jacobian/IJacobianVariable";
 
 /** Bind revolute coordinates to their own FK convention and effector chain. */
 export function prepareDigitAxes(
@@ -56,10 +67,7 @@ export function prepareDigitAxes(
       normalizeClinicalJointAxes(given, "digit axes");
     const frame: IAutoMovieRestFrame | undefined = input.restFrames?.[bone];
     const compose: IJointComposer =
-      prepareJointToQuaternionOnBasis(
-        basis,
-        frame,
-      );
+      prepareJointToQuaternionOnBasis(basis, frame);
     const order: readonly IDigitVariable["axis"][] =
       basis.rotationOrder === "flexion-abduction-twist"
         ? DIGIT_AXES

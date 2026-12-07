@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPickUp } from "@automovie/interface";
+
 import type { IPickUpAlongPropRead } from "./IPickUpAlongPropRead";
 
 /**

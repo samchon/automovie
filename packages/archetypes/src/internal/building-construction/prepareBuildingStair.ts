@@ -1,9 +1,9 @@
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingPoint";
-import { addBuildingSlabCut } from "./addBuildingSlabCut";
 import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
 import type { IBuildingPlansRoom } from "./IBuildingPlansRoom";
 import type { IBuildingPlansStair } from "./IBuildingPlansStair";
+import { addBuildingSlabCut } from "./addBuildingSlabCut";
 import { positiveBuildingMetres } from "./positiveBuildingMetres";
 
 /**

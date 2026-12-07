@@ -1,11 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createStageWeaponPropArchetype } from "../internal/seeded-parameters/createStageWeaponPropArchetype";
 import { AutoMovieArchetypeStageHammerProp } from "./AutoMovieArchetypeStageHammerProp";
 import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLinkedProp";
 import { AutoMovieArchetypeStageMaceProp } from "./AutoMovieArchetypeStageMaceProp";
 import { AutoMovieArchetypeStagePoleBladeProp } from "./AutoMovieArchetypeStagePoleBladeProp";
 import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaftProp";
-
-import { createStageWeaponPropArchetype } from "../internal/seeded-parameters/createStageWeaponPropArchetype";
 
 /** Constructs the stage weapon prop archetype from its recipe. */
 export namespace AutoMovieArchetypeStageWeaponProp {

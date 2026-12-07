@@ -38,13 +38,13 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { nclose } from "../../numeric/nclose";
+import { qclose } from "../../numeric/qclose";
+import { vclose } from "../../numeric/vclose";
 import { assertTakeClean } from "../assertTakeClean";
 import { captureRefusal } from "../captureRefusal";
 import { humanFixtureBody } from "../humanFixtureBody";
 import { motionActionContext } from "../motionActionContext";
-import { nclose } from "../../numeric/nclose";
-import { qclose } from "../../numeric/qclose";
-import { vclose } from "../../numeric/vclose";
 
 /**
  * Authored terrain contacts keep their cue, attitude and support in the take.

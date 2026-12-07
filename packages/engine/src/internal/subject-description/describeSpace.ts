@@ -1,4 +1,8 @@
-import { IAutoMovieSubjectDescription, type IAutoMovieBuiltEnvironment } from "@automovie/interface";
+import {
+  IAutoMovieSubjectDescription,
+  type IAutoMovieBuiltEnvironment,
+} from "@automovie/interface";
+
 import { environmentSpaceContentBounds } from "../built-placement/environmentSpaceContentBounds";
 import { enumerateConvexCellVertices } from "../built-space-volume/enumerateConvexCellVertices";
 import { boundWorldPoints } from "../world-point-bounds/boundWorldPoints";
@@ -11,11 +15,7 @@ export function describeSpace(
   revision: string,
   memberOffset: number,
 ): IAutoMovieSubjectDescription {
-  const subjectAddress: string = address(
-    "space",
-    environment.id,
-    space.id,
-  );
+  const subjectAddress: string = address("space", environment.id, space.id);
   const members: string[] = [];
   for (const child of environment.spaces)
     if (child.parent === space.id)

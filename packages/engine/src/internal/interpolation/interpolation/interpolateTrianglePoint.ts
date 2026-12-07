@@ -1,8 +1,9 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
+
+import { adjacentFloat64 } from "../../binary64/binary64Operations";
 import { add } from "../../vectors/vector3/add";
 import { create } from "../../vectors/vector3/create";
 import { scale } from "../../vectors/vector3/scale";
-import { adjacentFloat64 } from "../../binary64/binary64Operations";
 
 /**
  * Seat a point on a triangle by three barycentric weights, in metres.

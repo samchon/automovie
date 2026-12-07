@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 
 /** Read the angular velocity of one aerial leg by elapsed seconds. */

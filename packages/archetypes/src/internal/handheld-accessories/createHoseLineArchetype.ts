@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -154,7 +155,11 @@ export function createHoseLineArchetype(
     symmetry: "round",
     rides: "flexPitch",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, tip - HOSE_LINE_SIZE.nozzle - HOSE_LINE_SIZE.spacing),
+      AutoMovieEngineVector3.create(
+        0,
+        0,
+        tip - HOSE_LINE_SIZE.nozzle - HOSE_LINE_SIZE.spacing,
+      ),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
     ),

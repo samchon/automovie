@@ -7,15 +7,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import {
+  prepareHumanClosedCollarRemovalCourse as course,
+} from "../apparel/hands/prepareHumanClosedCollarRemovalCourse";
 import type {
   IHumanClosedCollarRemovalCourse as IRemovalCourse,
 } from "../apparel/overhead/IHumanClosedCollarRemovalCourse";
 import type { IHumanThreadMeasure } from "../apparel/overhead/IHumanThreadMeasure";
-import {
-  prepareHumanClosedCollarRemovalCourse as course,
-} from "../apparel/hands/prepareHumanClosedCollarRemovalCourse";
-import { prepareLiftWrist } from "./prepare-human-reach-remove-closed-collar/prepareLiftWrist";
 import { certifyLift } from "./prepare-human-reach-remove-closed-collar/certifyLift";
+import { prepareLiftWrist } from "./prepare-human-reach-remove-closed-collar/prepareLiftWrist";
 
 /** Take custody at the neck and lift the collar without changing its attitude. */
 export function prepareHumanReachRemoveClosedCollar<Instant extends string>(

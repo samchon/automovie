@@ -1,8 +1,7 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
-import { createPourVesselArchetype } from "../internal/container-geometry/createPourVesselArchetype";
 import type { PourVesselAffordance } from "../internal/container-geometry/PourVesselAffordance";
 import type { PourVesselDimension } from "../internal/container-geometry/PourVesselDimension";
+import { createPourVesselArchetype } from "../internal/container-geometry/createPourVesselArchetype";
 
 /** Constructs the pour vessel archetype from its recipe. */
 export namespace AutoMovieArchetypePourVessel {

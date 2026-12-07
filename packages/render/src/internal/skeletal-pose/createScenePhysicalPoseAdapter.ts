@@ -1,5 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
@@ -100,8 +101,7 @@ export function createScenePhysicalPoseAdapter(
     model.object.updateWorldMatrix(true, true);
     for (const skeleton of skeletons) skeleton.update();
     for (const skin of skins) {
-      if (isAutoMovieSkinnedMesh(skin))
-        skin.invalidatePose();
+      if (isAutoMovieSkinnedMesh(skin)) skin.invalidatePose();
       else PosedSkinnedMesh.clearBounds(skin);
     }
   };

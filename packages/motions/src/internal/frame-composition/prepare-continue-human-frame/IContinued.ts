@@ -1,4 +1,7 @@
-import type { IAutoMoviePoseState, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseState,
+} from "@automovie/interface";
 
 import type { Samples as PrepareContinueHumanFrameSamples } from "./Samples";
 

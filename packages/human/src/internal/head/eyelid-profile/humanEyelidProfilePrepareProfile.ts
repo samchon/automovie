@@ -1,10 +1,15 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanEyelid, IAutoMovieHumanEyelidProfile } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanEyelid,
+  IAutoMovieHumanEyelidProfile,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanEyelidProfile } from "../../../generation/AutoMovieHumanEyelidProfile";
-import { humanEyelidPrepareSmoothstep } from "../eyelid/humanEyelidPrepareSmoothstep";
 import { humanEyeGlobeAnterior } from "../eye-globe/humanEyeGlobeAnterior";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
 import { humanEyelidNormalize } from "../eyelid/humanEyelidNormalize";
+import { humanEyelidPrepareSmoothstep } from "../eyelid/humanEyelidPrepareSmoothstep";
 import { humanEyelidRule } from "../eyelid/humanEyelidRule";
 import { humanEyelidSurface } from "../eyelid/humanEyelidSurface";
 

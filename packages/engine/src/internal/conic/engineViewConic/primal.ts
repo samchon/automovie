@@ -1,4 +1,7 @@
-import type { IAutoMovieConicFieldJet, IAutoMovieViewConic } from "@automovie/interface";
+import type {
+  IAutoMovieConicFieldJet,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
 
 import { projectedPatch } from "./projectedPatch";
 
@@ -27,4 +30,3 @@ export function primal<T>(
     ),
   };
 }
-

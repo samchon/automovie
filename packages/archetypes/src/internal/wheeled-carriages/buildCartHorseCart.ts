@@ -2,14 +2,14 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { EQUINE_HARNESS_SIDES } from "../equine-equipment/EQUINE_HARNESS_SIDES";
-import type { IEquineHarnessPassesResult } from "../equine-equipment/IEquineHarnessPassesResult";
-import { passesEquineHarness } from "../equine-equipment/passesEquineHarness";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
-import { buildCartWheelPair } from "./buildCartWheelPair";
+import { EQUINE_HARNESS_SIDES } from "../equine-equipment/EQUINE_HARNESS_SIDES";
+import type { IEquineHarnessPassesResult } from "../equine-equipment/IEquineHarnessPassesResult";
+import { passesEquineHarness } from "../equine-equipment/passesEquineHarness";
 import { UP } from "../world-axes/UP";
+import { buildCartWheelPair } from "./buildCartWheelPair";
 
 /**
  * Builds a horse's two-wheeled cart: a body on the axle, a seat over it, two

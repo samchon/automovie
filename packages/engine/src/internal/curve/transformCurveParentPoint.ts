@@ -1,4 +1,9 @@
-import type { AutoMovieVector3Tuple, IAutoMovieCurveHierarchyFrame64, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieCurveHierarchyFrame64,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 
 /**

@@ -10,17 +10,17 @@ import type {
   IAutoMovieSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
-import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
-import { QuadrupedRecord } from "./QuadrupedRecord";
-import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
 import type { AutoMovieArchetypeQuadrupedEntity } from "../../animals/AutoMovieArchetypeQuadrupedEntity";
-
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
+import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
+import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { QUADRUPED_ENTITY_IDENTITY } from "./QUADRUPED_ENTITY_IDENTITY";
 import { QUADRUPED_ENTITY_SOLE } from "./QUADRUPED_ENTITY_SOLE";
+import { QuadrupedRecord } from "./QuadrupedRecord";
 import { bodiesQuadrupedEntityArchetype } from "./bodiesQuadrupedEntityArchetype";
 import { haunchesQuadrupedEntityArchetype } from "./haunchesQuadrupedEntityArchetype";
 import { localQuadrupedEntityFrame } from "./localQuadrupedEntityFrame";

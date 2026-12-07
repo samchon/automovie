@@ -1,4 +1,8 @@
-import { IAutoMovieNode, type IAutoMovieLowerSkeletonNodes } from "@automovie/interface";
+import {
+  IAutoMovieNode,
+  type IAutoMovieLowerSkeletonNodes,
+} from "@automovie/interface";
+
 import {
   AutoMovieEngineMotionRootNodeId,
 } from "../../../resolve/AutoMovieEngineMotionRootNodeId";

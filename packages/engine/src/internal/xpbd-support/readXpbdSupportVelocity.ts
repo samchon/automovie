@@ -1,6 +1,6 @@
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import { readXpbdArticulationPointChange } from "../xpbd-articulation/readXpbdArticulationPointChange";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { readXpbdArticulationPointChange } from "../xpbd-articulation/readXpbdArticulationPointChange";
 
 /** The component of a spatial response that the row measures. */
 export function readXpbdSupportVelocity(

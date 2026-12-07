@@ -1,16 +1,16 @@
-import { AutoMovieEngineFraming, AutoMovieEngineQuaternion } from "@automovie/engine";
-
+import {
+  AutoMovieEngineFraming,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieComputeModelRestExtent,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
 /**
  * A ride's footprint over a window: the floor rectangle holding every posed

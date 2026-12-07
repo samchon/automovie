@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
+import type { IHumanGoalKey } from "../prepared-tracks/IHumanGoalKey";
+import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareReadHumanGoalLimb } from "./prepareReadHumanGoalLimb";
 import { unwrapHumanAngle } from "./unwrapHumanAngle";
-import type { IHumanGoalKey } from "../prepared-tracks/IHumanGoalKey";
-import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 
 /**
  * One limb's frames at key postures, as they are displayed, as a limb track in

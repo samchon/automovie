@@ -1,11 +1,19 @@
-import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalJoint, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IResult as IWeldHumanSimulationProfileResult } from "./weld-human-simulation-profile/IResult";
 import type { Exclusion as WeldHumanSimulationProfileExclusion } from "./weld-human-simulation-profile/Exclusion";
 import type { ILink } from "./weld-human-simulation-profile/ILink";
-import { WELDS } from "./weld-human-simulation-profile/WELDS";
+import type { IResult as IWeldHumanSimulationProfileResult } from "./weld-human-simulation-profile/IResult";
 import type { IWelded } from "./weld-human-simulation-profile/IWelded";
+import { WELDS } from "./weld-human-simulation-profile/WELDS";
 import { weld } from "./weld-human-simulation-profile/weld";
 
 /**

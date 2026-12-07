@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
 import { createBroomArchetype } from "./createBroomArchetype";
 import { createFishingRodArchetype } from "./createFishingRodArchetype";

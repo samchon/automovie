@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IHandheldDeviceParams } from "../internal/handheld-electronics/IHandheldDeviceParams";
-
 import { createPhoneArchetype } from "../internal/handheld-electronics/createPhoneArchetype";
 
 /**

@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -9,39 +14,35 @@ import type {
   IAutoMovieProjectile,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { ILine as IRopeLineLine } from "../../../rope/rope-line/ILine";
-import type {
-  ITrajectory as IRopeSwingTrajectoryTrajectory,
-} from "../../../rope/rope-swing-trajectory/ITrajectory";
-import {
-  AutoMovieEngineAir,
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../../authoring/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanPhases,
 } from "../../../../authoring/AutoMovieMotionHumanPhases";
+import {
+  prepareFrozen as gymnasticsFlightPrepareFrozen,
+} from "../../../airborne-motion/gymnastics-flight/prepareFrozen";
 import { prepareStandPosture } from "../../../locomotion/prepareStandPosture";
 import {
   prepareHumanShapeBlend,
 } from "../../../pose-shape-blend/prepareHumanShapeBlend";
-import { prepareStuntFallBlend } from "./prepareStuntFallBlend";
-import { prepareStuntFallLiveBlend } from "./prepareStuntFallLiveBlend";
-import { ropeSwingTrajectory } from "../../../rope/ropeSwingTrajectory";
+import type { ILine as IRopeLineLine } from "../../../rope/rope-line/ILine";
 import { read as ropeLineRead } from "../../../rope/rope-line/read";
 import { refusal as ropeLineRefusal } from "../../../rope/rope-line/refusal";
-import {
-  prepareFrozen as gymnasticsFlightPrepareFrozen,
-} from "../../../airborne-motion/gymnastics-flight/prepareFrozen";
-import { TOLERANCE } from "./rope-swing/TOLERANCE";
+import type {
+  ITrajectory as IRopeSwingTrajectoryTrajectory,
+} from "../../../rope/rope-swing-trajectory/ITrajectory";
+import { ropeSwingTrajectory } from "../../../rope/ropeSwingTrajectory";
+import { prepareStuntFallBlend } from "./prepareStuntFallBlend";
+import { prepareStuntFallLiveBlend } from "./prepareStuntFallLiveBlend";
 import { ABSORB } from "./rope-swing/ABSORB";
-import { STEP_OFF } from "./rope-swing/STEP_OFF";
-import { SAMPLES } from "./rope-swing/SAMPLES";
 import { ARM_BONES } from "./rope-swing/ARM_BONES";
 import type { IRelease } from "./rope-swing/IRelease";
+import { SAMPLES } from "./rope-swing/SAMPLES";
+import { STEP_OFF } from "./rope-swing/STEP_OFF";
+import { TOLERANCE } from "./rope-swing/TOLERANCE";
 import { perpendicular } from "./rope-swing/perpendicular";
 import { surfaceCentre } from "./rope-swing/surfaceCentre";
 

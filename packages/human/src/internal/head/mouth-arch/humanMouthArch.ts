@@ -1,8 +1,11 @@
-import type { IAutoMovieHumanMouthArch, IAutoMovieHumanMouthPrior } from "@automovie/interface";
+import type {
+  IAutoMovieHumanMouthArch,
+  IAutoMovieHumanMouthPrior,
+} from "@automovie/interface";
+
 import { HUMAN_MOUTH_PRIOR_INTERMOLAR } from "../mouth-prior/HUMAN_MOUTH_PRIOR_INTERMOLAR";
 import { humanMouthArchBeta } from "./humanMouthArchBeta";
 import { humanMouthArchWalk } from "./humanMouthArchWalk";
-
 
 /**
  * The upper arch: its half length is the quadrant's crown widths, and its

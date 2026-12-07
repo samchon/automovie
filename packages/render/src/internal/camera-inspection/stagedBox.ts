@@ -1,5 +1,12 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineStaging } from "@automovie/engine";
-import type { IAutoMovieStageSetPiece, IAutoMovieSubjectBox, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineStaging,
+} from "@automovie/engine";
+import type {
+  IAutoMovieStageSetPiece,
+  IAutoMovieSubjectBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The world box of one staged piece: its model's rest extent with all eight

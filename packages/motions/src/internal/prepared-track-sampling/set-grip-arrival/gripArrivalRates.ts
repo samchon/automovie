@@ -16,16 +16,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareLayPreparedLimb } from "../prepareLayPreparedLimb";
-import { prepareReadPreparedRotation } from "../prepareReadPreparedRotation";
+import { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
 import {
   prepareAssembleHumanPosture,
 } from "../../body-kinematics/prepareAssembleHumanPosture";
-import { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
-import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { refuseMovingGrip } from "../../grasp/refuseMovingGrip";
+import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
+import { prepareLayPreparedLimb } from "../prepareLayPreparedLimb";
+import { prepareReadPreparedRotation } from "../prepareReadPreparedRotation";
 import type { IGripArrivalRates } from "./IGripArrivalRates";
 import { refineGripArrivalRates } from "./refineGripArrivalRates";
 

@@ -1,14 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import type { AutoMovieArchetypeBollard } from "../../architecture/AutoMovieArchetypeBollard";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
 import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
 import { shaftStreetFixtureDraw } from "./shaftStreetFixtureDraw";
-
-import type { AutoMovieArchetypeBollard } from "../../architecture/AutoMovieArchetypeBollard";
 
 /** A ground-standing steel bollard with a shaft grip and a top surface. */
 export function createBollardArchetype(

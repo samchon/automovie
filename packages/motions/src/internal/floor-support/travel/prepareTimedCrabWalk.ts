@@ -3,16 +3,17 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCrabWalk,
 } from "@automovie/interface";
-import type { ICrabWalkRoute } from "./ICrabWalkRoute";
-import { measureCrabWalkRoute } from "./measureCrabWalkRoute";
-import { planHumanCrabWalk } from "./planHumanCrabWalk";
-import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+
 import {
   AutoMovieMotionHumanPhases,
 } from "../../../authoring/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanVariation,
 } from "../../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import type { ICrabWalkRoute } from "./ICrabWalkRoute";
+import { measureCrabWalkRoute } from "./measureCrabWalkRoute";
+import { planHumanCrabWalk } from "./planHumanCrabWalk";
 
 /** Apply a single duration draw across the whole strides of the measured route. */
 export function prepareTimedCrabWalk(

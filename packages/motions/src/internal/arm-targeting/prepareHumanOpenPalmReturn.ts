@@ -17,22 +17,22 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareClearedHumanArm } from "../arm-clearance/HumanArmClearance";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
-import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
 /**
  * Fit the open palm once and carry the arm and its fingers on one out-and-back path.

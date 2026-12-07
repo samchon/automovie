@@ -1,12 +1,17 @@
-import type { IAutoMovieMotionHumanSkill, IAutoMovieRandom, IAutoMovieMotionHumanResponse, IAutoMovieMotionHumanAttribute } from "@automovie/interface";
-import { HUMAN_REACTION_BANDS } from "../HUMAN_REACTION_BANDS";
-import { prepareHumanReactionDraw } from "../prepareHumanReactionDraw";
-import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "../../ensemble/HUMAN_ATTRIBUTE_EFFECT_READERS";
+import type {
+  IAutoMovieMotionHumanAttribute,
+  IAutoMovieMotionHumanResponse,
+  IAutoMovieMotionHumanSkill,
+  IAutoMovieRandom,
+} from "@automovie/interface";
 
+import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "../../ensemble/HUMAN_ATTRIBUTE_EFFECT_READERS";
 import { normal as humanSkillNormal } from "../../striking-timing/human-skill/normal";
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
-import { LEAD as HUMAN_RESPONSE_LEAD } from "./LEAD";
+import { HUMAN_REACTION_BANDS } from "../HUMAN_REACTION_BANDS";
+import { prepareHumanReactionDraw } from "../prepareHumanReactionDraw";
 import { FLOOR as HUMAN_RESPONSE_FLOOR } from "./FLOOR";
+import { LEAD as HUMAN_RESPONSE_LEAD } from "./LEAD";
 
 /*
  * How long a person takes to answer a cue it was waiting for: a spoken command,

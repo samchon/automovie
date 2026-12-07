@@ -33,10 +33,18 @@ export function solveQuadrupedRestLimb(
     fifth === undefined
   )
     throw new RangeError("A resting quadruped limb requires five joints");
-  const a: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(second, first));
-  const b: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(third, second));
-  const c: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(fourth, third));
-  const d: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(fifth, fourth));
+  const a: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(second, first),
+  );
+  const b: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(third, second),
+  );
+  const c: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(fourth, third),
+  );
+  const d: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(fifth, fourth),
+  );
   const lengths: readonly number[] = [a, b, c, d];
   if (lengths.some((length: number): boolean => length <= 0))
     throw new RangeError("Resting limb data must have positive lengths");

@@ -1,8 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { readXpbdArticulationPointChange } from "./readXpbdArticulationPointChange";
-import { readXpbdSpatialImpulse } from "./readXpbdSpatialImpulse";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import type { IRespondXpbdArticulationMove } from "./IRespondXpbdArticulationMove";
@@ -12,6 +11,8 @@ import type { RespondXpbdArticulationFactor } from "./RespondXpbdArticulationFac
 import { addRespondXpbdArticulation } from "./addRespondXpbdArticulation";
 import { prepareRespondXpbdArticulationAdvance } from "./prepareRespondXpbdArticulationAdvance";
 import { prepareRespondXpbdArticulationLimit } from "./prepareRespondXpbdArticulationLimit";
+import { readXpbdArticulationPointChange } from "./readXpbdArticulationPointChange";
+import { readXpbdSpatialImpulse } from "./readXpbdSpatialImpulse";
 
 /**
  * The response of the impulses' trees to the impulses acting together: one
@@ -54,10 +55,7 @@ export function prepareRespondXpbdArticulationRespond(
       const response: AutoMovieEngineXpbdArticulation.IResponse = tree.propagate(
         {
           state,
-          impulse: readXpbdSpatialImpulse(
-            arm,
-            direction,
-          ),
+          impulse: readXpbdSpatialImpulse(arm, direction),
         },
       );
       const sum: IRespondXpbdArticulationMove | undefined = moves[at];

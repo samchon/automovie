@@ -38,7 +38,12 @@ export const VESSEL_BANDS: Readonly<
     mass: AutoMovieArchetypeBand.of("kg", 1.8, 3, VESSEL_UNREAD_SOURCE, true),
   },
   vase: {
-    diameter: AutoMovieArchetypeBand.metres(0.115, 0.16, VESSEL_VASE_SOURCE, true),
+    diameter: AutoMovieArchetypeBand.metres(
+      0.115,
+      0.16,
+      VESSEL_VASE_SOURCE,
+      true,
+    ),
     height: AutoMovieArchetypeBand.metres(0.3, 0.3, VESSEL_VASE_SOURCE),
     mass: AutoMovieArchetypeBand.of(
       "kg",

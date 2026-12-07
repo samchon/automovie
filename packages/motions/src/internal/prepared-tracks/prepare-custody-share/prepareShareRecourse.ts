@@ -6,17 +6,17 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import type { IShareHolder } from "./IShareHolder";
-import type { IShareRecourse } from "./IShareRecourse";
 import type { IShareReachKey } from "./IShareReachKey";
+import type { IShareRecourse } from "./IShareRecourse";
+import { handTimes } from "./handTimes";
 import { prepareShareLean } from "./prepareShareLean";
 import { prepareShareReach } from "./prepareShareReach";
-import { handTimes } from "./handTimes";
 
 /** Adjust one common base, then admit every grip against the adjusted body. */
 export function prepareShareRecourse({

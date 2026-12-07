@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanBodyFrame, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyFrame,
+  IAutoMovieHumanBodyMeasures,
+} from "@automovie/interface";
+
 import { humanBodyPlacesCervicale } from "../../body-anatomy/body-places/humanBodyPlacesCervicale";
 import { humanBodyPlacesPerineum } from "../../body-anatomy/body-places/humanBodyPlacesPerineum";
 

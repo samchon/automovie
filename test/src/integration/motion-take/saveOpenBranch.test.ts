@@ -11,8 +11,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { humanFixture } from "../../support/human/fixtures/humanFixture";
 import { repositoryRoot } from "../../support/evidence/repositoryRoot";
+import { humanFixture } from "../../support/human/fixtures/humanFixture";
 
 /*
  * `automovie motion-take` loads a production's authored source natively with

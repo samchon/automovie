@@ -1,11 +1,3 @@
-import { admitQuadraticProgram } from "./admitQuadraticProgram";
-import { admitsQuadraticRefinement } from "./admitsQuadraticRefinement";
-import type { IQuadraticRefinementResiduals } from "./IQuadraticRefinementResiduals";
-import { measureQuadraticRefinementResiduals } from "./measureQuadraticRefinementResiduals";
-import { polishQuadraticProgram } from "./polishQuadraticProgram";
-import { readQuadraticRefinementComplementarity } from "./readQuadraticRefinementComplementarity";
-import { readQuadraticRefinementGradient } from "./readQuadraticRefinementGradient";
-import { readQuadraticRefinementIntervals } from "./readQuadraticRefinementIntervals";
 import {
   type IAutoMovieQuadraticPolishingResult,
   type IAutoMovieQuadraticRefinementInterval,
@@ -14,6 +6,15 @@ import {
   type IAutoMovieQuadraticRefinementResult,
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
+
+import type { IQuadraticRefinementResiduals } from "./IQuadraticRefinementResiduals";
+import { admitQuadraticProgram } from "./admitQuadraticProgram";
+import { admitsQuadraticRefinement } from "./admitsQuadraticRefinement";
+import { measureQuadraticRefinementResiduals } from "./measureQuadraticRefinementResiduals";
+import { polishQuadraticProgram } from "./polishQuadraticProgram";
+import { readQuadraticRefinementComplementarity } from "./readQuadraticRefinementComplementarity";
+import { readQuadraticRefinementGradient } from "./readQuadraticRefinementGradient";
+import { readQuadraticRefinementIntervals } from "./readQuadraticRefinementIntervals";
 
 /**
  * Polish a Solved native diagonal convex QP in original coordinates.

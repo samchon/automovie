@@ -1,11 +1,11 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanSkill,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
 import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
+import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";
 
 /** Read the preparation time before a planned movement. */

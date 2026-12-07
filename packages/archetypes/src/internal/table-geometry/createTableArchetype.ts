@@ -1,17 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { TABLE_BANDS } from "./TABLE_BANDS";
+import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 import { TABLE_ALTAR_PEDESTAL } from "./TABLE_ALTAR_PEDESTAL";
+import { TABLE_BANDS } from "./TABLE_BANDS";
 import { TABLE_COUNTER_OVERHANG } from "./TABLE_COUNTER_OVERHANG";
 import { TABLE_LEG_INSET } from "./TABLE_LEG_INSET";
 import { TABLE_LEG_RADIUS } from "./TABLE_LEG_RADIUS";
 import { TABLE_PUPIL_TOP } from "./TABLE_PUPIL_TOP";
 import { TABLE_SIZES } from "./TABLE_SIZES";
 import { TABLE_UNITS } from "./TABLE_UNITS";
-import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 
 /** Creates a table or counter with its physical top and contact frames. */
 export function createTableArchetype(

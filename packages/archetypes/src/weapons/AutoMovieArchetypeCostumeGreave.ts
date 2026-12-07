@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-
 import { createCostumeGreaveArchetype } from "../internal/costume-fittings/createCostumeGreaveArchetype";
+import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
 /** Public operations for Auto Movie Archetype Costume Greave. */
 export namespace AutoMovieArchetypeCostumeGreave {

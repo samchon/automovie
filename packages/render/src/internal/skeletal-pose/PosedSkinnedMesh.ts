@@ -1,14 +1,11 @@
 import type { IAutoMovieMeshSkin } from "@automovie/interface";
 import * as THREE from "three";
 
-import { blendDualSkinVertex } from "./blendDualSkinVertex";
-import { createSkinPose } from "./createSkinPose";
-import { encloseSkinPose } from "./encloseSkinPose";
-import { evaluateSkinPose } from "./evaluateSkinPose";
+import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
+import { isVector4 } from "../three-kinds/isVector4";
 import type { INullableSkinnedBounds } from "./INullableSkinnedBounds";
-import type { ISkinnedVertexRead } from "./ISkinnedVertexRead";
 import type { ISkinPose } from "./ISkinPose";
-import { resetSkinPose } from "./resetSkinPose";
+import type { ISkinnedVertexRead } from "./ISkinnedVertexRead";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import { SKIN_QUERY_INDEX } from "./SKIN_QUERY_INDEX";
 import { SKIN_QUERY_JOINTS } from "./SKIN_QUERY_JOINTS";
@@ -16,9 +13,12 @@ import { SKIN_QUERY_RESULT } from "./SKIN_QUERY_RESULT";
 import { SKIN_QUERY_SPHERE } from "./SKIN_QUERY_SPHERE";
 import { SKIN_QUERY_WEIGHT } from "./SKIN_QUERY_WEIGHT";
 import { SKIN_STOCK_GEOMETRY_ATTRIBUTE } from "./SKIN_STOCK_GEOMETRY_ATTRIBUTE";
+import { blendDualSkinVertex } from "./blendDualSkinVertex";
+import { createSkinPose } from "./createSkinPose";
+import { encloseSkinPose } from "./encloseSkinPose";
+import { evaluateSkinPose } from "./evaluateSkinPose";
+import { resetSkinPose } from "./resetSkinPose";
 import { writeSkinJoint } from "./writeSkinJoint";
-import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
-import { isVector4 } from "../three-kinds/isVector4";
 
 /**
  * A skinned mesh whose CPU queries read the deformation its shaders draw.

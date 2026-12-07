@@ -1,13 +1,12 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
 import { STATIONERY_BOOK_SOURCE } from "./STATIONERY_BOOK_SOURCE";
 import { STATIONERY_MAP_SOURCE } from "./STATIONERY_MAP_SOURCE";
 import { STATIONERY_PAPER_SOURCE } from "./STATIONERY_PAPER_SOURCE";
 import { STATIONERY_PEN_SOURCE } from "./STATIONERY_PEN_SOURCE";
 import { STATIONERY_THICKNESS_SOURCE } from "./STATIONERY_THICKNESS_SOURCE";
-import type { StationeryDrawKind } from "./StationeryDrawKind";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
+import type { StationeryDrawKind } from "./StationeryDrawKind";
 
 /**
  * Free dimensions by saved kind. Clipboard geometry and mass come from the

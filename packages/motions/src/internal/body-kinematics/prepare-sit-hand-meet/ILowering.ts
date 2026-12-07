@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import type {
   IProps as ISitHandMeetProps,
 } from "../../seated-placement/sit-hand-meet/IProps";

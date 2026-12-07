@@ -1,14 +1,19 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { prepareDeriveXpbdVelocity } from "./prepareDeriveXpbdVelocity";
 import { advanceXpbdOrientation } from "./advanceXpbdOrientation";
+import { prepareDeriveXpbdVelocity } from "./prepareDeriveXpbdVelocity";
 
 /** Prepare prediction before the substep's position passes. */
 export function preparePredictXpbdBody(
   gravity: IAutoMovieVector3,
   h: number,
-  derive: (body: AutoMovieEngineXpbdBody) => void = prepareDeriveXpbdVelocity(h),
+  derive: (body: AutoMovieEngineXpbdBody) => void = prepareDeriveXpbdVelocity(
+    h,
+  ),
 ): (body: AutoMovieEngineXpbdBody) => void {
   const half: number = 0.5 * h;
   const gx: number = gravity.x;

@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -6,16 +10,13 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
-import { readStrikingHeldEdgeDirection } from "./readStrikingHeldEdgeDirection";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import type { IReadEdged } from "./read-striking-held-frame/IReadEdged";
+import { readStrikingHeldEdgeDirection } from "./readStrikingHeldEdgeDirection";
 
 /** Read a held prop's working points and axes in the same grip frame. */
 export function readStrikingHeldFrame(
@@ -41,10 +42,7 @@ export function readStrikingHeldFrame(
   const runFrom: IAutoMovieVector3 | undefined =
     points.from === undefined
       ? undefined
-      : AutoMovieEngineVector3.subtract(
-          tip.point,
-          pointOf(points.from).point,
-        );
+      : AutoMovieEngineVector3.subtract(tip.point, pointOf(points.from).point);
   if (runFrom !== undefined && AutoMovieEngineVector3.length(runFrom) === 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

@@ -1,10 +1,9 @@
-
-import { name as handToFaceName } from "./hand-to-face/name";
-import { interrupts as handToFaceInterrupts } from "./hand-to-face/interrupts";
-import { overlay as handToFaceOverlay } from "./hand-to-face/overlay";
 import { ROWS as HAND_TO_FACE_ROWS } from "./hand-to-face/ROWS";
-import { turnResolution as handToFaceTurnResolution } from "./hand-to-face/turnResolution";
+import { interrupts as handToFaceInterrupts } from "./hand-to-face/interrupts";
+import { name as handToFaceName } from "./hand-to-face/name";
+import { overlay as handToFaceOverlay } from "./hand-to-face/overlay";
 import { plan as handToFacePlan } from "./hand-to-face/plan";
+import { turnResolution as handToFaceTurnResolution } from "./hand-to-face/turnResolution";
 
 /**
  * A hand-to-face task of daily living while standing: drinking, sipping, eating

@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { CUE_BANDS } from "../internal/sport-implements/CUE_BANDS";
 import { CUE_BUTTS } from "../internal/sport-implements/CUE_BUTTS";
 import { CUE_SHAFTS } from "../internal/sport-implements/CUE_SHAFTS";

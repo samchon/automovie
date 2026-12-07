@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
+import { walkWalking } from "../locomotion/walkWalking";
 import { WALK_FROUDE } from "./WALK_FROUDE";
 import { planHumanGait } from "./planHumanGait";
-import { walkWalking } from "../locomotion/walkWalking";
 
 /**
  * Walking to a floor point in whole steps, ending with the feet side by side.

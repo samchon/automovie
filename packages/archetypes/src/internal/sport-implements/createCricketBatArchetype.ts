@@ -1,10 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { CRICKET_BAT_HANDLE } from "./CRICKET_BAT_HANDLE";
-import { drawStickBuild } from "./drawStickBuild";
-import { contactsStickBuild } from "./contactsStickBuild";
 import { AutoMovieArchetypeCricketBat } from "../../sport/AutoMovieArchetypeCricketBat";
+import { CRICKET_BAT_HANDLE } from "./CRICKET_BAT_HANDLE";
+import { contactsStickBuild } from "./contactsStickBuild";
+import { drawStickBuild } from "./drawStickBuild";
 
 /** A cricket bat with a flat blade and two-hand handle grip. */
 export function createCricketBatArchetype(

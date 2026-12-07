@@ -10,19 +10,19 @@ import type {
   IAutoMovieRunVideoCaptureProps,
 } from "@automovie/interface";
 
-import { createCaptureFolderPort } from "../capture-evidence/createCaptureFolderPort";
 import type { ICaptureFolder } from "../capture-evidence/ICaptureFolder";
+import { createCaptureFolderPort } from "../capture-evidence/createCaptureFolderPort";
 import { openCaptureFolder } from "../capture-evidence/openCaptureFolder";
 import { planVideoSceneCuts } from "../encoded-media/planVideoSceneCuts";
 import { readVideoSceneCuts } from "../encoded-media/readVideoSceneCuts";
 import { formatInspectionRequest } from "../inspection-identity/formatInspectionRequest";
 import { decodeRasterPng } from "../raster-processing/decodeRasterPng";
-import { planRenderCapture } from "./planRenderCapture";
-import { planCaptureVideoFrames } from "./planCaptureVideoFrames";
-import { run } from "./run";
 import { VIDEO_FILE_VIEW } from "./VIDEO_FILE_VIEW";
 import { VIDEO_SCENE_CUT_REPORT } from "./VIDEO_SCENE_CUT_REPORT";
 import { VIDEO_STILL_BACKEND } from "./VIDEO_STILL_BACKEND";
+import { planCaptureVideoFrames } from "./planCaptureVideoFrames";
+import { planRenderCapture } from "./planRenderCapture";
+import { run } from "./run";
 
 /**
  * Capture an encoded or generated video file as stills of its own frames: the

@@ -1,8 +1,8 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  AutoMovieHumanoidBone,
-} from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
 /**
  * A bone and every ancestor of it.

@@ -1,5 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanEffectorGoal, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ITraced } from "./ITraced";
 

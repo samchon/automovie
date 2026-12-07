@@ -1,5 +1,9 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanHandStar, IAutoMovieHumanHandStarField, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHandStar,
+  IAutoMovieHumanHandStarField,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
 
 /** A star's `[b, c]` at a station and polar angle, held past its ends. */
 export function humanHandStarStarPoint(

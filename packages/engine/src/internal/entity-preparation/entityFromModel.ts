@@ -1,11 +1,23 @@
-import type { IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieBone, IAutoMovieEntity, IAutoMovieLinkBody, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieMotionSlot, IAutoMovieSite, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieArticulatedRig,
+  IAutoMovieBone,
+  IAutoMovieEntity,
+  IAutoMovieLinkBody,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieMotionSlot,
+  IAutoMovieSite,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
+import { AutoMovieEngineAffordanceArticulation } from "../../validation/AutoMovieEngineAffordanceArticulation";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { IDENTITY_TRANSFORM } from "../keyframes/motion-sampling/IDENTITY_TRANSFORM";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
-import { AutoMovieEngineAffordanceArticulation } from "../../validation/AutoMovieEngineAffordanceArticulation";
 import { articulationJoint } from "./articulationJoint";
 import { humanoidLimit } from "./humanoidLimit";
-import { IDENTITY_TRANSFORM } from "../keyframes/motion-sampling/IDENTITY_TRANSFORM";
 import { relativeRigidTransform } from "./relativeRigidTransform";
 import { slotOf } from "./slotOf";
 
@@ -151,7 +163,10 @@ export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
       link,
       affordance: {
         ...affordance,
-        frame: relativeRigidTransform(restOf(link) ?? IDENTITY_TRANSFORM, affordance.frame),
+        frame: relativeRigidTransform(
+          restOf(link) ?? IDENTITY_TRANSFORM,
+          affordance.frame,
+        ),
       },
     });
     const slot: IAutoMovieMotionSlot.ISlot | null = slotOf(affordance);

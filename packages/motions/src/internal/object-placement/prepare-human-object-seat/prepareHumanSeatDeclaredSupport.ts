@@ -5,9 +5,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanSeatNamedSupport } from "./prepareHumanSeatNamedSupport";
-import type { IHumanSeatNamedSupport } from "./IHumanSeatNamedSupport";
 import type { IHumanSeatDeclaredSupport } from "./IHumanSeatDeclaredSupport";
+import type { IHumanSeatNamedSupport } from "./IHumanSeatNamedSupport";
+import { prepareHumanSeatNamedSupport } from "./prepareHumanSeatNamedSupport";
 
 /**
  * The affordances a seat names for its sitter's sides, placed in the world:

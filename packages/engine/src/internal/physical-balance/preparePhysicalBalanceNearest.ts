@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IPhysicalBalanceFloorEdge } from "./IPhysicalBalanceFloorEdge";
 import { preparePhysicalBalanceFloorEdges } from "./preparePhysicalBalanceFloorEdges";
 
@@ -13,7 +14,9 @@ export function preparePhysicalBalanceNearest(
       z,
     });
   }
-  const edges: IPhysicalBalanceFloorEdge[] = preparePhysicalBalanceFloorEdges(polygon);
+  const edges: IPhysicalBalanceFloorEdge[] = preparePhysicalBalanceFloorEdges(
+    polygon,
+  );
   return (point: IAutoMovieVector3): IAutoMovieVector3 => {
     let inside: boolean = edges.length >= 3;
     let best: IAutoMovieVector3 = { ...point };

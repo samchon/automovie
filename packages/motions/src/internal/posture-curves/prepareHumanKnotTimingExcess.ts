@@ -1,10 +1,10 @@
 import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExcess";
+import type { IPrepareHumanKnotTimingExcessBound as IBound } from "./IPrepareHumanKnotTimingExcessBound";
+import type { IPrepareHumanKnotTimingExcessCoordinate as ICoordinate } from "./IPrepareHumanKnotTimingExcessCoordinate";
+import { prepareHumanKnotTimingExcessSnap as prepareSnap } from "./prepareHumanKnotTimingExcessSnap";
 import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
-import { prepareHumanKnotTimingExcessSnap as prepareSnap } from "./prepareHumanKnotTimingExcessSnap";
-import type { IPrepareHumanKnotTimingExcessCoordinate as ICoordinate } from "./IPrepareHumanKnotTimingExcessCoordinate";
-import type { IPrepareHumanKnotTimingExcessBound as IBound } from "./IPrepareHumanKnotTimingExcessBound";
 
 /**
  * The method's own bound on how far a TOPP-RA grid interval's acceleration and

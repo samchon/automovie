@@ -6,11 +6,11 @@ import type {
 import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 import { readCaptureValues } from "../capture-journal/readCaptureValues";
-import { isTrailMotionSample } from "./isTrailMotionSample";
-import { isTrailRoute } from "./isTrailRoute";
 import { MAXIMUM_TRAIL_PATHS } from "./MAXIMUM_TRAIL_PATHS";
 import { MAXIMUM_TRAIL_SEGMENTS } from "./MAXIMUM_TRAIL_SEGMENTS";
 import { MAXIMUM_TRAIL_TIMES } from "./MAXIMUM_TRAIL_TIMES";
+import { isTrailMotionSample } from "./isTrailMotionSample";
+import { isTrailRoute } from "./isTrailRoute";
 
 /**
  * Admit only complete source-backed numeric traces from a stored still row:

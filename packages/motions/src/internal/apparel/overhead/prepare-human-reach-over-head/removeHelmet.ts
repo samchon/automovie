@@ -1,7 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
+
 import { prepareCustodyShare } from "../../../prepared-tracks/prepareCustodyShare";
-import { prepareHumanReachHelmetCapture } from "../prepareHumanReachHelmetCapture";
 import { ORIGIN } from "../../../reference-frames/ORIGIN";
+import { prepareHumanReachHelmetCapture } from "../prepareHumanReachHelmetCapture";
 
 /** Start the rigid course exactly where the two fitted hands take the shell. */
 export function removeHelmet<Instant extends string>(

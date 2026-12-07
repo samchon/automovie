@@ -1,15 +1,22 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanHeld, IAutoMovieRigidTransform, IAutoMovieMotionHumanReach } from "@automovie/interface";
-import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
-import { humanHeldHold } from "../held-prop/humanHeldHold";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { uprightPose } from "./uprightPose";
 
 /**

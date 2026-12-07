@@ -1,16 +1,19 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { prepareAnchoredPeristalticWave } from "../chain-wave/prepareAnchoredPeristalticWave";
 import { preparePeristalticWave } from "../chain-wave/preparePeristalticWave";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-
-import { prepareRestWave } from "./prepareRestWave";
-import { prepareWaveClock } from "./prepareWaveClock";
 import type { IWaveClock } from "./IWaveClock";
-import { prepareTransverse } from "./prepareTransverse";
+import { prepareRestWave } from "./prepareRestWave";
 import { prepareSerpenoid } from "./prepareSerpenoid";
+import { prepareTransverse } from "./prepareTransverse";
+import { prepareWaveClock } from "./prepareWaveClock";
 
 /**
  * Prepares a travelling wave in the chain's own frame.

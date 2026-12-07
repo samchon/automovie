@@ -22,10 +22,6 @@ import {
 import {
   preparePhysicalSupportPoint,
 } from "../physical-shape-reads/preparePhysicalSupportPoint";
-import type {
-  ILinearizePhysicalSeparationSide,
-} from "./ILinearizePhysicalSeparationSide";
-import { prepareSide } from "./prepareSide";
 import {
   add,
   dot,
@@ -33,6 +29,10 @@ import {
   scale as scaleVector3,
   subtract,
 } from "../vectors/vector3";
+import type {
+  ILinearizePhysicalSeparationSide,
+} from "./ILinearizePhysicalSeparationSide";
+import { prepareSide } from "./prepareSide";
 
 export function prepareLinearizePhysicalSeparation(
   geometry: IAutoMoviePreparePhysicalGeometry.IQueries,
@@ -105,27 +105,18 @@ export function prepareLinearizePhysicalSeparation(
         {
           pointA: subtract(
             receipt.point,
-            scaleVector3(
-              receipt.normal,
-              receipt.separation / 2,
-            ),
+            scaleVector3(receipt.normal, receipt.separation / 2),
           ),
           pointB: add(
             receipt.point,
-            scaleVector3(
-              receipt.normal,
-              receipt.separation / 2,
-            ),
+            scaleVector3(receipt.normal, receipt.separation / 2),
           ),
         },
       ]),
     ];
   // Pushed out the other way along the same axis, the pair may need the
   // same depth: the signed distance then has a kink, and both sides model it.
-    const opposite: IAutoMovieVector3 = scaleVector3(
-      receipt.normal,
-      -1,
-    );
+    const opposite: IAutoMovieVector3 = scaleVector3(receipt.normal, -1);
     const gap: number =
     dot(
       opposite,

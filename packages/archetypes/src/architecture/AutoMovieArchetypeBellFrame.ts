@@ -3,7 +3,6 @@ import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDr
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BELL_FRAME_BANDS } from "../internal/mounted-fixtures/BELL_FRAME_BANDS";
 import { BELL_FRAME_UNITS } from "../internal/mounted-fixtures/BELL_FRAME_UNITS";
-
 import { createBellFrameArchetype } from "../internal/mounted-fixtures/createBellFrameArchetype";
 
 /**

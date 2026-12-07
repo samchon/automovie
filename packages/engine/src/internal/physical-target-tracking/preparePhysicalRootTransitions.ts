@@ -13,10 +13,10 @@ import type {
 import {
   physicalSegmentIndex,
 } from "../physical-geometry/physicalSegmentIndex";
+import { boundPhysicalRootForces } from "../physical-root-bounds/boundPhysicalRootForces";
 import type {
   IPhysicalRootTransitionsLimb,
 } from "./IPhysicalRootTransitionsLimb";
-import { boundPhysicalRootForces } from "../physical-root-bounds/boundPhysicalRootForces";
 
 export function preparePhysicalRootTransitions(
   fixed: Pick<

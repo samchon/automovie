@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanTrunkFeature, IAutoMovieHumanTrunkFeatureFrame } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkFeature,
+  IAutoMovieHumanTrunkFeatureFrame,
+} from "@automovie/interface";
+
 import { HUMAN_STERNAL_NOTCH_PROFILE_HALF } from "../sternal-notch-profile/HUMAN_STERNAL_NOTCH_PROFILE_HALF";
 import { HUMAN_STERNAL_NOTCH_PROFILE_LOWER } from "../sternal-notch-profile/HUMAN_STERNAL_NOTCH_PROFILE_LOWER";
 import { HUMAN_STERNAL_NOTCH_PROFILE_UPPER } from "../sternal-notch-profile/HUMAN_STERNAL_NOTCH_PROFILE_UPPER";

@@ -1,7 +1,17 @@
-import { AutoMovieEngineRigidTransform, type AutoMovieEnginePhysicsFaceContactTypes } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieResolvedBones, IAutoMovieRigidTransform } from "@automovie/interface";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
+import {
+  AutoMovieEngineRigidTransform,
+  type AutoMovieEnginePhysicsFaceContactTypes,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IMaterialBodyContact } from "./IMaterialBodyContact";
 
 /**

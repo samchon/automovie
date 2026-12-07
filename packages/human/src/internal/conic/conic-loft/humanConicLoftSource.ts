@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanConicLoftPart } from "./humanConicLoftPart";
 

@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
-
 import type { EquineExpressionAdmissionFacing } from "./EquineExpressionAdmissionFacing";
 
 /**

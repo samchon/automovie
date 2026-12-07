@@ -1,10 +1,21 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, AutoMovieHumanSide, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase, AutoMovieMotionHumanCut } from "../../authoring/index";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCut,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
+import { GRIP } from "./GRIP";
 import { OTHER_SIDE } from "./OTHER_SIDE";
 import type { ShimmyInstant } from "./ShimmyInstant";
-import { GRIP } from "./GRIP";
 
 /**
  * Shimmy one grip pair along a ledge from an existing hang.

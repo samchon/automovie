@@ -1,16 +1,24 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { WALK_FOOT_CLEARANCE } from "../walk-foot-contacts/WALK_FOOT_CLEARANCE";
+import type { IPrepareWalkPoleCarriageWriteCarried as ICarried } from "./IPrepareWalkPoleCarriageWriteCarried";
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
 import type { IWalkPoleFrameGoal } from "./IWalkPoleFrameGoal";
-import { WALK_FOOT_CLEARANCE } from "../walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { WALK_POLE_CARRIAGE_CARRY } from "./WALK_POLE_CARRIAGE_CARRY";
 import { preparePlaceWalkPoleFrame } from "./preparePlaceWalkPoleFrame";
 import { prepareWalkPoleCarriageLine as prepareLine } from "./prepareWalkPoleCarriageLine";
-import { walkPoleCarriageDegrees as degrees } from "./walkPoleCarriageDegrees";
-import type { IPrepareWalkPoleCarriageWriteCarried as ICarried } from "./IPrepareWalkPoleCarriageWriteCarried";
 import { prepareWalkPoleCarriageWriteDropped as prepareDropped } from "./prepareWalkPoleCarriageWriteDropped";
+import { walkPoleCarriageDegrees as degrees } from "./walkPoleCarriageDegrees";
 
 /**
  * A carried prop's hands' goals.

@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanArmPiece } from "@automovie/interface";
-import { humanArmRowsRow } from "../arm-rows/humanArmRowsRow";
-import { humanElbowSpanEnd } from "./humanElbowSpanEnd";
-import { humanUpperArmCompartmentsEnd } from "../upper-arm-compartments/humanUpperArmCompartmentsEnd";
 
+import { humanArmRowsRow } from "../arm-rows/humanArmRowsRow";
+import { humanUpperArmCompartmentsEnd } from "../upper-arm-compartments/humanUpperArmCompartmentsEnd";
+import { humanElbowSpanEnd } from "./humanElbowSpanEnd";
 
 /**
  * Build the span from the fixed inputs alone.
@@ -20,11 +20,7 @@ export function humanElbowSpanPiece(
     from: "supracondylar ridge",
     to: "elbow distal edge",
     walk: [near.row.s, far.row.s],
-    rows: [
-      near.row,
-      humanArmRowsRow("elbow", inputs.axis.elbow),
-      far.row,
-    ],
+    rows: [near.row, humanArmRowsRow("elbow", inputs.axis.elbow), far.row],
     knots: [near.knot, [inputs.axis.elbow, inputs.tapes.elbow], far.knot],
   };
 }

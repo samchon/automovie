@@ -5,8 +5,12 @@ import type {
   IAutoMovieSolvePhysicalArticulationTargets,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalSwingReference } from "../../physics/AutoMovieEnginePhysicalSwingReference";
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/prepareProjectPhysicalJointRotation";
+import { prepareSolvePhysicalArticulationTargets } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import {
   inverse,
   multiply,
@@ -22,9 +26,6 @@ import {
 } from "../vectors/vector3";
 import type { IPhysicalSwingReferenceCompose } from "./IPhysicalSwingReferenceCompose";
 import { preparePhysicalSwingReferenceCompose } from "./preparePhysicalSwingReferenceCompose";
-import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
-import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/prepareProjectPhysicalJointRotation";
-import { prepareSolvePhysicalArticulationTargets } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
 
 export function preparePhysicalSwingReferencePose(
   fixed: Pick<
@@ -87,13 +88,9 @@ export function preparePhysicalSwingReferencePose(
     ),
   );
   const ankleOf: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3 =
-    preparePhysicalSupportPoint(
-      ankle.parentFrame.position,
-    );
+    preparePhysicalSupportPoint(ankle.parentFrame.position);
   const hipOf: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3 =
-    preparePhysicalSupportPoint(
-      first.parentFrame.position,
-    );
+    preparePhysicalSupportPoint(first.parentFrame.position);
   const tipOf: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3 =
     preparePhysicalSupportPoint(localPoint);
   const project: (rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion =
@@ -142,21 +139,18 @@ export function preparePhysicalSwingReferencePose(
     );
     const centre: IAutoMovieVector3 = addVector3(
       footAt,
-      rotateVector(
-        moment.rotation,
-        ankle.childFrame.position,
-      ),
+      rotateVector(moment.rotation, ankle.childFrame.position),
     );
   // The joints above the ankle bring the shank's ankle anchor to it.
     const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult = solve({
-    targets: start,
-    measure: (poses): number[] => {
-      const anchor: IAutoMovieVector3 = ankleOf(poses[ankle.parent]!);
-      return [anchor.x - centre.x, anchor.y - centre.y, anchor.z - centre.z];
-    },
-    iterations,
-    tolerance,
-  });
+      targets: start,
+      measure: (poses): number[] => {
+        const anchor: IAutoMovieVector3 = ankleOf(poses[ankle.parent]!);
+        return [anchor.x - centre.x, anchor.y - centre.y, anchor.z - centre.z];
+      },
+      iterations,
+      tolerance,
+    });
     let out: Record<string, IAutoMovieRigidTransform> = {
       ...solved.targets,
     };
@@ -166,10 +160,7 @@ export function preparePhysicalSwingReferencePose(
   // nearest the seed's, at which the foot's rotation relative to the shank
   // has no part about an axis the ankle lacks.
     const hip: IAutoMovieVector3 = hipOf(out[parent] ?? moment.base);
-    const line: IAutoMovieVector3 = subtract(
-      centre,
-      hip,
-    );
+    const line: IAutoMovieVector3 = subtract(centre, hip);
     const planned: IAutoMovieQuaternion = multiply(
       moment.rotation,
       ankle.childFrame.rotation,
@@ -179,10 +170,7 @@ export function preparePhysicalSwingReferencePose(
   ): IAutoMovieQuaternion {
       return multiply(
         inverse(
-          multiply(
-            poses[ankle!.parent]!.rotation,
-            ankle!.parentFrame.rotation,
-          ),
+          multiply(poses[ankle!.parent]!.rotation, ankle!.parentFrame.rotation),
         ),
         planned,
       );
@@ -190,9 +178,7 @@ export function preparePhysicalSwingReferencePose(
     if (lacked !== undefined && lengthVector3(line) > 1e-9) {
       const reached: Readonly<Record<string, IAutoMovieRigidTransform>> = out;
       const turnOf: (angleDeg: number) => IAutoMovieQuaternion =
-      prepareAxisAngle(
-        normalizeVector3(line),
-      );
+      prepareAxisAngle(normalizeVector3(line));
       function swivel(
       angle: number,
     ): Record<string, IAutoMovieRigidTransform> {
@@ -244,18 +230,12 @@ export function preparePhysicalSwingReferencePose(
     );
     const relative: IAutoMovieQuaternion = project(wanted(out));
     const turned: IAutoMovieQuaternion = normalize(
-      multiply(
-        multiply(socket, relative),
-        ankleInverse,
-      ),
+      multiply(multiply(socket, relative), ankleInverse),
     );
     const standing: IAutoMovieRigidTransform = {
       position: subtract(
         ankleOf(shank),
-        rotateVector(
-          turned,
-          ankle.childFrame.position,
-        ),
+        rotateVector(turned, ankle.childFrame.position),
       ),
       rotation: turned,
     };

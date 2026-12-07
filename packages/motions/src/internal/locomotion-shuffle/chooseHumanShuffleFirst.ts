@@ -3,8 +3,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanShuffle } from "./IHumanShuffle";
 
+import type { IHumanShuffle } from "./IHumanShuffle";
 
 /**
  * The foot that moves first: the foot that is not the pivot, else an airborne

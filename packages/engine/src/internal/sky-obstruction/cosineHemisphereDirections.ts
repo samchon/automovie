@@ -1,4 +1,8 @@
-import { IAutoMovieVector3, type IAutoMovieHemisphereDirections } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieHemisphereDirections,
+} from "@automovie/interface";
+
 import { length } from "../vectors/vector3/length";
 import { normalize } from "../vectors/vector3/normalize";
 import { AXIS_EPSILON } from "./AXIS_EPSILON";
@@ -18,9 +22,7 @@ export function cosineHemisphereDirections(
     );
   if (length(props.normal) <= AXIS_EPSILON)
     throw new Error("hemisphere sampling needs a non-zero normal");
-  const normal: IAutoMovieVector3 = normalize(
-    props.normal,
-  );
+  const normal: IAutoMovieVector3 = normalize(props.normal);
   // Duff et al.'s branchless orthonormal basis: `sign + normal.z` is never zero
   // because `sign` is chosen from the sign of `normal.z`, so there is no
   // singular pole to special-case.

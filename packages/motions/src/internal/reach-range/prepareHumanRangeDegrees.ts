@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanRange,
 } from "@automovie/interface";
 
-import { humanRangeAdmitAmount } from "./humanRangeAdmitAmount";
 import { humanRangeShareOf } from "../seeded-variation/humanRangeShareOf";
+import { humanRangeAdmitAmount } from "./humanRangeAdmitAmount";
 import { prepareHumanRangeChecked } from "./prepareHumanRangeChecked";
 import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
 

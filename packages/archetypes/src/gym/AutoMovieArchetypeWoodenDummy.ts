@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { WOODEN_DUMMY_BANDS } from "../internal/training-apparatus/WOODEN_DUMMY_BANDS";
 import { WOODEN_DUMMY_MIDDLE_TO_LEG } from "../internal/training-apparatus/WOODEN_DUMMY_MIDDLE_TO_LEG";
 import { WOODEN_DUMMY_UNITS } from "../internal/training-apparatus/WOODEN_DUMMY_UNITS";

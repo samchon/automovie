@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineText } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineText,
+} from "@automovie/engine";
 import type {
   AutoMovieFurnishingWall,
   IAutoMovieEnvironmentContribution,
@@ -11,6 +14,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieWallMount,
 } from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
@@ -228,4 +232,3 @@ export function furnishRoom(
     ...(mounts.length !== 0 ? { mounts } : {}),
   };
 }
-

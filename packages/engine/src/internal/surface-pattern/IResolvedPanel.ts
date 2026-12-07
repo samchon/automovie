@@ -1,4 +1,7 @@
-import type { IAutoMoviePatternPoint, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePatternPoint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * One panel's approximate orthonormal world basis and developed anchor.

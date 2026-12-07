@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEntryState, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { popliteal as seatedPopliteal } from "./popliteal";
 import { OFF_FLOOR as SEATED_OFF_FLOOR } from "./OFF_FLOOR";
 import { RATIO as SEATED_RATIO } from "./RATIO";
+import { popliteal as seatedPopliteal } from "./popliteal";
 
 /**
  * Whether a seated entry sits on a high seat with a foot off the floor, as a

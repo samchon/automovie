@@ -1,5 +1,5 @@
-import { closestSoftCordSegmentShares } from "./closestSoftCordSegmentShares";
 import type { ISoftCordBuffers } from "./ISoftCordBuffers";
+import { closestSoftCordSegmentShares } from "./closestSoftCordSegmentShares";
 import { prepareSoftCordPoint } from "./prepareSoftCordPoint";
 
 /**
@@ -12,7 +12,11 @@ export function prepareSeparateSoftCordSegments(
 ): (moment: ISoftCordBuffers, a: number, b: number) => boolean {
   return (moment: ISoftCordBuffers, a: number, b: number): boolean => {
     const { predicted, position, inverseMass }: typeof moment = moment;
-    const [s, t]: [number, number] = closestSoftCordSegmentShares(predicted, a, b);
+    const [s, t]: [number, number] = closestSoftCordSegmentShares(
+      predicted,
+      a,
+      b,
+    );
     const pointA: (
       buffer: Float64Array<ArrayBufferLike>,
       axis: number,

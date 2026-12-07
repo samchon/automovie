@@ -1,9 +1,13 @@
-import { AutoMovieEngineConvexFracture, type IAutoMovieEngineRefusal } from "@automovie/engine";
+import {
+  AutoMovieEngineConvexFracture,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 
 /**
@@ -91,7 +95,9 @@ export function fracture<Link extends string>(
     success: true,
     value: {
       instant: { name: "fracture", time },
-      at: (t: number): AutoMovieMotionProp.IFracturePlacement | null => (t < time ? null : placed),
+      at: (t: number): AutoMovieMotionProp.IFracturePlacement | null => (t < time
+        ? null
+        : placed),
     },
   };
 }

@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
-
 import { createStageSpongeRammerArchetype } from "../internal/hand-tool-geometry/createStageSpongeRammerArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Sponge Rammer. */

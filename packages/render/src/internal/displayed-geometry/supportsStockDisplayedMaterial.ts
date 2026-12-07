@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { isMaterial } from "../three-kinds/isMaterial";
+
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
+import { isMaterial } from "../three-kinds/isMaterial";
 import { matchesStockDisplayShader } from "./matchesStockDisplayShader";
 import { supportsStockDisplayedSurface } from "./supportsStockDisplayedSurface";
 

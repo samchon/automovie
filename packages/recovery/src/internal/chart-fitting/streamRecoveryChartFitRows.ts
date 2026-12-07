@@ -1,4 +1,5 @@
 import type { IAutoMovieRecoveryChartFitRows } from "@automovie/interface";
+
 import { computeRecoveryCubicBasis } from "./computeRecoveryCubicBasis";
 
 /**

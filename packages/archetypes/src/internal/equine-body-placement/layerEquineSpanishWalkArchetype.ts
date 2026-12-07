@@ -9,6 +9,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
@@ -57,14 +58,16 @@ export function layerEquineSpanishWalkArchetype<
         endEquineBar(terminal),
       ).z;
       const progress: number =
-        to === from
-          ? 0
-          : Math.max(0, Math.min(1, (now - from) / (to - from)));
+        to === from ? 0 : Math.max(0, Math.min(1, (now - from) / (to - from)));
       const places: readonly number[] = limb.bones.map((bone: string): number =>
-        model.findIndex((part: IAutoMovieModelPart): boolean => part.id === bone),
+        model.findIndex(
+          (part: IAutoMovieModelPart): boolean => part.id === bone,
+        ),
       );
       const share: number = Math.sin(Math.PI * progress);
-      const turn: IAutoMovieQuaternion = lift(-EQUINE_SPANISH_WALK_RAISE * share);
+      const turn: IAutoMovieQuaternion = lift(
+        -EQUINE_SPANISH_WALK_RAISE * share,
+      );
       const shoulder: IAutoMovieVector3 = startEquineBar(model[places[0]!]!);
       parts ??= model.slice();
 

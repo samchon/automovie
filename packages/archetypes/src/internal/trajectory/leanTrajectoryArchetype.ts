@@ -1,8 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /**
  * The lean a single-track vehicle holds on its trajectory: the angle from

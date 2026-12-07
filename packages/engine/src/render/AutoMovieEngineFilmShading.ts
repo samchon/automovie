@@ -6,6 +6,7 @@ import type {
   IAutoMovieSampleIrradianceVolume,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { irradianceGrid as irradianceGridInternal } from "../internal/film-shading/irradianceGrid";
 import { irradianceOf as irradianceOfInternal } from "../internal/film-shading/irradianceOf";
 import { projectIrradianceProbe as projectIrradianceProbeInternal } from "../internal/film-shading/projectIrradianceProbe";

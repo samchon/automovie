@@ -1,4 +1,8 @@
-import type { IAutoMovieSolidMesh, IAutoMovieSolidMeshLoop, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSolidMesh,
+  IAutoMovieSolidMeshLoop,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { solidMeshLoopAligned } from "../internal/solid-mesh/solidMeshLoopAligned";
 import { solidMeshLoopArc } from "../internal/solid-mesh/solidMeshLoopArc";

@@ -5,11 +5,12 @@ import type {
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { RUN_INTERRUPTS } from "../locomotion/RUN_INTERRUPTS";
 import { RUN_YIELDS } from "../locomotion/RUN_YIELDS";
 
@@ -23,8 +24,8 @@ export function prepareHumanRunAction(
     });
   const phases: IAutoMovieMotionHumanPhases<"travel" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "travel", length: base.end, fixed: true, event: false }],
-  });
+      phases: [{ name: "travel", length: base.end, fixed: true, event: false }],
+    });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: RUN_INTERRUPTS,
     yields: RUN_YIELDS,

@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryEventRegionSource,
   IAutoMovieRecoveryEventRegionTopology,
 } from "@automovie/interface";
+
 import type { IRecoveryEventRegionNode } from "./IRecoveryEventRegionNode";
 
 /**
@@ -152,12 +153,7 @@ export function createRecoveryEventRegionPorts(
   for (const [id, ports] of claims)
     if (ports.length > 1) {
       const occurrence: Occurrence = occurrenceById.get(id)!;
-      issue(
-        "overlapping-port-boundary-claims",
-        [occurrence.cell],
-        [id],
-        ports,
-      );
+      issue("overlapping-port-boundary-claims", [occurrence.cell], [id], ports);
     }
   result.issues.forEach((entry: Issue, i: number): void => {
     const components: Set<number> = new Set(

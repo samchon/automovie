@@ -21,13 +21,18 @@ export function fitWalkPaceTravelled(
   travel: (t: number) => number,
   longest: number,
 ): IWalkPace {
-  const T: number = props.period(Math.max(longest, WALK_PACE_FLOOR) / props.speed);
+  const T: number = props.period(
+    Math.max(longest, WALK_PACE_FLOOR) / props.speed,
+  );
   const complete: number = 1 - 1e-9;
   const opening: number = WALK_PACE_FIRST + props.ratio * T;
   const boundary: number = 1e-9;
   let bound: number = 1;
   while (travel(bound) < complete && bound < WALK_PACE_LONGEST) bound *= 2;
-  const latest: number = Math.max(2, Math.ceil((bound - opening) / T - boundary));
+  const latest: number = Math.max(
+    2,
+    Math.ceil((bound - opening) / T - boundary),
+  );
   // A completion within the boundary share of a stride keeps that strike.
   // The search returns the last candidate if no earlier strike qualifies.
   const firstClosing: (share: number) => number =

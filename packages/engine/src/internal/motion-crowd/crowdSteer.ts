@@ -1,44 +1,49 @@
-import type { IAutoMovieSteerCrowd, IAutoMovieCrowdAgent, IAutoMovieIntegrateMotionTrajectory, IAutoMovieSolveHalfPlaneProgram } from "@automovie/interface";
-import { solveHalfPlaneProgram } from "../optimization/solveHalfPlaneProgram";
+import type {
+  IAutoMovieCrowdAgent,
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieSolveHalfPlaneProgram,
+  IAutoMovieSteerCrowd,
+} from "@automovie/interface";
+
+import { AutoMovieEngineMotionCrowd } from "../../motion/AutoMovieEngineMotionCrowd";
+import type { ISteerCrowdContactLaw as IPrepareSteerCrowdContactSteerCrowdContactLaw } from "../crowd-motion/prepare-steer-crowd-contact/ISteerCrowdContactLaw";
+import { prepareSteerCrowdContact } from "../crowd-motion/prepareSteerCrowdContact";
+import type { IAgent as ISteerAutoMovieCrowdGeometryAgent } from "../crowd-motion/steer-auto-movie-crowd-geometry/IAgent";
+import type { IChange as ISteerAutoMovieCrowdGeometryChange } from "../crowd-motion/steer-auto-movie-crowd-geometry/IChange";
+import type { IFollowResult as ISteerAutoMovieCrowdGeometryFollowResult } from "../crowd-motion/steer-auto-movie-crowd-geometry/IFollowResult";
+import type { IHit as ISteerAutoMovieCrowdGeometryHit } from "../crowd-motion/steer-auto-movie-crowd-geometry/IHit";
+import type { IPath as ISteerAutoMovieCrowdGeometryPath } from "../crowd-motion/steer-auto-movie-crowd-geometry/IPath";
+import { compare as steerAutoMovieCrowdGeometryCompare } from "../crowd-motion/steer-auto-movie-crowd-geometry/compare";
+import { edgesOf as steerAutoMovieCrowdGeometryEdgesOf } from "../crowd-motion/steer-auto-movie-crowd-geometry/edgesOf";
+import { pathOf as steerAutoMovieCrowdGeometryPathOf } from "../crowd-motion/steer-auto-movie-crowd-geometry/pathOf";
+import { planAgent as steerAutoMovieCrowdGeometryPlanAgent } from "../crowd-motion/steer-auto-movie-crowd-geometry/planAgent";
+import { prepareCapacity } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareCapacity";
+import { prepareChange as steerAutoMovieCrowdGeometryPrepareChange } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareChange";
+import { prepareDiscs as steerAutoMovieCrowdGeometryPrepareDiscs } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareDiscs";
+import { prepareFollow as steerAutoMovieCrowdGeometryPrepareFollow } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareFollow";
+import { prepareFootprint } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareFootprint";
+import { prepareSignedDistance } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareSignedDistance";
+import { prepareVelocity } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareVelocity";
+import type { Distance as SteerCrowdContactsDistance } from "../crowd-motion/steer-crowd-contacts/Distance";
+import type { IResult as ISteerCrowdContactsResult } from "../crowd-motion/steer-crowd-contacts/IResult";
+import type { ISeated as ISteerCrowdContactsSeated } from "../crowd-motion/steer-crowd-contacts/ISeated";
+import type { Query as SteerCrowdNeighboursQuery } from "../crowd-motion/steer-crowd-neighbours/Query";
+import { prepareSteerCrowdNeighbours } from "../crowd-motion/steer-crowd-neighbours/prepareSteerCrowdNeighbours";
+import { steerCrowdContacts } from "../crowd-motion/steerCrowdContacts";
 import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
 import { admitMotionTrajectoryInterval } from "../motion-trajectory/integration/admitMotionTrajectoryInterval";
 import { integrateFixedMotionTrajectory } from "../motion-trajectory/integration/integrateFixedMotionTrajectory";
 import type { IMotionTrajectoryFixed } from "../motion-trajectory/sampling/IMotionTrajectoryFixed";
-import { prepareSteerCrowdContact } from "../crowd-motion/prepareSteerCrowdContact";
-import { steerCrowdContacts } from "../crowd-motion/steerCrowdContacts";
-import type { IAgent as ISteerAutoMovieCrowdGeometryAgent } from "../crowd-motion/steer-auto-movie-crowd-geometry/IAgent";
-import { planAgent as steerAutoMovieCrowdGeometryPlanAgent } from "../crowd-motion/steer-auto-movie-crowd-geometry/planAgent";
-import type { ISteerCrowdContactLaw as IPrepareSteerCrowdContactSteerCrowdContactLaw } from "../crowd-motion/prepare-steer-crowd-contact/ISteerCrowdContactLaw";
-import { compare as steerAutoMovieCrowdGeometryCompare } from "../crowd-motion/steer-auto-movie-crowd-geometry/compare";
-import type { IPath as ISteerAutoMovieCrowdGeometryPath } from "../crowd-motion/steer-auto-movie-crowd-geometry/IPath";
-import { pathOf as steerAutoMovieCrowdGeometryPathOf } from "../crowd-motion/steer-auto-movie-crowd-geometry/pathOf";
-import { prepareFollow as steerAutoMovieCrowdGeometryPrepareFollow } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareFollow";
-import { prepareCapacity } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareCapacity";
-import { prepareDiscs as steerAutoMovieCrowdGeometryPrepareDiscs } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareDiscs";
-import { prepareChange as steerAutoMovieCrowdGeometryPrepareChange } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareChange";
-import type { Query as SteerCrowdNeighboursQuery } from "../crowd-motion/steer-crowd-neighbours/Query";
-import { prepareSteerCrowdNeighbours } from "../crowd-motion/steer-crowd-neighbours/prepareSteerCrowdNeighbours";
-import type { IHit as ISteerAutoMovieCrowdGeometryHit } from "../crowd-motion/steer-auto-movie-crowd-geometry/IHit";
-import { edgesOf as steerAutoMovieCrowdGeometryEdgesOf } from "../crowd-motion/steer-auto-movie-crowd-geometry/edgesOf";
-import { prepareSignedDistance } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareSignedDistance";
-import { prepareFootprint } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareFootprint";
-import { prepareVelocity } from "../crowd-motion/steer-auto-movie-crowd-geometry/prepareVelocity";
-import type { Distance as SteerCrowdContactsDistance } from "../crowd-motion/steer-crowd-contacts/Distance";
-import type { IFollowResult as ISteerAutoMovieCrowdGeometryFollowResult } from "../crowd-motion/steer-auto-movie-crowd-geometry/IFollowResult";
-import type { IChange as ISteerAutoMovieCrowdGeometryChange } from "../crowd-motion/steer-auto-movie-crowd-geometry/IChange";
-import type { ISeated as ISteerCrowdContactsSeated } from "../crowd-motion/steer-crowd-contacts/ISeated";
-import type { IResult as ISteerCrowdContactsResult } from "../crowd-motion/steer-crowd-contacts/IResult";
-
-import { AutoMovieEngineMotionCrowd } from "../../motion/AutoMovieEngineMotionCrowd";
-import type { IWalker } from "./IWalker";
+import { solveHalfPlaneProgram } from "../optimization/solveHalfPlaneProgram";
 import type { IMeeting } from "./IMeeting";
-import type { IPush } from "./IPush";
-import { preparePush } from "./preparePush";
-import type { IPlaced } from "./IPlaced";
-import { preparePlaceObstacle } from "./preparePlaceObstacle";
 import type { IObstacleReader } from "./IObstacleReader";
+import type { IPlaced } from "./IPlaced";
+import type { IPush } from "./IPush";
 import type { ISteerCrowdTrajectory } from "./ISteerCrowdTrajectory";
+import type { IWalker } from "./IWalker";
 import { prepareAt } from "./prepareAt";
+import { preparePlaceObstacle } from "./preparePlaceObstacle";
+import { preparePush } from "./preparePush";
 
 /**
  * Plan trajectories for a crowd while agents anticipate nearby agents and
@@ -145,9 +150,7 @@ export function crowdSteer(
   const neighbours: (
     x: readonly number[],
     cell: number,
-  ) => SteerCrowdNeighboursQuery = prepareSteerCrowdNeighbours(
-    n,
-  );
+  ) => SteerCrowdNeighboursQuery = prepareSteerCrowdNeighbours(n);
   const pushed: (
     hit: ISteerAutoMovieCrowdGeometryHit | null,
   ) => IPush | null = preparePush(t0);
@@ -162,8 +165,7 @@ export function crowdSteer(
       const footprint = prepareFootprint(obstacle);
       const velocity = prepareVelocity(obstacle);
       return {
-        place: (t: number): IPlaced =>
-          placeObstacle(footprint(t), velocity(t)),
+        place: (t: number): IPlaced => placeObstacle(footprint(t), velocity(t)),
         distanceAt: (t: number): SteerCrowdContactsDistance =>
           prepareSignedDistance(
             steerAutoMovieCrowdGeometryEdgesOf(footprint(t)),
@@ -171,9 +173,7 @@ export function crowdSteer(
       };
     },
   );
-  const obstacleDistances = obstacleReaders.map(
-    ({ distanceAt }) => distanceAt,
-  );
+  const obstacleDistances = obstacleReaders.map(({ distanceAt }) => distanceAt);
 
   // The right-hand side over the stacked state [x, z, vx, vz] per agent in canonical order.
   function rate(
@@ -198,7 +198,10 @@ export function crowdSteer(
     );
     const near: SteerCrowdNeighboursQuery = neighbours(
       x,
-      Math.max(AutoMovieEngineMotionCrowd.NEIGHBOURHOOD, 2 * (widest + fastest * t0)),
+      Math.max(
+        AutoMovieEngineMotionCrowd.NEIGHBOURHOOD,
+        2 * (widest + fastest * t0),
+      ),
     );
     const dx: number[] = new Array<number>(4 * n).fill(0);
     const placed: readonly IPlaced[] = obstacleReaders.map(
@@ -310,8 +313,7 @@ export function crowdSteer(
       for (const obstacle of placed) {
         const { distance, polygon, velocity }: IPlaced = obstacle;
         const gap: number = distance(px, pz, normal) - agent.radius;
-        if (!(gap <= (pace + obstacle.speed) * t0))
-          continue;
+        if (!(gap <= (pace + obstacle.speed) * t0)) continue;
         reached.push(obstacle);
         const ux: number = vx - velocity.x;
         const uz: number = vz - velocity.z;
@@ -387,12 +389,7 @@ export function crowdSteer(
       }
       // The obstacles' half-planes stay hard when the program is infeasible: walkers may crowd one another but not enter an obstacle.
       const moved: IAutoMovieSolveHalfPlaneProgram.IPoint =
-        solveHalfPlaneProgram(
-          lines,
-          top,
-          { x: vx, y: vz },
-          hard,
-        ).point;
+        solveHalfPlaneProgram(lines, top, { x: vx, y: vz }, hard).point;
       dx[4 * k] = moved.x;
       dx[4 * k + 1] = moved.y;
       dx[4 * k + 2] = ax;

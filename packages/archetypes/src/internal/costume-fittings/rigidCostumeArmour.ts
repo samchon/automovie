@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 /**
  * A unit-scale frame as the rigid offset the worn record takes.

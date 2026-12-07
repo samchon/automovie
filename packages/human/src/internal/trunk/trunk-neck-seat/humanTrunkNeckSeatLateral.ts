@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanTrunkNeckSeat, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkNeckSeat,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 import { HUMAN_TRUNK_NECK_SEAT_STEP } from "./HUMAN_TRUNK_NECK_SEAT_STEP";
 import { humanTrunkNeckSeatRingAt } from "./humanTrunkNeckSeatRingAt";

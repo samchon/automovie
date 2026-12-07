@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieScheduleContext } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieScheduleContext,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-
 import type { DemandAxis } from "./prepare-place-demanded-human-performer/DemandAxis";
 
 /**

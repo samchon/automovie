@@ -4,12 +4,13 @@ import type {
   IAutoMovieSamplePhysicalTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
+import { preparePhysicalAuthoredCenter } from "../physical-ownership/preparePhysicalAuthoredCenter";
 import type { IPhysicalSpanPosePlacedLimb } from "./IPhysicalSpanPosePlacedLimb";
 import { preparePhysicalSpanPoseLimbs } from "./preparePhysicalSpanPoseLimbs";
-import { preparePhysicalAuthoredCenter } from "../physical-ownership/preparePhysicalAuthoredCenter";
 
 export function preparePhysicalSpanPoseHand(
   bound: IAutoMovieEnginePhysicalBinding,
@@ -23,7 +24,9 @@ export function preparePhysicalSpanPoseHand(
   const center: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalAuthoredCenter
   > = preparePhysicalAuthoredCenter(body.profile);
-  const limbs: readonly IPhysicalSpanPosePlacedLimb[] = preparePhysicalSpanPoseLimbs(body);
+  const limbs: readonly IPhysicalSpanPosePlacedLimb[] = preparePhysicalSpanPoseLimbs(
+    body,
+  );
   return (
     state: IAutoMoviePhysicalRecoveryState | undefined,
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,

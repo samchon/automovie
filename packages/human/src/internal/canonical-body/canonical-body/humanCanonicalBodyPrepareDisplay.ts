@@ -1,4 +1,10 @@
-import type { IAutoMovieHumanBindBone, IAutoMovieHumanBonePlacement, IAutoMovieHumanCanonicalBody, IAutoMoviePose, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBindBone,
+  IAutoMovieHumanBonePlacement,
+  IAutoMovieHumanCanonicalBody,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import { humanCanonicalBodyFlip } from "./humanCanonicalBodyFlip";
 import { humanCanonicalBodyPlacer } from "./humanCanonicalBodyPlacer";
@@ -20,7 +26,9 @@ export function humanCanonicalBodyPrepareDisplay(
   );
   const placed: (
     pose: IAutoMoviePose,
-  ) => IAutoMovieHumanCanonicalBody.IPlacement[] = humanCanonicalBodyPlacer(body);
+  ) => IAutoMovieHumanCanonicalBody.IPlacement[] = humanCanonicalBodyPlacer(
+    body,
+  );
   return {
     bones,
     posed: (pose: IAutoMoviePose): IAutoMovieHumanBonePlacement[] =>

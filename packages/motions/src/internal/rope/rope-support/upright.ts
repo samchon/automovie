@@ -1,30 +1,39 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanRope, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanDefault, IAutoMovieVector3, AutoMovieHumanSide, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanLieDown } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanRope,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { prepareBaseRopeStations } from "../../jump-rope/prepareBaseRopeStations";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { prepareBaseRopeStations } from "../../jump-rope/prepareBaseRopeStations";
+import { UP } from "../../reference-frames/UP";
 import { prepareRopeFastSlide } from "../prepareRopeFastSlide";
 import { prepareRopeRappel } from "../prepareRopeRappel";
-
-import type { UprightP } from "./UprightP";
+import type { IClock as IRopeHoldsClock } from "../rope-holds/IClock";
+import type { IOn as IRopeHoldsOn } from "../rope-holds/IOn";
+import type { IStep as IRopeHoldsStep } from "../rope-holds/IStep";
+import { clock as ropeHoldsClock } from "../rope-holds/clock";
+import { on as ropeHoldsOn } from "../rope-holds/on";
+import { oneFootAtATime as ropeHoldsOneFootAtATime } from "../rope-holds/oneFootAtATime";
+import { prepareToward as ropeHoldsPrepareToward } from "../rope-holds/prepareToward";
 import type { ILine as IRopeLineLine } from "../rope-line/ILine";
+import { prepareAtHeight } from "../rope-line/prepareAtHeight";
 import { read as ropeLineRead } from "../rope-line/read";
 import { refusal as ropeLineRefusal } from "../rope-line/refusal";
-import type { IOn as IRopeHoldsOn } from "../rope-holds/IOn";
-import { on as ropeHoldsOn } from "../rope-holds/on";
-import { prepareAtHeight } from "../rope-line/prepareAtHeight";
-import { prepareToward as ropeHoldsPrepareToward } from "../rope-holds/prepareToward";
-import { UP } from "../../reference-frames/UP";
-import type { IStep as IRopeHoldsStep } from "../rope-holds/IStep";
 import { UPRIGHT } from "../rope-support-2/UPRIGHT";
 import { CLIMB } from "./CLIMB";
-import type { IClock as IRopeHoldsClock } from "../rope-holds/IClock";
-import { clock as ropeHoldsClock } from "../rope-holds/clock";
-import { oneFootAtATime as ropeHoldsOneFootAtATime } from "../rope-holds/oneFootAtATime";
+import type { UprightP } from "./UprightP";
 
 /*
  * Climbs and descents of an upright rope on the hang base: a climb moves one
@@ -107,9 +116,7 @@ export function upright(
       : undefined;
   const rise: number = p.kind === "climb" ? Math.max(0, p.rise) : 0;
   const top: number =
-    p.kind === "climb"
-      ? start + rise
-      : Math.max(hands!.left.y, hands!.right.y);
+    p.kind === "climb" ? start + rise : Math.max(hands!.left.y, hands!.right.y);
   if (top > line.high.y)
     throw ropeLineRefusal(
       p.kind === "climb" ? "rise" : "line",
@@ -269,9 +276,7 @@ export function upright(
     let right: number = hands!.right.y;
     let left: number = hands!.left.y;
     // The feet's holds of the last stance, the left then the right.
-    let feet: IAutoMovieMotionHumanBase.IHold[] = locked(
-      Math.min(right, left),
-    );
+    let feet: IAutoMovieMotionHumanBase.IHold[] = locked(Math.min(right, left));
     steps.push(
       stance(
         "onRope",
@@ -306,12 +311,7 @@ export function upright(
     steps.push(
       stance(
         "floorLeft",
-        [
-          ground("left"),
-          lockedRight,
-          hand("right", right),
-          hand("left", left),
-        ],
+        [ground("left"), lockedRight, hand("right", right), hand("left", left)],
         undefined,
         duration,
         true,

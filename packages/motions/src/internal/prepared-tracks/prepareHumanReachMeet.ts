@@ -24,36 +24,36 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanLimbKey } from "./IHumanLimbKey";
-import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
-import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
-import { prepareHumanCurve } from "./prepareHumanCurve";
-import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { radiansHumanCurve } from "./radiansHumanCurve";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import {
   preparePlaceHumanHandSurface,
 } from "../hand-placement/preparePlaceHumanHandSurface";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
+import { SIDES as HUMAN_HAND_SIDES } from "../reference-frames/SIDES";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { SIDES as HUMAN_HAND_SIDES } from "../reference-frames/SIDES";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
-import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
+import { CONTACT_TURNS } from "./prepare-human-reach-meet/CONTACT_TURNS";
 import type { IMeetKey } from "./prepare-human-reach-meet/IMeetKey";
 import type { IMeetPose } from "./prepare-human-reach-meet/IMeetPose";
-import { CONTACT_TURNS } from "./prepare-human-reach-meet/CONTACT_TURNS";
-import { meetSurface } from "./prepare-human-reach-meet/meetSurface";
 import { leftRegion } from "./prepare-human-reach-meet/leftRegion";
 import { meetRotation } from "./prepare-human-reach-meet/meetRotation";
+import { meetSurface } from "./prepare-human-reach-meet/meetSurface";
+import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
+import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { radiansHumanCurve } from "./radiansHumanCurve";
 
 /**
  * Place the contact surfaces on one frame and prepare two keyed reaches.

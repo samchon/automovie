@@ -1,7 +1,7 @@
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderSectionRenderer } from "../../scene/IAutoMovieRenderSectionRenderer";
-import { countDrawSeeks } from "./countDrawSeeks";
 import type { IDrawPlacement } from "./IDrawPlacement";
+import { countDrawSeeks } from "./countDrawSeeks";
 
 /**
  * Open the placement of a draw page's subject, with no inspection applied, no

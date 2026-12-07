@@ -1,16 +1,16 @@
 import type {
   IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
-import { readRotatedVector } from "../../rotation/readRotatedVector";
-import { readGjkCorePoints } from "./readGjkCorePoints";
-import { add as addVector3 } from "../../vectors/vector3/add";
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { readRotatedVector } from "../../rotation/readRotatedVector";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { readGjkCorePoints } from "./readGjkCorePoints";
 
 /**
  * Prepare a shape as a support solid at its parent pose, in world metres.

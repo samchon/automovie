@@ -1,4 +1,13 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMoviePoseJointCodec, IAutoMoviePoseRig, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMoviePoseJointCodec,
+  IAutoMoviePoseRig,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { prepareJointComposer } from "../kinematics/forward-kinematics/prepareJointComposer";
@@ -13,12 +22,7 @@ export function preparePoseJointCodec(
   rig?: IAutoMoviePoseRig,
 ): IAutoMoviePoseJointCodec.ICodec {
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    rig === undefined
-      ? {}
-      : skeletonJointAxes(
-          rig.skeleton,
-          rig.jointAxes,
-        );
+    rig === undefined ? {} : skeletonJointAxes(rig.skeleton, rig.jointAxes);
   const declared: (IAutoMovieJointConstraint | null | undefined)[] = [];
   for (const bone of rig?.skeleton.bones ?? [])
     declared[BONE_INDEX[bone.bone]] = bone.constraint ?? null;

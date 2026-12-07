@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -21,41 +25,25 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type {
-  IAdmittedStagger,
-} from "../../balance/stagger-recovery/IAdmittedStagger";
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { humanTimingSeconds } from "../../balance/humanTimingSeconds";
-import { planHumanAction } from "../../../action-preparation/planHumanAction";
-import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../../law/AutoMovieMotionHumanRefusal";
 import {
-  prepareHumanFrameLocal,
-} from "../../../reference-frames/prepareHumanFrameLocal";
-import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
-import {
-  prepareReadHumanFoot,
-} from "../../../foot-support/prepareReadHumanFoot";
-import {
   AutoMovieMotionHumanReaction,
 } from "../../../../reaction/AutoMovieMotionHumanReaction";
-import { collapse } from "../../fall/collapse";
+import { planHumanAction } from "../../../action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
+import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import {
-  STAGGER_FIRST_LANDING,
-} from "../../balance/stagger/STAGGER_FIRST_LANDING";
+  entry as humanSupportCarryEntry,
+} from "../../../carrier-support/human-support-carry/entry";
 import {
-  planRecoveredStagger,
-} from "../../balance/stagger/planRecoveredStagger";
-import { staggerRecovery } from "../../balance/staggerRecovery";
-import { PERTURB_ACTION_ACCEPTS } from "./PERTURB_ACTION_ACCEPTS";
-import { PERTURB_ACTION_INTERRUPTS } from "./PERTURB_ACTION_INTERRUPTS";
-import { PERTURB_ACTION_PHYSICAL } from "./PERTURB_ACTION_PHYSICAL";
-import { preparePerturbStepTime } from "./preparePerturbStepTime";
+  posture as humanSupportCarryPosture,
+} from "../../../carrier-support/human-support-carry/posture";
+import {
+  prepareOf,
+} from "../../../carrier-support/human-support-carry/prepareOf";
 import {
   entered,
 } from "../../../carrier-support/human-support-frame/entered";
@@ -63,22 +51,35 @@ import {
   prepareAt,
 } from "../../../carrier-support/human-support-frame/prepareAt";
 import {
-  entry as humanSupportCarryEntry,
-} from "../../../carrier-support/human-support-carry/entry";
+  prepareReadHumanFoot,
+} from "../../../foot-support/prepareReadHumanFoot";
 import {
   prepare,
 } from "../../../grappling/human-force-response/prepare";
 import {
-  prepareOf,
-} from "../../../carrier-support/human-support-carry/prepareOf";
+  prepareHumanFrameLocal,
+} from "../../../reference-frames/prepareHumanFrameLocal";
+import { humanTimingSeconds } from "../../balance/humanTimingSeconds";
+import type {
+  IAdmittedStagger,
+} from "../../balance/stagger-recovery/IAdmittedStagger";
 import {
-  posture as humanSupportCarryPosture,
-} from "../../../carrier-support/human-support-carry/posture";
+  STAGGER_FIRST_LANDING,
+} from "../../balance/stagger/STAGGER_FIRST_LANDING";
+import {
+  planRecoveredStagger,
+} from "../../balance/stagger/planRecoveredStagger";
+import { staggerRecovery } from "../../balance/staggerRecovery";
+import { collapse } from "../../fall/collapse";
+import { PERTURB_ACTION_ACCEPTS } from "./PERTURB_ACTION_ACCEPTS";
+import { PERTURB_ACTION_INTERRUPTS } from "./PERTURB_ACTION_INTERRUPTS";
+import { PERTURB_ACTION_PHYSICAL } from "./PERTURB_ACTION_PHYSICAL";
+import type { PlanAsked } from "./prepare-perturb/PlanAsked";
+import type { PlanChosen } from "./prepare-perturb/PlanChosen";
+import { SOCKETS } from "./prepare-perturb/SOCKETS";
 import { absorb } from "./prepare-perturb/absorb";
 import { prepareDecide } from "./prepare-perturb/prepareDecide";
-import type { PlanChosen } from "./prepare-perturb/PlanChosen";
-import type { PlanAsked } from "./prepare-perturb/PlanAsked";
-import { SOCKETS } from "./prepare-perturb/SOCKETS";
+import { preparePerturbStepTime } from "./preparePerturbStepTime";
 
 /**
  * Plan a perturbation.
@@ -299,10 +300,7 @@ export function preparePerturb(
     ): IAutoMovieMotionHumanActionPlan.Read {
       return (t, projection, evaluation) => {
         const carry = carryAt(context.offset + t);
-        return humanSupportCarryPosture(
-          carry,
-          read(t, projection, evaluation),
-        );
+        return humanSupportCarryPosture(carry, read(t, projection, evaluation));
       };
     }
     return finished({
@@ -333,7 +331,12 @@ export function preparePerturb(
   function finished(
     motion: IAutoMovieMotionHumanPrepared,
   ): IAutoMovieMotionHumanPrepared {
-    return { ...motion, physical: PERTURB_ACTION_PHYSICAL, accepts: PERTURB_ACTION_ACCEPTS, interrupts: PERTURB_ACTION_INTERRUPTS };
+    return {
+      ...motion,
+      physical: PERTURB_ACTION_PHYSICAL,
+      accepts: PERTURB_ACTION_ACCEPTS,
+      interrupts: PERTURB_ACTION_INTERRUPTS,
+    };
   }
   if (chosen === "step") {
     if (outcome.steps.length > 1)

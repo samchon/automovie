@@ -1,12 +1,12 @@
 import type { IAutoMovieSurfaceGraphicLayerText } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
+import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
 import { createSurfaceGraphicText } from "./createSurfaceGraphicText";
 import { createSystemTextTexture } from "./createSystemTextTexture";
-import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
-import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
 import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
 
 /**

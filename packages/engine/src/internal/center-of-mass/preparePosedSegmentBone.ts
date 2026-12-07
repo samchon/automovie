@@ -1,4 +1,8 @@
-import type { IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 /*
  * Prepare the posed bone a segment rides on, by its bone's index; a missing bone

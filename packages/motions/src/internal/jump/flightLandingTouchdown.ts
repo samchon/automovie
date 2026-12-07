@@ -1,5 +1,11 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
+
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { prepareFindPreparedSegment } from "../prepared-track-sampling/prepareFindPreparedSegment";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";

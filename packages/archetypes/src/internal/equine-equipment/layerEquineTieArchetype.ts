@@ -3,25 +3,19 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-
-import { layerEquineLine } from "./layerEquineLine";
-
 import type { AutoMovieArchetypeEquineTie } from "../../animals/AutoMovieArchetypeEquineTie";
-
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { endEquineTieArchetype } from "../equine-body-placement/endEquineTieArchetype";
 import { UP } from "../world-axes/UP";
+import { layerEquineLine } from "./layerEquineLine";
 
 /** Tie an equid's lead to a ring and untie it. */
 export function layerEquineTieArchetype<Id extends string, D extends string>(

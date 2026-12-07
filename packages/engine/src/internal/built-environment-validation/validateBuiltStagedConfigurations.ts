@@ -10,11 +10,11 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { appendCombinedStateDefects } from "./appendCombinedStateDefects";
-import { cannotRepresentWorldTrs } from "./cannotRepresentWorldTrs";
-import { SHEAR_ADVICE } from "./SHEAR_ADVICE";
 import { environmentWorldMatrices } from "../built-operation/environmentWorldMatrices";
 import { elementSubtree } from "../built-topology/elementSubtree";
+import { SHEAR_ADVICE } from "./SHEAR_ADVICE";
+import { appendCombinedStateDefects } from "./appendCombinedStateDefects";
+import { cannotRepresentWorldTrs } from "./cannotRepresentWorldTrs";
 
 export function validateBuiltStagedConfigurations(
   environment: IAutoMovieBuiltEnvironment,

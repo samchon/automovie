@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { LongImplementDrawModel } from "../internal/hand-tool-geometry/LongImplementDrawModel";
-
 import { createFishingRodArchetype } from "../internal/hand-tool-geometry/createFishingRodArchetype";
 
 /** Creates a Daiwa Ninja X spinning rod archetype standing on its butt. */

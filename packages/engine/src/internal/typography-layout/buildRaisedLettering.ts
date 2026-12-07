@@ -1,8 +1,15 @@
-import type { IAutoMovieBuildTextGeometry, IAutoMovieFontGlyph, IAutoMovieLayoutText, IAutoMovieMesh, IAutoMoviePlanarRegion } from "@automovie/interface";
+import type {
+  IAutoMovieBuildTextGeometry,
+  IAutoMovieFontGlyph,
+  IAutoMovieLayoutText,
+  IAutoMovieMesh,
+  IAutoMoviePlanarRegion,
+} from "@automovie/interface";
+
 import { extrudePlanarRegion } from "../planar-region/extrudePlanarRegion";
+import { TOLERANCE } from "./TOLERANCE";
 import { layoutText } from "./layoutText";
 import { regionsOfGlyph } from "./regionsOfGlyph";
-import { TOLERANCE } from "./TOLERANCE";
 
 export function buildRaisedLettering(
   props: IAutoMovieBuildTextGeometry.IRaisedProps,

@@ -1,10 +1,20 @@
-import type { IAutoMovieHumanFootSource, IAutoMovieHumanLegSourceFamily, IAutoMovieHumanLegWalk, IAutoMovieHumanSiteRegionControls, IAutoMovieHumanSourceDefinition, IAutoMovieHumanWalkPart, IAutoMovieResult, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootSource,
+  IAutoMovieHumanLegSourceFamily,
+  IAutoMovieHumanLegWalk,
+  IAutoMovieHumanSiteRegionControls,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanWalkPart,
+  IAutoMovieResult,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
+import { humanSiteRegionControlsCreate } from "../../calibration/site-region-controls/humanSiteRegionControlsCreate";
 import { humanFootSourceFromRegion } from "../../foot/foot-source/humanFootSourceFromRegion";
 import { humanLegRegionFromControls } from "../leg-region/humanLegRegionFromControls";
 import { humanLegWalkReparent } from "../leg-walk/humanLegWalkReparent";
 import { humanLegWalkSource } from "../leg-walk/humanLegWalkSource";
-import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
-import { humanSiteRegionControlsCreate } from "../../calibration/site-region-controls/humanSiteRegionControlsCreate";
 
 /**
  * Own the lazy base and explicit completion without a global registry.
@@ -32,12 +42,7 @@ export function humanLegSourceFamilyCreate(
     }
     try {
       const chartResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> =
-        humanLegWalkSource(
-          input.name,
-          input.bones,
-          input.law,
-          input.gap,
-        );
+        humanLegWalkSource(input.name, input.bones, input.law, input.gap);
       if (!chartResult.success) throw new Error(chartResult.reason);
       const chart: IAutoMovieHumanWalkPart.ISource = chartResult.value;
       const controls: IAutoMovieHumanSiteRegionControls.IOutput =

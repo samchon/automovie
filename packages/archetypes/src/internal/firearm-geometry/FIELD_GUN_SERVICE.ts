@@ -21,7 +21,10 @@ export const FIELD_GUN_SERVICE: Readonly<IFieldGunService> = {
   recoil: { least: 1.5 * FIELD_GUN_YARD, most: 2 * FIELD_GUN_YARD },
   lanyard: 12 * AutoMovieArchetypeUnits.FOOT,
   line: 0.2 * AutoMovieArchetypeUnits.INCH,
-  toggle: { diameter: 0.75 * AutoMovieArchetypeUnits.INCH, length: 4 * AutoMovieArchetypeUnits.INCH },
+  toggle: {
+    diameter: 0.75 * AutoMovieArchetypeUnits.INCH,
+    length: 4 * AutoMovieArchetypeUnits.INCH,
+  },
   tube: 1.75 * AutoMovieArchetypeUnits.INCH,
   wire: 3.4 * AutoMovieArchetypeUnits.INCH,
   handspike: 53 * AutoMovieArchetypeUnits.INCH,

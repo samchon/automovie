@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
-import type { IEquineHarnessPassesResult } from "./IEquineHarnessPassesResult";
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
+import type { IEquineHarnessPassesResult } from "./IEquineHarnessPassesResult";
 import { chestEquineHarness } from "./chestEquineHarness";
 
 /**

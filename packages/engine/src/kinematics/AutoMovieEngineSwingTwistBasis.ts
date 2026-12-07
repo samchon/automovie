@@ -4,14 +4,14 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { RAD2DEG } from "../internal/rotation/quaternion/RAD2DEG";
-import { clamp as clampOwner } from "../internal/scalar-arithmetic/scalarArithmetic/clamp";
 import { SWING_TWIST_RAYS } from "../internal/kinematics/swing-twist/SWING_TWIST_RAYS";
-import { swingTwistBasisOf } from "../internal/kinematics/swing-twist/swingTwistBasisOf";
-import { swingTwistBasisFromNormalized } from "../internal/kinematics/swing-twist/swingTwistBasisFromNormalized";
 import { prepareSwingTwistAzimuth } from "../internal/kinematics/swing-twist/prepareSwingTwistAzimuth";
 import { prepareSwingTwistDirection } from "../internal/kinematics/swing-twist/prepareSwingTwistDirection";
 import { prepareSwingTwistRay } from "../internal/kinematics/swing-twist/prepareSwingTwistRay";
+import { swingTwistBasisFromNormalized } from "../internal/kinematics/swing-twist/swingTwistBasisFromNormalized";
+import { swingTwistBasisOf } from "../internal/kinematics/swing-twist/swingTwistBasisOf";
+import { RAD2DEG } from "../internal/rotation/quaternion/RAD2DEG";
+import { clamp as clampOwner } from "../internal/scalar-arithmetic/scalarArithmetic/clamp";
 
 /**
  * The frame a ball joint's swing and twist are read in: its unit axes, the

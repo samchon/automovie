@@ -17,7 +17,9 @@ import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
 export function measureSoftDomainPieces(
   domain: Pick<IAutoMovieIndexedSoftCloth, "id" | "rest" | "mass" | "indices">,
 ): IAutoMovieMeshPiece[] {
-  const vertices: number[] = domain.mass.map((_, particle: number): number => particle);
+  const vertices: number[] = domain.mass.map(
+    (_, particle: number): number => particle,
+  );
   return measureMeshPieces(
     {
       positions: domain.rest,
@@ -27,7 +29,10 @@ export function measureSoftDomainPieces(
       skin: null,
       physicalVertices: {
         sources: vertices.map(
-          (id: number): IAutoMovieMeshPhysicalSource => ({ domain: domain.id, id }),
+          (id: number): IAutoMovieMeshPhysicalSource => ({
+            domain: domain.id,
+            id,
+          }),
         ),
         vertices,
       },

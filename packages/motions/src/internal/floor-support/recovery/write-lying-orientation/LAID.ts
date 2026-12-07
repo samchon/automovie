@@ -1,5 +1,6 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import { LEFT } from "../../../reference-frames/LEFT";
 
 /** The quarter turn back from standing to supine. */

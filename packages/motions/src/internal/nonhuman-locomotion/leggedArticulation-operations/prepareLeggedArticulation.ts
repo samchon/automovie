@@ -1,20 +1,29 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { ZERO } from "../../reference-frames/ZERO";
 import type { ILeggedArticulationKey } from "./ILeggedArticulationKey";
 import type { LeggedArticulationGuide } from "./LeggedArticulationGuide";
-import { ZERO } from "../../reference-frames/ZERO";
-import { readLeggedArticulationExp } from "./readLeggedArticulationExp";
-import { readLeggedArticulationLog } from "./readLeggedArticulationLog";
 import type { ISegment } from "./prepareLeggedArticulation-operations/ISegment";
 import { hermite } from "./prepareLeggedArticulation-operations/hermite";
 import { inverseRightJacobian } from "./prepareLeggedArticulation-operations/inverseRightJacobian";
+import { readLeggedArticulationExp } from "./readLeggedArticulationExp";
+import { readLeggedArticulationLog } from "./readLeggedArticulationLog";
 
 export function prepareLeggedArticulation(keys: readonly ILeggedArticulationKey[]): LeggedArticulationGuide {
-  const times: readonly number[] = keys.map((key: ILeggedArticulationKey): number => key.time);
+  const times: readonly number[] = keys.map(
+    (key: ILeggedArticulationKey): number => key.time,
+  );
   const last: number = times.length - 1;
   const spans: number[] = [];
-  for (let i: number = 0; i < last; ++i)
-    spans.push(times[i + 1]! - times[i]!);
+  for (let i: number = 0; i < last; ++i) spans.push(times[i + 1]! - times[i]!);
   // Per link: each segment's start rotation and its polynomial in that
   // rotation's own tangent space, so no reference rotation enters.
   const starts: IAutoMovieQuaternion[][] = [];

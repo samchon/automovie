@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieMotionEvent } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import type { ISwing as IPrepareStepFootworkSwing } from "./ISwing";
 

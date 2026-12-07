@@ -1,11 +1,15 @@
-import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftSectionBoundaryControls, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionBoundary,
+  IAutoMovieLoftSectionBoundaryControls,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { CHAIN } from "./CHAIN";
 import { chained } from "./chained";
-import { valid } from "./valid";
 import { control } from "./control";
 import { copy } from "./copy";
 import { transform } from "./transform";
+import { valid } from "./valid";
 
 /**
  * Bridge two section endpoints by a scalar Hermite law.

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanManipulate,
 } from "@automovie/interface";
+
 import { MANIPULATE_REACH_SHARE } from "./MANIPULATE_REACH_SHARE";
 import { manipulatePlan } from "./manipulatePlan";
 import { readManipulateInterval } from "./readManipulateInterval";

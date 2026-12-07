@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { PARALLEL_BARS_BANDS } from "../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
 import { PARALLEL_BARS_SET } from "../internal/suspended-apparatus/PARALLEL_BARS_SET";
 import { PARALLEL_BARS_UNITS } from "../internal/suspended-apparatus/PARALLEL_BARS_UNITS";

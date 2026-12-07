@@ -1,10 +1,10 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
-import { productArchetypeMassArithmetic } from "./productArchetypeMassArithmetic";
 import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
 import type { IArchetypeMassArithmeticDyadic } from "./IArchetypeMassArithmeticDyadic";
 import { addArchetypeMassArithmetic } from "./addArchetypeMassArithmetic";
 import { multiplyArchetypeMassArithmetic } from "./multiplyArchetypeMassArithmetic";
+import { productArchetypeMassArithmetic } from "./productArchetypeMassArithmetic";
 
 /**
  * Form a positive local weight without admitting lost subnormal precision.

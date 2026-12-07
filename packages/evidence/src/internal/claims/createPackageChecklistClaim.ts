@@ -5,10 +5,10 @@ import type {
 } from "@wrtnlabs/evidence";
 
 import { PRODUCTION_CONTRACTS } from "../PRODUCTION_CONTRACTS";
-import type { IPackageChecklistClaimProps } from "./IPackageChecklistClaimProps";
-import type { IWorkContractAddress } from "./IWorkContractAddress";
 import { BODY_ROOT } from "../manuscript/BODY_ROOT";
 import { createEvidenceFiles } from "../manuscript/createEvidenceFiles";
+import type { IPackageChecklistClaimProps } from "./IPackageChecklistClaimProps";
+import type { IWorkContractAddress } from "./IWorkContractAddress";
 import { workContractAddress } from "./workContractAddress";
 
 /**

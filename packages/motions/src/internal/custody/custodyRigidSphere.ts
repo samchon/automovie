@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanProp, IAutoMoviePhysicalShapeSphere, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanProp,
+  IAutoMoviePhysicalShapeSphere,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 
 /**

@@ -6,17 +6,17 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
+import { prepareHumanMaterialThread } from "../apparel/hands/prepareHumanMaterialThread";
+import { prepareHumanThreadSleeve as prepareSleeve } from "../apparel/hands/prepareHumanThreadSleeve";
+import { prepareHumanReachClosedCollar } from "../apparel/overhead/prepareHumanReachClosedCollar";
+import { refuseHumanThreadTimes as threadTimes } from "../apparel/overhead/refuseHumanThreadTimes";
+import { prepareHumanMaterialTrouser } from "../apparel/prepareHumanMaterialTrouser";
+import { prepareHumanMaterialSock } from "../footwear/prepareHumanMaterialSock";
+import { prepareHumanReachFootwear } from "../footwear/prepareHumanReachFootwear";
+import { prepareHumanMaterialGlove } from "../prepared-tracks/prepareHumanMaterialGlove";
+import { prepareHumanReachRemoveClosedCollar } from "../prepared-tracks/prepareHumanReachRemoveClosedCollar";
 import { planHumanAction } from "./planHumanAction";
 import { prepareHumanPlan } from "./prepareHumanPlan";
-import { prepareHumanMaterialGlove } from "../prepared-tracks/prepareHumanMaterialGlove";
-import { prepareHumanMaterialSock } from "../footwear/prepareHumanMaterialSock";
-import { prepareHumanMaterialThread } from "../apparel/hands/prepareHumanMaterialThread";
-import { prepareHumanMaterialTrouser } from "../apparel/prepareHumanMaterialTrouser";
-import { prepareHumanReachClosedCollar } from "../apparel/overhead/prepareHumanReachClosedCollar";
-import { prepareHumanReachFootwear } from "../footwear/prepareHumanReachFootwear";
-import { prepareHumanReachRemoveClosedCollar } from "../prepared-tracks/prepareHumanReachRemoveClosedCollar";
-import { prepareHumanThreadSleeve as prepareSleeve } from "../apparel/hands/prepareHumanThreadSleeve";
-import { refuseHumanThreadTimes as threadTimes } from "../apparel/overhead/refuseHumanThreadTimes";
 
 /** Fit the staged wearable pass on the commanded clock. */
 export function prepareHumanReachThread<Instant extends string>(

@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createTransitBusArchetype } from "../internal/road-vehicle-geometry/createTransitBusArchetype";
 
 /** Constructs a low-floor city bus with passenger contacts and door controls. */

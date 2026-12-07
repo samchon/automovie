@@ -1,6 +1,6 @@
 import type { IQuadrupedPelvisHip } from "./IQuadrupedPelvisHip";
-import { searchQuadrupedPelvis } from "./searchQuadrupedPelvis";
 import { lowestQuadrupedPelvis } from "./lowestQuadrupedPelvis";
+import { searchQuadrupedPelvis } from "./searchQuadrupedPelvis";
 
 /**
  * The highest root translation at which one turn of the pelvis within range

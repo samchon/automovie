@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SCUBA_SET_BANDS } from "../internal/wearable-geometry/SCUBA_SET_BANDS";
 import { SCUBA_SET_UNITS } from "../internal/wearable-geometry/SCUBA_SET_UNITS";
 import { createScubaSetArchetype } from "../internal/wearable-geometry/createScubaSetArchetype";

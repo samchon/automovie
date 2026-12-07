@@ -4,8 +4,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
 import { prepareHumanFitBalanceCentre } from "../balance/prepareHumanFitBalanceCentre";
+import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
 import { prepareHumanFitGoalsAngle } from "./prepareHumanFitGoalsAngle";
 
 /**

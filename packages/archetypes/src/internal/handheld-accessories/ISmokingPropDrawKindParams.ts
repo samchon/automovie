@@ -1,6 +1,6 @@
-import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
-import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
 import type { ISmokingPropDrawKindModels } from "./ISmokingPropDrawKindModels";
+import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
+import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
 
 /** One kind's parameters, offering only the models that kind reads. */
 export interface ISmokingPropDrawKindParams<K extends SmokingPropDrawKind> extends Partial<

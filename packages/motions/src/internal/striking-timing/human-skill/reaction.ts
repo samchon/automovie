@@ -1,4 +1,7 @@
-import type { IAutoMovieReactionTimeDistribution, IAutoMovieRandom } from "@automovie/interface";
+import type {
+  IAutoMovieRandom,
+  IAutoMovieReactionTimeDistribution,
+} from "@automovie/interface";
 
 import { normal as humanSkillNormal } from "./normal";
 

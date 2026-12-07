@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionStride, IAutoMovieMotionGround } from "@automovie/interface";
+import type {
+  IAutoMovieMotionGround,
+  IAutoMovieMotionStride,
+} from "@automovie/interface";
 
-import { LEVEL } from "./LEVEL";
 import type { IIndexed } from "./IIndexed";
+import { LEVEL } from "./LEVEL";
 import { prepareFoot } from "./prepareFoot";
 
 /**
@@ -33,9 +36,7 @@ export function stridePreparePlan(
   const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
 
   // Include the stances that bound a swing at either end of the window.
-  const first: number = Math.floor(
-    props.cycle.turns(props.start) - touchdown,
-  );
+  const first: number = Math.floor(props.cycle.turns(props.start) - touchdown);
   const ending: number = Math.floor(props.cycle.turns(props.end) - touchdown);
   let last: number = ending;
   const stances: IIndexed[] = [];

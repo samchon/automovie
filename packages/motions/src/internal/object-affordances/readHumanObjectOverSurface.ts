@@ -13,6 +13,7 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { createHumanObjectAffordanceFailure } from "./createHumanObjectAffordanceFailure";
 

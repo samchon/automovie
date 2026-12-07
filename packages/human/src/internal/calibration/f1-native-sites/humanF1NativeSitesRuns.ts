@@ -1,12 +1,16 @@
-import type { AutoMovieHumanF1NativeSites } from "../../../generation/AutoMovieHumanF1NativeSites";
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
+
+import type { AutoMovieHumanF1NativeSites } from "../../../generation/AutoMovieHumanF1NativeSites";
+import "../../../generation/AutoMovieHumanF1Placing";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanPathRunsJoints } from "../../kinematics/path-runs/humanPathRunsJoints";
 import { humanPathRunsLength } from "../../kinematics/path-runs/humanPathRunsLength";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-import "../../../generation/AutoMovieHumanF1Placing";
-
 
 /**
  * The run ends of a person's four paths, mm. The trunk's path is straight, so its run ends are the projections of the pelvis's, the
@@ -21,9 +25,7 @@ import "../../../generation/AutoMovieHumanF1Placing";
  */
 export function humanF1NativeSitesRuns(input: AutoMovieHumanF1NativeSites.IInput): AutoMovieHumanF1NativeSites.ISites["runs"] {
   const { trunk, arm, hand, leg } = input.body;
-  const trunkAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(
-    trunk,
-  );
+  const trunkAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(trunk);
   const trunkLength: number = humanPathRunsLength(trunk.centres);
   const foot0: AutoMovieVector3Tuple = [
     ...trunkAxis.at(0).origin,
@@ -45,13 +47,7 @@ export function humanF1NativeSitesRuns(input: AutoMovieHumanF1NativeSites.IInput
     );
   }
   return {
-    trunk: [
-      0,
-      origin("pelvis"),
-      origin("thorax"),
-      origin("head"),
-      trunkLength,
-    ],
+    trunk: [0, origin("pelvis"), origin("thorax"), origin("head"), trunkLength],
     arm: humanPathRunsJoints(arm.centres, arm.halves),
     hand: humanPathRunsJoints(hand.centres, hand.halves),
     leg: humanPathRunsJoints(leg.centres, leg.halves),

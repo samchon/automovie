@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanStrikingBody,
@@ -12,26 +16,26 @@ import {
   prepareAlignHumanHandSurface,
 } from "../../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
-import type { IOverheadPathProps } from "./IOverheadPathProps";
+import type { AdmitOverheadSpan } from "./AdmitOverheadSpan";
 import type { IOverheadHandGap } from "./IOverheadHandGap";
 import type { IOverheadPath } from "./IOverheadPath";
+import type { IOverheadPathProps } from "./IOverheadPathProps";
 import type { IOverheadPlacement } from "./IOverheadPlacement";
-import type { AdmitOverheadSpan } from "./AdmitOverheadSpan";
 import type { IOverheadStops } from "./IOverheadStops";
-import { admittedFall } from "./prepare-overhead-path/admittedFall";
-import { clearsBetween } from "./prepare-overhead-path/clearsBetween";
 import { CLEAR } from "./prepare-overhead-path/CLEAR";
 import { FORWARD } from "./prepare-overhead-path/FORWARD";
 import type { ICourse } from "./prepare-overhead-path/ICourse";
 import type { IKey } from "./prepare-overhead-path/IKey";
 import { NORMAL } from "./prepare-overhead-path/NORMAL";
+import { REST } from "./prepare-overhead-path/REST";
+import { STEP } from "./prepare-overhead-path/STEP";
+import { admittedFall } from "./prepare-overhead-path/admittedFall";
+import { clearsBetween } from "./prepare-overhead-path/clearsBetween";
 import { prepareAligned } from "./prepare-overhead-path/prepareAligned";
 import { prepareBetween } from "./prepare-overhead-path/prepareBetween";
 import { prepareFallArc } from "./prepare-overhead-path/prepareFallArc";
 import { preparePivot } from "./prepare-overhead-path/preparePivot";
-import { REST } from "./prepare-overhead-path/REST";
 import { settledFall } from "./prepare-overhead-path/settledFall";
-import { STEP } from "./prepare-overhead-path/STEP";
 
 /**
  * Bind the loop to the partner's fixed receiving frames before adding the
@@ -63,10 +67,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IOverheadPlaceme
   const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(
       across,
-      AutoMovieEngineVector3.scale(
-        up,
-        AutoMovieEngineVector3.dot(across, up),
-      ),
+      AutoMovieEngineVector3.scale(up, AutoMovieEngineVector3.dot(across, up)),
     ),
   );
   const level: IAutoMovieQuaternion = prepareAlignHumanHandSurface({
@@ -281,11 +282,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IOverheadPlaceme
       }
     }
     const final: IAutoMovieRigidTransform = atFall(fall);
-    const keys: IKey[] = [
-      { frame: start, pivot: props.centre },
-      apex,
-      neckKey,
-    ];
+    const keys: IKey[] = [{ frame: start, pivot: props.centre }, apex, neckKey];
     if (!released) keys.push({ frame: lowered, pivot: props.wear });
     keys.push({ frame: final, pivot: props.wear });
 

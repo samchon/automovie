@@ -1,17 +1,27 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { SIDES } from "../../reference-frames/SIDES";
 import type { IPrepareCoupledMountResult } from "./IPrepareCoupledMountResult";
+import type { IPrepareMountHangResult } from "./IPrepareMountHangResult";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
 import { prepareCoupledMount } from "./prepareCoupledMount";
-import { preparePrepareCoupledMountFoothold } from "./preparePrepareCoupledMountFoothold";
-import type { IPrepareMountHangResult } from "./IPrepareMountHangResult";
 import { prepareMountHangLeather } from "./prepareMountHangLeather";
 import { prepareMountHangSwing } from "./prepareMountHangSwing";
 import { prepareMountLeatherTravel } from "./prepareMountLeatherTravel";
+import { preparePrepareCoupledMountFoothold } from "./preparePrepareCoupledMountFoothold";
 import { readMountHangingAnkle } from "./readMountHangingAnkle";
-import { SIDES } from "../../reference-frames/SIDES";
 
 /**
  * Set each leather, hang each iron where its rider's leg puts it, then fit the

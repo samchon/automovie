@@ -1,5 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { ISupportTrajectoryStaged } from "../locomotion/ISupportTrajectoryStaged";
@@ -157,11 +164,7 @@ export function planTreeClimb(
       }),
     );
   }
-  const route: IRoute = bindTreeClimbRoute(
-    context.body,
-    tree,
-    stances,
-  );
+  const route: IRoute = bindTreeClimbRoute(context.body, tree, stances);
   // The staged holds are in the order of the support stances' contacts, so each
   // distinct contact of the plan (by its identity, as the support planner
   // numbers them) takes the hold laid where it is set down.

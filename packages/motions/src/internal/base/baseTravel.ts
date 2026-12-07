@@ -1,7 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { expectHumanBase } from "../entry-support/expectHumanBase";
 import { planHumanTravel } from "../locomotion/planHumanTravel";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 
 /**
  * Walk or run a route between two instants of the act: standing still at the

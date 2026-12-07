@@ -1,6 +1,6 @@
+import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
 import { SERVICE_CABINET_MERCHANT } from "./SERVICE_CABINET_MERCHANT";
 import { SERVICE_CABINET_NCR } from "./SERVICE_CABINET_NCR";
 import { SERVICE_CABINET_STRADA } from "./SERVICE_CABINET_STRADA";

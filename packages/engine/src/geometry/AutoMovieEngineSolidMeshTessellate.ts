@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidMesh,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { solidMeshTessellateBridge } from "../internal/solid-mesh/solidMeshTessellateBridge";
 import { solidMeshTessellateClose } from "../internal/solid-mesh/solidMeshTessellateClose";

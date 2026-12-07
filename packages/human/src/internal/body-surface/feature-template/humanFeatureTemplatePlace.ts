@@ -1,11 +1,12 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import { humanSegmentFrameToWorld } from "../../kinematics/segment-frame/humanSegmentFrameToWorld";
 import { humanSegmentFrameToWorldDirection } from "../../kinematics/segment-frame/humanSegmentFrameToWorldDirection";
-
-
-type IPlaced = AutoMovieHumanFeatureTemplate.IPlaced;
 
 /**
  * The template in the figure's frame, on its segment's frame at whatever pose that frame holds.
@@ -37,3 +38,5 @@ export function humanFeatureTemplatePlace(template: AutoMovieHumanFeatureTemplat
     normal: AutoMovieEngineSolidVector.cross(along, across),
   };
 }
+
+type IPlaced = AutoMovieHumanFeatureTemplate.IPlaced;

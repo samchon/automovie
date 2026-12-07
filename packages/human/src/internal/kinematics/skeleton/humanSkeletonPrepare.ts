@@ -1,13 +1,27 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieHumanPoseProjectionEvaluator, IAutoMovieHumanBindBone, IAutoMovieHumanBodyCalibration, IAutoMovieHumanFootSurface, IAutoMovieHumanJointCentres, IAutoMovieHumanNeckSurface, IAutoMovieHumanNeutral, IAutoMovieHumanParameters, IAutoMovieHumanPoseEvaluator, IAutoMovieHumanPoseProjection, IAutoMovieHumanPreparedKinematics, IAutoMovieHumanSkeleton } from "@automovie/interface";
-import { HUMAN_NEUTRAL_LEVEL } from "../../rest-pose/neutral/HUMAN_NEUTRAL_LEVEL";
-import { humanBindingInputsRings } from "../../joint/binding-inputs/humanBindingInputsRings";
+import type {
+  AutoMovieHumanPoseProjectionEvaluator,
+  IAutoMovieHumanBindBone,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanFootSurface,
+  IAutoMovieHumanJointCentres,
+  IAutoMovieHumanNeckSurface,
+  IAutoMovieHumanNeutral,
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanPoseEvaluator,
+  IAutoMovieHumanPoseProjection,
+  IAutoMovieHumanPreparedKinematics,
+  IAutoMovieHumanSkeleton,
+} from "@automovie/interface";
+
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyLawCalibrate } from "../../body-anatomy/body-law/humanBodyLawCalibrate";
 import { humanBodyLawHeadInputs } from "../../body-anatomy/body-law/humanBodyLawHeadInputs";
 import { humanFootSurfaceDerive } from "../../foot/foot-surface/humanFootSurfaceDerive";
+import { humanBindingInputsRings } from "../../joint/binding-inputs/humanBindingInputsRings";
 import { humanJointCentresDerive } from "../../joint/joint-centres/humanJointCentresDerive";
 import { humanNeckSurfaceDerive } from "../../neck/neck-surface/humanNeckSurfaceDerive";
+import { HUMAN_NEUTRAL_LEVEL } from "../../rest-pose/neutral/HUMAN_NEUTRAL_LEVEL";
 import { humanNeutralDerive } from "../../rest-pose/neutral/humanNeutralDerive";
 import { humanPreparedKinematicsPrepare } from "../prepared-kinematics/humanPreparedKinematicsPrepare";
 
@@ -50,10 +64,7 @@ export function humanSkeletonPrepare(
     humanJointCentresDerive(calibration);
   const neutral: IAutoMovieHumanNeutral.IOutput =
     humanNeutralDerive(
-      humanBindingInputsRings(
-        calibration,
-        HUMAN_NEUTRAL_LEVEL,
-      ),
+      humanBindingInputsRings(calibration, HUMAN_NEUTRAL_LEVEL),
       bind,
     );
   const joints: IAutoMovieHumanJointCentres.IJoint[] = neutral.joints;

@@ -1,12 +1,12 @@
-import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
+import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
 import type { IHumanFeatureTemplateLine } from "./IHumanFeatureTemplateLine";
 import { humanFeatureTemplateAdmit } from "./humanFeatureTemplateAdmit";
 import { humanFeatureTemplateDirection } from "./humanFeatureTemplateDirection";
 import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
-import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
-
 
 /**
  * Where a point of the segment's frame stands in a template's footprint. On a straight template, its offsets from the centre along
@@ -28,7 +28,10 @@ import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUn
  */
 export function humanFeatureTemplateRead(template: AutoMovieHumanFeatureTemplate.ITemplate, p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): AutoMovieHumanFeatureTemplate.IReading {
   humanFeatureTemplateAdmit(template);
-  const n: AutoMovieVector3Tuple = humanFeatureTemplateDirection(template, normal);
+  const n: AutoMovieVector3Tuple = humanFeatureTemplateDirection(
+    template,
+    normal,
+  );
   if (template.through === undefined) {
     const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
       p,
@@ -39,7 +42,9 @@ export function humanFeatureTemplateRead(template: AutoMovieHumanFeatureTemplate
       y: AutoMovieEngineSolidVector.dot(d, template.across),
     };
   }
-  const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(template.through);
+  const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(
+    template.through,
+  );
   const u: number = centre.nearest(p);
   const tangent: AutoMovieVector3Tuple = centre.tangent(u);
   const across: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(

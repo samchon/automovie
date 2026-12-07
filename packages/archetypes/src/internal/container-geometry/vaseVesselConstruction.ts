@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
-
 import type { VesselConstructionVaseContact } from "./VesselConstructionVaseContact";
 import { drawVesselConstruction } from "./drawVesselConstruction";
 

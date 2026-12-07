@@ -1,4 +1,8 @@
-import type { AutoMovieVector2Tuple, IAutoMovieResult, IAutoMovieSolidMeshConstraints } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieResult,
+  IAutoMovieSolidMeshConstraints,
+} from "@automovie/interface";
 
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
 import { solidMeshConstraintsImages } from "./solidMeshConstraintsImages";
@@ -35,7 +39,12 @@ export function solidMeshConstraintsContains(
       stored[0],
       stored[1] + segment.turn * (period ?? 0),
     ];
-    const shifts: number[] = solidMeshConstraintsImages(point[1], a[1], b[1], period);
+    const shifts: number[] = solidMeshConstraintsImages(
+      point[1],
+      a[1],
+      b[1],
+      period,
+    );
     for (const lift of shifts) {
       const lifted: Readonly<AutoMovieVector2Tuple> = [
         point[0],

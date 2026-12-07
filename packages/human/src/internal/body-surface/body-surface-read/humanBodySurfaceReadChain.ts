@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 /** Calibration chain by name; a missing chain is a calibration defect. */
 export function humanBodySurfaceReadChain(

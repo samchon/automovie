@@ -1,11 +1,19 @@
-import { AutoMovieEngineGeometry, AutoMovieEngineViewChain } from "@automovie/engine";
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanConicSection, IAutoMovieViewAxis, IAutoMovieViewChain } from "@automovie/interface";
-import type { IHumanProbeWall } from "./IHumanProbeWall";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicSection,
+  IAutoMovieViewAxis,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
+
 import { humanConicLoftAxis } from "../conic-loft/humanConicLoftAxis";
 import { humanConicLoftPhaseCount } from "../conic-loft/humanConicLoftPhaseCount";
 import { humanConicLoftReader } from "../conic-loft/humanConicLoftReader";
 import { humanConicSectionPrepare } from "../conic-section/humanConicSectionPrepare";
-
+import type { IHumanProbeWall } from "./IHumanProbeWall";
 
 /**
  * Prepare the path, natural-spline fields and uniform phase count for the

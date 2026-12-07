@@ -1,28 +1,44 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedRoot, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanStep, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { walkCarriage } from "../locomotion/walkCarriage";
+import { orderHumanTracks } from "../part-composition/orderHumanTracks";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
-import { orderHumanTracks } from "../part-composition/orderHumanTracks";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanWalkFootKey } from "../walk-foot-contacts/IHumanWalkFootKey";
-import { type IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
+import { prepareKeyHumanWalkFoot } from "../walk-foot-contacts/prepareKeyHumanWalkFoot";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
 import { type IWalkReachGround } from "../walking-terrain/IWalkReachGround";
-import { prepareHumanWalkFootTracks } from "./prepareHumanWalkFootTracks";
-import { prepareKeyHumanWalkFoot } from "../walk-foot-contacts/prepareKeyHumanWalkFoot";
-import { walkCarriage } from "../locomotion/walkCarriage";
-import { reachableRoot } from "./prepare-human-walk/reachableRoot";
-import { root } from "./prepare-human-walk/root";
+import { type IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
 import { arm } from "./prepare-human-walk/arm";
 import { plants } from "./prepare-human-walk/plants";
+import { reachableRoot } from "./prepare-human-walk/reachableRoot";
+import { root } from "./prepare-human-walk/root";
+import { prepareHumanWalkFootTracks } from "./prepareHumanWalkFootTracks";
 
 /**
  * Prepare the tracks and bearing windows of a walk on its planned prints.

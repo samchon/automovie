@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
 import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
-
 import type { IHeld } from "./IHeld";
 
 /**

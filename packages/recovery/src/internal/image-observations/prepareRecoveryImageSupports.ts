@@ -3,6 +3,7 @@ import type {
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryImageSupportsPreparation,
 } from "@automovie/interface";
+
 import { assertRecoveryImageChart } from "./assertRecoveryImageChart";
 
 /** Prepare a common row domain for admitted calibrated silhouette supports. */

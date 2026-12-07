@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
+
 import type { IHumanGuardSwing } from "./IHumanGuardSwing";
 
 /** One foot's swing and planted intervals in the guarded step. */

@@ -1,9 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionChain, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { ILeggedArticulationClosureGuide } from "./ILeggedArticulationClosureGuide";
 import { prepareAdvance } from "./prepareAdvance";
-import { onSpan } from "./prepareLeggedArticulationClosure-operations/onSpan";
 import { between } from "./prepareLeggedArticulationClosure-operations/between";
+import { onSpan } from "./prepareLeggedArticulationClosure-operations/onSpan";
 import { prepareBend } from "./prepareLeggedArticulationClosure-operations/prepareBend";
 import { prepareReachTip } from "./prepareLeggedArticulationClosure-operations/prepareReachTip";
 

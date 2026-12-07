@@ -1,49 +1,62 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanWalkFacing, IAutoMovieMotionHumanWalkGait, IAutoMovieMotionHumanWalkParams, IAutoMovieMotionManner, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanWalkFacing,
+  IAutoMovieMotionHumanWalkGait,
+  IAutoMovieMotionHumanWalkParams,
+  IAutoMovieMotionManner,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareCarryHumanArmSwing,
 } from "../arm-trajectory/swing/prepareCarryHumanArmSwing";
-import { motionManner } from "../phase-clock/motionManner";
-import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
-import { type IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
+import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
 import { type IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
-import { type IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 import { type IWalkPoleCarriageHold } from "../locomotion/IWalkPoleCarriageHold";
-import type { IWalkTempoPlan } from "../walk-tempo/IWalkTempoPlan";
 import { WALK_ARM_SWING_RANGE } from "../locomotion/WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "../locomotion/WALK_ELBOWS_RANGE";
-import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
 import { prepareWalkFacingShare } from "../locomotion/prepareWalkFacingShare";
 import { prepareWalkHorizontalRoot } from "../locomotion/prepareWalkHorizontalRoot";
-import { prepareWalkLocomoteGround } from "./prepareWalkLocomoteGround";
-import { prepareWalkLocomoteSolve } from "./prepareWalkLocomoteSolve";
 import { prepareWalkPoleCarriage } from "../locomotion/prepareWalkPoleCarriage";
 import { prepareWalkPoleCarriageWrite } from "../locomotion/prepareWalkPoleCarriageWrite";
 import { prepareWalkPosture } from "../locomotion/prepareWalkPosture";
 import { prepareWalkReachShort } from "../locomotion/prepareWalkReachShort";
-import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
 import { walkCarriage } from "../locomotion/walkCarriage";
 import { walkClear } from "../locomotion/walkClear";
-import { walkClock } from "../walk-tempo/walkClock";
-import { walkClockSteps } from "../walk-tempo/walkClockSteps";
-import { walkClockWeary } from "../walk-tempo/walkClockWeary";
-import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
 import { walkLocomoteSwingPlaces } from "../locomotion/walkLocomoteSwingPlaces";
 import { walkLocomoteSwings } from "../locomotion/walkLocomoteSwings";
 import { walkPoleCarriageGrips } from "../locomotion/walkPoleCarriageGrips";
 import { walkPoleCarriageKept } from "../locomotion/walkPoleCarriageKept";
 import { walkStationCadenced } from "../locomotion/walkStationCadenced";
 import { walkStationResolve } from "../locomotion/walkStationResolve";
-import { walkSwing } from "../walk-foot-contacts/walkSwing";
 import { walkWindows } from "../locomotion/walkWindows";
-import { prepareEntryTilt } from "./walk-locomote/prepareEntryTilt";
-import { preparePeriod } from "./walk-locomote/preparePeriod";
-import { preparePelvis } from "./walk-locomote/preparePelvis";
+import { motionManner } from "../phase-clock/motionManner";
+import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
+import { walkSwing } from "../walk-foot-contacts/walkSwing";
+import type { IWalkTempoPlan } from "../walk-tempo/IWalkTempoPlan";
+import { walkClock } from "../walk-tempo/walkClock";
+import { walkClockSteps } from "../walk-tempo/walkClockSteps";
+import { walkClockWeary } from "../walk-tempo/walkClockWeary";
+import { type IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
+import { type IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import { prepareWalkLocomoteGround } from "./prepareWalkLocomoteGround";
+import { prepareWalkLocomoteSolve } from "./prepareWalkLocomoteSolve";
+import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
 import { prepareClosing } from "./walk-locomote/prepareClosing";
-import { prepareStepped } from "./walk-locomote/prepareStepped";
+import { prepareEntryTilt } from "./walk-locomote/prepareEntryTilt";
+import { preparePelvis } from "./walk-locomote/preparePelvis";
+import { preparePeriod } from "./walk-locomote/preparePeriod";
 import { preparePosture } from "./walk-locomote/preparePosture";
+import { prepareStepped } from "./walk-locomote/prepareStepped";
+import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
 
 /**
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and

@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { footprintRing } from "../space-footprint/footprintRing";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
+import { footprintRing } from "../space-footprint/footprintRing";
 import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import { dot } from "../vectors/vector3";
 import type { IGroup } from "./IGroup";

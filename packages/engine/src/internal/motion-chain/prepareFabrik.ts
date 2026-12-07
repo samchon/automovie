@@ -1,15 +1,20 @@
-import type { IAutoMovieMotionChain, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { IGoal } from "./IGoal";
+import type { ILink } from "./ILink";
 import type { IReacher } from "./IReacher";
 import type { ISolve } from "./ISolve";
-import { restBends } from "./restBends";
-import { prepareWithinCone } from "./prepareWithinCone";
-import type { IGoal } from "./IGoal";
 import { NONE } from "./NONE";
-import { poleSide } from "./poleSide";
-import type { ILink } from "./ILink";
 import { fromTo } from "./fromTo";
+import { poleSide } from "./poleSide";
+import { prepareWithinCone } from "./prepareWithinCone";
+import { restBends } from "./restBends";
 
 /**
  * Prepare forward and backward reaching (Aristidou and Lasenby 2011). The

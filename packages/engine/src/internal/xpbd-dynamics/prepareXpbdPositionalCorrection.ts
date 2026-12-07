@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { readXpbdConstraintWeight } from "./readXpbdConstraintWeight";
-import { applyXpbdPositionPair } from "./applyXpbdPositionPair";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { applyXpbdPositionPair } from "./applyXpbdPositionPair";
+import { readXpbdConstraintWeight } from "./readXpbdConstraintWeight";
 
 /** Prepare a compliant scalar positional correction. */
 export function prepareXpbdPositionalCorrection(

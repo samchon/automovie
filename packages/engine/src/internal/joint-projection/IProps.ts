@@ -1,4 +1,9 @@
-import type { AutoMovieClinicalAxis, IAutoMovieJointAxes, IAutoMovieJointPose, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  AutoMovieClinicalAxis,
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 /*
  * Actual fixed-rig inputs, already selected by the projector's box eligibility

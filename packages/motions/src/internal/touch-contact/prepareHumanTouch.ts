@@ -1,10 +1,11 @@
-import { prepareHumanTouchAction } from "./prepareHumanTouchAction";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanTouch,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { prepareHumanTouchAction } from "./prepareHumanTouchAction";
 
 /**
  * Touch a named region or affordance with one or both hands. The approach,

@@ -1,10 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPropReader, AutoMovieHumanSide } from "@automovie/interface";
-import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { transferEvent } from "./transferEvent";
 
 /**

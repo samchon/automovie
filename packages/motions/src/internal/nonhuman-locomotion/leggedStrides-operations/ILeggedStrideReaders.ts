@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
+
 import type { ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
 
 /** A gait's stride clock, departure and footfall row for each lead. */

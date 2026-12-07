@@ -1,9 +1,9 @@
 import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
 import type { AutoMovieEngineSparseQuadratic } from "../../../math/AutoMovieEngineSparseQuadratic";
-import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
 import type { IQuadraticData } from "../IQuadraticData";
 import type { IQuadraticEdge } from "../IQuadraticEdge";
+import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
 import type { ISparseQuadraticConic } from "./ISparseQuadraticConic";
 import type { ISparseQuadraticEdgeSlot } from "./ISparseQuadraticEdgeSlot";
 import type { ISparseQuadraticNumeric } from "./ISparseQuadraticNumeric";

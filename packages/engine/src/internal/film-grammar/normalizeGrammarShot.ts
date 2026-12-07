@@ -6,8 +6,8 @@ import {
   type IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
 
-import { assertGrammarPositive } from "./assertGrammarPositive";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { assertGrammarPositive } from "./assertGrammarPositive";
 
 /**
  * Validates one shot observation and returns it in the canonical form the

@@ -1,18 +1,18 @@
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanDanceTrajectory,
-  IAutoMovieMotionHumanContactWindow,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDanceTrajectory,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { IDanceFootworkFoot } from "./IDanceFootworkFoot";
-import { prepareDanceFootworkFeet } from "./prepareDanceFootworkFeet";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
-import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "../phase-clock/motionClock";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
+import type { IDanceFootworkFoot } from "./IDanceFootworkFoot";
 import { danceFootworkCarry } from "./danceFootworkCarry";
+import { prepareDanceFootworkFeet } from "./prepareDanceFootworkFeet";
 
 /**
  * Compose a keyed dance's trajectory into its plan: both feet's rows and

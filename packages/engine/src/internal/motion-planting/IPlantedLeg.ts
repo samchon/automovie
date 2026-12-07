@@ -1,4 +1,8 @@
-import type { IAutoMoviePlantChain, IAutoMoviePose, IAutoMoviePreparedChainPlant } from "@automovie/interface";
+import type {
+  IAutoMoviePlantChain,
+  IAutoMoviePose,
+  IAutoMoviePreparedChainPlant,
+} from "@automovie/interface";
 
 /**
  * One planted leg, its foot's index and its chain.

@@ -1,15 +1,21 @@
-import type { IAutoMovieMotionGroundFit, IAutoMovieTransform, IAutoMovieMotionGround, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { prepareOnPlane as spatialFramePrepareOnPlane } from "../motion-frame/spatial-frame/prepareOnPlane";
-import { heading as spatialFrameHeading } from "../motion-frame/spatial-frame/heading";
-import { yaw as spatialFrameYaw } from "../motion-frame/spatial-frame/yaw";
-import { preparePoint as spatialFramePreparePoint } from "../motion-frame/spatial-frame/preparePoint";
+import type {
+  IAutoMovieMotionGround,
+  IAutoMovieMotionGroundFit,
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { heading as spatialFrameHeading } from "../motion-frame/spatial-frame/heading";
+import { prepareOnPlane as spatialFramePrepareOnPlane } from "../motion-frame/spatial-frame/prepareOnPlane";
+import { preparePoint as spatialFramePreparePoint } from "../motion-frame/spatial-frame/preparePoint";
+import { yaw as spatialFrameYaw } from "../motion-frame/spatial-frame/yaw";
 import type { FitReader } from "./FitReader";
-import { LEVEL } from "./LEVEL";
 import type { ICentroidAxis } from "./ICentroidAxis";
-import { prepareCentroidAxis } from "./prepareCentroidAxis";
+import { LEVEL } from "./LEVEL";
 import { groundFitPlane } from "./groundFitPlane";
+import { prepareCentroidAxis } from "./prepareCentroidAxis";
 
 /** Fit the level contacts and finish the requested result. */
 export function prepare<Value>(
@@ -32,21 +38,9 @@ export function prepare<Value>(
       reason: "no support point carries the plane",
     });
   const headroom: number = 2 ** Math.ceil(Math.log2(count + 1));
-  const centroidX: ICentroidAxis = prepareCentroidAxis(
-    contacts,
-    "x",
-    headroom,
-  );
-  const centroidY: ICentroidAxis = prepareCentroidAxis(
-    contacts,
-    "y",
-    headroom,
-  );
-  const centroidZ: ICentroidAxis = prepareCentroidAxis(
-    contacts,
-    "z",
-    headroom,
-  );
+  const centroidX: ICentroidAxis = prepareCentroidAxis(contacts, "x", headroom);
+  const centroidY: ICentroidAxis = prepareCentroidAxis(contacts, "y", headroom);
+  const centroidZ: ICentroidAxis = prepareCentroidAxis(contacts, "z", headroom);
   const deferDivision: boolean =
     centroidX.divisor !== 1 ||
     centroidY.divisor !== 1 ||

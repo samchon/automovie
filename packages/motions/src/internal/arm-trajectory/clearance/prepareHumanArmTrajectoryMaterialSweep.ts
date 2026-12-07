@@ -8,21 +8,21 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
-import { HUMAN_ARM_TRAJECTORY_CHECK } from "../solver/HUMAN_ARM_TRAJECTORY_CHECK";
+import { placeHumanArmSurfaceProbe } from "../../arm-contact/surface/placeHumanArmSurfaceProbe";
+import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
+import { prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
+import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
-import { prepareHumanArmSweepHalfStepCarry } from "./prepareHumanArmSweepHalfStepCarry";
-import type { IHumanRelativePlace } from "./IHumanRelativePlace";
-import { placeHumanArmSurfaceProbe } from "../../arm-contact/surface/placeHumanArmSurfaceProbe";
-import type { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
-import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
-import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
-import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
 import type { IMaterial as IHumanArmTrajectoryModelMaterial } from "../human-arm-trajectory-model/IMaterial";
 import type { IPair as IHumanArmTrajectoryPairsPair } from "../human-arm-trajectory-pairs/IPair";
+import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
+import type { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
+import { HUMAN_ARM_TRAJECTORY_CHECK } from "../solver/HUMAN_ARM_TRAJECTORY_CHECK";
+import type { IHumanRelativePlace } from "./IHumanRelativePlace";
+import { prepareHumanArmSweepHalfStepCarry } from "./prepareHumanArmSweepHalfStepCarry";
 
 /**
  * Find an interior hand-material violation on a free transport beside the

@@ -9,8 +9,8 @@ import type {
 import {
   readPhysicalShapeHull,
 } from "../convex-hull/physical-hull/readPhysicalShapeHull";
-import { add, dot, normalize, scale } from "../vectors/vector3";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { add, dot, normalize, scale } from "../vectors/vector3";
 
 export function preparePhysicalShapeSurfaceAnchor(
   shape: IAutoMoviePhysicalShape,
@@ -19,9 +19,7 @@ export function preparePhysicalShapeSurfaceAnchor(
   normal: IAutoMovieVector3,
 ) => IAutoMoviePhysicalShapeSurfaceAnchor.IResult {
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
-    shape.kind === "hull"
-      ? readPhysicalShapeHull(shape)
-      : undefined;
+    shape.kind === "hull" ? readPhysicalShapeHull(shape) : undefined;
   function sign(value: number): number {
     return Math.abs(value) < 1e-12 ? 0 : Math.sign(value);
   }
@@ -40,14 +38,8 @@ export function preparePhysicalShapeSurfaceAnchor(
       normalize(normal),
     );
     const rotation: IAutoMovieRigidTransform["rotation"] =
-    multiply(
-      pose.rotation,
-      shape.transform.rotation,
-    );
-    const direction: IAutoMovieVector3 = rotateVector(
-      inverse(rotation),
-      world,
-    );
+    multiply(pose.rotation, shape.transform.rotation);
+    const direction: IAutoMovieVector3 = rotateVector(inverse(rotation), world);
     let point: IAutoMovieVector3;
     if (shape.kind === "box")
     point = {
@@ -85,10 +77,7 @@ export function preparePhysicalShapeSurfaceAnchor(
       point: add(
         add(
           pose.position,
-          rotateVector(
-            pose.rotation,
-            shape.transform.position,
-          ),
+          rotateVector(pose.rotation, shape.transform.position),
         ),
         rotateVector(rotation, point),
       ),

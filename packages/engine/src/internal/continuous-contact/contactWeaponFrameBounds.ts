@@ -4,14 +4,6 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Outward rounding margin covering IEEE-754 rounding of `center ± radius`
- * and the subsequent outward shift itself.
- */
-function outwardMargin(coordinate: number, radius: number): number {
-  return 2 * Number.EPSILON * (Math.abs(coordinate) + radius);
-}
-
-/**
  * Conservative world axis-aligned box enclosing a sphere, capsule, or tapered
  * capsule weapon at one sampled frame, padded outward by IEEE-754 rounding
  * margin so no surface point lies outside the box.
@@ -59,4 +51,12 @@ export function contactWeaponFrameBounds(
       z: Math.max(p.z + r0 + mz0, q.z + r1 + mz1),
     },
   };
+}
+
+/**
+ * Outward rounding margin covering IEEE-754 rounding of `center ± radius`
+ * and the subsequent outward shift itself.
+ */
+function outwardMargin(coordinate: number, radius: number): number {
+  return 2 * Number.EPSILON * (Math.abs(coordinate) + radius);
 }

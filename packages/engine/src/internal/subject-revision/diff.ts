@@ -1,13 +1,19 @@
-import { IAutoMovieSubjectArtifact, IAutoMovieSubjectChange, IAutoMovieSubjectDescription, type IAutoMovieSubjectDiff } from "@automovie/interface";
+import {
+  IAutoMovieSubjectArtifact,
+  IAutoMovieSubjectChange,
+  IAutoMovieSubjectDescription,
+  type IAutoMovieSubjectDiff,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSubjectDiffDefaultTolerance } from "../../constants/AutoMovieEngineSubjectDiffDefaultTolerance";
 import { memberSummary } from "../subject-description/memberSummary";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { IRevision } from "./IRevision";
 import { changeOf } from "./changeOf";
 import { indexRevision } from "./indexRevision";
-import type { IRevision } from "./IRevision";
 import { placementOf } from "./placementOf";
 import { shapeOf } from "./shapeOf";
 import { tolerantEqual } from "./tolerantEqual";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function diff(
   beforeArtifact: IAutoMovieSubjectArtifact,

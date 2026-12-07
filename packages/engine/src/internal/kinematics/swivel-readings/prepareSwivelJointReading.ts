@@ -1,4 +1,9 @@
-import type { IAutoMovieJointAxes, IAutoMovieQuaternion, IAutoMovieSwivelArcs, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelArcs,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { rotateVector } from "../../rotation/quaternion";
 import { fittedSinusoid } from "../../swivel-arcs/fittedSinusoid";
@@ -33,13 +38,10 @@ export function prepareSwivelJointReading(
       (swivel: number): number[][] => {
         const q: IAutoMovieQuaternion = rotation(swivel);
         const turned: IAutoMovieVector3[] = axes.map(
-          (axis: IAutoMovieVector3): IAutoMovieVector3 =>
-            rotateVector(q, axis),
+          (axis: IAutoMovieVector3): IAutoMovieVector3 => rotateVector(q, axis),
         );
         return axes.map((row: IAutoMovieVector3): number[] =>
-          turned.map((column: IAutoMovieVector3): number =>
-            dot(row, column),
-          ),
+          turned.map((column: IAutoMovieVector3): number => dot(row, column)),
         );
       },
     );

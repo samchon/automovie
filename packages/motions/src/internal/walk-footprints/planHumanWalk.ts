@@ -1,23 +1,35 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanMeasureFailure, IAutoMovieMotionHumanStep, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanWalkGround } from "../walking-terrain/prepareHumanWalkGround";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IPlannedWalk } from "./IPlannedWalk";
-import { prepareWalkPath } from "./prepareWalkPath";
 import type { IWalkPath } from "./IWalkPath";
-import { prepareHumanWalkGround } from "../walking-terrain/prepareHumanWalkGround";
-import { prepareFacing } from "./plan-human-walk/prepareFacing";
-import { turnCenter } from "./plan-human-walk/turnCenter";
-import { ankleMiddle } from "./plan-human-walk/ankleMiddle";
-import { prepareWay } from "./plan-human-walk/prepareWay";
-import { prepareAnkleAt } from "./plan-human-walk/prepareAnkleAt";
-import { entered } from "./plan-human-walk/entered";
-import { prepareTrailing } from "./plan-human-walk/prepareTrailing";
-import { SWING } from "./plan-human-walk/SWING";
-import { FROUDE } from "./plan-human-walk/FROUDE";
 import { FASTEST } from "./plan-human-walk/FASTEST";
+import { FROUDE } from "./plan-human-walk/FROUDE";
 import { LONGEST } from "./plan-human-walk/LONGEST";
+import { SWING } from "./plan-human-walk/SWING";
+import { ankleMiddle } from "./plan-human-walk/ankleMiddle";
+import { entered } from "./plan-human-walk/entered";
+import { prepareAnkleAt } from "./plan-human-walk/prepareAnkleAt";
+import { prepareFacing } from "./plan-human-walk/prepareFacing";
+import { prepareTrailing } from "./plan-human-walk/prepareTrailing";
+import { prepareWay } from "./plan-human-walk/prepareWay";
+import { turnCenter } from "./plan-human-walk/turnCenter";
+import { prepareWalkPath } from "./prepareWalkPath";
 
 /**
  * Plans whole footfalls along a floor path and ends with the feet side by side.

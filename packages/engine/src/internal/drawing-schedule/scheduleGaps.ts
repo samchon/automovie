@@ -1,4 +1,8 @@
-import type { AutoMovieDrawingScheduleSubject, IAutoMovieDrawingGap, IAutoMovieDrawingScheduleRow } from "@automovie/interface";
+import type {
+  AutoMovieDrawingScheduleSubject,
+  IAutoMovieDrawingGap,
+  IAutoMovieDrawingScheduleRow,
+} from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
@@ -83,9 +87,6 @@ export function scheduleGaps(
     });
   return gaps.sort(
     (left: IAutoMovieDrawingGap, right: IAutoMovieDrawingGap): number =>
-      compareCodeUnits(
-        left.subject,
-        right.subject,
-      ),
+      compareCodeUnits(left.subject, right.subject),
   );
 }

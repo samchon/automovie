@@ -1,5 +1,7 @@
-import { isCaptureFileName } from "../capture-journal/isCaptureFileName";
+import type { IAutoMovieCaptureCellRecord } from "@automovie/interface";
+
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
+import { isCaptureFileName } from "../capture-journal/isCaptureFileName";
 import { isCount } from "../capture-journal/isCount";
 import { isNullableString } from "../capture-journal/isNullableString";
 import { isStrings } from "../capture-journal/isStrings";
@@ -7,7 +9,6 @@ import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCapt
 import { hasCellAddress } from "./hasCellAddress";
 import { isResolution } from "./isResolution";
 import { readStill } from "./readStill";
-import type { IAutoMovieCaptureCellRecord } from "@automovie/interface";
 
 /**
  * Read the full cell metadata retained for round comparison, including the

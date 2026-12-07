@@ -1,10 +1,11 @@
 import type { IAutoMovieVehicle } from "@automovie/interface";
+
 import type { IVehicleRole } from "./vehicleAdmission";
-import { kinds } from "./vehicleRoles-operations/kinds";
-import { role } from "./vehicleRoles-operations/role";
-import { TURNING } from "./vehicleRoles-operations/TURNING";
 import { BOUNDED } from "./vehicleRoles-operations/BOUNDED";
 import { SLIDING } from "./vehicleRoles-operations/SLIDING";
+import { TURNING } from "./vehicleRoles-operations/TURNING";
+import { kinds } from "./vehicleRoles-operations/kinds";
+import { role } from "./vehicleRoles-operations/role";
 
 /**
  * Every link a vehicle's sheet names, with the field that names it and the

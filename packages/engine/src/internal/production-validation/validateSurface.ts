@@ -29,11 +29,7 @@ export function validateSurface(
   validateSurfaceFootprint(surface, path, collector);
   validateSurfaceGround(surface, path, collector);
   if (surface.color !== undefined) {
-    validateColor(
-      surface.color,
-      `${path}.color`,
-      collector,
-    );
+    validateColor(surface.color, `${path}.color`, collector);
     const alpha: number | null = surface.color.a;
     if (alpha !== null && alpha !== 1)
       collector.push(

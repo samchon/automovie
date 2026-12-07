@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanPreparedContact,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { holdingSide } from "./holdingSide";
 
 /**

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanArmAngles, IAutoMovieMotionHumanHandToFaceArm } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanHandToFaceArm,
+} from "@automovie/interface";
 
 import type { ITooled } from "./ITooled";
 

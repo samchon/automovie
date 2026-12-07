@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -7,48 +10,49 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { ZERO } from "../reference-frames/ZERO";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { type IRunStanceStance } from "../locomotion/IRunStanceStance";
-import { type IWalkStepsFootprintsFootprints } from "../walk-footprints/IWalkStepsFootprintsFootprints";
-import type { IWalkStepsOpening } from "./IWalkStepsOpening";
-import { type IWalkStepsPelvisPelvis } from "./IWalkStepsPelvisPelvis";
-import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
-import { type IWalkStrideFlight } from "./IWalkStrideFlight";
-import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
-import { WALK_FOOT_STANCE_HEEL_SHARE } from "../walk-foot-contacts/WALK_FOOT_STANCE_HEEL_SHARE";
-import { WALK_HEADING_CLOSING } from "../walk-footprints/WALK_HEADING_CLOSING";
 import { WALK_REACH_TWIST } from "../locomotion/WALK_REACH_TWIST";
 import { WALK_ROOT_LOADING } from "../locomotion/WALK_ROOT_LOADING";
 import { WALK_STEPS_WIDTH } from "../locomotion/WALK_STEPS_WIDTH";
-import type { IWalkPace } from "./IWalkPace";
-import { WALK_PACE_FLOOR } from "./WALK_PACE_FLOOR";
-import { prepareWalkPath } from "../walk-footprints/prepareWalkPath";
-import type { IWalkPath } from "../walk-footprints/IWalkPath";
-import { prepareWalkTurn } from "../walk-footprints/prepareWalkTurn";
 import { preparePlanRunStance } from "../locomotion/preparePlanRunStance";
+import { ZERO } from "../reference-frames/ZERO";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { WALK_FOOT_STANCE_HEEL_SHARE } from "../walk-foot-contacts/WALK_FOOT_STANCE_HEEL_SHARE";
+import { walkFootStanceLanding } from "../walk-foot-contacts/walkFootStanceLanding";
+import type { IWalkPath } from "../walk-footprints/IWalkPath";
+import { type IWalkStepsFootprintsFootprints } from "../walk-footprints/IWalkStepsFootprintsFootprints";
+import { WALK_HEADING_CLOSING } from "../walk-footprints/WALK_HEADING_CLOSING";
 import { prepareWalkHeadingAbout } from "../walk-footprints/prepareWalkHeadingAbout";
 import { prepareWalkHeadingCapped } from "../walk-footprints/prepareWalkHeadingCapped";
 import { prepareWalkHeadingClosing } from "../walk-footprints/prepareWalkHeadingClosing";
 import { prepareWalkHeadingOpening } from "../walk-footprints/prepareWalkHeadingOpening";
 import { prepareWalkHeadingUncrossed } from "../walk-footprints/prepareWalkHeadingUncrossed";
-import { walkFootStanceLanding } from "../walk-foot-contacts/walkFootStanceLanding";
-import { walkStepFootWindows } from "./walkStepFootWindows";
+import { prepareWalkPath } from "../walk-footprints/prepareWalkPath";
+import { prepareWalkTurn } from "../walk-footprints/prepareWalkTurn";
 import { walkStepsFootprints } from "../walk-footprints/walkStepsFootprints";
+import type { IWalkPace } from "./IWalkPace";
+import type { IWalkStepsOpening } from "./IWalkStepsOpening";
+import { type IWalkStepsPelvisPelvis } from "./IWalkStepsPelvisPelvis";
+import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
+import { type IWalkStrideFlight } from "./IWalkStrideFlight";
+import { WALK_PACE_FLOOR } from "./WALK_PACE_FLOOR";
+import { prepareAlong } from "./plan-walk-steps/prepareAlong";
+import { prepareFaced } from "./plan-walk-steps/prepareFaced";
+import { preparePhase } from "./plan-walk-steps/preparePhase";
+import { prepareTimedProgress } from "./plan-walk-steps/prepareTimedProgress";
+import { unwrap } from "./plan-walk-steps/unwrap";
+import { walkStepFootWindows } from "./walkStepFootWindows";
 import { walkStepsPelvis } from "./walkStepsPelvis";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 import { walkStrideFlight } from "./walkStrideFlight";
 import { walkStridePace } from "./walkStridePace";
-import { prepareTimedProgress } from "./plan-walk-steps/prepareTimedProgress";
-import { preparePhase } from "./plan-walk-steps/preparePhase";
-import { unwrap } from "./plan-walk-steps/unwrap";
-import { prepareAlong } from "./plan-walk-steps/prepareAlong";
-import { prepareFaced } from "./plan-walk-steps/prepareFaced";
 
 /**
  * Plans footprints, stance timing and the pelvis path on one walk clock.

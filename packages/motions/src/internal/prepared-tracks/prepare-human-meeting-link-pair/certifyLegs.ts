@@ -13,19 +13,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { polynomialThroughReads } from "../polynomialThroughReads";
-import {
-  prepareBernsteinHumanSegment,
-} from "../prepareBernsteinHumanSegment";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import {
   prepareAssembleHumanPosture,
 } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
-import { unsupported } from "./unsupported";
+import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import { SIDES } from "../../reference-frames/SIDES";
+import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
+import { polynomialThroughReads } from "../polynomialThroughReads";
+import {
+  prepareBernsteinHumanSegment,
+} from "../prepareBernsteinHumanSegment";
+import { unsupported } from "./unsupported";
 
 /** Bound hip-to-ankle distance on each world leg path after moving its root. */
 export function certifyLegs(

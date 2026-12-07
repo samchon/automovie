@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPreparedPart, IAutoMoviePose, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 export function holdsMeetingCompleteBase(
   beneath: readonly IAutoMovieMotionHumanPreparedPart[],

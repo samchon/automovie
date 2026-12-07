@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { dot } from "../vectors/vector3/dot";
 import { normalize } from "../vectors/vector3/normalize";
 import { scale } from "../vectors/vector3/scale";
@@ -11,13 +12,5 @@ export function inPlaneAxis(
   axis: IAutoMovieVector3,
   normal: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return normalize(
-    subtract(
-      axis,
-      scale(
-        normal,
-        dot(axis, normal),
-      ),
-    ),
-  );
+  return normalize(subtract(axis, scale(normal, dot(axis, normal))));
 }

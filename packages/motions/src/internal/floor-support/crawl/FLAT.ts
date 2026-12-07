@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 
 /**

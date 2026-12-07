@@ -1,7 +1,7 @@
 import type { IEvidenceConfig } from "@wrtnlabs/evidence";
-import type { IAutoMovieEvidenceConfigProps } from "./IAutoMovieEvidenceConfigProps";
-import { createEvidenceConfiguration } from "../internal/configuration/createEvidenceConfiguration";
 
+import { createEvidenceConfiguration } from "../internal/configuration/createEvidenceConfiguration";
+import type { IAutoMovieEvidenceConfigProps } from "./IAutoMovieEvidenceConfigProps";
 
 /** Builds the native Evidence configuration for an AutoMovie production. */
 export namespace AutoMovieEvidenceConfig {

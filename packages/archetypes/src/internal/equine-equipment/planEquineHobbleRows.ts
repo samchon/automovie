@@ -3,15 +3,18 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+
 import { AutoMovieArchetypeEquineHobble } from "../../animals/AutoMovieArchetypeEquineHobble";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePlaced } from "../equine-body-placement/IEquineBodyPosePlaced";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { turnEquineBodyPose } from "../equine-body-placement/turnEquineBodyPose";
-import type { IEquineHobbleCueHops } from "./IEquineHobbleCueHops";
+import { EQUINE_STANCE_HINDS } from "../equine-footing/EQUINE_STANCE_HINDS";
+import { EQUINE_STANCE_LIFT } from "../equine-footing/EQUINE_STANCE_LIFT";
+import { EQUINE_STANCE_LOAD } from "../equine-footing/EQUINE_STANCE_LOAD";
 import type { IEquineStanceRowsEvent } from "../equine-footing/IEquineStanceRowsEvent";
 import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsPlan";
 import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
@@ -22,15 +25,13 @@ import { placedEquineStanceSupport } from "../equine-footing/placedEquineStanceS
 import { prepareArcEquineStanceSupport } from "../equine-footing/prepareArcEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "../equine-footing/prepareBlendEquineStanceSupport";
 import { transferEquineStanceSupport } from "../equine-footing/transferEquineStanceSupport";
-import { EQUINE_STANCE_HINDS } from "../equine-footing/EQUINE_STANCE_HINDS";
-import { EQUINE_STANCE_LIFT } from "../equine-footing/EQUINE_STANCE_LIFT";
-import { EQUINE_STANCE_LOAD } from "../equine-footing/EQUINE_STANCE_LOAD";
-import { admitEquineHobbleRows } from "./admitEquineHobbleRows";
-import type { IEquineHobbleRowsForeHop } from "./IEquineHobbleRowsForeHop";
-import type { IEquineHobbleRowsTrunk } from "./IEquineHobbleRowsTrunk";
+import { ZERO } from "../world-axes/ZERO";
 import { EQUINE_HOBBLE_PIECES } from "./EQUINE_HOBBLE_PIECES";
 import { EQUINE_HOBBLE_PITCH } from "./EQUINE_HOBBLE_PITCH";
-import { ZERO } from "../world-axes/ZERO";
+import type { IEquineHobbleCueHops } from "./IEquineHobbleCueHops";
+import type { IEquineHobbleRowsForeHop } from "./IEquineHobbleRowsForeHop";
+import type { IEquineHobbleRowsTrunk } from "./IEquineHobbleRowsTrunk";
+import { admitEquineHobbleRows } from "./admitEquineHobbleRows";
 
 /**
  * Plan the hops from a state.
@@ -65,10 +66,7 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
         AutoMovieArchetypeEquineHobble.ABOVE,
       );
     }
-    return AutoMovieEngineVector3.distance(
-      cuff("leftFore"),
-      cuff("rightFore"),
-    );
+    return AutoMovieEngineVector3.distance(cuff("leftFore"), cuff("rightFore"));
   }
   if (cue.count < 1 || cue.length <= 0 || cue.strap <= 0)
     throw new AutoMovieArchetypeRefusal({
@@ -191,7 +189,9 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
       s % EQUINE_HOBBLE_PIECES === 0
         ? ["leftFore", "rightFore"]
         : [s % EQUINE_HOBBLE_PIECES === 1 ? "leftHind" : "rightHind"];
-    const off: number = s % EQUINE_HOBBLE_PIECES === 0 ? s * piece : (s + EQUINE_STANCE_LOAD) * piece;
+    const off: number = s % EQUINE_HOBBLE_PIECES === 0
+      ? s * piece
+      : (s + EQUINE_STANCE_LOAD) * piece;
     for (const limb of limbs)
       events.push(
         {

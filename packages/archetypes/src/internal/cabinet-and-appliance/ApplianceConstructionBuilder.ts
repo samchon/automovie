@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 
 /**
  * The builder every kind's construction fills.

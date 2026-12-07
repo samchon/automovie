@@ -1,13 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTypingFinger } from "../device-touch/IHumanTypingFinger";
 import { humanTypingFinger } from "../device-touch/humanTypingFinger";
 import type { IFingered as IHumanFingeringFingered } from "../piano-playing/human-fingering/IFingered";
 import { fingered as humanFingeringFingered } from "../piano-playing/human-fingering/fingered";
 import { spans as humanFingeringSpans } from "../piano-playing/human-fingering/spans";
-
-import { fingerContacts } from "./fingerContacts";
 import { TIPS } from "./TIPS";
+import { fingerContacts } from "./fingerContacts";
 
 /**
  * Choose the digit for each piano note, keystroke or press on a prop.

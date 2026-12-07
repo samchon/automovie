@@ -1,6 +1,9 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanF1 } from "@automovie/interface";
-import { HUMAN_F1_NOSTRIL } from "../../head/HUMAN_F1_NOSTRIL";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1,
+} from "@automovie/interface";
 
+import { HUMAN_F1_NOSTRIL } from "../../head/HUMAN_F1_NOSTRIL";
 import { HUMAN_F1_NOSTRIL_MOUTH_MM } from "./HUMAN_F1_NOSTRIL_MOUTH_MM";
 import { HUMAN_F1_NOSTRIL_RIM_MM } from "./HUMAN_F1_NOSTRIL_RIM_MM";
 import { HUMAN_F1_NOSTRIL_SPREAD_MM } from "./HUMAN_F1_NOSTRIL_SPREAD_MM";

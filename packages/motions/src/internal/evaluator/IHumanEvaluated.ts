@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import type { IPreparedPostureClosed } from "../prepared-track-sampling/IPreparedPostureClosed";
 
 /**

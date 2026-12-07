@@ -1,38 +1,42 @@
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieMotionHumanQuadraticProgram, IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieMotionHumanQuadraticProgram,
+  IAutoMovieMotionHumanSequentialConvex,
+} from "@automovie/interface";
+
+import { preparePlaceHumanArm } from "../../../arm-placement/preparePlaceHumanArm";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareHumanQuadraticValue } from "../../../quadratic/prepareHumanQuadraticValue";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { prepareHumanArmTrajectoryConvexification } from "../../clearance/prepareHumanArmTrajectoryConvexification";
+import { prepareHumanSequentialConvexMinimise } from "../../../sequential-convex/prepareHumanSequentialConvexMinimise";
 import type { IHumanArmTrajectoryConvexProblem } from "../../clearance/IHumanArmTrajectoryConvexProblem";
-import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRates";
-import { prepareHumanArmKnotRates } from "../prepareHumanArmKnotRates";
+import type { IHolds as IHumanArmSeedHolds } from "../../clearance/human-arm-seed/IHolds";
+import { prepareHumanArmTrajectoryConvexification } from "../../clearance/prepareHumanArmTrajectoryConvexification";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../human-arm-trajectory-model/IEvaluation";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
 import { prepareHumanArmSiteStepFeasible } from "../../kinematics/prepareHumanArmSiteStepFeasible";
 import { prepareHumanArmTrajectoryEvaluate } from "../../solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryQuadratic } from "../../solver/prepareHumanArmTrajectoryQuadratic";
 import { prepareHumanArmTrajectoryRateProjection } from "../../solver/prepareHumanArmTrajectoryRateProjection";
 import { prepareHumanArmTrajectorySmooth } from "../../solver/prepareHumanArmTrajectorySmooth";
-import { prepareHumanQuadraticValue } from "../../../quadratic/prepareHumanQuadraticValue";
-import { prepareHumanSequentialConvexMinimise } from "../../../sequential-convex/prepareHumanSequentialConvexMinimise";
-import { preparePlaceHumanArm } from "../../../arm-placement/preparePlaceHumanArm";
-
-import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
-import type { IHolds as IHumanArmSeedHolds } from "../../clearance/human-arm-seed/IHolds";
-import type { IOptimised as IHumanArmOptimiserOptimised } from "./IOptimised";
-import type { IKnots as IHumanArmOptimiserKnots } from "./IKnots";
-import { prepareKnots as humanArmOptimiserPrepareKnots } from "./prepareKnots";
-import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
-import { prepareLimited as humanArmOptimiserPrepareLimited } from "./prepareLimited";
-import { prepareClosest as humanArmOptimiserPrepareClosest } from "./prepareClosest";
-import { prepareRangesOf } from "./prepareRangesOf";
-import { prepareStepped as humanArmOptimiserPrepareStepped } from "./prepareStepped";
-import type { ILinearisation as IHumanArmOptimiserLinearisation } from "./ILinearisation";
+import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRates";
+import { prepareHumanArmKnotRates } from "../prepareHumanArmKnotRates";
 import type { IIterate as IHumanArmOptimiserIterate } from "./IIterate";
-import type { IReading as IHumanArmOptimiserReading } from "./IReading";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../human-arm-trajectory-model/IEvaluation";
+import type { IKnots as IHumanArmOptimiserKnots } from "./IKnots";
+import type { ILinearisation as IHumanArmOptimiserLinearisation } from "./ILinearisation";
 import type { IModel as IHumanArmOptimiserModel } from "./IModel";
-import type { IStep as IHumanArmOptimiserStep } from "./IStep";
+import type { IOptimised as IHumanArmOptimiserOptimised } from "./IOptimised";
 import type { IRange as IHumanArmOptimiserRange } from "./IRange";
+import type { IReading as IHumanArmOptimiserReading } from "./IReading";
+import type { IStep as IHumanArmOptimiserStep } from "./IStep";
 import type { ITrustBound as IHumanArmOptimiserTrustBound } from "./ITrustBound";
 import { TRAJECTORY } from "./TRAJECTORY";
+import { prepareClosest as humanArmOptimiserPrepareClosest } from "./prepareClosest";
+import { prepareKnots as humanArmOptimiserPrepareKnots } from "./prepareKnots";
+import { prepareLimited as humanArmOptimiserPrepareLimited } from "./prepareLimited";
+import { prepareRangesOf } from "./prepareRangesOf";
+import { prepareStepped as humanArmOptimiserPrepareStepped } from "./prepareStepped";
 
 /*
  * TrajOpt's solve of an arms' waypoints (Schulman et al. 2014, "Motion planning
@@ -92,7 +96,9 @@ export function prepareOptimise(
       : undefined;
   const read: IHumanArmTrajectoryModelContext = grid ?? context;
   const knots: IHumanArmOptimiserKnots | undefined =
-    grid === undefined ? undefined : humanArmOptimiserPrepareKnots(context, grid);
+    grid === undefined
+      ? undefined
+      : humanArmOptimiserPrepareKnots(context, grid);
 
   // The clearance is read at the knots' own instants and over the
   // intervals between them, every motion term on every frame
@@ -111,7 +117,9 @@ export function prepareOptimise(
   );
   const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
     humanArmTrajectoryModelPrepareInner(read);
-  const limited: ReturnType<typeof humanArmOptimiserPrepareLimited> = humanArmOptimiserPrepareLimited(context);
+  const limited: ReturnType<typeof humanArmOptimiserPrepareLimited> = humanArmOptimiserPrepareLimited(
+    context,
+  );
   const projected: ReturnType<
     typeof prepareHumanArmTrajectoryRateProjection
   > = prepareHumanArmTrajectoryRateProjection(context);
@@ -245,7 +253,9 @@ export function prepareOptimise(
       // two ends (`setTrustBoxConstraints`).
       const ranges: IHumanArmOptimiserRange[] = rangesOf(x, model.n);
       const order: readonly number[] | undefined = model.order;
-      const boxed: IHumanArmOptimiserRange[] = order === undefined ? ranges : [];
+      const boxed: IHumanArmOptimiserRange[] = order === undefined
+        ? ranges
+        : [];
       if (order !== undefined)
         order.forEach((i: number, original: number): void => {
           boxed[i] = ranges[original]!;

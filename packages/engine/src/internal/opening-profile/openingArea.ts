@@ -1,13 +1,14 @@
-import type { IAutoMovieOpeningArc, IAutoMovieOpeningProfile } from "@automovie/interface";
+import type {
+  IAutoMovieOpeningArc,
+  IAutoMovieOpeningProfile,
+} from "@automovie/interface";
 
+import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { openingArc } from "./openingArc";
-import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
 
 export function openingArea(profile: IAutoMovieOpeningProfile): number {
-  let doubled: number = measureDoubledPlanarArea(
-    profile.outline,
-  );
+  let doubled: number = measureDoubledPlanarArea(profile.outline);
   for (let index: number = 0; index < profile.outline.length; ++index) {
     const arc: IAutoMovieOpeningArc | null = openingArc(
       profile.outline[index]!,

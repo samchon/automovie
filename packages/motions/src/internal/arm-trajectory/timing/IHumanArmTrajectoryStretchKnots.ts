@@ -1,6 +1,5 @@
-
-import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 
 /**
  * The knots a solve stands on.

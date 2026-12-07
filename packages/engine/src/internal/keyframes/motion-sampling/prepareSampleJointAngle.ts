@@ -3,6 +3,7 @@ import {
   IAutoMovieJointPose,
   IAutoMovieMotion,
 } from "@automovie/interface";
+
 import { prepareLerpAxis } from "./prepareLerpAxis";
 import { prepareReadMotion } from "./prepareReadMotion";
 

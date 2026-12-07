@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { PALETTE_KINDS } from "../internal/handheld-accessories/PALETTE_KINDS";
 import { createPaletteArchetype } from "../internal/handheld-accessories/createPaletteArchetype";
 

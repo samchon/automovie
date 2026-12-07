@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordanceCoupling, IAutoMovieJointCoupling } from "@automovie/interface";
+import type {
+  IAutoMovieAffordanceCoupling,
+  IAutoMovieJointCoupling,
+} from "@automovie/interface";
 
 /*
  * An affordance coupling as a joint coupling keyed by the leader

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionPropHold,
 } from "@automovie/interface";
+
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 
 /**

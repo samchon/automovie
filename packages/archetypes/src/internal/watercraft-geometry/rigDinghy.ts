@@ -1,11 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { UP } from "../world-axes/UP";
 import { DINGHY_FLOOR } from "./DINGHY_FLOOR";
 import { DINGHY_MAIN_AREA } from "./DINGHY_MAIN_AREA";
 import { DINGHY_SPARS } from "./DINGHY_SPARS";
 import type { DinghyBuilder } from "./DinghyBuilder";
-import { UP } from "../world-axes/UP";
 
 /**
  * Main sail, boom and sheet, sharing the mast pivot and a posed hand end.

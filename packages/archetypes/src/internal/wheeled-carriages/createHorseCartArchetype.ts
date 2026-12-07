@@ -1,12 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildCartConstruction } from "./buildCartConstruction";
-
-import { buildCartHorseCart } from "./buildCartHorseCart";
-
-import { fitCartHarness } from "./fitCartHarness";
-
 import type { AutoMovieArchetypeHorseCart } from "../../vehicles/AutoMovieArchetypeHorseCart";
+import { buildCartConstruction } from "./buildCartConstruction";
+import { buildCartHorseCart } from "./buildCartHorseCart";
+import { fitCartHarness } from "./fitCartHarness";
 
 /** Horse-drawn two-wheeled cart. */
 export function createHorseCartArchetype(

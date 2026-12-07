@@ -1,4 +1,5 @@
 import type { IAutoMoviePlanAlphaWrapProps } from "@automovie/interface";
+
 import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
 
 /** Plan a lossless, silent QuickTime wrapper for transparent PNG frames. */

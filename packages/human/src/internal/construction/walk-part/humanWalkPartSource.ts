@@ -1,8 +1,20 @@
-import { AutoMovieEngineConstructionViews, AutoMovieEngineViewAxis } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSectionSite, IAutoMovieHumanSectionSource, IAutoMovieHumanWalkPart, IAutoMovieResult, IAutoMovieResultFailure, IAutoMovieViewAxis } from "@automovie/interface";
+import {
+  AutoMovieEngineConstructionViews,
+  AutoMovieEngineViewAxis,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieHumanWalkPart,
+  IAutoMovieResult,
+  IAutoMovieResultFailure,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
+
 import { AutoMovieHumanConstructionView } from "../../../generation/AutoMovieHumanConstructionView";
-import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
 import { humanBendArcHalf } from "../../kinematics/bend-arc/humanBendArcHalf";
+import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
 import { humanConstructionViewDirection } from "../construction-view/humanConstructionViewDirection";
 import { humanConstructionViewPoint } from "../construction-view/humanConstructionViewPoint";
 

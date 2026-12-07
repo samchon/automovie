@@ -1,9 +1,14 @@
-import type { IAutoMovieAnalysisMetric, IAutoMovieAnalysisRun, IAutoMovieAnalysisSample } from "@automovie/interface";
+import type {
+  IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisRun,
+  IAutoMovieAnalysisSample,
+} from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IAutoMovieRenderAnalysisOverlayObject } from "../../scene/IAutoMovieRenderAnalysisOverlayObject";
 import { analysisRampColor } from "../render-modes/analysisRampColor";
-import type { IBuildAnalysisOverlayObjectProps } from "./IBuildAnalysisOverlayObjectProps";
 import type { IBuildAnalysisOverlayObjectColor } from "./IBuildAnalysisOverlayObjectColor";
+import type { IBuildAnalysisOverlayObjectProps } from "./IBuildAnalysisOverlayObjectProps";
 import type { IBuildAnalysisOverlayObjectPropsDomain } from "./IBuildAnalysisOverlayObjectPropsDomain";
 
 /** Build and return a drawable point field for one solved analysis metric. */

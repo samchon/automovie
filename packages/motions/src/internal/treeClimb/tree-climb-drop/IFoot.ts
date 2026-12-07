@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanFoot, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A foot's first physical floor point and its prepared landing.

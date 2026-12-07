@@ -1,4 +1,8 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanConicSection, IAutoMovieViewChain } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanConicSection,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
 import { humanConicSectionAround } from "./humanConicSectionAround";
 import { humanConicSectionFeatured } from "./humanConicSectionFeatured";
@@ -28,7 +32,10 @@ export function humanConicSectionConvert(
     runs,
     freed,
   );
-  const chain: IAutoMovieViewChain.IInput = humanConicSectionResolve(values, base).input;
+  const chain: IAutoMovieViewChain.IInput = humanConicSectionResolve(
+    values,
+    base,
+  ).input;
   const K: number = base.anchors.length;
   const arcs: number = base.mirror ? K - 1 : K;
   // The base arc `k` as homogeneous controls: its ends, and the meeting of their tangents weighted by the arc's middle weight.
@@ -118,8 +125,20 @@ export function humanConicSectionConvert(
     function extreme(j: number): boolean {
       return ["u", "v"].includes(base.anchors[(j + K) % K]!.kind);
     }
-    const before: number = humanConicSectionAround(k, K, -1, extreme, "featured");
-    const after: number = humanConicSectionAround((k + 1) % K, K, 1, extreme, "featured");
+    const before: number = humanConicSectionAround(
+      k,
+      K,
+      -1,
+      extreme,
+      "featured",
+    );
+    const after: number = humanConicSectionAround(
+      (k + 1) % K,
+      K,
+      1,
+      extreme,
+      "featured",
+    );
     return [
       chain.points[before] as AutoMovieVector2Tuple,
       chain.points[after] as AutoMovieVector2Tuple,
@@ -165,7 +184,9 @@ export function humanConicSectionConvert(
   );
   const { at: offset, shoulders }: { at: number[]; shoulders: number } =
     humanConicSectionOffsets(target);
-  const out: number[] = new Array<number>(humanConicSectionUnits(target).length).fill(0);
+  const out: number[] = new Array<number>(humanConicSectionUnits(target).length).fill(
+    0,
+  );
   // Points of the target anchors, and each anchor's values.
   const points: AutoMovieVector2Tuple[] = placed.map(
     (q: { arc: number; t: number }): AutoMovieVector2Tuple =>

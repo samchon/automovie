@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
-
 import { createStageStockBowPropArchetype } from "../internal/stage-prop-geometry/createStageStockBowPropArchetype";
+import { type AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 
 /** Public operations for Auto Movie Archetype Stage Stock Bow Prop. */
 export namespace AutoMovieArchetypeStageStockBowProp {

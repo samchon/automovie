@@ -1,5 +1,11 @@
 import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IPlaceRideFeetRidePedal } from "../IPlaceRideFeetRidePedal";
 import type { ILeg } from "./ILeg";
 

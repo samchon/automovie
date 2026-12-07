@@ -25,11 +25,16 @@ export function solidZipIncreasing(
       start = k;
   const vertices: number[] = [];
   const angles: number[] = [];
-  let previous: number = solidCycleReduce(s.angles[order[start]!]!, SOLID_ZIP_TWO_PI);
+  let previous: number = solidCycleReduce(
+    s.angles[order[start]!]!,
+    SOLID_ZIP_TWO_PI,
+  );
   for (let k: number = 0; k < n; k++) {
     const at: number = order[(start + k) % n]!;
     const value: number =
-      k === 0 ? previous : previous + solidCycleReduce(s.angles[at]! - previous, SOLID_ZIP_TWO_PI);
+      k === 0
+        ? previous
+        : previous + solidCycleReduce(s.angles[at]! - previous, SOLID_ZIP_TWO_PI);
     vertices.push(s.vertices[at]!);
     angles.push(value);
     previous = value;

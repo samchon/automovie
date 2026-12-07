@@ -1,24 +1,38 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanShift, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3, AutoMovieHumanSide, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
-import { prepareStandFeet } from "../prepareStandFeet";
-import { prepareStandingLegs } from "../prepareStandingLegs";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_BEARING } from "../HUMAN_FOOT_BEARING";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
-import { prepareSeatedMaterial } from "../../material-contact/geometry/prepareSeatedMaterial";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanShift,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { travel as shiftTravel } from "./travel";
-import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
-import { offset as seatedOffset } from "../../seated-placement/seated/offset";
-import { floor as humanSupportFrameFloor } from "../../carrier-support/human-support-frame/floor";
-import { preparePerched as seatedPreparePerched } from "../../seated-placement/seated/preparePerched";
-import { UNWEIGHT as SHIFT_UNWEIGHT } from "./UNWEIGHT";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/seated-hands/prepareArms";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { floor as humanSupportFrameFloor } from "../../carrier-support/human-support-frame/floor";
 import type { ISeat as IPrepareSeatedMaterialSeat } from "../../material-contact/geometry/prepare-seated-material/ISeat";
 import { refusal as prepareSeatedMaterialRefusal } from "../../material-contact/geometry/prepare-seated-material/refusal";
+import { prepareSeatedMaterial } from "../../material-contact/geometry/prepareSeatedMaterial";
+import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { offset as seatedOffset } from "../../seated-placement/seated/offset";
+import { preparePerched as seatedPreparePerched } from "../../seated-placement/seated/preparePerched";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
+import { HUMAN_FOOT_BEARING } from "../HUMAN_FOOT_BEARING";
+import { prepareStandFeet } from "../prepareStandFeet";
+import { prepareStandingLegs } from "../prepareStandingLegs";
+import { UNWEIGHT as SHIFT_UNWEIGHT } from "./UNWEIGHT";
+import { travel as shiftTravel } from "./travel";
 
 /*
  * Shifting along a bench while seated: the seat socket slides sideways along

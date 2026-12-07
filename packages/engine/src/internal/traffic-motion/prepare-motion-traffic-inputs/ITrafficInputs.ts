@@ -1,7 +1,7 @@
-import type { ITrafficLane as IPrepareMotionTrafficInputsTrafficLane } from "./ITrafficLane";
-import type { ITrafficVehicle as IPrepareMotionTrafficInputsTrafficVehicle } from "./ITrafficVehicle";
-import type { ITrafficSignal as IPrepareMotionTrafficInputsTrafficSignal } from "./ITrafficSignal";
 import type { ITrafficCrossing as IPrepareMotionTrafficInputsTrafficCrossing } from "./ITrafficCrossing";
+import type { ITrafficLane as IPrepareMotionTrafficInputsTrafficLane } from "./ITrafficLane";
+import type { ITrafficSignal as IPrepareMotionTrafficInputsTrafficSignal } from "./ITrafficSignal";
+import type { ITrafficVehicle as IPrepareMotionTrafficInputsTrafficVehicle } from "./ITrafficVehicle";
 
 export interface ITrafficInputs {
   readonly lanes: readonly IPrepareMotionTrafficInputsTrafficLane[];

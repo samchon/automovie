@@ -99,9 +99,7 @@ export function fitRecoveryBezierPolyline(
           )
         : tangent(first),
       right: declared.has(last % n)
-        ? unit(
-            AutoMovieEngineCurveMath64.sub(points[last - 1]!, points[last]!),
-          )
+        ? unit(AutoMovieEngineCurveMath64.sub(points[last - 1]!, points[last]!))
         : AutoMovieEngineCurveMath64.scale(tangent(last % n), -1),
     });
   }
@@ -155,8 +153,7 @@ export function fitRecoveryBezierPolyline(
           );
         const denominator: number = dot(v, v) + dot(q, a);
         const candidate: number = u[i]! - dot(q, v) / denominator;
-        if (candidate > u[i - 1]! && candidate < u[i + 1]!)
-          next[i] = candidate;
+        if (candidate > u[i - 1]! && candidate < u[i + 1]!) next[i] = candidate;
       }
       if (
         !next.every(

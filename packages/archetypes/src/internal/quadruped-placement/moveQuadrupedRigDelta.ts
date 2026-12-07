@@ -1,8 +1,8 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import { rigidQuadrupedRigDelta } from "./rigidQuadrupedRigDelta";
 
 /**
@@ -24,9 +24,7 @@ export function moveQuadrupedRigDelta(
 ): IAutoMovieTransform {
   rigidQuadrupedRigDelta(frame, id);
   const delta: AutoMovieArchetypeFrame.IMotion | undefined =
-    bone === undefined
-      ? undefined
-      : deltas[QUADRUPED_SKELETON_INDEX[bone]];
+    bone === undefined ? undefined : deltas[QUADRUPED_SKELETON_INDEX[bone]];
   if (delta === undefined)
     throw new RangeError(`Missing quadruped carrier for ${id}`);
   const current: IAutoMovieTransform = AutoMovieArchetypeFrame.move(

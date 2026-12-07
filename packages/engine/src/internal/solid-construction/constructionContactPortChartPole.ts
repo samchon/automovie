@@ -1,13 +1,16 @@
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { ConstructionContactPortVec2 } from "./ConstructionContactPortVec2";
 import { constructionContactPortCross } from "./constructionContactPortCross";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 /** The largest common inward offset of the chart polygon's edge half-planes. */
 export function constructionContactPortChartPole(chart: readonly ConstructionContactPortVec2[]): ConstructionContactPortVec2 | null {
   const origin: ConstructionContactPortVec2 = chart.reduce(
-    ([x, y], p): ConstructionContactPortVec2 => [x + p[0] / chart.length, y + p[1] / chart.length],
+    ([x, y], p): ConstructionContactPortVec2 => [
+      x + p[0] / chart.length,
+      y + p[1] / chart.length,
+    ],
     [0, 0],
   );
   const ring: ConstructionContactPortVec2[] = chart.map(

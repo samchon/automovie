@@ -1,9 +1,18 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieAngleRange, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAngleRange,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { preparePickUpAdjustShoulder } from "../../prop-handling/preparePickUpAdjustShoulder";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../trunk-pose/HUMAN_TRUNK_POSE_CHEST";
 import { prepareHumanTrunkResolve } from "../../trunk-pose/prepareHumanTrunkResolve";
-import { preparePickUpAdjustShoulder } from "../../prop-handling/preparePickUpAdjustShoulder";
-
 import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance";
 import type { TurnedRangeBone } from "./TurnedRangeBone";
 

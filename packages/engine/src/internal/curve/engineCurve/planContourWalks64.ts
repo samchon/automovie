@@ -1,4 +1,9 @@
-import { type AutoMovieVector3Tuple, type IAutoMoviePlanContourWalks64Plans, type IAutoMoviePlanContourWalks64Ring } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMoviePlanContourWalks64Plans,
+  type IAutoMoviePlanContourWalks64Ring,
+} from "@automovie/interface";
+
 import { AutoMovieEngineContourSlit64 } from "../../../geometry/AutoMovieEngineContourSlit64";
 
 /**

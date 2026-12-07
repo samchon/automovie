@@ -2,10 +2,11 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceCoupling,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /** Admit an assembly coupling and return independent affordances for the new assembly. */
 export function admitAssemblyCoupling<M extends Readonly<Record<string, AutoMovieArchetypeAssembly.IMember>>>(archetype: string, props: AutoMovieArchetype.IProps<AutoMovieArchetypeAssembly.Ids<M>, never>, follower: AutoMovieArchetypeAssembly.Ids<M>, follows: IAutoMovieAffordanceCoupling & { id: AutoMovieArchetypeAssembly.Ids<M> }): AutoMovieArchetype.IProps<AutoMovieArchetypeAssembly.Ids<M>, never> {
@@ -45,8 +46,8 @@ export function admitAssemblyCoupling<M extends Readonly<Record<string, AutoMovi
     });
   return {
     ...props,
-    affordances: props.affordances.map(
-      (a) => (a.id === follower ? { ...a, follows } : a),
-    ),
+    affordances: props.affordances.map((a) => (a.id === follower
+      ? { ...a, follows }
+      : a)),
   };
 }

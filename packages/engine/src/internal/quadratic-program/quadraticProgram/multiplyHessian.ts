@@ -1,5 +1,5 @@
-import type { QuadraticData } from "./QuadraticData";
 import { addCompensatedProduct } from "../addCompensatedProduct";
+import type { QuadraticData } from "./QuadraticData";
 
 /** Write P*x and optionally accumulate its negated edges into the residual. */
 export function multiplyHessian(

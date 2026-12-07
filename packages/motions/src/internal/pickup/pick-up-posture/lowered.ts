@@ -1,18 +1,28 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanBendLower } from "@automovie/interface";
-import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchStance";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBendLower,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareLowering } from "../../bend-lowering/bend/prepareLowering";
+import { prepareBendLowerFold } from "../../bend-lowering/prepareBendLowerFold";
 import { prepareBendLowerLateralTilt } from "../../bend-lowering/prepareBendLowerLateralTilt";
 import { prepareBendLowerLower } from "../../bend-lowering/prepareBendLowerLower";
 import { prepareBendLowerStance } from "../../bend-lowering/prepareBendLowerStance";
-import { prepareBendLowerFold } from "../../bend-lowering/prepareBendLowerFold";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
-import { pickUpPostureLeaned } from "../pickUpPostureLeaned";
 import { preparePickUpPostureShoulder } from "../../prop-handling/preparePickUpPostureShoulder";
-
+import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
+import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchStance";
+import { pickUpPostureLeaned } from "../pickUpPostureLeaned";
 import type { IStance as IPickUpPostureStance } from "./IStance";
 import type { Lowering as PickUpPostureLowering } from "./Lowering";
-import { prepareLowering } from "../../bend-lowering/bend/prepareLowering";
 
 /*
  * The body a pick up reaches from, and the reach it reads.

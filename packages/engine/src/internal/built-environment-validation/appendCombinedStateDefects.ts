@@ -8,14 +8,14 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { cannotRepresentWorldTrs } from "./cannotRepresentWorldTrs";
+import { environmentWorldMatrices } from "../built-operation/environmentWorldMatrices";
+import { elementSubtree } from "../built-topology/elementSubtree";
 import type { IAppendCombinedStateDefectsAssignmentItem } from "./IAppendCombinedStateDefectsAssignmentItem";
 import type { IAppendCombinedStateDefectsGroup } from "./IAppendCombinedStateDefectsGroup";
 import type { IAppendCombinedStateDefectsOperation } from "./IAppendCombinedStateDefectsOperation";
 import type { IAppendCombinedStateDefectsTrie } from "./IAppendCombinedStateDefectsTrie";
 import { SHEAR_ADVICE } from "./SHEAR_ADVICE";
-import { elementSubtree } from "../built-topology/elementSubtree";
-import { environmentWorldMatrices } from "../built-operation/environmentWorldMatrices";
+import { cannotRepresentWorldTrs } from "./cannotRepresentWorldTrs";
 
 /*
  * Operations affecting an element share exactly one combination search.

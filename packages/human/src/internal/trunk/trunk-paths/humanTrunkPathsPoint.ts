@@ -1,5 +1,14 @@
-import { AutoMovieEngineLoftRelief, AutoMovieEngineSplineCurve } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanTrunkQuadrant, IAutoMovieHumanTrunkSection, IAutoMovieLoftRelief } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftRelief,
+  AutoMovieEngineSplineCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanTrunkQuadrant,
+  IAutoMovieHumanTrunkSection,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { HUMAN_TRUNK_GUIDES_KNOT } from "../trunk-guides/HUMAN_TRUNK_GUIDES_KNOT";
 import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
 import { humanTrunkQuadrantPhase } from "../trunk-quadrant/humanTrunkQuadrantPhase";

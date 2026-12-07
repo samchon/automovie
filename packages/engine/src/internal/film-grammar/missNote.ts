@@ -2,8 +2,8 @@ import {
   IAutoMovieInteractionEvent,
   IAutoMovieReviewNote,
 } from "@automovie/interface";
-import { roundToThousandths } from "../scalar-arithmetic/scalarArithmetic";
 
+import { roundToThousandths } from "../scalar-arithmetic/scalarArithmetic";
 
 /**
  * The note for a contact event that lands outside its target's body radius.

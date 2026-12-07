@@ -1,4 +1,5 @@
 import type { IAutoMovieResolveContactEvents } from "@automovie/interface";
+
 import type { IContactImpactScanDistance } from "./IContactImpactScanDistance";
 
 /**

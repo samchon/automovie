@@ -5,8 +5,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
-import { admitBaseFootSupport } from "./admitBaseFootSupport";
 import type { IBaseFootSupports } from "./IBaseFootSupports";
+import { admitBaseFootSupport } from "./admitBaseFootSupport";
 
 /**
  * Admit only supports that can retain world-space plants when time is remapped.

@@ -1,33 +1,56 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineMath, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
+import { prepareWardrobeBone } from "../apparel/hands/prepareWardrobeBone";
+import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
 import { BEND_LOWER_REACH } from "../arm-placement/BEND_LOWER_REACH";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
+import { UP } from "../reference-frames/UP";
 import { prepareHumanTrunkPoseBend } from "../trunk-pose/prepareHumanTrunkPoseBend";
 import { prepareHumanTrunkPoseBendRoom } from "../trunk-pose/prepareHumanTrunkPoseBendRoom";
 import { prepareHumanTrunkPoseHingeRoom } from "../trunk-pose/prepareHumanTrunkPoseHingeRoom";
-import { prepareHumanTrunkPosePelvisPitch } from "../trunk-posture/prepareHumanTrunkPosePelvisPitch";
 import { prepareHumanTrunkPoseTwist } from "../trunk-pose/prepareHumanTrunkPoseTwist";
-import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareWardrobeFootOutboard } from "./prepareWardrobeFootOutboard";
-import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
-import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
-import { prepareWardrobeBone } from "../apparel/hands/prepareWardrobeBone";
+import { prepareHumanTrunkPosePelvisPitch } from "../trunk-posture/prepareHumanTrunkPosePelvisPitch";
 import type { IWardrobeFootPassage } from "./IWardrobeFootPassage";
 import type { IWardrobeFootPassageSetup } from "./IWardrobeFootPassageSetup";
 import type { IWardrobeFootPresentation } from "./IWardrobeFootPresentation";
 import type { IWardrobeFootprint } from "./IWardrobeFootprint";
 import { WARDROBE_FOOT_AIR } from "./WARDROBE_FOOT_AIR";
 import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
-import { wardrobeFootSideBend } from "./wardrobeFootSideBend";
-import { footSocketBones } from "./wardrobe-foot-passage/footSocketBones";
-import type { IFooting } from "./wardrobe-foot-passage/IFooting";
+import { prepareWardrobeFootOutboard } from "./prepareWardrobeFootOutboard";
 import type { IFootPose } from "./wardrobe-foot-passage/IFootPose";
+import type { IFooting } from "./wardrobe-foot-passage/IFooting";
 import type { IShell } from "./wardrobe-foot-passage/IShell";
 import type { IWristDistances } from "./wardrobe-foot-passage/IWristDistances";
+import { footSocketBones } from "./wardrobe-foot-passage/footSocketBones";
 import { nearestWrist } from "./wardrobe-foot-passage/nearestWrist";
 import { prepareBetween } from "./wardrobe-foot-passage/prepareBetween";
 import { prepareBounds } from "./wardrobe-foot-passage/prepareBounds";
@@ -35,8 +58,8 @@ import { prepareFootwearHeelFrame } from "./wardrobe-foot-passage/prepareFootwea
 import { prepareFootwearLean } from "./wardrobe-foot-passage/prepareFootwearLean";
 import { preparePlaced } from "./wardrobe-foot-passage/preparePlaced";
 import { prepareReadFootBones } from "./wardrobe-foot-passage/prepareReadFootBones";
-import { UP } from "../reference-frames/UP";
 import { without } from "./wardrobe-foot-passage/without";
+import { wardrobeFootSideBend } from "./wardrobeFootSideBend";
 
 /**
  * Keep the seat and other foot fixed while the working foot passes into or out
@@ -111,10 +134,7 @@ export function wardrobeFootPassage(
   // Fitting the wear frame and checking the aperture share collider bounds.
   const place: ReturnType<typeof preparePlaced> = preparePlaced(body, side);
   const fitted: ReturnType<typeof prepareFootwearHeelFrame> =
-    prepareFootwearHeelFrame(body, side, place, [
-      ...footBones,
-      ...socketBones,
-    ]);
+    prepareFootwearHeelFrame(body, side, place, [...footBones, ...socketBones]);
   const readFootprint: ReturnType<typeof prepareReadFootBones> =
     prepareReadFootBones(body, footBones);
   const { share }: ReturnType<
@@ -589,7 +609,9 @@ export function wardrobeFootPassage(
         }
         return candidate;
       }
-      const distance = (height: number): number => nearestWrist(readHeight(height));
+      const distance = (height: number): number => nearestWrist(
+        readHeight(height),
+      );
       // Find the shallowest lift that brings the shoe into the preferred
       // arm range. The shank confines this branch to the space below the
       // original knee. The posed leg and held hand still have to admit it.
@@ -670,7 +692,11 @@ export function wardrobeFootPassage(
     const lowerWorn = exchangeHeight === 0 || remove
       ? undefined
       : prepareBetween(worn, {
-          point: AutoMovieEngineVector3.addScaled(plantFoot.point, UP, seatHeight),
+          point: AutoMovieEngineVector3.addScaled(
+            plantFoot.point,
+            UP,
+            seatHeight,
+          ),
           rotation: plantFoot.rotation,
         });
     // Where the foot is at a second: entering, it rises to the hover, holds it

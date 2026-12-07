@@ -1,5 +1,17 @@
-import { AutoMovieEngineMath, AutoMovieEngineSolidVector, AutoMovieEngineViewAxisJet } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionOutlineParameter, IAutoMovieHumanNativeProjectionPath, IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewAxisJet,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieHumanNativeProjectionPath,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Place material station s where the current axis puts c + lambda (s - c),

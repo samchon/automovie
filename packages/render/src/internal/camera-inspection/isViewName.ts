@@ -1,4 +1,8 @@
-import type { IAutoMovieInspectionView, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionView,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { readInspectionView } from "../inspection-identity/readInspectionView";
 
 /**

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionConveyor, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionConveyor,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { IConveyorSegmentLookup } from "./IConveyorSegmentLookup";

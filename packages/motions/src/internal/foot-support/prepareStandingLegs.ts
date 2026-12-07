@@ -1,8 +1,14 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareStandingLegGoal } from "./prepareStandingLegGoal";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { prepareStandingLegGoal } from "./prepareStandingLegGoal";
 
 /**
  * Prepare the standing law's planted leg goals of a body: its

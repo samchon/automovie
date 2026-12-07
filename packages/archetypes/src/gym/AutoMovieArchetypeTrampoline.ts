@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { TRAMPOLINE_BANDS } from "../internal/training-apparatus/TRAMPOLINE_BANDS";
 import { TRAMPOLINE_BED } from "../internal/training-apparatus/TRAMPOLINE_BED";
 import { TRAMPOLINE_MARGIN } from "../internal/training-apparatus/TRAMPOLINE_MARGIN";

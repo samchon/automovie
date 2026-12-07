@@ -19,33 +19,33 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFootRotation } from "../foot-support/HumanFootRotation";
-import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { ZERO } from "../reference-frames/ZERO";
-import type { Support } from "./prepare-step-board/Support";
 import type { IBoardFrame } from "./prepare-step-board/IBoardFrame";
-import { boardSupport } from "./prepare-step-board/boardSupport";
-import { sameFrame } from "./prepare-step-board/sameFrame";
-import { footFrame } from "./prepare-step-board/footFrame";
-import { still } from "./prepare-step-board/still";
-import { pointRate } from "./prepare-step-board/pointRate";
-import { localRate } from "./prepare-step-board/localRate";
-import { boardCurve } from "./prepare-step-board/boardCurve";
-import { legTrack } from "./prepare-step-board/legTrack";
-import { rootTrack } from "./prepare-step-board/rootTrack";
+import type { Support } from "./prepare-step-board/Support";
 import { assertReach } from "./prepare-step-board/assertReach";
+import { boardCurve } from "./prepare-step-board/boardCurve";
+import { boardSupport } from "./prepare-step-board/boardSupport";
+import { footFrame } from "./prepare-step-board/footFrame";
+import { legTrack } from "./prepare-step-board/legTrack";
+import { localRate } from "./prepare-step-board/localRate";
+import { pointRate } from "./prepare-step-board/pointRate";
+import { rootTrack } from "./prepare-step-board/rootTrack";
+import { sameFrame } from "./prepare-step-board/sameFrame";
 import { siteRefusal } from "./prepare-step-board/siteRefusal";
+import { still } from "./prepare-step-board/still";
+import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 
 /**
  * Transfer two planted feet through ordered swings. A swing is expressed in

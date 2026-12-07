@@ -1,13 +1,16 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceState,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 import type { IGiven } from "./IGiven";
-import { plan } from "./plan";
-import { sameTrack } from "./sameTrack";
 import { cued } from "./cued";
 import { given } from "./given";
+import { plan } from "./plan";
+import { sameTrack } from "./sameTrack";
 import { track } from "./track";
-import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 
 /**
  * The people placed again against the entities planned again on the cues given

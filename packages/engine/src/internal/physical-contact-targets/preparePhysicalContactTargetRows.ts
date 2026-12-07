@@ -1,11 +1,18 @@
-import type { IAutoMoviePhysicalContactBinding, IAutoMoviePhysicalContactBindingRows, IAutoMoviePhysicalPointBound, IAutoMoviePhysicalProfile, IAutoMoviePoses, IAutoMovieRigidTransform } from "@automovie/interface";
-import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
-import { preparePhysicalContactBindingRows } from "./preparePhysicalContactBindingRows";
-import { admitPhysicalPointBounds } from "../physical-point-bounds/admitPhysicalPointBounds";
+import type {
+  IAutoMoviePhysicalContactBinding,
+  IAutoMoviePhysicalContactBindingRows,
+  IAutoMoviePhysicalPointBound,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePoses,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { physicalContactBindingRows } from "../physical-contact-recording/physicalContactBindingRows";
 import { prepareLinearizePhysicalInterval } from "../physical-joint-targets/prepareLinearizePhysicalInterval";
-import { preparePhysicalContactSupportRows } from "../physical-support-planning/preparePhysicalContactSupportRows";
+import { admitPhysicalPointBounds } from "../physical-point-bounds/admitPhysicalPointBounds";
 import { preparePhysicalPointProjection } from "../physical-point-bounds/preparePhysicalPointProjection";
+import { preparePhysicalContactSupportRows } from "../physical-support-planning/preparePhysicalContactSupportRows";
+import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import type { IPhysicalContactTargetRowsFixedSelf } from "./IPhysicalContactTargetRowsFixedSelf";
 import type { IPhysicalContactTargetRowsPrepared } from "./IPhysicalContactTargetRowsPrepared";
 import type { PhysicalContactTargetRowList } from "./PhysicalContactTargetRowList";
@@ -13,6 +20,7 @@ import type { PhysicalContactTargetRowsInput } from "./PhysicalContactTargetRows
 import type { PhysicalContactTargetRowsPoseRead } from "./PhysicalContactTargetRowsPoseRead";
 import type { PhysicalContactTargetRowsScope } from "./PhysicalContactTargetRowsScope";
 import { deferPhysicalContactPreparation } from "./deferPhysicalContactPreparation";
+import { preparePhysicalContactBindingRows } from "./preparePhysicalContactBindingRows";
 import { preparePhysicalContactTargetRowsSelf } from "./preparePhysicalContactTargetRowsSelf";
 
 /**
@@ -35,10 +43,14 @@ export function preparePhysicalContactTargetRows(
       floor: fixed.floor,
     }),
   );
-  const selfOf = deferPhysicalContactPreparation(() => preparePhysicalContactTargetRowsSelf(fixed, profile));
+  const selfOf = deferPhysicalContactPreparation(() =>
+    preparePhysicalContactTargetRowsSelf(fixed, profile),
+  );
   return (moment, readInitial, scope): IPhysicalContactTargetRowsPrepared => {
     const input: PhysicalContactTargetRowsInput = { ...fixed, ...moment };
-    const supportRows: PhysicalContactTargetRowList[] = supportOf()(input.supports ?? []);
+    const supportRows: PhysicalContactTargetRowList[] = supportOf()(
+      input.supports ?? [],
+    );
     const bounds: readonly IAutoMoviePhysicalPointBound[] =
     input.pointBounds ?? [];
     admitPhysicalPointBounds(
@@ -124,7 +136,9 @@ export function preparePhysicalContactTargetRows(
     },
   );
     const fixedSelf: IPhysicalContactTargetRowsFixedSelf = selfOf();
-    const self: PhysicalContactTargetRowList[] = fixedSelf.pairs.map((read) => read(key));
+    const self: PhysicalContactTargetRowList[] = fixedSelf.pairs.map((read) =>
+      read(key),
+    );
     const supports: PhysicalContactTargetRowList[] =
     scope === undefined ? supportRows : supportRows.map(scoped);
     return {
@@ -197,7 +211,9 @@ export function preparePhysicalContactTargetRows(
         measure: (poses: IAutoMoviePoses): number[] =>
           row.measure(scope!.local(poses)),
         linearize: (poses: IAutoMoviePoses): PhysicalContactTargetRowsPoseRead<number[]> => {
-          const model: PhysicalContactTargetRowsPoseRead<number[]> = row.linearize(scope!.local(poses));
+          const model: PhysicalContactTargetRowsPoseRead<number[]> = row.linearize(
+            scope!.local(poses),
+          );
           return (probe: IAutoMoviePoses): number[] =>
             model(scope!.local(probe));
         },

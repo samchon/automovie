@@ -1,7 +1,12 @@
-import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPosture,
+} from "@automovie/interface";
+
 import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
-import type { IOpened } from "./IOpened";
 import type { IClosedLimbWindow } from "./IClosedLimbWindow";
+import type { IOpened } from "./IOpened";
 
 /**
  * Gather closure windows for the posture's limbs from the action's limb tracks

@@ -1,5 +1,14 @@
-import { AutoMovieEngineConstructionPortCurve, AutoMovieEngineLoftViewFullSource, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftViewFullSource, IAutoMovieSolidSurface } from "@automovie/interface";
+import {
+  AutoMovieEngineConstructionPortCurve,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1BreastProjection } from "../../../generation/AutoMovieHumanF1BreastProjection";
 
 /** Read the same angular correspondence as the mammary port. */
@@ -15,9 +24,7 @@ export function humanF1BreastProjectionChords(
     breast,
   );
   const station: number = mound.domain[0] + rail;
-  const ring: (phase: number) => AutoMovieVector3Tuple = mound.pointAt(
-    station,
-  );
+  const ring: (phase: number) => AutoMovieVector3Tuple = mound.pointAt(station);
   const skin: AutoMovieVector3Tuple[] = AutoMovieEngineConstructionPortCurve.chart(loop, count).addresses.map(
     ([s, t]): AutoMovieVector3Tuple => chest.point(s, t),
   );

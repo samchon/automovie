@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { cross as crossVector3 } from "../vectors/vector3/cross";
 
+import { cross as crossVector3 } from "../vectors/vector3/cross";
 
 /** Express a linear impulse and its moment about the origin. */
 export function readXpbdSpatialImpulse(

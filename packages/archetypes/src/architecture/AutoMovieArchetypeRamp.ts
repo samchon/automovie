@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { RAMP_BANDS } from "../internal/building-access/RAMP_BANDS";
 import { RAMP_LANDING } from "../internal/building-access/RAMP_LANDING";
 import { RAMP_UNITS } from "../internal/building-access/RAMP_UNITS";
-
 import { createRampArchetype } from "../internal/building-access/createRampArchetype";
 
 /** Creates a straight incline with a level top landing. */

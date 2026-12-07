@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createStageFootwearArchetype } from "../internal/wearable-geometry/createStageFootwearArchetype";
 import { STAGE_FOOTWEAR_KINDS } from "../internal/wearable-geometry/STAGE_FOOTWEAR_KINDS";
+import { createStageFootwearArchetype } from "../internal/wearable-geometry/createStageFootwearArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Footwear. */
 export namespace AutoMovieArchetypeStageFootwear {

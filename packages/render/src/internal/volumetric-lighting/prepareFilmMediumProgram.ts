@@ -1,9 +1,9 @@
 import * as THREE from "three";
 
 import { FILM_RESPONSE_SHADERS } from "../film-compositing/FILM_RESPONSE_SHADERS";
-import { buildMediumShader } from "./buildMediumShader";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 import type { IMediumLight } from "./IMediumLight";
+import { buildMediumShader } from "./buildMediumShader";
 import { readMediumLightSignature } from "./readMediumLightSignature";
 
 /**

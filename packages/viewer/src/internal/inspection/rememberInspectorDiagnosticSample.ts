@@ -19,8 +19,7 @@ export function rememberInspectorDiagnosticSample(
     const known: IInspectorDiagnosticSeen = recent[index]!;
     if (known.key !== key) continue;
     if (known.kind === "second") {
-      if (frame === undefined && known.seconds === time.filmTime)
-        return false;
+      if (frame === undefined && known.seconds === time.filmTime) return false;
     } else if (frame !== undefined) {
       if (frame >= known.first && frame <= known.last) return false;
       if (frame === known.last + 1) extension ??= known;

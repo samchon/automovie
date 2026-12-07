@@ -1,4 +1,9 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanFootArc, IAutoMovieHumanFootSectionJets } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanFootArc,
+  IAutoMovieHumanFootSectionJets,
+} from "@automovie/interface";
+
 import { humanFootEdgeHandoverPrepareCorner } from "../foot-edge-handover/humanFootEdgeHandoverPrepareCorner";
 import { humanFootEdgeHandoverTangent } from "../foot-edge-handover/humanFootEdgeHandoverTangent";
 import { humanFootJunctionCurvature } from "../foot-junction/humanFootJunctionCurvature";

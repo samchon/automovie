@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionWeaponContact,
 } from "@automovie/interface";
 
-import type { IHumanPlan } from "./IHumanPlan";
 import { prepareHumanStopScalarCurve } from "../prepared-tracks/prepareHumanStopScalarCurve";
+import type { IHumanPlan } from "./IHumanPlan";
 
 /**
  * Build a carried part from a planner's provisional action.

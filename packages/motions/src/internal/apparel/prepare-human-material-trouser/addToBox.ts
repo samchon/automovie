@@ -1,4 +1,7 @@
-import type { IAutoMoviePropBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePropBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Grow a box in place to hold a point. */
 export function addToBox(box: IAutoMoviePropBox, point: IAutoMovieVector3): void {

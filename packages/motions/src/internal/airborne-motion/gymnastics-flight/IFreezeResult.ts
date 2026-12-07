@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 /**
  * The record of `IFreezeResult`'s site.

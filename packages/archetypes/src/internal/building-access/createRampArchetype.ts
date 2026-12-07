@@ -1,13 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeRamp } from "../../architecture/AutoMovieArchetypeRamp";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeRamp } from "../../architecture/AutoMovieArchetypeRamp";
+import type { IRampSectionVector } from "./IRampSectionVector";
 import { RAMP_BANDS } from "./RAMP_BANDS";
 import { RAMP_LANDING } from "./RAMP_LANDING";
 import { RAMP_UNITS } from "./RAMP_UNITS";
-import type { IRampSectionVector } from "./IRampSectionVector";
 
 /** Creates a straight ramp that rises along `+Z` from nominal floor level. */
 export function createRampArchetype(
@@ -77,16 +78,8 @@ export function createRampArchetype(
   );
   builder.box(
     "landing",
-    AutoMovieEngineVector3.create(
-      d.width,
-      d.rise,
-      RAMP_LANDING,
-    ),
-    AutoMovieEngineVector3.create(
-      0,
-      d.rise / 2,
-      run + RAMP_LANDING / 2,
-    ),
+    AutoMovieEngineVector3.create(d.width, d.rise, RAMP_LANDING),
+    AutoMovieEngineVector3.create(0, d.rise / 2, run + RAMP_LANDING / 2),
     { color: "#b9b4a8" },
   );
   builder.affordance({
@@ -116,11 +109,7 @@ export function createRampArchetype(
     id: "landing",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
-        0,
-        d.rise,
-        run + RAMP_LANDING / 2,
-      ),
+      AutoMovieEngineVector3.create(0, d.rise, run + RAMP_LANDING / 2),
     ),
     extent: null,
     width: d.width,

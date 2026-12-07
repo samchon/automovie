@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -37,14 +38,22 @@ export function createFoldingKnifeArchetype(
   const pivot: number = FOLDING_KNIFE_SIZE.handle - 0.008;
   builder.box(
     "handle",
-    AutoMovieEngineVector3.create(FOLDING_KNIFE_SIZE.thickness, FOLDING_KNIFE_SIZE.width, FOLDING_KNIFE_SIZE.handle),
+    AutoMovieEngineVector3.create(
+      FOLDING_KNIFE_SIZE.thickness,
+      FOLDING_KNIFE_SIZE.width,
+      FOLDING_KNIFE_SIZE.handle,
+    ),
     AutoMovieEngineVector3.create(0, 0, FOLDING_KNIFE_SIZE.handle / 2),
     { color: "#3b3430" },
   );
   // Folded, the blade lies in the handle's slot, back from the pivot.
   builder.box(
     "blade",
-    AutoMovieEngineVector3.create(0.002, FOLDING_KNIFE_SIZE.width * 0.7, FOLDING_KNIFE_SIZE.blade),
+    AutoMovieEngineVector3.create(
+      0.002,
+      FOLDING_KNIFE_SIZE.width * 0.7,
+      FOLDING_KNIFE_SIZE.blade,
+    ),
     AutoMovieEngineVector3.create(0, 0, pivot - FOLDING_KNIFE_SIZE.blade / 2),
     { color: "#c9ccd0" },
   );
@@ -65,7 +74,11 @@ export function createFoldingKnifeArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, -FOLDING_KNIFE_SIZE.width / 2, FOLDING_KNIFE_SIZE.handle / 2),
+      AutoMovieEngineVector3.create(
+        0,
+        -FOLDING_KNIFE_SIZE.width / 2,
+        FOLDING_KNIFE_SIZE.handle / 2,
+      ),
       AutoMovieEngineVector3.create(0, -1, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
     ),
@@ -79,7 +92,11 @@ export function createFoldingKnifeArchetype(
     kind: "button",
     rides: "blade",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, FOLDING_KNIFE_SIZE.width * 0.35, pivot - 0.012),
+      AutoMovieEngineVector3.create(
+        0,
+        FOLDING_KNIFE_SIZE.width * 0.35,
+        pivot - 0.012,
+      ),
     ),
     extent: null,
   });

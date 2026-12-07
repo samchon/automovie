@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /** Joint settings for a neutral carrying or hanging limb. */
 export function humanFrameLimbPlaceJoints(

@@ -3,6 +3,7 @@ import type {
   IAutoMovieBuiltPlacementBounds,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { footprintsOverlap } from "../built-placement/footprintsOverlap";
 
 /*
@@ -24,8 +25,7 @@ export function bearingSolid(
 ): IAutoMovieSubjectBox {
   if (subject === null || body.solids.length < 2) return body.bounds;
   const over: IAutoMovieSubjectBox[] = body.solids.filter(
-    (solid: IAutoMovieSubjectBox): boolean =>
-      footprintsOverlap(solid, subject),
+    (solid: IAutoMovieSubjectBox): boolean => footprintsOverlap(solid, subject),
   );
   if (over.length === 0) return body.solids[0]!;
   return over.reduce(

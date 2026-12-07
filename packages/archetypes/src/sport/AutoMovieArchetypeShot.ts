@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SHOT_BANDS } from "../internal/sport-implements/SHOT_BANDS";
 import { SHOT_UNITS } from "../internal/sport-implements/SHOT_UNITS";
 import { createShotArchetype } from "../internal/sport-implements/createShotArchetype";

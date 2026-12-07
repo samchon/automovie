@@ -4,6 +4,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
@@ -28,10 +29,7 @@ export function preparePhysicalSupportSoleFrame(
     state.seating?.[bone]?.anchor?.rotation ??
     sense.segments[index]!.rotation();
     const turned: IAutoMovieVector3 = rotateVector(
-      multiply(
-        rotation,
-        inverse(sense.targets[bone]!.rotation),
-      ),
+      multiply(rotation, inverse(sense.targets[bone]!.rotation)),
       { x: 0, y: 0, z: 1 },
     );
     const length: number = Math.hypot(turned.x, turned.z);

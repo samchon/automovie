@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieCurveHierarchyFrame64 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieCurveHierarchyFrame64,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 
@@ -16,9 +19,9 @@ export function readCurveParentDirection(
     frames.get(bone);
   if (frame === undefined) throw new Error("Unknown bone");
   const direction: AutoMovieVector3Tuple = [
-      AutoMovieEngineSolidVector.dot(frame.rotation[0], vector),
-      AutoMovieEngineSolidVector.dot(frame.rotation[1], vector),
-      AutoMovieEngineSolidVector.dot(frame.rotation[2], vector),
+    AutoMovieEngineSolidVector.dot(frame.rotation[0], vector),
+    AutoMovieEngineSolidVector.dot(frame.rotation[1], vector),
+    AutoMovieEngineSolidVector.dot(frame.rotation[2], vector),
   ];
   return direction;
 }

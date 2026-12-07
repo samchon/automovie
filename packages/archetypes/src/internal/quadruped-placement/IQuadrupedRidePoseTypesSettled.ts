@@ -1,9 +1,8 @@
+import type { IQuadrupedRootRangeRange } from "../quadruped-anatomy/IQuadrupedRootRangeRange";
 import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
 import type { QuadrupedPosePlanAxial } from "./QuadrupedPosePlanAxial";
 import type { QuadrupedPosePlanGoal } from "./QuadrupedPosePlanGoal";
 import type { QuadrupedPosePlanGoals } from "./QuadrupedPosePlanGoals";
-import type { IQuadrupedRootRangeRange } from "../quadruped-anatomy/IQuadrupedRootRangeRange";
-
 import type { QuadrupedRidePoseTypesTargets } from "./QuadrupedRidePoseTypesTargets";
 
 /**

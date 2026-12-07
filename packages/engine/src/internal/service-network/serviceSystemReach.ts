@@ -3,6 +3,7 @@ import type {
   IAutoMovieServiceSystem,
   IAutoMovieServiceSystemReach,
 } from "@automovie/interface";
+
 import { portOwners } from "./portOwners";
 import { push } from "./push";
 import { requireSystem } from "./requireSystem";
@@ -49,10 +50,7 @@ export function serviceSystemReach(
         ? (forward.get(current) ?? [])
         : system.flow === "to-root"
           ? (backward.get(current) ?? [])
-          : [
-              ...(forward.get(current) ?? []),
-              ...(backward.get(current) ?? []),
-            ];
+          : [...(forward.get(current) ?? []), ...(backward.get(current) ?? [])];
     for (const candidate of next)
       if (!reached.has(candidate)) {
         reached.add(candidate);

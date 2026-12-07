@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
@@ -34,13 +38,7 @@ export function encloseXpbdColliderGeometry(shape: IAutoMoviePhysicalShape): Aut
     max.z = Math.max(max.z, p.z);
   }
   return {
-    centre: scaleVector3(
-      addVector3(min, max),
-      0.5,
-    ),
-    half: scaleVector3(
-      subtractVector3(max, min),
-      0.5,
-    ),
+    centre: scaleVector3(addVector3(min, max), 0.5),
+    half: scaleVector3(subtractVector3(max, min), 0.5),
   };
 }

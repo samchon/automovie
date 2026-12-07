@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieContourLoftCurves64,
+} from "@automovie/interface";
 
 import { at } from "./at";
 
@@ -10,7 +13,6 @@ export function sample(
 ): AutoMovieVector3Tuple[] {
   return Array.from(
     { length: count },
-    (_: unknown, i: number): AutoMovieVector3Tuple =>
-      at(c, i / count + offset),
+    (_: unknown, i: number): AutoMovieVector3Tuple => at(c, i / count + offset),
   );
 }

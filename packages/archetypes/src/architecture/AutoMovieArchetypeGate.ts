@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { GATE_BANDS } from "../internal/building-openings/GATE_BANDS";
 import { GATE_PASSAGES } from "../internal/building-openings/GATE_PASSAGES";
 import { GATE_UNITS } from "../internal/building-openings/GATE_UNITS";
-
 import { createGateArchetype } from "../internal/building-openings/createGateArchetype";
 
 /** Constructs a static turnstile or speed-gate proxy with an alignment aperture. */

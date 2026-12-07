@@ -1,12 +1,20 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieRigidTransform, IAutoMovieMotionPropLaunch, IAutoMovieResolvedBones } from "@automovie/interface";
-import { catchSphereHandParts } from "../catchSphereHandParts";
-import { prepareInspectCatchSphereHand } from "../prepareInspectCatchSphereHand";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";
 import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
-
-import { prepareTouches as humanPropCatchHandsPrepareTouches } from "./prepareTouches";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { catchSphereHandParts } from "../catchSphereHandParts";
+import { prepareInspectCatchSphereHand } from "../prepareInspectCatchSphereHand";
+import { prepareTouches as humanPropCatchHandsPrepareTouches } from "./prepareTouches";
 
 /**
  * Admit a reserved hold only if the actual fitted hand reaches the sphere.

@@ -10,4 +10,3 @@ export const SURFACE_SWIM_CYCLE_COORDINATION: ISurfaceSwimCoordination = {
   novice: -0.0607,
   elite: -0.0176,
 };
-

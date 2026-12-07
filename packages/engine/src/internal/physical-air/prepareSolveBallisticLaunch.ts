@@ -25,14 +25,14 @@ export function prepareSolveBallisticLaunch(
   // No gravity: a straight shot down the sightline.
   if (g < 1e-9)
     return (target: IAutoMovieVector3): IAutoMovieBallisticSolution | null => {
-      const delta: IAutoMovieVector3 = subtract(target, origin);
-      const range: number = length(delta);
-      if (range < 1e-9) return null;
-      return {
-        velocity: scale(normalize(delta), speed),
-        time: range / speed,
-      };
+    const delta: IAutoMovieVector3 = subtract(target, origin);
+    const range: number = length(delta);
+    if (range < 1e-9) return null;
+    return {
+      velocity: scale(normalize(delta), speed),
+      time: range / speed,
     };
+  };
 
   const up: IAutoMovieVector3 = scale(gravity, -1 / g); // unit "up" (against gravity)
   const s2: number = speed * speed;

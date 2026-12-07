@@ -1,8 +1,9 @@
 import type * as THREE from "three";
-import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
-import { readRenderInspectionPath } from "../internal/inspection-identity/readRenderInspectionPath";
-import { readRenderInspectionEntityPath } from "../internal/inspection-identity/readRenderInspectionEntityPath";
+
 import { listRenderInspectionPaths } from "../internal/inspection-identity/listRenderInspectionPaths";
+import { readRenderInspectionEntityPath } from "../internal/inspection-identity/readRenderInspectionEntityPath";
+import { readRenderInspectionPath } from "../internal/inspection-identity/readRenderInspectionPath";
+import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
 
 /** Public operations for Auto Movie Render Inspection Path. */
 export namespace AutoMovieRenderInspectionPath {

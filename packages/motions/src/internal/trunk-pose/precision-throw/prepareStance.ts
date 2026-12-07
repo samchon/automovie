@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanThrowObjectForm, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanThrowObjectForm,
+} from "@automovie/interface";
+
 import { prepareHumanTrunkPoseFooting } from "../prepareHumanTrunkPoseFooting";
 import { prepareHumanTrunkPosePlanted } from "../prepareHumanTrunkPosePlanted";
-
 import type { StanceContext } from "./StanceContext";
 
 /**

@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanStrikingBlade,
   IAutoMovieMotionHumanStrikingHeld,
 } from "@automovie/interface";
+
 import { prepareStrikingSupportGoal } from "./prepareStrikingSupportGoal";
 
 /** Apply the support goal only when the staged prop calls for a second hand. */
@@ -17,7 +18,10 @@ export function prepareStrikingSupportPosture(
   support: IAutoMovieMotionHumanStrikingBlade.ISupport | null,
 ) => IAutoMovieMotionHumanPosture {
   const left: boolean = tool.side !== "left";
-  const goal: ReturnType<typeof prepareStrikingSupportGoal> = prepareStrikingSupportGoal(body, tool);
+  const goal: ReturnType<typeof prepareStrikingSupportGoal> = prepareStrikingSupportGoal(
+    body,
+    tool,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,

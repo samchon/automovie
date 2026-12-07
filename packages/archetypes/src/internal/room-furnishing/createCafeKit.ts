@@ -5,13 +5,13 @@ import type {
   IAutoMoviePropBox,
 } from "@automovie/interface";
 
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { createSeat } from "../seat-geometry/createSeat";
-import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { createSeat } from "../seat-geometry/createSeat";
+import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import { createTableArchetype } from "../table-geometry/createTableArchetype";
+import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
-import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
 
 /**
  * Furnish a room with a service counter and dining groups of one table and two

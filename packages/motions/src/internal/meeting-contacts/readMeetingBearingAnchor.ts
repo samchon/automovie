@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPlacedAction } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPlacedAction,
+} from "@automovie/interface";
+
 import { meetingBearingRefusal } from "./meetingBearingRefusal";
 
 export function readMeetingBearingAnchor(

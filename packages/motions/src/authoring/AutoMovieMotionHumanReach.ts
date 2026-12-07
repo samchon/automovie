@@ -1,8 +1,28 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanPlaceOverHead,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart, IAutoMovieVector3, IAutoMovieMotionHumanPlaceOverHead, AutoMovieHumanSide, IAutoMoviePose, IAutoMovieMotionHumanArmAngles } from "@automovie/interface";
+import { prepareHumanReachThread } from "../internal/action-preparation/prepareHumanReachThread";
+import type { HumanOverHeadInput } from "../internal/apparel/overhead/HumanOverHeadInput";
+import type { HumanThreadInput } from "../internal/apparel/overhead/HumanThreadInput";
+import type { IHumanOverHeadMeasure } from "../internal/apparel/overhead/IHumanOverHeadMeasure";
+import type { IHumanThreadMeasure } from "../internal/apparel/overhead/IHumanThreadMeasure";
+import { measureHumanReachOverHead } from "../internal/apparel/overhead/measureHumanReachOverHead";
+import { measureHumanReachThread } from "../internal/apparel/overhead/measureHumanReachThread";
+import { measureHumanThreadOpening } from "../internal/apparel/overhead/measureHumanThreadOpening";
+import { prepareHumanReachOverHead } from "../internal/apparel/overhead/prepareHumanReachOverHead";
 import {
   prepareHumanArmAnglesAngles,
 } from "../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanOpenPalmReturn } from "../internal/arm-targeting/prepareHumanOpenPalmReturn";
+import { prepareHumanReachFace } from "../internal/held-prop/prepareHumanReachFace";
 import type {
   IHumanReachMeasuring as IMeasuring,
 } from "../internal/reach-placement/IHumanReachMeasuring";
@@ -18,27 +38,16 @@ import {
 import {
   prepareHumanTracedArmTrajectory,
 } from "../internal/reach-placement/prepareHumanTracedArmTrajectory";
-import type { HumanOverHeadInput } from "../internal/apparel/overhead/HumanOverHeadInput";
-import type { HumanThreadInput } from "../internal/apparel/overhead/HumanThreadInput";
-import type { IHumanOverHeadMeasure } from "../internal/apparel/overhead/IHumanOverHeadMeasure";
-import type { IHumanThreadMeasure } from "../internal/apparel/overhead/IHumanThreadMeasure";
-import { measureHumanReachOverHead } from "../internal/apparel/overhead/measureHumanReachOverHead";
-import { measureHumanReachThread } from "../internal/apparel/overhead/measureHumanReachThread";
-import { measureHumanThreadOpening } from "../internal/apparel/overhead/measureHumanThreadOpening";
-import { prepareHumanOpenPalmReturn } from "../internal/arm-targeting/prepareHumanOpenPalmReturn";
-import { prepareHumanReachFace } from "../internal/held-prop/prepareHumanReachFace";
-import { prepareHumanReachOverHead } from "../internal/apparel/overhead/prepareHumanReachOverHead";
-import { prepareHumanReachThread } from "../internal/action-preparation/prepareHumanReachThread";
-import { reachMeet } from "../internal/reach/reachMeet";
-import { reachWrap } from "../internal/reach/reachWrap";
-import { reachPoint } from "../internal/reach/reachPoint";
 import { reachArm } from "../internal/reach/reachArm";
-import { reachPrepareArm } from "../internal/reach/reachPrepareArm";
 import { reachBoth } from "../internal/reach/reachBoth";
-import { reachSide } from "../internal/reach/reachSide";
 import { reachLeg } from "../internal/reach/reachLeg";
-import { reachStrike } from "../internal/reach/reachStrike";
+import { reachMeet } from "../internal/reach/reachMeet";
+import { reachPoint } from "../internal/reach/reachPoint";
+import { reachPrepareArm } from "../internal/reach/reachPrepareArm";
 import { reachRedirect } from "../internal/reach/reachRedirect";
+import { reachSide } from "../internal/reach/reachSide";
+import { reachStrike } from "../internal/reach/reachStrike";
+import { reachWrap } from "../internal/reach/reachWrap";
 
 /**
  * Moves a limb through goals, strokes and paths as one planned trajectory,

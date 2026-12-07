@@ -1,11 +1,18 @@
-import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple, IAutoMovieHumanConicLoft, IAutoMovieHumanConicSection, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicSection,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
+import { admitHumanConicLeast } from "../admitHumanConicLeast";
 import { humanConicSectionDependents } from "../conic-section/humanConicSectionDependents";
 import { humanConicSectionFrame } from "../conic-section/humanConicSectionFrame";
 import { humanConicSectionLeastOf } from "../conic-section/humanConicSectionLeastOf";
 import { humanConicSectionOffsets } from "../conic-section/humanConicSectionOffsets";
 import { humanConicSectionPrepare } from "../conic-section/humanConicSectionPrepare";
 import { humanConicSectionUnplace } from "../conic-section/humanConicSectionUnplace";
-import { admitHumanConicLeast } from "../admitHumanConicLeast";
 
 /**
  * The family's twin across the median plane `z = 0`, as a family of its own.
@@ -43,9 +50,7 @@ export function humanConicLoftMirror(
   // Dependent anchors of one level are resolved in index order, each on the nearest anchors already resolved, so a groove's second
   // inflection stands on its first one's chord. Reversed, the twin would resolve them the other way round; it keeps the original's order
   // by a tie-break under one level.
-  const order: number[] = humanConicSectionDependents(
-    family.layout,
-  );
+  const order: number[] = humanConicSectionDependents(family.layout);
   function resolved(
     anchor: IAutoMovieHumanConicSection.IAnchor,
     k: number,

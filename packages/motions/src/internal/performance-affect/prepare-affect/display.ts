@@ -1,8 +1,11 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAffect, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAffect,
+  IAutoMovieMotionHumanPreparedJoint,
+} from "@automovie/interface";
+
 import { prepareHumanJointTrack } from "../../../internal/prepared-tracks/prepareHumanJointTrack";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-
 import type { IBoneAngles } from "./IBoneAngles";
 import type { IDisplayForm } from "./IDisplayForm";
 import type { IKey } from "./IKey";

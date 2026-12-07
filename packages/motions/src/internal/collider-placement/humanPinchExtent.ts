@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShapeBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The box's half extent along a direction of its own frame. */
 export function humanPinchExtent(

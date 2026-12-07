@@ -1,20 +1,21 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanPosture,
-  AutoMovieHumanoidBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { findLeastHumanClearance } from "./findLeastHumanClearance";
 import type { IExternalSubject } from "./IExternalSubject";
 import type { IFramedSubjects } from "./IFramedSubjects";
 import type { IHumanClearanceFramedReader } from "./IHumanClearanceFramedReader";
 import type { IMeasuredPart } from "./IMeasuredPart";
 import type { IMeasuredPlacement } from "./IMeasuredPlacement";
 import type { IReadExternalSubject } from "./IReadExternalSubject";
+import { findLeastHumanClearance } from "./findLeastHumanClearance";
 import { prepareFramedSubjects } from "./prepareFramedSubjects";
 import { prepareMeasuredPart } from "./prepareMeasuredPart";
 import { preparePartExternal } from "./preparePartExternal";

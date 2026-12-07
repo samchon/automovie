@@ -1,6 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSeatedHeelBounce, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanBase } from "@automovie/interface";
-import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanEntry, AutoMovieMotionHumanBase, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSeatedHeelBounce,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanFoot,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
 import { HEEL_BOUNCE_CUTS } from "./HEEL_BOUNCE_CUTS";
 
 /**

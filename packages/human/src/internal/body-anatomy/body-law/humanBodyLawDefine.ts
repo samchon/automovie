@@ -1,11 +1,18 @@
-import type { IAutoMovieHumanBodyLane, IAutoMovieHumanBodyLaw, IAutoMovieHumanBodyPreparation, IAutoMovieHumanHeadLane, IAutoMovieHumanParameters, IAutoMovieHumanSourceRealization } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyLane,
+  IAutoMovieHumanBodyLaw,
+  IAutoMovieHumanBodyPreparation,
+  IAutoMovieHumanHeadLane,
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanSourceRealization,
+} from "@automovie/interface";
+
+import { humanHeadLaneCreate } from "../../head/head-lane/humanHeadLaneCreate";
 import { humanBodyAnatomySexOf } from "../body-anatomy/humanBodyAnatomySexOf";
 import { humanBodyLaneDefine } from "../body-lane/humanBodyLaneDefine";
-import { humanBodyLawPrepare } from "./humanBodyLawPrepare";
 import { humanBodyPreparationBodyInput } from "../body-preparation/humanBodyPreparationBodyInput";
 import { humanBodyPreparationTrunkSource } from "../body-preparation/humanBodyPreparationTrunkSource";
-import { humanHeadLaneCreate } from "../../head/head-lane/humanHeadLaneCreate";
-
+import { humanBodyLawPrepare } from "./humanBodyLawPrepare";
 
 /**
  * Compose the complete production definition from one canonical preparation.
@@ -38,8 +45,7 @@ export function humanBodyLawDefine(
   const rawSources: Map<string, IAutoMovieHumanSourceRealization> =
     new Map(context.rawSources);
   for (const source of lane.sources)
-    if (source.result.loft !== null)
-      rawSources.set(source.name, source.result);
+    if (source.result.loft !== null) rawSources.set(source.name, source.result);
   return {
     lane,
     prepared: { ...context, body, trunk, rawSources },
@@ -49,9 +55,6 @@ export function humanBodyLawDefine(
     hands: context.anatomy.hands,
     stature: headLane.stature,
     neckRaw: context.neckRaw,
-    diagnostics: [
-      ...(context.standing.diagnostics ?? []),
-      ...lane.diagnostics,
-    ],
+    diagnostics: [...(context.standing.diagnostics ?? []), ...lane.diagnostics],
   };
 }

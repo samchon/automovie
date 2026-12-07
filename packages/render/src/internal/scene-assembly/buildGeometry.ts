@@ -7,8 +7,8 @@ import type {
 import * as THREE from "three";
 
 import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeometry";
-import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import type { IOwnedResource } from "./IOwnedResource";
+import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { readGeometryPhysicalVertices } from "./readGeometryPhysicalVertices";
 import { writeOwnedGeometryPhysicalVertices } from "./writeOwnedGeometryPhysicalVertices";
 import { writeTessellationGeometry } from "./writeTessellationGeometry";

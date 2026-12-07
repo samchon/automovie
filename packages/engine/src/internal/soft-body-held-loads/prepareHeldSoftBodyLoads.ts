@@ -98,8 +98,7 @@ export function prepareHeldSoftBodyLoads(
       // As for an edge, a bend wholly free or wholly held ties no held
       // particle to the cloth.
       let held: number = 0;
-      for (const vertex of bend.vertices)
-        if (inverseMass[vertex] === 0) ++held;
+      for (const vertex of bend.vertices) if (inverseMass[vertex] === 0) ++held;
       if (lambda === 0 || held === 0 || held === 4) continue;
       const gradient: ArrayLike<number> | null = bend.gradient(
         position,

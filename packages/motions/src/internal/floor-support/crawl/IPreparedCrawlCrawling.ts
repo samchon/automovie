@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanCrawl,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

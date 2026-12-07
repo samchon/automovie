@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanConicRelief, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicRelief,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
 import { HUMAN_CONIC_RELIEF_STORED } from "./HUMAN_CONIC_RELIEF_STORED";
 
@@ -49,6 +52,8 @@ export function humanConicReliefTwin(
     ...(own.turn === undefined ? {} : { turn: own.turn }),
     rows,
     columns,
-    heights: Object.defineProperty(heights, HUMAN_CONIC_RELIEF_STORED, { value: 0 }),
+    heights: Object.defineProperty(heights, HUMAN_CONIC_RELIEF_STORED, {
+      value: 0,
+    }),
   };
 }

@@ -14,27 +14,27 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareTurnedHandFrame } from "../../rider-placement/riding/prepareTurnedHandFrame";
 import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
 import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
-import { humanSwordSetup } from "./humanSwordSetup";
-import { HUMAN_SWORD_LANDS } from "./HUMAN_SWORD_LANDS";
-import { humanSwordAim } from "./humanSwordAim";
-import { HUMAN_SWORD_LINES } from "./HUMAN_SWORD_LINES";
 import { HUMAN_SWORD_CONE } from "./HUMAN_SWORD_CONE";
 import { HUMAN_SWORD_FIX } from "./HUMAN_SWORD_FIX";
+import { HUMAN_SWORD_LANDS } from "./HUMAN_SWORD_LANDS";
+import { HUMAN_SWORD_LINES } from "./HUMAN_SWORD_LINES";
 import { HUMAN_SWORD_SWING } from "./HUMAN_SWORD_SWING";
-import { humanSwordHeld } from "./humanSwordHeld";
-import { humanSwordTimingTimed } from "./humanSwordTimingTimed";
-import { isTakenSwordAttack } from "./isTakenSwordAttack";
-import { humanSwordStopped } from "./humanSwordStopped";
-import { humanSwordWeak } from "./humanSwordWeak";
 import { HumanSwordFollow } from "./HumanSwordFollow";
 import type { IHumanSwordFollowFollower } from "./IHumanSwordFollowFollower";
+import { humanSwordAim } from "./humanSwordAim";
+import { humanSwordHeld } from "./humanSwordHeld";
 import { humanSwordLandingFrame } from "./humanSwordLandingFrame";
+import { humanSwordSetup } from "./humanSwordSetup";
+import { humanSwordStopped } from "./humanSwordStopped";
 import { humanSwordTimingSetting } from "./humanSwordTimingSetting";
+import { humanSwordTimingTimed } from "./humanSwordTimingTimed";
 import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
-import { prepareTurnedHandFrame } from "../../rider-placement/riding/prepareTurnedHandFrame";
+import { humanSwordWeak } from "./humanSwordWeak";
+import { isTakenSwordAttack } from "./isTakenSwordAttack";
 
 /**
  * Cut along one of the eight lines at a given speed of the striking part: the

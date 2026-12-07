@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanMeeting } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { requireHumanMeetingMeshBone } from "./requireHumanMeetingMeshBone";
 import type { IJoint as IHumanHoldMeshJoint } from "../interaction-mesh/human-hold-mesh/IJoint";
+import { requireHumanMeetingMeshBone } from "./requireHumanMeetingMeshBone";
 
 /** Admit a declared endpoint on the mesh cast. */
 export function requireHumanMeetingMeshJoint(
@@ -20,6 +21,11 @@ export function requireHumanMeetingMeshJoint(
       reason: "the contact names a role outside the key pose's cast",
       fix: "name a role that the key pose adapts",
     });
-  requireHumanMeetingMeshBone(keys[role]!, endpoint.bone, `${axis}.bone`, endpoint.role);
+  requireHumanMeetingMeshBone(
+    keys[role]!,
+    endpoint.bone,
+    `${axis}.bone`,
+    endpoint.role,
+  );
   return { role, bone: endpoint.bone };
 }

@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
-import type { IEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
-import { prepareEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/prepareEnteringFrame";
-import { prepareTravel } from "./auto-movie-motion-human-audit-tangle-margin/prepareTravel";
-import { accumulateHumanAuditTravel } from "./accumulateHumanAuditTravel";
-import { boundHumanAuditSpheres } from "./boundHumanAuditSpheres";
 import type { IHumanAuditPartnerCandidate } from "./IHumanAuditPartnerCandidate";
 import type { IHumanAuditPartnerReader } from "./IHumanAuditPartnerReader";
 import type { IHumanAuditPartners } from "./IHumanAuditPartners";
+import { accumulateHumanAuditTravel } from "./accumulateHumanAuditTravel";
+import type { IEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
+import { prepareEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/prepareEnteringFrame";
+import { prepareTravel } from "./auto-movie-motion-human-audit-tangle-margin/prepareTravel";
+import { boundHumanAuditSpheres } from "./boundHumanAuditSpheres";
 
 /**
  * Place every person once at each audit sample, one composed read and one

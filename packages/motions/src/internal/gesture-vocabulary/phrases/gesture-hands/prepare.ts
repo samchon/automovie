@@ -1,17 +1,27 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanGesture, IAutoMovieVector3, IAutoMovieMotionHumanGestureStroke, IAutoMovieQuaternion, IAutoMovieMotionHumanHand, AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanGestureStroke,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetSidedTarget } from "../../../arm-targeting/prepareHumanArmTargetSidedTarget";
-import { HumanHandShape } from "../../../hand-kinematics/presets/HumanHandShape";
 import { humanHandEmblem } from "../../../hand-kinematics/humanHandEmblem";
 import { prepareAimHumanHand } from "../../../hand-kinematics/prepareAimHumanHand";
-
+import { HumanHandShape } from "../../../hand-kinematics/presets/HumanHandShape";
+import type { IFinger as IGestureHandsFinger } from "./IFinger";
+import type { IHandRead as IGestureHandsHandRead } from "./IHandRead";
+import type { IPrepared as IGestureHandsPrepared } from "./IPrepared";
+import type { PrepareFingersGoal } from "./PrepareFingersGoal";
 import type { PrepareP } from "./PrepareP";
 import type { PrepareStroke } from "./PrepareStroke";
-import type { IPrepared as IGestureHandsPrepared } from "./IPrepared";
-import type { IFinger as IGestureHandsFinger } from "./IFinger";
-import type { PrepareFingersGoal } from "./PrepareFingersGoal";
-import type { IHandRead as IGestureHandsHandRead } from "./IHandRead";
 
 /*
  * A gesture's hands: each moving hand's request on the stroke's goal and its
@@ -81,12 +91,7 @@ export function prepare(
   // here, once.
   const strokeFingers: readonly IGestureHandsFinger[] = table(stroke.shape);
   const emit: ReturnType<typeof prepareHumanArmTargetSidedTarget> =
-    prepareHumanArmTargetSidedTarget(
-      body,
-      side,
-      stroke.surface,
-      stroke.shape,
-    );
+    prepareHumanArmTargetSidedTarget(body, side, stroke.surface, stroke.shape);
   const fingers: IGestureHandsPrepared["fingers"] = (
     goal: Pick<IAutoMovieMotionHumanGestureStroke.IHand, PrepareFingersGoal>,
     envelope: number,

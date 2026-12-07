@@ -1,4 +1,8 @@
-import type { IAutoMovieJointPose, IAutoMovieMeshMorphTarget, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieMeshMorphTarget,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 import { prepareEvaluateDrivenCurve } from "../scene-graph/resolve/prepareEvaluateDrivenCurve";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
@@ -24,8 +28,7 @@ export function prepareMorphTargetWeights(
   );
   return (pose: IAutoMoviePose): (number | undefined)[] => {
     const joints: (IAutoMovieJointPose | undefined)[] = [];
-    for (const joint of pose.joints)
-      joints[BONE_INDEX[joint.bone]] = joint;
+    for (const joint of pose.joints) joints[BONE_INDEX[joint.bone]] = joint;
     return weights.map(
       (
         weight: (

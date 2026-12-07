@@ -5,6 +5,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { admitHumanObjectPlacement } from "./prepare-human-object-frame/admitHumanObjectPlacement";
 
 /** Prepare a world-frame reader for floor and rigid placements. */

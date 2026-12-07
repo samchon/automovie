@@ -6,7 +6,9 @@ import { humanFootInterimPrepare } from "./humanFootInterimPrepare";
 export function humanFootInterimDefine(
   ...args: IAutoMovieHumanFootInterim.DefineArgs
 ): IAutoMovieHumanFootInterim.IDefinition {
-  const shared: IAutoMovieHumanFootInterim.IPrepared = humanFootInterimPrepare(...args);
+  const shared: IAutoMovieHumanFootInterim.IPrepared = humanFootInterimPrepare(
+    ...args,
+  );
   return {
     foot: shared.foot,
     definition: shared.definition(),

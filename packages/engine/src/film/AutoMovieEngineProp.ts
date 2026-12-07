@@ -32,15 +32,6 @@ import {
 
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../architecture/AutoMovieEngineBuiltEnvironmentWorkflow";
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { AutoMovieEngineSpace } from "../space";
-import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
-import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
-import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEngineFraming } from "./AutoMovieEngineFraming";
-import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 import type { Environments } from "../internal/prop-staging/Environments";
 import type { GeometryEntry } from "../internal/prop-staging/GeometryEntry";
 import type { IPlanPoint } from "../internal/prop-staging/IPlanPoint";
@@ -59,6 +50,15 @@ import { transformOf } from "../internal/prop-staging/transformOf";
 import { validatePlacement } from "../internal/prop-staging/validatePlacement";
 import { validatePropPlacementGeometry } from "../internal/prop-staging/validatePropPlacementGeometry";
 import { validatePropSupportCycles } from "../internal/prop-staging/validatePropSupportCycles";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
+import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
+import { AutoMovieEngineSpace } from "../space";
+import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
+import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineFraming } from "./AutoMovieEngineFraming";
+import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 
 /** Forge props and measure their anchors, bounds, supports and placements. */
 export namespace AutoMovieEngineProp {
@@ -264,10 +264,7 @@ export namespace AutoMovieEngineProp {
         return AutoMovieEngineTransform.of(
           {
             x: anchor.x,
-            y: prepareSurfaceGround(entry.surface)(
-              anchor.x,
-              anchor.z,
-            ),
+            y: prepareSurfaceGround(entry.surface)(anchor.x, anchor.z),
             z: anchor.z,
           },
           { x: 0, y: 0, z: 0, w: 1 },

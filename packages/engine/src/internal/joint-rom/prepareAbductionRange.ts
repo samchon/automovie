@@ -1,4 +1,8 @@
-import type { IAutoMovieAngleRange, IAutoMovieFlexedAbduction, IAutoMovieJointConstraint } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieFlexedAbduction,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
 
 export function prepareAbductionRange(
   constraint: IAutoMovieJointConstraint,

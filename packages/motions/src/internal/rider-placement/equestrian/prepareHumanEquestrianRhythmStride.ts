@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanRide } from "@automovie/interface";
+
 import type { IHumanEquestrianRhythmStride } from "./IHumanEquestrianRhythmStride";
 
 /** Prepare the saddle response from the gait and its lead. */

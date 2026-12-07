@@ -7,12 +7,12 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { orderHumanTracks } from "./orderHumanTracks";
-import { rankHumanTrack } from "./rankHumanTrack";
 import { retimeHumanTrack } from "../prepared-motion-travel/retimeHumanTrack";
 import { placeHumanTrackEnd } from "../prepared-track-sampling/placeHumanTrackEnd";
 import { prepareReadsPreparedTrack } from "../prepared-track-sampling/prepareReadsPreparedTrack";
 import { prepareWritePreparedJoint } from "../prepared-track-sampling/prepareWritePreparedJoint";
+import { orderHumanTracks } from "./orderHumanTracks";
+import { rankHumanTrack } from "./rankHumanTrack";
 
 /**
  * Keep the full posture's goals open and apply the action's later joint writes.

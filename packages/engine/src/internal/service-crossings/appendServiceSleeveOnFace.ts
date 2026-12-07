@@ -8,17 +8,18 @@ import type {
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineServiceEpsilon,
 } from "../../service/AutoMovieEngineServiceEpsilon";
+import { outlineHull } from "../planar-outline/outlineHull";
+import { polygonInside } from "../planar-outline/polygonInside";
 import { inverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type {
   IAppendServiceSleeveOnFaceOffset,
 } from "./IAppendServiceSleeveOnFaceOffset";
 import { sleeveCorners } from "./sleeveCorners";
-import { polygonInside } from "../planar-outline/polygonInside";
-import { outlineHull } from "../planar-outline/outlineHull";
 
 /** Check the placement and footprint of a penetration sleeve. */
 export function appendServiceSleeveOnFace(
@@ -41,10 +42,7 @@ export function appendServiceSleeveOnFace(
     y: sleeve.position.y - face.origin.y,
     z: sleeve.position.z - face.origin.z,
   };
-  const local: IAutoMovieVector3 = rotateVector(
-    inverse(face.rotation),
-    offset,
-  );
+  const local: IAutoMovieVector3 = rotateVector(inverse(face.rotation), offset);
   if (Math.abs(local.z) > face.thickness / 2 + AutoMovieEngineServiceEpsilon)
     out.push(
       "range",
@@ -54,10 +52,7 @@ export function appendServiceSleeveOnFace(
       Math.abs(local.z) - face.thickness / 2,
     );
 
-  const corners: IAutoMoviePlanarPoint[] = sleeveCorners(
-    local,
-    sleeve.radius,
-  );
+  const corners: IAutoMoviePlanarPoint[] = sleeveCorners(local, sleeve.radius);
   if (!polygonInside(corners, face.outline))
     out.push(
       "type",

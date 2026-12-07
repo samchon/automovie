@@ -20,20 +20,13 @@ export function cap(
   inward: IAutoMovieVector3,
   rim: number,
 ): IAutoMovieVector3 {
-  const direction: IAutoMovieVector3 = normalize(
-    subtract(tip, base),
-  );
+  const direction: IAutoMovieVector3 = normalize(subtract(tip, base));
   const along: number = dot(direction, inward);
   if (along <= rim) return tip;
   if (rim <= -1) return addScaled(base, inward, -length);
-  const across: IAutoMovieVector3 = subtract(
-    direction,
-    scale(inward, along),
-  );
+  const across: IAutoMovieVector3 = subtract(direction, scale(inward, along));
   const side: IAutoMovieVector3 =
-    magnitude(across) === 0
-      ? perpendicular(inward)
-      : normalize(across);
+    magnitude(across) === 0 ? perpendicular(inward) : normalize(across);
   return add(
     base,
     add(

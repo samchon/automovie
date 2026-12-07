@@ -1,14 +1,23 @@
-import { AutoMovieEnginePhysicalProjectile, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPropOutcome, IAutoMovieProjectile, IAutoMovieVector3, IAutoMovieProjectileContinue, IAutoMovieProjectileState } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieEnginePhysicalProjectile,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPropOutcome,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileContinue,
+  IAutoMovieProjectileState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { IResult as IHumanPropSweepResult } from "../../human-performance-reading/human-prop-sweep/IResult";
+import { CONTACT_SECOND as HUMAN_PROP_OUTCOME_CONTACT_SECOND } from "./CONTACT_SECOND";
 import type { ILegsProps } from "./ILegsProps";
-import { radius as humanPropOutcomeRadius } from "./radius";
 import { UNIFORM as HUMAN_PROP_OUTCOME_UNIFORM } from "./UNIFORM";
 import { prepareDecide as humanPropOutcomePrepareDecide } from "./prepareDecide";
-import type { IResult as IHumanPropSweepResult } from "../../human-performance-reading/human-prop-sweep/IResult";
+import { radius as humanPropOutcomeRadius } from "./radius";
 import { shift as humanPropOutcomeShift } from "./shift";
-import { CONTACT_SECOND as HUMAN_PROP_OUTCOME_CONTACT_SECOND } from "./CONTACT_SECOND";
 
 /*
  * How a prop's flight goes on after a contact, from its model body's flight

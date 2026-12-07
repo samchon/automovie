@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryScalarProfilesFitting,
   IAutoMovieRecoveryScalarWindow,
 } from "@automovie/interface";
+
 import {
   fitRecoveryImageProfiles,
 } from "../internal/profile-fitting/fitRecoveryImageProfiles";

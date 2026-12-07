@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanDrinkingArm, IAutoMovieMotionHumanTouchDrink } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanDrinkingArm,
+  IAutoMovieMotionHumanTouchDrink,
+} from "@automovie/interface";
 
 /**
  * One lean's trial: what it drinks with, the least miss of the drinking arms it

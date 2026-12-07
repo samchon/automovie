@@ -1,12 +1,22 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanBend, IAutoMovieMotionHumanEffectorGoal, IAutoMovieHumanLimbGoal, IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
-import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { sided } from "./sided";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 
 /**
  * The hand less strained by a goal: each hand's elbow placed where it strains

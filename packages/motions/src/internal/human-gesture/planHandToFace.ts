@@ -12,10 +12,10 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanFace } from "../../everyday/AutoMovieMotionHumanFace";
-import type { ITiming } from "./hand-to-face-plan/ITiming";
-import { TIMING } from "./hand-to-face-plan/TIMING";
 import { EARS } from "./hand-to-face-plan/EARS";
+import type { ITiming } from "./hand-to-face-plan/ITiming";
 import { RELEASE_CUTS } from "./hand-to-face-plan/RELEASE_CUTS";
+import { TIMING } from "./hand-to-face-plan/TIMING";
 
 /**
  * Touch, cover or wipe the face, drink from a held vessel or raise a phone.

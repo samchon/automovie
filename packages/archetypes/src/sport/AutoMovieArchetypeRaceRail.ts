@@ -2,7 +2,6 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { RACE_RAIL_ESTIMATE_SOURCE } from "../internal/field-and-court/RACE_RAIL_ESTIMATE_SOURCE";
 import { createRaceRailArchetype } from "../internal/track-apparatus/createRaceRailArchetype";
 

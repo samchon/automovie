@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolveContactEventsContinuousInvalidTime } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolveContactEventsContinuousInvalidTime,
+} from "@automovie/interface";
 
 export function invalidTime(
   value: number | IAutoMovieMotionInterval,

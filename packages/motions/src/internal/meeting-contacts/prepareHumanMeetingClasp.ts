@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanMeeting } from "@automovie/interface";
+
+import type { IChoice as IHumanClaspChoice } from "./human-clasp/IChoice";
 import type { IHand as IHumanClaspHand } from "./human-clasp/IHand";
 import { open as humanClaspOpen } from "./human-clasp/open";
-import type { IChoice as IHumanClaspChoice } from "./human-clasp/IChoice";
 import { prepareChoose as humanClaspPrepareChoose } from "./human-clasp/prepareChoose";
 import { prepareClose as humanClaspPrepareClose } from "./human-clasp/prepareClose";
 

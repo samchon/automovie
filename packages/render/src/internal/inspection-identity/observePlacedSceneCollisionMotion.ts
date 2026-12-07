@@ -1,16 +1,17 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
+import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import { OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS } from "./OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS";
+import type { IAtOutcome } from "./IAtOutcome";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
 import type { IOutcome } from "./IOutcome";
-import { readInstant } from "./readInstant";
-import { candidates } from "./candidates";
+import { OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS } from "./OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS";
 import { bisectCollisionMotion } from "./bisectCollisionMotion";
-import type { IAtOutcome } from "./IAtOutcome";
+import { candidates } from "./candidates";
+import { readInstant } from "./readInstant";
 import { witnessAt } from "./witnessAt";
 
 /**

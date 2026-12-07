@@ -1,4 +1,7 @@
-import type { IMotionKeyLocation, IMotionKeyMeasure } from "../prepareMotionKeyClock";
+import type {
+  IMotionKeyLocation,
+  IMotionKeyMeasure,
+} from "../prepareMotionKeyClock";
 import type { ILane } from "./ILane";
 import type { ILaneSpan } from "./ILaneSpan";
 import type { ILiveLane } from "./ILiveLane";

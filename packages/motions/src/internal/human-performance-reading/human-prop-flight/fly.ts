@@ -1,21 +1,30 @@
 import { AutoMovieEngineAir } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform, IAutoMovieProjectile, IAutoMovieVector3, IAutoMovieMotionHumanPropOutcome } from "@automovie/interface";
-import { prepareHumanPerformanceProp } from "../prepareHumanPerformanceProp";
-import { placeHumanRebound } from "../placeHumanRebound";
-import { prepareLaunchPropProjectile } from "../../prop-flight/prepareLaunchPropProjectile";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanPropOutcome,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieProjectile,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { ILaunched } from "./ILaunched";
-import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
-import type { Handover } from "./Handover";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { drag as humanPropOutcomeDrag } from "../../prop-flight/human-prop-outcome/drag";
-import { prepareSample as humanPropFlightFramePrepareSample } from "../human-prop-flight-frame/prepareSample";
-import type { IHandback as IHumanPropSweepHandback } from "../human-prop-sweep/IHandback";
-import { prepareSweep as humanPropSweepPrepareSweep } from "../human-prop-sweep/prepareSweep";
+import { legs as humanPropOutcomeLegs } from "../../prop-flight/human-prop-outcome/legs";
+import { prepareLaunchPropProjectile } from "../../prop-flight/prepareLaunchPropProjectile";
+import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
 import { forLaunch as humanPropCatchHandsForLaunch } from "../../prop-interception/human-prop-catch-hands/forLaunch";
 import { prepareContactOf } from "../human-prop-flight-frame/prepareContactOf";
+import { prepareSample as humanPropFlightFramePrepareSample } from "../human-prop-flight-frame/prepareSample";
+import type { IHandback as IHumanPropSweepHandback } from "../human-prop-sweep/IHandback";
 import type { IResult as IHumanPropSweepResult } from "../human-prop-sweep/IResult";
-import { legs as humanPropOutcomeLegs } from "../../prop-flight/human-prop-outcome/legs";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareSweep as humanPropSweepPrepareSweep } from "../human-prop-sweep/prepareSweep";
+import { placeHumanRebound } from "../placeHumanRebound";
+import { prepareHumanPerformanceProp } from "../prepareHumanPerformanceProp";
+import type { Handover } from "./Handover";
+import type { ILaunched } from "./ILaunched";
 
 /**
  * Fly one launch to its first contact and on, by the outcome its body's data
@@ -80,9 +89,7 @@ export function fly(
     drag,
   )(start.position, start.rotation);
   const supersededAt: number | undefined =
-    superseded !== undefined && superseded <= filmEnd
-      ? superseded
-      : undefined;
+    superseded !== undefined && superseded <= filmEnd ? superseded : undefined;
   const capturedAt: number | undefined =
     supersededAt === capture ? capture : undefined;
   const through: number = (supersededAt ?? filmEnd) - time;
@@ -131,10 +138,7 @@ export function fly(
       prop,
       source.subject,
       launch.sphere?.radius,
-      [
-        ...humanPropCatchHandsForLaunch(launch, grips, capturedAt),
-        ...reserved,
-      ],
+      [...humanPropCatchHandsForLaunch(launch, grips, capturedAt), ...reserved],
       handback,
     );
   const contactOf: ReturnType<typeof prepareContactOf> =

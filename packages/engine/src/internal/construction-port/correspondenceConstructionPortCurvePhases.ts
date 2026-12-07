@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
-import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespondenceConstructionPortCurveUnwrapped";
 import { railAtConstructionSplitBand } from "../construction-split/railAtConstructionSplitBand";
+import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespondenceConstructionPortCurveUnwrapped";
 
 /**
  * Read the child's rail phase at each loop point by angle, or the refusal.
@@ -34,8 +34,7 @@ export function correspondenceConstructionPortCurvePhases(
   }
   const ring: AutoMovieVector3Tuple[] = Array.from(
     { length: samples },
-    (_: unknown, j: number): AutoMovieVector3Tuple =>
-      at((turn * j) / samples),
+    (_: unknown, j: number): AutoMovieVector3Tuple => at((turn * j) / samples),
   );
 
   // The ring's centroid and its Newell normal (the polygon's area vector).
@@ -81,10 +80,7 @@ export function correspondenceConstructionPortCurvePhases(
     e1,
   );
   function angle(p: AutoMovieVector3Tuple): number {
-    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-      p,
-      centre,
-    );
+    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(p, centre);
     return Math.atan2(
       AutoMovieEngineSolidVector.dot(d, e2),
       AutoMovieEngineSolidVector.dot(d, e1),

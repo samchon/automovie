@@ -1,10 +1,10 @@
-import type { AutoMovieHumanF1NativeSites } from "../../../generation/AutoMovieHumanF1NativeSites";
 import type { IAutoMovieHumanConicSection } from "@automovie/interface";
+
+import type { AutoMovieHumanF1NativeSites } from "../../../generation/AutoMovieHumanF1NativeSites";
+import "../../../generation/AutoMovieHumanF1Placing";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicSectionResolve } from "../../conic/conic-section/humanConicSectionResolve";
 import { humanF1NativeSitesRuns } from "./humanF1NativeSitesRuns";
-import "../../../generation/AutoMovieHumanF1Placing";
-
 
 /**
  * The half length of the blend window at every interior run end of a person's four paths, mm, for the smooth material map

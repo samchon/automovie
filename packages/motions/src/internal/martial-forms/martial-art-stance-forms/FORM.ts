@@ -1,5 +1,5 @@
-import type { Kind } from "./Kind";
 import type { IForm } from "./IForm";
+import type { Kind } from "./Kind";
 
 /**
  * The four screen forms share a clock and sole fit, with independent

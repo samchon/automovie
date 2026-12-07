@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { cross as crossVector3 } from "../vectors/vector3/cross";
@@ -18,10 +19,7 @@ export function pointXpbdPointCorrectionMatrix(
   ]) {
     const column: IAutoMovieVector3 = addVector3(
       scaleVector3(e, inverseMass),
-      crossVector3(
-        body.frozenInverseInertia(crossVector3(arm, e)),
-        arm,
-      ),
+      crossVector3(body.frozenInverseInertia(crossVector3(arm, e)), arm),
     );
     result.push(column.x, column.y, column.z);
   }

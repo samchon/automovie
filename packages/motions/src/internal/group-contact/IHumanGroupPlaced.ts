@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import type { IHumanGroupPose as IGroupPose } from "./IHumanGroupPose";
+
 import type { HumanGroupPreparedTranslation } from "./HumanGroupPreparedTranslation";
 import type { IHumanGroupArticulation } from "./IHumanGroupArticulation";
+import type { IHumanGroupPose as IGroupPose } from "./IHumanGroupPose";
 
 export interface IHumanGroupPlaced {
   segment: IAutoMovieMotionHumanSegment;

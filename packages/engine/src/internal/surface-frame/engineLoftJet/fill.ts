@@ -1,5 +1,4 @@
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
-
 import type { IControls } from "./IControls";
 import type { ILift } from "./ILift";
 import type { IStation } from "./IStation";

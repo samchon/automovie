@@ -1,42 +1,12 @@
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
-import type { IBilinearBoundary } from "./IBilinearBoundary";
-import type { IPreparedBilinearAngleBoxCandidates } from "./IPreparedBilinearAngleBoxCandidates";
 import { RAD2DEG } from "../quaternion/RAD2DEG";
 import { prepareNearestAngleAlias } from "../rotationOperations/prepareNearestAngleAlias";
+import type { IBilinearBoundary } from "./IBilinearBoundary";
+import type { IPreparedBilinearAngleBoxCandidates } from "./IPreparedBilinearAngleBoxCandidates";
 import { appendBilinearPair } from "./appendBilinearPair";
 import { bilinearBoundaries } from "./bilinearBoundaries";
 import { narrowBilinearRange } from "./narrowBilinearRange";
-
-function prepareAxisLift(
-  range: IAutoMovieAngleRange,
-): (anchor: number, angle: number) => number | null | undefined {
-  const min: number = range.min;
-  const max: number = range.max;
-  const tight: boolean = narrowBilinearRange(range);
-  const bounded: boolean =
-    Math.abs(min) <= Number.MAX_SAFE_INTEGER &&
-    Math.abs(max) <= Number.MAX_SAFE_INTEGER;
-  const nearest: (angle: number) => number = prepareNearestAngleAlias(range);
-  return (anchor: number, angle: number): number | null | undefined => {
-    if (tight && Math.abs(angle) <= 1024) {
-      const shifted: number =
-        angle + 360 * Math.round((anchor - angle) / 360);
-      return shifted >= min && shifted <= max ? shifted : null;
-    }
-    const turn: number = Math.round((anchor - angle) / 360);
-    const shifted: number = angle + 360 * turn;
-    if (
-      bounded &&
-      (Object.is(angle, anchor) || (angle >= min && angle <= max))
-    ) {
-      if (turn === 0) return shifted;
-    } else if (!(Math.floor((max - angle) / 360) <= Number.MAX_SAFE_INTEGER))
-      return undefined;
-    const value: number = nearest(shifted);
-    return value >= min && value <= max ? value : null;
-  };
-}
 
 /**
  * The enumeration on one box, read for each matrix and reference.
@@ -200,5 +170,35 @@ export function prepareBilinearBox(
         reflectionPhase,
       ) && representable;
     return representable ? points : null;
+  };
+}
+
+function prepareAxisLift(
+  range: IAutoMovieAngleRange,
+): (anchor: number, angle: number) => number | null | undefined {
+  const min: number = range.min;
+  const max: number = range.max;
+  const tight: boolean = narrowBilinearRange(range);
+  const bounded: boolean =
+    Math.abs(min) <= Number.MAX_SAFE_INTEGER &&
+    Math.abs(max) <= Number.MAX_SAFE_INTEGER;
+  const nearest: (angle: number) => number = prepareNearestAngleAlias(range);
+  return (anchor: number, angle: number): number | null | undefined => {
+    if (tight && Math.abs(angle) <= 1024) {
+      const shifted: number =
+        angle + 360 * Math.round((anchor - angle) / 360);
+      return shifted >= min && shifted <= max ? shifted : null;
+    }
+    const turn: number = Math.round((anchor - angle) / 360);
+    const shifted: number = angle + 360 * turn;
+    if (
+      bounded &&
+      (Object.is(angle, anchor) || (angle >= min && angle <= max))
+    ) {
+      if (turn === 0) return shifted;
+    } else if (!(Math.floor((max - angle) / 360) <= Number.MAX_SAFE_INTEGER))
+      return undefined;
+    const value: number = nearest(shifted);
+    return value >= min && value <= max ? value : null;
   };
 }

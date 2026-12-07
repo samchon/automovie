@@ -1,10 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /**
  * Admit a trajectory for a single-track vehicle that cannot lean beyond a
@@ -16,7 +14,9 @@ export function admitLeanTrajectoryArchetype(
   limit: number,
 ): void {
   const planned: AutoMovieArchetypeTrajectory.IPlan =
-    trajectory.kind === "plan" ? trajectory : AutoMovieArchetypeTrajectory.plan(archetype, trajectory);
+    trajectory.kind === "plan"
+      ? trajectory
+      : AutoMovieArchetypeTrajectory.plan(archetype, trajectory);
   const tangent: number = Math.tan(limit * AutoMovieArchetypeUnits.DEGREE);
   for (const bend of planned.bends) {
     const least: number =

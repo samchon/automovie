@@ -1,13 +1,18 @@
-import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interface";
+import type {
+  IAutoMovieLoftViewRead,
+  IAutoMovieLoftViewSource,
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+} from "@automovie/interface";
 
 import type { CapReading } from "./CapReading";
-import { chained } from "./chained";
 import { SPLIT } from "./SPLIT";
+import { blend } from "./blend";
+import { cap } from "./cap";
+import { chained } from "./chained";
+import { fault } from "./fault";
 import { structure } from "./structure";
 import { value } from "./value";
-import { cap } from "./cap";
-import { blend } from "./blend";
-import { fault } from "./fault";
 
 /**
  * Read a view source's station values.

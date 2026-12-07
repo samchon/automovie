@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
+
 import "../../../generation/AutoMovieHumanF1NativeSites";
 import { HUMAN_F1_ROOT_RAILS_LANDING } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_LANDING";
-
 
 /**
  * Root caliper offsets past each child's first knot, mm: where its band

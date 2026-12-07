@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildStageTokenConstruction } from "./buildStageTokenConstruction";
-
-import { stageTokenSphere } from "./stageTokenSphere";
-
 import { AutoMovieArchetypeStageRoundProp } from "../../weapons/AutoMovieArchetypeStageRoundProp";
+import { buildStageTokenConstruction } from "./buildStageTokenConstruction";
+import { stageTokenSphere } from "./stageTokenSphere";
 
 /** Heavy round display silhouette. */
 export function createStageRoundPropArchetype(

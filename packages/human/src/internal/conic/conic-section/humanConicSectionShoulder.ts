@@ -13,5 +13,8 @@ export function humanConicSectionShoulder(
   layout: IAutoMovieHumanConicSection.ILayout,
   arc: number = 0,
 ): number {
-  return humanConicSectionBoundedShoulder(value, humanConicSectionLeastOf(layout, arc) ?? 0);
+  return humanConicSectionBoundedShoulder(
+    value,
+    humanConicSectionLeastOf(layout, arc) ?? 0,
+  );
 }

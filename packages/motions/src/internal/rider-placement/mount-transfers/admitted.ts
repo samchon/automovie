@@ -1,9 +1,19 @@
-import type { IAutoMovieMotionHumanBody, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieMotionHumanBodyFitTypes } from "@automovie/interface";
-import type { ITread } from "./ITread";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import type { IAdmittedResult } from "./IAdmittedResult";
+import type { ITread } from "./ITread";
 
 export function admitted(
   body: IAutoMovieMotionHumanBody,

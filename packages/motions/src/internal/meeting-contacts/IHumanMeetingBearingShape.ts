@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieRigidTransform, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IHumanMeetingBearingShapeQuery } from "./IHumanMeetingBearingShapeQuery";
 
 export interface IHumanMeetingBearingShape {

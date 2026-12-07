@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { boxSolid } from "./boxSolid";
 import { hasViolation } from "../archetypes/hasViolation";
 import { namedFacts } from "../archetypes/namedFacts";
 import { throwsError } from "../throwsError";
+import { boxSolid } from "./boxSolid";
 
 /**
  * Execute the next ordered assertions of test_analysis_environment_context.

@@ -18,7 +18,9 @@ export function preparePlanarPolygonIntersect(
   if (second.length < 3)
     return (first): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] => {
     if (first.length === 0) return [];
-    const inside: (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => boolean = preparePlanarPolygonInside(first);
+    const inside: (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => boolean = preparePlanarPolygonInside(
+      first,
+    );
     return planarPolygonHull(second.filter(inside));
   };
   const sides: ((point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => number)[] = second.map(

@@ -1,15 +1,22 @@
-import type { IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import type { ISegment as IComposeHumanSegmentSegment } from "../part-composition/compose-human-segment/ISegment";
-import type { IOpened } from "./IOpened";
+import { composeHumanSegment } from "../part-composition/composeHumanSegment";
+import { rankHumanTrack } from "../part-composition/rankHumanTrack";
+import type { IPreparedPostureLaid } from "../prepared-track-sampling/IPreparedPostureLaid";
 import type { IOpenTrack as IPrepareLayPreparedPostureOpenTrack } from "../prepared-track-sampling/prepare-lay-prepared-posture/IOpenTrack";
 import type { IPostureWithSample as IPrepareLayPreparedPosturePostureWithSample } from "../prepared-track-sampling/prepare-lay-prepared-posture/IPostureWithSample";
-import type { IPreparedPostureLaid } from "../prepared-track-sampling/IPreparedPostureLaid";
 import type { IClosedLimbWindow } from "./IClosedLimbWindow";
-import { composeHumanSegment } from "../part-composition/composeHumanSegment";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import type { IOpened } from "./IOpened";
 import { prepareClosed } from "./prepareClosed";
 import { prepareReadUnfollowed } from "./prepareReadUnfollowed";
-import { rankHumanTrack } from "../part-composition/rankHumanTrack";
 
 /**
  * The action's posture at one of its own seconds with its goals open, less an

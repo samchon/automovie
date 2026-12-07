@@ -138,7 +138,12 @@ interface IPickStage {
  * m in front of the actor.
  */
 function createPickStage(): IPickStage {
-  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 100);
+  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+    60,
+    16 / 9,
+    0.1,
+    100,
+  );
   camera.position.set(0, 0, 5);
   const floor: THREE.Mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2),
@@ -151,13 +156,25 @@ function createPickStage(): IPickStage {
   geometry.translate(0, 1, 0);
   geometry.setAttribute(
     "skinIndex",
-    new THREE.Uint16BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 4),
+    new THREE.Uint16BufferAttribute(
+      [1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      4,
+    ),
   );
   geometry.setAttribute(
     "skinWeight",
-    new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4),
+    new THREE.Float32BufferAttribute(
+      [
+        1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0, 1,
+        0, 0, 0,
+      ],
+      4,
+    ),
   );
-  const body: THREE.SkinnedMesh = new THREE.SkinnedMesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const body: THREE.SkinnedMesh = new THREE.SkinnedMesh(
+    geometry,
+    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+  );
   body.name = "body";
   const shoulder: THREE.Bone = new THREE.Bone();
   shoulder.name = "shoulder";
@@ -194,22 +211,41 @@ function createPickStage(): IPickStage {
  * command refuses, and each cell's picks are the stage's.
  */
 async function capturePick(stage: IPickStage, args: readonly string[]): Promise<{ file: string; text: string }> {
-  const values: Map<string, string> = AutoMovieRenderCapture.readArguments(args);
+  const values: Map<string, string> = AutoMovieRenderCapture.readArguments(
+    args,
+  );
   const out: string = values.get("out")!;
   for (const key of ["out", "module", "props"]) values.delete(key);
   const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
     request: AutoMovieRenderCapture.parsePlanRequest(values),
-    subject: { name: "scene", durationSeconds: 1, fps: 24, width: 64, height: 36, views: [], drawables: [], marks: [] },
+    subject: {
+      name: "scene",
+      durationSeconds: 1,
+      fps: 24,
+      width: 64,
+      height: 36,
+      views: [],
+      drawables: [],
+      marks: [],
+    },
     cuts: [],
   });
   await AutoMovieRenderCapture.run({
     plan,
     draw: async (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> => ({
-      picture: { width: 64, height: 36, pixels: new Uint8ClampedArray(64 * 36 * 4).fill(255) },
+      picture: {
+        width: 64,
+        height: 36,
+        pixels: new Uint8ClampedArray(64 * 36 * 4).fill(255),
+      },
       labels: [],
       picks: cell.request.pick.map(
         (point: IAutoMovieInspectionPickPoint): IAutoMovieInspectionPick =>
-          AutoMovieRenderInspection.pick({ scene: stage.scene, camera: stage.camera, point }),
+          AutoMovieRenderInspection.pick({
+            scene: stage.scene,
+            camera: stage.camera,
+            point,
+          }),
       ),
     }),
     folder: await AutoMovieRenderCaptureFolder.open({ storage: fs, root: out, round: null, compare: null }),

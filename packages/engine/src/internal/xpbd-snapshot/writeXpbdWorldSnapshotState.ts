@@ -3,8 +3,8 @@ import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineX
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdSnapshot } from "../../physics/AutoMovieEngineXpbdSnapshot";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import type { IXpbdWorldBinding } from "../xpbd-world/IXpbdWorldBinding";
 import { toTuple as toTupleVector3 } from "../vectors/vector3/toTuple";
+import type { IXpbdWorldBinding } from "../xpbd-world/IXpbdWorldBinding";
 import { quaternionXpbdWorldSnapshotState } from "./quaternionXpbdWorldSnapshotState";
 import { writeWarmPlace } from "./writeWarmPlace";
 

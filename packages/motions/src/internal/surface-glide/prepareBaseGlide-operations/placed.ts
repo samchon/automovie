@@ -1,5 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 as Vector } from "@automovie/engine";
-import type { IAutoMovieMotionHumanFoot, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3 as Vector,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export function placed(site: IAutoMovieRigidTransform, socket: IAutoMovieVector3): IAutoMovieMotionHumanFoot.IPlacement {
   return {

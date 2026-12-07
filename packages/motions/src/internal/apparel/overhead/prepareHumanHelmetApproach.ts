@@ -5,17 +5,25 @@ import {
   AutoMovieEngineVector3,
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
-import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
+import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
 import type { IHelmetHandApproach } from "./IHelmetHandApproach";
-import { digitKey } from "./prepare-human-helmet-approach/digitKey";
 import { HANDS } from "./prepare-human-helmet-approach/HANDS";
 import type { IHelmetApproach } from "./prepare-human-helmet-approach/IHelmetApproach";
 import { STILL_FINGERS } from "./prepare-human-helmet-approach/STILL_FINGERS";
+import { digitKey } from "./prepare-human-helmet-approach/digitKey";
 
 /** Bind the open side approaches to the same keys as the subsequent grip. */
 export function prepareHumanHelmetApproach(

@@ -1,7 +1,7 @@
+import { COUGHS } from "./COUGHS";
 import type { IKey } from "./IKey";
 import type { IPulse } from "./IPulse";
 import type { IShape } from "./IShape";
-import { COUGHS } from "./COUGHS";
 
 /**
  * Three sharp trunk flexions half a second apart, the next two smaller by the

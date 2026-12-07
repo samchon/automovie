@@ -1,8 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCyclingHelmet } from "./AutoMovieArchetypeCyclingHelmet";
-import { AutoMovieArchetypeHat } from "./AutoMovieArchetypeHat";
-import { AutoMovieArchetypeSpectacles } from "./AutoMovieArchetypeSpectacles";
-import { AutoMovieArchetypeWatch } from "./AutoMovieArchetypeWatch";
 import type { IWornPropDrawParams } from "../internal/wearable-geometry/IWornPropDrawParams";
 import { WORN_PROP_DRAW_BANDS } from "../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_KINDS } from "../internal/wearable-geometry/WORN_PROP_DRAW_KINDS";
@@ -12,8 +8,11 @@ import { WORN_PROP_DRAW_UNITS } from "../internal/wearable-geometry/WORN_PROP_DR
 import type { WornPropDrawAffordance } from "../internal/wearable-geometry/WornPropDrawAffordance";
 import type { WornPropDrawDimension } from "../internal/wearable-geometry/WornPropDrawDimension";
 import type { WornPropDrawKind } from "../internal/wearable-geometry/WornPropDrawKind";
-
 import { createWearableArchetype } from "../internal/wearable-geometry/createWearableArchetype";
+import { AutoMovieArchetypeCyclingHelmet } from "./AutoMovieArchetypeCyclingHelmet";
+import { AutoMovieArchetypeHat } from "./AutoMovieArchetypeHat";
+import { AutoMovieArchetypeSpectacles } from "./AutoMovieArchetypeSpectacles";
+import { AutoMovieArchetypeWatch } from "./AutoMovieArchetypeWatch";
 
 /** Replays saved watches, hats, spectacles and cycling helmets. */
 export namespace AutoMovieArchetypeWearable {

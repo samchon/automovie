@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
+
 import { prepareHumanHandAlignment } from "../../hand-kinematics/prepareHumanHandAlignment";
 import { preparePlaceHumanHandSurface } from "../preparePlaceHumanHandSurface";
-
 import { prepareOffset as humanHandPrepareOffset } from "./prepareOffset";
 
 /**

@@ -5,10 +5,10 @@ import type {
   IAutoMovieStageSetPiece,
 } from "@automovie/interface";
 
-import type { IFilmPropPlacementCaseInputs } from "./IFilmPropPlacementCaseInputs";
 import type { namedFacts } from "../archetypes/namedFacts";
-import { inSpace } from "./propPlacementFixtures/inSpace";
+import type { IFilmPropPlacementCaseInputs } from "./IFilmPropPlacementCaseInputs";
 import { propEnvironment } from "./propEnvironment";
+import { inSpace } from "./propPlacementFixtures/inSpace";
 
 /**
  * Preserve the original multiplicity, bounds and geometric refusal predicate

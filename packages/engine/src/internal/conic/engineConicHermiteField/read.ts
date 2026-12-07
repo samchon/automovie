@@ -1,10 +1,16 @@
-import type { IAutoMovieConicArc, IAutoMovieConicArcField, IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieConicHermiteField } from "@automovie/interface";
+import type {
+  IAutoMovieConicArc,
+  IAutoMovieConicArcField,
+  IAutoMovieConicFieldJet,
+  IAutoMovieConicHermite,
+  IAutoMovieConicHermiteField,
+} from "@automovie/interface";
+
 import { finish } from "../engineConicArcField/finish";
 import { orient } from "../engineConicArcField/orient";
 import { AD } from "../engineConicFieldJet/AD";
-
-import { projective } from "./projective";
 import { direction } from "./direction";
+import { projective } from "./projective";
 
 /** Read prepared G2 source partials at the final primal clock. */
 export function read(
@@ -23,21 +29,11 @@ export function read(
       AD.log(weight),
   );
   const reading: IAutoMovieConicHermiteField.IProjective<IAutoMovieConicFieldJet.IJet> =
-    projective(
-      AD,
-      patch,
-      weights,
-      ray.clock,
-      ray.position,
-    );
+    projective(AD, patch, weights, ray.clock, ray.position);
   const tangent: IAutoMovieConicHermiteField.IDirection<IAutoMovieConicFieldJet.IJet> =
     direction(AD, patch, reading, ray.position);
   return finish(
-    orient(
-      AD,
-      { point: reading.point, tangent: tangent.tangent },
-      ray.reverse,
-    ),
+    orient(AD, { point: reading.point, tangent: tangent.tangent }, ray.reverse),
     ray,
   );
 }

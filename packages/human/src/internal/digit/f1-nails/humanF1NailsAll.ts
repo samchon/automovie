@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanF1Nails, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1Nails,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 import { humanF1NailsCreate } from "./humanF1NailsCreate";
 

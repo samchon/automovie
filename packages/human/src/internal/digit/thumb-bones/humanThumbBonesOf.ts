@@ -1,10 +1,23 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanHandDigit,
+  IAutoMovieHumanHandFinger,
+  IAutoMovieHumanHandFrame,
+  IAutoMovieHumanHandJoints,
+  IAutoMovieHumanHandPosture,
+  IAutoMovieHumanHandScales,
+  IAutoMovieHumanThumbBones,
+} from "@automovie/interface";
 
-import { turnHumanDigitTowardPalm } from "../turnHumanDigitTowardPalm";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandDigit, IAutoMovieHumanHandFinger, IAutoMovieHumanHandFrame, IAutoMovieHumanHandJoints, IAutoMovieHumanHandPosture, IAutoMovieHumanHandScales, IAutoMovieHumanThumbBones } from "@automovie/interface";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { humanHandDigitBonesOnBones } from "../hand-digit-bones/humanHandDigitBonesOnBones";
 import { humanHandPostureThumbRest } from "../../hand/hand-posture/humanHandPostureThumbRest";
+import { humanHandDigitBonesOnBones } from "../hand-digit-bones/humanHandDigitBonesOnBones";
+import { turnHumanDigitTowardPalm } from "../turnHumanDigitTowardPalm";
 
 /**
  * Build the thumb's bones and skin law.

@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
-
 import { createHammerArchetype } from "../internal/hand-tool-geometry/createHammerArchetype";
 
 /** Constructs an upright hammer with a butt grip and transverse face. */

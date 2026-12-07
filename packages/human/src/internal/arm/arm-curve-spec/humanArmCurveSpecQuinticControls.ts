@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmCurveSpec } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmCurveSpec,
+} from "@automovie/interface";
 
 /**
  * The six Bézier control points of the quintic Hermite span `a`..`b` in the

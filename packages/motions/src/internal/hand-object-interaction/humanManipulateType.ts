@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { manipulateLaw } from "./manipulateLaw";
+
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
+import { manipulateLaw } from "./manipulateLaw";
 
 /*
  * Keyed contact sequences: the digits pressing the sites of a prop one after

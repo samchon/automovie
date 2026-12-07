@@ -1,12 +1,12 @@
+import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeFoal } from "../../animals/AutoMovieArchetypeFoal";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeFoal } from "../../animals/AutoMovieArchetypeFoal";
-import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
 import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
-import { profileFoalArchetype } from "./profileFoalArchetype";
+import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
 import { growthFoalArchetype } from "./growthFoalArchetype";
+import { profileFoalArchetype } from "./profileFoalArchetype";
 
 /**
  * A foal from birth to weaning: the horse's body at a fraction of a mature

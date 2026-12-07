@@ -1,11 +1,8 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-
+import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { alongRideArchetype } from "./alongRideArchetype";
 
 /** Ride a rigid articulated model. */

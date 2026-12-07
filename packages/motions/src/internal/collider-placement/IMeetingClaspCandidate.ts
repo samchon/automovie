@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanGrasp, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 

@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootToeLines } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootToeLines,
+} from "@automovie/interface";
+
 import { humanFootGeometrySegmentDistance } from "../../foot/foot-geometry/humanFootGeometrySegmentDistance";
 import { humanFootGeometrySoftMin } from "../../foot/foot-geometry/humanFootGeometrySoftMin";
 

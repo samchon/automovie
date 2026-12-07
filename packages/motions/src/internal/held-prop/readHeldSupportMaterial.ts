@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,13 +14,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
 import { readHeldSupportHandMaterial } from "./readHeldSupportHandMaterial";
 
 /**

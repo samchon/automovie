@@ -10,20 +10,21 @@ import type {
   IAutoMoviePose,
   IAutoMovieSeededChainFit,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanGuard } from "../body-kinematics/prepareHumanGuard";
-import { readHumanGuardStance } from "./readHumanGuardStance";
+
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import type { IHumanGuardKey } from "./IHumanGuardKey";
-import { readHumanGuardFitTimes } from "./readHumanGuardFitTimes";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
+import { prepareHumanGuard } from "../body-kinematics/prepareHumanGuard";
+import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 import {
   prepareHumanStopScalarCurve,
 } from "../prepared-tracks/prepareHumanStopScalarCurve";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
-import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb";
-import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import type { IHumanGuardKey } from "./IHumanGuardKey";
+import { readHumanGuardFitTimes } from "./readHumanGuardFitTimes";
+import { readHumanGuardStance } from "./readHumanGuardStance";
 
 /** Keep the hands at their authored guard targets through the window. */
 export function prepareHumanGuardHold<Instant extends string>(

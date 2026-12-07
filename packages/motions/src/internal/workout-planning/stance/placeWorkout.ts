@@ -1,4 +1,8 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -13,14 +17,14 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { prepareHumanFloorRestHeight } from "../../floor-support/prepareHumanFloorRestHeight";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { readGymnasticsWheelLaidHeight } from "../../gymnastics-wheel/readGymnasticsWheelLaidHeight";
 import { exerciseKeyPosed } from "../../exercise-keys/exerciseKeyPosed";
 import { prepareExerciseKeyAt } from "../../exercise-keys/prepareExerciseKeyAt";
-import { prepareExerciseKeyMean } from "../../exercise-keys/prepareExerciseKeyMean";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
+import { prepareExerciseKeyMean } from "../../exercise-keys/prepareExerciseKeyMean";
+import { prepareHumanFloorRestHeight } from "../../floor-support/prepareHumanFloorRestHeight";
+import { readGymnasticsWheelLaidHeight } from "../../gymnastics-wheel/readGymnasticsWheelLaidHeight";
 
 /**
  * Locate the anchor the bearing bones keep in world metres.

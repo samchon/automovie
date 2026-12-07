@@ -7,18 +7,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanBalanceSupport } from "../balance-reading/prepareHumanBalanceSupport";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
+import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
+import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
+import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 import { BEND_LOWER_STOOP_BACK } from "./BEND_LOWER_STOOP_BACK";
 import type { BendLowerWristAt } from "./BendLowerWristAt";
-import { prepareBendLowerLower } from "./prepareBendLowerLower";
-import { prepareHumanBalanceSupport } from "../balance-reading/prepareHumanBalanceSupport";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import { prepareBendLowerPitch } from "./prepareBendLowerPitch";
 import type { IInstant as IBendLowerSolveInstant } from "./bend-lower-solve/IInstant";
-import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
-import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
-import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
-import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
+import { prepareBendLowerLower } from "./prepareBendLowerLower";
+import { prepareBendLowerPitch } from "./prepareBendLowerPitch";
 
 /**
  * Find the least inclination whose moving shoulder reaches the wrist. A
@@ -72,9 +72,7 @@ export function prepareBendLowerSolve(
       instant?.timing ?? { end: 0, events: [] },
       instant?.instant,
     );
-    const weight: number = prepareWeightAt(window)(
-      instant?.seconds ?? 0,
-    );
+    const weight: number = prepareWeightAt(window)(instant?.seconds ?? 0);
     if (window === null || weight === 0) return { strategy, lean, pitch: deg };
     if (window.by !== "hips")
       throw new AutoMovieMotionHumanRefusal({

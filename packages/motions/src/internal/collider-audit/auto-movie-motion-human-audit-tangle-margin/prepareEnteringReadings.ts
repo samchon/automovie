@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionHumanAuditTangleModel } from "@automovie/interface";
+
 import { prepareHumanLinkCertificatePair } from "../../limb-chain-placement/prepareHumanLinkCertificatePair";
 import { prepareHumanLinkCertificateSegment } from "../../limb-chain-placement/prepareHumanLinkCertificateSegment";
 import { prepareMotionHumanAuditDepths } from "../prepareMotionHumanAuditDepths";
-
-import type { IEnteringFrame as IAutoMovieMotionHumanAuditTangleMarginEnteringFrame } from "./IEnteringFrame";
-import type { Due as AutoMovieMotionHumanAuditTangleMarginDue } from "./Due";
-import type { IReading as IAutoMovieMotionHumanAuditTangleMarginReading } from "./IReading";
 import type { Depths } from "./Depths";
+import type { Due as AutoMovieMotionHumanAuditTangleMarginDue } from "./Due";
 import type { EnteringPair as AutoMovieMotionHumanAuditTangleMarginEnteringPair } from "./EnteringPair";
+import type { IEnteringFrame as IAutoMovieMotionHumanAuditTangleMarginEnteringFrame } from "./IEnteringFrame";
+import type { IReading as IAutoMovieMotionHumanAuditTangleMarginReading } from "./IReading";
 import { prepareEnteringPairWith } from "./prepareEnteringPairWith";
 
 /**

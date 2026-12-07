@@ -1,5 +1,8 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+} from "@automovie/interface";
 
 /**
  * Each arm's hand, forearm and upper-arm bones and its limb.

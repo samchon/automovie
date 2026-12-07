@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionFrameTargetSite, IAutoMovieVector3, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A button whose faces and collider share one rigid motion. */
 export interface IHumanTurningButton {

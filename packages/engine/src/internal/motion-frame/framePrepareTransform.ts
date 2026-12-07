@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
 import type { IAt } from "./IAt";

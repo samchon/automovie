@@ -15,7 +15,6 @@ export function prepareHumanAuditLattice(
   const last: number = count + Number(endsBetweenTicks);
   return {
     length: last + 1,
-    at: (index: number): number =>
-      index === last ? end : start + index / rate,
+    at: (index: number): number => index === last ? end : start + index / rate,
   };
 }

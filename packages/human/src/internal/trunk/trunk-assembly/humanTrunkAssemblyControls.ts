@@ -1,6 +1,10 @@
-import type { IAutoMovieHumanSeamKnot, IAutoMovieHumanTrunkAssembly } from "@automovie/interface";
-import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
+import type {
+  IAutoMovieHumanSeamKnot,
+  IAutoMovieHumanTrunkAssembly,
+} from "@automovie/interface";
+
 import { humanSeamKnotAssemble } from "../../seam/seam-knot/humanSeamKnotAssemble";
+import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
 import { humanTrunkQuadrantReflect } from "../trunk-quadrant/humanTrunkQuadrantReflect";
 
 /**
@@ -49,11 +53,7 @@ export function humanTrunkAssemblyControls(
       jet: mirror(sectors[j - 1]!),
     });
   }
-  return humanSeamKnotAssemble(
-    HUMAN_TRUNK_QUADRANT_ORDER,
-    all,
-    between,
-  );
+  return humanSeamKnotAssemble(HUMAN_TRUNK_QUADRANT_ORDER, all, between);
 }
 
 /**

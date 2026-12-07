@@ -1,10 +1,22 @@
-import { AutoMovieEngineCanonicalJson, AutoMovieEnginePicture, AutoMovieEngineRandom, AutoMovieEngineRenderTarget, AutoMovieEngineSound } from "@automovie/engine";
+import {
+  AutoMovieEngineCanonicalJson,
+  AutoMovieEnginePicture,
+  AutoMovieEngineRandom,
+  AutoMovieEngineRenderTarget,
+  AutoMovieEngineSound,
+} from "@automovie/engine";
 import { AutoMovieIngestAudio } from "@automovie/ingest";
-import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound, IAutoMovieProductionSoundPlan, IAutoMovieRenderedProductionSound } from "@automovie/interface";
-import { admitFilmDialogue } from "./admitFilmDialogue";
-import { encodeWavPcm16 } from "./encodeWavPcm16";
-import { assertUnique } from "./assertUnique";
+import type {
+  IAutoMovieFilmSound,
+  IAutoMovieMixFilmSound,
+  IAutoMovieProductionSoundPlan,
+  IAutoMovieRenderedProductionSound,
+} from "@automovie/interface";
+
 import { SAMPLE_RATE } from "./SAMPLE_RATE";
+import { admitFilmDialogue } from "./admitFilmDialogue";
+import { assertUnique } from "./assertUnique";
+import { encodeWavPcm16 } from "./encodeWavPcm16";
 
 /**
  * Mix and master dialogue, cues and room tone as 48 kHz stereo PCM16.

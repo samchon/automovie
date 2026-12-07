@@ -1,4 +1,8 @@
-import type { IAutoMovieJointAxes, IAutoMovieSwingTwistBasis, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieSwingTwistBasis,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { cross } from "../../vectors/vector3";
 

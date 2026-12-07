@@ -15,10 +15,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanGraspRoll } from "../grasp/prepareHumanGraspRoll";
-import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
+import { prepareHumanGraspRoll } from "../grasp/prepareHumanGraspRoll";
 
 /** Turn a held cylindrical pull toward the clear side of the seated shank. */
 export function prepareWardrobeFootPullRoll(

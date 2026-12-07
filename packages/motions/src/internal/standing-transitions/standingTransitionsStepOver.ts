@@ -1,10 +1,20 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionParams, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanStep, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionParams,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
 
-import type { StepOverInstant } from "./StepOverInstant";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanStep,
+} from "../../authoring/index";
 import { DOUBLE_SUPPORT } from "./DOUBLE_SUPPORT";
 import { SETTLE } from "./SETTLE";
 import { STEP_OVER_CUTS } from "./STEP_OVER_CUTS";
+import type { StepOverInstant } from "./StepOverInstant";
 
 /**
  * Steps over a fixed kerb or hurdle and settles with both feet beyond it.

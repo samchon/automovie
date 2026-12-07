@@ -1,9 +1,16 @@
-import type { IAutoMovieHumanBackProfile, IAutoMovieHumanBodyMeasures, IAutoMovieHumanReferenceOutlineTypes, IAutoMovieHumanTrunkLaws, IAutoMovieHumanTrunkViewLaws } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBackProfile,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanReferenceOutlineTypes,
+  IAutoMovieHumanTrunkLaws,
+  IAutoMovieHumanTrunkViewLaws,
+} from "@automovie/interface";
+
 import { HUMAN_REFERENCE_OUTLINES_TRUNK } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_TRUNK";
-import { humanBackProfileOf } from "../../shape-curves/back-profile/humanBackProfileOf";
-import { humanChestWallBox } from "../../chest/chest-wall/humanChestWallBox";
-import { humanLumbarSectionBox } from "../lumbar-section/humanLumbarSectionBox";
 import { humanReferenceOutlinesAt } from "../../body-anatomy/reference-outlines/humanReferenceOutlinesAt";
+import { humanChestWallBox } from "../../chest/chest-wall/humanChestWallBox";
+import { humanBackProfileOf } from "../../shape-curves/back-profile/humanBackProfileOf";
+import { humanLumbarSectionBox } from "../lumbar-section/humanLumbarSectionBox";
 
 /**
  * The trunk's laws for a person.

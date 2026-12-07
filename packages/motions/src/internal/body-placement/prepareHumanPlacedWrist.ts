@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPlaced,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareReach as humanHandPrepareReach } from "../hand-placement/human-hand/prepareReach";
 
 /**

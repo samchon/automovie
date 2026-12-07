@@ -1,4 +1,5 @@
 import { type IAutoMovieColor } from "@automovie/interface";
+
 import { srgbHexChannel } from "../srgbHexChannel";
 
 /**

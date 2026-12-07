@@ -1,12 +1,18 @@
-import { addMotionKeyFractions, divideMotionKeyFractions, MOTION_KEY_ZERO, multiplyMotionKeyFractions, scaleMotionKeyFraction, subtractMotionKeyFractions } from "../exact-polynomials/motionKeyFraction";
-
+import {
+  MOTION_KEY_ZERO,
+  addMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+} from "../exact-polynomials/motionKeyFraction";
+import type { FractionVector } from "./FractionVector";
+import type { IAxis } from "./IAxis";
+import type { Scalar } from "./Scalar";
 import { addScaled } from "./addScaled";
 import { difference } from "./difference";
 import { dot } from "./dot";
-import type { IAxis } from "./IAxis";
-import type { Scalar } from "./Scalar";
 import { unit } from "./unit";
-import type { FractionVector } from "./FractionVector";
 
 /** Find the closest points of two capsule axes, including point axes. */
 export function closestAxisPoints(a: IAxis, b: IAxis): readonly [FractionVector, FractionVector] {

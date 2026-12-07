@@ -1,5 +1,9 @@
 import { AutoMovieEngineLoftViewSource } from "@automovie/engine";
-import type { IAutoMovieHumanHeadTapeSource, IAutoMovieLoftViewSource, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadTapeSource,
+  IAutoMovieLoftViewSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Admit the actual complete original field once, without lofting.

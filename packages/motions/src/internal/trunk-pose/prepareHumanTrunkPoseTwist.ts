@@ -5,9 +5,9 @@ import type {
 
 import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
 import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
+import type { ITwisted } from "./ITwisted";
 import { prepareHumanTrunkPoseDistribute } from "./prepareHumanTrunkPoseDistribute";
 import { prepareHumanTrunkPoseRoom } from "./prepareHumanTrunkPoseRoom";
-import type { ITwisted } from "./ITwisted";
 
 /**
  * A twist about the vertical shared over the lumbar (`spine`) and thoracic

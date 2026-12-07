@@ -17,21 +17,21 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { humanContactSeconds } from "../../internal/human-contact-windows/humanContactSeconds";
 import { humanVariationStrike } from "../../internal/seeded-variation/humanVariationStrike";
 import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
-import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
 import { STRIKING_DISCIPLINE } from "../../internal/striking-actions/STRIKING_DISCIPLINE";
 import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import { readStrikingRegionRadius } from "../../internal/striking-body/readStrikingRegionRadius";
+import { resolve as humanSkillResolve } from "../../internal/striking-timing/human-skill/resolve";
+import { series as humanSkillSeries } from "../../internal/striking-timing/human-skill/series";
+import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { VariationSeries } from "./VariationSeries";
 import { strikingScenarios } from "./strikingScenarios";
-import { resolve as humanSkillResolve } from "../../internal/striking-timing/human-skill/resolve";
-import { series as humanSkillSeries } from "../../internal/striking-timing/human-skill/series";
 
 /*
  * The strike verdicts of the variation capture: the points a straight punch

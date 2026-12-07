@@ -1,11 +1,12 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
+
 import type { INode } from "./INode";
 import type { IPiece } from "./IPiece";
 import type { IPreparedVehicleRollGrid } from "./IPreparedVehicleRollGrid";
 import type { IVehicleRollSample } from "./IVehicleRollSample";
-import { sampleVehicleRollGrid } from "./sampleVehicleRollGrid";
 import { GAUSS } from "./prepareVehicleRollGrid-operations/GAUSS";
+import { sampleVehicleRollGrid } from "./sampleVehicleRollGrid";
 
 /** Prepare the fixed quadrature points before deriving any wheel tracks. */
 export function prepareVehicleRollGrid(

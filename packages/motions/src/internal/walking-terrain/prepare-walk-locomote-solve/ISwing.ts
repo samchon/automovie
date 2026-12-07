@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanWalkFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanWalkFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A swing as the solve reads it.

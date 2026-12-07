@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEntryState } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEntryState,
+} from "@automovie/interface";
+
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import type { IHumanWalkPrint } from "../IHumanWalkPrint";
 

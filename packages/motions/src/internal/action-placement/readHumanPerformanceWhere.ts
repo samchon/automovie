@@ -1,8 +1,12 @@
-import type { IAutoMovieIntent, IAutoMovieMotionHumanRefusal, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  IAutoMovieIntent,
+  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { countPlacedHumanActionOccurrences } from "./countPlacedHumanActionOccurrences";
 import { findHumanPerson } from "./findHumanPerson";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Number the next occurrence across both primary and riding placements. */
 export function readHumanPerformanceWhere(

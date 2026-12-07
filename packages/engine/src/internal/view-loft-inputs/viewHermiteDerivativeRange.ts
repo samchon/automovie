@@ -3,13 +3,13 @@ import type {
   IAutoMovieViewHermite,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { IOutwardInterval } from "../outward-interval/IOutwardInterval";
 import { addOutwardIntervals } from "../outward-interval/addOutwardIntervals";
 import { divideOutwardIntervals } from "../outward-interval/divideOutwardIntervals";
 import { encloseOutwardInterval } from "../outward-interval/encloseOutwardInterval";
 import { multiplyOutwardIntervals } from "../outward-interval/multiplyOutwardIntervals";
 import { pointOutwardInterval } from "../outward-interval/pointOutwardInterval";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 export function viewHermiteDerivativeRange(
   curve: IAutoMovieViewHermite.ICurve,
@@ -31,7 +31,10 @@ export function viewHermiteDerivativeRange(
     }
     const u: number = Number.EPSILON / 2;
     const denominator: number = 1 - 13 * u;
-    const gamma: IOutwardInterval = divideOutwardIntervals(pointOutwardInterval(13 * u), pointOutwardInterval(denominator));
+    const gamma: IOutwardInterval = divideOutwardIntervals(
+      pointOutwardInterval(13 * u),
+      pointOutwardInterval(denominator),
+    );
     for (let i: number = 0; i + 1 < n; i++) {
       stage = "span " + i;
       const h: number = curve.xs[i + 1]! - curve.xs[i]!;
@@ -60,19 +63,37 @@ export function viewHermiteDerivativeRange(
       ];
       const controls: IOutwardInterval[] = [
         d[0]!,
-        addOutwardIntervals(d[0]!, divideOutwardIntervals(d[1]!, pointOutwardInterval(4))),
-        addOutwardIntervals(addOutwardIntervals(d[0]!, divideOutwardIntervals(d[1]!, pointOutwardInterval(2))), divideOutwardIntervals(d[2]!, pointOutwardInterval(6))),
+        addOutwardIntervals(
+          d[0]!,
+          divideOutwardIntervals(d[1]!, pointOutwardInterval(4)),
+        ),
+        addOutwardIntervals(
+          addOutwardIntervals(
+            d[0]!,
+            divideOutwardIntervals(d[1]!, pointOutwardInterval(2)),
+          ),
+          divideOutwardIntervals(d[2]!, pointOutwardInterval(6)),
+        ),
         addOutwardIntervals(
           addOutwardIntervals(
             addOutwardIntervals(
               d[0]!,
-              divideOutwardIntervals(multiplyOutwardIntervals(pointOutwardInterval(3), d[1]!), pointOutwardInterval(4)),
+              divideOutwardIntervals(
+                multiplyOutwardIntervals(pointOutwardInterval(3), d[1]!),
+                pointOutwardInterval(4),
+              ),
             ),
             divideOutwardIntervals(d[2]!, pointOutwardInterval(2)),
           ),
           divideOutwardIntervals(d[3]!, pointOutwardInterval(4)),
         ),
-        addOutwardIntervals(addOutwardIntervals(addOutwardIntervals(addOutwardIntervals(d[0]!, d[1]!), d[2]!), d[3]!), d[4]!),
+        addOutwardIntervals(
+          addOutwardIntervals(
+            addOutwardIntervals(addOutwardIntervals(d[0]!, d[1]!), d[2]!),
+            d[3]!,
+          ),
+          d[4]!,
+        ),
       ];
       let magnitude: IOutwardInterval = pointOutwardInterval(0);
       for (const coefficient of d)
@@ -88,13 +109,22 @@ export function viewHermiteDerivativeRange(
 
       // Finite inflated prefixes are a premise of the usual rounding model;
       // the separately bounded t*5 intermediate cannot overflow.
-      divideOutwardIntervals(addOutwardIntervals(magnitude, multiplyOutwardIntervals(eta, weight)), pointOutwardInterval(denominator));
+      divideOutwardIntervals(
+        addOutwardIntervals(magnitude, multiplyOutwardIntervals(eta, weight)),
+        pointOutwardInterval(denominator),
+      );
       const error: number = addOutwardIntervals(
-        divideOutwardIntervals(multiplyOutwardIntervals(gamma, magnitude), pointOutwardInterval(h)),
+        divideOutwardIntervals(
+          multiplyOutwardIntervals(gamma, magnitude),
+          pointOutwardInterval(h),
+        ),
         divideOutwardIntervals(
           multiplyOutwardIntervals(
             eta,
-            addOutwardIntervals(divideOutwardIntervals(weight, pointOutwardInterval(h)), pointOutwardInterval(1)),
+            addOutwardIntervals(
+              divideOutwardIntervals(weight, pointOutwardInterval(h)),
+              pointOutwardInterval(1),
+            ),
           ),
           pointOutwardInterval(denominator),
         ),
@@ -102,8 +132,12 @@ export function viewHermiteDerivativeRange(
       if (error < 0) throw new Error("negative reader allowance");
       const hull: IOutwardInterval = divideOutwardIntervals(
         encloseOutwardInterval(
-          Math.min(...controls.map((control: IOutwardInterval): number => control[0])),
-          Math.max(...controls.map((control: IOutwardInterval): number => control[1])),
+          Math.min(
+            ...controls.map((control: IOutwardInterval): number => control[0]),
+          ),
+          Math.max(
+            ...controls.map((control: IOutwardInterval): number => control[1]),
+          ),
         ),
         pointOutwardInterval(h),
       );

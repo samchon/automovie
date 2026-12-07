@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieVector3,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { Bones } from "./Bones";
 import type { IPinned } from "./IPinned";
 

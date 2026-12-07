@@ -17,19 +17,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
+import { prepareCustodyAxialTurn } from "../prepared-tracks/prepareCustodyAxialTurn";
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
+import { prepareCustodyRollOffset } from "../prop-custody/prepareCustodyRollOffset";
 import { humanRegripShifted } from "./humanRegripShifted";
 import { humanRegripSite } from "./humanRegripSite";
 import { humanRegripStill } from "./humanRegripStill";
-import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareCustodyAxialTurn } from "../prepared-tracks/prepareCustodyAxialTurn";
-import { prepareCustodyRollOffset } from "../prop-custody/prepareCustodyRollOffset";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * Move a rigid prop on its current grip without publishing a second hold.

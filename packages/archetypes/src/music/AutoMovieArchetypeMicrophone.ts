@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { MICROPHONE_BANDS } from "../internal/instrument-construction/MICROPHONE_BANDS";
 import { MICROPHONE_ESTIMATES } from "../internal/instrument-construction/MICROPHONE_ESTIMATES";
 import { MICROPHONE_UNITS } from "../internal/instrument-construction/MICROPHONE_UNITS";

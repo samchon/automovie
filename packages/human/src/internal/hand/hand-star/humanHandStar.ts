@@ -1,5 +1,9 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanArmPrior, IAutoMovieHumanHandStarField, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanHandStarField,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
 
 /** Compile a star. */
 export function humanHandStar(

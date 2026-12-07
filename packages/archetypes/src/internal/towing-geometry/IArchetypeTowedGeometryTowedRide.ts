@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-
 import type { IArchetypeTowedGeometryTowedSample } from "./IArchetypeTowedGeometryTowedSample";
 
 /**

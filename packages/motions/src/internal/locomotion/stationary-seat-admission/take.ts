@@ -1,11 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
-import type { IInputs as IStationarySeatAdmissionInputs } from "./IInputs";
-import type { IStage as IStationarySeatAdmissionStage } from "./IStage";
-import type { IHandover as IStationarySeatAdmissionHandover } from "./IHandover";
-import type { IExchange as IStationarySeatAdmissionExchange } from "./IExchange";
 import type { IAdmission as IStationarySeatAdmissionAdmission } from "./IAdmission";
+import type { IExchange as IStationarySeatAdmissionExchange } from "./IExchange";
+import type { IHandover as IStationarySeatAdmissionHandover } from "./IHandover";
+import type { IInputs as IStationarySeatAdmissionInputs } from "./IInputs";
 import type { IPath as IStationarySeatAdmissionPath } from "./IPath";
+import type { IStage as IStationarySeatAdmissionStage } from "./IStage";
 import { sameInputs } from "./sameInputs";
 
 /**

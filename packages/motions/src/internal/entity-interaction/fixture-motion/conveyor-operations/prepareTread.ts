@@ -1,5 +1,9 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionConveyor, IAutoMovieMotionFixture, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionConveyor,
+  IAutoMovieMotionFixture,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * Prepare the tread at a station of the band.

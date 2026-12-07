@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
+
 import { WEIGHT } from "./human-fit-variables-weight/WEIGHT";
 
 /**

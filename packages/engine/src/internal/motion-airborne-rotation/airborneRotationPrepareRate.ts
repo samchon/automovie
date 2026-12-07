@@ -1,8 +1,11 @@
-import type { IAutoMovieVector3, IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
-import { airborneInstantFactor } from "../airborne-motion/airborneInstantFactor";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { airborneInstantFactor } from "../airborne-motion/airborneInstantFactor";
+import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
 import { prepareInverseTensor } from "./prepareInverseTensor";
 
 /**

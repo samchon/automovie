@@ -1,4 +1,7 @@
-import type { IAutoMovieArticulatedRig, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 /** A tracked vehicle's rig link with its rest frame in the chassis frame. */
 export interface ITrackedLink<Link extends string> {

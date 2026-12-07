@@ -1,4 +1,8 @@
-import type { IAutoMoviePrimitiveShape, IAutoMovieTessellation } from "@automovie/interface";
+import type {
+  IAutoMoviePrimitiveShape,
+  IAutoMovieTessellation,
+} from "@automovie/interface";
+
 import { PRIMITIVE_RADIAL_SEGMENTS } from "../primitive-tessellation/PRIMITIVE_RADIAL_SEGMENTS";
 import { PRIMITIVE_SPHERE_RINGS } from "../primitive-tessellation/PRIMITIVE_SPHERE_RINGS";
 import { box } from "./box";
@@ -27,12 +31,7 @@ export function tessellate(
         PRIMITIVE_RADIAL_SEGMENTS,
       );
     case "cone":
-      return cylinder(
-        shape.radius,
-        0,
-        shape.height,
-        PRIMITIVE_RADIAL_SEGMENTS,
-      );
+      return cylinder(shape.radius, 0, shape.height, PRIMITIVE_RADIAL_SEGMENTS);
     case "capsule":
       return sphere(
         shape.radius,

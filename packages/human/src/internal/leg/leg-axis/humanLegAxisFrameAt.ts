@@ -1,5 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegAxis } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegAxis,
+} from "@automovie/interface";
 
 import { HUMAN_LEG_AXIS_PAD } from "./HUMAN_LEG_AXIS_PAD";
 import { humanLegAxisInterpolated } from "./humanLegAxisInterpolated";

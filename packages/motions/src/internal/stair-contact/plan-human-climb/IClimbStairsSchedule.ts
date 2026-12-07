@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionClockInstant } from "@automovie/interface";
+
 import { type IClimbStairsPrintsMove } from "../IClimbStairsPrintsMove";
 
 /**

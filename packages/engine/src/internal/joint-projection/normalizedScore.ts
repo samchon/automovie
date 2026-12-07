@@ -1,4 +1,5 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import { GAMMA } from "./GAMMA";
 import type { IScore } from "./IScore";
 

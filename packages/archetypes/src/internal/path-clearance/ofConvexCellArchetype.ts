@@ -3,8 +3,10 @@ import {
   AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics,
 } from "@automovie/engine";
-
-import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 

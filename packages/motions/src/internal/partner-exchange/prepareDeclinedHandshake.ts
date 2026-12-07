@@ -11,8 +11,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
+import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
 
 /** Prepare an open palm offer or the matching stationary decline. */
 export function prepareDeclinedHandshake(

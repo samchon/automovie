@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanArmPrior } from "@automovie/interface";
+
 import { HUMAN_HAND_POSTURE_FINGERS } from "../../hand/hand-posture/HUMAN_HAND_POSTURE_FINGERS";
 import { HUMAN_HAND_POSTURE_THUMB } from "../../hand/hand-posture/HUMAN_HAND_POSTURE_THUMB";
 
@@ -54,8 +55,8 @@ export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
           0.028, -0.006, -0.014, 0.002, 0, -0.002, -0.001, 0,
         ],
         [
-          -11.908, -7.725, 31.001, 23.045, 0.974, -0.032, 0.339, -0.019,
-          0.056, -0.013, 0.001, -0.014, -0.002, 0.003, -0.004, 0, 0,
+          -11.908, -7.725, 31.001, 23.045, 0.974, -0.032, 0.339, -0.019, 0.056,
+          -0.013, 0.001, -0.014, -0.002, 0.003, -0.004, 0, 0,
         ],
         [
           -8.552, -8.532, 35.161, 24.772, 0.942, -0.034, 0.363, -0.03, 0.076,
@@ -83,8 +84,8 @@ export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
       stations: [0, 25, 50],
       series: [
         [
-          -2.754, -16.128, 46.947, 20.423, 0.925, -0.064, 0.271, -0.042,
-          0.039, -0.051, 0.048, -0.045, -0.031, 0.017, -0.027, 0.007, 0.005,
+          -2.754, -16.128, 46.947, 20.423, 0.925, -0.064, 0.271, -0.042, 0.039,
+          -0.051, 0.048, -0.045, -0.031, 0.017, -0.027, 0.007, 0.005,
         ],
         [
           -6.599, -19.933, 43.866, 17.153, 0.927, 0.06, 0.197, 0.041, -0.028,

@@ -6,20 +6,21 @@ import {
   type IAutoMovieRenderReport,
   type IAutoMovieSealRenderTarget,
 } from "@automovie/interface";
+
 import {
   digestRenderText,
 } from "../internal/render-id-encoding/digestRenderText";
 import {
   hashRenderId32,
 } from "../internal/render-id-encoding/hashRenderId32";
-import {
-  compareCodeUnits,
-} from "../internal/text-order/compareCodeUnits";
 import { compareRenderTarget as compareRenderTargetInternal } from "../internal/render-target/compareRenderTarget";
 import { evaluateRenderBudget as evaluateRenderBudgetInternal } from "../internal/render-target/evaluateRenderBudget";
 import { renderTargetAssets as renderTargetAssetsInternal } from "../internal/render-target/renderTargetAssets";
 import { renderTargetSummary as renderTargetSummaryInternal } from "../internal/render-target/renderTargetSummary";
 import { sealRenderTarget as sealRenderTargetInternal } from "../internal/render-target/sealRenderTarget";
+import {
+  compareCodeUnits,
+} from "../internal/text-order/compareCodeUnits";
 
 /** Public operations for Auto Movie Engine Render Target. */
 export namespace AutoMovieEngineRenderTarget {

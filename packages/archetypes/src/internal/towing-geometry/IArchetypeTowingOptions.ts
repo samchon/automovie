@@ -1,9 +1,9 @@
+import type { IArchetypeTowingAxleOptions } from "./IArchetypeTowingAxleOptions";
+import type { IArchetypeTowingDeclaredOptions } from "./IArchetypeTowingDeclaredOptions";
+import type { IArchetypeTowingFixedGroundOptions } from "./IArchetypeTowingFixedGroundOptions";
 import type { IArchetypeTowingLevelOptions } from "./IArchetypeTowingLevelOptions";
 import type { IArchetypeTowingSingleAxleOptions } from "./IArchetypeTowingSingleAxleOptions";
 import type { IArchetypeTowingTerrainOptions } from "./IArchetypeTowingTerrainOptions";
-import type { IArchetypeTowingFixedGroundOptions } from "./IArchetypeTowingFixedGroundOptions";
-import type { IArchetypeTowingAxleOptions } from "./IArchetypeTowingAxleOptions";
-import type { IArchetypeTowingDeclaredOptions } from "./IArchetypeTowingDeclaredOptions";
 
 /**
  * The support options of a towed ride: an optional explicit axle, plus one
@@ -27,4 +27,3 @@ export type IArchetypeTowingOptions<Id extends string> = IArchetypeTowingAxleOpt
     | IArchetypeTowingFixedGroundOptions<Id>
     | IArchetypeTowingDeclaredOptions<Id>
   );
-

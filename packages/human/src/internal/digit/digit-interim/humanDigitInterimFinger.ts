@@ -1,8 +1,13 @@
-import type { AutoMovieHumanSex, AutoMovieVector3Tuple, IAutoMovieHandAnthropometry, IAutoMovieHumanDigitWalk } from "@automovie/interface";
-import { humanArmInterimEllipseDepth } from "../../arm/arm-interim/humanArmInterimEllipseDepth";
-import { humanDigitInterimWalk } from "./humanDigitInterimWalk";
-import { humanDigitJointsAt } from "../digit-joints/humanDigitJointsAt";
+import type {
+  AutoMovieHumanSex,
+  AutoMovieVector3Tuple,
+  IAutoMovieHandAnthropometry,
+  IAutoMovieHumanDigitWalk,
+} from "@automovie/interface";
 
+import { humanArmInterimEllipseDepth } from "../../arm/arm-interim/humanArmInterimEllipseDepth";
+import { humanDigitJointsAt } from "../digit-joints/humanDigitJointsAt";
+import { humanDigitInterimWalk } from "./humanDigitInterimWalk";
 
 /**
  * A finger's or the thumb's walk.
@@ -54,5 +59,11 @@ export function humanDigitInterimFinger(
     (axis: number): number =>
       tip[axis]! - ((tip[axis]! - previous[axis]!) * reach) / length,
   ) as AutoMovieVector3Tuple;
-  return humanDigitInterimWalk(name, [...centres.slice(0, -1), end], dorsal, near, far);
+  return humanDigitInterimWalk(
+    name,
+    [...centres.slice(0, -1), end],
+    dorsal,
+    near,
+    far,
+  );
 }

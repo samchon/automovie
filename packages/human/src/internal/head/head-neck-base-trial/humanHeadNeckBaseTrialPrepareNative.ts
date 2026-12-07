@@ -1,5 +1,9 @@
 import { AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanHeadNeckBaseTrial, IAutoMovieHumanHeadNeckCurves, IAutoMovieViewSection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadNeckBaseTrial,
+  IAutoMovieHumanHeadNeckCurves,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
 
 /**
  * Reuse only identical binary64 theta readings of this immutable template.

@@ -1,5 +1,5 @@
-import { range } from "./range";
 import { constraint } from "./constraint";
+import { range } from "./range";
 
 /*
  * A finger's proximal interphalangeal joint: a hinge, flexion 0 to 115 (the

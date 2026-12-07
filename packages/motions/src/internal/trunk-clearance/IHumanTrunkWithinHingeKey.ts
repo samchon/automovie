@@ -1,5 +1,6 @@
-import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
+import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
 
 /** The fitted hinge interval and the goals fully held at the key. */

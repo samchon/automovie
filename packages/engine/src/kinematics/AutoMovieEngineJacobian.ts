@@ -2,11 +2,11 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IJacobianVariable } from "../internal/kinematics/jacobian/IJacobianVariable";
 import type { IJacobianCoupling } from "../internal/kinematics/jacobian/IJacobianCoupling";
 import type { IJacobianProps } from "../internal/kinematics/jacobian/IJacobianProps";
-import { preparePointJacobian } from "../internal/kinematics/jacobian/preparePointJacobian";
+import type { IJacobianVariable } from "../internal/kinematics/jacobian/IJacobianVariable";
 import { prepareDirectionJacobian } from "../internal/kinematics/jacobian/prepareDirectionJacobian";
+import { preparePointJacobian } from "../internal/kinematics/jacobian/preparePointJacobian";
 
 /** World-space derivatives of points and directions carried by revolute joints. */
 export namespace AutoMovieEngineJacobian {

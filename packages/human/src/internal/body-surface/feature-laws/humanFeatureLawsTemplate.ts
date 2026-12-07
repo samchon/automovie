@@ -1,11 +1,11 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import type { AutoMovieHumanFeatureLaws } from "../../../generation/AutoMovieHumanFeatureLaws";
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
-import { humanFeatureTemplateBetween } from "../feature-template/humanFeatureTemplateBetween";
 import { humanSegmentFramePerpendicular } from "../../kinematics/segment-frame/humanSegmentFramePerpendicular";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-
+import { humanFeatureTemplateBetween } from "../feature-template/humanFeatureTemplateBetween";
 
 /**
  * A law's template for a person.
@@ -36,9 +36,7 @@ export function humanFeatureLawsTemplate(law: AutoMovieHumanFeatureLaws.ILaw, da
     });
   }
   if (datums.along === undefined || law.along === undefined) throw new Error("feature law: " + law.name + " has one landmark and needs a long direction and a share along it");
-  const outward: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    datums.outward,
-  );
+  const outward: AutoMovieVector3Tuple = humanSegmentFrameUnit(datums.outward);
   const along: AutoMovieVector3Tuple = humanSegmentFramePerpendicular(
     datums.along,
     outward,

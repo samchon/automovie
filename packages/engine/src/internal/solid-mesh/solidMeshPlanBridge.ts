@@ -1,4 +1,8 @@
-import type { AutoMovieVector2Tuple, IAutoMovieResult, IAutoMovieSolidMeshConstraints } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieResult,
+  IAutoMovieSolidMeshConstraints,
+} from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";

@@ -26,12 +26,10 @@ import {
   type IAutoMovieStagedSetSuccess,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
-import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
-import { AutoMovieEngineStage } from "./AutoMovieEngineStage";
 import type { ICameraOutcome } from "../internal/shot-contract/ICameraOutcome";
 import type { INamedInstant } from "../internal/shot-contract/INamedInstant";
 import type { IPriorActors } from "../internal/shot-contract/IPriorActors";
+import type { IShotCameraOutcomeInput } from "../internal/shot-contract/IShotCameraOutcomeInput";
 import type { IStateOutcome } from "../internal/shot-contract/IStateOutcome";
 import { blockBeat } from "../internal/shot-contract/blockBeat";
 import { compactFormationPasses } from "../internal/shot-contract/compactFormationPasses";
@@ -40,13 +38,15 @@ import { errorText } from "../internal/shot-contract/errorText";
 import { fromViolations } from "../internal/shot-contract/fromViolations";
 import { heroesMaterialized } from "../internal/shot-contract/heroesMaterialized";
 import { prepareEvaluateShotPredicate } from "../internal/shot-contract/prepareEvaluateShotPredicate";
-import type { IShotCameraOutcomeInput } from "../internal/shot-contract/IShotCameraOutcomeInput";
 import { prepareRealizeShotCameraOutcome } from "../internal/shot-contract/prepareRealizeShotCameraOutcome";
 import { resumeOpeningSnapshot } from "../internal/shot-contract/resumeOpeningSnapshot";
 import { resumePoses } from "../internal/shot-contract/resumePoses";
 import { resumeStage } from "../internal/shot-contract/resumeStage";
 import { validateShotPhysicsAdvice } from "../internal/shot-contract/validateShotPhysicsAdvice";
 import { validateShotProgramContract } from "../internal/shot-contract/validateShotProgramContract";
+import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
+import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
+import { AutoMovieEngineStage } from "./AutoMovieEngineStage";
 
 /** Compile a defined shot and realize its contract. */
 export namespace AutoMovieEngineShotContract {

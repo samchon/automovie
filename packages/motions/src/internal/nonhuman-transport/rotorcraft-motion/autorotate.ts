@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionRotorcraft } from "@automovie/engine";
+
 import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
 import { bind } from "./bind";
 
@@ -28,7 +29,5 @@ export function autorotate<Link extends string>(
       fix: "Name a free continuous rotor joint with its axis along body +Y.",
     };
   const prepared = AutoMovieEngineMotionRotorcraft.autorotate(descent);
-  return prepared.success
-    ? bind(entity, 0, prepared.value, [rotor])
-    : prepared;
+  return prepared.success ? bind(entity, 0, prepared.value, [rotor]) : prepared;
 }

@@ -1,4 +1,10 @@
-import { IAutoMovieRenderTarget, IAutoMovieRenderTargetAsset, type IAutoMovieCompareRenderTarget, type IAutoMovieRenderTargetDrift } from "@automovie/interface";
+import {
+  IAutoMovieRenderTarget,
+  IAutoMovieRenderTargetAsset,
+  type IAutoMovieCompareRenderTarget,
+  type IAutoMovieRenderTargetDrift,
+} from "@automovie/interface";
+
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function compareRenderTarget(
@@ -18,16 +24,8 @@ export function compareRenderTarget(
     current.textureDigest ?? "absent",
   );
   compare("renderer.api", reported.renderer.api, current.renderer.api);
-  compare(
-    "renderer.vendor",
-    reported.renderer.vendor,
-    current.renderer.vendor,
-  );
-  compare(
-    "renderer.device",
-    reported.renderer.device,
-    current.renderer.device,
-  );
+  compare("renderer.vendor", reported.renderer.vendor, current.renderer.vendor);
+  compare("renderer.device", reported.renderer.device, current.renderer.device);
   for (const key of [
     "width",
     "height",

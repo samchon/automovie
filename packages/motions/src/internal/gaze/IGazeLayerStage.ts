@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanGaze, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
+import type {
+  IAutoMovieMotionHumanGaze,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IGazeLayerTransition } from "./IGazeLayerTransition";
+import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
 
 /**
  * One request showing at an instant: its target's point, its direction from the

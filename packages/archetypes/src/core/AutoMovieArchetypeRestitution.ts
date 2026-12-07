@@ -1,6 +1,5 @@
-import type { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
-
 import { measurementRestitutionArchetype } from "../internal/physical-properties/measurementRestitutionArchetype";
+import type { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 
 /**
  * Provides restitution measurements with their specimen, surface and speed.

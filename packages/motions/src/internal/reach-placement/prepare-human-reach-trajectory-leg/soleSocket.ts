@@ -1,4 +1,10 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidSocket, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEffectorFoot } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidSocket,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorFoot,
+} from "@automovie/interface";
 
 /**
  * A foot's sole socket by its point name.

@@ -1,5 +1,5 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 /**
  * How far a reached hand rotation tips what an asked upright rotation holds:

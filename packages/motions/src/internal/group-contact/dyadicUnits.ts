@@ -1,5 +1,6 @@
-import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 import { AutoMovieEngineMath } from "@automovie/engine";
+import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
+
 import { HUMAN_BEARING_BINARY64_GRID_POWER } from "./HUMAN_BEARING_BINARY64_GRID_POWER";
 
 /** Express one finite binary64 coefficient in units of its smallest subnormal. */

@@ -1,10 +1,16 @@
-import { divideMotionKeyFractions, makeMotionKeyFraction, maxMotionKeyFraction, MOTION_KEY_ONE, multiplyMotionKeyFractions, sqrtMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-
-import { addScaled } from "./addScaled";
+import {
+  MOTION_KEY_ONE,
+  divideMotionKeyFractions,
+  makeMotionKeyFraction,
+  maxMotionKeyFraction,
+  multiplyMotionKeyFractions,
+  sqrtMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { Cubic } from "./Cubic";
-import { dot } from "./dot";
-import type { IHermiteCell } from "./IHermiteCell";
 import type { FractionVector } from "./FractionVector";
+import type { IHermiteCell } from "./IHermiteCell";
+import { addScaled } from "./addScaled";
+import { dot } from "./dot";
 
 /** Bound the three quadratic Bezier velocity controls of a Hermite cell. */
 export function cellSpeed(cell: IHermiteCell): number {

@@ -1,4 +1,5 @@
 import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
+
 import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 
 /**

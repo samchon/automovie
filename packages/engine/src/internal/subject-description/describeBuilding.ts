@@ -1,4 +1,11 @@
-import { IAutoMovieBuildingUnit, IAutoMovieBuiltElement, IAutoMovieSubjectBox, IAutoMovieSubjectDescription, type IAutoMovieBuiltEnvironment } from "@automovie/interface";
+import {
+  IAutoMovieBuildingUnit,
+  IAutoMovieBuiltElement,
+  IAutoMovieSubjectBox,
+  IAutoMovieSubjectDescription,
+  type IAutoMovieBuiltEnvironment,
+} from "@automovie/interface";
+
 import { instanceSetPlacementBounds } from "../built-placement/instanceSetPlacementBounds";
 import { builtSpaceSubtree } from "../built-space-volume/builtSpaceSubtree";
 import { elementSubtree } from "../built-topology/elementSubtree";
@@ -24,10 +31,7 @@ export function describeBuilding(
       )
     ] ?? [])
       content.push(box);
-  const rooms: string[] = builtSpaceSubtree(
-    environment.spaces,
-    building.space,
-  );
+  const rooms: string[] = builtSpaceSubtree(environment.spaces, building.space);
   for (const population of environment.populations ?? [])
     if (rooms.includes(population.space))
       content.push(
@@ -62,15 +66,8 @@ export function describeBuilding(
     materials: [],
     members: memberSummary(
       [
-        address(
-          "element",
-          `${environment.id}/${building.element}`,
-        ),
-        address(
-          "space",
-          environment.id,
-          building.space,
-        ),
+        address("element", `${environment.id}/${building.element}`),
+        address("space", environment.id, building.space),
       ],
       memberOffset,
     ),

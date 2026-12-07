@@ -1,5 +1,4 @@
 import { subtractMotionKeyFractions } from "../exact-polynomials/motionKeyFraction";
-
 import type { FractionVector } from "./FractionVector";
 
 export function difference(a: FractionVector, b: FractionVector): FractionVector {

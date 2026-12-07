@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePropBox,
@@ -6,16 +9,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlacePreparedBone } from "../../prepared-track-sampling/preparePlacePreparedBone";
 import type { IHumanGloveMaterialKey } from "../../glove-fit/IHumanGloveMaterialKey";
 import type { IHumanGloveProbe } from "../../glove-fit/IHumanGloveProbe";
+import { preparePlacePreparedBone } from "../../prepared-track-sampling/preparePlacePreparedBone";
+import type { IBodyEnvelope } from "./IBodyEnvelope";
 import type { IGloveProbes } from "./IGloveProbes";
+import type { IGloveTimes } from "./IGloveTimes";
 import { placeGloveProbe } from "./placeGloveProbe";
-import { vector } from "./vector";
 import { projectSection } from "./projectSection";
 import { refuse } from "./refuse";
-import type { IGloveTimes } from "./IGloveTimes";
-import type { IBodyEnvelope } from "./IBodyEnvelope";
+import { vector } from "./vector";
 
 /** Measure the actual laid limb against the cuff and the common chamber. */
 export function measureHandEnvelope(

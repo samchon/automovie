@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
+
 import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
 
 export function requireHumanGroupSpan(

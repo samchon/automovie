@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
+
 import { createScramble } from "./createScramble";
 
 /**

@@ -15,23 +15,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type {
   ISupportTrajectoryTrajectory,
 } from "../support-contacts/ISupportTrajectoryTrajectory";
 import { planSupport } from "../support-contacts/planSupport";
-import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import type { IExtent as ICrossingSurfaceExtent } from "../terrain/crossing-surface/IExtent";
+import { prepareRead as crossingSurfacePrepareRead } from "../terrain/crossing-surface/prepareRead";
+import { FOOT_DEPTH as PLAN_NAMED_VAULT_DATA_FOOT_DEPTH } from "../terrain/plan-named-vault-data/FOOT_DEPTH";
+import { PALM_DEPTH as PLAN_NAMED_VAULT_DATA_PALM_DEPTH } from "../terrain/plan-named-vault-data/PALM_DEPTH";
+import { PALM_PEEL as PLAN_NAMED_VAULT_DATA_PALM_PEEL } from "../terrain/plan-named-vault-data/PALM_PEEL";
+import { SWING_BUFFER as PLAN_NAMED_VAULT_DATA_SWING_BUFFER } from "../terrain/plan-named-vault-data/SWING_BUFFER";
+import { SWING_RISE as PLAN_NAMED_VAULT_DATA_SWING_RISE } from "../terrain/plan-named-vault-data/SWING_RISE";
 import { prepareCrossingClearance } from "../terrain/prepareCrossingClearance";
 import { stepVaultSupport } from "../terrain/stepVaultSupport";
-import { prepareRead as crossingSurfacePrepareRead } from "../terrain/crossing-surface/prepareRead";
-import type { IExtent as ICrossingSurfaceExtent } from "../terrain/crossing-surface/IExtent";
 import { admitTop as planNamedVaultAdmitTop } from "./plan-named-vault/admitTop";
-import { PALM_DEPTH as PLAN_NAMED_VAULT_DATA_PALM_DEPTH } from "../terrain/plan-named-vault-data/PALM_DEPTH";
-import { FOOT_DEPTH as PLAN_NAMED_VAULT_DATA_FOOT_DEPTH } from "../terrain/plan-named-vault-data/FOOT_DEPTH";
-import { SWING_RISE as PLAN_NAMED_VAULT_DATA_SWING_RISE } from "../terrain/plan-named-vault-data/SWING_RISE";
-import { SWING_BUFFER as PLAN_NAMED_VAULT_DATA_SWING_BUFFER } from "../terrain/plan-named-vault-data/SWING_BUFFER";
-import { PALM_PEEL as PLAN_NAMED_VAULT_DATA_PALM_PEEL } from "../terrain/plan-named-vault-data/PALM_PEEL";
 import { prepareBears } from "./prepare-plan-named-vault/prepareBears";
 import {
   prepareVaultLayer,

@@ -20,10 +20,7 @@ export function prepareBlendLinear(
     for (const { joint: index, weight } of vertices[vertex]!) {
       if (weight === 0) continue;
       const joint: IJointTransform = joints[index]!;
-      const turned: IAutoMovieVector3 = rotateVector(
-        joint.rotation,
-        point,
-      );
+      const turned: IAutoMovieVector3 = rotateVector(joint.rotation, point);
       x += weight * (turned.x + joint.translation.x);
       y += weight * (turned.y + joint.translation.y);
       z += weight * (turned.z + joint.translation.z);

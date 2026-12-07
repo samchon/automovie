@@ -1,6 +1,13 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmFrame, IAutoMovieHumanArmWalk, IAutoMovieHumanWalkPart, IAutoMovieResult } from "@automovie/interface";
-import { humanBendArcHalf } from "../../kinematics/bend-arc/humanBendArcHalf";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmFrame,
+  IAutoMovieHumanArmWalk,
+  IAutoMovieHumanWalkPart,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { humanWalkPartSource } from "../../construction/walk-part/humanWalkPartSource";
+import { humanBendArcHalf } from "../../kinematics/bend-arc/humanBendArcHalf";
 
 /**
  * Preserve the existing bone/share map and metre canonicalization without

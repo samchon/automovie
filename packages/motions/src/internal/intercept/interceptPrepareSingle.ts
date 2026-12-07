@@ -1,11 +1,18 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanIntercept, IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionPropLaunch, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanIntercept,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionPropLaunch,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-
 import { AutoMovieMotionHumanIntercept } from "../../authoring/AutoMovieMotionHumanIntercept";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Receive an anchored launch with one hand at an authored flight second.
@@ -44,12 +51,7 @@ export function interceptPrepareSingle(
       fix: "keep the release within the source playing's cut",
     });
   const minimum: number = context.offset - released + anticipation;
-  AutoMovieMotionHumanRefusal.Bound.least(
-    "intercept",
-    intercept,
-    minimum,
-    "s",
-  );
+  AutoMovieMotionHumanRefusal.Bound.least("intercept", intercept, minimum, "s");
   const prepare: number = intercept - minimum;
   const contact: number = prepare + anticipation;
   const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "prepare" | "contact" | "end"> = AutoMovieMotionHumanPhases.sequence(

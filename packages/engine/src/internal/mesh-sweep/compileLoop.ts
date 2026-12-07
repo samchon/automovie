@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { ICompiledLoop } from "./ICompiledLoop";
+import { SWEEP_PARAMETER_SAMPLES } from "./SWEEP_PARAMETER_SAMPLES";
 import { interpolateSpline } from "./interpolateSpline";
 import { parameterizeSweepSection } from "./parameterizeSweepSection";
-import { SWEEP_PARAMETER_SAMPLES } from "./SWEEP_PARAMETER_SAMPLES";
 
 /**
  * Compile one loop of a sweep by parameter.

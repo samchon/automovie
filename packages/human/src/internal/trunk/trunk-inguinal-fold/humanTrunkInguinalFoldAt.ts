@@ -1,9 +1,9 @@
 import type { IAutoMovieHumanTrunkInguinalFold } from "@automovie/interface";
-import { HUMAN_TRUNK_INGUINAL_FOLD_DECAY } from "./HUMAN_TRUNK_INGUINAL_FOLD_DECAY";
-import { HUMAN_TRUNK_INGUINAL_FOLD_PULL } from "./HUMAN_TRUNK_INGUINAL_FOLD_PULL";
+
 import { humanTrunkSolveJet } from "../trunk-solve/humanTrunkSolveJet";
 import { humanTrunkSolvePrepareWindow } from "../trunk-solve/humanTrunkSolvePrepareWindow";
-
+import { HUMAN_TRUNK_INGUINAL_FOLD_DECAY } from "./HUMAN_TRUNK_INGUINAL_FOLD_DECAY";
+import { HUMAN_TRUNK_INGUINAL_FOLD_PULL } from "./HUMAN_TRUNK_INGUINAL_FOLD_PULL";
 
 /**
  * The front's displacement toward the back at a height over the ring.

@@ -1,5 +1,5 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMoviePose, IAutoMovieJointPose } from "@automovie/interface";
+import type { IAutoMovieJointPose, IAutoMoviePose } from "@automovie/interface";
 
 /**
  * A pose's records at their bones' indices, each bone's first record, which a

@@ -1,7 +1,12 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutral } from "@automovie/interface";
-import { humanSkeletonMathBoneAxes } from "../../kinematics/skeleton-math/humanSkeletonMathBoneAxes";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanJointCentres,
+  IAutoMovieHumanNeutral,
+} from "@automovie/interface";
+
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { humanSkeletonMathBoneAxes } from "../../kinematics/skeleton-math/humanSkeletonMathBoneAxes";
 
 /**
  * Every bone's segment frame at neutral: the joint centres and clinical axes

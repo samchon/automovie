@@ -1,8 +1,8 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 
-import { drawFilmResponseStage } from "./drawFilmResponseStage";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import type { IDrawBeautyPlateProps } from "./IDrawBeautyPlateProps";
+import { drawFilmResponseStage } from "./drawFilmResponseStage";
 
 /**
  * Draw the `graphics` plate of the placed scene onto the canvas: with optics

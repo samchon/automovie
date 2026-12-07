@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanWalkFoot,
+} from "@automovie/interface";
 
 /**
  * The two scheduled feet at an action second.

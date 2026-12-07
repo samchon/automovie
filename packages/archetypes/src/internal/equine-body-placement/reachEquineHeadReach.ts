@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
 import { toBodyEquineHeadReach } from "./toBodyEquineHeadReach";

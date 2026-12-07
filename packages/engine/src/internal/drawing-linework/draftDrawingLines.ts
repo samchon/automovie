@@ -1,17 +1,21 @@
-import type { IAutoMovieDraftDrawingLines, IAutoMovieDrawingLine, IAutoMovieModel } from "@automovie/interface";
+import type {
+  IAutoMovieDraftDrawingLines,
+  IAutoMovieDrawingLine,
+  IAutoMovieModel,
+} from "@automovie/interface";
 
+import { modelOf } from "../drawing-design/modelOf";
+import { DRAWING_EPSILON } from "../drawing-projection/DRAWING_EPSILON";
+import { drawingRange } from "../drawing-projection/drawingRange";
 import type { IDraftDrawingLinesDistance } from "./IDraftDrawingLinesDistance";
 import type { IDrawable } from "./IDrawable";
-import { DRAWING_EPSILON } from "../drawing-projection/DRAWING_EPSILON";
 import { boundaryDrawable } from "./boundaryDrawable";
 import { compareLines } from "./compareLines";
 import { cornerDistances } from "./cornerDistances";
 import { draftEdge } from "./draftEdge";
 import { draftSilhouette } from "./draftSilhouette";
 import { drawingCutEdges } from "./drawingCutEdges";
-import { drawingRange } from "../drawing-projection/drawingRange";
 import { elementDrawable } from "./elementDrawable";
-import { modelOf } from "../drawing-design/modelOf";
 
 export function draftDrawingLines(
   props: IAutoMovieDraftDrawingLines.IProps,

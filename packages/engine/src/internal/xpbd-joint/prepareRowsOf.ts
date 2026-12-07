@@ -1,19 +1,23 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
-import { add as addVector3 } from "../vectors/vector3/add";
-import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
-import { length as lengthVector3 } from "../vectors/vector3/length";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { normalize as normalizeQuaternion } from "../rotation/quaternion/normalize";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { length as lengthVector3 } from "../vectors/vector3/length";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import type { IProjectXpbdJointTreeJointRows } from "./IProjectXpbdJointTreeJointRows";
 import type { IProjectXpbdJointTreeTurnRow } from "./IProjectXpbdJointTreeTurnRow";
 import type { IProjectXpbdJointTreeVisit } from "./IProjectXpbdJointTreeVisit";
 import { inverseProjectXpbdJointTree } from "./inverseProjectXpbdJointTree";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 
 /**
  * A joint's rows at the present poses: the three anchor rows; one row per
@@ -67,10 +71,7 @@ export function prepareRowsOf(
       );
       const boxed: IAutoMovieQuaternion = joint.project(relative);
       const e: IAutoMovieVector3 = rotationVectorLog(
-        multiplyQuaternion(
-          boxed,
-          inverseQuaternion(relative),
-        ),
+        multiplyQuaternion(boxed, inverseQuaternion(relative)),
       );
       const turns: IProjectXpbdJointTreeTurnRow[] = [];
       if (range !== undefined) {
@@ -84,7 +85,9 @@ export function prepareRowsOf(
         const angles: readonly number[] | undefined =
           joint.chart?.nearest(relative);
         const basis: IAutoMovieVector3[] = joint.directions(relative, angles);
-        const dual: IAutoMovieVector3[] | null = inverseProjectXpbdJointTree(basis);
+        const dual: IAutoMovieVector3[] | null = inverseProjectXpbdJointTree(
+          basis,
+        );
         if (dual !== null)
           for (const [i, local] of dual.entries()) {
             const axis: AutoMovieEngineXpbdJoint.IAxis | undefined = joint.axes[i];
@@ -100,10 +103,7 @@ export function prepareRowsOf(
       if (joint.limit !== undefined) {
         const turned: IAutoMovieVector3 =
           rotationVectorLog(
-            multiplyQuaternion(
-              joint.limit(boxed),
-              inverseQuaternion(boxed),
-            ),
+            multiplyQuaternion(joint.limit(boxed), inverseQuaternion(boxed)),
           );
         const turn: number = lengthVector3(turned);
         if (turn > 0)

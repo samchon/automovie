@@ -1,9 +1,9 @@
 import {
-  type IMotionKeyFraction,
   addMotionKeyFractions,
   multiplyMotionKeyFractions,
   roundMotionKeyFraction,
   toMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 
 /**

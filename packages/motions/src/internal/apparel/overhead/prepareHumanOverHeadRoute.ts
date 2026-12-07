@@ -4,22 +4,30 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HUMAN_REACH_OPPOSED } from "../../reach-placement/HUMAN_REACH_OPPOSED";
-import type { IOverheadSweep } from "./IOverheadSweep";
-import { clearsOverheadOriginSpan } from "./clearsOverheadOriginSpan";
-import { wardrobeAffordanceFrame } from "../hands/wardrobeAffordanceFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import type { IOverHeadRoute } from "./IOverHeadRoute";
-import type { RigidOverHeadInput } from "./RigidOverHeadInput";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { custodySiteExtent } from "../../prop-custody/custodySiteExtent";
-import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
-import { refuseWear } from "./prepare-human-over-head-route/refuseWear";
+import { HUMAN_REACH_OPPOSED } from "../../reach-placement/HUMAN_REACH_OPPOSED";
+import { wardrobeAffordanceFrame } from "../hands/wardrobeAffordanceFrame";
+import type { IOverHeadRoute } from "./IOverHeadRoute";
+import type { IOverheadSweep } from "./IOverheadSweep";
+import type { RigidOverHeadInput } from "./RigidOverHeadInput";
+import { clearsOverheadOriginSpan } from "./clearsOverheadOriginSpan";
 import { UPPER } from "./prepare-human-over-head-route/UPPER";
+import { refuseWear } from "./prepare-human-over-head-route/refuseWear";
+import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
 
 /**
  * Bind the shell, the two side walls and the receiver's displayed crown.

@@ -70,5 +70,5 @@ export function selectMotionKnots(
   return selected;
 }
 
-export type { MotionKnotSegment } from "./knot-selection/MotionKnotSegment";
 export type { MotionKnotMeasure } from "./knot-selection/MotionKnotMeasure";
+export type { MotionKnotSegment } from "./knot-selection/MotionKnotSegment";

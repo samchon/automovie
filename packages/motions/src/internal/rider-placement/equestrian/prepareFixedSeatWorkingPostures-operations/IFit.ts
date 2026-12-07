@@ -1,4 +1,5 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
+
 import type { FixedSeatAngles } from "../FixedSeatAngles";
 
 /**

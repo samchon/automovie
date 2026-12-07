@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanSupport } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanSupport,
+} from "@automovie/interface";
 
 /**
  * A contact and its target.

@@ -16,16 +16,17 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareHumanJointRom } from "../body-kinematics/prepareHumanJointRom";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
+import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 
 /**
  * Bind an explicit elbow rule to the wrist and hand surface Trace displays.

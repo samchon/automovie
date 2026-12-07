@@ -1,7 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCrossing, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanProp, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCrossing,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
 import type { IExtent as ICrossingSurfaceExtent } from "./IExtent";
 import { refusal as crossingSurfaceRefusal } from "./refusal";
 
@@ -57,17 +69,17 @@ export function prepareRead(
     );
     const center: IAutoMovieVector3 = frame.local(at);
     const across: IAutoMovieVector3 = frame.local(
-    AutoMovieEngineVector3.add(
-      at,
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
-    ),
-  );
+      AutoMovieEngineVector3.add(
+        at,
+        AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
+      ),
+    );
     const ahead: IAutoMovieVector3 = frame.local(
-    AutoMovieEngineVector3.add(
-      at,
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
-    ),
-  );
+      AutoMovieEngineVector3.add(
+        at,
+        AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+      ),
+    );
     if (
     AutoMovieEngineQuaternion.rotateVectorY(rotation, { x: 0, y: 1, z: 0 }) < 0.999 ||
     Math.abs(across.z - center.z) > 0.03 ||

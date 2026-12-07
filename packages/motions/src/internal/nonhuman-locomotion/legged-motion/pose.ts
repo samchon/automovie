@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
+
 import { prepareLeggedPosture } from "../prepareLeggedPosture";
 
 /**

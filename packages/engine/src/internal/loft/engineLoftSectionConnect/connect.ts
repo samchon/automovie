@@ -1,4 +1,11 @@
-import type { IAutoMovieFamily, IAutoMovieLoftChain, IAutoMovieLoftSectionBoundary, IAutoMovieLoftSectionConnect, IAutoMovieLoftViewRead, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieFamily,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionBoundary,
+  IAutoMovieLoftSectionConnect,
+  IAutoMovieLoftViewRead,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { create } from "../engineLoftSectionBoundary/create";
 import { bind } from "../engineLoftSectionSource/bind";

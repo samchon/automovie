@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartBoundaryNetworkRegistry,
 } from "@automovie/interface";
+
 import { isReversedRecoveryWord } from "./isReversedRecoveryWord";
 
 /** Bind the augmented chart sides to fitted maximal physical arcs. */
@@ -188,9 +189,7 @@ export function bindRecoveryChartBoundaryNetwork(
       for (let at: number = 0; at + 1 < side.length; ) {
         const first: string = chart.physicalKeys[side[at]!]!,
           second: string = chart.physicalKeys[side[at + 1]!]!,
-          arc: (typeof arcs)[number] = arcs[edgeArc.get(
-            pair(first, second),
-          )!]!;
+          arc: (typeof arcs)[number] = arcs[edgeArc.get(pair(first, second))!]!;
         const reverse: boolean = arc.word[0] !== first,
           word: string[] = reverse ? [...arc.word].reverse() : arc.word;
         if (

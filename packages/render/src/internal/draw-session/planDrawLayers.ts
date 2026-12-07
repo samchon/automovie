@@ -1,5 +1,6 @@
 import { AutoMovieEnginePlayback } from "@automovie/engine";
 import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
+
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 
 /**

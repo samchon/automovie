@@ -1,19 +1,23 @@
-import type { IAutoMovieMotionChain, IAutoMovieMotionPreparationSuccess, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
-import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionChainAlong";
-import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
-import type { IAutoMovieEngineMotionChainWave } from "./IAutoMovieEngineMotionChainWave";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareChainCrack } from "../internal/chain-wave/prepareChainCrack";
-import { chainPrepareAim } from "../internal/motion-chain/chainPrepareAim";
-import { chainPrepareReach } from "../internal/motion-chain/chainPrepareReach";
-import { chainPrepareReachAttitude } from "../internal/motion-chain/chainPrepareReachAttitude";
-import { chainAlongCurve } from "../internal/motion-chain/chainAlongCurve";
-import { chainWave } from "../internal/motion-chain/chainWave";
 import { AIM_ITERATIONS as INTERNAL_AIM_ITERATIONS } from "../internal/motion-chain/AIM_ITERATIONS";
 import { AIM_READ as INTERNAL_AIM_READ } from "../internal/motion-chain/AIM_READ";
 import { AIM_TOLERANCE as INTERNAL_AIM_TOLERANCE } from "../internal/motion-chain/AIM_TOLERANCE";
 import { REACH_TOLERANCE as INTERNAL_REACH_TOLERANCE } from "../internal/motion-chain/REACH_TOLERANCE";
+import { chainAlongCurve } from "../internal/motion-chain/chainAlongCurve";
+import { chainPrepareAim } from "../internal/motion-chain/chainPrepareAim";
+import { chainPrepareReach } from "../internal/motion-chain/chainPrepareReach";
+import { chainPrepareReachAttitude } from "../internal/motion-chain/chainPrepareReachAttitude";
+import { chainWave } from "../internal/motion-chain/chainWave";
+import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionChainAlong";
+import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
+import type { IAutoMovieEngineMotionChainWave } from "./IAutoMovieEngineMotionChainWave";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * Solves an articulated chain of any rig against a goal: aiming it, so an axis

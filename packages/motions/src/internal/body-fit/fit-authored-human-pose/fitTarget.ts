@@ -1,16 +1,17 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPose,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
-import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
-import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+
 import {
   prepareOffset as humanHandPrepareOffset,
 } from "../../hand-placement/human-hand/prepareOffset";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 
 /**
  * A fit's hold as the body fit's target: the effector's contact point on its

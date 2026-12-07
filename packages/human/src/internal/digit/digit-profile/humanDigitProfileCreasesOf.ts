@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanDigitCrease, IAutoMovieHumanDigitProfile } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDigitCrease,
+  IAutoMovieHumanDigitProfile,
+} from "@automovie/interface";
+
 import { humanDigitCreaseLoci } from "../digit-crease/humanDigitCreaseLoci";
 import { humanDigitProfileReadDigitJointRadius } from "./humanDigitProfileReadDigitJointRadius";
-
 
 /**
  * The creases: Bridgman's four loci for a finger (the line starts at the

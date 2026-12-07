@@ -1,7 +1,8 @@
 import type { IAutoMovieInspectionPickHit } from "@automovie/interface";
 import * as THREE from "three";
-import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { inspectionBarycentric } from "./inspectionBarycentric";
 
 /**
@@ -19,7 +20,11 @@ export function boneAt(
     mesh.geometry.getAttribute("skinIndex");
   const weights: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     mesh.geometry.getAttribute("skinWeight");
-  const corners: number[] = inspectionBarycentric(surface.positions, triangle, point);
+  const corners: number[] = inspectionBarycentric(
+    surface.positions,
+    triangle,
+    point,
+  );
   const blend: Map<number, number> = new Map<number, number>();
   for (let k: number = 0; k < 3; ++k) {
     const vertex: number = surface.vertices[triangle * 3 + k]!;

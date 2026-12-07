@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanManoeuvre, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanManoeuvre,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IWalk as IHumanManoeuvreWalk } from "../locomotion/human-manoeuvre/IWalk";
 import type { IWheelFront } from "./IWheelFront";
-import { local as humanFormationLocal } from "./human-formation/local";
 import type { WheelPivotOfSide } from "./WheelPivotOfSide";
+import { local as humanFormationLocal } from "./human-formation/local";
 
 /**
  * The wheel's pivot: the front rank's left or right file, or its centre, where

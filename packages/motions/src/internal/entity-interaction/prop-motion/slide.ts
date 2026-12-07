@@ -1,6 +1,7 @@
 import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
-import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
 
 /**
  * Stage a released prop sliding along a plane with its orientation held.

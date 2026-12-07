@@ -1,13 +1,13 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SEESAW_BANDS } from "../internal/mounted-fixtures/SEESAW_BANDS";
 import { SEESAW_UNITS } from "../internal/mounted-fixtures/SEESAW_UNITS";
-import { rideSeesaw } from "../internal/playground-mechanisms/rideSeesaw";
-import { createSeesawArchetype } from "../internal/mounted-fixtures/createSeesawArchetype";
-
 import { beamSeesawArchetype } from "../internal/mounted-fixtures/beamSeesawArchetype";
+import { createSeesawArchetype } from "../internal/mounted-fixtures/createSeesawArchetype";
+import { rideSeesaw } from "../internal/playground-mechanisms/rideSeesaw";
 
 /** Constructs the seesaw archetype from its recipe. */
 export namespace AutoMovieArchetypeSeesaw {

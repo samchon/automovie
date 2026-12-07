@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { inverse } from "../../rotation/quaternion/inverse";
 import { multiply } from "../../rotation/quaternion/multiply";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";

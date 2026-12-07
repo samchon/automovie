@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanFootSectors } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanFootSectors,
+} from "@automovie/interface";
 
 /** A piece read by its arclength. */
 export function humanFootSectorsPiece(

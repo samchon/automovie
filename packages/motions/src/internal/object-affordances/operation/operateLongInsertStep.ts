@@ -1,4 +1,3 @@
-
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -10,6 +9,7 @@ import type {
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { planWalk } from "../../gait-admission/planWalk";
 import { stance as operateLongInsertStepStance } from "./operate-long-insert-step/stance";
 import { standing as operateLongInsertStepStanding } from "./operate-long-insert-step/standing";

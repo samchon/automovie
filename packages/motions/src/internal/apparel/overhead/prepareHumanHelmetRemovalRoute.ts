@@ -1,4 +1,11 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineMath, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
@@ -11,18 +18,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { wardrobeAffordanceFrame } from "../hands/wardrobeAffordanceFrame";
-import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import { custodySiteExtent } from "../../prop-custody/custodySiteExtent";
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
+import { wardrobeAffordanceFrame } from "../hands/wardrobeAffordanceFrame";
 import type { IHelmetRoute } from "./IHelmetRoute";
 import type { RigidOverHeadInput } from "./RigidOverHeadInput";
-import { custodySiteExtent } from "../../prop-custody/custodySiteExtent";
-import { certifyLift } from "./prepare-human-helmet-removal-route/certifyLift";
 import { HEAD } from "./prepare-human-helmet-removal-route/HEAD";
+import { UPPER } from "./prepare-human-helmet-removal-route/UPPER";
+import { certifyLift } from "./prepare-human-helmet-removal-route/certifyLift";
 import { refuse } from "./prepare-human-helmet-removal-route/refuse";
 import { site } from "./prepare-human-helmet-removal-route/site";
-import { UPPER } from "./prepare-human-helmet-removal-route/UPPER";
 
 /** Reverse the shell's crown-normal descent from its actual worn registration. */
 function prepareRoute(

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { GLOVE_BANDS } from "../internal/wearable-geometry/GLOVE_BANDS";
 import { GLOVE_KINDS } from "../internal/wearable-geometry/GLOVE_KINDS";
 import { GLOVE_THICKNESS } from "../internal/wearable-geometry/GLOVE_THICKNESS";

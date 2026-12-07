@@ -3,11 +3,11 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { laySpanArchetype } from "../internal/articulated-placement/laySpanArchetype";
 import { locateSpanArchetype } from "../internal/articulated-placement/locateSpanArchetype";
 import { preparePoseSpanArchetype } from "../internal/articulated-placement/preparePoseSpanArchetype";
-
 import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
-import { laySpanArchetype } from "../internal/articulated-placement/laySpanArchetype";
 
 /**
  * A taut line between two frames of a model that move apart: a bowstring from a

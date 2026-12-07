@@ -9,8 +9,8 @@ import type {
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
 import { prepareProjectPhysicalTargets } from "../physical-simulation/prepareProjectPhysicalTargets";
+import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
 
 /**
  * Prepare one body's fit seeds, each selected at a cached interval from its

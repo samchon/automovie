@@ -1,10 +1,14 @@
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanAuditTangle } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditTangle,
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 
 import type { Due as AutoMovieMotionHumanAuditTangleMarginDue } from "./Due";
 import type { EnteringFrame as AutoMovieMotionHumanAuditTangleMarginEnteringFrame } from "./EnteringFrame";
-import { prepareEnteringFrame } from "./prepareEnteringFrame";
 import type { IEnteringFrame as IAutoMovieMotionHumanAuditTangleMarginEnteringFrame } from "./IEnteringFrame";
 import type { IReading as IAutoMovieMotionHumanAuditTangleMarginReading } from "./IReading";
+import { prepareEnteringFrame } from "./prepareEnteringFrame";
 import { prepareEnteringReadings } from "./prepareEnteringReadings";
 
 /**
@@ -29,13 +33,20 @@ export function prepareEntering(
   theirs: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   due?: AutoMovieMotionHumanAuditTangleMarginDue,
 ) => IAutoMovieMotionHumanAuditTangle.IPair[] {
-  const frame: AutoMovieMotionHumanAuditTangleMarginEnteringFrame = prepareEnteringFrame(m);
-  const other: AutoMovieMotionHumanAuditTangleMarginEnteringFrame = prepareEnteringFrame(o);
+  const frame: AutoMovieMotionHumanAuditTangleMarginEnteringFrame = prepareEnteringFrame(
+    m,
+  );
+  const other: AutoMovieMotionHumanAuditTangleMarginEnteringFrame = prepareEnteringFrame(
+    o,
+  );
   const readings: (
     from: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame,
     to: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame,
     due?: AutoMovieMotionHumanAuditTangleMarginDue,
-  ) => IAutoMovieMotionHumanAuditTangleMarginReading[] = prepareEnteringReadings(m, o);
+  ) => IAutoMovieMotionHumanAuditTangleMarginReading[] = prepareEnteringReadings(
+    m,
+    o,
+  );
   return (
     mine: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     theirs: readonly IAutoMovieMotionHumanColliders.IPlaced[],

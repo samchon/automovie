@@ -22,41 +22,42 @@ import {
   type IAutoMovieRigidTransform,
   type IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+
 import {
-  prepareContains as prepareContainsImplementation,
-  composeTimePlacement as composeTimePlacementImplementation,
-  preparePlaybackTime as preparePlaybackTimeImplementation,
-  prepareCarriedRate as prepareCarriedRateImplementation,
-  carriedRatePeak as carriedRatePeakImplementation,
-  prepareCarriedAcceleration as prepareCarriedAccelerationImplementation,
   carriedAccelerationPeak as carriedAccelerationPeakImplementation,
-  prepareSamplePoseVelocity as prepareSamplePoseVelocityImplementation,
-  samplePoseVelocityTolerance as samplePoseVelocityToleranceImplementation,
-  samplePoseVelocityRotationVector as samplePoseVelocityRotationVectorImplementation,
-  prepareSampleMotion as prepareSampleMotionImplementation,
-  prepareSamplePose as prepareSamplePoseImplementation,
-  prepareSampleJointAngle as prepareSampleJointAngleImplementation,
-  prepareSampleRoot as prepareSampleRootImplementation,
+  carriedRatePeak as carriedRatePeakImplementation,
+  composeTimePlacement as composeTimePlacementImplementation,
+  prepareBlendPoses as prepareBlendPosesImplementation,
+  prepareCarriedAcceleration as prepareCarriedAccelerationImplementation,
+  prepareCarriedRate as prepareCarriedRateImplementation,
+  prepareContains as prepareContainsImplementation,
   prepareCubicBezierEasing as prepareCubicBezierEasingImplementation,
+  prepareDeadBlend as prepareDeadBlendImplementation,
+  prepareDeadTransform as prepareDeadTransformImplementation,
+  prepareEase as prepareEaseImplementation,
+  prepareInertialRotation as prepareInertialRotationImplementation,
+  prepareInertialTransform as prepareInertialTransformImplementation,
+  prepareInertializeOffset as prepareInertializeOffsetImplementation,
+  prepareInertializePose as prepareInertializePoseImplementation,
+  prepareMergePoses as prepareMergePosesImplementation,
   prepareMinimumJerk as prepareMinimumJerkImplementation,
   prepareMinimumJerkRemainder as prepareMinimumJerkRemainderImplementation,
   prepareMinimumJerkTime as prepareMinimumJerkTimeImplementation,
-  prepareEase as prepareEaseImplementation,
-  prepareInertializeOffset as prepareInertializeOffsetImplementation,
-  prepareInertialTransform as prepareInertialTransformImplementation,
-  prepareInertialRotation as prepareInertialRotationImplementation,
-  prepareInertializePose as prepareInertializePoseImplementation,
+  preparePlaybackTime as preparePlaybackTimeImplementation,
+  prepareSampleJointAngle as prepareSampleJointAngleImplementation,
+  prepareSampleMotion as prepareSampleMotionImplementation,
+  prepareSamplePose as prepareSamplePoseImplementation,
+  prepareSamplePoseVelocity as prepareSamplePoseVelocityImplementation,
+  prepareSampleRoot as prepareSampleRootImplementation,
   prepareSmoothMinimum as prepareSmoothMinimumImplementation,
   prepareWindowSampleTimes as prepareWindowSampleTimesImplementation,
-  prepareBlendPoses as prepareBlendPosesImplementation,
-  prepareMergePoses as prepareMergePosesImplementation,
-  prepareDeadBlend as prepareDeadBlendImplementation,
-  prepareDeadTransform as prepareDeadTransformImplementation,
+  samplePoseVelocityRotationVector as samplePoseVelocityRotationVectorImplementation,
+  samplePoseVelocityTolerance as samplePoseVelocityToleranceImplementation,
 } from "../internal/keyframes/motionSampling";
 import {
   prepareSeededSmoothNoise as prepareSeededSmoothNoiseImplementation,
 } from "../internal/keyframes/prepareSeededSmoothNoise";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /** Public operations for Auto Movie Engine Motion Sampling. */
 export namespace AutoMovieEngineMotionSampling {
@@ -196,7 +197,12 @@ export namespace AutoMovieEngineMotionSampling {
     maxFrequency: number,
     terms: number | undefined = undefined,
   ): (ratio: number) => number {
-    return prepareSeededSmoothNoiseImplementation(random, duration, maxFrequency, terms);
+    return prepareSeededSmoothNoiseImplementation(
+      random,
+      duration,
+      maxFrequency,
+      terms,
+    );
   }
 
   /**
@@ -530,7 +536,13 @@ export namespace AutoMovieEngineMotionSampling {
     duration: number,
     through: boolean | undefined = undefined,
   ): (t: number, frame: IAutoMovieTransform) => IAutoMovieTransform {
-    return prepareInertialTransformImplementation(source, target, step, duration, through);
+    return prepareInertialTransformImplementation(
+      source,
+      target,
+      step,
+      duration,
+      through,
+    );
   }
 
   /**
@@ -558,7 +570,13 @@ export namespace AutoMovieEngineMotionSampling {
     duration: number,
     through: boolean | undefined = undefined,
   ): (t: number, rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
-    return prepareInertialRotationImplementation(source, target, step, duration, through);
+    return prepareInertialRotationImplementation(
+      source,
+      target,
+      step,
+      duration,
+      through,
+    );
   }
 
   /**
@@ -617,7 +635,13 @@ export namespace AutoMovieEngineMotionSampling {
     through: boolean,
     codec: IAutoMoviePoseJointCodec.ICodec,
   ): (t: number, pose: IAutoMoviePose) => IAutoMoviePose {
-    return prepareInertializePoseImplementation(source, target, duration, through, codec);
+    return prepareInertializePoseImplementation(
+      source,
+      target,
+      duration,
+      through,
+      codec,
+    );
   }
 
   /**

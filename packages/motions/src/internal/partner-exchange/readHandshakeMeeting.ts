@@ -1,14 +1,28 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieResolveMutualGoal, IAutoMovieMotionMeeting, IAutoMovieMotionHumanEntryState, AutoMovieHumanoidBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionMeeting,
+  IAutoMovieResolveMutualGoal,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { HUMAN_SEATED_REACH_SPINE } from "../seated-reach/HUMAN_SEATED_REACH_SPINE";
+import { measureHumanSeatedReachNeed } from "../seated-reach/measureHumanSeatedReachNeed";
+import { HANDSHAKE_MEETING_ROLE } from "./HANDSHAKE_MEETING_ROLE";
+import type { IHandshakeMeetingRead } from "./IHandshakeMeetingRead";
 import type { IHandshakeMeetingReadContext } from "./IHandshakeMeetingReadContext";
 import type { IHandshakeMeetingReadPhases } from "./IHandshakeMeetingReadPhases";
-import type { IHandshakeMeetingRead } from "./IHandshakeMeetingRead";
 import { createHandshakeMeetingKind } from "./createHandshakeMeetingKind";
-import { HANDSHAKE_MEETING_ROLE } from "./HANDSHAKE_MEETING_ROLE";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
-import { HUMAN_SEATED_REACH_SPINE } from "../seated-reach/HUMAN_SEATED_REACH_SPINE";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { measureHumanSeatedReachNeed } from "../seated-reach/measureHumanSeatedReachNeed";
 
 /**
  * One partner's reading of the shared meeting.
@@ -28,7 +42,12 @@ export function readHandshakeMeeting(
   ) => (shoulder: IAutoMovieVector3) => IAutoMovieResolveMutualGoal.ISide,
 ): IHandshakeMeetingRead {
   const shared: IAutoMovieMotionMeeting = context.meeting(
-    createHandshakeMeetingKind({ side, pump: phases.pump, shake: phases.shake, arm }),
+    createHandshakeMeetingKind({
+      side,
+      pump: phases.pump,
+      shake: phases.shake,
+      arm,
+    }),
     HANDSHAKE_MEETING_ROLE,
     { role: HANDSHAKE_MEETING_ROLE, subject: context.params.partner },
   );

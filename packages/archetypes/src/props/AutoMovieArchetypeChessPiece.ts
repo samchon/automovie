@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { CHESS_PIECE_KINDS } from "../internal/handheld-accessories/CHESS_PIECE_KINDS";
 import { CHESS_PIECE_SIDES } from "../internal/handheld-accessories/CHESS_PIECE_SIDES";
 import { createChessPieceArchetype } from "../internal/handheld-accessories/createChessPieceArchetype";

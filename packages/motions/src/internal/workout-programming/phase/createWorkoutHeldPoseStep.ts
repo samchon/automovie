@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanExerciseKey, IAutoMovieMotionHumanWorkoutKind } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanWorkoutKind,
+} from "@automovie/interface";
 
 /**
  * Build a held pose between the reach and reachEnd cues.

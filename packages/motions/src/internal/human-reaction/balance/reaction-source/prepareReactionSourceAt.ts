@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
+
 import {
   prepareResolveHumanTarget,
 } from "../../../reference-frames/prepareResolveHumanTarget";

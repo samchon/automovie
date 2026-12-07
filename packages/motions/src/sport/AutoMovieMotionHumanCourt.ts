@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { courtRimHand } from "../internal/court-ball/courtRimHand";
+import { holdsCourtBall } from "../internal/court-ball/holdsCourtBall";
 import { prepareCourtChestPass } from "../internal/court-ball/prepareCourtChestPass";
 import { prepareCourtStageCatch } from "../internal/court-ball/prepareCourtStageCatch";
-import { holdsCourtBall } from "../internal/court-ball/holdsCourtBall";
-import { courtRimHand } from "../internal/court-ball/courtRimHand";
 import { prepareHighHandContest } from "../internal/court-ball/prepareHighHandContest";
 
 /** Court action templates and basketball possession and rim targets. */

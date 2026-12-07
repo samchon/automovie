@@ -18,11 +18,11 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { prepareHumanGripAperture } from "../../internal/grasp/prepareHumanGripAperture";
-import { prepareHumanGripBones } from "../../internal/pickup/prepareHumanGripBones";
-import { prepareHumanGripFingers } from "../../internal/partner-exchange/prepareHumanGripFingers";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { prepareHumanGripAperture } from "../../internal/grasp/prepareHumanGripAperture";
+import { prepareHumanGripFingers } from "../../internal/partner-exchange/prepareHumanGripFingers";
+import { prepareHumanGripBones } from "../../internal/pickup/prepareHumanGripBones";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";

@@ -12,5 +12,7 @@ export function correspondenceConstructionPortCurve(
   loop: readonly AutoMovieVector3Tuple[],
   kind: "angle" | "length",
 ): IAutoMovieResult<number[]> {
-  return kind === "length" ? correspondenceConstructionPortCurveLengths(child, loop) : correspondenceConstructionPortCurvePhases(child, loop);
+  return kind === "length"
+    ? correspondenceConstructionPortCurveLengths(child, loop)
+    : correspondenceConstructionPortCurvePhases(child, loop);
 }

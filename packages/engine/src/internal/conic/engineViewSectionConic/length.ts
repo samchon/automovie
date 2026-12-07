@@ -1,9 +1,9 @@
 import type { IAutoMovieViewSection } from "@automovie/interface";
-import { speed } from "../engineConicArc/speed";
 
-import { endLength } from "./endLength";
+import { speed } from "../engineConicArc/speed";
 import type { IDomain } from "./IDomain";
 import type { IPanel } from "./IPanel";
+import { endLength } from "./endLength";
 import { panel } from "./panel";
 
 /** Measure native-piece arclength in an optional diagonal axis-scale metric. */

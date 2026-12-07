@@ -7,5 +7,9 @@ export function humanArmJetVscale(
   a: AutoMovieVector3Jet2,
   k: number,
 ): AutoMovieVector3Jet2 {
-  return [humanArmJetScale(a[0], k), humanArmJetScale(a[1], k), humanArmJetScale(a[2], k)];
+  return [
+    humanArmJetScale(a[0], k),
+    humanArmJetScale(a[1], k),
+    humanArmJetScale(a[2], k),
+  ];
 }

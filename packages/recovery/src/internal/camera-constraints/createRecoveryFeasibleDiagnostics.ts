@@ -2,6 +2,7 @@ import type {
   IAutoMovieRecoveryFeasibleDiagnostics,
   IAutoMovieRecoveryFeasibleFit,
 } from "@automovie/interface";
+
 import {
   encodeRecoveryDiagnosticNumber,
 } from "../diagnostics/encodeRecoveryDiagnosticNumber";

@@ -1,5 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
+
 import { prepareMotionIntervalLinear } from "../../phase-clock/prepareMotionIntervalLinear";
 import type { IClimbStairsFeetFoot } from "../IClimbStairsFeetFoot";
 import type { IClimbStairsPrintsEntry } from "../IClimbStairsPrintsEntry";

@@ -1,6 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSupportTransfer, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { AutoMovieMotionHumanStep, AutoMovieMotionHumanAuthoring } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSupportTransfer,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanStep,
+} from "../../authoring/index";
 import { DOCK_CUTS } from "./DOCK_CUTS";
 
 /**

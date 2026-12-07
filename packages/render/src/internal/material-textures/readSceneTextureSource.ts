@@ -1,14 +1,18 @@
-import type { IAutoMovieRenderTextureSource, IAutoMovieTextureReference } from "@automovie/interface";
+import type {
+  IAutoMovieRenderTextureSource,
+  IAutoMovieTextureReference,
+} from "@automovie/interface";
 import * as THREE from "three";
+
+import { readEnvironmentColorSpace } from "../environment-lighting/readEnvironmentColorSpace";
 import { isCompressedArrayTexture } from "../three-kinds/isCompressedArrayTexture";
 import { isCompressedTexture } from "../three-kinds/isCompressedTexture";
 import { isData3DTexture } from "../three-kinds/isData3DTexture";
 import { isDataArrayTexture } from "../three-kinds/isDataArrayTexture";
 import { isDepthTexture } from "../three-kinds/isDepthTexture";
 import { isFramebufferTexture } from "../three-kinds/isFramebufferTexture";
-import { readEnvironmentColorSpace } from "../environment-lighting/readEnvironmentColorSpace";
-import { extentOf } from "./extentOf";
 import type { ITextureExtent } from "./ITextureExtent";
+import { extentOf } from "./extentOf";
 import { readTextureUploadFormat } from "./readTextureUploadFormat";
 
 /**

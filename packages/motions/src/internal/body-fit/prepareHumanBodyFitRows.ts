@@ -3,19 +3,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFitTargetsRows } from "../fit-targets/prepareHumanFitTargetsRows";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import type { IHumanFitBalanceReading } from "./balance/IHumanFitBalanceReading";
-import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 import { prepareHumanFitBalanceAt } from "./balance/prepareHumanFitBalanceAt";
 import { prepareHumanFitBalanceSlopes } from "./balance/prepareHumanFitBalanceSlopes";
 import { prepareHumanFitBalanceVelocities } from "./balance/prepareHumanFitBalanceVelocities";
 import { prepareHumanFitGoalsRows } from "./goals/prepareHumanFitGoalsRows";
-import { prepareHumanFitTargetsRows } from "../fit-targets/prepareHumanFitTargetsRows";
 import type { Live } from "./prepare-human-body-fit-rows/Live";
+import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 
 /**
  * Build the contact, target and balance rows for a fit step.

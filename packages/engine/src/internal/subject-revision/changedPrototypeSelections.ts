@@ -1,4 +1,5 @@
 import { IAutoMovieCompiledInstanceSet } from "@automovie/interface";
+
 import { prepareSelectedPrototype } from "./prepareSelectedPrototype";
 
 export function changedPrototypeSelections(

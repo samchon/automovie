@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { JAVELIN_BANDS } from "../internal/sport-implements/JAVELIN_BANDS";
 import { JAVELIN_CORD } from "../internal/sport-implements/JAVELIN_CORD";
 import { JAVELIN_CORD_WIDTH } from "../internal/sport-implements/JAVELIN_CORD_WIDTH";

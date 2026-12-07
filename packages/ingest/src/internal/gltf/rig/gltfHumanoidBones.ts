@@ -1,9 +1,9 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import { humanoidBoneOfName } from "./humanoidBoneOfName";
-import type { IHumanoidSlot } from "./IHumanoidSlot";
 import { object } from "../properties/object";
 import { requiredArray } from "../properties/requiredArray";
+import type { IHumanoidSlot } from "./IHumanoidSlot";
+import { humanoidBoneOfName } from "./humanoidBoneOfName";
 
 /**
  * Maps named skin joints to humanoid slots.

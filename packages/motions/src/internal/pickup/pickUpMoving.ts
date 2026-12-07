@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPickUpMoving,
 } from "@automovie/interface";
 
-import { planMovingPickUpGrasp } from "./planMovingPickUpGrasp";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { pickUpIntercept } from "./pickUpIntercept";
+import { planMovingPickUpGrasp } from "./planMovingPickUpGrasp";
 
 /**
  * Intercept a mounted prop on a translating support at an authored time. The

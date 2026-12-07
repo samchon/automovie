@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalProfile, IAutoMovieResolveCenterOfMass, IAutoMovieSkeleton } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
 
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import { massModelFromRest } from "./massModelFromRest";

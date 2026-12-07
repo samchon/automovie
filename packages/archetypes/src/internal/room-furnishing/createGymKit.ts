@@ -5,10 +5,10 @@ import type {
   IAutoMoviePropBox,
 } from "@automovie/interface";
 
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createBenchArchetype } from "../load-models/createBenchArchetype";
 import { createDumbbellArchetype } from "../load-models/createDumbbellArchetype";
-import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 

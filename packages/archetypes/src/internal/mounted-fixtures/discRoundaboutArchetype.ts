@@ -1,9 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeRoundabout } from "../../architecture/AutoMovieArchetypeRoundabout";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeRoundabout } from "../../architecture/AutoMovieArchetypeRoundabout";
 import { ROUNDABOUT_BAR as BAR } from "./ROUNDABOUT_BAR";
 import { ROUNDABOUT_INBOARD as INBOARD } from "./ROUNDABOUT_INBOARD";
 
@@ -52,7 +53,12 @@ export function discRoundaboutArchetype(
     width: 2 * radius,
     depth: 2 * radius,
   });
-  const ids: readonly AutoMovieArchetypeRoundabout.DiscAffordance[] = ["bar0", "bar1", "bar2", "bar3"];
+  const ids: readonly AutoMovieArchetypeRoundabout.DiscAffordance[] = [
+    "bar0",
+    "bar1",
+    "bar2",
+    "bar3",
+  ];
   for (const [k, id] of ids.entries()) {
     const angle: number = (k * Math.PI) / 2;
     const out: number = radius - INBOARD;

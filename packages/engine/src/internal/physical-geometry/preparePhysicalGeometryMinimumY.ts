@@ -19,9 +19,7 @@ export function preparePhysicalGeometryMinimumY(
     )
   ) {
     try {
-      const read = preparePhysicalShapeBoundsLowest(
-        shape.shape,
-      );
+      const read = preparePhysicalShapeBoundsLowest(shape.shape);
       return (pose) => {
         const requested: IAutoMoviePreparePhysicalGeometry.IQueries["minimumY"] =
           geometry.minimumY;

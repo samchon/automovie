@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPose, IAutoMovieMotionHumanVariation, AutoMovieHumanoidBone } from "@automovie/interface";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import type { IAdded } from "./IAdded";
 import type { IRead } from "./IRead";
 

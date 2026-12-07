@@ -37,9 +37,7 @@ export function constructionBridgeRealize(
       "host face",
       `the host face ${node.hostFace} was not realized`,
     );
-  const hostKind: "start" | "end" = node.hostEnd === "bottom"
-    ? "start"
-    : "end";
+  const hostKind: "start" | "end" = node.hostEnd === "bottom" ? "start" : "end";
   if (AutoMovieEngineLoftChain.closed(hostChain, node.hostEnd))
     return report(
       node.name,

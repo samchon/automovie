@@ -1,7 +1,5 @@
 import type { AutoMovieHumanNativeScaleCentre } from "../../../generation/AutoMovieHumanNativeScaleCentre";
 
-type IJet = AutoMovieHumanNativeScaleCentre.IJet;
-
 /**
  * The jet of `c + a (f - c)` from the jets of the ratio `a`, the coordinate `f` and the centre `c` at one station.
  *
@@ -21,3 +19,5 @@ export function humanNativeScaleCentreApply(a: IJet, f: IJet, c: IJet): IJet {
     c[2] + a[2] * d[0] + 2 * a[1] * d[1] + a[0] * d[2],
   ];
 }
+
+type IJet = AutoMovieHumanNativeScaleCentre.IJet;

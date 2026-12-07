@@ -1,5 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { IFootPatternFrame } from "./IFootPatternFrame";
 import { entryFootPoint } from "./entryFootPoint";

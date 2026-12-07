@@ -1,15 +1,31 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBase, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSegment, IAutoMoviePose, IAutoMoviePoseRig, IAutoMoviePoseState, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanBaseAfter } from "../law/prepareHumanBaseAfter";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+  IAutoMoviePoseRig,
+  IAutoMoviePoseState,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../action-placement/human-segment-clock/STEP";
 import { HUMAN_BONES_FEET } from "../body-kinematics/HUMAN_BONES_FEET";
 import { humanRig } from "../body-kinematics/humanRig";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IContinued as IPrepareContinueHumanFrameContinued } from "../frame-composition/prepare-continue-human-frame/IContinued";
 import { prepareContinueHumanFrame } from "../frame-composition/prepareContinueHumanFrame";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { prepareReadHumanSupports } from "../human-contact-windows/prepareReadHumanSupports";
-import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../action-placement/human-segment-clock/STEP";
-import type { IContinued as IPrepareContinueHumanFrameContinued } from "../frame-composition/prepare-continue-human-frame/IContinued";
-
+import { prepareHumanBaseAfter } from "../law/prepareHumanBaseAfter";
 import { prepareEntryPosture } from "./prepare-read-human-entry/prepareEntryPosture";
 import { prepareFoot } from "./prepare-read-human-entry/prepareFoot";
 import { prepareHeld } from "./prepare-read-human-entry/prepareHeld";

@@ -13,11 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { BUILDING_FLOOR_COLOR } from "./BUILDING_FLOOR_COLOR";
-import { buildingPrismCells } from "./buildingPrismCells";
-
 import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
-import type { IBuildingPlansRoom } from "./IBuildingPlansRoom";
 import type { IBuildingPlansRegion } from "./IBuildingPlansRegion";
+import type { IBuildingPlansRoom } from "./IBuildingPlansRoom";
+import { buildingPrismCells } from "./buildingPrismCells";
 import { buildingRegionModel } from "./buildingRegionModel";
 
 /**
@@ -114,4 +113,3 @@ export function emitBuildingRoom(
     });
   }
 }
-

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DOOR_ADA } from "./DOOR_ADA";
 
 /**

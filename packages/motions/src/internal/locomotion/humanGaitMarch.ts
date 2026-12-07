@@ -6,17 +6,18 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
+
 import { walkCadenceBeats } from "../walk-cadence/walkCadenceBeats";
 import { walkCadencePeriod } from "../walk-cadence/walkCadencePeriod";
-import { walkStationResolve } from "./walkStationResolve";
-import { walkStationRests } from "./walkStationRests";
-import { walkWalking } from "./walkWalking";
+import { HUMAN_GAIT_MARCH } from "./HUMAN_GAIT_MARCH";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
 import { HumanGaitRegulated } from "./HumanGaitRegulated";
-import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 import type { IDOUBLEItem } from "./IDOUBLEItem";
-import { HUMAN_GAIT_MARCH } from "./HUMAN_GAIT_MARCH";
+import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
+import { walkStationResolve } from "./walkStationResolve";
+import { walkStationRests } from "./walkStationRests";
+import { walkWalking } from "./walkWalking";
 
 /**
  * A march: the drill step at the drill cadence, the arms swung straight.

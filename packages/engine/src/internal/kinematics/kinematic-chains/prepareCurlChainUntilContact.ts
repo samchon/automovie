@@ -1,7 +1,17 @@
-import type { AutoMovieHumanoidBone, IAutoMovieCurlChainUntilContact, IAutoMovieJointPose, IAutoMoviePhysicalShapeBounds, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieSkeletonPoseResolution, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieJointPose,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonPoseResolution,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareClampJointToSkeletonOf } from "../../joint-rom/prepareClampJointToSkeletonOf";
 import { ROM_TOLERANCE } from "../../joint-rom/ROM_TOLERANCE";
+import { prepareClampJointToSkeletonOf } from "../../joint-rom/prepareClampJointToSkeletonOf";
 import { bracketedCrossing } from "../../numeric-search/bracketedSearch";
 import { preparePhysicalShapeBounds } from "../../physical-bounds/preparePhysicalShapeBounds";
 import { segmentBoxBound } from "../../physical-geometry/segmentBoxBound";
@@ -34,8 +44,7 @@ export function prepareCurlChainUntilContact(
     ): ICurlChain => {
       // The chain's bones by their fixed index.
       const member: boolean[] = [];
-      for (const bone of chain.bones)
-        member[BONE_INDEX[bone]] = true;
+      for (const bone of chain.bones) member[BONE_INDEX[bone]] = true;
       return {
         ...chain,
         member,
@@ -112,12 +121,9 @@ export function prepareCurlChainUntilContact(
       if (joints[index] === undefined) listed.push(index);
       joints[index] = joint;
     }
-    for (const joint of posed.joints)
-    set(BONE_INDEX[joint.bone], joint);
+    for (const joint of posed.joints) set(BONE_INDEX[joint.bone], joint);
     function listedJoints(): IAutoMovieJointPose[] {
-      return listed.map(
-        (index: number): IAutoMovieJointPose => joints[index]!,
-      );
+      return listed.map((index: number): IAutoMovieJointPose => joints[index]!);
     }
 
   // The pose with one joint at a trial flexion.
@@ -205,10 +211,7 @@ export function prepareCurlChainUntilContact(
           next === undefined
             ? add(
                 from.worldPosition,
-                rotateVector(
-                  from.worldRotation,
-                  chain.tip,
-                ),
+                rotateVector(from.worldRotation, chain.tip),
               )
             : (resolved[next.index]?.worldPosition ?? from.worldPosition);
         // Each phalanx stops at its own capsule's surface.
@@ -328,10 +331,7 @@ export function prepareCurlChainUntilContact(
         set(index, { ...current, bone, flexion: angle });
         flexion.push(angle);
       }
-      const final: number = gap(
-        0,
-        joints[chain.links[0]!.index]!.flexion ?? 0,
-      );
+      const final: number = gap(0, joints[chain.links[0]!.index]!.flexion ?? 0);
       reports.push({ bones: chain.bones, flexion, gap: final });
     }
     return { pose: { ...posed, joints: listedJoints() }, chains: reports };

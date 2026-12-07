@@ -1,6 +1,6 @@
+import { TRIANGLE_EDGES } from "./TRIANGLE_EDGES";
 import { segmentPiercesTriangle } from "./segmentPiercesTriangle";
 import { touchesTriangleCorner } from "./touchesTriangleCorner";
-import { TRIANGLE_EDGES } from "./TRIANGLE_EDGES";
 
 /**
  * Whether any edge of either triangle strictly pierces the other.

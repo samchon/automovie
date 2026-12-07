@@ -1,4 +1,5 @@
 import type { IAutoMovieMotion, IAutoMoviePose } from "@automovie/interface";
+
 import { prepareInterpolatePose } from "./prepareInterpolatePose";
 import { preparePoseAtKey } from "./preparePoseAtKey";
 import { prepareReadMotion } from "./prepareReadMotion";

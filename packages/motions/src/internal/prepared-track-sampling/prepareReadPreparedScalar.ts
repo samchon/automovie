@@ -1,9 +1,9 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
+import { prepareStopSpan } from "./prepare-read-prepared-scalar/prepareStopSpan";
 import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
 import { prepareReadPreparedComponent } from "./prepareReadPreparedComponent";
-import { prepareStopSpan } from "./prepare-read-prepared-scalar/prepareStopSpan";
 
 /**
  * A width-1 curve's value at a second, its end values held outside its keys.

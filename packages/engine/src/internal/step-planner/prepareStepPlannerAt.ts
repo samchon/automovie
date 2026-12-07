@@ -1,7 +1,8 @@
 import type { IAutoMovieStepPlanner } from "@automovie/interface";
+
+import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
 import type { IStepPlannerSchedule } from "./IStepPlannerSchedule";
 import { prepareStepPlannerSwing } from "./prepareStepPlannerSwing";
-import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
 
 export function prepareStepPlannerAt(
   plan: IStepPlannerSchedule,
@@ -12,10 +13,7 @@ export function prepareStepPlannerAt(
   const list: readonly IAutoMovieStepPlanner.IStep[] = plan.segments[limb]!;
   const initial: IAutoMovieStepPlanner.IPlacement = plan.initial[limb]!;
   const started: (t: number) => number =
-    prepareFirstAfter(
-      list.length,
-      (index): number => list[index]!.start,
-    );
+    prepareFirstAfter(list.length, (index): number => list[index]!.start);
   const swings: readonly ((
     ratio: number,
   ) => IAutoMovieStepPlanner.IPlacement)[] = list.map((step) =>

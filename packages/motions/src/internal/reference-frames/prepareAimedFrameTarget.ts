@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieQuaternion,
@@ -7,11 +10,11 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AIM_ROLL_SINE } from "./AIM_ROLL_SINE";
-import { frameHumanSurface } from "./frameHumanSurface";
 import type { HumanFrameAt } from "./HumanFrameAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
 import type { IEntityStage } from "./IEntityStage";
+import { frameHumanSurface } from "./frameHumanSurface";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
 import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
 import { readWorldFrameTarget } from "./readWorldFrameTarget";
@@ -27,9 +30,18 @@ export function prepareAimedFrameTarget(
   const fixed: boolean =
     isWorldTree(target.at) && isWorldTree(target.toward) && isWorldTree(target.roll);
   return (binding: IEntityBinding): IEntityReader => {
-    const origin: HumanFrameAt = prepareFrameTargetTransform(binding.scope, at(binding));
-    const aim: HumanFrameAt = prepareFrameTargetTransform(binding.scope, toward(binding));
-    const guide: HumanFrameAt = prepareFrameTargetTransform(binding.scope, roll(binding));
+    const origin: HumanFrameAt = prepareFrameTargetTransform(
+      binding.scope,
+      at(binding),
+    );
+    const aim: HumanFrameAt = prepareFrameTargetTransform(
+      binding.scope,
+      toward(binding),
+    );
+    const guide: HumanFrameAt = prepareFrameTargetTransform(
+      binding.scope,
+      roll(binding),
+    );
     return readWorldFrameTarget((film, input) => {
       const point: IAutoMovieVector3 = origin(film, input).position;
       const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

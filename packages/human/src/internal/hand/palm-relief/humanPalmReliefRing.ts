@@ -1,14 +1,20 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandDigit, IAutoMovieHumanHandWindow, IAutoMovieHumanInterosseousValley } from "@automovie/interface";
-import { HUMAN_HAND_WINDOW_HYPOTHENAR } from "../hand-window/HUMAN_HAND_WINDOW_HYPOTHENAR";
-import { HUMAN_PALM_PALMAR_SECTOR_PAD_SHARE } from "../palm-palmar-sector/HUMAN_PALM_PALMAR_SECTOR_PAD_SHARE";
-import { humanHandWindowMass } from "../hand-window/humanHandWindowMass";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandDigit,
+  IAutoMovieHumanHandWindow,
+  IAutoMovieHumanInterosseousValley,
+} from "@automovie/interface";
+
 import { humanInterosseousValleyDepth } from "../../digit/interosseous-valley/humanInterosseousValleyDepth";
-import { humanMetacarpalArchRadius } from "../metacarpal-arch/humanMetacarpalArchRadius";
-import { humanPalmPalmarSectorArc } from "../palm-palmar-sector/humanPalmPalmarSectorArc";
 import { humanSeamCarveDent } from "../../seam/seam-carve/humanSeamCarveDent";
 import { humanSeamUnionBody } from "../../seam/seam-union/humanSeamUnionBody";
 import { humanSeamUnionBump } from "../../seam/seam-union/humanSeamUnionBump";
 import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
+import { HUMAN_HAND_WINDOW_HYPOTHENAR } from "../hand-window/HUMAN_HAND_WINDOW_HYPOTHENAR";
+import { humanHandWindowMass } from "../hand-window/humanHandWindowMass";
+import { humanMetacarpalArchRadius } from "../metacarpal-arch/humanMetacarpalArchRadius";
+import { HUMAN_PALM_PALMAR_SECTOR_PAD_SHARE } from "../palm-palmar-sector/HUMAN_PALM_PALMAR_SECTOR_PAD_SHARE";
+import { humanPalmPalmarSectorArc } from "../palm-palmar-sector/humanPalmPalmarSectorArc";
 
 /**
  * A palm section with its reliefs.
@@ -26,10 +32,7 @@ export function humanPalmReliefRing(
   const cs: number[] = ring.map((q: AutoMovieVector3Tuple): number => q[2]);
   const bs: number[] = ring.map((q: AutoMovieVector3Tuple): number => q[1]);
   const middle: number = (Math.max(...cs) + Math.min(...cs)) / 2;
-  const half: number = Math.max(
-    1e-6,
-    (Math.max(...cs) - Math.min(...cs)) / 2,
-  );
+  const half: number = Math.max(1e-6, (Math.max(...cs) - Math.min(...cs)) / 2);
   const palm: number = (Math.max(...bs) - Math.min(...bs)) / 2;
 
   // The valleys between neighbouring metacarpals, thumb side first.

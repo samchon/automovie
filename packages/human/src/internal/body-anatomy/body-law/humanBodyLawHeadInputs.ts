@@ -1,8 +1,12 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadInputs, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanHeadInputs,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
+
+import { humanHeadInputsOf } from "../../head/head-inputs/humanHeadInputsOf";
 import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyLawSlider } from "./humanBodyLawSlider";
-import { humanHeadInputsOf } from "../../head/head-inputs/humanHeadInputsOf";
-
 
 /**
  * The head's inputs of a person, as {@link calibrate} builds the head: the

@@ -1,8 +1,11 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { STILL_PLACE } from "./STILL_PLACE";
 import { ORIGIN } from "../reference-frames/ORIGIN";
+import { STILL_PLACE } from "./STILL_PLACE";
 import { STILL_TURN } from "./STILL_TURN";
 
 /** Whether a prop's world motion leaves it where it was. */

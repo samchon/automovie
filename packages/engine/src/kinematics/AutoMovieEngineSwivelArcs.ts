@@ -2,18 +2,18 @@ import {
   type IAutoMovieSwivelArcs,
 } from "@automovie/interface";
 
-import { fittedSinusoid } from "../internal/swivel-arcs/fittedSinusoid";
-import { scaledSinusoid } from "../internal/swivel-arcs/scaledSinusoid";
-import { combinedSinusoids } from "../internal/swivel-arcs/combinedSinusoids";
 import { arcAboveMargin } from "../internal/swivel-arcs/arcAboveMargin";
+import { combinedSinusoids } from "../internal/swivel-arcs/combinedSinusoids";
+import { complementArcs } from "../internal/swivel-arcs/complementArcs";
+import { fittedSinusoid } from "../internal/swivel-arcs/fittedSinusoid";
 import { leastSinusoidSwivel } from "../internal/swivel-arcs/leastSinusoidSwivel";
+import { prepareArcsCover } from "../internal/swivel-arcs/prepareArcsCover";
+import { prepareHoldingArc } from "../internal/swivel-arcs/prepareHoldingArc";
 import { prepareLowestSinusoid } from "../internal/swivel-arcs/prepareLowestSinusoid";
+import { prepareNearestOutsideArcs } from "../internal/swivel-arcs/prepareNearestOutsideArcs";
+import { scaledSinusoid } from "../internal/swivel-arcs/scaledSinusoid";
 import { sinusoidRoots } from "../internal/swivel-arcs/sinusoidRoots";
 import { unionArcs } from "../internal/swivel-arcs/unionArcs";
-import { prepareArcsCover } from "../internal/swivel-arcs/prepareArcsCover";
-import { prepareNearestOutsideArcs } from "../internal/swivel-arcs/prepareNearestOutsideArcs";
-import { complementArcs } from "../internal/swivel-arcs/complementArcs";
-import { prepareHoldingArc } from "../internal/swivel-arcs/prepareHoldingArc";
 
 /**
  * Sinusoids of a swivel and the arcs of swivels where they lie above a margin.

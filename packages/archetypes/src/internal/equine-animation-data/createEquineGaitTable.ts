@@ -27,7 +27,9 @@ export function createEquineGaitTable(): AutoMovieArchetypeQuadrupedGait.ITable 
    * dynamic similarity: their heights are not reported, so the warmblood
    * `WARMBLOOD` height stands for them, provisional.
    */
-  const DRESSAGE: number = Math.sqrt(EQUINE_GAIT_WARMBLOOD / EQUINE_GAIT_REFERENCE);
+  const DRESSAGE: number = Math.sqrt(
+    EQUINE_GAIT_WARMBLOOD / EQUINE_GAIT_REFERENCE,
+  );
 
   /*
    * The collected diagonal gaits' shared clock rows, reduced to `REFERENCE` by
@@ -90,8 +92,14 @@ export function createEquineGaitTable(): AutoMovieArchetypeQuadrupedGait.ITable 
     collected: { passage: "trot", piaffe: "trot" },
     gaits: {
       walk: gatherEquineGait("walk", "support"),
-      trot: gatherEquineGait("trot", "bob", { type: "froude", froude: EQUINE_GAIT_FROUDE }),
-      canter: gatherEquineGait("canter", "lead", { type: "mass", ...EQUINE_GAIT_GALLOP }),
+      trot: gatherEquineGait("trot", "bob", {
+        type: "froude",
+        froude: EQUINE_GAIT_FROUDE,
+      }),
+      canter: gatherEquineGait("canter", "lead", {
+        type: "mass",
+        ...EQUINE_GAIT_GALLOP,
+      }),
       gallop: gatherEquineGait("gallop", "lead", { type: "overlap" }),
       passage: collected({
         leftFore: 0,
@@ -100,7 +108,10 @@ export function createEquineGaitTable(): AutoMovieArchetypeQuadrupedGait.ITable 
         rightHind: 0.97,
       }),
       piaffe: collected(EQUINE_GAIT_PHASES.trot),
-      reinBack: { ...gatherEquineGait("walk", "support"), phases: EQUINE_GAIT_PHASES.trot },
+      reinBack: {
+        ...gatherEquineGait("walk", "support"),
+        phases: EQUINE_GAIT_PHASES.trot,
+      },
     },
     reference: EQUINE_GAIT_REFERENCE,
     hysteresis: EQUINE_GAIT_HYSTERESIS,

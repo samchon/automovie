@@ -1,30 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
-import { prepareQuadrupedEquipmentArchetype } from "../quadruped-equipment/prepareQuadrupedEquipmentArchetype";
-
-import { attachQuadrupedHeadAttachmentArchetype } from "./attachQuadrupedHeadAttachmentArchetype";
-
-import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
-
-import { buildOxBody } from "./buildOxBody";
-
-import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
-
-import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
-import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
-import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
-
 import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
+import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { prepareQuadrupedEquipmentArchetype } from "../quadruped-equipment/prepareQuadrupedEquipmentArchetype";
+import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
+import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
+import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
+import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
+import { attachQuadrupedHeadAttachmentArchetype } from "./attachQuadrupedHeadAttachmentArchetype";
+import { buildOxBody } from "./buildOxBody";
 
 /**
  * A coarse Kathani working-ox reference with horns and authored equipment,

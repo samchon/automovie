@@ -6,11 +6,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanPersonGripSources } from "./IHumanPersonGripSources";
 import { readHumanGripSources } from "./readHumanGripSources";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-
-type Grip = IAutoMovieMotionHumanPerformanceState.IGrip;
 
 /**
  * Collect a prop's grip spans in chronological order.
@@ -155,13 +153,13 @@ export function collectHumanGrips(
           next.end > to
         )
           next.inHand = (t, shown, readGrip): IAutoMovieRigidTransform => {
-            const sample: number = Math.min(t, grip.end);
-            return grip.inHand!(
+        const sample: number = Math.min(t, grip.end);
+        return grip.inHand!(
               sample,
               sample === t ? shown : readGrip?.(sample),
               readGrip,
             );
-          };
+      };
     }
   }
 
@@ -178,6 +176,8 @@ export function collectHumanGrips(
   out.sort((a: Grip, b: Grip): number => a.start - b.start);
   return out;
 }
+
+type Grip = IAutoMovieMotionHumanPerformanceState.IGrip;
 
 /** Read each person's live declarations of one prop. */
 function* readLiveGripSources(

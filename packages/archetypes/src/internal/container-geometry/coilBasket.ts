@@ -26,7 +26,10 @@ export function coilBasket(
   );
   builder.convex(
     "body",
-    [...outlineScenicContainerConstruction(width, depth, shoulder), ...outlineScenicContainerConstruction(width, depth, seam)],
+    [
+      ...outlineScenicContainerConstruction(width, depth, shoulder),
+      ...outlineScenicContainerConstruction(width, depth, seam),
+    ],
     undefined,
     { color: "#c49a61" },
   );

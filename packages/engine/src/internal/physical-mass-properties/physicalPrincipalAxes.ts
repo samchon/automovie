@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PAIRS } from "./PAIRS";
 import { quaternionFromBasis } from "../rotation/rotationOperations";
+import { PAIRS } from "./PAIRS";
 
 export function physicalPrincipalAxes(
   source: readonly (readonly number[])[],

@@ -1,6 +1,6 @@
+import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { APPLIANCE_COOKERS } from "./APPLIANCE_COOKERS";
 import { APPLIANCE_FRIDGE } from "./APPLIANCE_FRIDGE";
@@ -44,11 +44,7 @@ export const APPLIANCE_BANDS: Readonly<
     ),
   },
   cooker: {
-    height: AutoMovieArchetypeBand.metres(
-      0.85,
-      0.92,
-      APPLIANCE_COOKERS,
-    ),
+    height: AutoMovieArchetypeBand.metres(0.85, 0.92, APPLIANCE_COOKERS),
     width: AutoMovieArchetypeBand.metres(0.6, 0.6, APPLIANCE_COOKERS),
     depth: AutoMovieArchetypeBand.metres(
       0.6,
@@ -65,36 +61,12 @@ export const APPLIANCE_BANDS: Readonly<
     ),
   },
   microwave: {
-    height: AutoMovieArchetypeBand.metres(
-      0.26,
-      0.26,
-      APPLIANCE_MICROWAVE,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.442,
-      0.442,
-      APPLIANCE_MICROWAVE,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      0.345,
-      0.345,
-      APPLIANCE_MICROWAVE,
-    ),
-    cavityHeight: AutoMovieArchetypeBand.metres(
-      0.18,
-      0.18,
-      APPLIANCE_MICROWAVE,
-    ),
-    cavityWidth: AutoMovieArchetypeBand.metres(
-      0.28,
-      0.28,
-      APPLIANCE_MICROWAVE,
-    ),
-    cavityDepth: AutoMovieArchetypeBand.metres(
-      0.3,
-      0.3,
-      APPLIANCE_MICROWAVE,
-    ),
+    height: AutoMovieArchetypeBand.metres(0.26, 0.26, APPLIANCE_MICROWAVE),
+    width: AutoMovieArchetypeBand.metres(0.442, 0.442, APPLIANCE_MICROWAVE),
+    depth: AutoMovieArchetypeBand.metres(0.345, 0.345, APPLIANCE_MICROWAVE),
+    cavityHeight: AutoMovieArchetypeBand.metres(0.18, 0.18, APPLIANCE_MICROWAVE),
+    cavityWidth: AutoMovieArchetypeBand.metres(0.28, 0.28, APPLIANCE_MICROWAVE),
+    cavityDepth: AutoMovieArchetypeBand.metres(0.3, 0.3, APPLIANCE_MICROWAVE),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       12.2,
@@ -110,11 +82,7 @@ export const APPLIANCE_BANDS: Readonly<
       `${APPLIANCE_WASHER}; Bosch WAN28108GB at 848 mm, a search result only`,
       true,
     ),
-    width: AutoMovieArchetypeBand.metres(
-      0.598,
-      0.598,
-      APPLIANCE_WASHER,
-    ),
+    width: AutoMovieArchetypeBand.metres(0.598, 0.598, APPLIANCE_WASHER),
     depth: AutoMovieArchetypeBand.metres(0.59, 0.59, APPLIANCE_WASHER),
     door: AutoMovieArchetypeBand.metres(
       0.459,

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
+
 import { RUN_CADENCE_BASE } from "../../locomotion/RUN_CADENCE_BASE";
 import { RUN_CADENCE_PER_FROUDE } from "../../locomotion/RUN_CADENCE_PER_FROUDE";
 import { RUN_ELBOW } from "../../locomotion/RUN_ELBOW";

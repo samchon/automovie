@@ -1,5 +1,14 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieMotionHumanPreparedContact, IAutoMovieHumanoidSurfaces } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { prepareHumanBoneSurfaceFrame } from "../reference-frames/prepareHumanBoneSurfaceFrame";
 import { meetingBearingRefusal } from "./meetingBearingRefusal";
 

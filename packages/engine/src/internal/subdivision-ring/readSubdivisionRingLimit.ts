@@ -1,9 +1,14 @@
-import type { IAutoMovieLimitSubdivisionRing, IAutoMovieSubdivisionRing, IAutoMovieSubdivisionRingEigenbasis } from "@automovie/interface";
+import type {
+  IAutoMovieLimitSubdivisionRing,
+  IAutoMovieSubdivisionRing,
+  IAutoMovieSubdivisionRingEigenbasis,
+} from "@automovie/interface";
+
 import { sub } from "../curve/engineCurveMath64/sub";
-import { crossTangent } from "./crossTangent";
 import type { ILimitSubdivisionRingBasis } from "./ILimitSubdivisionRingBasis";
 import type { ILimitSubdivisionRingBasisShape } from "./ILimitSubdivisionRingBasisShape";
 import type { ILimitSubdivisionRingSmooth } from "./ILimitSubdivisionRingSmooth";
+import { crossTangent } from "./crossTangent";
 import { length } from "./length";
 import { limitSubdivisionRingCross } from "./limitSubdivisionRingCross";
 import { limitSubdivisionRingUnit } from "./limitSubdivisionRingUnit";

@@ -59,6 +59,12 @@ export namespace AutoMovieEngineGate {
     actors: readonly string[],
     index: number,
   ): void {
-    gatePerformShotStageActionImplementation(context, plan, action, actors, index);
+    gatePerformShotStageActionImplementation(
+      context,
+      plan,
+      action,
+      actors,
+      index,
+    );
   }
 }

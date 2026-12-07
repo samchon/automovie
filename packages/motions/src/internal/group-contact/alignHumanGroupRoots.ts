@@ -1,10 +1,17 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanGroupEdge as IEdge } from "./IHumanGroupEdge";
-import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import type { IHumanGroupShiftEdge } from "./IHumanGroupShiftEdge";
-import { AutoMovieEngineVector3, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanPostureRawTranslated } from "../body-kinematics/prepareHumanPostureRawTranslated";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IHumanGroupEdge as IEdge } from "./IHumanGroupEdge";
+import type { IHumanGroupShiftEdge } from "./IHumanGroupShiftEdge";
+import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
 
 /** Solve root displacements from the group sites' planar equality graph. */
 export function alignHumanGroupRoots(

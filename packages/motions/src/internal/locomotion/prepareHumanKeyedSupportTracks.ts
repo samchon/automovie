@@ -1,5 +1,9 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanTurnHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanTurnHumanPosture,
+} from "@automovie/interface";
 
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";

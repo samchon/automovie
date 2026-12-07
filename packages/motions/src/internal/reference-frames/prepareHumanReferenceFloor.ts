@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanFrame, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
+import type {
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import { humanFrameTurn } from "./humanFrameTurn";
 import { prepareHumanFrame as prepareFloorFrame } from "../floor-support/crawl/prepareHumanFrame";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
+import { humanFrameTurn } from "./humanFrameTurn";
 
 /** Copy an authored floor origin and prepare its orientation and frame reads. */
 export function prepareHumanReferenceFloor(origin: IAutoMovieVector3, yaw: number): IAutoMovieMotionHumanFrame.IFloor {

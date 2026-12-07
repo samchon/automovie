@@ -1,5 +1,5 @@
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { SupportTrajectoryWrite } from "../locomotion/SupportTrajectoryWrite";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 
 /**
  * A level contact and its flat-foot writer.

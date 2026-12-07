@@ -8,7 +8,9 @@ export function preparePhysicalIcpPlannerToolsDetach(
   const f: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = frame.forward;
   const world: (
     point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-  ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor = preparePlanarPolygonWorld(frame);
+  ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor = preparePlanarPolygonWorld(
+    frame,
+  );
   return (attached: AutoMovieEnginePhysicalIcpPlannerTools.IAttached): AutoMovieEnginePhysicalIcpPlannerTools.IState => ({
     position: world(attached.position),
     velocity: {

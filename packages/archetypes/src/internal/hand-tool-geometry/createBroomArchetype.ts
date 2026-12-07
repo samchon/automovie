@@ -1,12 +1,10 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
+import { AutoMovieArchetypeBroom } from "../../props/AutoMovieArchetypeBroom";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "./LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
 import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";
-import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
-
-import { AutoMovieArchetypeBroom } from "../../props/AutoMovieArchetypeBroom";
 
 /** Broom with a low brushing head and a two-hand shaft. */
 export function createBroomArchetype(
@@ -24,10 +22,10 @@ export function createBroomArchetype(
     d,
   }: ILongImplementDrawPrepareResult<"broom", AutoMovieArchetypeBroom.Affordance> =
     prepareLongImplementDraw<"broom", AutoMovieArchetypeBroom.Affordance>(
-    "broom",
-    params,
-    seed,
-  );
+      "broom",
+      params,
+      seed,
+    );
   const radius: number = d.shaftDiameter / 2;
 
   groundToolLongImplementDraw(

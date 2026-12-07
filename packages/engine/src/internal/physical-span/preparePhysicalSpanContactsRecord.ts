@@ -2,13 +2,14 @@ import type {
   IAutoMovieContactReceipt,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalSpanContacts } from "../../physics/AutoMovieEnginePhysicalSpanContacts";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
+import { prepareRecordPhysicalContact } from "../physical-contact-recording/prepareRecordPhysicalContact";
 import { add, cross, scale, subtract } from "../vectors/vector3";
 import type { IPhysicalSpanContactsPlayedBody } from "./IPhysicalSpanContactsPlayedBody";
 import { readPhysicalSpanPosePlayed } from "./readPhysicalSpanPosePlayed";
-import { prepareRecordPhysicalContact } from "../physical-contact-recording/prepareRecordPhysicalContact";
 
 export function preparePhysicalSpanContactsRecord(
   settings: AutoMovieEnginePhysicalSpanContacts.ISettings,
@@ -16,9 +17,7 @@ export function preparePhysicalSpanContactsRecord(
     IAutoMovieEnginePhysicalBinding,
     "ids" | "bones" | "colliders" | "supportWrenches" | "spans" | "segments"
   >,
-  record = prepareRecordPhysicalContact(
-    bound.colliders,
-  ),
+  record = prepareRecordPhysicalContact(bound.colliders),
 ): (input: AutoMovieEnginePhysicalSpanContacts.IInput) => void {
   const rate: number = settings.rate;
   const substeps: number = settings.substeps!;
@@ -53,11 +52,7 @@ export function preparePhysicalSpanContactsRecord(
     for (const { id, at, colliders } of bodies) {
       const sample:
         | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample
-        | undefined = readPhysicalSpanPosePlayed(
-          bound,
-          at,
-          input.t,
-        );
+        | undefined = readPhysicalSpanPosePlayed(bound, at, input.t);
       if (!sample) continue;
       const bones: string[] = Object.keys(sample.loads);
       const pivot: IAutoMovieVector3 = sample.reaction.point;
@@ -66,27 +61,15 @@ export function preparePhysicalSpanContactsRecord(
       // loads' centre of pressure is the pivot, for any number of limbs.
       const mean: IAutoMovieVector3 = bones.reduce(
         (sum: IAutoMovieVector3, bone: string): IAutoMovieVector3 =>
-          add(
-            sum,
-            scale(
-              sample.feet[bone]!,
-              sample.loads[bone]!,
-            ),
-          ),
+          add(sum, scale(sample.feet[bone]!, sample.loads[bone]!)),
         { x: 0, y: 0, z: 0 },
       );
-      const offset: IAutoMovieVector3 = subtract(
-        pivot,
-        mean,
-      );
+      const offset: IAutoMovieVector3 = subtract(pivot, mean);
       for (const bone of bones) {
         const load: number = sample.loads[bone]!;
         const collider: number | undefined = colliders?.get(bone);
         if (collider === undefined || load <= 0) continue;
-        const point: IAutoMovieVector3 = add(
-          sample.feet[bone]!,
-          offset,
-        );
+        const point: IAutoMovieVector3 = add(sample.feet[bone]!, offset);
         record(collider, floor, {
           time: input.completed,
           dt: sampleDuration,

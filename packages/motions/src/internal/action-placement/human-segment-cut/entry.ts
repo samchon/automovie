@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanInterruptRow, IAutoMovieMotionEvent } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadHumanTime } from "../../frame-composition/prepareReadHumanTime";
-
 import { matches } from "./matches";
 
 /** The target's entry in local seconds, at its earliest matching phase event. */

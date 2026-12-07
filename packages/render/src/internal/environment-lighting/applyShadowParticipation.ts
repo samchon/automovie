@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { isMesh } from "../three-kinds/isMesh";
+
 import { SPACE_GROUP_NAME } from "../scene-assembly/SPACE_GROUP_NAME";
+import { isMesh } from "../three-kinds/isMesh";
 
 /**
  * Say which objects cast a shadow and which receive one.

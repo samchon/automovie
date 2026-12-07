@@ -17,15 +17,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanHandGoal } from "../../hand-kinematics/prepareHumanHandGoal";
-import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import type {
   ICling,
 } from "./prepare-human-carried-coupling-pose-posture/ICling";
 import { SECOND } from "./prepare-human-carried-coupling-pose-posture/SECOND";
 import { given } from "./prepare-human-carried-coupling-pose-posture/given";
+import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 
 /**
  * Prepare the fixed carried key and actual clinging palm geometry. Each

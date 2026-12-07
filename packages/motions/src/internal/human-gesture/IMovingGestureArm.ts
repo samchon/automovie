@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
-import { prepareGestureHand } from "./prepareGestureHand";
+
 import type { IMovingArm as IGestureHandsMovingArm } from "../gesture-vocabulary/phrases/gesture-hands/IMovingArm";
 import { prepare as gestureHandsPrepare } from "../gesture-vocabulary/phrases/gesture-hands/prepare";
+import { prepareGestureHand } from "./prepareGestureHand";
 
 /**
  * One moving hand: its arm at the entry and at rest, its stroke, its

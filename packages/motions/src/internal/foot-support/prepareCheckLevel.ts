@@ -3,6 +3,7 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { Endpoint } from "./Endpoint";
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieBlendCrossJet, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieBlendCrossJet,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { solidRibbonOf } from "../internal/solid-join/solidRibbonOf";
 

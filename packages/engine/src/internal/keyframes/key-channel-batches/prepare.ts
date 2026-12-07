@@ -1,17 +1,18 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+
+import type {
+  AutoMovieEngineMotionKeyChannels,
+} from "../../../motion/AutoMovieEngineMotionKeyChannels";
 import type {
   AutoMovieEngineMotionKeyCurve as Curve,
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";
 import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
 import type { IMotionKeyClock } from "../key-clock/IMotionKeyClock";
-import { prepareMotionKeyClock } from "../prepareMotionKeyClock";
 import type { IMotionKeySourcePaths } from "../key-segments/IMotionKeySourcePaths";
 import { prepareMotionKeyRotation } from "../key-segments/prepareMotionKeyRotation";
 import { prepareMotionKeyScalar } from "../key-segments/prepareMotionKeyScalar";
 import { prepareMotionKeyVector } from "../key-segments/prepareMotionKeyVector";
-import type {
-  AutoMovieEngineMotionKeyChannels,
-} from "../../../motion/AutoMovieEngineMotionKeyChannels";
+import { prepareMotionKeyClock } from "../prepareMotionKeyClock";
 import type { CompiledKeyChannel } from "./CompiledKeyChannel";
 import { bindKeyChannelReads } from "./bindKeyChannelReads";
 
@@ -56,19 +57,9 @@ export function prepare<const Channels extends readonly AutoMovieEngineMotionKey
     };
     const compiled: CompiledKeyChannel | IAutoMovieEngineRefusal<Curve.RefusalKind> =
       channel.type === "scalar"
-        ? prepareMotionKeyScalar(
-            clock.value,
-            channel,
-            paths,
-            estimatePeak,
-          )
+        ? prepareMotionKeyScalar(clock.value, channel, paths, estimatePeak)
         : channel.type === "vector"
-          ? prepareMotionKeyVector(
-              clock.value,
-              channel,
-              paths,
-              estimatePeak,
-            )
+          ? prepareMotionKeyVector(clock.value, channel, paths, estimatePeak)
           : prepareMotionKeyRotation(clock.value, channel, paths);
     if ("success" in compiled) return compiled;
     channels.push(compiled);

@@ -4,26 +4,26 @@ import type { AutoMovieEnginePhysicalDisturbanceResponse } from "../../physics/A
 import type { AutoMovieEnginePhysicalIcpPlanner } from "../../physics/AutoMovieEnginePhysicalIcpPlanner";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
-import { preparePlanarPolygonIntersect } from "../planar-polygon/preparePlanarPolygonIntersect";
+import { physicalPushRecoveryFall } from "../physical-push-recovery/physicalPushRecoveryFall";
+import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
+import { toPhysicalSupportSpanContactsWorld } from "../physical-support/toPhysicalSupportSpanContactsWorld";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
+import { preparePlanarPolygonIntersect } from "../planar-polygon/preparePlanarPolygonIntersect";
+import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
 import { preparePlanarPolygonWorld } from "../planar-polygon/preparePlanarPolygonWorld";
+import { PHYSICAL_DISTURBANCE_FORM_ZULU } from "./PHYSICAL_DISTURBANCE_FORM_ZULU";
+import type { PhysicalDisturbanceBranchesFoot } from "./PhysicalDisturbanceBranchesFoot";
 import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
 import { followPhysicalDisturbanceFollow } from "./followPhysicalDisturbanceFollow";
 import { mergePhysicalDisturbanceResponse } from "./mergePhysicalDisturbanceResponse";
-import { PHYSICAL_DISTURBANCE_FORM_ZULU } from "./PHYSICAL_DISTURBANCE_FORM_ZULU";
-import type { PhysicalDisturbanceBranchesFoot } from "./PhysicalDisturbanceBranchesFoot";
 import { preparePhysicalDisturbanceFollowSwing } from "./preparePhysicalDisturbanceFollowSwing";
 import { preparePhysicalDisturbancePlacementPlace } from "./preparePhysicalDisturbancePlacementPlace";
 import { preparePhysicalDisturbancePlacementPlan } from "./preparePhysicalDisturbancePlacementPlan";
 import { preparePhysicalDisturbancePlacementReachable } from "./preparePhysicalDisturbancePlacementReachable";
 import { preparePhysicalDisturbanceResponseSupport } from "./preparePhysicalDisturbanceResponseSupport";
 import { segmentedPhysicalDisturbanceForm } from "./segmentedPhysicalDisturbanceForm";
-import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
-import { toPhysicalSupportSpanContactsWorld } from "../physical-support/toPhysicalSupportSpanContactsWorld";
 import { withPhysicalDisturbanceResponseReference } from "./withPhysicalDisturbanceResponseReference";
-import { physicalPushRecoveryFall } from "../physical-push-recovery/physicalPushRecoveryFall";
-import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
 
 export function triggerPhysicalDisturbanceBranches(
   scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
@@ -108,11 +108,7 @@ export function triggerPhysicalDisturbanceBranches(
     target: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     duration: number,
   ) => AutoMovieEnginePhysicalIcpPlanner.ISinglePlan =
-    preparePhysicalDisturbancePlacementPlan(
-      scope,
-      support,
-      swing,
-    );
+    preparePhysicalDisturbancePlacementPlan(scope, support, swing);
   const trial: AutoMovieEnginePhysicalDisturbanceForm.IState =
     followPhysicalDisturbanceFollow({
       phase: "single",
@@ -151,18 +147,12 @@ export function triggerPhysicalDisturbanceBranches(
   const centred: AutoMovieEnginePhysicalPlanarPolygon.IPoint = toPhysicalSupportSpanContactsLocal(
     addPhysicalDisturbanceForm(
       trial.xi,
-      facing(
-        planarPolygonCentroid(
-          planarPolygonHull(swing.polygon),
-        ),
-      ),
+      facing(planarPolygonCentroid(planarPolygonHull(swing.polygon))),
       -1,
     ),
   );
   const both: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
-    region.length >= 3
-      ? preparePlanarPolygonIntersect(holding)(region)
-      : [];
+    region.length >= 3 ? preparePlanarPolygonIntersect(holding)(region) : [];
   const under: AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
     both.length >= 3
       ? toPhysicalSupportSpanContactsWorld(

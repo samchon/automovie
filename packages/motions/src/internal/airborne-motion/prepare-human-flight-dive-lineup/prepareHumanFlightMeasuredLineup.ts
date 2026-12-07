@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ILineupFlight as IPrepareHumanFlightDiveLineupLineupFlight } from "./ILineupFlight";
 import type { PlaceLineup as PrepareHumanFlightDiveLineupPlaceLineup } from "./PlaceLineup";
-import { prepareLineupReader } from "./prepareLineupReader";
 import { prepareHipOffset } from "./prepareHipOffset";
+import { prepareLineupReader } from "./prepareLineupReader";
 
 /** Prepare the dry line-up from a measured takeoff and a marker envelope. */
 export function prepareHumanFlightMeasuredLineup(

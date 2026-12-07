@@ -1,4 +1,3 @@
-
 /*
  * Getting onto a high seat, or a seat sat astride, from standing beside or in
  * front of it: what `sit` plans where the feet cannot stay on the floor.

@@ -6,15 +6,16 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
-import { HUMAN_FIT_VARIABLES_BODY } from "./variables/HUMAN_FIT_VARIABLES_BODY";
+
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
-import { prepareHumanBodyFitFit } from "./prepareHumanBodyFitFit";
 import type { Candidate } from "./prepare-raised-knee-support/Candidate";
+import type { ITripod } from "./prepare-raised-knee-support/ITripod";
 import {
   prepareSupportHeight,
 } from "./prepare-raised-knee-support/prepareSupportHeight";
-import type { ITripod } from "./prepare-raised-knee-support/ITripod";
 import { tripodOf } from "./prepare-raised-knee-support/tripodOf";
+import { prepareHumanBodyFitFit } from "./prepareHumanBodyFitFit";
+import { HUMAN_FIT_VARIABLES_BODY } from "./variables/HUMAN_FIT_VARIABLES_BODY";
 
 /**
  * Construct a diagonal support tripod before closing the remaining hand. The

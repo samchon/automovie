@@ -1,4 +1,11 @@
-import type { AutoMovieSolidChartVector4, AutoMovieVector3Tuple, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidSurface, IAutoMovieSolidTraceLaw } from "@automovie/interface";
+import type {
+  AutoMovieSolidChartVector4,
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidSurface,
+  IAutoMovieSolidTraceLaw,
+} from "@automovie/interface";
 
 import { SOLID_TRACE_SOLVE_HALVINGS } from "../internal/solid-trace/SOLID_TRACE_SOLVE_HALVINGS";
 import { SOLID_TRACE_SOLVE_STEPS } from "../internal/solid-trace/SOLID_TRACE_SOLVE_STEPS";
@@ -232,7 +239,16 @@ export namespace AutoMovieEngineSolidTraceSolve {
     tolerance: number,
     observation?: IObservation,
   ): IAutoMovieSolidIntersection.IPoint | null {
-    return solidTraceSolveSolve(part, host, law, t, guess, face, tolerance, observation);
+    return solidTraceSolveSolve(
+      part,
+      host,
+      law,
+      t,
+      guess,
+      face,
+      tolerance,
+      observation,
+    );
   }
 
   /**
@@ -271,7 +287,15 @@ export namespace AutoMovieEngineSolidTraceSolve {
     tolerance: number,
     observation?: IObservation,
   ): IAutoMovieSolidIntersection.IPoint | null {
-    return solidTraceSolveAdvance(part, host, law, from, target, tolerance, observation);
+    return solidTraceSolveAdvance(
+      part,
+      host,
+      law,
+      from,
+      target,
+      tolerance,
+      observation,
+    );
   }
 
   /**

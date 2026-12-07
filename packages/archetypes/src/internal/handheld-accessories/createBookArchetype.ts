@@ -1,14 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypeBook } from "../../props/AutoMovieArchetypeBook";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
 import { prepareStationeryDraw } from "./prepareStationeryDraw";
-
-import { AutoMovieArchetypeBook } from "../../props/AutoMovieArchetypeBook";
 
 /** Build a closed book resting on its back at model Y zero. */
 export function createBookArchetype(

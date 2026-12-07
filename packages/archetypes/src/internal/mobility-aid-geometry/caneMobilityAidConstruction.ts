@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
 import { CANE_HANDLE } from "./CANE_HANDLE";
-
 import type { MobilityAidConstructionCaneContact } from "./MobilityAidConstructionCaneContact";
 import { drawMobilityAidConstruction } from "./drawMobilityAidConstruction";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
@@ -17,7 +17,11 @@ export function caneMobilityAidConstruction(
   seed?: number,
 ): AutoMovieArchetype<MobilityAidConstructionCaneContact, AutoMovieArchetypeMobilityAid.Dimension> {
   const { builder, d }: ReturnType<typeof drawMobilityAidConstruction<MobilityAidConstructionCaneContact>> =
-    drawMobilityAidConstruction<MobilityAidConstructionCaneContact>("cane", params, seed);
+    drawMobilityAidConstruction<MobilityAidConstructionCaneContact>(
+      "cane",
+      params,
+      seed,
+    );
   const height: number = d.height!;
   const r: number = d.diameter! / 2;
   builder.rod(
@@ -41,11 +45,7 @@ export function caneMobilityAidConstruction(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        0,
-        height - r,
-        (CANE_HANDLE - r) / 2,
-      ),
+      AutoMovieEngineVector3.create(0, height - r, (CANE_HANDLE - r) / 2),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
     ),

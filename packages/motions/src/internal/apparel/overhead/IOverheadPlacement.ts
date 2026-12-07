@@ -1,11 +1,10 @@
-
 import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { AdmitOverheadSpan } from "./AdmitOverheadSpan";
 import type { IOverheadHandGap } from "./IOverheadHandGap";
 import type { IOverheadPath } from "./IOverheadPath";
-import type { AdmitOverheadSpan } from "./AdmitOverheadSpan";
 import type { IOverheadStops } from "./IOverheadStops";
 
 /**

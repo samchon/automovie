@@ -1,8 +1,8 @@
 import { type IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { LARIAT_BANDS } from "../internal/sport-implements/LARIAT_BANDS";
 import { LARIAT_COIL } from "../internal/sport-implements/LARIAT_COIL";
 import { LARIAT_HONDO } from "../internal/sport-implements/LARIAT_HONDO";

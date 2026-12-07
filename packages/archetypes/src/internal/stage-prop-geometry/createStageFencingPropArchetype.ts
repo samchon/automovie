@@ -1,14 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
+import { AutoMovieArchetypeStageFencingProp } from "../../props/AutoMovieArchetypeStageFencingProp";
+import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 import { STAGE_FENCING_PROP_SABRE_EDGE } from "./STAGE_FENCING_PROP_SABRE_EDGE";
 import { buildStageBladeConstruction } from "./buildStageBladeConstruction";
 import { roundGuardStageBladeConstruction } from "./roundGuardStageBladeConstruction";
-import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
-
-
-import { AutoMovieArchetypeStageFencingProp } from "../../props/AutoMovieArchetypeStageFencingProp";
 
 /** Padded fencing stage prop. */
 export function createStageFencingPropArchetype(

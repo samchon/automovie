@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanGlutealCut, IAutoMovieResult, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanGlutealCut,
+  IAutoMovieResult,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanGlutealCutRecords } from "./humanGlutealCutRecords";
 

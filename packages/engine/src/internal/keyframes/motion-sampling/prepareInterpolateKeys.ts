@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionSample,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { prepareInterpolateExpression } from "./prepareInterpolateExpression";
 import { prepareInterpolatePose } from "./prepareInterpolatePose";
 

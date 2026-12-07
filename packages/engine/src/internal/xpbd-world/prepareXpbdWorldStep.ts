@@ -3,14 +3,14 @@ import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineX
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import { length } from "../vectors/vector3/length";
 import { prepareRespondXpbdArticulation } from "../xpbd-articulation/prepareRespondXpbdArticulation";
-import { prepareXpbdJointMotors } from "../xpbd-joint/prepareXpbdJointMotors";
 import { groupXpbdContactManifolds } from "../xpbd-contact/groupXpbdContactManifolds";
 import { prepareDetectXpbdContacts } from "../xpbd-contact/prepareDetectXpbdContacts";
-import { prepareXpbdFramePairs } from "../xpbd-contact/prepareXpbdFramePairs";
 import { prepareSolveXpbdContactPositions } from "../xpbd-contact/prepareSolveXpbdContactPositions";
 import { prepareSolveXpbdContactVelocities } from "../xpbd-contact/prepareSolveXpbdContactVelocities";
+import { prepareXpbdFramePairs } from "../xpbd-contact/prepareXpbdFramePairs";
 import { prepareDeriveXpbdVelocity } from "../xpbd-dynamics/prepareDeriveXpbdVelocity";
 import { preparePredictXpbdBody } from "../xpbd-dynamics/preparePredictXpbdBody";
+import { prepareXpbdJointMotors } from "../xpbd-joint/prepareXpbdJointMotors";
 import type { IXpbdJointTopology } from "./IXpbdJointTopology";
 import type { IXpbdWorldStep } from "./IXpbdWorldStep";
 import type { XpbdWorldStepBounds } from "./XpbdWorldStepBounds";
@@ -53,10 +53,7 @@ export function prepareXpbdWorldStep(
       world.contactFrequency,
     );
   const contactVelocities: ReturnType<typeof prepareSolveXpbdContactVelocities> =
-    prepareSolveXpbdContactVelocities(
-      h,
-      length(world.gravity),
-    );
+    prepareSolveXpbdContactVelocities(h, length(world.gravity));
   const acceleration: number = h ** 4;
   const respond = prepareRespondXpbdArticulation();
   const motors = prepareXpbdJointMotors(h);

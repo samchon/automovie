@@ -1,10 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeDie } from "../../props/AutoMovieArchetypeDie";
 import { DIE } from "./DIE";
 import { contactsTabletopStack } from "./contactsTabletopStack";
-import { AutoMovieArchetypeDie } from "../../props/AutoMovieArchetypeDie";
 
 /** Build a six-sided plastic die resting on its lower face at Y zero. */
 export function createDieArchetype(

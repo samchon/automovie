@@ -1,12 +1,21 @@
-import type { IAutoMovieMotionHumanHandover, IAutoMovieMotionHumanGrasp, IAutoMovieVector3 } from "@automovie/interface";
-import type { HandoverPersonBody } from "./HandoverPersonBody";
-import type { HandoverGoalInput } from "./HandoverGoalInput";
-import type { IHandoverGoal } from "./IHandoverGoal";
-import { prepareHumanGraspSpan } from "../grasp/prepareHumanGraspSpan";
-import { prepareHandshakeArm } from "./prepareHandshakeArm";
-import { AutoMovieEngineKinematics, AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHandover,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspSpan } from "../grasp/prepareHumanGraspSpan";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import type { HandoverGoalInput } from "./HandoverGoalInput";
+import type { HandoverPersonBody } from "./HandoverPersonBody";
+import type { IHandoverGoal } from "./IHandoverGoal";
+import { prepareHandshakeArm } from "./prepareHandshakeArm";
 
 /**
  * The mutual goal's inputs from both partners as they stand.
@@ -23,9 +32,11 @@ export function prepareHandoverGoal(
   giver: Pick<IAutoMovieMotionHumanHandover.IPerson, HandoverPersonBody>,
   receiver: Pick<IAutoMovieMotionHumanHandover.IPerson, HandoverPersonBody>,
 ) => (input: Pick<IAutoMovieMotionHumanHandover.IInput, HandoverGoalInput>) => IHandoverGoal {
-  const span: ReturnType<typeof prepareHumanGraspSpan> = prepareHumanGraspSpan(
-    { x: 0, y: 1, z: 0 },
-  );
+  const span: ReturnType<typeof prepareHumanGraspSpan> = prepareHumanGraspSpan({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   return (
     giver: Pick<IAutoMovieMotionHumanHandover.IPerson, HandoverPersonBody>,
     receiver: Pick<IAutoMovieMotionHumanHandover.IPerson, HandoverPersonBody>,
@@ -53,9 +64,7 @@ export function prepareHandoverGoal(
       input.prop,
       input.handle,
     ).at(input.frame);
-      const [bottom, top]: readonly [number, number] = span(
-        atStart.colliders,
-      );
+      const [bottom, top]: readonly [number, number] = span(atStart.colliders);
     // An object offered by a hook grip hangs from the hooked fingers (a
     // tote by its strap, Napier 1956's hook grip, which carries a hanging
     // load): the hands meet at the exchange height and the object hangs

@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanFootRotation } from "../../foot-support/prepareHumanFootRotation";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import type {
   PrepareHumanFootAtPivot,
 } from "./prepare-human-foot-at/PrepareHumanFootAtPivot";

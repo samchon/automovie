@@ -1,15 +1,16 @@
 import { AutoMovieEngineSwivelJointReadings } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
-import type { IHumanBendBoundProps } from "./IHumanBendBoundProps";
+
 import type { IHumanBendStrainHalves } from "../bend-strain/IHumanBendStrainHalves";
 import { humanBendStrainHalvesOf } from "../bend-strain/humanBendStrainHalvesOf";
-import type { IReadings } from "./IReadings";
-import type { IPremised } from "./IPremised";
 import type { IArc } from "./IArc";
+import type { IHumanBendBoundProps } from "./IHumanBendBoundProps";
+import type { IPremised } from "./IPremised";
+import type { IReadings } from "./IReadings";
 import type { ITerm } from "./ITerm";
-import { prepareTerm } from "./prepareTerm";
 import { NONE } from "./NONE";
 import { preparePremised } from "./preparePremised";
+import { prepareTerm } from "./prepareTerm";
 
 /**
  * Prepare the shoulder's share bounded over a branch's arcs, or 0 where it is

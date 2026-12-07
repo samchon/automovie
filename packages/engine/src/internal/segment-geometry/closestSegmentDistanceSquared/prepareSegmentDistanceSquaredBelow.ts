@@ -4,8 +4,8 @@ import { segmentResidualDistance } from "../segmentResidualDistance";
 import { squaredLength } from "../squaredLength";
 import { ORDINARY_MAX } from "./ORDINARY_MAX";
 import { ORDINARY_MIN } from "./ORDINARY_MIN";
-import { readResidual } from "./readResidual";
 import { ROUNDING_GUARD } from "./ROUNDING_GUARD";
+import { readResidual } from "./readResidual";
 
 /** Bind an ordinary squared threshold and retain the metre boundary. */
 export function prepareSegmentDistanceSquaredBelow(

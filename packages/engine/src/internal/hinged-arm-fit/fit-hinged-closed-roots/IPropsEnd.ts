@@ -1,4 +1,9 @@
-import type { IAutoMovieJointAxes, IAutoMovieRestFrame, IAutoMovieJointConstraint, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieQuaternion,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 /** The `end` of `IProps`. */
 export interface IPropsEnd {

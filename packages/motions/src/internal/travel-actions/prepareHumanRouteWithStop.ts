@@ -3,16 +3,17 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanLocomotion,
-} from "../../locomotion/AutoMovieMotionHumanLocomotion";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieMotionHumanLocomotion,
+} from "../../locomotion/AutoMovieMotionHumanLocomotion";
+import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Plan both route legs and hold the intermediate stance until departure. */
 export function prepareHumanRouteWithStop(
@@ -20,12 +21,7 @@ export function prepareHumanRouteWithStop(
 ): IAutoMovieMotionHumanPrepared {
   const { stop, firstSeconds, secondSeconds, ...route }: AutoMovieMotionHumanLocomotion.IRouteWithStop =
     context.params;
-  AutoMovieMotionHumanRefusal.Bound.above(
-    "firstSeconds",
-    firstSeconds,
-    0,
-    "s",
-  );
+  AutoMovieMotionHumanRefusal.Bound.above("firstSeconds", firstSeconds, 0, "s");
   AutoMovieMotionHumanRefusal.Bound.above(
     "secondSeconds",
     secondSeconds,

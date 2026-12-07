@@ -21,11 +21,7 @@ export function triangulateSolidBoundarySeparable(
     point.point[1] > Math.max(a.point[1], b.point[1])
   )
     return true;
-  const side: number = orientSolidChart(
-    a.point,
-    b.point,
-    point.point,
-  );
+  const side: number = orientSolidChart(a.point, b.point, point.point);
   if (side === 0) return false;
   return side > 0
     ? triangulateSolidBoundaryRepresented(

@@ -1,9 +1,13 @@
-import type { IAutoMovieVector3, IAutoMovieCombinePhysicalMassProperties, IAutoMovieQuaternion } from "@automovie/interface";
-import type { IPosedBody } from "../body-momentum/IPosedBody";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
+import type { IPosedBody } from "../body-momentum/IPosedBody";
 import type { IStencil } from "./IStencil";
 
 /**

@@ -1,5 +1,5 @@
-import { AutoMovieEngineAir } from "../../../physics/AutoMovieEngineAir";
 import type { AutoMovieEngineMotionBallistic } from "../../../motion/AutoMovieEngineMotionBallistic";
+import { AutoMovieEngineAir } from "../../../physics/AutoMovieEngineAir";
 
 /** Prepare the sphere's Magnus force per unit mass and cross product. */
 export function ballisticMagnusFactor(

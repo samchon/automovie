@@ -1,12 +1,12 @@
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../../physics/AutoMovieEnginePhysicalCoupledTargetError";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
+import { preparePhysicalContactTargetBones } from "../physical-contact-targets/preparePhysicalContactTargetBones";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "../physical-simulation/PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
-import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
-import { preparePhysicalContactTargetBones } from "../physical-contact-targets/preparePhysicalContactTargetBones";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { PhysicalCoupledTargetScheduleBody } from "./PhysicalCoupledTargetScheduleBody";
 import type { PhysicalCoupledTargetScheduleTarget } from "./PhysicalCoupledTargetScheduleTarget";
+import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
 import { unsupportedPhysicalCoupledTargetScheduleMember } from "./unsupportedPhysicalCoupledTargetScheduleMember";
 
 /**
@@ -17,14 +17,17 @@ export function admitPhysicalCoupledTargetScheduleGroup(
   group: string,
   bodies: PhysicalCoupledTargetScheduleBody[],
 ): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup {
-  bodies.sort((a: PhysicalCoupledTargetScheduleBody, b: PhysicalCoupledTargetScheduleBody): number =>
-    compareCodeUnits(a.id, b.id),
+  bodies.sort(
+    (a: PhysicalCoupledTargetScheduleBody, b: PhysicalCoupledTargetScheduleBody): number =>
+      compareCodeUnits(a.id, b.id),
   );
   const result: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup = {
     step,
     group,
     bodies,
-    members: bodies.map((body: PhysicalCoupledTargetScheduleBody): string => body.id),
+    members: bodies.map(
+      (body: PhysicalCoupledTargetScheduleBody): string => body.id,
+    ),
   };
   if (bodies.length < 2 ||
     result.members.some(

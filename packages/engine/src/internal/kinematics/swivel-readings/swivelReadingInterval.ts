@@ -1,4 +1,7 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
 
 import { prepareAbductionRange } from "../../joint-rom/prepareAbductionRange";
 import type { SwivelReadingAxis } from "./SwivelReadingAxis";

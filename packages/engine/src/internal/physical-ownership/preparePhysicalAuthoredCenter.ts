@@ -4,14 +4,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { rotateVector } from "../rotation/quaternion";
+import { add, cross, scale } from "../vectors/vector3";
 import type {
   IPhysicalAuthoredCenterResult,
 } from "./IPhysicalAuthoredCenterResult";
 import type {
   IPhysicalAuthoredCenterSegment,
 } from "./IPhysicalAuthoredCenterSegment";
-import { add, cross, scale } from "../vectors/vector3";
-import { rotateVector } from "../rotation/quaternion";
 
 export function preparePhysicalAuthoredCenter(
   profile: IAutoMoviePhysicalProfile,

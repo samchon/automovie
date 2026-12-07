@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { RELAY_BATON_BANDS } from "../internal/sport-implements/RELAY_BATON_BANDS";
 import { RELAY_BATON_UNITS } from "../internal/sport-implements/RELAY_BATON_UNITS";
 import { createRelayBatonArchetype } from "../internal/sport-implements/createRelayBatonArchetype";

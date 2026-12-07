@@ -3,17 +3,17 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
-import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
-import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { IQuadrupedRidePoseGoal } from "../internal/quadruped-placement/IQuadrupedRidePoseGoal";
+import { admitEquineBankArchetype } from "../internal/equine-body-placement/admitEquineBankArchetype";
+import { preparePitchEquineBankArchetype } from "../internal/equine-body-placement/preparePitchEquineBankArchetype";
+import { prepareShareEquineBankArchetype } from "../internal/equine-body-placement/prepareShareEquineBankArchetype";
 import { tailEquineBankArchetype } from "../internal/equine-body-placement/tailEquineBankArchetype";
+import type { IQuadrupedRidePoseGoal } from "../internal/quadruped-placement/IQuadrupedRidePoseGoal";
 import { prepareGoalEquineBankArchetype } from "../internal/quadruped-placement/prepareGoalEquineBankArchetype";
 import { prepareStepEquineBankArchetype } from "../internal/quadruped-placement/prepareStepEquineBankArchetype";
-
-import { admitEquineBankArchetype } from "../internal/equine-body-placement/admitEquineBankArchetype";
-import { prepareShareEquineBankArchetype } from "../internal/equine-body-placement/prepareShareEquineBankArchetype";
-import { preparePitchEquineBankArchetype } from "../internal/equine-body-placement/preparePitchEquineBankArchetype";
+import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 
 /**
  * A horse's slide down a steep bank on a supported route: on a face too steep
@@ -145,7 +145,17 @@ export namespace AutoMovieArchetypeEquineBank {
     behind: number,
     tail: ITail,
   ): IWindow {
-    return admitEquineBankArchetype(archetype, index, leg, technique, legs, plan, footing, behind, tail);
+    return admitEquineBankArchetype(
+      archetype,
+      index,
+      leg,
+      technique,
+      legs,
+      plan,
+      footing,
+      behind,
+      tail,
+    );
   }
 
   /**
@@ -208,7 +218,12 @@ export namespace AutoMovieArchetypeEquineBank {
     goal: IQuadrupedRidePoseGoal,
     placement: IAutoMovieTransform,
   ) => IQuadrupedRidePoseGoal {
-    return prepareGoalEquineBankArchetype(windows, neutral, attachment, footing);
+    return prepareGoalEquineBankArchetype(
+      windows,
+      neutral,
+      attachment,
+      footing,
+    );
   }
 
   /**

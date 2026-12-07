@@ -3,6 +3,7 @@ import type {
   IAutoMovieCylinderShape,
   IAutoMovieModelPart,
 } from "@automovie/interface";
+
 import type { IEquineHeadClearanceBar } from "./IEquineHeadClearanceBar";
 import { shapeEquineHeadClearance } from "./shapeEquineHeadClearance";
 

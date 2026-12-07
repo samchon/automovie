@@ -1,12 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-import { listResolvedBones } from "../../prop-interception/listResolvedBones";
-import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
-import { prepareSeatedFlatHand } from "../prepareSeatedFlatHand";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { PalmRests as SeatedHandsThighsPalmRests } from "./PalmRests";
-import { PALM_BREADTH } from "./PALM_BREADTH";
+import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
 import { prepareCast as prepareThighSkinPrepareCast } from "../../collider-placement/prepare-thigh-skin/prepareCast";
+import { listResolvedBones } from "../../prop-interception/listResolvedBones";
+import { prepareSeatedFlatHand } from "../prepareSeatedFlatHand";
+import { PALM_BREADTH } from "./PALM_BREADTH";
+import type { PalmRests as SeatedHandsThighsPalmRests } from "./PalmRests";
 
 /**
  * The palm's place on a thigh: the thigh's own collider met along the
@@ -51,10 +58,7 @@ export function prepareLaid(
     normal: IAutoMovieVector3,
     slid: boolean,
   ): IAutoMovieVector3 => {
-    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      normal,
-      -1,
-    );
+    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, -1);
     // The prepared skin hit is the region point's; a slid palm casts its own.
     const skin: IAutoMovieVector3 =
       prepared === undefined || slid

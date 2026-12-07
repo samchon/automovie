@@ -1,10 +1,11 @@
-import { prepareHumanKissAction } from "./prepareHumanKissAction";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanKiss,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { prepareHumanKissAction } from "./prepareHumanKissAction";
 
 /**
  * Bring the lips to a partner's region, or share a presented-hand kiss.

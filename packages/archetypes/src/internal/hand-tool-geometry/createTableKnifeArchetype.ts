@@ -1,15 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "./HAND_TOOL_DRAW_KNIFE_THICKNESS";
-import { handleHandToolDraw } from "./handleHandToolDraw";
-import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
-import { prepareHandToolDraw } from "./prepareHandToolDraw";
-
 import { AutoMovieArchetypeTableKnife } from "../../props/AutoMovieArchetypeTableKnife";
+import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "./HAND_TOOL_DRAW_KNIFE_THICKNESS";
+import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
+import { handleHandToolDraw } from "./handleHandToolDraw";
+import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 /** Build a table knife with its butt at the origin and blade toward `+Y`. */
 export function createTableKnifeArchetype(
@@ -24,10 +21,10 @@ export function createTableKnifeArchetype(
     d,
   }: IHandToolDrawPrepareResult<"knife", AutoMovieArchetypeTableKnife.Affordance> =
     prepareHandToolDraw<"knife", AutoMovieArchetypeTableKnife.Affordance>(
-    "knife",
-    params,
-    seed,
-  );
+      "knife",
+      params,
+      seed,
+    );
   const length: number = d.length!;
   const radius: number = d.gripDiameter / 2;
 

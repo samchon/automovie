@@ -1,10 +1,10 @@
 import type { IAutoMovieResolveHydrodynamicForce } from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-
+import { EQUIVALENT_SPHERE_RADIUS } from "./EQUIVALENT_SPHERE_RADIUS";
 import { SPHERE_DRAG } from "./SPHERE_DRAG";
 import { WATER_DENSITY } from "./WATER_DENSITY";
-import { EQUIVALENT_SPHERE_RADIUS } from "./EQUIVALENT_SPHERE_RADIUS";
 import { prepareBuoyantWeight } from "./prepareBuoyantWeight";
 
 /**
@@ -29,7 +29,11 @@ export function hydrodynamicsPrepareResolve(
   const r: number = Math.cbrt(volume) * EQUIVALENT_SPHERE_RADIUS;
   const inverseDiameter: number = 1 / (2 * r);
   const section: number = Math.PI * r * r;
-  const weight: number | [coefficient: number, scale: number] = prepareBuoyantWeight(density, volume, gravity);
+  const weight: number | [coefficient: number, scale: number] = prepareBuoyantWeight(
+    density,
+    volume,
+    gravity,
+  );
   const resistance: number = -0.5 * density * SPHERE_DRAG * section;
   return ({
     centre,

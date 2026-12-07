@@ -1,9 +1,10 @@
 import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
+
 import { findHumanPerson } from "../action-placement";
-import { refuseMissingHumanPerformer } from "./refuseMissingHumanPerformer";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { refuseMissingHumanPerformer } from "./refuseMissingHumanPerformer";
 
 /**
  * A person by subject, or a refusal listing the available performers.

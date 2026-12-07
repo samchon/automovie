@@ -5,4 +5,6 @@
  * opposite foot, a skilled walker both at once, as skill turns sequential
  * sub-movements into one coordinated movement, Fitts and Posner 1967).
  */
-export const HUMAN_AID_WALK_STEPS_SETTLE: readonly [novice: number, elite: number] = [0.15, 0];
+export const HUMAN_AID_WALK_STEPS_SETTLE: readonly [novice: number, elite: number] = [
+  0.15, 0,
+];

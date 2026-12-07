@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SPRINGBOARD_BANDS } from "../internal/training-apparatus/SPRINGBOARD_BANDS";
 import { SPRINGBOARD_UNITS } from "../internal/training-apparatus/SPRINGBOARD_UNITS";
 import { createSpringboardArchetype } from "../internal/training-apparatus/createSpringboardArchetype";

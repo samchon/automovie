@@ -2,9 +2,9 @@ import type {
   IAutoMovieHumanCanonicalSolids,
   IAutoMoviePhysicalProfile,
 } from "@automovie/interface";
-import type { IHumanJointStrengthPerson } from "../internal/joint/read-human-joint-strength/IHumanJointStrengthPerson";
-import { humanCanonicalProfileBuild } from "../internal/canonical-body/canonical-profile/humanCanonicalProfileBuild";
 
+import { humanCanonicalProfileBuild } from "../internal/canonical-body/canonical-profile/humanCanonicalProfileBuild";
+import type { IHumanJointStrengthPerson } from "../internal/joint/read-human-joint-strength/IHumanJointStrengthPerson";
 
 /**
  * The contact and mass profile of a polygon man, built from the same joints and

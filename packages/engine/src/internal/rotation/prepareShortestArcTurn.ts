@@ -3,11 +3,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { identity } from "./quaternion/identity";
-import { prepareAxisAngle } from "./quaternion/prepareAxisAngle";
 import { cross } from "../vectors/vector3/cross";
 import { dot } from "../vectors/vector3/dot";
 import { length } from "../vectors/vector3/length";
+import { identity } from "./quaternion/identity";
+import { prepareAxisAngle } from "./quaternion/prepareAxisAngle";
 
 /**
  * Exact normalized-direction core, shared by ordinary and fixed-source turns,
@@ -28,10 +28,7 @@ export function prepareShortestArcTurn(
     const normal: IAutoMovieVector3 = cross(from, to);
     const sin: number = length(normal);
     const cos: number = dot(from, to);
-    if (sin === 0)
-      return cos >= 0 ? identity() : turnAbout(180);
-    return prepareAxisAngle(normal)(
-      (Math.atan2(sin, cos) * 180) / Math.PI,
-    );
+    if (sin === 0) return cos >= 0 ? identity() : turnAbout(180);
+    return prepareAxisAngle(normal)((Math.atan2(sin, cos) * 180) / Math.PI);
   };
 }

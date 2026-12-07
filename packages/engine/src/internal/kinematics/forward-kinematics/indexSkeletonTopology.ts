@@ -46,8 +46,7 @@ export function indexSkeletonTopology(
   const reachableBones: AutoMovieHumanoidBone[] = [];
   function walk(bone: IAutoMovieBone): void {
     reachableBones.push(bone.bone);
-    for (const child of children[BONE_INDEX[bone.bone]] ?? [])
-      walk(child);
+    for (const child of children[BONE_INDEX[bone.bone]] ?? []) walk(child);
   }
   for (const root of roots) walk(root);
   return { roots, children, reachableBones };

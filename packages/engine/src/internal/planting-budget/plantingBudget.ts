@@ -28,9 +28,7 @@ export function plantingBudget(
     level *= children;
     reach *= structure.lengthRatio * spread;
   }
-  const members: number = props.cluster === undefined
-    ? 1
-    : props.cluster.count;
+  const members: number = props.cluster === undefined ? 1 : props.cluster.count;
   return {
     domain: domain.id,
     worstCaseBranches,

@@ -1,11 +1,18 @@
 import { AutoMovieEngineSeamStation } from "@automovie/engine";
-import type { IAutoMovieHumanShoulderRing, IAutoMovieHumanTrunkChains, IAutoMovieHumanTrunkLandmarks, IAutoMovieHumanTrunkSolution, IAutoMovieLoftChain } from "@automovie/interface";
-import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
-import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
+import type {
+  IAutoMovieHumanShoulderRing,
+  IAutoMovieHumanTrunkChains,
+  IAutoMovieHumanTrunkLandmarks,
+  IAutoMovieHumanTrunkSolution,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import { humanShoulderRingPrepareControls } from "../../arm/shoulder-ring/humanShoulderRingPrepareControls";
 import { humanShoulderRingWall } from "../../arm/shoulder-ring/humanShoulderRingWall";
 import { humanTrunkNeckSeatLayer } from "../trunk-neck-seat/humanTrunkNeckSeatLayer";
+import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
 import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
+import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 import { humanTrunkRowsStations } from "../trunk-rows/humanTrunkRowsStations";
 
 /**
@@ -107,9 +114,7 @@ export function humanTrunkChainsBuild(
   // The trunk's family reads the torso at the vault and the shoulders' wall
   // without the arm above it; the shoulders' family its own ring from the vault up.
   const trunk: IAutoMovieLoftChain = family("trunk", (y: number): number[] =>
-    y <= l.axilla
-      ? torso[vault]!
-      : humanShoulderRingWall(shoulder, y),
+    y <= l.axilla ? torso[vault]! : humanShoulderRingWall(shoulder, y),
   );
   const upper: IAutoMovieLoftChain = family(
     "upper",

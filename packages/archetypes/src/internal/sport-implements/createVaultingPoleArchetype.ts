@@ -1,4 +1,5 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -32,7 +33,11 @@ export function createVaultingPoleArchetype(
       seed,
       params,
     );
-  const series: IVaultingPoleSeries = draw.model("series", params.series, VAULTING_POLE_SERIES);
+  const series: IVaultingPoleSeries = draw.model(
+    "series",
+    params.series,
+    VAULTING_POLE_SERIES,
+  );
   const d: Record<AutoMovieArchetypeVaultingPole.Dimension, number> = {
     ...draw.dimensions(VAULTING_POLE_BANDS),
     length: series.figures.length,
@@ -64,9 +69,7 @@ export function createVaultingPoleArchetype(
     n *= 2;
   const link: number = top / n;
   const deepest: number = AutoMovieEngineMath.pinnedElasticaCurvature(
-    AutoMovieEngineMath.preparePinnedElasticaParameter()(
-      VAULTING_POLE_BREAK,
-    ),
+    AutoMovieEngineMath.preparePinnedElasticaParameter()(VAULTING_POLE_BREAK),
     top,
   );
   function at(k: number): number {
@@ -153,11 +156,7 @@ export function createVaultingPoleArchetype(
       length: run,
     });
   }
-  band(
-    "topGrip",
-    top - VAULTING_POLE_HAND / 2,
-    VAULTING_POLE_HAND,
-  );
+  band("topGrip", top - VAULTING_POLE_HAND / 2, VAULTING_POLE_HAND);
   band(
     "lowerGrip",
     top - d.spacing - VAULTING_POLE_HAND / 2,

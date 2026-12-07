@@ -2,6 +2,7 @@ import {
   type IAutoMovieQuadraticRow,
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
+
 import { admitQuadraticScalar } from "./admitQuadraticScalar";
 import { admitQuadraticVector } from "./admitQuadraticVector";
 

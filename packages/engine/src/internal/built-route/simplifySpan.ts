@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import {
   preparePointSegmentSquaredLength,
 } from "../segment-geometry/pointSegmentParameter/preparePointSegmentSquaredLength";

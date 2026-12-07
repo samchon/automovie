@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieRandom,
 } from "@automovie/interface";
+
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
 
 /**

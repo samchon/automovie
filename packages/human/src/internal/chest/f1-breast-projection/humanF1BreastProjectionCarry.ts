@@ -1,7 +1,12 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief, IAutoMovieViewPart } from "@automovie/interface";
-import { humanF1BreastProjectionAdvance } from "./humanF1BreastProjectionAdvance";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftRelief,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { humanF1BreastProjectionAdvance } from "./humanF1BreastProjectionAdvance";
 
 export function humanF1BreastProjectionCarry(
   part: IAutoMovieViewPart,

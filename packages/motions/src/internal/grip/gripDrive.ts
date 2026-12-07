@@ -1,21 +1,29 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanSide, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanReach, IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanStopScalarCurve } from "../prepared-tracks/prepareHumanStopScalarCurve";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanGripFixedHingeDriveProfile } from "../prepared-tracks/prepareHumanGripFixedHingeDriveProfile";
-
-import { ordered } from "./ordered";
+import { prepareHumanStopScalarCurve } from "../prepared-tracks/prepareHumanStopScalarCurve";
+import { ORIGIN } from "../reference-frames/ORIGIN";
+import { UP } from "../reference-frames/UP";
 import type { IDriven } from "./IDriven";
 import { articulation as articulationInternal } from "./articulation";
 import { mechanismAmount } from "./mechanismAmount";
+import { ordered } from "./ordered";
 import { ranged } from "./ranged";
-import { ORIGIN } from "../reference-frames/ORIGIN";
-import { UP } from "../reference-frames/UP";
 
 /**
  * A gripping hand that drives a mechanism: pressed along the target's +Y,

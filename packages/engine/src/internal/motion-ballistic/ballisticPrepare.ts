@@ -1,20 +1,25 @@
-import type { IAutoMovieProjectile, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieProjectileFlight } from "@automovie/interface";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFlight,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
-import { resolveProjectileTangent } from "../projectile-flight/resolveProjectileTangent";
 import { ballisticMagnusFactor } from "../airborne-motion/ballistic-spin/ballisticMagnusFactor";
 import { prepareBallisticSpin } from "../airborne-motion/ballistic-spin/prepareBallisticSpin";
 import { prepareMagnusLeg } from "../airborne-motion/ballistic-spin/prepareMagnusLeg";
-
-import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
-import type { IUnitPlane } from "./IUnitPlane";
+import { resolveProjectileTangent } from "../projectile-flight/resolveProjectileTangent";
 import type { ISegment } from "./ISegment";
-import { withSpin } from "./withSpin";
-import { prepareFree } from "./prepareFree";
+import type { IUnitPlane } from "./IUnitPlane";
 import { firstApproach } from "./firstApproach";
+import { prepareFree } from "./prepareFree";
 import { prepareResting } from "./prepareResting";
+import { withSpin } from "./withSpin";
 
 /**
  * Prepare a ball flight and its plane rebounds.
@@ -54,9 +59,7 @@ export function ballisticPrepare(flight: AutoMovieEngineMotionBallistic.IFlight)
       "Supply a nonnegative ball radius, Magnus multiplier, density and friction, and positive mass, gyration and spin half-life.",
     );
   const factor: number =
-    spin === undefined
-      ? 0
-      : ballisticMagnusFactor(spin, radius);
+    spin === undefined ? 0 : ballisticMagnusFactor(spin, radius);
   const halflife: number = spin?.halflife ?? Infinity;
   if (activeDrag !== undefined) {
     if (radius <= 0)
@@ -144,20 +147,18 @@ export function ballisticPrepare(flight: AutoMovieEngineMotionBallistic.IFlight)
           AutoMovieEngineVector3.cross(liftRate, gravity),
         ) !== 0)
     ) {
-      const curved: ReturnType<typeof prepareMagnusLeg> = prepareMagnusLeg(
-        {
-          origin: p0,
-          velocity: v0,
-          gravity,
-          liftRate,
-          turnRate,
-          spinAt: spinAt!,
-          halflife,
-          radius,
-          span,
-          planes: candidates,
-        },
-      );
+      const curved: ReturnType<typeof prepareMagnusLeg> = prepareMagnusLeg({
+        origin: p0,
+        velocity: v0,
+        gravity,
+        liftRate,
+        turnRate,
+        spinAt: spinAt!,
+        halflife,
+        radius,
+        span,
+        planes: candidates,
+      });
       free = curved.state;
       hit = curved.hit;
       which = curved.plane;
@@ -182,7 +183,9 @@ export function ballisticPrepare(flight: AutoMovieEngineMotionBallistic.IFlight)
     segments.push({ start: t0, state: free });
     if (which < 0) break;
     const time: number = t0 + hit;
-    const { position: p, velocity: v, angular: arriving }: AutoMovieEngineMotionBallistic.IState = free(hit);
+    const { position: p, velocity: v, angular: arriving }: AutoMovieEngineMotionBallistic.IState = free(
+      hit,
+    );
     const plane: IUnitPlane = planes[which]!;
     const along: number = AutoMovieEngineVector3.dot(v, plane.normal);
     const rebound: number = -along * plane.restitution;

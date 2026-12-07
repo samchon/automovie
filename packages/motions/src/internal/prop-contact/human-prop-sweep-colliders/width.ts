@@ -1,5 +1,12 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { ORIGIN as HUMAN_PROP_SWEEP_COLLIDERS_ORIGIN } from "../../reference-frames/ORIGIN";
 

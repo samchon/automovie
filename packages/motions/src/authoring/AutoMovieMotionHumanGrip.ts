@@ -1,19 +1,34 @@
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPickUp,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanPhases, AutoMovieHumanSide, AutoMovieHumanoidRegion, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPickUp, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionHumanGrip, IAutoMovieMotionContactFreedom, IAutoMovieMotionHumanOperate } from "@automovie/interface";
-import { preparePickUp as preparePickupMotion } from "../internal/pickup/preparePickUp";
-import { planGrip } from "../internal/grip/planGrip";
-import { gripHandBack } from "../internal/grip/gripHandBack";
-import { gripPrepareCylinder } from "../internal/grip/gripPrepareCylinder";
-import { gripOn } from "../internal/grip/gripOn";
-import { gripTogether } from "../internal/grip/gripTogether";
-import { gripPrepareAt } from "../internal/grip/gripPrepareAt";
-import { gripFreedom } from "../internal/grip/gripFreedom";
-import { gripWidth } from "../internal/grip/gripWidth";
-import { gripMeasureSlide } from "../internal/grip/gripMeasureSlide";
 import { gripDrive } from "../internal/grip/gripDrive";
-import { gripOperate } from "../internal/grip/gripOperate";
 import { gripDuration } from "../internal/grip/gripDuration";
+import { gripFreedom } from "../internal/grip/gripFreedom";
+import { gripHandBack } from "../internal/grip/gripHandBack";
+import { gripMeasureSlide } from "../internal/grip/gripMeasureSlide";
+import { gripOn } from "../internal/grip/gripOn";
+import { gripOperate } from "../internal/grip/gripOperate";
+import { gripPrepareAt } from "../internal/grip/gripPrepareAt";
+import { gripPrepareCylinder } from "../internal/grip/gripPrepareCylinder";
 import { gripSoft } from "../internal/grip/gripSoft";
+import { gripTogether } from "../internal/grip/gripTogether";
+import { gripWidth } from "../internal/grip/gripWidth";
+import { planGrip } from "../internal/grip/planGrip";
+import { preparePickUp as preparePickupMotion } from "../internal/pickup/preparePickUp";
 
 /**
  * A hand that grips a site: reaches it, closes the digits on it, moves it

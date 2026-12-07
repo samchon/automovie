@@ -1,4 +1,7 @@
-import type { IAutoMovieDesignIssue, IAutoMovieViolationCollector } from "@automovie/interface";
+import type {
+  IAutoMovieDesignIssue,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
 
 /*
  * One issue: a detail, and subjects that resolve once each.

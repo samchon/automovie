@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { column } from "./column";
 import type { IFold } from "./IFold";
 import type { IJacobianProps } from "./IJacobianProps";
 import type { IJacobianVariable } from "./IJacobianVariable";
+import { column } from "./column";
 import { prepareFold } from "./prepareFold";
 
 export function prepareDirectionJacobian(

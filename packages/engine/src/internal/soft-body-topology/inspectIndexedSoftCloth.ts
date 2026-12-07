@@ -64,7 +64,11 @@ export function inspectIndexedSoftCloth(
         `soft body "${id}" has a degenerate rest edge ${first}–${other}`,
       );
     shortest = Math.min(shortest, length);
-    const incident: IIncidentSoftClothEdge = { forward: a === first, opposite, shared: false };
+    const incident: IIncidentSoftClothEdge = {
+      forward: a === first,
+      opposite,
+      shared: false,
+    };
     if (collected === undefined) incidence.set(key, incident);
     else {
       const edge: ISoftClothEdge & IIncidentSoftClothEdge = {

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanBikeTransfer } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBikeTransfer,
+} from "@automovie/interface";
+
 import { planHumanBikeTransfer } from "./HumanBikeTransfer-operations/planHumanBikeTransfer";
 
 /**

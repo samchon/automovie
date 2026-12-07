@@ -1,4 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidRail, IAutoMovieSolidRailPartWidth, IAutoMovieSolidRailSolveAtlasSection, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidRail,
+  IAutoMovieSolidRailPartWidth,
+  IAutoMovieSolidRailSolveAtlasSection,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
@@ -63,8 +71,7 @@ export function solidRailExplain(
     curve.theta,
   );
   if (a === null) return refuse("the part has no jet at the curve point");
-  if (b === null)
-    return refuse("the host face has no jet at the curve point");
+  if (b === null) return refuse("the host face has no jet at the curve point");
   const outA: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
     AutoMovieEngineSolidVector.cross(a.u, a.v),
   );
@@ -152,11 +159,7 @@ export function solidRailExplain(
     sigma = e[0] >= 0 ? 1 : -1;
     const lambda: number | null = solidRailOffset(
       (l: number): IAutoMovieSolidSurface.IJet | null =>
-        solidDomainJet(
-          part,
-          curve.s + l * e[0],
-          curve.phi + l * e[1],
-        ),
+        solidDomainJet(part, curve.s + l * e[0], curve.phi + l * e[1]),
       e,
       curve.point,
       width.chord,

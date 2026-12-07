@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /**
  * A posture with its hips carried over the floor and its root lowered until

@@ -1,5 +1,16 @@
-import { AutoMovieEngineConstruction, AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadLipContact, IAutoMovieLoftSectionFrame, IAutoMovieLoftViewSource, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHeadLipContact,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftViewSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Admit one original level field, retaining the actual source and axis.

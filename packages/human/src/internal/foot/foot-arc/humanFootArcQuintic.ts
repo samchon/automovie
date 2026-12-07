@@ -1,6 +1,11 @@
-import type { AutoMovieVector2Tuple, IAutoMovieArcLengthJet, IAutoMovieHumanFootArc } from "@automovie/interface";
-import { humanSeamAdopt } from "../../seam/seam/humanSeamAdopt";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanFootArc,
+} from "@automovie/interface";
+
 import { AutoMovieHumanSeam } from "../../../lofting/AutoMovieHumanSeam";
+import { humanSeamAdopt } from "../../seam/seam/humanSeamAdopt";
 
 /**
  * The arc between two jets, `count + 1` points: the quintic Hermite of

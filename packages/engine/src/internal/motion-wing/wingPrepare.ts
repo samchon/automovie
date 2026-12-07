@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
-import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 import type { AutoMovieEngineMotionWing } from "../../motion/AutoMovieEngineMotionWing";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
+import { refuseKernel } from "../motion-validation/refuseKernel";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { positive } from "./positive";
 
 /**

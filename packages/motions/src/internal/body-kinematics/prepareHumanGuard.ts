@@ -14,11 +14,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "./IHumanPoseBones";
+import type { IArm } from "./prepare-human-guard/IArm";
+import { horizontal } from "./prepare-human-guard/horizontal";
+import { prepareArm } from "./prepare-human-guard/prepareArm";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import type { IArm } from "./prepare-human-guard/IArm";
-import { prepareArm } from "./prepare-human-guard/prepareArm";
-import { horizontal } from "./prepare-human-guard/horizontal";
 
 /*
  * The fighting guard's two glove goals on a posture's trunk

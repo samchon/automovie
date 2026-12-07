@@ -3,9 +3,6 @@
 // commonWalkingControlModules/captureRegion/OneStepCaptureRegionCalculator.java,
 // calculateReachableRegions l.102-123 and calculateCaptureRegion l.139-235;
 // captureRegion/CaptureRegionMathTools.java l.17-102.
-import type {
-  AutoMovieEnginePhysicalPlanarPolygon,
-} from "./AutoMovieEnginePhysicalPlanarPolygon";
 import { PHYSICAL_CAPTURE_REGION_APPROXIMATION_MULTIPLIER } from "../internal/physical-push-recovery/PHYSICAL_CAPTURE_REGION_APPROXIMATION_MULTIPLIER";
 import { PHYSICAL_CAPTURE_REGION_KINEMATIC_LIMIT_POINTS } from "../internal/physical-push-recovery/PHYSICAL_CAPTURE_REGION_KINEMATIC_LIMIT_POINTS";
 import { PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS } from "../internal/physical-push-recovery/PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS";
@@ -15,6 +12,9 @@ import { preparePhysicalCaptureRegionCompute } from "../internal/physical-push-r
 import { preparePhysicalCaptureRegionComputeAt } from "../internal/physical-push-recovery/preparePhysicalCaptureRegionComputeAt";
 import { preparePhysicalCaptureRegionRaw } from "../internal/physical-push-recovery/preparePhysicalCaptureRegionRaw";
 import { preparePhysicalCaptureRegionRawAt } from "../internal/physical-push-recovery/preparePhysicalCaptureRegionRawAt";
+import type {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * The capture region's reachable region and constants.

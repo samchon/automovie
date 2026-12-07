@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanRoll, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanVariation, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanRoll,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";

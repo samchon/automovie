@@ -1,5 +1,6 @@
 import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
 import * as THREE from "three";
+
 import { SCENE_MASK_KEY } from "./SCENE_MASK_KEY";
 
 /** The palette a scene was given, or `null` when it was given none. */

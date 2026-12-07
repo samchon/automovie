@@ -8,6 +8,7 @@ import type {
   IAutoMovieRecoverySupportLoftBudget,
   IAutoMovieRecoverySupportRealization,
 } from "@automovie/interface";
+
 import { scaleRecoveryLoftIntervals } from "./scaleRecoveryLoftIntervals";
 
 /**

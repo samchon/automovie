@@ -1,12 +1,13 @@
 import type { IAutoMoviePose } from "@automovie/interface";
-import { preparePoseJointCodec } from "../../pose-resolution/preparePoseJointCodec";
+
 import type {
   AutoMovieEngineMotionSampling,
 } from "../../../motion/AutoMovieEngineMotionSampling";
+import { preparePoseJointCodec } from "../../pose-resolution/preparePoseJointCodec";
 import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
-import { prepareLerp } from "../../vectors/vector3/prepareLerp";
 import { ZERO } from "../../vectors/vector3/ZERO";
+import { prepareLerp } from "../../vectors/vector3/prepareLerp";
 import type { Angles } from "./Angles";
 import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
 import type { IPosed } from "./IPosed";

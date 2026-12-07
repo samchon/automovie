@@ -1,19 +1,33 @@
-import type { IAutoMovieMotionHumanHandover, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionHumanGrasp, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import type { HumanHandoverPlanHand } from "./HumanHandoverPlanHand";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineCompositionPose, AutoMovieEngineVector3 } from "@automovie/engine";
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
-import type { IHandoverGoal } from "./IHandoverGoal";
-import { prepareHandoverGoal } from "./prepareHandoverGoal";
-import { HANDOVER_EXCHANGE_HEIGHT_RATIO } from "./HANDOVER_EXCHANGE_HEIGHT_RATIO";
-import { prepareHumanGraspReachStanding } from "../grasp/prepareHumanGraspReachStanding";
-import { prepareHumanGraspHandTurns } from "../grasp/prepareHumanGraspHandTurns";
-import { prepareHandoverCarried } from "./prepareHandoverCarried";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineCompositionPose,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHandover,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
-import { HUMAN_GRASP_TURNS } from "../held-prop/HUMAN_GRASP_TURNS";
-import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
-import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
+import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
+import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspHandTurns } from "../grasp/prepareHumanGraspHandTurns";
+import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
+import { prepareHumanGraspReachStanding } from "../grasp/prepareHumanGraspReachStanding";
+import { HUMAN_GRASP_TURNS } from "../held-prop/HUMAN_GRASP_TURNS";
+import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
+import { HANDOVER_EXCHANGE_HEIGHT_RATIO } from "./HANDOVER_EXCHANGE_HEIGHT_RATIO";
+import type { HumanHandoverPlanHand } from "./HumanHandoverPlanHand";
+import type { IHandoverGoal } from "./IHandoverGoal";
+import { prepareHandoverCarried } from "./prepareHandoverCarried";
+import { prepareHandoverGoal } from "./prepareHandoverGoal";
 
 /*
  * The shared plan of one object passing from a giver's hand to a receiver's:
@@ -184,10 +198,7 @@ export function planHumanHandover(
   const reachStart: number = Math.max(0, offer - reach);
   const gripClosed: number = reachStart + reach;
   const mass: number = input.mass ?? 0.09;
-  const share: number = Math.min(
-    1,
-    Math.max(0, (mass - 0.09) / (1.8 - 0.09)),
-  );
+  const share: number = Math.min(1, Math.max(0, (mass - 0.09) / (1.8 - 0.09)));
   const transfer: number = 0.5 + share * (0.64 - 0.5);
   return {
     outcome,

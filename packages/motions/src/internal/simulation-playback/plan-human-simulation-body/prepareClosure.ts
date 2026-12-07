@@ -1,5 +1,8 @@
-import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment } from "@automovie/interface";
 import { AutoMovieEngineText } from "@automovie/engine";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+} from "@automovie/interface";
 
 import type { IOrdered } from "./IOrdered";
 

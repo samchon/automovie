@@ -1,5 +1,13 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditMeasure,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { readHumanAuditContactWindows } from "../floor-contact-audit/readHumanAuditContactWindows";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import { HUMAN_AUDIT_STATIC_SUPPORT_SHARE } from "./HUMAN_AUDIT_STATIC_SUPPORT_SHARE";
@@ -24,11 +32,7 @@ export function measureHumanAuditStatics(
       ),
     );
   const bound: number = HUMAN_AUDIT_STATIC_SUPPORT_SHARE * body.measure.stature;
-  const times: number[] = readHumanAuditSampleTimes(
-    0,
-    motion.end,
-    rate,
-  );
+  const times: number[] = readHumanAuditSampleTimes(0, motion.end, rate);
 
   const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
   const bonesAt: (t: number) => IAutoMovieResolvedBones =

@@ -1,7 +1,7 @@
-import { preparePhysicalContactTargetBones } from "./preparePhysicalContactTargetBones";
 import type { PhysicalContactBindingAdmissionBody } from "./PhysicalContactBindingAdmissionBody";
 import type { PhysicalContactBindingAdmissionCoordinates } from "./PhysicalContactBindingAdmissionCoordinates";
 import { deferPhysicalContactPreparation } from "./deferPhysicalContactPreparation";
+import { preparePhysicalContactTargetBones } from "./preparePhysicalContactTargetBones";
 
 /**
  * A row selects the chains that can move its relationships. Their joint-axis

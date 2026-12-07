@@ -1,20 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
-import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
-import { QuadrupedWorldPose } from "../quadruped-placement/QuadrupedWorldPose";
-import type { IQuadrupedWorldPosePrepared } from "../quadruped-placement/IQuadrupedWorldPosePrepared";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IQuadrupedWorldPosePose } from "../quadruped-placement/IQuadrupedWorldPosePose";
-
+import type { IQuadrupedWorldPosePrepared } from "../quadruped-placement/IQuadrupedWorldPosePrepared";
+import { QuadrupedWorldPose } from "../quadruped-placement/QuadrupedWorldPose";
+import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
+import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { QUADRUPED_TAIL_REST } from "./QUADRUPED_TAIL_REST";
 import { QUADRUPED_TAIL_ROM } from "./QUADRUPED_TAIL_ROM";
 
@@ -110,14 +113,8 @@ export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
         z: 0,
       },
     );
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      tip,
-      dock,
-    );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      axis,
-      along,
-    );
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tip, dock);
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, along);
     const a: number = AutoMovieEngineVector3.dot(landing.normal, along);
     const b: number = AutoMovieEngineVector3.dot(landing.normal, across);
     const c: number = radius - gap(dock);
@@ -158,9 +155,7 @@ export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
       pose.local[QUADRUPED_SKELETON_INDEX.hindquarters]!,
     );
     const delta: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
-      (bounded * 180) / Math.PI,
-    );
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis)((bounded * 180) / Math.PI);
     const local: (IAutoMovieQuaternion | undefined)[] = [...pose.local];
     local[QUADRUPED_SKELETON_INDEX.tail] = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.multiply(

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 
 /**

@@ -19,5 +19,11 @@ export function humanBodyAnatomyAdiposity(measures: IAutoMovieHumanBodyMeasures)
   const k: 0 | 1 = measures.sex === "female" ? 0 : 1;
   const bmi: number =
     (measures.bodyFatPercentage - 0.23 * HUMAN_BODY_ANATOMY_MEAN_AGE[k] + 10.8 * k + 5.4) / 1.2;
-  return Math.max(-1, Math.min(1, (bmi - HUMAN_BODY_ANATOMY_BMI[k][0]) / HUMAN_BODY_ANATOMY_BMI[k][1] / 2.326));
+  return Math.max(
+    -1,
+    Math.min(
+      1,
+      (bmi - HUMAN_BODY_ANATOMY_BMI[k][0]) / HUMAN_BODY_ANATOMY_BMI[k][1] / 2.326,
+    ),
+  );
 }

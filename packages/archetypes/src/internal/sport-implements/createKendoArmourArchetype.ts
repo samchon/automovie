@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -94,11 +95,7 @@ export function createKendoArmourArchetype(
       id: "wear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          d.height - KENDO_ARMOUR_PAD,
-          0,
-        ),
+        AutoMovieEngineVector3.create(0, d.height - KENDO_ARMOUR_PAD, 0),
         AutoMovieEngineVector3.create(0, -1, 0),
       ),
       extent: null,
@@ -132,16 +129,8 @@ export function createKendoArmourArchetype(
     // are struck where they turn back toward the flanks.
     builder.box(
       "plate",
-      AutoMovieEngineVector3.create(
-        d.width,
-        d.height,
-        KENDO_ARMOUR_PAD,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        0,
-        d.depth - KENDO_ARMOUR_PAD / 2,
-      ),
+      AutoMovieEngineVector3.create(d.width, d.height, KENDO_ARMOUR_PAD),
+      AutoMovieEngineVector3.create(0, 0, d.depth - KENDO_ARMOUR_PAD / 2),
       lacquer,
     );
     builder.affordance({

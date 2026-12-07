@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieScheduleEntry, AutoMovieMotionHumanChannelClaim } from "@automovie/interface";
-import { humanChannelClaims } from "../../action-channels/humanChannelClaims";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieMotionHumanChannelClaim,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieScheduleEntry,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { humanChannelClaims } from "../../action-channels/humanChannelClaims";
 import { locate as humanPerformanceOverlaysLocate } from "./locate";
 
 /*

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanWalkSteps } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanWalkSteps,
+} from "@automovie/interface";
 
 /**
  * Whether a foot's swing landing at a second lands in its closing stance.

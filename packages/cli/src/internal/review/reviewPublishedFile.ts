@@ -1,21 +1,26 @@
-import type { IAutoMovieInspectionPickPoint, IAutoMovieInspectionPick, IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionPickPoint,
+} from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+
+import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
+import type { IAutoMovieCliReviewObservation } from "../../review/IAutoMovieCliReviewObservation";
 import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
 import { readErrorCode } from "../file/readErrorCode";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
-import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
-import type { IAutoMovieCliReviewObservation } from "../../review/IAutoMovieCliReviewObservation";
 import { captureReviewPick } from "./captureReviewPick";
 import { readReviewFileOperation } from "./readReviewFileOperation";
 import { readReviewObservation } from "./readReviewObservation";
-import { sameReviewFile } from "./sameReviewFile";
 import { record } from "./record";
+import { sameReviewFile } from "./sameReviewFile";
 
 /** Read and record a review of a published file. */
 export async function reviewPublishedFile(

@@ -1,4 +1,7 @@
-import type { IAutoMovieJointConstraint, IAutoMovieResolvedJointAngles } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieResolvedJointAngles,
+} from "@automovie/interface";
 
 import { prepareHeld } from "./prepareHeld";
 

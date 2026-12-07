@@ -1,14 +1,20 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanClimbLadder, IAutoMovieMotionHumanLadder, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanClimbLadder,
+  IAutoMovieMotionHumanLadder,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { HumanLadder } from "../../climbing/HumanLadder";
+import { prepareLadderCourse } from "../../climbing/prepareLadderCourse";
+import { planLadderAccess } from "../../support-contacts/planLadderAccess";
 import { planHumanAction } from "../planHumanAction";
 import { prepareHumanPart } from "../prepareHumanPart";
 import { prepareHumanPlan } from "../prepareHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanLadder } from "../../climbing/HumanLadder";
-import { planLadderAccess } from "../../support-contacts/planLadderAccess";
-import { prepareLadderCourse } from "../../climbing/prepareLadderCourse";
 
 /*
  * Climbing a vertical fixed ladder from the floor before it in the four-beat

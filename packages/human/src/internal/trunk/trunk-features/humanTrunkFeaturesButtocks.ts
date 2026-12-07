@@ -1,10 +1,15 @@
-import type { IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkFeatures, IAutoMovieHumanTrunkSection, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkFeatures,
+  IAutoMovieHumanTrunkSection,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { humanGlutealReliefCreate } from "../gluteal-relief/humanGlutealReliefCreate";
+import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
 import { humanTrunkFeaturesBaseSurface } from "./humanTrunkFeaturesBaseSurface";
 import { humanTrunkFeaturesGlutealDome } from "./humanTrunkFeaturesGlutealDome";
 import { humanTrunkFeaturesPhaseAt } from "./humanTrunkFeaturesPhaseAt";
-import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
-
 
 /**
  * The buttocks merged into the column.
@@ -24,6 +29,10 @@ export function humanTrunkFeaturesButtocks(
     dome: humanTrunkFeaturesGlutealDome(col, sites),
     base: humanTrunkFeaturesBaseSurface(col),
     phaseOf: (z: number): number =>
-      humanTrunkFeaturesPhaseAt(controls, "back", Math.min(0.97 * s.width, Math.max(0, z))),
+      humanTrunkFeaturesPhaseAt(
+        controls,
+        "back",
+        Math.min(0.97 * s.width, Math.max(0, z)),
+      ),
   });
 }

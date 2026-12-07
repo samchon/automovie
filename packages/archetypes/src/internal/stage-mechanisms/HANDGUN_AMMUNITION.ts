@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
 
 /**
  * What a load adds, kilograms: a full magazine, the loaded mass less the mass

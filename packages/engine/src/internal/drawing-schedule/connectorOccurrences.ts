@@ -1,9 +1,13 @@
-import type { IAutoMovieBuiltConnector, IAutoMovieBuiltEnvironment, IAutoMovieConnectorSection } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltConnector,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieConnectorSection,
+} from "@automovie/interface";
 
-import type { IOccurrence } from "./IOccurrence";
-import { connectorPlace } from "./connectorPlace";
 import { drawingRange } from "../drawing-projection/drawingRange";
 import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
+import type { IOccurrence } from "./IOccurrence";
+import { connectorPlace } from "./connectorPlace";
 
 /*
  * Use the admitted constant width/clearHeight pair when present, otherwise

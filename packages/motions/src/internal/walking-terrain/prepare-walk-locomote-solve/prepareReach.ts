@@ -1,12 +1,13 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import type { IWalkPostureReached } from "../../locomotion/IWalkPostureReached";
-import { type IWalkReachGround } from "../IWalkReachGround";
 import type { IWalkReachStance } from "../../locomotion/IWalkReachStance";
 import type { IWalkStepFootFlight } from "../../walk-step-schedule/IWalkStepFootFlight";
 import type { IWalkStepFootScheduled } from "../../walk-step-schedule/IWalkStepFootScheduled";
-import type { Ranged } from "./Ranged";
-import type { ISwing } from "./ISwing";
+import { type IWalkReachGround } from "../IWalkReachGround";
 import type { IReach } from "./IReach";
+import type { ISwing } from "./ISwing";
+import type { Ranged } from "./Ranged";
 
 /**
  * One foot as reached.

@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -21,12 +22,7 @@ export function createCrutchArchetype(
   AutoMovieArchetypeCrutch.Dimension
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCrutch.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "crutch",
-      { height: "m" },
-      seed,
-      params,
-    );
+    new AutoMovieArchetypeDrawSession("crutch", { height: "m" }, seed, params);
   const { height }: Record<AutoMovieArchetypeCrutch.Dimension, number> =
     draw.dimensions(CRUTCH_BANDS);
   const builder: AutoMovieArchetypeBuilder<
@@ -64,7 +60,9 @@ export function createCrutchArchetype(
     Math.cos(Math.PI / 8);
 
   builder.rod("tip", CRUTCH_SHAPE.baseRadius, base, heel, { color: "#33363a" });
-  builder.rod("shaft", CRUTCH_SHAPE.shaft, heel, junction, { color: "#a5b0b7" });
+  builder.rod("shaft", CRUTCH_SHAPE.shaft, heel, junction, {
+    color: "#a5b0b7",
+  });
   builder.rod("cuffPost", CRUTCH_SHAPE.shaft, junction, attachment, {
     color: "#a5b0b7",
   });

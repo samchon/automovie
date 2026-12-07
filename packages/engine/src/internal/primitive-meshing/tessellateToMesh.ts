@@ -1,4 +1,9 @@
-import type { IAutoMovieMesh, IAutoMoviePrimitiveShape, IAutoMovieTessellation } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMoviePrimitiveShape,
+  IAutoMovieTessellation,
+} from "@automovie/interface";
+
 import { tessellate } from "./tessellate";
 
 export function tessellateToMesh(

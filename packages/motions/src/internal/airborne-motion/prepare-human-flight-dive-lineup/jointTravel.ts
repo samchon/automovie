@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import { ANGLES as PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_ANGLES } from "./ANGLES";
 

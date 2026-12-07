@@ -1,4 +1,7 @@
-import type { IAutoMovieInstanceSetDesign, IAutoMovieViolationAppendSink } from "@automovie/interface";
+import type {
+  IAutoMovieInstanceSetDesign,
+  IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
 
 import { positiveInteger } from "./positiveInteger";
 import { validateLayout } from "./validateLayout";

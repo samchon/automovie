@@ -44,7 +44,6 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineSolidTraceSolve } from "./AutoMovieEngineSolidTraceSolve";
 import { constructionKnownPort as constructionKnownPortImplementation } from "../internal/construction-port/constructionKnownPort";
 import { constructionPortAddress as constructionPortAddressImplementation } from "../internal/construction-port/constructionPortAddress";
 import { constructionPortRadialRange as constructionPortRadialRangeImplementation } from "../internal/construction-port/constructionPortRadialRange";
@@ -79,6 +78,7 @@ import { loftWorldJet as loftWorldJetImplementation } from "../internal/view-lof
 import { rollViewAxis as rollViewAxisImplementation } from "../internal/view-loft-inputs/rollViewAxis";
 import { viewHermiteDerivativeRange as viewHermiteDerivativeRangeImplementation } from "../internal/view-loft-inputs/viewHermiteDerivativeRange";
 import { viewLoftInputs as viewLoftInputsImplementation } from "../internal/view-loft-inputs/viewLoftInputs";
+import type { AutoMovieEngineSolidTraceSolve } from "./AutoMovieEngineSolidTraceSolve";
 
 /** Public operations for Auto Movie Engine Construction. */
 export namespace AutoMovieEngineConstruction {
@@ -142,7 +142,13 @@ export namespace AutoMovieEngineConstruction {
     partEnd: "bottom" | "top",
     sign: 1 | -1,
   ): string | null {
-    return constructionBoundaryImplementation(host, hostEnd, part, partEnd, sign);
+    return constructionBoundaryImplementation(
+      host,
+      hostEnd,
+      part,
+      partEnd,
+      sign,
+    );
   }
 
   /**
@@ -183,7 +189,13 @@ export namespace AutoMovieEngineConstruction {
     walk: (node: IAutoMovieConstructionNode) => void,
     report: (node: string, contract: string, detail: string) => void,
   ): void {
-    return constructionBridgeRealizeImplementation(node, body, state, walk, report);
+    return constructionBridgeRealizeImplementation(
+      node,
+      body,
+      state,
+      walk,
+      report,
+    );
   }
 
   /**
@@ -210,7 +222,13 @@ export namespace AutoMovieEngineConstruction {
     walk: (node: IAutoMovieConstructionNode) => void,
     report: (node: string, contract: string, detail: string) => void,
   ): void {
-    return constructionContinuationRealizeImplementation(node, body, state, walk, report);
+    return constructionContinuationRealizeImplementation(
+      node,
+      body,
+      state,
+      walk,
+      report,
+    );
   }
 
   /**
@@ -300,7 +318,13 @@ export namespace AutoMovieEngineConstruction {
     phase: readonly [number, number],
     originalShare: number,
   ): number {
-    return constructionPortRadialRangeImplementation(loop, clock, station, phase, originalShare);
+    return constructionPortRadialRangeImplementation(
+      loop,
+      clock,
+      station,
+      phase,
+      originalShare,
+    );
   }
 
   /**
@@ -352,7 +376,14 @@ export namespace AutoMovieEngineConstruction {
     report: (node: string, contract: string, detail: string) => void,
     prepared?: IAutoMovieConstructionState.ISnapshot,
   ): void {
-    return constructionPortRealizeImplementation(node, body, state, walk, report, prepared);
+    return constructionPortRealizeImplementation(
+      node,
+      body,
+      state,
+      walk,
+      report,
+      prepared,
+    );
   }
 
   /**
@@ -374,7 +405,13 @@ export namespace AutoMovieEngineConstruction {
     state: IAutoMovieConstructionState.IState,
     tolerance: number,
   ): void {
-    return constructionProfileRealizeImplementation(node, context, body, state, tolerance);
+    return constructionProfileRealizeImplementation(
+      node,
+      context,
+      body,
+      state,
+      tolerance,
+    );
   }
 
   /**
@@ -413,7 +450,14 @@ export namespace AutoMovieEngineConstruction {
     curve: IAutoMovieConstructionProfileSource.ICurve,
     originalDomain?: readonly [number, number],
   ): IAutoMovieSolidSurface {
-    return constructionProfileSurfaceImplementation(source, family, loop, piece, curve, originalDomain);
+    return constructionProfileSurfaceImplementation(
+      source,
+      family,
+      loop,
+      piece,
+      curve,
+      originalDomain,
+    );
   }
 
   /**
@@ -449,7 +493,13 @@ export namespace AutoMovieEngineConstruction {
     walk: (node: IAutoMovieConstructionNode) => void,
     report: (node: string, contract: string, detail: string) => void,
   ): void {
-    return constructionSplitRealizeImplementation(node, body, state, walk, report);
+    return constructionSplitRealizeImplementation(
+      node,
+      body,
+      state,
+      walk,
+      report,
+    );
   }
 
   /**
@@ -508,7 +558,14 @@ export namespace AutoMovieEngineConstruction {
     canCross: boolean,
     observation?: AutoMovieEngineSolidTraceSolve.IObservation,
   ): IAutoMovieSolidTraceTrialTrial | null {
-    return solidTraceTrialImplementation(host, face, u, v, canCross, observation);
+    return solidTraceTrialImplementation(
+      host,
+      face,
+      u,
+      v,
+      canCross,
+      observation,
+    );
   }
 
   /**
@@ -574,7 +631,14 @@ export namespace AutoMovieEngineConstruction {
     at: (i: number, j: number) => number,
     period?: number,
   ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
-    return domainSolidMeshImplementation(vertices, trim, stations, phases, at, period);
+    return domainSolidMeshImplementation(
+      vertices,
+      trim,
+      stations,
+      phases,
+      at,
+      period,
+    );
   }
 
   /**
@@ -760,7 +824,14 @@ export namespace AutoMovieEngineConstruction {
     period?: number,
     indexed?: boolean,
   ): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
-    return insertSolidMeshPointsImplementation(vertices, constraints, triangles, keeps, period, indexed);
+    return insertSolidMeshPointsImplementation(
+      vertices,
+      constraints,
+      triangles,
+      keeps,
+      period,
+      indexed,
+    );
   }
 
   /**
@@ -849,7 +920,16 @@ export namespace AutoMovieEngineConstruction {
       charts: readonly [number, number][],
     ) => [number, number],
   ): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
-    return legalizeSolidMeshImplementation(vertices, constraints, triangles, period, indexed, occupied, scale, local);
+    return legalizeSolidMeshImplementation(
+      vertices,
+      constraints,
+      triangles,
+      period,
+      indexed,
+      occupied,
+      scale,
+      local,
+    );
   }
 
   /**
@@ -901,7 +981,16 @@ export namespace AutoMovieEngineConstruction {
     last: number,
     period?: number,
   ): IAutoMovieResult<IAutoMovieOpenSolidMeshResult> {
-    return openSolidMeshImplementation(chart, triangles, constraints, trimCount, domainCount, first, last, period);
+    return openSolidMeshImplementation(
+      chart,
+      triangles,
+      constraints,
+      trimCount,
+      domainCount,
+      first,
+      last,
+      period,
+    );
   }
 
   /**
@@ -1146,7 +1235,13 @@ export namespace AutoMovieEngineConstruction {
     indexed?: boolean,
     occupied?: ReadonlySet<string>,
   ): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
-    return triangulateSolidBoundaryImplementation(vertices, walk, period, indexed, occupied);
+    return triangulateSolidBoundaryImplementation(
+      vertices,
+      walk,
+      period,
+      indexed,
+      occupied,
+    );
   }
 
   /**
@@ -1172,6 +1267,12 @@ export namespace AutoMovieEngineConstruction {
     probe: Readonly<AutoMovieVector2Tuple>,
     period?: number,
   ): IAutoMovieResult<boolean> {
-    return witnessSolidChartTriangleImplementation(vertices, edges, edge, probe, period);
+    return witnessSolidChartTriangleImplementation(
+      vertices,
+      edges,
+      edge,
+      probe,
+      period,
+    );
   }
 }

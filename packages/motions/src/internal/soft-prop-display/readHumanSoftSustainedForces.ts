@@ -2,13 +2,14 @@ import type {
   IAutoMovieMotionHumanPerformanceSoft,
   IAutoMovieMotionHumanSustainedForce,
 } from "@automovie/interface";
-import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
+
 import {
   uniqueHumanPerformanceSoftHands as hands,
 } from "../human-performance-reading/uniqueHumanPerformanceSoftHands";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
 import { prepareHumanSoftGripLoad } from "./prepareHumanSoftGripLoad";
 import { readHumanSoftHeldAnchors } from "./readHumanSoftHeldAnchors";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Read the solved grip loads in prop and grip order for one-way display coupling. */
 export function readHumanSoftSustainedForces(
@@ -63,12 +64,7 @@ export function readHumanSoftSustainedForces(
         end: g.end,
         force: {
           type: "rule",
-          read: prepareHumanSoftGripLoad(
-            state,
-            subject,
-            g.subject,
-            g.side,
-          ),
+          read: prepareHumanSoftGripLoad(state, subject, g.subject, g.side),
         },
       });
     }

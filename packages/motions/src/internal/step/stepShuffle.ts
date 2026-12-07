@@ -1,6 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault } from "@automovie/interface";
-import { prepareHumanShuffle } from "../locomotion-shuffle/prepareHumanShuffle";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { prepareHumanShuffle } from "../locomotion-shuffle/prepareHumanShuffle";
 
 /**
  * One fighting-stance step that keeps the stance: the foot nearer the

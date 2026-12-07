@@ -4,11 +4,12 @@ import type {
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 
 /** Prepare the authored walk with its footfalls, cuts and available overlays. */
 export function prepareHumanWalkAction(

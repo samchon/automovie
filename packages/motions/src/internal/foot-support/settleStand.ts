@@ -6,17 +6,18 @@ import type {
   IAutoMovieMotionHumanStandUpright,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareStandClearArms } from "../body-kinematics/prepareStandClearArms";
+import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
+import { STAND_SWAY } from "../locomotion/STAND_SWAY";
+import { prepareStandRoot } from "../locomotion/prepareStandRoot";
+import { sway as humanSkillSway } from "../striking-timing/human-skill/sway";
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { STAND_SWAY } from "../locomotion/STAND_SWAY";
-import { prepareStandClearArms } from "../body-kinematics/prepareStandClearArms";
 import { prepareStandFeet } from "./prepareStandFeet";
 import { prepareStandFeetOffset } from "./prepareStandFeetOffset";
-import { prepareStandRoot } from "../locomotion/prepareStandRoot";
 import { prepareWriteStandFeet } from "./prepareWriteStandFeet";
-import { sway as humanSkillSway } from "../striking-timing/human-skill/sway";
-import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
 
 /**
  * A quiet stance's geometry from its entry, fitted once as data: where each

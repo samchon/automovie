@@ -1,14 +1,20 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanFlightTethered, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanFlightTethered,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
-import type { ITether as IPrepareHumanFlightTetherTether } from "./ITether";
-import { prepareTether as prepareHumanFlightTetherPrepareTether } from "./prepareTether";
-import type { ISpan as IPrepareHumanFlightTetherSpan } from "./ISpan";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IElastic as IPrepareHumanFlightTetherElastic } from "./IElastic";
+import type { ISpan as IPrepareHumanFlightTetherSpan } from "./ISpan";
 import type { IState as IPrepareHumanFlightTetherState } from "./IState";
+import type { ITether as IPrepareHumanFlightTetherTether } from "./ITether";
 import { prepareFree as prepareHumanFlightTetherPrepareFree } from "./prepareFree";
+import { prepareTether as prepareHumanFlightTetherPrepareTether } from "./prepareTether";
 
 /** Prepare the theatrical cord's vertical root trajectory on the named clock. */
 export function prepare<Instant extends string>(
@@ -40,7 +46,9 @@ export function prepare<Instant extends string>(
   );
   const { taut, lowest }: IAutoMovieMotionHumanFlightTethered = prepared.measure;
   const duration: number = end - start;
-  const spans: IPrepareHumanFlightTetherSpan[] = [{ start: 0, read: prepared.free }];
+  const spans: IPrepareHumanFlightTetherSpan[] = [
+    { start: 0, read: prepared.free },
+  ];
   let cursor: number = taut;
   let elastic: IPrepareHumanFlightTetherElastic = prepared.first;
   let cycle: number | undefined;
@@ -50,7 +58,9 @@ export function prepare<Instant extends string>(
     if (cursor + release >= duration) break;
     const leaving: IPrepareHumanFlightTetherState = elastic.read(release);
     const detached: number = cursor + release;
-    const free: (t: number) => IPrepareHumanFlightTetherState = prepareHumanFlightTetherPrepareFree(leaving);
+    const free: (t: number) => IPrepareHumanFlightTetherState = prepareHumanFlightTetherPrepareFree(
+      leaving,
+    );
     spans.push({ start: detached, read: free });
     const next: number = prepared.recapture(leaving);
     const caught: number = detached + next;

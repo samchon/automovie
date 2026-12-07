@@ -6,17 +6,17 @@ import type {
   IAutoMovieFurnishingRelationWall,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";
 import type { IFurnishingRun } from "./IFurnishingRun";
 import type { IFurnishingWallFrame } from "./IFurnishingWallFrame";
-import { claimFurnishingRect } from "./claimFurnishingRect";
-import { furnishingWallFrame } from "./furnishingWallFrame";
-import { reserveFurnishingClearances } from "./reserveFurnishingClearances";
-import { locateFurnishingRect } from "./locateFurnishingRect";
-
+import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 import type { IResolveFurnishingPiecesProps } from "./IResolveFurnishingPiecesProps";
 import type { IResolveFurnishingPiecesResult } from "./IResolveFurnishingPiecesResult";
-import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
+import { claimFurnishingRect } from "./claimFurnishingRect";
+import { furnishingWallFrame } from "./furnishingWallFrame";
+import { locateFurnishingRect } from "./locateFurnishingRect";
+import { reserveFurnishingClearances } from "./reserveFurnishingClearances";
 
 /**
  * Place a room's individually related pieces in record order and reserve the
@@ -136,7 +136,11 @@ export function resolveFurnishingPieces(
       );
     } else {
       const place: IAutoMovieFurnishingRelationWall = piece.place;
-      const frame: IFurnishingWallFrame = furnishingWallFrame(place.wall, width, depth);
+      const frame: IFurnishingWallFrame = furnishingWallFrame(
+        place.wall,
+        width,
+        depth,
+      );
       const gap: number = place.gap ?? 0;
       const offset: number = place.offset ?? 0;
       const lowest: number = piece.bounds.min.y;
@@ -187,8 +191,16 @@ export function resolveFurnishingPieces(
     );
     placed.set(role, placement);
     headings.set(role, heading);
-    reserveFurnishingClearances(id, role, piece, placement, aisle, room, blocked, clearances);
+    reserveFurnishingClearances(
+      id,
+      role,
+      piece,
+      placement,
+      aisle,
+      room,
+      blocked,
+      clearances,
+    );
   }
   return { placed, walls };
 }
-

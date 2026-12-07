@@ -1,10 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAidWalk, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanAidWalk,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { UP } from "../../../reference-frames/UP";
-import { refuse } from "./refuse";
 import type { IAdvance } from "./IAdvance";
 import type { ITrajectory } from "./ITrajectory";
+import { refuse } from "./refuse";
 
 /**
  * Resolve the same lift, touchdown and stationary windows for prop and body.

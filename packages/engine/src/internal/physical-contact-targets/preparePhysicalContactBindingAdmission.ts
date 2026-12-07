@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
+
 import type { IPhysicalContactBindingAdmissionSceneAdmission } from "./IPhysicalContactBindingAdmissionSceneAdmission";
 import type { PhysicalContactBindingAdmissionAdmit } from "./PhysicalContactBindingAdmissionAdmit";
 import type { PhysicalContactBindingAdmissionBody } from "./PhysicalContactBindingAdmissionBody";
@@ -18,10 +19,12 @@ export function preparePhysicalContactBindingAdmission(
   for (const body of bodies)
     if (!receivers.has(body.id)) receivers.set(body.id, body);
   const profiles: PhysicalContactBindingAdmissionProfiles = Object.fromEntries(
-    bodies.map((body: PhysicalContactBindingAdmissionBody): [string, IAutoMoviePhysicalProfile] => [
-      body.id,
-      body.profile,
-    ]),
+    bodies.map(
+      (body: PhysicalContactBindingAdmissionBody): [string, IAutoMoviePhysicalProfile] => [
+        body.id,
+        body.profile,
+      ],
+    ),
   );
   const prepared: Map<PhysicalContactBindingAdmissionBody, PhysicalContactBindingAdmissionAdmit> = new Map();
   return {

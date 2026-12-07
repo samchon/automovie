@@ -11,22 +11,23 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeEquineDraggedLoad } from "../../animals/AutoMovieArchetypeEquineDraggedLoad";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
-import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
-import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
-import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-import { AutoMovieArchetypeEquineDraggedLoad } from "../../animals/AutoMovieArchetypeEquineDraggedLoad";
 import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
+import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
 import { UP } from "../world-axes/UP";
 import { ZERO } from "../world-axes/ZERO";
 import { EQUINE_DRAGGED_LOAD_HALF } from "./EQUINE_DRAGGED_LOAD_HALF";
+import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
+import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
+import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 
 /**
  * Admit trace length and draught, then keep the harness endpoint pairing as the horse's ride advances.
@@ -129,11 +130,7 @@ export function createEquineDraggedLoadArchetype(
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     params.footing === undefined
       ? undefined
-      : prepareQuadrupedFootingArchetype(
-          load.archetype,
-          params.footing,
-          false,
-        );
+      : prepareQuadrupedFootingArchetype(load.archetype, params.footing, false);
   const coupling: IAutoMovieVector3 =
     load.affordance("coupling").frame.translation;
 

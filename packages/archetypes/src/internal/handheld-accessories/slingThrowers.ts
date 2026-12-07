@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IThrowersSlingWool } from "./IThrowersSlingWool";
-import type { ThrowersBuilder } from "./ThrowersBuilder";
 import type { SlingThrowersDrawn } from "./SlingThrowersDrawn";
 import { THROWERS_ESTIMATES } from "./THROWERS_ESTIMATES";
+import type { ThrowersBuilder } from "./ThrowersBuilder";
 
 /**
  * Lay a sling: its two cords from the hand down to the pouch, the finger loop

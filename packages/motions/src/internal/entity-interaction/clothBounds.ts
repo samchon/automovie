@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShapeBounds, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Bound every displayed cloth face and pin by the recorded vertex extrema. */
 export function clothBounds(positions: readonly number[]): IAutoMoviePhysicalShapeBounds.IResult {

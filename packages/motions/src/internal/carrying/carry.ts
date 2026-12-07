@@ -21,9 +21,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { loadedWalkPace } from "./loadedWalkPace";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { CARRY_INTERRUPTS } from "./carry/CARRY_INTERRUPTS";
 import type { CarryInstant } from "./carry/CarryInstant";
@@ -31,6 +30,7 @@ import type { ICarryHold } from "./carry/ICarryHold";
 import type { ICarryPlaces } from "./carry/ICarryPlaces";
 import { carryBetween } from "./carry/carryBetween";
 import { carryPlaces } from "./carry/carryPlaces";
+import { loadedWalkPace } from "./loadedWalkPace";
 
 /**
  * Walking to a floor point while carrying a load or pushing a wheeled one: a
@@ -241,4 +241,3 @@ export function carry(
     ],
   });
 }
-

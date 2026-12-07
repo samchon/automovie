@@ -1,8 +1,13 @@
 import { AutoMovieEnginePolarSector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmTube, IAutoMovieHumanSeamKnot } from "@automovie/interface";
-import { HUMAN_ARM_GUIDES_ANGLES } from "../arm-guides/HUMAN_ARM_GUIDES_ANGLES";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmTube,
+  IAutoMovieHumanSeamKnot,
+} from "@automovie/interface";
+
 import { humanSeamKnotAssemble } from "../../seam/seam-knot/humanSeamKnotAssemble";
 import { humanSeamPublish } from "../../seam/seam/humanSeamPublish";
+import { HUMAN_ARM_GUIDES_ANGLES } from "../arm-guides/HUMAN_ARM_GUIDES_ANGLES";
 
 /**
  * The world control points of the tube's own section at a walk length, a
@@ -49,11 +54,7 @@ export function humanArmTubeControls(
         jet,
       }),
     );
-  const flat: number[] = humanSeamKnotAssemble(
-    count,
-    guides,
-    sectors,
-  );
+  const flat: number[] = humanSeamKnotAssemble(count, guides, sectors);
   const c: AutoMovieVector3Tuple = tube.axis.at(s);
   const [f, g] = tube.frame(s);
   return Array.from(

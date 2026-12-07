@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionPose,
 } from "@automovie/interface";
+
 import { entityFromModel as entityFromModelInternal } from "../internal/entity-preparation/entityFromModel";
 import { prepareEntity as prepareEntityInternal } from "../internal/entity-preparation/prepareEntity";
 import { prepareEntityDraw as prepareEntityDrawInternal } from "../internal/entity-preparation/prepareEntityDraw";

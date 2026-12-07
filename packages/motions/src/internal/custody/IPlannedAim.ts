@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieMotionPropLaunch } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A launch planned toward its target: release velocity, aim and rebound. */
 export interface IPlannedAim {

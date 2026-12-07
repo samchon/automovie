@@ -1,9 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { readStrikingHeldEdgeDirection } from "./readStrikingHeldEdgeDirection";
 import { readStrikingHeldWristOffset } from "./readStrikingHeldWristOffset";

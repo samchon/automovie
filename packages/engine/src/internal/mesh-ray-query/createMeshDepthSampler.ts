@@ -1,4 +1,8 @@
-import type { IAutoMovieCreateMeshDepthSampler, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  IAutoMovieCreateMeshDepthSampler,
+  IAutoMovieMesh,
+} from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IProjectedTriangle } from "./IProjectedTriangle";

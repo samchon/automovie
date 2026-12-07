@@ -1,10 +1,11 @@
 import type { IAutoMovieIntegrateRadialField } from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
-import { clip } from "./clip";
-import { integrate } from "./integrate";
 import type { IRadialIntegral } from "./IRadialIntegral";
 import type { Point } from "./Point";
+import { clip } from "./clip";
+import { integrate } from "./integrate";
 
 export function integrateRadialField(
   props: IAutoMovieIntegrateRadialField.IProps,

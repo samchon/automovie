@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanWalkSteps } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanWalkSteps,
+} from "@automovie/interface";
 
 import { walkWindowsEvents } from "../walk-cadence/walkWindowsEvents";
-import { walkWindowsStance as prepareStance } from "./walkWindowsStance";
-import type { WalkWindowsReadStance as ReadStance } from "./WalkWindowsReadStance";
 import type { IWalkWindows as IWindows } from "./IWalkWindows";
+import type { WalkWindowsReadStance as ReadStance } from "./WalkWindowsReadStance";
+import { walkWindowsStance as prepareStance } from "./walkWindowsStance";
 
 /**
  * The events and contact windows of a gait's footstep plan.

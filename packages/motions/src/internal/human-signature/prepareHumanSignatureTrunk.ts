@@ -1,12 +1,13 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanSignature,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
+
 import type { HumanSignatureJointPointReader } from "./HumanSignatureJointPointReader";
+import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
 import { prepareHumanSignatureJointPoint } from "./prepareHumanSignatureJointPoint";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /**
  * The trunk's inclination: the line from the hip joints' midpoint to the
@@ -21,11 +22,21 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 export function prepareHumanSignatureTrunk(
   reader: IAutoMovieMotionHumanSignature.IHeading,
 ): (t: number) => number {
-  const bones: (t: number) => IAutoMovieResolvedBones = prepareHumanSignatureBones(reader);
-  const leftHip: HumanSignatureJointPointReader = prepareHumanSignatureJointPoint("leftUpperLeg");
-  const rightHip: HumanSignatureJointPointReader = prepareHumanSignatureJointPoint("rightUpperLeg");
-  const leftShoulder: HumanSignatureJointPointReader = prepareHumanSignatureJointPoint("leftUpperArm");
-  const rightShoulder: HumanSignatureJointPointReader = prepareHumanSignatureJointPoint("rightUpperArm");
+  const bones: (t: number) => IAutoMovieResolvedBones = prepareHumanSignatureBones(
+    reader,
+  );
+  const leftHip: HumanSignatureJointPointReader = prepareHumanSignatureJointPoint(
+    "leftUpperLeg",
+  );
+  const rightHip: HumanSignatureJointPointReader = prepareHumanSignatureJointPoint(
+    "rightUpperLeg",
+  );
+  const leftShoulder: HumanSignatureJointPointReader = prepareHumanSignatureJointPoint(
+    "leftUpperArm",
+  );
+  const rightShoulder: HumanSignatureJointPointReader = prepareHumanSignatureJointPoint(
+    "rightUpperArm",
+  );
   const f: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(reader.yaw);
   return (t: number): number => {
     const posed: IAutoMovieResolvedBones = bones(t);

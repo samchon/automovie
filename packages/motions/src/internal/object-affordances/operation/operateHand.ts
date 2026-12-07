@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -12,23 +15,24 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
 import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionClock";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import {
   prepareHumanHandMovingTarget,
 } from "../../hand-kinematics/prepareHumanHandMovingTarget";
 import {
   prepareHumanHandTargetFrame,
 } from "../../hand-kinematics/prepareHumanHandTargetFrame";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareMoving as operateInsertPrepareMoving } from "../../striking-held/operate-insert/prepareMoving";
-import { prepare as operateStatePrepare } from "./operate-state/prepare";
-import type { Bend as OperateHandBend } from "./operate-hand/Bend";
 import { bend as operateHandBend } from "./operate-hand-2/bend";
-import { flatButton } from "./operate-hand/flatButton";
+import type { Bend as OperateHandBend } from "./operate-hand/Bend";
 import type { IOperateHandFrame } from "./operate-hand/IOperateHandFrame";
-import type { IOperateHandResult } from "./operate-hand/IOperateHandResult";
 import type { IOperateHandProps } from "./operate-hand/IOperateHandProps";
+import type { IOperateHandResult } from "./operate-hand/IOperateHandResult";
+import { flatButton } from "./operate-hand/flatButton";
+import { prepare as operateStatePrepare } from "./operate-state/prepare";
 
 /**
  * Prepare an operation's original hand geometry for its actual arm targets and

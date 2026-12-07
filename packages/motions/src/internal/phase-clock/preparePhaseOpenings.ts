@@ -36,7 +36,9 @@ export function preparePhaseOpenings(
       factor === undefined ? 1 : factor(opening),
   );
   const largest: number = Math.max(1, ...weights);
-  const positive: boolean = weights.every((weight: number): boolean => weight > 0);
+  const positive: boolean = weights.every(
+    (weight: number): boolean => weight > 0,
+  );
   return (durations: readonly number[]): readonly number[] | undefined => {
     if (positive === false) return undefined;
     const openings: number[] = new Array<number>(count).fill(0);

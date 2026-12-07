@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionLegged,
   IAutoMovieMotionLeggedFailure,
 } from "@automovie/interface";
+
 import { planLeggedPose } from "../leggedPose-operations/planLeggedPose";
 import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 import { prepareLeggedTableReading } from "../leggedTable-operations/prepareLeggedTableReading";

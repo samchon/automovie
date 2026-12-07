@@ -1,8 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
-import { FIREARM_M1903 } from "./FIREARM_M1903";
 import { FIREARM_AR15 } from "./FIREARM_AR15";
+import { FIREARM_M1903 } from "./FIREARM_M1903";
 
 /**
  * The band a firearm whose own lock time was not found borrows: from the

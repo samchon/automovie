@@ -1,7 +1,7 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
-import { resolvePhysicalPerformanceMode } from "./resolvePhysicalPerformanceMode";
 import { admitPhysicalSupportPattern } from "../physical-support-planning/admitPhysicalSupportPattern";
+import { resolvePhysicalPerformanceMode } from "./resolvePhysicalPerformanceMode";
 
 /**
  * Admit one body's declared controller policy independently of its sampled
@@ -93,11 +93,7 @@ export function admitPhysicalBody(
     const policy: NonNullable<
       IAutoMoviePhysicalSimulationInput.IBody["supportTracking"]
     > = body.supportTracking;
-    admitPhysicalSupportPattern(
-      body.profile,
-      policy.pattern,
-      false,
-    );
+    admitPhysicalSupportPattern(body.profile, policy.pattern, false);
     if (
       ![policy.stiffness, policy.damping, policy.maximumForce].every(
         positive,
@@ -112,11 +108,7 @@ export function admitPhysicalBody(
     const policy: NonNullable<
       IAutoMoviePhysicalSimulationInput.IBody["balance"]
     > = body.balance;
-    admitPhysicalSupportPattern(
-      body.profile,
-      policy.pattern,
-      true,
-    );
+    admitPhysicalSupportPattern(body.profile, policy.pattern, true);
     if (
       Math.abs(input.gravity.y * gravity) <= 0 ||
       ![

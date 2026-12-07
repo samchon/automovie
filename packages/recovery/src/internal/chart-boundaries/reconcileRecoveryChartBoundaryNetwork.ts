@@ -2,6 +2,7 @@ import type {
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartBoundaryNetworkRegistry,
 } from "@automovie/interface";
+
 import {
   augmentRecoveryChartBoundaryNetwork,
 } from "./augmentRecoveryChartBoundaryNetwork";
@@ -23,8 +24,5 @@ export function reconcileRecoveryChartBoundaryNetwork(
     input,
     context,
   );
-  return bindRecoveryChartBoundaryNetwork(
-    input,
-    context,
-  );
+  return bindRecoveryChartBoundaryNetwork(input, context);
 }

@@ -1,5 +1,9 @@
 import { AutoMovieEngineConstructionViews } from "@automovie/engine";
-import type { IAutoMovieConstructionView, IAutoMovieHumanHeadTree, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionView,
+  IAutoMovieHumanHeadTree,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanHeadTreeView } from "./humanHeadTreeView";
 

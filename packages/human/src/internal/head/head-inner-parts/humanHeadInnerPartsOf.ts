@@ -1,10 +1,20 @@
-import { AutoMovieEngineViewSection, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { IAutoMovieHumanHeadDome, IAutoMovieHumanHeadFeatures, IAutoMovieHumanHeadLandmarks, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadPrior, IAutoMovieViewPart } from "@automovie/interface";
-import { HUMAN_HEAD_INNER_PARTS_INSET } from "./HUMAN_HEAD_INNER_PARTS_INSET";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadDome,
+  IAutoMovieHumanHeadFeatures,
+  IAutoMovieHumanHeadLandmarks,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadPrior,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanHeadDomeAttempt } from "../head-dome/humanHeadDomeAttempt";
 import { humanHeadLipPartMidline } from "../head-lip-part/humanHeadLipPartMidline";
-
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import { HUMAN_HEAD_INNER_PARTS_INSET } from "./HUMAN_HEAD_INNER_PARTS_INSET";
 
 /**
  * Every inner part of a person.
@@ -139,10 +149,7 @@ export function humanHeadInnerPartsOf(
   }
 
   // The philtral groove and the mentolabial sulcus, cut from the head mass.
-  const ls: [number, number, number] = humanHeadLipPartMidline(
-    plan,
-    true,
-  );
+  const ls: [number, number, number] = humanHeadLipPartMidline(plan, true);
   const philtral: [number, number, number] = unit([
     m.subnasale[0] - ls[0],
     m.subnasale[1] - ls[1],
@@ -175,10 +182,7 @@ export function humanHeadInnerPartsOf(
       attempts,
     ),
   );
-  const li: [number, number, number] = humanHeadLipPartMidline(
-    plan,
-    false,
-  );
+  const li: [number, number, number] = humanHeadLipPartMidline(plan, false);
   const lowerChord: [number, number, number] = unit([
     li[0] - m.pogonion[0],
     li[1] - m.pogonion[1],
@@ -236,8 +240,8 @@ function part(
   attempts?: IAutoMovieHumanHeadDome.IAttempt[],
 ): IAutoMovieHumanHeadFeatures.IFeature[] {
   const h: number = Math.max(HUMAN_HEAD_INNER_PARTS_INSET + 0.5, height);
-  const e: [number, number, number, number] = extents.map(
-    (x: number): number => Math.max(0.5, Math.abs(x)),
+  const e: [number, number, number, number] = extents.map((x: number): number =>
+    Math.max(0.5, Math.abs(x)),
   ) as [number, number, number, number];
   const dome: Omit<IAutoMovieHumanHeadDome.IDome, "host"> = {
     name,

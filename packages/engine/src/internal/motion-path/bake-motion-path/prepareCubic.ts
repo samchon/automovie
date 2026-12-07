@@ -1,11 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { GAUSS_LEGENDRE_8_NODES } from "../../numeric-integration/GAUSS_LEGENDRE_8_NODES";
 import { GAUSS_LEGENDRE_8_WEIGHTS } from "../../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-
 import type { IPathCubic as ICatmullRomSegmentPathCubic } from "../catmull-rom-segment/IPathCubic";
-import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "./IPreparedCubic";
 import type { IPreparedAxis } from "./IPreparedAxis";
+import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "./IPreparedCubic";
 import { prepareAxis } from "./prepareAxis";
 
 /**

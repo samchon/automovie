@@ -1,10 +1,11 @@
 import { AutoMovieEngineFraming } from "@automovie/engine";
-
-import type { IAutoMovieComputeModelRestExtent, IAutoMovieModel } from "@automovie/interface";
-
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type {
+  IAutoMovieComputeModelRestExtent,
+  IAutoMovieModel,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /**
  * A model's footprint: the floor rectangle of its rest-pose extent, everything

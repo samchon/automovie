@@ -4,6 +4,7 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { boundWorldPoints } from "../world-point-bounds/boundWorldPoints";
 import { enumerateConvexCellVertices } from "./enumerateConvexCellVertices";
 

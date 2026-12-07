@@ -1,11 +1,17 @@
-import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalProfile, IAutoMovieProjectPhysicalTargets, IAutoMovieRigidTransform } from "@automovie/interface";
-import { add as addVector3 } from "../vectors/vector3/add";
-import { length as lengthVector3 } from "../vectors/vector3/length";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalProfile,
+  IAutoMovieProjectPhysicalTargets,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/prepareProjectPhysicalJointRotation";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
-import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/prepareProjectPhysicalJointRotation";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import type { IProjectPhysicalTargetsPlacedJoint } from "./IProjectPhysicalTargetsPlacedJoint";
 
 /**
@@ -41,9 +47,7 @@ export function prepareProjectPhysicalTargets(
         placed.push(joint.child);
         order.push({
           joint,
-          project: prepareProjectPhysicalJointRotation(
-            joint,
-          ),
+          project: prepareProjectPhysicalJointRotation(joint),
           inverse: inverseQuaternion(joint.childFrame.rotation),
         });
       } else waiting.push(joint);
@@ -79,20 +83,14 @@ export function prepareProjectPhysicalTargets(
               joint.parentFrame.rotation,
             ),
           ),
-          multiplyQuaternion(
-            originalChild.rotation,
-            joint.childFrame.rotation,
-          ),
+          multiplyQuaternion(originalChild.rotation, joint.childFrame.rotation),
         );
       const relative: IAutoMovieRigidTransform["rotation"] =
         project(original);
       const rotation: IAutoMovieRigidTransform["rotation"] =
         multiplyQuaternion(
           multiplyQuaternion(
-            multiplyQuaternion(
-              parent.rotation,
-              joint.parentFrame.rotation,
-            ),
+            multiplyQuaternion(parent.rotation, joint.parentFrame.rotation),
             relative,
           ),
           inverse,
@@ -101,15 +99,9 @@ export function prepareProjectPhysicalTargets(
         subtractVector3(
           addVector3(
             parent.position,
-            rotateVectorQuaternion(
-              parent.rotation,
-              joint.parentFrame.position,
-            ),
+            rotateVectorQuaternion(parent.rotation, joint.parentFrame.position),
           ),
-          rotateVectorQuaternion(
-            rotation,
-            joint.childFrame.position,
-          ),
+          rotateVectorQuaternion(rotation, joint.childFrame.position),
         );
       targets[joint.child] = { position, rotation };
       maximumTranslation = Math.max(
@@ -119,10 +111,7 @@ export function prepareProjectPhysicalTargets(
         ),
       );
       const delta: IAutoMovieRigidTransform["rotation"] =
-        multiplyQuaternion(
-          inverseQuaternion(originalChild.rotation),
-          rotation,
-        );
+        multiplyQuaternion(inverseQuaternion(originalChild.rotation), rotation);
       maximumRotation = Math.max(
         maximumRotation,
         2 *

@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionCrowd, type IAutoMovieEngineMotionPlan } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionCrowd,
+  type IAutoMovieEngineMotionPlan,
+} from "@automovie/engine";
+
 import { birds as birdsImplementation } from "../internal/nonhuman-propulsion/flock-motion/birds";
 import { plan as planImplementation } from "../internal/nonhuman-propulsion/flock-motion/plan";
 import { school as schoolImplementation } from "../internal/nonhuman-propulsion/flock-motion/school";

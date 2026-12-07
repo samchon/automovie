@@ -1,8 +1,22 @@
-import { AutoMovieEngineConstructionPortCurve, AutoMovieEngineLoftViewFullSource, AutoMovieEnginePeriodicCubic, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplitBand, IAutoMovieHumanF1NativeRoot, IAutoMovieLoftViewFullSource, IAutoMoviePeriodicCubic, IAutoMovieSolidSurface, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineConstructionPortCurve,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEnginePeriodicCubic,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionSplitBand,
+  IAutoMovieHumanF1NativeRoot,
+  IAutoMovieLoftViewFullSource,
+  IAutoMoviePeriodicCubic,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { readHumanF1RootTargets } from "../f1-native-root-control/readHumanF1RootTargets";
 import { prepareHumanF1RootLevel } from "../f1-native-root-level/prepareHumanF1RootLevel";
 import { prepareHumanRootVectorJet } from "../root-clock/prepareHumanRootVectorJet";
-import { readHumanF1RootTargets } from "../f1-native-root-control/readHumanF1RootTargets";
 
 /*
  * Resolve F1 native root operator correspondences.
@@ -36,9 +50,7 @@ export function resolveHumanF1NativeRoot(
         (station): number => station + placement.stationAdvance,
       );
   const periodic: IAutoMoviePeriodicCubic.IPrepared | undefined =
-    rails.length === 1
-      ? undefined
-      : AutoMovieEnginePeriodicCubic.create(rails);
+    rails.length === 1 ? undefined : AutoMovieEnginePeriodicCubic.create(rails);
   const range: readonly [number, number] =
     periodic === undefined ? [rails[0]!, rails[0]!] : periodic.range();
   if (range[0] < child.domain[0] || range[1] > child.domain[1])
@@ -55,14 +67,7 @@ export function resolveHumanF1NativeRoot(
     try {
       return ring(phase);
     } catch (error: unknown) {
-      throw refusal(
-        error,
-        candidate.name,
-        stage,
-        child.domain,
-        station,
-        phase,
-      );
+      throw refusal(error, candidate.name, stage, child.domain, station, phase);
     }
   }
   const chart: [number, number][] = AutoMovieEngineConstructionPortCurve.chart(
@@ -77,8 +82,7 @@ export function resolveHumanF1NativeRoot(
     period: turn,
     orientation: 1,
     domain: [...child.domain],
-    point: (s: number, t: number): V =>
-      childPoint("operator-child-ring", s, t),
+    point: (s: number, t: number): V => childPoint("operator-child-ring", s, t),
     jet: (s: number, t: number): IAutoMovieSolidSurface.IJet =>
       jet(child, candidate.name, "operator-child-ring-physical2", s, t),
   };

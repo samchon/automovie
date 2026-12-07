@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add, dot } from "../vectors/vector3";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { add, dot } from "../vectors/vector3";
 
 export function preparePhysicalShapeSpan(
   shape: IAutoMoviePhysicalShape,
@@ -33,20 +33,11 @@ export function preparePhysicalShapeSpan(
       shape.transform.rotation,
     );
     const centre: number = dot(
-      add(
-        pose.position,
-        rotateVector(
-          pose.rotation,
-          shape.transform.position,
-        ),
-      ),
+      add(pose.position, rotateVector(pose.rotation, shape.transform.position)),
       axis,
     );
   // The axis in the shape's own frame, so local points project directly.
-    const local: IAutoMovieVector3 = rotateVector(
-      inverse(rotation),
-      axis,
-    );
+    const local: IAutoMovieVector3 = rotateVector(inverse(rotation), axis);
     if (shape.kind === "sphere")
     return [centre - shape.radius, centre + shape.radius];
     if (shape.kind === "capsule") {

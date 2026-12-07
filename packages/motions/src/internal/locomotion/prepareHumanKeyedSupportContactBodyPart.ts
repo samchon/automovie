@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+} from "@automovie/interface";
 
 import type { IPrepareHumanKeyedSupportContactSurface as ISurface } from "./IPrepareHumanKeyedSupportContactSurface";
 

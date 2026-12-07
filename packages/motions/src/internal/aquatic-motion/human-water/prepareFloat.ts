@@ -1,9 +1,13 @@
 import { AutoMovieEngineGravity, AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWater, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWater,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
+import { ZERO } from "../../reference-frames/ZERO";
 import type { ISegment } from "./ISegment";
 import { prepareSegments } from "./prepareSegments";
-import { ZERO } from "../../reference-frames/ZERO";
 
 /** Bind the body and read the highest still placement that supports it. */
 export function prepareFloat(
@@ -18,8 +22,8 @@ export function prepareFloat(
   });
   // The side of an equal-volume cube bounds the equivalent sphere's radius.
   // JoltPhysics 7f019b7, SphereShape::GetSubmergedVolume.
-  const reaches: readonly number[] = segments.map(
-    (segment: ISegment): number => Math.cbrt(segment.volume),
+  const reaches: readonly number[] = segments.map((segment: ISegment): number =>
+    Math.cbrt(segment.volume),
   );
   return (bones: IAutoMovieResolvedBones): number | null => {
     const heights: readonly number[] = segments.map(

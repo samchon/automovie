@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootFrame,
+} from "@automovie/interface";
 
 import { HUMAN_FOOT_CREST_FOREFOOT_KNOTS } from "./HUMAN_FOOT_CREST_FOREFOOT_KNOTS";
 

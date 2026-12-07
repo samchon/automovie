@@ -1,8 +1,12 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanConicSection, IAutoMovieHumanF1 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicSection,
+  IAutoMovieHumanF1,
+} from "@automovie/interface";
+
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicSectionOffsets } from "../../conic/conic-section/humanConicSectionOffsets";
 import { humanConicSectionPrepare } from "../../conic/conic-section/humanConicSectionPrepare";
-import { humanRootMergeExtend } from "../../root-attachment/root-merge/humanRootMergeExtend";
 import { humanTipDomeStart } from "../../conic/tip-dome/humanTipDomeStart";
 import { HUMAN_F1_DIGIT_ROOTS } from "../../digit/f1-digit-roots/HUMAN_F1_DIGIT_ROOTS";
 import { HUMAN_F1_FINGER_INDEX } from "../../digit/f1-fingers/HUMAN_F1_FINGER_INDEX";
@@ -15,6 +19,7 @@ import { HUMAN_F1_TOE_INDEX } from "../../digit/f1-toes/HUMAN_F1_TOE_INDEX";
 import { HUMAN_F1_TOE_LITTLE } from "../../digit/f1-toes/HUMAN_F1_TOE_LITTLE";
 import { HUMAN_F1_TOE_MIDDLE } from "../../digit/f1-toes/HUMAN_F1_TOE_MIDDLE";
 import { HUMAN_F1_TOE_RING } from "../../digit/f1-toes/HUMAN_F1_TOE_RING";
+import { humanRootMergeExtend } from "../../root-attachment/root-merge/humanRootMergeExtend";
 
 /**
  * The least shoulder of a toe's arcs

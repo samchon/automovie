@@ -1,8 +1,13 @@
-import type { IAutoMovieHumanFootPart, IAutoMovieHumanSectionSource, IAutoMovieHumanSiteControls, IAutoMovieViewPart } from "@automovie/interface";
-import { humanFootPartSource } from "./humanFootPartSource";
+import type {
+  IAutoMovieHumanFootPart,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSiteControls,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanSiteControlsNative } from "../../calibration/site-controls/humanSiteControlsNative";
 import { humanSiteControlsPrepare } from "../../calibration/site-controls/humanSiteControlsPrepare";
-
+import { humanFootPartSource } from "./humanFootPartSource";
 
 /**
  * Author the shared local scalar/section/frame declaration directly. Dorsal

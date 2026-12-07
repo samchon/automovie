@@ -33,39 +33,39 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareFitHumanDigits } from "../body-kinematics/prepareFitHumanDigits";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { digitName as measureHumanHandVoiceDigitName } from "../gesture-vocabulary/phrases/measure-human-hand-voice/digitName";
+import { instrumentDigits } from "../gesture-vocabulary/phrases/measure-human-hand-voice/instrumentDigits";
+import { measure as measureHumanHandVoiceMeasure } from "../gesture-vocabulary/phrases/measure-human-hand-voice/measure";
+import type { IHumanVoiceTiming as IPrepareHumanHandVoiceTimingHumanVoiceTiming } from "../gesture-vocabulary/phrases/prepare-human-hand-voice-timing/IHumanVoiceTiming";
+import { arrangeHumanVoiceCrossings } from "../gesture-vocabulary/phrases/prepare-human-hand-voice-timing/arrangeHumanVoiceCrossings";
+import { prepareAuthoredVoiceKeyStroke } from "../gesture-vocabulary/phrases/prepare-human-hand-voice-timing/prepareAuthoredVoiceKeyStroke";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
+import type { IHumanVoiceStrum as IPrepareHumanVoiceStrumHumanVoiceStrum } from "../instrument-performance/prepare-human-voice-strum/IHumanVoiceStrum";
+import type { IHumanVoiceStrumTail as IPrepareHumanVoiceStrumHumanVoiceStrumTail } from "../instrument-performance/prepare-human-voice-strum/IHumanVoiceStrumTail";
+import { checkHumanVoiceStrum } from "../instrument-performance/prepare-human-voice-strum/checkHumanVoiceStrum";
+import { prepare as prepareHumanVoiceStrumPrepare } from "../instrument-performance/prepare-human-voice-strum/prepare";
+import type { IInstrumentDigit as IPrepareInstrumentDigitFitsInstrumentDigit } from "../instrument-performance/prepare-instrument-digit-fits/IInstrumentDigit";
+import { prepare as prepareInstrumentDigitFitsPrepare } from "../instrument-performance/prepare-instrument-digit-fits/prepare";
+import { prepareInstrumentStringContact } from "../instrument-performance/prepareInstrumentStringContact";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
+import { FORWARD as ACROSS } from "../reference-frames/FORWARD";
+import { SIDES } from "../reference-frames/SIDES";
+import { UP } from "../reference-frames/UP";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
-import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import { prepareFitHumanDigits } from "../body-kinematics/prepareFitHumanDigits";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { prepareInstrumentStringContact } from "../instrument-performance/prepareInstrumentStringContact";
-import { measure as measureHumanHandVoiceMeasure } from "../gesture-vocabulary/phrases/measure-human-hand-voice/measure";
-import type { IHumanVoiceStrum as IPrepareHumanVoiceStrumHumanVoiceStrum } from "../instrument-performance/prepare-human-voice-strum/IHumanVoiceStrum";
-import { prepare as prepareHumanVoiceStrumPrepare } from "../instrument-performance/prepare-human-voice-strum/prepare";
-import type { IHumanVoiceTiming as IPrepareHumanHandVoiceTimingHumanVoiceTiming } from "../gesture-vocabulary/phrases/prepare-human-hand-voice-timing/IHumanVoiceTiming";
-import { instrumentDigits } from "../gesture-vocabulary/phrases/measure-human-hand-voice/instrumentDigits";
-import type { IInstrumentDigit as IPrepareInstrumentDigitFitsInstrumentDigit } from "../instrument-performance/prepare-instrument-digit-fits/IInstrumentDigit";
-import { prepare as prepareInstrumentDigitFitsPrepare } from "../instrument-performance/prepare-instrument-digit-fits/prepare";
-import { digitName as measureHumanHandVoiceDigitName } from "../gesture-vocabulary/phrases/measure-human-hand-voice/digitName";
-import { prepareAuthoredVoiceKeyStroke } from "../gesture-vocabulary/phrases/prepare-human-hand-voice-timing/prepareAuthoredVoiceKeyStroke";
-import type { IHumanVoiceStrumTail as IPrepareHumanVoiceStrumHumanVoiceStrumTail } from "../instrument-performance/prepare-human-voice-strum/IHumanVoiceStrumTail";
-import { arrangeHumanVoiceCrossings } from "../gesture-vocabulary/phrases/prepare-human-hand-voice-timing/arrangeHumanVoiceCrossings";
-import { checkHumanVoiceStrum } from "../instrument-performance/prepare-human-voice-strum/checkHumanVoiceStrum";
-import { UP } from "../reference-frames/UP";
-import { FORWARD as ACROSS } from "../reference-frames/FORWARD";
-import { SIDES } from "../reference-frames/SIDES";
 
 /** Prepare wrist, digit and drive curves for an admitted instrument score. */
 export function prepareHumanHandVoice<Instant extends string>(
@@ -869,4 +869,3 @@ function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
     1 / points.length,
   );
 }
-

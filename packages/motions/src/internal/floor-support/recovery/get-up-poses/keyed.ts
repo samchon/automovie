@@ -1,11 +1,12 @@
 import type {
-  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanJoints,
+  IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
-import type { IKeyedAngles } from "./IKeyedAngles";
+
 import {
   HumanHandShape,
 } from "../../../hand-kinematics/presets/HumanHandShape";
+import type { IKeyedAngles } from "./IKeyedAngles";
 
 /**
  * A floor posture from its tilt and symmetric limb angles.

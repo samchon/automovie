@@ -17,14 +17,14 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "./preparePoseBones";
 import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
 import type { IHumanGripPressed } from "../grasp/IHumanGripPressed";
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
-import { prepareHumanGripPhalanges } from "./prepareHumanGripPhalanges";
+import { humanHandOf } from "./humanHandOf";
 import type { IGroup } from "./prepare-human-grip-clearance/IGroup";
 import type { IStaged } from "./prepare-human-grip-clearance/IStaged";
-import { humanHandOf } from "./humanHandOf";
+import { prepareHumanGripPhalanges } from "./prepareHumanGripPhalanges";
+import { preparePoseBones } from "./preparePoseBones";
 
 /**
  * Prepare a hand's clearance from an object: the least signed distance from

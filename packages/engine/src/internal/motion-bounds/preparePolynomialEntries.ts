@@ -1,16 +1,21 @@
-import { addMotionKeyFractions, MOTION_KEY_ZERO, scaleMotionKeyFraction, subtractMotionKeyFractions, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import {
+  MOTION_KEY_ZERO,
+  addMotionKeyFractions,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import { encloseUnitPolynomialRoots } from "../exact-polynomials/solveUnitPolynomialRoots";
-
 import type { AnalyticCenterPath } from "./AnalyticCenterPath";
 import type { Cubic } from "./Cubic";
+import type { FractionVector } from "./FractionVector";
+import type { IHermiteCell } from "./IHermiteCell";
+import type { IPolynomialEntry } from "./IPolynomialEntry";
+import type { Scalar } from "./Scalar";
 import { difference } from "./difference";
 import { dot } from "./dot";
 import { firstEndingAfter } from "./firstEndingAfter";
-import type { IHermiteCell } from "./IHermiteCell";
-import type { IPolynomialEntry } from "./IPolynomialEntry";
 import { restrictCenter } from "./restrictCenter";
-import type { Scalar } from "./Scalar";
-import type { FractionVector } from "./FractionVector";
 
 /** Certifies the zero set of the relative Hermite sphere gap at path bind. */
 export function preparePolynomialEntries(
@@ -34,11 +39,14 @@ export function preparePolynomialEntries(
   for (let from: number = start; from < end; ) {
     const to: number = Math.min(left[i]?.end ?? end, right[j]?.end ?? end, end);
     const epoch: Scalar = toMotionKeyFraction(from);
-    const duration: Scalar = subtractMotionKeyFractions(toMotionKeyFraction(to), epoch);
+    const duration: Scalar = subtractMotionKeyFractions(
+      toMotionKeyFraction(to),
+      epoch,
+    );
     const p: Cubic = restrictCenter(a, left[i], from, epoch, duration);
     const q: Cubic = restrictCenter(b, right[j], from, epoch, duration);
-    const delta: readonly FractionVector[] = q.map((v: FractionVector, k: number): FractionVector =>
-      difference(v, p[k]!),
+    const delta: readonly FractionVector[] = q.map(
+      (v: FractionVector, k: number): FractionVector => difference(v, p[k]!),
     );
     const squaredGap: Scalar[] = new Array<Scalar>(7).fill(MOTION_KEY_ZERO);
     squaredGap[0] = scaleMotionKeyFraction(radiusSquare, -1n);

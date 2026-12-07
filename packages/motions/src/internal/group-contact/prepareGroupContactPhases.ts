@@ -16,7 +16,9 @@ export function prepareGroupContactPhases<Link extends IHumanGroupContactWindow>
   if (edges.length === 0) return () => NO_EDGES;
   if (edges.length === 1) {
     const edge: Link = edges[0]!;
-    return (start, end) => edge.start <= start && end <= edge.end ? edges : NO_EDGES;
+    return (start, end) => edge.start <= start && end <= edge.end
+      ? edges
+      : NO_EDGES;
   }
   const openings: Map<number, Link[]> = new Map();
   const closings: Set<number> = new Set();

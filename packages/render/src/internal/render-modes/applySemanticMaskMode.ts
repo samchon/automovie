@@ -1,9 +1,9 @@
 import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
 import * as THREE from "three";
 
-import { applySceneSemanticMask } from "../semantic-mask/applySceneSemanticMask";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/IAutoMovieRenderSemanticMaskHandle";
+import { applySceneSemanticMask } from "../semantic-mask/applySceneSemanticMask";
 
 /**
  * Mask pass over the stable semantic palette the scene was handed.

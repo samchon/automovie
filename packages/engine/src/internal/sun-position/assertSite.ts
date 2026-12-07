@@ -1,4 +1,5 @@
 import type { IAutoMovieSolveSunPosition } from "@automovie/interface";
+
 import { integerWithin } from "./integerWithin";
 
 /*
@@ -38,10 +39,7 @@ export function assertSite(
       "utc.day must be an integer within the month",
     ],
     [integerWithin(utc.hour, 0, 23), "utc.hour must be an integer 0 to 23"],
-    [
-      integerWithin(utc.minute, 0, 59),
-      "utc.minute must be an integer 0 to 59",
-    ],
+    [integerWithin(utc.minute, 0, 59), "utc.minute must be an integer 0 to 59"],
     [utc.second >= 0 && utc.second <= 60, "utc.second must be within [0, 60]"],
   ];
   for (const [valid, message] of checks)

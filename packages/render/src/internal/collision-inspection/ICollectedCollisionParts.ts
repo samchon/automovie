@@ -1,6 +1,7 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
-import type { ICollisionPartSurface } from "./ICollisionPartSurface";
+
 import type { ICollisionPartOwner } from "./ICollisionPartOwner";
+import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 
 /**
  * Parts, their drawn surfaces and collection coverage.

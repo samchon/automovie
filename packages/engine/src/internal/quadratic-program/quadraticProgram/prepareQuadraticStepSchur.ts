@@ -1,8 +1,9 @@
-import type { QuadraticData } from "./QuadraticData";
-import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
-import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
 import { type IAutoMovieQuadraticState } from "@automovie/interface";
+
 import { addCompensatedProduct } from "../addCompensatedProduct";
+import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
+import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
+import type { QuadraticData } from "./QuadraticData";
 
 const SPLIT_FACTOR: number = 2 ** 27 + 1;
 const SAFE_OPERAND_BOUND: number = 2 ** 500;
@@ -38,7 +39,9 @@ export function prepareQuadraticStepSchur(
   for (let column: number = 0; column < n; column++) {
     const xi: number = stateX[column]! / tau;
     const ci: number = constant[column]!;
-    const pxi: number = px !== undefined ? px[column]! / tau : dataP[column]! * xi;
+    const pxi: number = px !== undefined
+      ? px[column]! / tau
+      : dataP[column]! * xi;
     normalizedHessian[column] = pxi;
     const negQ: number = -dataQ[column]!;
     const neg2Pxi: number = -2 * pxi;

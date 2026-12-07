@@ -1,9 +1,17 @@
-import type { AutoMovieHumanoidBone, IAutoMovieArmChainFault, IAutoMovieBone, IAutoMovieJointAxes, IAutoMovieSkeleton, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieArmChainFault,
+  IAutoMovieBone,
+  IAutoMovieJointAxes,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { cross, length, normalize } from "../vectors/vector3";
-import { axisText } from "./axisText";
 import { PARALLEL_SINE } from "./PARALLEL_SINE";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
+import { axisText } from "./axisText";
 
 export function armChainFault(
   skeleton: IAutoMovieSkeleton,
@@ -37,12 +45,7 @@ export function armChainFault(
   const hingeLength: number = length(flexion);
   if (hingeLength < 1e-6) return null;
 
-  const sine: number = length(
-    cross(
-      normalize(flexion),
-      normalize(fore),
-    ),
-  );
+  const sine: number = length(cross(normalize(flexion), normalize(fore)));
   if (sine >= PARALLEL_SINE) return null;
 
   return {

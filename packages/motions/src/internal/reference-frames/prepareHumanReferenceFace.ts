@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
 import type { IHumanPreparedMaterialContactSite } from "../material-contact/site/IHumanPreparedMaterialContactSite";
 import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";

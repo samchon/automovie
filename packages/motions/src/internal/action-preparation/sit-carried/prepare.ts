@@ -1,10 +1,25 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanSeated, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieMotionHumanProp, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieHumanLimbGoal } from "@automovie/interface";
-import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { SitCarriedContext } from "./SitCarriedContext";
-import type { Pose as SitCarriedPose } from "./Pose";
+import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
 import type { IFootSupport } from "./IFootSupport";
+import type { Pose as SitCarriedPose } from "./Pose";
+import type { SitCarriedContext } from "./SitCarriedContext";
 import { prepareGroundWindows } from "./prepareGroundWindows";
 
 /**

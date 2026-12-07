@@ -12,7 +12,10 @@ export function humanNeckSourcePerimeter(
   order: number,
 ): number {
   let sum: number = 0;
-  let previous: [number, number] = [aspect * humanNeckSourceEven(ring.x, 0), humanNeckSourceOdd(ring.z, 0)];
+  let previous: [number, number] = [
+    aspect * humanNeckSourceEven(ring.x, 0),
+    humanNeckSourceOdd(ring.z, 0),
+  ];
   for (let j: number = 1; j <= order; j++) {
     const phase: number = (2 * Math.PI * j) / order;
     const next: [number, number] = [

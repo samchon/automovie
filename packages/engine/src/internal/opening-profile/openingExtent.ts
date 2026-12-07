@@ -1,8 +1,12 @@
-import type { IAutoMovieOpeningExtent, IAutoMovieOpeningProfile, IAutoMoviePolygonBounds } from "@automovie/interface";
+import type {
+  IAutoMovieOpeningExtent,
+  IAutoMovieOpeningProfile,
+  IAutoMoviePolygonBounds,
+} from "@automovie/interface";
 
 import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
-import { polygonBounds } from "../planar-outline/polygonBounds";
 import { outlineHull } from "../planar-outline/outlineHull";
+import { polygonBounds } from "../planar-outline/polygonBounds";
 
 export function openingExtent(
   profile: IAutoMovieOpeningProfile,

@@ -1,5 +1,5 @@
-import { prepareVertices } from "./prepareVertices";
 import { prepareBoundaryLength } from "./prepareBoundaryLength";
+import { prepareVertices } from "./prepareVertices";
 
 /**
  * Prepare the closed perimeter of the projected convex envelope in the input

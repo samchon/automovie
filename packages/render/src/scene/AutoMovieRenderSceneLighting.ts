@@ -1,5 +1,6 @@
 import type { IAutoMovieLight } from "@automovie/interface";
 import type * as THREE from "three";
+
 import { applySceneLightState } from "../internal/environment-lighting/applySceneLightState";
 
 /** Public operations for Auto Movie Render Scene Lighting. */

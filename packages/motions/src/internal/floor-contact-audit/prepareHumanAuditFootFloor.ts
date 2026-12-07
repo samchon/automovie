@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanAuditMotion,
+} from "@automovie/interface";
+
 import type { FeetPart } from "./FeetPart";
 import type { HumanAuditFloor } from "./HumanAuditFloor";
 import type { IHumanAuditBearing } from "./IHumanAuditBearing";
@@ -29,9 +33,11 @@ export function prepareHumanAuditFootFloor(
     for (const b of bearing) {
       if (b.holds(t)) return readLowerHumanAuditFloor(floor, b.ground);
       if (b.end <= t && (last === undefined || b.end > last.end)) last = b;
-      if (b.start > t && (next === undefined || b.start < next.start))
-        next = b;
+      if (b.start > t && (next === undefined || b.start < next.start)) next = b;
     }
-    return readLowerHumanAuditFloor(readLowerHumanAuditFloor(floor, last?.ground ?? null), next?.ground ?? null);
+    return readLowerHumanAuditFloor(
+      readLowerHumanAuditFloor(floor, last?.ground ?? null),
+      next?.ground ?? null,
+    );
   };
 }

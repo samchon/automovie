@@ -6,8 +6,8 @@ import {
   type IAutoMovieSequence,
 } from "@automovie/interface";
 
-import type { IEditorialMarkerTimelineProps } from "./IEditorialMarkerTimelineProps";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { IEditorialMarkerTimelineProps } from "./IEditorialMarkerTimelineProps";
 
 export function sequenceEditorialMarkerTimeline(
   sequence: Pick<IAutoMovieSequence, "shots">,
@@ -49,10 +49,7 @@ export function sequenceEditorialMarkerTimeline(
         marker.startSeconds,
         sourceStart,
       );
-      const retainedEndSeconds: number = Math.min(
-        marker.endSeconds,
-        sourceEnd,
-      );
+      const retainedEndSeconds: number = Math.min(marker.endSeconds, sourceEnd);
       if (
         isPoint
           ? marker.startSeconds < sourceStart ||

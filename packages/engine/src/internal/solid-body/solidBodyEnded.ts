@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidBody, IAutoMovieSolidCycle } from "@automovie/interface";
+import type {
+  IAutoMovieSolidBody,
+  IAutoMovieSolidCycle,
+} from "@automovie/interface";
 
 export function solidBodyEnded(
   body: IAutoMovieSolidBody.IBody,

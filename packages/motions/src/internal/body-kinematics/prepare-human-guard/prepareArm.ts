@@ -1,21 +1,22 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanGuard,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieVector3,
-  IAutoMovieResolvedBones,
-  IAutoMovieHumanLimbGoal,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGuard,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IArm } from "./IArm";
 import type { IFist } from "./IFist";
-import { prepareHumanGuardFist } from "./prepareHumanGuardFist";
 import type { IGlove } from "./IGlove";
+import { prepareHumanGuardFist } from "./prepareHumanGuardFist";
 import { prepareHumanGuardGlove } from "./prepareHumanGuardGlove";
 
 /**

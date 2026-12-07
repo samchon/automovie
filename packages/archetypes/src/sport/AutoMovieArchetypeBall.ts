@@ -1,14 +1,13 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeOvalBall } from "./AutoMovieArchetypeOvalBall";
-import { AutoMovieArchetypePuck } from "./AutoMovieArchetypePuck";
-import { AutoMovieArchetypeSphericalBall } from "./AutoMovieArchetypeSphericalBall";
 import { BALL_BUILD_BANDS } from "../internal/ball-equipment/BALL_BUILD_BANDS";
 import { BALL_BUILD_COLORS } from "../internal/ball-equipment/BALL_BUILD_COLORS";
 import { BALL_BUILD_KINDS } from "../internal/ball-equipment/BALL_BUILD_KINDS";
 import { BALL_BUILD_TWO_HANDS } from "../internal/ball-equipment/BALL_BUILD_TWO_HANDS";
 import { BALL_BUILD_UNITS } from "../internal/ball-equipment/BALL_BUILD_UNITS";
-
 import { createBallArchetype } from "../internal/seeded-parameters/createBallArchetype";
+import { AutoMovieArchetypeOvalBall } from "./AutoMovieArchetypeOvalBall";
+import { AutoMovieArchetypePuck } from "./AutoMovieArchetypePuck";
+import { AutoMovieArchetypeSphericalBall } from "./AutoMovieArchetypeSphericalBall";
 
 /** Constructs the ball archetype from its recipe. */
 export namespace AutoMovieArchetypeBall {

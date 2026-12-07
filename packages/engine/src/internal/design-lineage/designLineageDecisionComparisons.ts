@@ -20,9 +20,7 @@ export function designLineageDecisionComparisons(
     throw new Error(
       `design lineage "${lineage.id}" has no decision "${decision}"`,
     );
-  const options: string[] = [...found.options].sort(
-    compareCodeUnits,
-  );
+  const options: string[] = [...found.options].sort(compareCodeUnits);
   const comparisons: IAutoMovieDesignComparison[] = [];
   for (let index: number = 0; index < options.length; ++index)
     for (let other: number = index + 1; other < options.length; ++other)

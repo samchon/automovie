@@ -13,13 +13,5 @@ export function positive(
   label: string,
   value: number,
 ): void {
-  return validateRange(
-    value,
-    path,
-    0,
-    Infinity,
-    label,
-    out.items,
-    false,
-  );
+  return validateRange(value, path, 0, Infinity, label, out.items, false);
 }

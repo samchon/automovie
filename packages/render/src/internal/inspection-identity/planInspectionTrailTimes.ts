@@ -1,4 +1,5 @@
 import type { IAutoMoviePlanInspectionTrailTimesProps } from "@automovie/interface";
+
 import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "../diagnostic-overlays/MAXIMUM_INSPECTION_TRAIL_SAMPLES";
 
 /**

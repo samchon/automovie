@@ -1,13 +1,23 @@
-import type { AutoMovieHumanSex, IAutoMovieHumanEyeSeat, IAutoMovieHumanHeadComposer, IAutoMovieHumanHeadInputs, IAutoMovieHumanHeadLane, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadPlacement, IAutoMovieHumanHeadPrior, IAutoMovieHumanNeckSource } from "@automovie/interface";
-import { HUMAN_HEAD_LANE_SEARCH } from "./HUMAN_HEAD_LANE_SEARCH";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanEyeSeat,
+  IAutoMovieHumanHeadComposer,
+  IAutoMovieHumanHeadInputs,
+  IAutoMovieHumanHeadLane,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadPlacement,
+  IAutoMovieHumanHeadPrior,
+  IAutoMovieHumanNeckSource,
+} from "@automovie/interface";
+
 import { humanHeadAnchorsOf } from "../head-anchors/humanHeadAnchorsOf";
 import { humanHeadComposerPrepare } from "../head-composer/humanHeadComposerPrepare";
 import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
 import { humanHeadNeckScalarsAxis } from "../head-neck-scalars/humanHeadNeckScalarsAxis";
 import { humanHeadOriginalSourcesCreate } from "../head-original-sources/humanHeadOriginalSourcesCreate";
 import { humanHeadPoseCreate } from "../head-pose/humanHeadPoseCreate";
-
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import { HUMAN_HEAD_LANE_SEARCH } from "./HUMAN_HEAD_LANE_SEARCH";
 
 /**
  * Prepare the exact material source and body/appearance records first.
@@ -39,11 +49,7 @@ export function humanHeadLanePrepare(
       places,
     );
   const originals: IAutoMovieHumanHeadLane.IPrepared["originals"] =
-    humanHeadOriginalSourcesCreate(
-      source,
-      inputs.head.earPair,
-      places,
-    ).request;
+    humanHeadOriginalSourcesCreate(source, inputs.head.earPair, places).request;
   const plan: IAutoMovieHumanHeadLayout = source.layout;
   const face: IAutoMovieHumanHeadPrior.IFace =
     HUMAN_HEAD_PRIOR_PRIOR.face;

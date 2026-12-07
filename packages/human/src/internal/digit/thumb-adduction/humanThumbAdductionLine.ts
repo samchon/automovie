@@ -1,11 +1,9 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import type { AutoMovieHumanThumbAdduction } from "../../../generation/AutoMovieHumanThumbAdduction";
-import { HUMAN_THUMB_ADDUCTION_STEP } from "./HUMAN_THUMB_ADDUCTION_STEP";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-
-
-type ICandidate = AutoMovieHumanThumbAdduction.ICandidate;
+import { HUMAN_THUMB_ADDUCTION_STEP } from "./HUMAN_THUMB_ADDUCTION_STEP";
 
 /**
  * The nearest clear candidate to the index line.
@@ -35,3 +33,5 @@ export function humanThumbAdductionLine(
   }
   return { share: 0, along: own };
 }
+
+type ICandidate = AutoMovieHumanThumbAdduction.ICandidate;

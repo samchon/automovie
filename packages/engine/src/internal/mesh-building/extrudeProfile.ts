@@ -1,4 +1,9 @@
-import type { IAutoMovieExtrudeProfile, IAutoMovieMesh, IAutoMovieProfilePoint } from "@automovie/interface";
+import type {
+  IAutoMovieExtrudeProfile,
+  IAutoMovieMesh,
+  IAutoMovieProfilePoint,
+} from "@automovie/interface";
+
 import { positive } from "../geometry-admission/positive";
 import { meshOf } from "./meshOf";
 import { profileHull } from "./profileHull";

@@ -1,12 +1,22 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionTrajectory, IAutoMovieMotionFrameSample } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineKeyframeSearch } from "../../math/index";
-import { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "../../math/index";
+import { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import type { AutoMovieEngineMotionJet } from "../../motion/AutoMovieEngineMotionJet";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { IAxialMotion } from "./IAxialMotion";
-import type { IReversePulse } from "./IReversePulse";
 import type { IAxialState } from "./IAxialState";
+import type { IReversePulse } from "./IReversePulse";
 
 /**
  * Plans a run of pulses, each a contraction, a refill and a coast.
@@ -226,11 +236,7 @@ export function jetPrepare(
   function frame(distance: number, speed: number, acceleration: number): IAutoMovieMotionFrameSample {
     return {
       transform: {
-        position: AutoMovieEngineVector3.addScaled(
-          origin,
-          direction,
-          distance,
-        ),
+        position: AutoMovieEngineVector3.addScaled(origin, direction, distance),
         rotation: { ...rotation },
       },
       velocity: AutoMovieEngineVector3.scale(direction, speed),

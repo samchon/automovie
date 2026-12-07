@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import { preparePhysicalAuthoredCenter } from "./preparePhysicalAuthoredCenter";
 

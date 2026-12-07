@@ -9,11 +9,11 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
+import { humanArmSwingAbduction as abduction } from "../humanArmSwingAbduction";
 import { HUMAN_ARM_SWING_SPAN } from "./HUMAN_ARM_SWING_SPAN";
 import type {
   IPreparedHumanArmSwingClearance as IPreparedSwingClearance,
 } from "./IPreparedHumanArmSwingClearance";
-import { humanArmSwingAbduction as abduction } from "../humanArmSwingAbduction";
 import {
   prepareHumanArmSwingClearance as prepareCleared,
 } from "./prepareHumanArmSwingClearance";

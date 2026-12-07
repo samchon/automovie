@@ -1,13 +1,13 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
+import type { Prop } from "../Prop";
 import type { IPropDemand } from "./IPropDemand";
 import type { IPropSample } from "./IPropSample";
 import type { ISiteSample } from "./ISiteSample";
-import type { Prop } from "../Prop";
-import { prepareDisplayTravel } from "./prepareDisplayTravel";
-
 import type { DisplayedProp } from "./prepare-display-prop/DisplayedProp";
 import type { IDisplayPropReader } from "./prepare-display-prop/IDisplayPropReader";
 import { prepareIndependentPropFrame } from "./prepare-display-prop/prepareIndependentPropFrame";
+import { prepareDisplayTravel } from "./prepareDisplayTravel";
 
 /** Bind a prop's display frame, travel and material sites for its demanded reads. */
 export function prepareDisplayProp(demand: IPropDemand): IDisplayPropReader {

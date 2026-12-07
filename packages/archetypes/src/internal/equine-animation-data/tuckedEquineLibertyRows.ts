@@ -1,12 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IEquineBodyPoseFolded } from "../equine-body-placement/IEquineBodyPoseFolded";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { partEquineModel } from "../equine-body-placement/partEquineModel";
@@ -65,10 +69,7 @@ export function tuckedEquineLibertyRows<Id extends string, D extends string>(
   let height: number = level;
   for (let pass: number = 0; pass < EQUINE_LIBERTY_CONSTANTS_SETTLE; pass++) {
     const slope: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        { ...hip, y: height },
-        stifleAt(height),
-      ),
+      AutoMovieEngineVector3.subtract({ ...hip, y: height }, stifleAt(height)),
     );
     height = Math.max(level, floor + dropEquineLibertyRows(bars[1]!, slope));
   }

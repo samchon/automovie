@@ -1,19 +1,20 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingAdvance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import {
-  prepareResolveHumanTrunk,
-} from "../trunk-pose/prepareResolveHumanTrunk";
+
 import {
   prepareStrikingAdvanceStance,
 } from "../striking-travel/prepareStrikingAdvanceStance";
 import {
   readStrikingAdvanceTravel,
 } from "../striking-travel/readStrikingAdvanceTravel";
+import {
+  prepareResolveHumanTrunk,
+} from "../trunk-pose/prepareResolveHumanTrunk";
 import type {
   ShoulderContext,
 } from "./prepare-striking-blade-shoulder/ShoulderContext";

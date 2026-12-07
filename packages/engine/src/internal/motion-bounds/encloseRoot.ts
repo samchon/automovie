@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
 import { binary64TimeGrid } from "../exact-polynomials/solveUnitPolynomialRoots";
 
 /** Bisects the ordered binary64 grid as AutoMovieEngineCanonicalBoundary64 does. */

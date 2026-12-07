@@ -1,11 +1,15 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanConicLoft, IAutoMovieHumanNail } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanNail,
+} from "@automovie/interface";
+
 import { humanConicSectionBilateral } from "../../conic/conic-section/humanConicSectionBilateral";
+import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 import { humanNailSink } from "./humanNailSink";
 import { humanNailStep } from "./humanNailStep";
 import { humanNailTabled } from "./humanNailTabled";
-
-import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 
 /**
  * The bed's net spacing over the ramp's half width: a roll is resolved by
@@ -373,7 +377,10 @@ export function humanNailCreate(
     const levelDorsal: AutoMovieVector3Tuple = unit(
       mix(frame.dorsal, Math.cos(move[0]!), cut.lateral, Math.sin(move[0]!)),
     );
-    const sideways: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(frame.distal, levelDorsal);
+    const sideways: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      frame.distal,
+      levelDorsal,
+    );
     // The joint's foot on the fitted line is its origin, so distances along stay counted from the joint: sideways steps taken on
     // turning axes add up to a step along them.
     const distal: AutoMovieVector3Tuple = unit(
@@ -625,10 +632,7 @@ export function humanNailCreate(
     // The edge's depth under the crown: the bed's own here and the plate's own share of the published difference. A bed that is flat
     // or hollow across leaves a plate as good as flat, on a radius of a thousand widths. The section's circle is the one through
     // its crown and its two edges: a chord `2 e` with the sagitta `s` lies on the radius `(e^2 + s^2) / (2 s)`.
-    const share: number = Math.max(
-      0,
-      Math.min(1, (x - fold) / (free - fold)),
-    );
+    const share: number = Math.max(0, Math.min(1, (x - fold) / (free - fold)));
     const height: number = cut.find(middle).height;
     const sagitta: number = Math.max(
       (e * e) / (2000 * width),
@@ -1009,12 +1013,7 @@ export function humanNailCreate(
     }
     return out;
   }
-  const heights: number[] = fill(
-    rows,
-    net.stations[0],
-    net.stations[1],
-    false,
-  );
+  const heights: number[] = fill(rows, net.stations[0], net.stations[1], false);
   // The free edge's strip: the bed's window round the digit, and along it from two ramps and three of its own cells before the
   // apex to three cells past it; its cells along are a quarter of the step's length, one thickness (the lofting skill's rule).
   const fine: number = proportions.thickness / 4;
@@ -1022,10 +1021,7 @@ export function humanNailCreate(
     frontLeast - 2 * ramp - 3 * fine,
     frontMost + 3 * fine,
   );
-  const lines: number = Math.max(
-    7,
-    Math.ceil((band[1] - band[0]) / fine) + 3,
-  );
+  const lines: number = Math.max(7, Math.ceil((band[1] - band[0]) / fine) + 3);
   const steps: number[] = fill(lines, band[0], band[1], true);
   const visible: ISection[] = sections.filter(
     (_: unknown, i: number): boolean => stations[i]! >= fold,
@@ -1227,13 +1223,20 @@ function reader(
   skin: IAutoMovieHumanNail.ISkin,
   frame: IAutoMovieHumanNail.IFrame,
 ): IReader {
-  const lateral: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(frame.distal, frame.dorsal);
+  const lateral: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+    frame.distal,
+    frame.dorsal,
+  );
   function at(station: number, phase: number): AutoMovieVector3Tuple {
     const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
       skin.point(station, phase),
       frame.origin,
     );
-    return [AutoMovieEngineSolidVector.dot(d, frame.distal), AutoMovieEngineSolidVector.dot(d, frame.dorsal), AutoMovieEngineSolidVector.dot(d, lateral)];
+    return [
+      AutoMovieEngineSolidVector.dot(d, frame.distal),
+      AutoMovieEngineSolidVector.dot(d, frame.dorsal),
+      AutoMovieEngineSolidVector.dot(d, lateral),
+    ];
   }
   // The distance along grows with the station on the distal segment, so a bisection finds the station. Twenty-four halvings take a
   // distal segment of 30 mm under 2e-6 mm, the chord error of the net a digit's skin is read on (`AutoMovieHumanF1Nails`).

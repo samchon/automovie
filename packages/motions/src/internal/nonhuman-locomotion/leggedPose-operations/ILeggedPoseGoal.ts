@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionStride, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionStride,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A foot's goal at one second. */
 export interface ILeggedPoseGoal {

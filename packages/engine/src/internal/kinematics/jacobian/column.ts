@@ -14,8 +14,5 @@ export function column(
   // column at the world origin is o × w (spatial/motion-dense.hxx,
   // se3Action_impl), so the point column is w × (p - o).
   // A transported direction uses the same angular column without translation.
-  return scale(
-    cross(axis, offset),
-    DEG2RAD,
-  );
+  return scale(cross(axis, offset), DEG2RAD);
 }

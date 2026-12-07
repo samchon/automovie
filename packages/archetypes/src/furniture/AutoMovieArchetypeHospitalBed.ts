@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-
 import { createHospitalBedArchetype } from "../internal/bed-geometry/createHospitalBedArchetype";
+import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
 /** Constructs a caster hospital bed with a patient surface and fixed side rails. */
 export namespace AutoMovieArchetypeHospitalBed {

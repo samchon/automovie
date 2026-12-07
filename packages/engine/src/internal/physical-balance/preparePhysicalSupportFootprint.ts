@@ -1,8 +1,15 @@
-import type { IAutoMovieFootfallPattern, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFootfallPattern,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
-import { collectPhysicalSupportColliders } from "./collectPhysicalSupportColliders";
 import { PHYSICAL_STANCE_BALANCE_LIFT } from "../physical-stance/PHYSICAL_STANCE_BALANCE_LIFT";
 import type { IPhysicalSupportFootprintSegmentOutline } from "./IPhysicalSupportFootprintSegmentOutline";
+import { collectPhysicalSupportColliders } from "./collectPhysicalSupportColliders";
 import { prepareShapePoints } from "./prepareShapePoints";
 
 /**

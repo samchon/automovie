@@ -1,5 +1,5 @@
-import type { IMobile } from "./IMobile";
 import type { IFixed } from "./IFixed";
+import type { IMobile } from "./IMobile";
 
 /*
  * One factor of the product, in its original order.

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionSlot } from "@automovie/interface";
+
 import type { ISlotSweepEvent } from "./ISlotSweepEvent";
 
 /**

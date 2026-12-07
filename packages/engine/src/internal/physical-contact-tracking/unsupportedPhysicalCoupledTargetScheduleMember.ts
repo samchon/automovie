@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
+
 import type { PhysicalCoupledTargetScheduleBody } from "./PhysicalCoupledTargetScheduleBody";
 import type { PhysicalCoupledTargetScheduleTarget } from "./PhysicalCoupledTargetScheduleTarget";
 

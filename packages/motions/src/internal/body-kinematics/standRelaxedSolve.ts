@@ -13,22 +13,22 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { readHumanBone } from "./readHumanBone";
-import { HUMAN_BONES_SHOULDERS } from "./HUMAN_BONES_SHOULDERS";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { prepareStandStance } from "../foot-support/prepareStandStance";
 import {
   prepareHumanDigitColliders,
 } from "../hand-kinematics/prepareHumanDigitColliders";
-import { preparePoseBones } from "./preparePoseBones";
 import { prepareTestHumanDigitPenetration } from "../hand-kinematics/prepareTestHumanDigitPenetration";
-import { prepareStandStance } from "../foot-support/prepareStandStance";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { HUMAN_BONES_SHOULDERS } from "./HUMAN_BONES_SHOULDERS";
+import { preparePoseBones } from "./preparePoseBones";
+import { readHumanBone } from "./readHumanBone";
+import type { IHangingParts } from "./stand-relaxed-solve/IHangingParts";
+import type { IHangingResolved } from "./stand-relaxed-solve/IHangingResolved";
 import { prepareHanging } from "./stand-relaxed-solve/prepareHanging";
+import { prepareHangingParts } from "./stand-relaxed-solve/prepareHangingParts";
 import {
   prepareHangingResolved,
 } from "./stand-relaxed-solve/prepareHangingResolved";
-import type { IHangingResolved } from "./stand-relaxed-solve/IHangingResolved";
-import type { IHangingParts } from "./stand-relaxed-solve/IHangingParts";
-import { prepareHangingParts } from "./stand-relaxed-solve/prepareHangingParts";
 
 /**
  * Solve the relaxed hanging arms. The elbow stays at the standing law's
@@ -123,11 +123,9 @@ export function standRelaxedSolve(
     return penetrates(moved, [...parts.still, ...parts.placeCarried(moved)]);
   }
   return hanging(
-    (
-      parts === undefined
-        ? penetrates(first.bones)
-        : penetrates(first.bones, parts.placed)
-    )
+    (parts === undefined
+      ? penetrates(first.bones)
+      : penetrates(first.bones, parts.placed))
       ? AutoMovieEngineMath.bracketedBisection(
           sinks,
           0,

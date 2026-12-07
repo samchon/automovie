@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
+
 import { prepareStrikingHeldPoint } from "./prepareStrikingHeldPoint";
 
 /**
@@ -17,7 +18,10 @@ export function prepareStrikingHeldDeviation(
     tool,
     back > 0 ? back : tool.length,
   );
-  const working: ReturnType<typeof prepareStrikingHeldPoint> = prepareStrikingHeldPoint(tool, 0);
+  const working: ReturnType<typeof prepareStrikingHeldPoint> = prepareStrikingHeldPoint(
+    tool,
+    0,
+  );
   return (
     fitted: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     asked: IAutoMovieMotionHumanStrikingHeld.IHandFrame,

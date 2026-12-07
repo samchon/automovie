@@ -1,6 +1,9 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IPreparedTurn } from "./IPreparedTurn";
 
 /** Prepare the line rotation, refusing coincident endpoints. */

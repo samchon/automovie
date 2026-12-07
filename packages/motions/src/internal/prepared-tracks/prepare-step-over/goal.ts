@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, AutoMovieHumanSide, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import type { IGoal as IPrepareStepOverGoal } from "./IGoal";
 

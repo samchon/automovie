@@ -1,4 +1,7 @@
-import type { AutoMovieHumanArmStation, IAutoMovieHumanArmPiece } from "@automovie/interface";
+import type {
+  AutoMovieHumanArmStation,
+  IAutoMovieHumanArmPiece,
+} from "@automovie/interface";
 
 /**
  * The row at a landmark station.
@@ -27,8 +30,8 @@ const ROWS: Readonly<Record<AutoMovieHumanArmStation, readonly number[]>> = {
     -0.269, -0.034, -0.016, -0.001, 0.01, -0.015,
   ],
   "u0.6": [
-    1.02, -0.013, -0.342, 0.932, 0.032, 0.081, 1.017, 0.105, 0.163, 1.01,
-    -0.28, 0.042, -0.008, 0.001, 0.007, 0.002,
+    1.02, -0.013, -0.342, 0.932, 0.032, 0.081, 1.017, 0.105, 0.163, 1.01, -0.28,
+    0.042, -0.008, 0.001, 0.007, 0.002,
   ],
   "u0.75": [
     1.017, -0.008, -0.133, 0.957, -0.06, 0.082, 1.004, 0.08, 0.006, 0.976,

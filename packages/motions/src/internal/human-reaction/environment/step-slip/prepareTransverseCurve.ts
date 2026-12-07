@@ -1,12 +1,13 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionTrajectoryInterval,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
 import { velocityRefusal } from "./velocityRefusal";
 
 /** Transfer and certify each native cubic over its whole knot interval. */

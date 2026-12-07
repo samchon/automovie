@@ -27,6 +27,10 @@ export function readNativePhysicalGeometryContact(
     prediction,
     boundsA,
     boundsB,
-    () => AutoMovieEnginePhysics.prepareShapePairContact(a.shape, b.shape)(a.pose, b.pose),
+    () =>
+      AutoMovieEnginePhysics.prepareShapePairContact(a.shape, b.shape)(
+        a.pose,
+        b.pose,
+      ),
   );
 }

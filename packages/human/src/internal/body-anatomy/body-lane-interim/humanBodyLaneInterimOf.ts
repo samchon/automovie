@@ -1,16 +1,29 @@
-import type { IAutoMovieHumanBodyFrame, IAutoMovieHumanBodyLane, IAutoMovieHumanBodyLaneInterim, IAutoMovieHumanBodyMeasures, IAutoMovieHumanLegWalk, IAutoMovieHumanLimbSources, IAutoMovieHumanSourceDefinition, IAutoMovieHumanTrunkLaws, IAutoMovieHumanTrunkSolution, IAutoMovieHumanTrunkViewLaws, IAutoMovieLoftContract } from "@automovie/interface";
-import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
-import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
+import type {
+  IAutoMovieHumanBodyFrame,
+  IAutoMovieHumanBodyLane,
+  IAutoMovieHumanBodyLaneInterim,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanLegWalk,
+  IAutoMovieHumanLimbSources,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanTrunkLaws,
+  IAutoMovieHumanTrunkSolution,
+  IAutoMovieHumanTrunkViewLaws,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
+
 import { humanFootToeSourcesNames } from "../../digit/foot-toe-sources/humanFootToeSourcesNames";
+import { humanTrunkInterimFoldRadius } from "../../trunk/trunk-interim/humanTrunkInterimFoldRadius";
+import { humanTrunkInterimUpperSites } from "../../trunk/trunk-interim/humanTrunkInterimUpperSites";
+import { humanTrunkLawsOf } from "../../trunk/trunk-laws/humanTrunkLawsOf";
+import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
+import { humanTrunkViewsOf } from "../../trunk/trunk-views/humanTrunkViewsOf";
+import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
 import { humanLimbSourcesNames } from "../limb-sources/humanLimbSourcesNames";
 import { humanMassInterimBreast } from "../mass-interim/humanMassInterimBreast";
 import { humanMassInterimBreastAmplitude } from "../mass-interim/humanMassInterimBreastAmplitude";
 import { humanMassInterimGluteal } from "../mass-interim/humanMassInterimGluteal";
 import { humanMassInterimGlutealAmplitude } from "../mass-interim/humanMassInterimGlutealAmplitude";
-import { humanTrunkInterimFoldRadius } from "../../trunk/trunk-interim/humanTrunkInterimFoldRadius";
-import { humanTrunkInterimUpperSites } from "../../trunk/trunk-interim/humanTrunkInterimUpperSites";
-import { humanTrunkLawsOf } from "../../trunk/trunk-laws/humanTrunkLawsOf";
-import { humanTrunkViewsOf } from "../../trunk/trunk-views/humanTrunkViewsOf";
 
 /**
  * The lane's input.

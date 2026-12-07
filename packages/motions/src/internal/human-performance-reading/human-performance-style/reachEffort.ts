@@ -1,4 +1,8 @@
-import type { AutoMovieMotionHumanActionKey, IAutoMovieMotionHumanStyle, IAutoMovieMotionHumanEffort } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionHumanEffort,
+  IAutoMovieMotionHumanStyle,
+} from "@automovie/interface";
 
 import type { IEffortParams } from "./IEffortParams";
 

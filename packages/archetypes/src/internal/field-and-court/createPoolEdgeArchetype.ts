@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -45,16 +49,8 @@ export function createPoolEdgeArchetype(
   // The wall from the deck down to the pool's floor, the deck running back from its edge.
   builder.box(
     "wall",
-    AutoMovieEngineVector3.create(
-      width,
-      -floor,
-      POOL_EDGE_ESTIMATES.deck,
-    ),
-    AutoMovieEngineVector3.create(
-      0,
-      floor / 2,
-      -POOL_EDGE_ESTIMATES.deck / 2,
-    ),
+    AutoMovieEngineVector3.create(width, -floor, POOL_EDGE_ESTIMATES.deck),
+    AutoMovieEngineVector3.create(0, floor / 2, -POOL_EDGE_ESTIMATES.deck / 2),
     {
       color: "#d9dcd6",
     },
@@ -88,11 +84,7 @@ export function createPoolEdgeArchetype(
     kind: "surface",
     materialPart: "wall",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
-        0,
-        0,
-        -POOL_EDGE_ESTIMATES.deck / 2,
-      ),
+      AutoMovieEngineVector3.create(0, 0, -POOL_EDGE_ESTIMATES.deck / 2),
     ),
     extent: null,
     width,
@@ -225,11 +217,7 @@ export function createPoolEdgeArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        0,
-        grip,
-        -POOL_EDGE_ESTIMATES.grip / 2,
-      ),
+      AutoMovieEngineVector3.create(0, grip, -POOL_EDGE_ESTIMATES.grip / 2),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),

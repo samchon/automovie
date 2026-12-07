@@ -1,7 +1,15 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanAuditTangleModel } from "@automovie/interface";
-import { prepareHumanColliderPlacement } from "../../../collider-placement/prepareHumanColliderPlacement";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
+import { prepareHumanColliderPlacement } from "../../../collider-placement/prepareHumanColliderPlacement";
 
 /**
  * The tangle model's own hand and digit probes in the wrist's frame.

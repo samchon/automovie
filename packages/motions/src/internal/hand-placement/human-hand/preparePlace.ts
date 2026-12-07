@@ -1,6 +1,12 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { preparePlaceHumanHandSurface } from "../preparePlaceHumanHandSurface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { preparePlaceHumanHandSurface } from "../preparePlaceHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "./prepareOffset";
 
 /**

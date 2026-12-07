@@ -1,8 +1,8 @@
 import type * as THREE from "three";
 
-import { FORMATION_CYCLE_PATCH_KEY } from "./FORMATION_CYCLE_PATCH_KEY";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
+import { FORMATION_CYCLE_PATCH_KEY } from "./FORMATION_CYCLE_PATCH_KEY";
 
 /**
  * Whether a material carries the formation cycle's shader patch, whatever other

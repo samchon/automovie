@@ -1,22 +1,21 @@
 import { HUMAN_RANDOM_SEEDS_DEFAULT_SEED } from "../../../deterministic-sampling/HUMAN_RANDOM_SEEDS_DEFAULT_SEED";
-import { prepareHumanArmPathCallLimit } from "../prepareHumanArmPathCallLimit";
-import { prepareSmoothHumanArmPath } from "../prepareSmoothHumanArmPath";
-import type { IHumanMersenneTwisterState } from "../IHumanMersenneTwisterState";
 import type { IHumanRandomSeedsState } from "../../../deterministic-sampling/IHumanRandomSeedsState";
 import { createHumanRandomSeeds } from "../../../deterministic-sampling/createHumanRandomSeeds";
-import { humanMersenneTwisterCreate } from "../humanMersenneTwisterCreate";
 import { nextHumanRandomSeed } from "../../../deterministic-sampling/nextHumanRandomSeed";
-
-import type { IQuery as IHumanArmConnectQuery } from "./IQuery";
-import type { ISpace as IHumanArmConnectSpace } from "./ISpace";
-import { prepareSpace as humanArmConnectPrepareSpace } from "./prepareSpace";
-import { prepareGrow as humanArmConnectPrepareGrow } from "./prepareGrow";
-import { ITERATIONS } from "./ITERATIONS";
-import { repair as humanArmConnectRepair } from "./repair";
-import type { ITree as IHumanArmConnectTree } from "./ITree";
-import type { ISampled as IHumanArmConnectSampled } from "./ISampled";
+import type { IHumanMersenneTwisterState } from "../IHumanMersenneTwisterState";
+import { humanMersenneTwisterCreate } from "../humanMersenneTwisterCreate";
+import { prepareHumanArmPathCallLimit } from "../prepareHumanArmPathCallLimit";
+import { prepareSmoothHumanArmPath } from "../prepareSmoothHumanArmPath";
 import type { IGrowth as IHumanArmConnectGrowth } from "./IGrowth";
+import type { IQuery as IHumanArmConnectQuery } from "./IQuery";
+import type { ISampled as IHumanArmConnectSampled } from "./ISampled";
+import type { ISpace as IHumanArmConnectSpace } from "./ISpace";
+import { ITERATIONS } from "./ITERATIONS";
+import type { ITree as IHumanArmConnectTree } from "./ITree";
 import { branch as humanArmConnectBranch } from "./branch";
+import { prepareGrow as humanArmConnectPrepareGrow } from "./prepareGrow";
+import { prepareSpace as humanArmConnectPrepareSpace } from "./prepareSpace";
+import { repair as humanArmConnectRepair } from "./repair";
 
 /*
  * A valid path between two configurations of a time-indexed joint space:
@@ -62,7 +61,9 @@ import { branch as humanArmConnectBranch } from "./branch";
  */
 export function connect<State>(query: IHumanArmConnectQuery<State>): number[][] | null {
   const space: IHumanArmConnectSpace = humanArmConnectPrepareSpace(query);
-  const grow: ReturnType<typeof humanArmConnectPrepareGrow> = humanArmConnectPrepareGrow(space);
+  const grow: ReturnType<typeof humanArmConnectPrepareGrow> = humanArmConnectPrepareGrow(
+    space,
+  );
 
   // Each generator draws its own local seed from OMPL's seed generator,
   // in the order a MoveIt request creates them: the simplifier with the
@@ -98,7 +99,10 @@ export function connect<State>(query: IHumanArmConnectQuery<State>): number[][] 
     : [...query.start];
   if (root === null) return null;
 
-  const start: IHumanArmConnectTree = { nodes: [{ q: root, parent: -1 }], forward: true };
+  const start: IHumanArmConnectTree = {
+    nodes: [{ q: root, parent: -1 }],
+    forward: true,
+  };
   const goal: IHumanArmConnectTree = { nodes: [], forward: false };
   let startTree: boolean = true;
   while (!fired(++calls)) {

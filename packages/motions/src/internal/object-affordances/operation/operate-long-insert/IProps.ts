@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanOperateInsert, AutoMovieHumanSide, IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanOperateInsert,
+  IAutoMovieMotionHumanStrikingHeld,
+} from "@automovie/interface";
 
 import type { IConstants as IOperateInsertRouteConstants } from "../operate-insert-route/IConstants";
 

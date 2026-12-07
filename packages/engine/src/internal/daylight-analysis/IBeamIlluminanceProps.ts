@@ -1,4 +1,7 @@
-import { IAutoMovieVector3, type IAutoMovieAnalysisSolid } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieAnalysisSolid,
+} from "@automovie/interface";
 
 export interface IBeamIlluminanceProps {
   point: IAutoMovieVector3;

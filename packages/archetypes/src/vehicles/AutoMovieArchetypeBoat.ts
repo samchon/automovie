@@ -1,10 +1,12 @@
-import type { IAutoMovieVehicle, IAutoMovieVehicleHull } from "@automovie/interface";
+import type {
+  IAutoMovieVehicle,
+  IAutoMovieVehicleHull,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
-import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
-import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
+import { createBoatArchetype } from "../internal/seeded-parameters/createBoatArchetype";
 import { BOAT_RECIPE_BANDS } from "../internal/watercraft-geometry/BOAT_RECIPE_BANDS";
 import { BOAT_RECIPE_CANOE } from "../internal/watercraft-geometry/BOAT_RECIPE_CANOE";
 import { BOAT_RECIPE_DRAFT } from "../internal/watercraft-geometry/BOAT_RECIPE_DRAFT";
@@ -21,9 +23,10 @@ import { BOAT_RECIPE_UNITS } from "../internal/watercraft-geometry/BOAT_RECIPE_U
 import { BOAT_SLIP } from "../internal/watercraft-geometry/BOAT_SLIP";
 import { driveBoatRecipe } from "../internal/watercraft-geometry/driveBoatRecipe";
 import { rateBoatRecipe } from "../internal/watercraft-geometry/rateBoatRecipe";
-
-import { createBoatArchetype } from "../internal/seeded-parameters/createBoatArchetype";
 import { vehicleBoatArchetype } from "../internal/watercraft-geometry/vehicleBoatArchetype";
+import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
+import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
+import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
 
 /** The canonical producer and authoring contract for boats. */
 export namespace AutoMovieArchetypeBoat {

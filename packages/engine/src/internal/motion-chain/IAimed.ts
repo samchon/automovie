@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IAimRay } from "./IAimRay";
 

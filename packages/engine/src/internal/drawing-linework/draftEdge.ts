@@ -1,9 +1,15 @@
-import type { AutoMovieDrawingRole, IAutoMovieDrawingEdge, IAutoMovieDrawingFrame, IAutoMovieDrawingLine, IAutoMovieDrawingPoint } from "@automovie/interface";
+import type {
+  AutoMovieDrawingRole,
+  IAutoMovieDrawingEdge,
+  IAutoMovieDrawingFrame,
+  IAutoMovieDrawingLine,
+  IAutoMovieDrawingPoint,
+} from "@automovie/interface";
 
-import type { IDrawable } from "./IDrawable";
-import { compareDrawingPoints } from "./compareDrawingPoints";
 import { projectDrawingPoint } from "../drawing-projection/projectDrawingPoint";
 import { roundDrawingPoint } from "../drawing-rounding/roundDrawingPoint";
+import type { IDrawable } from "./IDrawable";
+import { compareDrawingPoints } from "./compareDrawingPoints";
 
 /*
  * Project, round and orient one edge, dropping it when it has no length.

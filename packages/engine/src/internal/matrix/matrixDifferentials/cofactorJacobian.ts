@@ -2,6 +2,7 @@ import {
   IAutoMovieVector3,
   type IAutoMovieJacobianCofactor,
 } from "@automovie/interface";
+
 import { create } from "../../vectors/vector3/create";
 import { cross } from "../../vectors/vector3/cross";
 import { admitJacobianTerm } from "./admitJacobianTerm";
@@ -20,21 +21,9 @@ export function cofactorJacobian(
 ): IAutoMovieJacobianCofactor {
   if (jacobian.length !== 9)
     throw new Error("Mesh Jacobian needs nine row-major entries.");
-  const a: IAutoMovieVector3 = create(
-    jacobian[0],
-    jacobian[3],
-    jacobian[6],
-  );
-  const b: IAutoMovieVector3 = create(
-    jacobian[1],
-    jacobian[4],
-    jacobian[7],
-  );
-  const c: IAutoMovieVector3 = create(
-    jacobian[2],
-    jacobian[5],
-    jacobian[8],
-  );
+  const a: IAutoMovieVector3 = create(jacobian[0], jacobian[3], jacobian[6]);
+  const b: IAutoMovieVector3 = create(jacobian[1], jacobian[4], jacobian[7]);
+  const c: IAutoMovieVector3 = create(jacobian[2], jacobian[5], jacobian[8]);
   const bc: IAutoMovieVector3 = cross(b, c);
   const ca: IAutoMovieVector3 = cross(c, a);
   const ab: IAutoMovieVector3 = cross(a, b);

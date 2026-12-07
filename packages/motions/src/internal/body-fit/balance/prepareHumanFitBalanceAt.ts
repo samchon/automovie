@@ -1,4 +1,3 @@
-import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -7,9 +6,10 @@ import type {
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
-import { prepareHumanFitBalanceDistance } from "./prepareHumanFitBalanceDistance";
-import { preparePlaced } from "./prepare-human-fit-balance-at/preparePlaced";
+import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import { direction } from "./prepare-human-fit-balance-at/direction";
+import { preparePlaced } from "./prepare-human-fit-balance-at/preparePlaced";
+import { prepareHumanFitBalanceDistance } from "./prepareHumanFitBalanceDistance";
 
 /**
  * A half-plane's signed distance of a centre at another posture, its base's

@@ -19,36 +19,36 @@ export function prepareReadPreparedVector(
   const values: number = curve.width === 4 ? 3 : curve.width;
   if (degree === 0)
     return (t: number): IAutoMovieVector3 => {
-      const base: number = find(t) * values;
-      return {
-        x: coefficients[base]!,
-        y: coefficients[base + 1]!,
-        z: coefficients[base + 2]!,
-      };
+    const base: number = find(t) * values;
+    return {
+      x: coefficients[base]!,
+      y: coefficients[base + 1]!,
+      z: coefficients[base + 2]!,
     };
+  };
   const terms: number = degree + 1;
   const stride: number = values * terms;
   if (degree === 1)
     return (t: number): IAutoMovieVector3 => {
-      const segment: number = find(t);
-      const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
-      const b0: number = segment * stride;
-      const b1: number = b0 + 2;
-      const b2: number = b0 + 4;
-      return {
-        x: coefficients[b0 + 1]! * local + coefficients[b0]!,
-        y: coefficients[b1 + 1]! * local + coefficients[b1]!,
-        z: coefficients[b2 + 1]! * local + coefficients[b2]!,
-      };
+    const segment: number = find(t);
+    const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
+    const b0: number = segment * stride;
+    const b1: number = b0 + 2;
+    const b2: number = b0 + 4;
+    return {
+      x: coefficients[b0 + 1]! * local + coefficients[b0]!,
+      y: coefficients[b1 + 1]! * local + coefficients[b1]!,
+      z: coefficients[b2 + 1]! * local + coefficients[b2]!,
     };
+  };
   if (degree === 3)
     return (t: number): IAutoMovieVector3 => {
-      const segment: number = find(t);
-      const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
-      const b0: number = segment * stride;
-      const b1: number = b0 + 4;
-      const b2: number = b0 + 8;
-      return {
+    const segment: number = find(t);
+    const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
+    const b0: number = segment * stride;
+    const b1: number = b0 + 4;
+    const b2: number = b0 + 8;
+    return {
         x:
           ((coefficients[b0 + 3]! * local + coefficients[b0 + 2]!) * local +
             coefficients[b0 + 1]!) *
@@ -65,7 +65,7 @@ export function prepareReadPreparedVector(
             local +
           coefficients[b2]!,
       };
-    };
+  };
   return (t: number): IAutoMovieVector3 => {
     const segment: number = find(t);
     const local: number = Math.min(Math.max(t, start), end) - times[segment]!;

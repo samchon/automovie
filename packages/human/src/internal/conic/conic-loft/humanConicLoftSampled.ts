@@ -1,5 +1,14 @@
-import { AutoMovieEngineLoftPoint, AutoMovieEngineViewLoft } from "@automovie/engine";
-import type { IAutoMovieHumanConicLoft, IAutoMovieLoftRelief, IAutoMovieViewLoft, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineViewLoft,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieLoftRelief,
+  IAutoMovieViewLoft,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { HUMAN_LOFT_STATIONS_BODY_PITCH_MM } from "../../loft-sampling/loft-stations/HUMAN_LOFT_STATIONS_BODY_PITCH_MM";
 
 /**
@@ -29,9 +38,7 @@ export function humanConicLoftSampled(
   // Phases spaced by turn: read on the part's own lofted chain, whose phase is its sections' B-spline parameter, not their conics' polar
   // angle. Read on the conics, the phases of a flat section 40 by 5 mm clustered where its conics turn and its rings still turned by
   // 0.46 rad between two of them, against 0.1 asked.
-  const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
-    made,
-  );
+  const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(made);
   if (loft.chain === null) return made;
   const finest: number = Math.min(
     family.phase ?? Infinity,

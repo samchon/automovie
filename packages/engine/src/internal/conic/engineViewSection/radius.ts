@@ -1,4 +1,8 @@
-import type { IAutoMoviePolarSector, IAutoMovieViewSection } from "@automovie/interface";
+import type {
+  IAutoMoviePolarSector,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
+
 import { radius as conicRadius } from "../engineViewConic/radius";
 
 /**

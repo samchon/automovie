@@ -1,10 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
+import { RISE_CUTS } from "./RISE_CUTS";
 import type { SeatCue } from "./SeatCue";
 import { seatPhases } from "./seatPhases";
-import { RISE_CUTS } from "./RISE_CUTS";
 
 /**
  * Rise from a stationary seat onto the grounded feet.

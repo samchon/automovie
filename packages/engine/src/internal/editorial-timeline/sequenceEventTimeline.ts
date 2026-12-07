@@ -9,10 +9,10 @@ import {
 
 import { AutoMovieEnginePlayback } from "../../film/AutoMovieEnginePlayback";
 import { exactPlaybackHardCut } from "../film-shared/exactPlaybackHardCut";
-import { TIME_EPSILON } from "./TIME_EPSILON";
-import { placed } from "./placed";
 import { prepareFirstAtOrAfter } from "../keyframes/keyframeSearch";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { TIME_EPSILON } from "./TIME_EPSILON";
+import { placed } from "./placed";
 
 export function sequenceEventTimeline(
   sequence: IAutoMovieSequence,

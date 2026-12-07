@@ -12,16 +12,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieSwingTwistResult,
 } from "@automovie/interface";
-import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
+
 import type { IHumanBendChain } from "../bend-search/IHumanBendChain";
 import type { IHumanBendSearchAngles } from "../bend-search/IHumanBendSearchAngles";
+import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
 import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
+import { degrees } from "./degrees";
 import { humanBendStrainHalf } from "./humanBendStrainHalf";
 import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
 import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
 import { humanBendStrainShare } from "./humanBendStrainShare";
-import { degrees } from "./degrees";
 import { prepareAbout } from "./prepareAbout";
 import { preparePast } from "./preparePast";
 

@@ -2,6 +2,7 @@ import {
   IAutoMovieVector3,
   type IAutoMovieClosestSegmentPoints,
 } from "@automovie/interface";
+
 import { closestPreparedSegmentPoints } from "../closestPreparedSegmentPoints";
 import { prepareClosestSegment } from "../prepareClosestSegment";
 

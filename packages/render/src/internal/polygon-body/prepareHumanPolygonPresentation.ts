@@ -80,7 +80,10 @@ export function prepareHumanPolygonPresentation(
       );
       const released: Map<string, IHumanPolygonActorFrame> = new Map();
       const selected: Set<string> = new Set(subtree);
-      const actor: IHumanPolygonActorFrame = readPolygonActorFrame(actorFrameAt, cue.at);
+      const actor: IHumanPolygonActorFrame = readPolygonActorFrame(
+        actorFrameAt,
+        cue.at,
+      );
 
       // Capture the branch's world placement once so later poses and actor
       // staging cannot drive the released parts.
@@ -95,7 +98,9 @@ export function prepareHumanPolygonPresentation(
         frame.rotation.premultiply(actor.rotation);
         released.set(placement.bone, frame);
       }
-      const origin: IHumanPolygonActorFrame | undefined = released.get(cue.bone);
+      const origin: IHumanPolygonActorFrame | undefined = released.get(
+        cue.bone,
+      );
       if (origin === undefined || released.size !== subtree.length)
         throw new Error(`Incomplete polygon release pose: ${cue.bone}`);
       prepared = {

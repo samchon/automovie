@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftViewSource, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieLoftViewSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * One admitted original source, before lofting or Boolean assembly.

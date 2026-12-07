@@ -1,12 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBrace, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBrace,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-
+import { BRACE_HELD } from "./BRACE_HELD";
 import { BRACE_SECONDS } from "./BRACE_SECONDS";
 import { BRACE_SET } from "./BRACE_SET";
-import { BRACE_HELD } from "./BRACE_HELD";
 
 /**
  * Set a lowered, staggered stance with the palms raised toward an expected force.

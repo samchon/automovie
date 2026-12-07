@@ -1,8 +1,18 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanMovingSupport } from "../../carrier/AutoMovieMotionHumanMovingSupport";
+import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import { INTERRUPTS } from "./INTERRUPTS";
 
 /**

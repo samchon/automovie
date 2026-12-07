@@ -18,17 +18,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading/prepareHumanPerformanceCuffHandoff";
 import {
   prepareHumanPerformanceProp,
 } from "../human-performance-reading/prepareHumanPerformanceProp";
-import type {
-  IHumanSoftGripAnchor,
-} from "./IHumanSoftGripAnchor";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type {
   HumanSoftBoundaryBoneReader,
 } from "./HumanSoftBoundaryBoneReader";
-import type { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading/prepareHumanPerformanceCuffHandoff";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type {
+  IHumanSoftGripAnchor,
+} from "./IHumanSoftGripAnchor";
 
 /**
  * Prepare each authored anchor's reader once. Each declaration epoch binds its
@@ -98,20 +98,31 @@ export function prepareHumanPerformanceSoftBoundary(
   // Every declared list keeps a subset of the domain's authored anchors, so
   // each bound anchor's reader is prepared once, here.
   const authored: ReadonlyMap<IAutoMovieSoftAnchor, Anchored> = new Map(
-    domain.anchors.flatMap((anchor: IAutoMovieSoftAnchor): [IAutoMovieSoftAnchor, Anchored][] =>
-      anchor.binding === undefined
-        ? []
-        : [[anchor, prepareHandedAnchor(anchor.particle, prepareAnchor(
-            state,
-            domain,
-            bones,
-            anchor.particle,
-            anchor.binding,
-          ))]],
+    domain.anchors.flatMap(
+      (anchor: IAutoMovieSoftAnchor): [IAutoMovieSoftAnchor, Anchored][] =>
+        anchor.binding === undefined
+          ? []
+          : [
+              [
+                anchor,
+                prepareHandedAnchor(
+                  anchor.particle,
+                  prepareAnchor(
+                    state,
+                    domain,
+                    bones,
+                    anchor.particle,
+                    anchor.binding,
+                  ),
+                ),
+              ],
+            ],
     ),
   );
   function prepareHandedAnchor(particle: number, prior: Anchored): Anchored {
-    const target: IAutoMovieVector3 | undefined = handoff?.targets.get(particle);
+    const target: IAutoMovieVector3 | undefined = handoff?.targets.get(
+      particle,
+    );
     if (target === undefined || handoff === undefined) return prior;
     const placed: IPlaced = { particle, position: target };
     return (k, t, spanEnds) =>
@@ -123,13 +134,18 @@ export function prepareHumanPerformanceSoftBoundary(
               particle,
               position: AutoMovieEngineVector3.add(
                 target,
-                AutoMovieEngineVector3.scale(handoff.velocity, (k - handoff.step) * dt),
+                AutoMovieEngineVector3.scale(
+                  handoff.velocity,
+                  (k - handoff.step) * dt,
+                ),
               ),
             };
   }
   return (declared) => {
-    const anchors: Anchored[] = declared.flatMap((anchor: IAutoMovieSoftAnchor): Anchored[] =>
-      anchor.binding === undefined ? [] : [authored.get(anchor)!]);
+    const anchors: Anchored[] = declared.flatMap(
+      (anchor: IAutoMovieSoftAnchor): Anchored[] =>
+        anchor.binding === undefined ? [] : [authored.get(anchor)!],
+    );
     return (k, active): IAutoMovieSoftBodyBoundarySample => {
       if (anchors.length === 0 && active.length === 0) return base(k);
       const t: number = k * dt;

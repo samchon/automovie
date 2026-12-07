@@ -1,11 +1,11 @@
 import { AutoMovieEnginePlanarGeometry } from "@automovie/engine";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
+
+import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
+import type { IBuildingWallsWall } from "./IBuildingWallsWall";
 import { buildingPointKey as pointKey } from "./buildingPointKey";
 import { buildingPointMatches as matches } from "./buildingPointMatches";
 import { compareBuildingPoints as compare } from "./compareBuildingPoints";
-import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
-
-import type { IBuildingWallsWall } from "./IBuildingWallsWall";
 
 /**
  * Split room edges at incident endpoints, identify shared walls, and bind each

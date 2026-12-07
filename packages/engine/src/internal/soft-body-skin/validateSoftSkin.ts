@@ -5,9 +5,9 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { SOFT_MAX_PARTICLES } from "../soft-body-limits/SOFT_MAX_PARTICLES";
 import { validateSoftInteger } from "../soft-body-validation/validateSoftInteger";
 import { validateSoftNumeric } from "../soft-body-validation/validateSoftNumeric";
-import { SOFT_MAX_PARTICLES } from "../soft-body-limits/SOFT_MAX_PARTICLES";
 import { softSkinParticleSurfaced } from "./softSkinParticleSurfaced";
 
 /**
@@ -48,10 +48,7 @@ export function validateSoftSkin(
   if (skin === null) return;
 
   // Whether each admitted particle is anchored, skinned and already listed.
-  const admitted: number = Math.max(
-    0,
-    Math.min(count, SOFT_MAX_PARTICLES),
-  );
+  const admitted: number = Math.max(0, Math.min(count, SOFT_MAX_PARTICLES));
   const anchored: Uint8Array = new Uint8Array(admitted);
   const skinned: Uint8Array = new Uint8Array(admitted);
   const seen: Set<number> = new Set();

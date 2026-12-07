@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSit,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 /**

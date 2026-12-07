@@ -1,5 +1,6 @@
 import type { IAutoMovieSpace } from "@automovie/interface";
 import type * as THREE from "three";
+
 import { buildSceneSpace } from "../internal/scene-assembly/buildSceneSpace";
 
 /** Public operations for structural scene space geometry. */

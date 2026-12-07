@@ -1,14 +1,15 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { planQuadrupedRestArchetype } from "../quadruped-anatomy/planQuadrupedRestArchetype";
-import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
-import { afterEquineRecumbency } from "./afterEquineRecumbency";
-import type { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
-import { nursedEquineFoalArchetype } from "./nursedEquineFoalArchetype";
 import { restedEquineLibertyArchetype } from "../quadruped-placement/restedEquineLibertyArchetype";
+import { afterEquineRecumbency } from "./afterEquineRecumbency";
+import { nursedEquineFoalArchetype } from "./nursedEquineFoalArchetype";
 
 /**
  * The foaling: the mare lies down on her side, the foal is delivered lying

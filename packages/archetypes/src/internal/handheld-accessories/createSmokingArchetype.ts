@@ -1,6 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-
 import { AutoMovieArchetypeSmoking } from "../../props/AutoMovieArchetypeSmoking";
 import { SMOKING_PRODUCERS } from "./SMOKING_PRODUCERS";
 

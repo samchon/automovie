@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanConversation, IAutoMovieMotionHumanGaze, IAutoMovieMotionHumanLook, IAutoMovieMotionTarget } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanConversation,
+  IAutoMovieMotionHumanGaze,
+  IAutoMovieMotionHumanLook,
+  IAutoMovieMotionTarget,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GLANCE_LISTENING } from "./GLANCE_LISTENING";
 import { GLANCE_SPEAKING } from "./GLANCE_SPEAKING";

@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieMotionCloth } from "../../../entity/AutoMovieMotionCloth";
 import type { IClothCapsuleAttitude } from "../IClothCapsuleAttitude";
 

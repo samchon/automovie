@@ -6,11 +6,11 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 
-import type { ArchetypeShapesReader } from "./ArchetypeShapesReader";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { ARCHETYPE_SHAPES_MATERIAL } from "./ARCHETYPE_SHAPES_MATERIAL";
 import { ARCHETYPE_SHAPES_SIDES } from "./ARCHETYPE_SHAPES_SIDES";
+import type { ArchetypeShapesReader } from "./ArchetypeShapesReader";
 
 /**
  * Prepare each fixed part's local solid in part order. A span or replacement

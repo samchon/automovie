@@ -1,4 +1,10 @@
-import type { IAutoMovieBicubicAtlasGeometry, IAutoMovieCreateEllipticLoftAtlas, IAutoMovieEllipticLoft, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBicubicAtlasGeometry,
+  IAutoMovieCreateEllipticLoftAtlas,
+  IAutoMovieEllipticLoft,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
 export function createEllipticLoftAtlas(

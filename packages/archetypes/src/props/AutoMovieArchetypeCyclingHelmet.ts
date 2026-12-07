@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IWornPropDrawParams } from "../internal/wearable-geometry/IWornPropDrawParams";
-
 import { createCyclingHelmetArchetype } from "../internal/wearable-geometry/createCyclingHelmetArchetype";
 
 /** Constructs a cycling helmet with side holds and a crown seat. */

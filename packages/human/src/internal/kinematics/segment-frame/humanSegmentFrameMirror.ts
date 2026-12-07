@@ -1,6 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
-
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 /**
  * The twin's frame: the reflection `S = diag(1, 1, -1)` in z = 0 of the origin, X and Y, with Z = X' x Y' = -S Z so the twin stays
@@ -17,5 +19,8 @@ export function humanSegmentFrameMirror(
     AutoMovieVector3Tuple,
     AutoMovieVector3Tuple,
   ] = frame.axes;
-  return { origin: s(frame.origin), axes: [s(x), s(y), AutoMovieEngineSolidVector.scale(s(z), -1)] };
+  return {
+    origin: s(frame.origin),
+    axes: [s(x), s(y), AutoMovieEngineSolidVector.scale(s(z), -1)],
+  };
 }

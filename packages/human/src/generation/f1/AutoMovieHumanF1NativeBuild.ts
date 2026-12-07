@@ -768,7 +768,10 @@ export namespace AutoMovieHumanF1NativeBuild {
       personSkinPoint(lens),
       lens,
     );
-    const forward = AutoMovieHumanF1Placement.frame("head", bone.frames).axes[0];
+    const forward = AutoMovieHumanF1Placement.frame(
+      "head",
+      bone.frames,
+    ).axes[0];
     const eyeShift =
       AutoMovieHumanSegmentFrame.dot(apexShift, forward) <=
       AutoMovieHumanSegmentFrame.dot(lensShift, forward)

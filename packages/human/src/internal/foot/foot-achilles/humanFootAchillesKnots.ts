@@ -1,7 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootColumnLaw, IAutoMovieHumanFootFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootColumnLaw,
+  IAutoMovieHumanFootFrame,
+} from "@automovie/interface";
 import { Singleton } from "tstl";
-import { HUMAN_FOOT_HEEL_CORNER_HALF } from "../foot-heel-corner/HUMAN_FOOT_HEEL_CORNER_HALF";
+
 import { humanFootColumnLawPlan } from "../foot-column-law/humanFootColumnLawPlan";
+import { HUMAN_FOOT_HEEL_CORNER_HALF } from "../foot-heel-corner/HUMAN_FOOT_HEEL_CORNER_HALF";
 
 /**
  * One edge's knots up the tendon.

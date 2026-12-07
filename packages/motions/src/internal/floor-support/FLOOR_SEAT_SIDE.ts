@@ -1,5 +1,6 @@
-import type { IFloorSeatSIDEEntryItem } from "./IFloorSeatSIDEEntryItem";
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import type { IFloorSeatSIDEEntryItem } from "./IFloorSeatSIDEEntryItem";
 
 /**
  * Side sitting, by leg: both ankles to the right, the left one ahead of the

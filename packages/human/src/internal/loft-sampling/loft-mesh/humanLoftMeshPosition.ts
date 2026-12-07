@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLoftMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLoftMesh,
+} from "@automovie/interface";
 
 /** World position of one vertex. */
 export function humanLoftMeshPosition(

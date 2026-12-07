@@ -1,4 +1,5 @@
 import type { IAutoMovieMeasureLipSyncLag } from "@automovie/interface";
+
 import { AutoMovieEngineLipSync } from "../../sound/AutoMovieEngineLipSync";
 import type { IMeasureLipSyncLagBest } from "./IMeasureLipSyncLagBest";
 import { standardizeSeries } from "./standardizeSeries";

@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 
 /** Metres for bed geometry and kilograms for empty model mass. */
 export const BED_UNITS: Readonly<

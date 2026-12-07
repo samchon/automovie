@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionHumanBearing } from "@automovie/interface";
-import { seated } from "./seated";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
+import { seated } from "./seated";
 
 /**
  * Refuse a key that rests the body on no bearer region and on no locked hand.

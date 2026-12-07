@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftCoefficientSource } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftCoefficientSource,
+} from "@automovie/interface";
 
 /**
  * Require present interpolation metadata to be complete.

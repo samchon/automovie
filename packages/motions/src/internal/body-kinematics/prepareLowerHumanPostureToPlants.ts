@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "./humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { humanPostureHeading } from "./humanPostureHeading";
 import { worldPlant } from "./prepare-lower-human-posture-to-plants/worldPlant";
 
 /**

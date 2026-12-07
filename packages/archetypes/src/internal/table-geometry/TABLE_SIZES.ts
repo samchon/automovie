@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 
 /**
  * Each kind's listed sizes, the default first, each with the dimension it

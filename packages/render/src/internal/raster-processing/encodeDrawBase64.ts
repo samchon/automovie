@@ -1,5 +1,5 @@
-import { encodeChunkedBase64 } from "./encodeChunkedBase64";
 import type { IByteArrayBase64 } from "./IByteArrayBase64";
+import { encodeChunkedBase64 } from "./encodeChunkedBase64";
 
 /**
  * Encode resolved draw bytes as standard padded Base64.

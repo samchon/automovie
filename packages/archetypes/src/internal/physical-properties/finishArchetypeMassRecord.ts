@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
-import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
 
+import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import { admitArchetypeMassRecord } from "./admitArchetypeMassRecord";
+import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
 
 /**
  * Finish each complete tensor sum before deciding output representability.

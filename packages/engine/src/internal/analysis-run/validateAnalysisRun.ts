@@ -1,4 +1,10 @@
-import { IAutoMovieAnalysisRun, IAutoMovieValidation, type IAutoMovieValidateAnalysisRun, type IAutoMovieViolationCollector } from "@automovie/interface";
+import {
+  IAutoMovieAnalysisRun,
+  IAutoMovieValidation,
+  type IAutoMovieValidateAnalysisRun,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { analysisRunDigest } from "./analysisRunDigest";

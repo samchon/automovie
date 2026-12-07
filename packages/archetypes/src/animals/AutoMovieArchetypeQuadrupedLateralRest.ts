@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { planQuadrupedLateralRestArchetype } from "../internal/articulated-placement/planQuadrupedLateralRestArchetype";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArchetypeQuadrupedLateralRestPlan";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
-
-import { planQuadrupedLateralRestArchetype } from "../internal/articulated-placement/planQuadrupedLateralRestArchetype";
 
 /** Deterministic lateral-rest planning for a quadruped. */
 export namespace AutoMovieArchetypeQuadrupedLateralRest {

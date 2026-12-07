@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanTrunk,
 } from "../../../../authoring/AutoMovieMotionHumanTrunk";
@@ -13,9 +14,9 @@ import {
   AutoMovieMotionHumanVariation,
 } from "../../../../authoring/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
+import type { ContactResponseInstant } from "../ContactResponseInstant";
 import { LEAN } from "./LEAN";
 import { SHIFT } from "./SHIFT";
-import type { ContactResponseInstant } from "../ContactResponseInstant";
 
 /**
  * The trunk's give: the body above the hips tilted about the hip joints and

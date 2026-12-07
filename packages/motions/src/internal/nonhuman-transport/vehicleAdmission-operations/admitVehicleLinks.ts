@@ -1,4 +1,8 @@
-import type { IAutoMovieEntity, IAutoMovieMotionVehicleDriveFailure } from "@automovie/interface";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionVehicleDriveFailure,
+} from "@automovie/interface";
+
 import type { IVehicleRole } from "./IVehicleRole";
 
 /*

@@ -1,6 +1,12 @@
-import type { IAutoMovieConstructionOutlineRange, IAutoMovieNaturalCubicSpline, IAutoMovieResult, IAutoMovieViewHermite, IAutoMovieViewPart } from "@automovie/interface";
-import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
+import type {
+  IAutoMovieConstructionOutlineRange,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
+  IAutoMovieViewHermite,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
+import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
 import { lowerFactor } from "./lowerFactor";
 
 /** Admit normalized source jets and an optional scalar hull bound. */
@@ -147,4 +153,3 @@ export function create(
     value: { xs, ys, first, second, coefficients },
   };
 }
-

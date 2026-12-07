@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieCaptureRecord,
+  IAutoMovieInspectionDiagnostics,
+} from "@automovie/interface";
+
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import type { IStoredCaptureRecord as IRecord } from "../capture-journal/IStoredCaptureRecord";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
@@ -6,7 +11,6 @@ import { readStoredCaptureRecord as readRecord } from "../capture-journal/readSt
 import { readCell } from "../capture-stills/readCell";
 import { readObservations } from "./readObservations";
 import { readUnmatchedErrors } from "./readUnmatchedErrors";
-import type { IAutoMovieCaptureRecord, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 /**
  * Read diagnostic evidence from a complete round. Older observations can omit

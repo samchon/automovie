@@ -7,11 +7,11 @@ import {
   type IAutoMovieMotionSample,
 } from "@automovie/interface";
 
+import { prepareBlendPoses } from "../keyframes/motionSampling";
 import { BOUNDARY_EPSILON } from "./BOUNDARY_EPSILON";
 import type { IClipEnvelope } from "./IClipEnvelope";
 import type { IWeightedPose } from "./IWeightedPose";
 import { prepareClipSample } from "./prepareClipSample";
-import { prepareBlendPoses } from "../keyframes/motionSampling";
 
 /**
  * Sample each region clip at the union of its keyframe and boundary times, then

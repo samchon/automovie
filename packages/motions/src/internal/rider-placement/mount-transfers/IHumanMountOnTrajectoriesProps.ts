@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import type { prepareSeatedPalms } from "./prepareSeatedPalms";
-import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
+
 import type { IHumanMountOnTrajectoriesPropsCrossing } from "./IHumanMountOnTrajectoriesPropsCrossing";
+import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
+import type { prepareSeatedPalms } from "./prepareSeatedPalms";
 
 /*
  * What the climb's limb trajectories read.

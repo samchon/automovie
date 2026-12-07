@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { FIELD_GOAL_KINDS } from "../internal/field-and-court/FIELD_GOAL_KINDS";
-import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
-
 import { createFieldGoalArchetype } from "../internal/field-and-court/createFieldGoalArchetype";
+import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
 
 /** Public operations for Auto Movie Archetype Field Goal. */
 export namespace AutoMovieArchetypeFieldGoal {

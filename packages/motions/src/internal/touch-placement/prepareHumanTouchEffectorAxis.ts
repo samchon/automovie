@@ -1,5 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieMotionHumanTouchEffectorAxis, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanTouchEffectorAxis,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { GRASP } from "./prepare-human-touch-effector-axis/GRASP";
 
 /**

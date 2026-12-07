@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export type PostureBend = (
   carrier: IAutoMovieRigidTransform,

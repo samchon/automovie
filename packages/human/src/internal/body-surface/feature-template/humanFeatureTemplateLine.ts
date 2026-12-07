@@ -1,9 +1,12 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineSolidVector } from "@automovie/engine";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import type { IHumanFeatureTemplateLine } from "./IHumanFeatureTemplateLine";
+
 import { HUMAN_FEATURE_TEMPLATE_GAUSS_W } from "./HUMAN_FEATURE_TEMPLATE_GAUSS_W";
 import { HUMAN_FEATURE_TEMPLATE_GAUSS_X } from "./HUMAN_FEATURE_TEMPLATE_GAUSS_X";
-
+import type { IHumanFeatureTemplateLine } from "./IHumanFeatureTemplateLine";
 
 /**
  * The line through the landmarks. Its arc length is read by eight-point Gauss-Legendre quadrature per interval (exact for the

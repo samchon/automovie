@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { aimPreparedPoint } from "../human-performance-aim/aimPreparedPoint";
+import type { IBone } from "./prepare-lay-prepared-aim/IBone";
 import { preparePlacePreparedBone } from "./preparePlacePreparedBone";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 import { prepareTurnPreparedJoint } from "./prepareTurnPreparedJoint";
-import type { IBone } from "./prepare-lay-prepared-aim/IBone";
 
 /**
  * Turn a chain of the posture read toward its live input, from its root to its

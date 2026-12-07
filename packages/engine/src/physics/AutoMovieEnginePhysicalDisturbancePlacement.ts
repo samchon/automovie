@@ -46,7 +46,11 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
     remaining: number,
     swingTimes: readonly number[],
   ): AutoMovieEnginePhysicalPushRecovery.ISwingTime {
-    return preferredPhysicalDisturbancePlacement(reachable, remaining, swingTimes);
+    return preferredPhysicalDisturbancePlacement(
+      reachable,
+      remaining,
+      swingTimes,
+    );
   }
 
   /**
@@ -64,7 +68,12 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
     from: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     remaining: number,
   ) => IPlaceResult {
-    return preparePhysicalDisturbancePlacementPlace(scope, swing, support, reachable);
+    return preparePhysicalDisturbancePlacementPlace(
+      scope,
+      swing,
+      support,
+      reachable,
+    );
   }
 
   /** The single-support plan from a time to a footstep. */

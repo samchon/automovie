@@ -1,4 +1,3 @@
-import { solveQuadraticWorkingSetStep } from "./solveQuadraticWorkingSetStep";
 import {
   type IAutoMovieQuadraticPolishingResult,
   type IAutoMovieQuadraticRefinementInterval,
@@ -7,8 +6,10 @@ import {
   type IAutoMovieQuadraticWorkingSetStep,
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
+
 import { adjacentFloat64 } from "../../binary64/binary64Operations";
 import type { IQuadraticWorkingRow } from "./IQuadraticWorkingRow";
+import { solveQuadraticWorkingSetStep } from "./solveQuadraticWorkingSetStep";
 
 /**
  * Prepare a correction near an unchanged native primal and signed dual. When
@@ -328,7 +329,9 @@ export function polishQuadraticProgram(
   let trialPrimal: number[] = native.primal.slice();
   let trialDual: number[] = native.dual.slice();
   while (iterations < options.maximumRefinements) {
-    activeRows.push(working.map(({ owner }: IQuadraticWorkingRow): number => owner));
+    activeRows.push(
+      working.map(({ owner }: IQuadraticWorkingRow): number => owner),
+    );
     iterations++;
     const solved: IAutoMovieQuadraticWorkingSetStep =
       solveQuadraticWorkingSetStep(

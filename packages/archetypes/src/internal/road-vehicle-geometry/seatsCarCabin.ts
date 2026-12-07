@@ -1,11 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
-import { addCarCabinSeat } from "./addCarCabinSeat";
 import { CAR_RECIPE_REAR_DOOR } from "./CAR_RECIPE_REAR_DOOR";
 import { CAR_RECIPE_REAR_SGRP } from "./CAR_RECIPE_REAR_SGRP";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
+import { addCarCabinSeat } from "./addCarCabinSeat";
 
 /**
  * The seats: the front pair and, except in a van, the rear bench, each with

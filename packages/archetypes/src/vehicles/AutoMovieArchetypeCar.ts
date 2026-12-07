@@ -1,10 +1,9 @@
 import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CAR_BANDS } from "../internal/road-vehicle-geometry/CAR_BANDS";
-import type { CarAffordance } from "../internal/road-vehicle-geometry/CarAffordance";
-import type { CarDimension } from "../internal/road-vehicle-geometry/CarDimension";
 import { CAR_RECIPE_BALL } from "../internal/road-vehicle-geometry/CAR_RECIPE_BALL";
 import { CAR_RECIPE_BELT } from "../internal/road-vehicle-geometry/CAR_RECIPE_BELT";
 import { CAR_RECIPE_DOOR_AXLE } from "../internal/road-vehicle-geometry/CAR_RECIPE_DOOR_AXLE";
@@ -27,12 +26,13 @@ import { CAR_RECIPE_UNITS } from "../internal/road-vehicle-geometry/CAR_RECIPE_U
 import { CAR_RECIPE_WHEEL_AFT } from "../internal/road-vehicle-geometry/CAR_RECIPE_WHEEL_AFT";
 import { CAR_RECIPE_WHEEL_HEIGHT } from "../internal/road-vehicle-geometry/CAR_RECIPE_WHEEL_HEIGHT";
 import { CAR_RECIPE_WINDOW } from "../internal/road-vehicle-geometry/CAR_RECIPE_WINDOW";
+import type { CarAffordance } from "../internal/road-vehicle-geometry/CarAffordance";
+import type { CarDimension } from "../internal/road-vehicle-geometry/CarDimension";
 import { ackermannCarRecipe } from "../internal/road-vehicle-geometry/ackermannCarRecipe";
+import { createCarArchetype } from "../internal/road-vehicle-geometry/createCarArchetype";
 import { pedalPlaneCarRecipe } from "../internal/road-vehicle-geometry/pedalPlaneCarRecipe";
 import { seatAftCarRecipe } from "../internal/road-vehicle-geometry/seatAftCarRecipe";
 import { vehicleCarArchetype } from "../internal/road-vehicle-geometry/vehicleCarArchetype";
-
-import { createCarArchetype } from "../internal/road-vehicle-geometry/createCarArchetype";
 
 /** The canonical producer and authoring contract for cars. */
 export namespace AutoMovieArchetypeCar {

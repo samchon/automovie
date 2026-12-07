@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 
 /** Check the declared fracture sets against the builder's existing inventory. */

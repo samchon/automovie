@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieMotionHumanChain } from "@automovie/motions";
 
-import { MotionHumanSweepChain } from "./MotionHumanSweepChain";
 import { motionHumanBody } from "../human/motionHumanBody";
+import { MotionHumanSweepChain } from "./MotionHumanSweepChain";
 import { motionHumanLaw } from "./motionHumanLaw";
 import { motionHumanLawSweepCell } from "./motionHumanLawSweepCell";
 import { motionHumanLedger } from "./motionHumanLedger";

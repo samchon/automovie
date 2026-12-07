@@ -1,11 +1,11 @@
+import type { IAtOutcome } from "./IAtOutcome";
+import type { IBisectPair } from "./IBisectPair";
+import type { IBisectSpan } from "./IBisectSpan";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
 import type { IOutcome } from "./IOutcome";
 import { needsSplit } from "./needsSplit";
-import type { IAtOutcome } from "./IAtOutcome";
 import { witnessAt } from "./witnessAt";
-import type { IBisectPair } from "./IBisectPair";
-import type { IBisectSpan } from "./IBisectSpan";
 
 /**
  * Bisect a pair's span at placed instants until a witness, clearance or a

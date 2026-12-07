@@ -1,4 +1,8 @@
-import type { IAutoMovieLoftChain, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import type { Pole } from "./Pole";
 import { binding } from "./binding";
 import { check } from "./check";

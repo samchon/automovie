@@ -1,10 +1,14 @@
-import { AutoMovieEngineWind, type IAutoMovieEngineRefusal } from "@automovie/engine";
+import {
+  AutoMovieEngineWind,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
-import { prepareVegetationPose } from "../prepareVegetationPose";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import { prepareVegetationPose } from "../prepareVegetationPose";
 
 /**
  * Pose a rigid branch link using the prepared bend's tip direction.

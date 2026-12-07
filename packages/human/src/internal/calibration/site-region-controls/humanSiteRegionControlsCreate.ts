@@ -1,5 +1,19 @@
-import { AutoMovieEngineViewOutlineRead, AutoMovieEngineViewParameter } from "@automovie/engine";
-import type { IAutoMovieHumanSectionSite, IAutoMovieHumanSectionSource, IAutoMovieHumanSectionSourceDoublePole, IAutoMovieHumanSiteConstraints, IAutoMovieHumanSiteControls, IAutoMovieHumanSiteRegionControls, IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewParameter,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSectionSourceDoublePole,
+  IAutoMovieHumanSiteConstraints,
+  IAutoMovieHumanSiteControls,
+  IAutoMovieHumanSiteRegionControls,
+  IAutoMovieLoftViewSource,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanSiteConstraintsCreate } from "../site-constraints/humanSiteConstraintsCreate";
 import { humanSiteControlsPrepare } from "../site-controls/humanSiteControlsPrepare";
 
@@ -207,10 +221,7 @@ export function humanSiteRegionControlsCreate(
       station: number,
       normalization: number,
     ): NonNullable<IAutoMovieViewPart.IKnot["jet"]> {
-      const readingResult = AutoMovieEngineViewOutlineRead.at(
-        outline,
-        station,
-      );
+      const readingResult = AutoMovieEngineViewOutlineRead.at(outline, station);
       if (!readingResult.success)
         throw new Error(`Shared distal parameter jet: ${readingResult.reason}`);
       const reading = readingResult.value;

@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmClearanceBaseline } from "../arm-clearance/HumanArmClearance";
-import type { HumanArmSwingEntered } from "./swing/HumanArmSwingEntered";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanArmCarryHungRested } from "./prepareHumanArmCarryHungRested";
+import type { HumanArmSwingEntered } from "./swing/HumanArmSwingEntered";
 
 /*
  * A carry's arm's room as it enters its action.

@@ -1,8 +1,8 @@
-import { HUMAN_SAMPLED_GAP } from "./sampling/HUMAN_SAMPLED_GAP";
 import type { IHumanKnot } from "./IHumanKnot";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
 import type { IPrepareHumanSampledTrajectoryKnot } from "./IPrepareHumanSampledTrajectoryKnot";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
+import { HUMAN_SAMPLED_GAP } from "./sampling/HUMAN_SAMPLED_GAP";
 
 /**
  * The trajectory through values already solved at their own seconds, each a

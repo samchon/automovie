@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
 import type { IHolds as IHumanArmSeedHolds } from "../../clearance/human-arm-seed/IHolds";
-import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
-import type { IClosestArm as IHumanArmOptimiserClosestArm } from "./IClosestArm";
-import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../../human-arm-trajectory-model/prepareRanged";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../../human-arm-trajectory-model/ISite";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../../human-arm-trajectory-model/prepareRanged";
+import type { IClosestArm as IHumanArmOptimiserClosestArm } from "./IClosestArm";
 
 /**
  * The waypoints nearest an iterate inside the coordinates' hard ranges

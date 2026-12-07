@@ -1,12 +1,16 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanConicLoft, IAutoMovieViewAxis } from "@automovie/interface";
-import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";
-import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
-import { HUMAN_F1_PATH_LAW_SKELETON } from "./HUMAN_F1_PATH_LAW_SKELETON";
-import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
+
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanF1CentresDescribe } from "../f1-centres/humanF1CentresDescribe";
-
+import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";
+import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
+import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
+import { HUMAN_F1_PATH_LAW_SKELETON } from "./HUMAN_F1_PATH_LAW_SKELETON";
 
 /**
  * Where the skeletal datum line (`SKELETON`) crosses each knot's section plane, in the section chart `[u, v]`, mm from the path
@@ -24,8 +28,7 @@ export function humanF1PathLawSkeleton(family: IAutoMovieHumanConicLoft.IFamily)
   const bones: AutoMovieVector3Tuple[] =
     line === undefined
       ? (HUMAN_F1_PLACING_PATHS[family.name] ?? []).filter((name: string): boolean => humanF1CentresDescribe(name).kind === "joint").map(
-          (name: string): AutoMovieVector3Tuple =>
-            humanF1PlacementPoint(name),
+          (name: string): AutoMovieVector3Tuple => humanF1PlacementPoint(name),
         )
       : [
           ...(line.points ?? []).map((name: string): AutoMovieVector3Tuple => humanF1PlacementPoint(name)),

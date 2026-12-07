@@ -44,6 +44,13 @@ export namespace AutoMovieHumanLegReliefs {
     diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
     furrow?: number,
   ): IAutoMovieLoftRelief[] {
-    return humanLegReliefsOf(bones, girth, span, crotchReach, diagnostics, furrow);
+    return humanLegReliefsOf(
+      bones,
+      girth,
+      span,
+      crotchReach,
+      diagnostics,
+      furrow,
+    );
   }
 }

@@ -1,20 +1,19 @@
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBandUnit } from "../../core/AutoMovieArchetypeBandUnit";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { rigQuadrupedBodyArchetype } from "../quadruped-anatomy/rigQuadrupedBodyArchetype";
-import { QuadrupedAnimal } from "./QuadrupedAnimal";
-import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
-import { emitQuadrupedLeadPlan } from "./emitQuadrupedLeadPlan";
-import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
-
 import { CREATE_COHORT_QUADRUPED_TEMPO } from "./CREATE_COHORT_QUADRUPED_TEMPO";
+import type { CreateCohortQuadrupedAffordance } from "./CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedPrepared } from "./ICreateCohortQuadrupedPrepared";
 import type { ICreateCohortQuadrupedProps } from "./ICreateCohortQuadrupedProps";
-import type { CreateCohortQuadrupedAffordance } from "./CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedReference } from "./ICreateCohortQuadrupedReference";
+import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
+import { QuadrupedAnimal } from "./QuadrupedAnimal";
+import { emitQuadrupedLeadPlan } from "./emitQuadrupedLeadPlan";
+import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
 
 /**
  * Select and build one whole non-equid reference without an equine mass law.
@@ -146,7 +145,9 @@ export function createCohortQuadruped<Cohort extends string>(
       reason: "a whole-reference catalogue must have an eligible choice",
       fix: "supply a supported reference or a nonempty authored catalogue palette",
     });
-  const actual: ICreateCohortQuadrupedPrepared | undefined = prepared.get(selected);
+  const actual: ICreateCohortQuadrupedPrepared | undefined = prepared.get(
+    selected,
+  );
   if (actual === undefined)
     throw new RangeError(`The selected reference ${selected} was not prepared`);
 

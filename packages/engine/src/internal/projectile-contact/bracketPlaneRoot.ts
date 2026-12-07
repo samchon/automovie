@@ -1,5 +1,9 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
-import { toMotionKeyFraction, type IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+
+import {
+  toMotionKeyFraction,
+  type IMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 
 /** Enclose a root between adjacent nonnegative binary64 seconds. */
 export function bracketPlaneRoot(

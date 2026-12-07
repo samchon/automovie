@@ -1,4 +1,8 @@
-import type { IAutoMovieMeasureRenderSimulation, IAutoMovieModel, IAutoMovieRenderModelCost } from "@automovie/interface";
+import type {
+  IAutoMovieMeasureRenderSimulation,
+  IAutoMovieModel,
+  IAutoMovieRenderModelCost,
+} from "@automovie/interface";
 
 /** Inputs of the render inventory's geometry memory phase. */
 export interface IMeasureRenderGeometryBytesProps {

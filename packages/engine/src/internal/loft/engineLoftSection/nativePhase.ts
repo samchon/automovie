@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftSectionPhase } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+  IAutoMovieLoftSectionPhase,
+} from "@automovie/interface";
 
 import { values as boundaryValues } from "../engineLoftSectionBoundary/values";
 import { phase } from "../engineLoftSectionNative/phase";

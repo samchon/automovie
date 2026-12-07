@@ -1,21 +1,35 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMoviePose, IAutoMovieRigidTransform, IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePose,
+  IAutoMovieRigidTransform,
+  IAutoMovieSkeletonPoseResolution,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareFitHumanPlants } from "../foot-support/prepareFitHumanPlants";
-import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import type { IOptions as ICrossingClearanceOptions } from "./crossing-clearance/IOptions";
-import { ROOM as CROSSING_CLEARANCE_DATA_ROOM } from "./crossing-clearance-data/ROOM";
+import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
+import { prepareFitHumanPlants } from "../foot-support/prepareFitHumanPlants";
 import { CONTACT as CROSSING_CLEARANCE_DATA_CONTACT } from "./crossing-clearance-data/CONTACT";
+import { ROOM as CROSSING_CLEARANCE_DATA_ROOM } from "./crossing-clearance-data/ROOM";
+import type { IOptions as ICrossingClearanceOptions } from "./crossing-clearance/IOptions";
+import type { ICollision } from "./prepare-crossing-clearance/ICollision";
+import type { IFixture } from "./prepare-crossing-clearance/IFixture";
+import type { IFixtureShape } from "./prepare-crossing-clearance/IFixtureShape";
+import type { IPair } from "./prepare-crossing-clearance/IPair";
+import type { IShape } from "./prepare-crossing-clearance/IShape";
+import { first } from "./prepare-crossing-clearance/first";
 import { overlap } from "./prepare-crossing-clearance/overlap";
 import { prepareBearing } from "./prepare-crossing-clearance/prepareBearing";
-import { first } from "./prepare-crossing-clearance/first";
-import type { IFixtureShape } from "./prepare-crossing-clearance/IFixtureShape";
-import type { IShape } from "./prepare-crossing-clearance/IShape";
-import type { IPair } from "./prepare-crossing-clearance/IPair";
-import type { IFixture } from "./prepare-crossing-clearance/IFixture";
-import type { ICollision } from "./prepare-crossing-clearance/ICollision";
 
 /**
  * Require the fully posed actor to clear named stationary shapes throughout a
@@ -100,8 +114,12 @@ export function prepareCrossingClearance(
           }),
         ),
     );
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body);
-  const plant: ReturnType<typeof prepareFitHumanPlants> = prepareFitHumanPlants(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
+    body,
+  );
+  const plant: ReturnType<typeof prepareFitHumanPlants> = prepareFitHumanPlants(
+    body,
+  );
   const room: number = options.allowance ?? CROSSING_CLEARANCE_DATA_ROOM;
   return (plan: IAutoMovieMotionHumanActionPlan): void => {
     const barriers: readonly {

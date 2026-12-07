@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import { prepareHumanShapeBlend } from "../../../pose-shape-blend/prepareHumanShapeBlend";
 import { prepareStuntFallLiveBlend } from "./prepareStuntFallLiveBlend";
 

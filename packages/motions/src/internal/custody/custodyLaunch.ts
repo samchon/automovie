@@ -1,19 +1,30 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanSide, IAutoMovieMotionHumanProp, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionHumanPreparedHold } from "@automovie/interface";
-import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedHold,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-
-import { admitTargetFlight } from "./admitTargetFlight";
+import type { IPlannedAim } from "./IPlannedAim";
 import type { IScatter } from "./IScatter";
+import { admitTargetFlight } from "./admitTargetFlight";
+import { launchAimPoint } from "./launchAimPoint";
+import { prepareBounced } from "./prepareBounced";
+import { prepareReleased } from "./prepareReleased";
 import { prepareScatter } from "./prepareScatter";
 import { sphered } from "./sphered";
-import { launchAimPoint } from "./launchAimPoint";
-import type { IPlannedAim } from "./IPlannedAim";
-import { prepareReleased } from "./prepareReleased";
-import { prepareBounced } from "./prepareBounced";
 
 /**
  * Launches a held prop into flight at an instant: a pass, a shot, a throw, a
@@ -86,9 +97,7 @@ export function custodyLaunch<Instant extends string>(
   // ball, spinning off the surface's friction, not as a sliding point.
   const prop: IAutoMovieMotionHumanProp =
     reboundProp ?? context.prop(props.prop).prop;
-  const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(
-    prop,
-  );
+  const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(prop);
   // The grip offset comes from entry. The parts beneath pose that grip at
   // the launch and, for a rebound, at the return to the same hand.
   const heldFrame: (t: number) => IAutoMovieRigidTransform =

@@ -24,9 +24,7 @@ export function solidMeshLoopDistance(
     const a: [number, number] = loop.chart[k]!;
     const raw: [number, number] = loop.chart[(k + 1) % n]!;
     const bv: number | undefined =
-      deltas === undefined
-        ? solidCycleShift(raw[1], a[1], period)
-        : undefined;
+      deltas === undefined ? solidCycleShift(raw[1], a[1], period) : undefined;
     const w: number = solidCycleShift(v, a[1], period);
     least = Math.min(
       least,

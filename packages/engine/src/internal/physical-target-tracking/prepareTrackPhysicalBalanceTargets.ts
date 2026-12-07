@@ -27,15 +27,25 @@ import type {
 import type {
   AutoMovieEngineXpbdBody,
 } from "../../physics/AutoMovieEngineXpbdBody";
+import { preparePhysicalBalancePlanTargets } from "../physical-balance/preparePhysicalBalancePlanTargets";
+import { preparePhysicalBalanceReference } from "../physical-balance/preparePhysicalBalanceReference";
 import {
   prepareRebasePhysicalTargets,
 } from "../physical-joint-targets/prepareRebasePhysicalTargets";
+import { preparePhysicalRecoverySupportGoalsCompute } from "../physical-push-recovery/preparePhysicalRecoverySupportGoalsCompute";
 import {
   physicalRecoverySwing,
 } from "../physical-recovery-steps/physicalRecoverySwing";
+import { preparePhysicalSwingReferenceCompute } from "../physical-span/preparePhysicalSwingReferenceCompute";
+import { preparePhysicalSwingReferencePose } from "../physical-span/preparePhysicalSwingReferencePose";
+import { PHYSICAL_STANCE_BALANCE_FADE } from "../physical-stance/PHYSICAL_STANCE_BALANCE_FADE";
 import {
   prepareWarmPhysicalSupportTargets,
 } from "../physical-support-redundancy/prepareWarmPhysicalSupportTargets";
+import { preparePhysicalSupportFitChoose } from "../physical-support/preparePhysicalSupportFitChoose";
+import { planPhysicalTargetInterval } from "../physical-target-interval/planPhysicalTargetInterval";
+import { preparePhysicalTargetInterval } from "../physical-target-interval/preparePhysicalTargetInterval";
+import { add } from "../vectors/vector3";
 import type {
   ITrackPhysicalBalanceTargetsFadingItem,
 } from "./ITrackPhysicalBalanceTargetsFadingItem";
@@ -45,16 +55,6 @@ import type {
 import type {
   ITrackPhysicalBalanceTargetsRoot,
 } from "./ITrackPhysicalBalanceTargetsRoot";
-import { PHYSICAL_STANCE_BALANCE_FADE } from "../physical-stance/PHYSICAL_STANCE_BALANCE_FADE";
-import { add } from "../vectors/vector3";
-import { planPhysicalTargetInterval } from "../physical-target-interval/planPhysicalTargetInterval";
-import { preparePhysicalBalancePlanTargets } from "../physical-balance/preparePhysicalBalancePlanTargets";
-import { preparePhysicalBalanceReference } from "../physical-balance/preparePhysicalBalanceReference";
-import { preparePhysicalRecoverySupportGoalsCompute } from "../physical-push-recovery/preparePhysicalRecoverySupportGoalsCompute";
-import { preparePhysicalSupportFitChoose } from "../physical-support/preparePhysicalSupportFitChoose";
-import { preparePhysicalSwingReferenceCompute } from "../physical-span/preparePhysicalSwingReferenceCompute";
-import { preparePhysicalSwingReferencePose } from "../physical-span/preparePhysicalSwingReferencePose";
-import { preparePhysicalTargetInterval } from "../physical-target-interval/preparePhysicalTargetInterval";
 
 export function prepareTrackPhysicalBalanceTargets(
   fixed: Pick<
@@ -141,10 +141,7 @@ export function prepareTrackPhysicalBalanceTargets(
   > = prepareRebasePhysicalTargets(anchor.bone);
   const supportGoals: ReturnType<
     typeof AutoMovieEnginePhysicalRecoverySupportGoals.prepareCompute
-  > = preparePhysicalRecoverySupportGoalsCompute(
-    body,
-    policy.pattern,
-  );
+  > = preparePhysicalRecoverySupportGoalsCompute(body, policy.pattern);
   const referenceOf: ReturnType<
     typeof AutoMovieEnginePhysicalBalance.prepareReference
   > = preparePhysicalBalanceReference({ body, rate });

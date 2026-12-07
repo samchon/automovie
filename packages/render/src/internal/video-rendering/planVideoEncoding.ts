@@ -1,8 +1,13 @@
-import type { IAutoMoviePlanVideoEncodingProps, IAutoMoviePlanVideoEncodingResult, IAutoMovieRenderSpec } from "@automovie/interface";
-import { framePattern } from "../encoded-media/framePattern";
+import type {
+  IAutoMoviePlanVideoEncodingProps,
+  IAutoMoviePlanVideoEncodingResult,
+  IAutoMovieRenderSpec,
+} from "@automovie/interface";
+
 import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
-import { readVideoFrameRate } from "./readVideoFrameRate";
+import { framePattern } from "../encoded-media/framePattern";
 import { MAXIMUM_FRAMES } from "./MAXIMUM_FRAMES";
+import { readVideoFrameRate } from "./readVideoFrameRate";
 
 /**
  * Admit a drawn video's exact clock and raster and plan the one FFmpeg run
@@ -58,9 +63,7 @@ export function planVideoEncoding(
   const frameRate = readVideoFrameRate(fps);
   const [numerator, denominator] = frameRate;
   const rate =
-    denominator === 1
-      ? String(numerator)
-      : [numerator, denominator].join("/");
+    denominator === 1 ? String(numerator) : [numerator, denominator].join("/");
   const base: string[] = ffmpegArgs(
     props.spec,
     `${props.frameDir}/${framePattern()}`,

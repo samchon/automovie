@@ -1,12 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-
+import { AutoMovieArchetypeStageSpongeRammer } from "../../props/AutoMovieArchetypeStageSpongeRammer";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { buildSpongeRammerFieldImplement } from "./buildSpongeRammerFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
-
-import { AutoMovieArchetypeStageSpongeRammer } from "../../props/AutoMovieArchetypeStageSpongeRammer";
 
 /** Inert sponge-and-rammer prop with visible end markers and a shaft hold. */
 export function createStageSpongeRammerArchetype(

@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type {
-  IHumanPosturePreparationPlaced,
-} from "./IHumanPosturePreparationPlaced";
+import {
+  prepareHumanPosturePreparationPlaced,
+} from "../body-kinematics/prepareHumanPosturePreparationPlaced";
 import type {
   IHumanPosturePreparationPrepared,
 } from "../posture-curves/IHumanPosturePreparationPrepared";
@@ -17,9 +17,9 @@ import type {
 import {
   prepareHumanFreeCurve,
 } from "../posture-curves/prepareHumanFreeCurve";
-import {
-  prepareHumanPosturePreparationPlaced,
-} from "../body-kinematics/prepareHumanPosturePreparationPlaced";
+import type {
+  IHumanPosturePreparationPlaced,
+} from "./IHumanPosturePreparationPlaced";
 import { type IJumpAirborneShape } from "./IJumpAirborneShape";
 import type { IPrepareJumpFlightReader } from "./IPrepareJumpFlightReader";
 import { prepareJumpAirborne } from "./prepareJumpAirborne";

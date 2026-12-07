@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingPose,
-  IAutoMovieMotionHumanBearing,
 } from "@automovie/interface";
 
 /**

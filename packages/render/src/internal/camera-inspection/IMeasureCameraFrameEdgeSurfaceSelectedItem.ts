@@ -1,4 +1,5 @@
 import { Mesh } from "three";
+
 import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 
 /**

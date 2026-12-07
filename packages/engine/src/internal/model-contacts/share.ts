@@ -1,5 +1,5 @@
-import { boxGap2 } from "./boxGap2";
 import type { IPlacedContactPart } from "./IPlacedContactPart";
+import { boxGap2 } from "./boxGap2";
 
 /*
  * The share of `part`'s area whose triangle centroids `other` holds inside, in

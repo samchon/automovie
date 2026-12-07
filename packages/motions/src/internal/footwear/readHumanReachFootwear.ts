@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { measureWardrobeFoot } from "./measureWardrobeFoot";
 import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
+import { measureWardrobeFoot } from "./measureWardrobeFoot";
 
 /** Admit the opening and handle names and bind the working limbs. */
 export function readHumanReachFootwear(

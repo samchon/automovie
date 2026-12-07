@@ -5,8 +5,8 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { readReviewObservation } from "../../review/readReviewObservation";
 import type { IAutoMovieCliReviewObservation } from "../../../review/IAutoMovieCliReviewObservation";
+import { readReviewObservation } from "../../review/readReviewObservation";
 import { sameReviewFile } from "../../review/sameReviewFile";
 
 /**

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanLadder, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanLadder,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A point the route stages on a prop.

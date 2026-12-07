@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionHumanBody,
   AutoMovieHumanSide,
-  IAutoMovieHumanoidSurfaces,
   AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
 /** A pad region of the hand's surfaces. */

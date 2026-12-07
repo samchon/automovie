@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
 
 /** Store the wrist's exact straight segments as coefficients in action seconds. */

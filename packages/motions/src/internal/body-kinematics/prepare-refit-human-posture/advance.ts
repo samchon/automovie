@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanLimb,
   IAutoMovieSeededChainFit,
 } from "@automovie/interface";
+
 import type { IStage } from "./IStage";
 
 /**

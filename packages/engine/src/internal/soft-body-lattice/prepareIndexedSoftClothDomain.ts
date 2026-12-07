@@ -40,9 +40,10 @@ export function prepareIndexedSoftClothDomain(
   const validation: IAutoMovieValidation = inspectSoftBodyDomain(
     { domain },
     (cloth: IAutoMovieIndexedSoftCloth): number => {
-    indexed = prepareIndexedSoftCloth(cloth);
-    return indexed.shortest;
-  });
+      indexed = prepareIndexedSoftCloth(cloth);
+      return indexed.shortest;
+    },
+  );
   if (!validation.success) return validation;
   if (indexed === undefined) throw new TypeError("Expected an indexed cloth domain");
   return {

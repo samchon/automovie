@@ -4,9 +4,9 @@ import path from "node:path";
 
 import type { AutoMovieEvidenceProductionStage } from "../../../narrative/AutoMovieEvidenceProductionStage";
 import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
-import { constructionStage } from "../../manuscript/constructionStage";
 import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
 import { PACKAGE_DOCS_ROOT } from "../../manuscript/PACKAGE_DOCS_ROOT";
+import { constructionStage } from "../../manuscript/constructionStage";
 import { createUnitFiles } from "../../manuscript/createUnitFiles";
 
 /**

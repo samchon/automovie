@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineFilmEffectRuntimeError } from "../../effectRuntime/AutoMovieEngineFilmEffectRuntimeError";
-import { firstFrameAtOrAfter } from "./firstFrameAtOrAfter";
 import type { IShotEffectSourceInterval } from "./IShotEffectSourceInterval";
+import { firstFrameAtOrAfter } from "./firstFrameAtOrAfter";
 
 /** Convert one effect's second interval to the source frames it owns. */
 export function shotEffectSourceInterval(

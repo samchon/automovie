@@ -1,13 +1,19 @@
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanGroup,
+  IAutoMovieMotionHumanManoeuvre,
+  IAutoMovieMotionHumanPerformer,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanFormation, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanGroup, IAutoMovieMotionHumanManoeuvre } from "@automovie/interface";
 import { resolve as humanEnsembleMembersResolve } from "../internal/ensemble/human-ensemble-members/resolve";
 import { performers as humanEnsemblePerformers } from "../internal/ensemble/human-ensemble/performers";
-import { groupStation } from "../internal/group/groupStation";
-import { groupManoeuvre } from "../internal/group/groupManoeuvre";
-import { groupCrowd } from "../internal/group/groupCrowd";
-import { groupQueue } from "../internal/group/groupQueue";
-import { groupWave } from "../internal/group/groupWave";
 import { groupApplause } from "../internal/group/groupApplause";
+import { groupCrowd } from "../internal/group/groupCrowd";
+import { groupManoeuvre } from "../internal/group/groupManoeuvre";
+import { groupQueue } from "../internal/group/groupQueue";
+import { groupStation } from "../internal/group/groupStation";
+import { groupWave } from "../internal/group/groupWave";
 
 /**
  * Moves many people together: formations, drill manoeuvres, crowds, queues,

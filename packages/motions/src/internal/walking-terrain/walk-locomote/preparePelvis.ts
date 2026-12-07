@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanWalkSteps } from "@automovie/interface";
+
 import { WALK_POSTURE_PELVIS } from "../../locomotion/WALK_POSTURE_PELVIS";
 
 /**

@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionPortLoop, IAutoMovieHumanF1 } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionPortLoop,
+  IAutoMovieHumanF1,
+} from "@automovie/interface";
 
 import { HUMAN_F1_ROOT_CONTROLS } from "../../root-attachment/f1-root-controls/HUMAN_F1_ROOT_CONTROLS";
 

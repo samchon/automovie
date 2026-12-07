@@ -1,7 +1,18 @@
-import { AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform, IAutoMovieMotionHumanPhases, IAutoMovieMotionEvent, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
-import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
+import {
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 import type { IObservedReachFit } from "./IObservedReachFit";
 
 /** Prepare the change of frame at the stroke keys that the action plays. */

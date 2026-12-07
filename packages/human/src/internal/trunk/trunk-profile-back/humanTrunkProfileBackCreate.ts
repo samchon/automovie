@@ -1,5 +1,9 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanTrunkKey, IAutoMovieHumanTrunkProfileBack, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkKey,
+  IAutoMovieHumanTrunkProfileBack,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
 
 /**
  * The profile through the keys.
@@ -19,8 +23,7 @@ export function humanTrunkProfileBackCreate(
   );
 
   return {
-    at: (y: number): number =>
-      AutoMovieEngineNaturalSpline.evaluate(spline, y),
+    at: (y: number): number => AutoMovieEngineNaturalSpline.evaluate(spline, y),
     marks: used.map((k: IAutoMovieHumanTrunkKey): [number, number] => [
       k.y,
       k.back!,

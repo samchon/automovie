@@ -4,10 +4,10 @@ import type {
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
+import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
 import { orientSolidChart } from "./orientSolidChart";
 import { solidChartCrosses } from "./solidChartCrosses";
 import { solidChartImages } from "./solidChartImages";
-import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
 
 export function witnessSolidChartTriangle(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,

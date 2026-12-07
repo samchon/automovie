@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionWarp } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionWarp } from "../../motion/AutoMovieEngineMotionWarp";
 
 /**

@@ -1,4 +1,5 @@
 import type { IAutoMovieSignedMeshQueryHit } from "@automovie/interface";
+
 import type { ISignedMeshNormal } from "./ISignedMeshNormal";
 import type { ITriangle } from "./ITriangle";
 

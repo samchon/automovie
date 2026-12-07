@@ -14,18 +14,19 @@ import type {
   IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoverySectionObservation,
 } from "@automovie/interface";
+
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
 import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
-import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
-import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import {
   bindRecoverySavedSectionCuts,
@@ -339,12 +340,7 @@ export function resumeRecoveryContours<
             : observed.report.open[0];
         if (fitted) {
           const patchCurveIndex: number = fits.length;
-          fits.push(
-            convertRecoveryCurveBundle(
-              fitted,
-              options.curveFormat,
-            ),
-          );
+          fits.push(convertRecoveryCurveBundle(fitted, options.curveFormat));
           target.outcome = {
             success: true,
             patchCurveIndex,

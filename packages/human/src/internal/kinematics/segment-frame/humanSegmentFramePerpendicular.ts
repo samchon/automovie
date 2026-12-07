@@ -8,5 +8,10 @@ export function humanSegmentFramePerpendicular(
   a: AutoMovieVector3Tuple,
   n: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  return humanSegmentFrameUnit(AutoMovieEngineSolidVector.sub(a, AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(a, n))));
+  return humanSegmentFrameUnit(
+    AutoMovieEngineSolidVector.sub(
+      a,
+      AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(a, n)),
+    ),
+  );
 }

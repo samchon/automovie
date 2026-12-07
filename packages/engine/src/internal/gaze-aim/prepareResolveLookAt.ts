@@ -1,7 +1,13 @@
-import type { IAutoMovieBlendshapeChannel, IAutoMovieExpression, IAutoMovieJointPose, IAutoMovieLookAt, IAutoMovieLookAtBone, IAutoMovieMotionSample } from "@automovie/interface";
+import type {
+  IAutoMovieBlendshapeChannel,
+  IAutoMovieExpression,
+  IAutoMovieJointPose,
+  IAutoMovieLookAt,
+  IAutoMovieLookAtBone,
+  IAutoMovieMotionSample,
+} from "@automovie/interface";
 
 import { clampUnitInterval } from "../scalar-arithmetic/scalarArithmetic";
-import { addGazeTurn } from "./addGazeTurn";
 import { GAZE_CHANNELS } from "./GAZE_CHANNELS";
 import { GAZE_PRESETS } from "./GAZE_PRESETS";
 import type { IEyeChannels } from "./IEyeChannels";
@@ -9,6 +15,7 @@ import type { IGazePreset } from "./IGazePreset";
 import type { IGazeTurn } from "./IGazeTurn";
 import { LEFT_EYE } from "./LEFT_EYE";
 import { RIGHT_EYE } from "./RIGHT_EYE";
+import { addGazeTurn } from "./addGazeTurn";
 
 export function prepareResolveLookAt(
   lookAt: IAutoMovieLookAt | undefined,
@@ -34,9 +41,7 @@ export function prepareResolveLookAt(
     }
     if (preset === undefined && listed.length === 0) return sample;
 
-    const intensity: number = clampUnitInterval(
-      expression.intensity,
-    );
+    const intensity: number = clampUnitInterval(expression.intensity);
   // A listed channel holds its own weight; another holds the preset's.
     function weight(place: number): number {
       const own: number | undefined = listed[place];
@@ -44,10 +49,7 @@ export function prepareResolveLookAt(
       const factor: number | undefined = preset?.factors[place];
       return factor === undefined
         ? 0
-        : Math.max(
-            0,
-            clampUnitInterval(intensity * factor),
-          );
+        : Math.max(0, clampUnitInterval(intensity * factor));
     }
 
     function flexion(eye: IEyeChannels): number {

@@ -1,4 +1,5 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
+
 import type { Hand } from "../Hand";
 import type { Person } from "../Person";
 

@@ -20,23 +20,23 @@ import {
   scale as scaleVector,
   subtract,
 } from "../vectors/vector3";
+import type { ICompiledLoop } from "./ICompiledLoop";
+import type { ICompiledSweepSurface } from "./ICompiledSweepSurface";
+import type { ISweepDomainPoint } from "./ISweepDomainPoint";
+import type { ISweepSectionRow } from "./ISweepSectionRow";
+import { SWEEP_GUIDE_DIRECTIONS } from "./SWEEP_GUIDE_DIRECTIONS";
+import { SWEEP_GUIDE_STEP } from "./SWEEP_GUIDE_STEP";
 import { checkSweepFeature } from "./checkSweepFeature";
 import { compileLoop } from "./compileLoop";
 import { compileSweepGuide } from "./compileSweepGuide";
 import { compileSweepProfile } from "./compileSweepProfile";
-import type { ICompiledLoop } from "./ICompiledLoop";
-import type { ICompiledSweepSurface } from "./ICompiledSweepSurface";
 import { interpolateSpline } from "./interpolateSpline";
-import type { ISweepDomainPoint } from "./ISweepDomainPoint";
-import type { ISweepSectionRow } from "./ISweepSectionRow";
 import { loadSweepSpine } from "./loadSweepSpine";
 import { orientSweep } from "./orientSweep";
 import { pathSweepTransport } from "./pathSweepTransport";
 import { prepareGuideCorrection } from "./prepareGuideCorrection";
 import { prepareSweepFeature } from "./prepareSweepFeature";
 import { sampleSweepSection } from "./sampleSweepSection";
-import { SWEEP_GUIDE_DIRECTIONS } from "./SWEEP_GUIDE_DIRECTIONS";
-import { SWEEP_GUIDE_STEP } from "./SWEEP_GUIDE_STEP";
 
 /** Compile an evaluable sweep in metres. */
 export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
@@ -169,8 +169,7 @@ export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
       r === undefined
         ? profiles[d]!(at) * (1 - t) + profiles[next]!(at) * t
         : r[d]! * (1 - t) + r[next]! * t;
-    if (value <= 0)
-      throw new Error(`sweep profile is not positive at u ${u}`);
+    if (value <= 0) throw new Error(`sweep profile is not positive at u ${u}`);
     return value;
   }
   function directional(u: number, v: number, radii?: Float64Array): number {

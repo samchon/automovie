@@ -1,6 +1,6 @@
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 /** Convert an admitted fracture into posed archetypes with their fragment velocities. */
 export function breakArchetypeModel<Id extends string, Dimension extends string>(rest: AutoMovieArchetype.IProps<Id, Dimension, AutoMovieArchetypeMass.IProperties | null>, hit: AutoMovieArchetypeFracture.IHit): AutoMovieArchetypeFracture.IPieces<Id, Dimension> | null {

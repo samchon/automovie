@@ -1,4 +1,9 @@
-import type { IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { ORIGIN_RIGID_TRANSFORM } from "../entity-preparation/ORIGIN_RIGID_TRANSFORM";
 import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
 import { preparePhysicalShapeDistanceRead } from "../physical-shape/query/preparePhysicalShapeDistanceRead";
@@ -25,9 +30,7 @@ export function prepareSegmentColliders(
     const shape: IAutoMoviePhysicalShape = structuredClone(source);
     try {
       const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-        preparePhysicalShapeBounds(shape)(
-          ORIGIN_RIGID_TRANSFORM,
-        );
+        preparePhysicalShapeBounds(shape)(ORIGIN_RIGID_TRANSFORM);
       const axes = ["x", "y", "z"] as const;
       if (axes.some((axis): boolean => bounds.min[axis] >= bounds.max[axis]))
         continue;

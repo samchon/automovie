@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanEar, IAutoMovieHumanHeadCanonical, IAutoMovieHumanHeadLayout, IAutoMovieHumanPair } from "@automovie/interface";
+import type {
+  IAutoMovieHumanEar,
+  IAutoMovieHumanHeadCanonical,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanPair,
+} from "@automovie/interface";
 
 import { humanHeadCanonicalPrepare } from "./humanHeadCanonicalPrepare";
 

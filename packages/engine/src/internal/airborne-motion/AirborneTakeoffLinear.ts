@@ -1,14 +1,20 @@
-import type { IAutoMovieIntegrateAirborneRotation, IAutoMovieQuaternion, IAutoMovieSolveAirborneTakeoff, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareApplyMomentumTensor } from "../body-momentum/prepareApplyMomentumTensor";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieQuaternion,
+  IAutoMovieSolveAirborneTakeoff,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
-import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
 import { AutoMovieEngineMotionAirborneTakeoff } from "../../motion/AutoMovieEngineMotionAirborneTakeoff";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
-import { airborneInstantFactor } from "./airborneInstantFactor";
-import { solve as airborneTakeoffLinearSolve } from "./airborne-takeoff-linear/solve";
+import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
+import { prepareApplyMomentumTensor } from "../body-momentum/prepareApplyMomentumTensor";
+import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
 import type { IAirborneTakeoffLinearRequest } from "./IAirborneTakeoffLinearRequest";
 import type { IAirborneTakeoffLinearResult } from "./IAirborneTakeoffLinearResult";
+import { solve as airborneTakeoffLinearSolve } from "./airborne-takeoff-linear/solve";
+import { airborneInstantFactor } from "./airborneInstantFactor";
 
 /**
  * The linearized shooting relation `angle = turning L - lagging` in the

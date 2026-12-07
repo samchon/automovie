@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import { preparePhysicalStanceSupportShrink } from "../physical-stance/preparePhysicalStanceSupportShrink";
 

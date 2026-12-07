@@ -1,8 +1,15 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanHeadCompiled, IAutoMovieHumanHeadNoseFrame, IAutoMovieHumanHeadPrior } from "@automovie/interface";
-import { HUMAN_HEAD_NOSE_BRIDGE_ROOT } from "./HUMAN_HEAD_NOSE_BRIDGE_ROOT";
-import { humanHeadMathBell } from "../head-math/humanHeadMathBell";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineNaturalSpline,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadCompiled,
+  IAutoMovieHumanHeadNoseFrame,
+  IAutoMovieHumanHeadPrior,
+} from "@automovie/interface";
 
+import { humanHeadMathBell } from "../head-math/humanHeadMathBell";
+import { HUMAN_HEAD_NOSE_BRIDGE_ROOT } from "./HUMAN_HEAD_NOSE_BRIDGE_ROOT";
 
 /**
  * Height of the ridge at a distance from the midline.

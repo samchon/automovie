@@ -1,4 +1,5 @@
 import type { IAutoMovieResult } from "@automovie/interface";
+
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 
 /** Unwrap a chain result, throwing its fault as an admission refusal. */

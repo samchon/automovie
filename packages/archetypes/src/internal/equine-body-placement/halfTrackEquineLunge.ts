@@ -1,4 +1,5 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
+
 import { endpointEquineLunge } from "./endpointEquineLunge";
 
 /**

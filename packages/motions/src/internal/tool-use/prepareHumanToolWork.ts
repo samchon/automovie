@@ -6,9 +6,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanToolWork } from "./IHumanToolWork";
-import { prepareHumanToolStir } from "./prepareHumanToolStir";
 import type { IOfWork } from "./prepare-human-tool-work/IOfWork";
 import type { OfContext } from "./prepare-human-tool-work/OfContext";
+import { prepareHumanToolStir } from "./prepareHumanToolStir";
 
 /**
  * Locate the work point of the held tool or its stirring circle.

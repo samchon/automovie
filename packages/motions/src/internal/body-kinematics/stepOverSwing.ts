@@ -17,30 +17,30 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
+import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import type { IPlan as IStepOverPathPlan } from "../foot-support/step-over-path/IPlan";
 import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
 import { WALK_LEG_PLANTAR } from "../locomotion/WALK_LEG_PLANTAR";
 import {
   prepareWalkLegAnkleRange,
 } from "../locomotion/prepareWalkLegAnkleRange";
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
-import { HumanFootRotation } from "../foot-support/HumanFootRotation";
-import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
-import { humanFootPitch } from "../foot-support/humanFootPitch";
-import { humanPostureHeading } from "./humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
-import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { humanPostureHeading } from "./humanPostureHeading";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import type { IScope as IStepOverSwingScope } from "./step-over-swing/IScope";
-import type { IPrepared as IStepOverSwingPrepared } from "./step-over-swing/IPrepared";
-import type { IPlan as IStepOverPathPlan } from "../foot-support/step-over-path/IPlan";
-import type { Swing as StepOverSwingSwing } from "./step-over-swing/Swing";
-import { LeadClearanceRefusal } from "./step-over-swing/LeadClearanceRefusal";
-import type { ILeg } from "./step-over-swing/ILeg";
-import type { ISwingAttitude } from "./step-over-swing/ISwingAttitude";
 import type { IClearance } from "./step-over-swing/IClearance";
+import type { ILeg } from "./step-over-swing/ILeg";
+import type { IPrepared as IStepOverSwingPrepared } from "./step-over-swing/IPrepared";
+import type { IScope as IStepOverSwingScope } from "./step-over-swing/IScope";
+import type { ISwingAttitude } from "./step-over-swing/ISwingAttitude";
 import { LEAD_CLEARANCE_PASSES } from "./step-over-swing/LEAD_CLEARANCE_PASSES";
+import { LeadClearanceRefusal } from "./step-over-swing/LeadClearanceRefusal";
+import type { Swing as StepOverSwingSwing } from "./step-over-swing/Swing";
 
 /**
  * The free foot during a step over, from the hips lowered to its supports.

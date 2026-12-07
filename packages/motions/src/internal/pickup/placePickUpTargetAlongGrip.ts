@@ -1,11 +1,12 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanPickUp,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IPickUpAlongContext } from "./IPickUpAlongContext";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IPickUpAlongContext } from "./IPickUpAlongContext";
 
 /**
  * A pick up's grasp target moved to the place along its grip's band the

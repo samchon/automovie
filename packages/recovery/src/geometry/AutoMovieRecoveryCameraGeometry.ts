@@ -23,6 +23,7 @@ import type {
   IAutoMovieRecoveryResectionRefinement,
   IAutoMovieRecoveryResectionTrace,
 } from "@automovie/interface";
+
 import {
   normalizeRecoveryImagePoints,
 } from "../internal/camera-calibration/normalizeRecoveryImagePoints";
@@ -161,7 +162,12 @@ export namespace AutoMovieRecoveryCameraGeometry {
     sampleSize: number,
     confidence: number,
   ): number {
-    return requiredRecoveryCameraTrials(population, inliers, sampleSize, confidence);
+    return requiredRecoveryCameraTrials(
+      population,
+      inliers,
+      sampleSize,
+      confidence,
+    );
   }
 
   /**
@@ -204,7 +210,13 @@ export namespace AutoMovieRecoveryCameraGeometry {
     domain: number,
     trial: number,
   ): number[] {
-    return sampleRecoveryCameraIndices(population, sampleSize, seed, domain, trial);
+    return sampleRecoveryCameraIndices(
+      population,
+      sampleSize,
+      seed,
+      domain,
+      trial,
+    );
   }
 
   /**
@@ -245,7 +257,12 @@ export namespace AutoMovieRecoveryCameraGeometry {
     second: IAutoMovieRecoveryCameraChartCreation.IResult,
     maxSweeps: number,
   ): IAutoMovieRecoveryEpipolarMatrixCalibrate.IResult {
-    return calibrateRecoveryEpipolarMatrix(fundamental, first, second, maxSweeps);
+    return calibrateRecoveryEpipolarMatrix(
+      fundamental,
+      first,
+      second,
+      maxSweeps,
+    );
   }
 
   /**
@@ -287,7 +304,13 @@ export namespace AutoMovieRecoveryCameraGeometry {
     budget: IAutoMovieRecoveryCameraPairInput["budget"],
     checkpoint: (completed: number, total: number) => void,
   ): IAutoMovieRecoveryHomographyConsensusFitting.IResult {
-    return fitRecoveryHomographyConsensus(first, second, policy, budget, checkpoint);
+    return fitRecoveryHomographyConsensus(
+      first,
+      second,
+      policy,
+      budget,
+      checkpoint,
+    );
   }
 
   /**
@@ -335,7 +358,14 @@ export namespace AutoMovieRecoveryCameraGeometry {
     budget: IAutoMovieRecoveryCameraMapBudget,
     trace?: IAutoMovieRecoveryResectionDesignTrace,
   ): IAutoMovieRecoveryResectionDesign {
-    return fitRecoveryResectionDesign(points, pixels, inverse, policy, budget, trace);
+    return fitRecoveryResectionDesign(
+      points,
+      pixels,
+      inverse,
+      policy,
+      budget,
+      trace,
+    );
   }
 
   /**
@@ -415,6 +445,14 @@ export namespace AutoMovieRecoveryCameraGeometry {
     minimumDesignRatio: number,
     maxSweeps: number,
   ): IAutoMovieRecoveryCameraPointTriangulation.IResult {
-    return triangulateRecoveryCameraPoint(firstPoint, secondPoint, first, second, pose, minimumDesignRatio, maxSweeps);
+    return triangulateRecoveryCameraPoint(
+      firstPoint,
+      secondPoint,
+      first,
+      second,
+      pose,
+      minimumDesignRatio,
+      maxSweeps,
+    );
   }
 }

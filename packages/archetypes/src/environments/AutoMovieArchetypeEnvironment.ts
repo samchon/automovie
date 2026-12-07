@@ -6,17 +6,17 @@ import type {
   IAutoMovieMotionHumanSupportTransfer,
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDoor } from "../architecture/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetypeElevator } from "../architecture/AutoMovieArchetypeElevator";
-import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "./IAutoMovieArchetypeEnvironmentBuildingFootprint";
-import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieArchetypeEnvironmentBuildingPoint";
 import { createBuilding } from "../internal/building-construction/createBuilding";
 import { createPassage } from "../internal/building-construction/createPassage";
 import { createEnvironment } from "../internal/environment-assembly/createEnvironment";
 import { environmentModel } from "../internal/environment-assembly/environmentModel";
 import { createLift } from "../internal/lift-construction/createLift";
-
 import { terrainEnvironmentArchetype } from "../internal/terrain-grading/terrainEnvironmentArchetype";
+import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "./IAutoMovieArchetypeEnvironmentBuildingFootprint";
+import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieArchetypeEnvironmentBuildingPoint";
 
 /** Public operations for Auto Movie Environment. */
 export namespace AutoMovieArchetypeEnvironment {

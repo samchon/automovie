@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 
+import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 import type { IQuadrupedScapulaJoint } from "./IQuadrupedScapulaJoint";
-import { QUADRUPED_SCAPULA_RANGE } from "./QUADRUPED_SCAPULA_RANGE";
-import { legQuadrupedScapula } from "./legQuadrupedScapula";
 import type { IQuadrupedScapulaPlanar } from "./IQuadrupedScapulaPlanar";
-import { turnQuadrupedScapula } from "./turnQuadrupedScapula";
+import { QUADRUPED_SCAPULA_RANGE } from "./QUADRUPED_SCAPULA_RANGE";
 import { clampQuadrupedScapula } from "./clampQuadrupedScapula";
+import { legQuadrupedScapula } from "./legQuadrupedScapula";
+import { turnQuadrupedScapula } from "./turnQuadrupedScapula";
 
 /**
  * The least turn within range bringing the shoulder joint within reach of the
@@ -29,7 +29,10 @@ export function leastQuadrupedScapula(
   margin: number,
   range: number = QUADRUPED_SCAPULA_RANGE,
 ): number {
-  const planar: number = legQuadrupedScapula(reach.maximum, goal.x - joint.glenoid.x);
+  const planar: number = legQuadrupedScapula(
+    reach.maximum,
+    goal.x - joint.glenoid.x,
+  );
   const y: number = goal.y - joint.glenoid.y - height;
   const z: number = goal.z - joint.glenoid.z;
   if (Math.hypot(y, z) <= planar) return 0;

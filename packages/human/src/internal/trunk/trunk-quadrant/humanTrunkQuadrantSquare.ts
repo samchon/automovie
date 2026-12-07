@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanTrunkQuadrant, IAutoMovieHumanTrunkSection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkQuadrant,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
 
 /**
  * Squareness of a side.

@@ -1,4 +1,8 @@
-import type { IAutoMovieVector3, IAutoMovieMotionHumanHeld } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanCustodyReboundBall } from "../prop-custody/IHumanCustodyReboundBall";
 
 /**

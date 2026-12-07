@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLimbRootStrip } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLimbRootStrip,
+} from "@automovie/interface";
 
 /**
  * The jet of a smooth curve at its end, read by one-sided differences of

@@ -1,10 +1,20 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanMeetingBearingSites } from "./IHumanMeetingBearingSites";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanBoneSurfaceFrame } from "../reference-frames/prepareHumanBoneSurfaceFrame";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import type { IHumanMeetingBearingSites } from "./IHumanMeetingBearingSites";
+import { checkMeetingBearingMaterial } from "./checkMeetingBearingMaterial";
 import { meetingBearingNormal } from "./meetingBearingNormal";
 import { meetingBearingRefusal } from "./meetingBearingRefusal";
-import { checkMeetingBearingMaterial } from "./checkMeetingBearingMaterial";
 import { prepareMeetingBearingShapes } from "./prepareMeetingBearingShapes";
 
 export function verifyMeetingBearingContact(

@@ -1,4 +1,10 @@
-import type { IAutoMovieResult, IAutoMovieSolidAtlas, IAutoMovieSolidHost, IAutoMovieSolidIntersection, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidHost,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { solidIntersectionTraceAtlas } from "../internal/solid-trace/solidIntersectionTraceAtlas";
 import { solidIntersectionTraceBeyond } from "../internal/solid-trace/solidIntersectionTraceBeyond";
@@ -27,7 +33,12 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     walkPoints: number,
     closingSteps: number,
   ): IAutoMovieSolidIntersection.IResult {
-    return solidIntersectionTraceCreate(input, walkSteps, walkPoints, closingSteps);
+    return solidIntersectionTraceCreate(
+      input,
+      walkSteps,
+      walkPoints,
+      closingSteps,
+    );
   }
 
   /**

@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanRangeConstraintAxes } from "./humanRangeConstraintAxes";
 import { humanRangeConstraintOf } from "./humanRangeConstraintOf";
 
@@ -38,7 +38,9 @@ export function prepareHumanLimitsNarrowing<Instant extends string>(
           candidate.bone === bone && humanRangeConstraintOf(candidate) !== null,
       );
     const own: IAutoMovieMotionHumanLimits.IJoint | undefined =
-      record === undefined ? undefined : humanRangeConstraintAxes(humanRangeConstraintOf(record)!);
+      record === undefined
+        ? undefined
+        : humanRangeConstraintAxes(humanRangeConstraintOf(record)!);
     const axes: readonly {
       axis: keyof IAutoMovieMotionHumanLimits.IJoint;
       asked: IAutoMovieMotionHumanLimits.IRange;

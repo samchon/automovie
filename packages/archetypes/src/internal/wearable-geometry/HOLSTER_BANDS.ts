@@ -45,13 +45,7 @@ export const HOLSTER_BANDS: Readonly<
       HOLSTER_UNREAD_SOURCE,
       true,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.3,
-      0.6,
-      HOLSTER_UNREAD_SOURCE,
-      true,
-    ),
+    mass: AutoMovieArchetypeBand.of("kg", 0.3, 0.6, HOLSTER_UNREAD_SOURCE, true),
   },
   sheath: {
     thickness: AutoMovieArchetypeBand.metres(

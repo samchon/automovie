@@ -1,14 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
+import { AutoMovieArchetypeStagePracticeSwordProp } from "../../props/AutoMovieArchetypeStagePracticeSwordProp";
+import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "./STAGE_PRACTICE_SWORD_PROP_EDGE";
 import { buildStageBladeConstruction } from "./buildStageBladeConstruction";
 import { roundGuardStageBladeConstruction } from "./roundGuardStageBladeConstruction";
-import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
-
-
-import { AutoMovieArchetypeStagePracticeSwordProp } from "../../props/AutoMovieArchetypeStagePracticeSwordProp";
 
 /** Padded practice sword silhouette. */
 export function createStagePracticeSwordPropArchetype(

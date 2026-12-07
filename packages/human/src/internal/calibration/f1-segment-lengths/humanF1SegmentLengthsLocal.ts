@@ -1,11 +1,15 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1Placing, IAutoMovieHumanF1SegmentLengths } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1Placing,
+  IAutoMovieHumanF1SegmentLengths,
+} from "@automovie/interface";
+
+import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
 import { HUMAN_F1_PLACING_POINTS } from "../../native-body/f1-placing/HUMAN_F1_PLACING_POINTS";
 import { HUMAN_F1_SEGMENT_LENGTHS_TOES } from "./HUMAN_F1_SEGMENT_LENGTHS_TOES";
 import { humanF1SegmentLengthsAxes } from "./humanF1SegmentLengthsAxes";
 import { humanF1SegmentLengthsRatios } from "./humanF1SegmentLengthsRatios";
-import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
-
 
 /**
  * A stored datum's local coordinates at a person's lengths: a datum of the hand or the foot spread with its segment, a digit's end by its

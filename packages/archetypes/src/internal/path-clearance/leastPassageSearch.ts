@@ -1,5 +1,5 @@
-import type { IPassageSearchPair } from "./IPassageSearchPair";
 import type { IPassageSearchMinimum } from "./IPassageSearchMinimum";
+import type { IPassageSearchPair } from "./IPassageSearchPair";
 import { PASSAGE_SEARCH_GOLDEN } from "./PASSAGE_SEARCH_GOLDEN";
 import { PASSAGE_SEARCH_REFINE } from "./PASSAGE_SEARCH_REFINE";
 

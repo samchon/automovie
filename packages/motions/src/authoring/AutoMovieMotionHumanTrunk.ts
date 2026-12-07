@@ -1,4 +1,3 @@
-import { createHumanTrunkPitchKey } from "../internal/trunk-authoring/createHumanTrunkPitchKey";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -8,21 +7,23 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  prepareHumanTrunkRemainingFlexion,
-} from "../internal/trunk-authoring/prepareHumanTrunkRemainingFlexion";
-import { prepareHumanTrunkLateralReach } from "../internal/trunk-authoring/prepareHumanTrunkLateralReach";
-import { prepareAuthoredHumanTrunkLean } from "../internal/trunk-authoring/prepareAuthoredHumanTrunkLean";
-import { prepareHumanTrunkWithinReach } from "../internal/trunk-clearance/prepareHumanTrunkWithinReach";
-import { prepareAuthoredHumanTrunkTurn } from "../internal/trunk-authoring/prepareAuthoredHumanTrunkTurn";
-import { prepareAuthoredHumanTrunkCrouch } from "../internal/trunk-crouch/prepareAuthoredHumanTrunkCrouch";
+
 import {
   prepareAuthoredHumanHeadPlacement,
 } from "../internal/head-placement/prepareAuthoredHumanHeadPlacement";
+import { createHumanTrunkPitchKey } from "../internal/trunk-authoring/createHumanTrunkPitchKey";
 import { prepareAuthoredHumanTrunkBow } from "../internal/trunk-authoring/prepareAuthoredHumanTrunkBow";
 import {
   prepareAuthoredHumanTrunkCounterbalance,
 } from "../internal/trunk-authoring/prepareAuthoredHumanTrunkCounterbalance";
+import { prepareAuthoredHumanTrunkLean } from "../internal/trunk-authoring/prepareAuthoredHumanTrunkLean";
+import { prepareAuthoredHumanTrunkTurn } from "../internal/trunk-authoring/prepareAuthoredHumanTrunkTurn";
+import { prepareHumanTrunkLateralReach } from "../internal/trunk-authoring/prepareHumanTrunkLateralReach";
+import {
+  prepareHumanTrunkRemainingFlexion,
+} from "../internal/trunk-authoring/prepareHumanTrunkRemainingFlexion";
+import { prepareHumanTrunkWithinReach } from "../internal/trunk-clearance/prepareHumanTrunkWithinReach";
+import { prepareAuthoredHumanTrunkCrouch } from "../internal/trunk-crouch/prepareAuthoredHumanTrunkCrouch";
 
 /**
  * Moves the body above the legs: a lean, a turn about the vertical, a crouch

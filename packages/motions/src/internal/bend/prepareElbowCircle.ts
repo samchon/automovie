@@ -23,9 +23,7 @@ export function prepareElbowCircle(
     if (d <= 1e-9 || d >= reach || d <= slack) return undefined;
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(span, 1 / d);
     const along: number = (d * d + upperSquare - foreSquare) / (2 * d);
-    const radius: number = Math.sqrt(
-      Math.max(0, upperSquare - along * along),
-    );
+    const radius: number = Math.sqrt(Math.max(0, upperSquare - along * along));
     const square: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       toward,
       AutoMovieEngineVector3.scale(

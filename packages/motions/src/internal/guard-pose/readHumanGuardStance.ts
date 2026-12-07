@@ -1,10 +1,11 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGuard,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { HUMAN_GUARD_LEVEL_TOLERANCE } from "./HUMAN_GUARD_LEVEL_TOLERANCE";
 
 /** Read the leading foot and stance alignment from the entry ankles. */
@@ -16,7 +17,9 @@ export function readHumanGuardStance(
     };
   },
 ): IAutoMovieMotionHumanGuard.IStance {
-  const heading: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(context.entry.posture.yaw);
+  const heading: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(
+    context.entry.posture.yaw,
+  );
   const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     context.entry.feet.right.ankle,
     context.entry.feet.left.ankle,

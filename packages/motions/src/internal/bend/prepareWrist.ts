@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 
+import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import type { IArm } from "./IArm";
 import type { IPlace } from "./IPlace";
 

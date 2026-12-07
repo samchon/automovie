@@ -1,6 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLimbFrame } from "@automovie/interface";
-import { humanFootGeometrySided } from "../foot-geometry/humanFootGeometrySided";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLimbFrame,
+} from "@automovie/interface";
+
 import { humanLimbFrameMirror } from "../../kinematics/limb-frame/humanLimbFrameMirror";
+import { humanFootGeometrySided } from "../foot-geometry/humanFootGeometrySided";
 
 /** A left-frame section sample for a side. */
 export function humanFootReflectionSample(

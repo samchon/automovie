@@ -1,5 +1,11 @@
-import { AutoMovieEngineBoneNames, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAuditMeasure, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneNames,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanAuditMeasure,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HUMAN_AUDIT_QUARTER_LEVELS } from "./HUMAN_AUDIT_QUARTER_LEVELS";
 import { HUMAN_AUDIT_QUARTER_LINE } from "./HUMAN_AUDIT_QUARTER_LINE";
@@ -31,7 +37,9 @@ export function prepareHumanAuditQuarter(
       for (let b: number = 0; b < AutoMovieEngineBoneNames.length; ++b) {
         const point: IAutoMovieVector3 | undefined = first[b];
         if (point === undefined) continue;
-        const value: number = readHumanAuditDisplacementLength(AutoMovieEngineVector3.subtract(last[b]!, point));
+        const value: number = readHumanAuditDisplacementLength(
+          AutoMovieEngineVector3.subtract(last[b]!, point),
+        );
         if (value > worst.value)
           worst = {
             value,

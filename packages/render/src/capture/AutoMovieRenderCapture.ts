@@ -11,19 +11,20 @@ import type {
   IAutoMoviePlaybackEvent,
   IAutoMovieRetainedWorldRootComparison,
 } from "@automovie/interface";
+
+import { assertCaptureClock } from "../internal/capture-host/assertCaptureClock";
 import { compareRounds as compareRoundsInternal } from "../internal/capture-host/compareRounds";
 import { compareWorldRoots as compareWorldRootsInternal } from "../internal/capture-host/compareWorldRoots";
 import { formatCapturePlanRequest } from "../internal/capture-host/formatCapturePlanRequest";
 import { parseCapturePlanRequest } from "../internal/capture-host/parseCapturePlanRequest";
-import { planRenderCapture } from "../internal/capture-host/planRenderCapture";
-import { resolveCaptureCue } from "../internal/capture-host/resolveCaptureCue";
+import { planCaptureArtifactUrl } from "../internal/capture-host/planCaptureArtifactUrl";
 import { planCaptureReviewFrames } from "../internal/capture-host/planCaptureReviewFrames";
 import { planCaptureVideoFrames } from "../internal/capture-host/planCaptureVideoFrames";
+import { planRenderCapture } from "../internal/capture-host/planRenderCapture";
 import { readCaptureArguments } from "../internal/capture-host/readCaptureArguments";
+import { resolveCaptureCue } from "../internal/capture-host/resolveCaptureCue";
 import { run as runInternal } from "../internal/capture-host/run";
 import { runVideo as runVideoInternal } from "../internal/capture-host/runVideo";
-import { assertCaptureClock } from "../internal/capture-host/assertCaptureClock";
-import { planCaptureArtifactUrl } from "../internal/capture-host/planCaptureArtifactUrl";
 
 /** Plan, record and compare captures. */
 export namespace AutoMovieRenderCapture {

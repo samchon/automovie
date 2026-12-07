@@ -1,4 +1,9 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionGroundFit } from "@automovie/interface";
+import type {
+  IAutoMovieMotionGroundFit,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { FitReader } from "../internal/motion-ground-fit/FitReader";
 import { groundFitOrientation } from "../internal/motion-ground-fit/groundFitOrientation";
 import { groundFitPlane } from "../internal/motion-ground-fit/groundFitPlane";

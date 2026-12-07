@@ -1,8 +1,7 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
+import type { IQuadrupedRootRangeBound } from "./IQuadrupedRootRangeBound";
 import type { IQuadrupedRootRangeConstraint } from "./IQuadrupedRootRangeConstraint";
 import type { IQuadrupedRootRangeRange } from "./IQuadrupedRootRangeRange";
-import type { IQuadrupedRootRangeBound } from "./IQuadrupedRootRangeBound";
 import { boundsQuadrupedRootRange } from "./boundsQuadrupedRootRange";
 
 /**
@@ -33,7 +32,10 @@ export function intersectQuadrupedRootRange(
   >,
   floorMinimum: number,
 ): IQuadrupedRootRangeRange {
-  const bound: IQuadrupedRootRangeBound = boundsQuadrupedRootRange(constraints, floorMinimum);
+  const bound: IQuadrupedRootRangeBound = boundsQuadrupedRootRange(
+    constraints,
+    floorMinimum,
+  );
   if (bound.maximum === -Infinity && bound.highest !== undefined)
     throw new RangeError(
       `The ${bound.highest} horizontal goal exceeds its ${constraints[bound.highest].reach.maximum} m folded reach`,

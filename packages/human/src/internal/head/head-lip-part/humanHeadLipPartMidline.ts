@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadLayout } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHeadLayout,
+} from "@automovie/interface";
 
 /**
  * The own source's ls or li at the midline, calibration mm. Its distance to

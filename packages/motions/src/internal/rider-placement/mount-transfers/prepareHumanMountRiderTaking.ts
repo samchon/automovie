@@ -1,10 +1,15 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
+import type { IHumanMountRiderFree } from "./IHumanMountRiderFree";
 import { prepareHumanMountRiderFreeHands } from "./prepareHumanMountRiderFreeHands";
 import { prepareHumanMountRiderHeld } from "./prepareHumanMountRiderHeld";
-import type { IHumanMountRiderFree } from "./IHumanMountRiderFree";
-import type { IHumanMountRiderTaking } from "./prepareHumanMountRiderTaking-operations/IHumanMountRiderTaking";
 import { BOTH_HANDS } from "./prepareHumanMountRiderTaking-operations/BOTH_HANDS";
+import type { IHumanMountRiderTaking } from "./prepareHumanMountRiderTaking-operations/IHumanMountRiderTaking";
 
 /**
  * Start both acquiring hands from the same unoccupied posture for one query.

@@ -1,5 +1,11 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanNativeProjectionPath, IAutoMovieViewAxis, IAutoMovieViewAxisJet, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanNativeProjectionPath,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanNativeProjectionPathPlace } from "./humanNativeProjectionPathPlace";
 import { humanNativeProjectionPathStraight } from "./humanNativeProjectionPathStraight";

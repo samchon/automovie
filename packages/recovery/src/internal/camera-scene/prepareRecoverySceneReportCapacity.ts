@@ -3,6 +3,7 @@ import type {
   IAutoMovieRecoverySceneFeasibleRouting,
   IAutoMovieRecoverySceneWork,
 } from "@automovie/interface";
+
 import {
   prepareRecoveryFeasibleReportCapacity,
 } from "../camera-constraints/prepareRecoveryFeasibleReportCapacity";
@@ -13,12 +14,7 @@ export function prepareRecoverySceneReportCapacity(
   routing: IAutoMovieRecoverySceneFeasibleRouting,
   work: IAutoMovieRecoverySceneWork,
 ): IAutoMovieRecoverySceneFeasibleRouting {
-  spendRecoverySceneWork(
-    work,
-    routing.execution,
-    "linearWork",
-    256,
-  );
+  spendRecoverySceneWork(work, routing.execution, "linearWork", 256);
   const reporting: IAutoMovieRecoveryFeasibleReportCapacity =
     prepareRecoveryFeasibleReportCapacity(
       routing.execution.maxResidentLinearEntries,

@@ -7,11 +7,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanPose,
 } from "../../../../authoring/AutoMovieMotionHumanPose";
-import { FOLD } from "./FOLD";
 import type { CollapseInstant } from "./CollapseInstant";
+import { FOLD } from "./FOLD";
 
 /**
  * An in-place collapse's fold: the entry, the knees' landing and the rest

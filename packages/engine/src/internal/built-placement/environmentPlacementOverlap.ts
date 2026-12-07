@@ -4,6 +4,7 @@ import type {
   IAutoMovieBuiltPlacementOverlapResult,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
 import { environmentElementPartBounds } from "./environmentElementPartBounds";
 import { resolvePlacementBody } from "./resolvePlacementBody";
@@ -14,20 +15,16 @@ export function environmentPlacementOverlap(
   function parts(elementId: string): IAutoMovieSubjectBox[] | null {
     return environmentElementPartBounds(props.environment, elementId);
   }
-  const left: IAutoMovieBuiltPlacementBody | null = resolvePlacementBody(
-    {
-      environment: props.environment,
-      target: props.left,
-      parts,
-    },
-  );
-  const right: IAutoMovieBuiltPlacementBody | null = resolvePlacementBody(
-    {
-      environment: props.environment,
-      target: props.right,
-      parts,
-    },
-  );
+  const left: IAutoMovieBuiltPlacementBody | null = resolvePlacementBody({
+    environment: props.environment,
+    target: props.left,
+    parts,
+  });
+  const right: IAutoMovieBuiltPlacementBody | null = resolvePlacementBody({
+    environment: props.environment,
+    target: props.right,
+    parts,
+  });
   const unresolved: ("left" | "right")[] = [];
   if (left === null) unresolved.push("left");
   if (right === null) unresolved.push("right");

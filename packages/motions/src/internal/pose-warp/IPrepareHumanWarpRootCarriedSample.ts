@@ -1,4 +1,9 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3, IAutoMoviePose, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IPrepareHumanWarpRootCarry as ICarry } from "./IPrepareHumanWarpRootCarry";
 

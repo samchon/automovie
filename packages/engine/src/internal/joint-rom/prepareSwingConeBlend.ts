@@ -1,8 +1,7 @@
-
 import { bracketedCrossing } from "../numeric-search/bracketedSearch";
 import { CONE_HALVINGS } from "./CONE_HALVINGS";
-import { swingConeAngle } from "./swingConeAngle";
 import { ROM_TOLERANCE } from "./ROM_TOLERANCE";
+import { swingConeAngle } from "./swingConeAngle";
 
 export function prepareSwingConeBlend(
   anchorFlexion: number,
@@ -13,10 +12,7 @@ export function prepareSwingConeBlend(
     swingConeAngle(anchorFlexion, anchorAbduction) -
     swingDeg;
   return (flexion: number, abduction: number): number => {
-    const end: number = swingConeAngle(
-      flexion,
-      abduction,
-    );
+    const end: number = swingConeAngle(flexion, abduction);
     if (end <= swingDeg) return 1;
     function at(t: number): number {
       return swingConeAngle(

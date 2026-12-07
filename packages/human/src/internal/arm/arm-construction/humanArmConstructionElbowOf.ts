@@ -1,7 +1,11 @@
-import { humanHandSideSided } from "../../hand/hand-side/humanHandSideSided";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanCalibrationBone } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanCalibrationBone,
+} from "@automovie/interface";
+
 import "../../../generation/AutoMovieHumanHandEvents";
 import "../../../generation/AutoMovieHumanHandSide";
+import { humanHandSideSided } from "../../hand/hand-side/humanHandSideSided";
 
 /**
  * A side's elbow from a skeleton, in the left frame.

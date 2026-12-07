@@ -1,7 +1,7 @@
-import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/AutoMovieHumanConicReliefRecentre";
 import { AutoMovieEngineLoftRelief } from "@automovie/engine";
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
+import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/AutoMovieHumanConicReliefRecentre";
 
 /**
  * A wall's point with the first `count` nets composed on it, as `AutoMovieEngineLoftReliefCompose.point` composes them.

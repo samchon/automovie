@@ -1,13 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/AutoMovieArchetypeDoubleScull";
+import { UP } from "../world-axes/UP";
 import { DOUBLE_SCULL_CARBON } from "./DOUBLE_SCULL_CARBON";
 import { DOUBLE_SCULL_PLATE } from "./DOUBLE_SCULL_PLATE";
 import { DOUBLE_SCULL_SEAT } from "./DOUBLE_SCULL_SEAT";
 import type { DoubleScullBuilder } from "./DoubleScullBuilder";
 import { scullDoubleScull } from "./scullDoubleScull";
-import { UP } from "../world-axes/UP";
 
 /**
  * Build one seat on two rails, the angled feet and a pair of articulated
@@ -40,7 +44,11 @@ export function stationDoubleScull(
     );
   builder.box(
     coaster,
-    AutoMovieEngineVector3.create(DOUBLE_SCULL_SEAT.width, 0.03, DOUBLE_SCULL_SEAT.depth),
+    AutoMovieEngineVector3.create(
+      DOUBLE_SCULL_SEAT.width,
+      0.03,
+      DOUBLE_SCULL_SEAT.depth,
+    ),
     AutoMovieEngineVector3.create(0, DOUBLE_SCULL_SEAT.y - 0.015, at),
     {
       color: DOUBLE_SCULL_CARBON,
@@ -96,7 +104,11 @@ export function stationDoubleScull(
     );
     builder.box(
       `${name}-footplate`,
-      AutoMovieEngineVector3.create(DOUBLE_SCULL_PLATE.width, 0.024, DOUBLE_SCULL_PLATE.depth),
+      AutoMovieEngineVector3.create(
+        DOUBLE_SCULL_PLATE.width,
+        0.024,
+        DOUBLE_SCULL_PLATE.depth,
+      ),
       foot,
       {
         color: DOUBLE_SCULL_CARBON,

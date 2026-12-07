@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionBallistic } from "../../../motion/AutoMovieEngineMotionBallistic";
-
 import type { IMagnusStep } from "./IMagnusStep";
 
 /** Read an owned position and its rate on the retained step. */

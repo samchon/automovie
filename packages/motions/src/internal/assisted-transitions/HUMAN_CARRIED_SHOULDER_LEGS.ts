@@ -3,4 +3,6 @@
  * (provisional, the thighs forward over the shoulders, the shins hanging before
  * the chest).
  */
-export const HUMAN_CARRIED_SHOULDER_LEGS: readonly [number, number, number] = [70, 90, 30];
+export const HUMAN_CARRIED_SHOULDER_LEGS: readonly [number, number, number] = [
+  70, 90, 30,
+];

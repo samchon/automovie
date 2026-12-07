@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanEffector, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A trace stage as the reach judges it: its index, its frame, its effector,

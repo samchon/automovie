@@ -1,4 +1,8 @@
-import type { IAutoMovieContactReceipt, IAutoMoviePhysicalHandoff } from "@automovie/interface";
+import type {
+  IAutoMovieContactReceipt,
+  IAutoMoviePhysicalHandoff,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "../../physics/IAutoMovieEnginePhysicalSimulationCheckpointCapture";
 import { physicalContactKey } from "../physical-contact-targets/physicalContactKey";

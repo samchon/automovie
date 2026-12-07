@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
 
@@ -8,5 +11,8 @@ import { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHuma
 export function carryingCarryBox(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanCarrying.IRigidRow>,
 ): IAutoMovieMotionHumanPrepared {
-  return AutoMovieMotionHumanCarrying.carry({ ...context, params: { ...context.params, type: "box" } });
+  return AutoMovieMotionHumanCarrying.carry({
+    ...context,
+    params: { ...context.params, type: "box" },
+  });
 }

@@ -1,4 +1,8 @@
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { radiusEquineBar } from "../equine-body-placement/radiusEquineBar";
 
 /**

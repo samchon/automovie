@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { IQuadrupedLimbPrepared } from "../quadruped-anatomy/IQuadrupedLimbPrepared";
 import { prepareQuadrupedLimb } from "../quadruped-anatomy/prepareQuadrupedLimb";
 import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
-
 import { EQUINE_TUCK_FOLD } from "./EQUINE_TUCK_FOLD";
 import type { EquineTuckTuck } from "./EquineTuckTuck";
 

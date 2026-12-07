@@ -5,10 +5,11 @@ import type {
   IAutoMovieMotionInfluence,
   IAutoMovieMotionPhases,
 } from "@automovie/interface";
-import type { IHumanPhaseReadProps } from "./IHumanPhaseReadProps";
-import type { IHumanPhaseAlias } from "./IHumanPhaseAlias";
-import { prepareHumanTimedInfluence } from "../motion-influence/prepareHumanTimedInfluence";
+
 import { prepareHumanInfluenceShape } from "../motion-influence/prepareHumanInfluenceShape";
+import { prepareHumanTimedInfluence } from "../motion-influence/prepareHumanTimedInfluence";
+import type { IHumanPhaseAlias } from "./IHumanPhaseAlias";
+import type { IHumanPhaseReadProps } from "./IHumanPhaseReadProps";
 
 /**
  * The phases' readers on a clock: each instant by its own name or an alias

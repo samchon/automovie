@@ -5,11 +5,12 @@ import {
   type IAutoMovieLightPointer,
   type IAutoMovieShotLightingInput,
 } from "@automovie/interface";
+
 import { animatedLightProperties } from "../../animation-channels/animatedLightProperties";
 import { parseAnimationLightPointer } from "../../animation-channels/light-pointers/parseAnimationLightPointer";
 import { prepareSampleClip } from "../../keyframes/clip-playback/prepareSampleClip";
-import { applyLightOverride } from "./applyLightOverride";
 import { withArticle } from "../../text-phrasing/withArticle";
+import { applyLightOverride } from "./applyLightOverride";
 
 /**
  * Apply sampled shot-light channels to staged lights in staging order.
@@ -68,8 +69,6 @@ export function resolveShotLighting(
     const override: IAutoMovieLightOverride | undefined = overrides.get(
       light.id,
     );
-    return override === undefined
-      ? light
-      : applyLightOverride(light, override);
+    return override === undefined ? light : applyLightOverride(light, override);
   });
 }

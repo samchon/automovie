@@ -11,12 +11,12 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { environmentWorldMatrices } from "../built-operation/environmentWorldMatrices";
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { builtSpaceSubtree } from "../built-space-volume/builtSpaceSubtree";
+import { environmentContainsPoint } from "../built-space-volume/environmentContainsPoint";
 import { position } from "../matrix/matrix4/position";
 import type { IValidateBuiltCarriageServiceClaim } from "./IValidateBuiltCarriageServiceClaim";
-import { environmentWorldMatrices } from "../built-operation/environmentWorldMatrices";
-import { environmentContainsPoint } from "../built-space-volume/environmentContainsPoint";
 
 export function validateBuiltCarriageService(
   environment: IAutoMovieBuiltEnvironment,
@@ -24,10 +24,7 @@ export function validateBuiltCarriageService(
   collector: IAutoMovieViolationAppendSink,
 ): void {
   function bounded(spaceId: string): boolean {
-    const included: string[] = builtSpaceSubtree(
-      environment.spaces,
-      spaceId,
-    );
+    const included: string[] = builtSpaceSubtree(environment.spaces, spaceId);
     return environment.spaces.some(
       (space: IAutoMovieBuiltSpace): boolean =>
         included.includes(space.id) && builtSpaceStatesVolume(space),

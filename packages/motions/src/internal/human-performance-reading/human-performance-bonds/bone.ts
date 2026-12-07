@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedBone, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * A posed bone's frame.

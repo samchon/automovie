@@ -3,7 +3,6 @@ import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDr
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ROCK_BANDS } from "../internal/rock-geometry/ROCK_BANDS";
 import { ROCK_UNITS } from "../internal/rock-geometry/ROCK_UNITS";
-
 import { createRockArchetype } from "../internal/rock-geometry/createRockArchetype";
 
 /** Constructs the rock archetype from its recipe. */

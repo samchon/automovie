@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
+import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
 import type { ForestAxeBuilder } from "./ForestAxeBuilder";
 import type { ForestAxeDrawn } from "./ForestAxeDrawn";
 

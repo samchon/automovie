@@ -9,15 +9,10 @@ import type {
   IAutoMovieSurfaceGraphicLayerFeed,
   IAutoMovieTextureReference,
 } from "@automovie/interface";
+
 import {
   readTextureFormatBytes,
 } from "../internal/render-inventory/readTextureFormatBytes";
-import {
-  normalizeTextureBinding,
-} from "../internal/texture-binding/normalizeTextureBinding";
-import {
-  readTextureBindingAsset,
-} from "../internal/texture-binding/readTextureBindingAsset";
 import { measureRenderTextureClosure as measureRenderTextureClosureInternal } from "../internal/render-texture/measureRenderTextureClosure";
 import { measureRenderTextureTarget as measureRenderTextureTargetInternal } from "../internal/render-texture/measureRenderTextureTarget";
 import { measureTextureStorage as measureTextureStorageInternal } from "../internal/render-texture/measureTextureStorage";
@@ -25,6 +20,12 @@ import { renderTextureDigest as renderTextureDigestInternal } from "../internal/
 import { sumRenderTextureAllocations as sumRenderTextureAllocationsInternal } from "../internal/render-texture/sumRenderTextureAllocations";
 import { surfaceFeedWidth as surfaceFeedWidthInternal } from "../internal/render-texture/surfaceFeedWidth";
 import { textureBindingStateKey as textureBindingStateKeyInternal } from "../internal/render-texture/textureBindingStateKey";
+import {
+  normalizeTextureBinding,
+} from "../internal/texture-binding/normalizeTextureBinding";
+import {
+  readTextureBindingAsset,
+} from "../internal/texture-binding/readTextureBindingAsset";
 
 /** Public operations for Auto Movie Engine Render Texture. */
 export namespace AutoMovieEngineRenderTexture {
@@ -112,7 +113,12 @@ export namespace AutoMovieEngineRenderTexture {
     sourceSampler?: IAutoMovieTextureReference["sampler"],
     sourceSamplerState?: string | null,
   ): string {
-    return textureBindingStateKeyInternal(binding, legacyColorSpace, sourceSampler, sourceSamplerState);
+    return textureBindingStateKeyInternal(
+      binding,
+      legacyColorSpace,
+      sourceSampler,
+      sourceSamplerState,
+    );
   }
 
   /** Read bytes per texel for a declared texture format. */

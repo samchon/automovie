@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
 /** Resolve placed directions and scale original material features. */
 export function humanNativeFeatureLawResolve(
@@ -8,12 +11,10 @@ export function humanNativeFeatureLawResolve(
   station: (s: number) => number,
 ): IAutoMovieLoftRelief[] {
   const directions: Map<string, IAutoMovieLoftRelief> = new Map(
-    placed.map(
-      (net: IAutoMovieLoftRelief): [string, IAutoMovieLoftRelief] => [
-        net.name,
-        net,
-      ],
-    ),
+    placed.map((net: IAutoMovieLoftRelief): [string, IAutoMovieLoftRelief] => [
+      net.name,
+      net,
+    ]),
   );
   return original.map((net: IAutoMovieLoftRelief): IAutoMovieLoftRelief => {
     const frame: IAutoMovieLoftRelief | undefined = directions.get(net.name);

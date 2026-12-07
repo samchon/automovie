@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import { prepareHumanTouchEffectorPad } from "../touch-placement/prepareHumanTouchEffectorPad";
 
 /**

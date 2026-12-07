@@ -14,11 +14,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareReadHumanLimbFreeAngles } from "../limb-chain-placement/prepareReadHumanLimbFreeAngles";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { createHumanSequentialConvexProblem } from "../sequential-convex/createHumanSequentialConvexProblem";
 import { prepareHumanSequentialConvexMinimise } from "../sequential-convex/prepareHumanSequentialConvexMinimise";
-import { prepareReadHumanLimbFreeAngles } from "../limb-chain-placement/prepareReadHumanLimbFreeAngles";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanArmReachJointsDisplaced } from "./IHumanArmReachJointsDisplaced";
 import type { IHumanArmReachJointsFreeAngles } from "./IHumanArmReachJointsFreeAngles";
 import type { IHumanArmReachJointsPast } from "./IHumanArmReachJointsPast";

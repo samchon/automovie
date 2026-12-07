@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanTrunkInputs } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanTrunkInputs,
+} from "@automovie/interface";
 
 import { humanTrunkConstructionLoft } from "./humanTrunkConstructionLoft";
 import { humanTrunkConstructionPrepare } from "./humanTrunkConstructionPrepare";
@@ -16,5 +19,7 @@ export function humanTrunkConstructionApply(
   inputs: IAutoMovieHumanTrunkInputs,
   floor: number,
 ): IAutoMovieHumanBodyCalibration {
-  return humanTrunkConstructionLoft(humanTrunkConstructionPrepare(calibration, inputs, floor));
+  return humanTrunkConstructionLoft(
+    humanTrunkConstructionPrepare(calibration, inputs, floor),
+  );
 }

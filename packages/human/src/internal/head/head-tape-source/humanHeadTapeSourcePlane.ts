@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadTapeSource } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHeadTapeSource,
+} from "@automovie/interface";
+
 import { humanHeadTapeStationPrepare } from "../head-tape-station/humanHeadTapeStationPrepare";
 
 /**

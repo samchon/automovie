@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { IQuadrupedEquipmentBearingStation } from "./IQuadrupedEquipmentBearingStation";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
-
 import { joinQuadrupedEquipmentBearing } from "./joinQuadrupedEquipmentBearing";
 import { stationQuadrupedEquipmentBearing } from "./stationQuadrupedEquipmentBearing";
 

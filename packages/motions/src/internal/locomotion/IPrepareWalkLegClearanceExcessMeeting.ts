@@ -1,5 +1,5 @@
-import type { IWalkLegCapsulesReadable } from "./IWalkLegCapsulesReadable";
 import type { IPrepareWalkLegClearanceExcessAxis as IAxis } from "./IPrepareWalkLegClearanceExcessAxis";
+import type { IWalkLegCapsulesReadable } from "./IWalkLegCapsulesReadable";
 
 /**
  * A segment of one leg near one of the other, with the probes read between

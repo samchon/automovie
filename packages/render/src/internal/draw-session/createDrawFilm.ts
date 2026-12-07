@@ -2,9 +2,9 @@ import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
-import { composeDrawLayers } from "./composeDrawLayers";
 import type { IDrawFilm } from "./IDrawFilm";
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
+import { composeDrawLayers } from "./composeDrawLayers";
 import { planDrawPicture } from "./planDrawPicture";
 
 /**

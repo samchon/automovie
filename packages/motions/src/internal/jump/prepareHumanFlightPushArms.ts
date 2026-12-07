@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "./JUMP_JOINTS_SHOULDER_PER_ELBOW";
 import { JUMP_JOINTS_TAKEOFF } from "./JUMP_JOINTS_TAKEOFF";
 import { STAND_ELBOW } from "./STAND_ELBOW";
-import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 
 /** Bind the takeoff's forward arm swing from its still displayed entry. */
 export function prepareHumanFlightPushArms(

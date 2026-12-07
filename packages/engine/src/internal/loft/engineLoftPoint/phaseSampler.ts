@@ -1,4 +1,10 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftPhaseReading, IAutoMovieLoftSectionFrame, IAutoMovieLoftSectionPhase, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftPhaseReading,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftSectionPhase,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
 import { normal } from "../../surface-frame/engineLoftFrame/normal";

@@ -1,4 +1,8 @@
-import { type IAutoMovieContourLoft64, type IAutoMoviePlanContourSlabs64Props } from "@automovie/interface";
+import {
+  type IAutoMovieContourLoft64,
+  type IAutoMoviePlanContourSlabs64Props,
+} from "@automovie/interface";
+
 import type { AdmitContourIntervals64Ring } from "./AdmitContourIntervals64Ring";
 import type { AdmitContourIntervals64Slice } from "./AdmitContourIntervals64Slice";
 import type { IAdmitContourIntervals64Group } from "./IAdmitContourIntervals64Group";
@@ -18,8 +22,12 @@ export function admitContourIntervals64(
       afterMm: props.slices[k].y,
       groups: [
         {
-          before: props.rings[k - 1].map((_: AdmitContourIntervals64Ring, i: number): number => i),
-          after: props.rings[k].map((_: AdmitContourIntervals64Ring, i: number): number => i),
+          before: props.rings[k - 1].map(
+            (_: AdmitContourIntervals64Ring, i: number): number => i,
+          ),
+          after: props.rings[k].map(
+            (_: AdmitContourIntervals64Ring, i: number): number => i,
+          ),
           supported: false,
           reason,
         },

@@ -1,4 +1,7 @@
-import type { IAutoMovieDrawingFeature, IAutoMovieDrawingFeatureResolution } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingFeature,
+  IAutoMovieDrawingFeatureResolution,
+} from "@automovie/interface";
 
 import { staleFeature } from "./staleFeature";
 

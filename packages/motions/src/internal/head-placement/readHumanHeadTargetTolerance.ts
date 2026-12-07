@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionGoal, IAutoMovieMotionHumanEffectorGoal } from "@automovie/interface";
+import type {
+  IAutoMovieMotionGoal,
+  IAutoMovieMotionHumanEffectorGoal,
+} from "@automovie/interface";
 
 /**
  * How near a head point must come to its goal, metres: the goal's own

@@ -1,10 +1,16 @@
-import type { IAutoMovieBuildWall, IAutoMovieMesh, IAutoMovieTessellation, IAutoMovieWallOpening } from "@automovie/interface";
+import type {
+  IAutoMovieBuildWall,
+  IAutoMovieMesh,
+  IAutoMovieTessellation,
+  IAutoMovieWallOpening,
+} from "@automovie/interface";
+
 import { positive } from "../geometry-admission/positive";
-import { buildWallOverlaps } from "./buildWallOverlaps";
 import type { IWallOpeningBounds } from "./IWallOpeningBounds";
+import { WALL_CELL_SIDES } from "./WALL_CELL_SIDES";
+import { buildWallOverlaps } from "./buildWallOverlaps";
 import { pushCellFace } from "./pushCellFace";
 import { sortedCuts } from "./sortedCuts";
-import { WALL_CELL_SIDES } from "./WALL_CELL_SIDES";
 
 export function buildWall(props: IAutoMovieBuildWall.IProps): IAutoMovieMesh {
   positive(props.width, "wall width");

@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { multiply } from "../../rotation/quaternion/multiply";
 import { prepareAxisAngle } from "../../rotation/quaternion/prepareAxisAngle";

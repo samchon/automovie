@@ -1,7 +1,11 @@
-import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieSceneCollision } from "@automovie/interface";
+import type {
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieSceneCollision,
+} from "@automovie/interface";
+
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import type { IFindCollisionWitnessProps } from "../collision-inspection/IFindCollisionWitnessProps";
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
+import type { IFindCollisionWitnessProps } from "../collision-inspection/IFindCollisionWitnessProps";
 
 /**
  * One layer at one placed instant.

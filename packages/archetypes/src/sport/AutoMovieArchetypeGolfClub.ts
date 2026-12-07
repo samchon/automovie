@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { GOLF_CLUB_BANDS } from "../internal/sport-implements/GOLF_CLUB_BANDS";
 import { GOLF_CLUB_GRIP_LENGTH } from "../internal/sport-implements/GOLF_CLUB_GRIP_LENGTH";
 import { GOLF_CLUB_HEAD_HEIGHT } from "../internal/sport-implements/GOLF_CLUB_HEAD_HEIGHT";

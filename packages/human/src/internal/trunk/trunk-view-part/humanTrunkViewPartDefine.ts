@@ -1,15 +1,27 @@
 import { AutoMovieEngineViewParameter } from "@automovie/engine";
-import type { IAutoMovieHumanSectionSite, IAutoMovieHumanSectionSiteShoulder, IAutoMovieHumanSectionSource, IAutoMovieHumanSourceDefinition, IAutoMovieHumanTrunkAxis, IAutoMovieHumanTrunkSectionFamily, IAutoMovieHumanTrunkViewPart, IAutoMovieHumanTrunkViews, IAutoMovieLoftContract, IAutoMovieResult, IAutoMovieViewPart } from "@automovie/interface";
-import { HUMAN_TRUNK_VIEW_PART_GAP } from "./HUMAN_TRUNK_VIEW_PART_GAP";
-import { HUMAN_TRUNK_VIEW_PART_NAME } from "./HUMAN_TRUNK_VIEW_PART_NAME";
-import { HUMAN_TRUNK_VIEW_PART_ORDER } from "./HUMAN_TRUNK_VIEW_PART_ORDER";
-import { HUMAN_TRUNK_VIEW_PART_SAMPLES } from "./HUMAN_TRUNK_VIEW_PART_SAMPLES";
+import type {
+  IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSiteShoulder,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanTrunkAxis,
+  IAutoMovieHumanTrunkSectionFamily,
+  IAutoMovieHumanTrunkViewPart,
+  IAutoMovieHumanTrunkViews,
+  IAutoMovieLoftContract,
+  IAutoMovieResult,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanSiteControlsOutline } from "../../calibration/site-controls/humanSiteControlsOutline";
 import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
 import { humanTrunkAxisCreate } from "../trunk-axis/humanTrunkAxisCreate";
 import { humanTrunkConnectionApply } from "../trunk-connection/humanTrunkConnectionApply";
 import { humanTrunkSectionFamilyDefine } from "../trunk-section-family/humanTrunkSectionFamilyDefine";
-
+import { HUMAN_TRUNK_VIEW_PART_GAP } from "./HUMAN_TRUNK_VIEW_PART_GAP";
+import { HUMAN_TRUNK_VIEW_PART_NAME } from "./HUMAN_TRUNK_VIEW_PART_NAME";
+import { HUMAN_TRUNK_VIEW_PART_ORDER } from "./HUMAN_TRUNK_VIEW_PART_ORDER";
+import { HUMAN_TRUNK_VIEW_PART_SAMPLES } from "./HUMAN_TRUNK_VIEW_PART_SAMPLES";
 
 /** Prepare the identical original outlines, fullness, canonical neck and axis before raw lofting. */
 export function humanTrunkViewPartDefine(
@@ -38,8 +50,7 @@ export function humanTrunkViewPartDefine(
         contract: "sites",
         detail: `site ${s.site} at ${s.y} mm: front ${s.front} mm over back ${s.back} mm, perineum at ${views.perineum.y} mm`,
       });
-  if (diagnostics.length !== 0)
-    return { part: null, view: null, diagnostics };
+  if (diagnostics.length !== 0) return { part: null, view: null, diagnostics };
 
   // Candidate shoulders remain candidate-dependent. Independent tape sites
   // retain the same box and solve once for this common original family.
@@ -224,14 +235,10 @@ export function humanTrunkViewPartDefine(
     ),
   };
   const axisResult: IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult> =
-    humanTrunkAxisCreate(
-      back,
-      humanSiteControlsOutline(definition, 0),
-      {
-        bottom: views.perineum.y,
-        ...(top === undefined ? {} : { top: top.y }),
-      },
-    );
+    humanTrunkAxisCreate(back, humanSiteControlsOutline(definition, 0), {
+      bottom: views.perineum.y,
+      ...(top === undefined ? {} : { top: top.y }),
+    });
   if (!axisResult.success)
     return {
       part: null,

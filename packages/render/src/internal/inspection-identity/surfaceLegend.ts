@@ -1,4 +1,8 @@
-import type { IAutoMovieInspectionLegendEntry, IAutoMovieInspectionRequest } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionRequest,
+} from "@automovie/interface";
+
 import { INSPECTION_PALETTE } from "./INSPECTION_PALETTE";
 
 /**

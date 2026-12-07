@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import { FOLLOW_PATH_MIN_SEGMENT } from "./FOLLOW_PATH_MIN_SEGMENT";
 import type { IFollowPathSegment } from "./IFollowPathSegment";

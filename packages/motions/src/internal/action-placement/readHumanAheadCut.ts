@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
+import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import {
   findHumanPerson,
 } from "./index";
-import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * How the composition cuts an action into the performer's next one, with

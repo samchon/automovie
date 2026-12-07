@@ -1,6 +1,6 @@
-import type { Instrument as MeasureHumanHandVoiceInstrument } from "./Instrument";
-import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
 import { spans as humanFingeringSpans } from "../../../piano-playing/human-fingering/spans";
+import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
+import type { Instrument as MeasureHumanHandVoiceInstrument } from "./Instrument";
 
 export function transition(instrument: MeasureHumanHandVoiceInstrument, previous: IMeasureHumanHandVoiceAssignment | undefined, next: IMeasureHumanHandVoiceAssignment): number {
   if (previous === undefined) return next.fret ?? 0;

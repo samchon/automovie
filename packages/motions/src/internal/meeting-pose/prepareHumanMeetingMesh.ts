@@ -3,17 +3,18 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { requireHumanMeetingMeshKey } from "./requireHumanMeetingMeshKey";
-import { requireHumanMeetingMeshSubject } from "./requireHumanMeetingMeshSubject";
-import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";
-import { requireHumanMeetingMeshBone } from "./requireHumanMeetingMeshBone";
-import { prepareHumanMeetingMeshAnchors } from "./prepareHumanMeetingMeshAnchors";
-import { preparePlaceHumanMeetingMeshRole } from "./preparePlaceHumanMeetingMeshRole";
+import type { IAnchor as IHumanHoldMeshAnchor } from "../interaction-mesh/human-hold-mesh/IAnchor";
 import type { IContact as IHumanHoldMeshContact } from "../interaction-mesh/human-hold-mesh/IContact";
 import type { IJoint as IHumanHoldMeshJoint } from "../interaction-mesh/human-hold-mesh/IJoint";
-import type { IAnchor as IHumanHoldMeshAnchor } from "../interaction-mesh/human-hold-mesh/IAnchor";
 import { prepareAdapt as humanHoldMeshPrepareAdapt } from "../interaction-mesh/human-hold-mesh/prepareAdapt";
+import { prepareHumanMeetingMeshAnchors } from "./prepareHumanMeetingMeshAnchors";
+import { preparePlaceHumanMeetingMeshRole } from "./preparePlaceHumanMeetingMeshRole";
+import { requireHumanMeetingMeshBone } from "./requireHumanMeetingMeshBone";
+import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";
+import { requireHumanMeetingMeshKey } from "./requireHumanMeetingMeshKey";
+import { requireHumanMeetingMeshSubject } from "./requireHumanMeetingMeshSubject";
 
 /** Adapt the bodies to the meeting's contacts and place every role. */
 export function prepareHumanMeetingMesh(
@@ -35,7 +36,8 @@ export function prepareHumanMeetingMesh(
       fix: "name each role once",
     });
   const keys: readonly IAutoMovieMotionHumanMeeting.IMeshKey[] = roles.map(
-    (role: string): IAutoMovieMotionHumanMeeting.IMeshKey => requireHumanMeetingMeshKey(props, role),
+    (role: string): IAutoMovieMotionHumanMeeting.IMeshKey =>
+      requireHumanMeetingMeshKey(props, role),
   );
   const seen: Set<string> = new Set();
   const bodies: readonly IAutoMovieMotionHumanBody[] = roles.map(

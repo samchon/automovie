@@ -1,7 +1,7 @@
-import type { IContact } from "./IContact";
 import type {
   prepareHumanBodyFitFit,
 } from "../../body-fit/prepareHumanBodyFitFit";
+import type { IContact } from "./IContact";
 
 export interface IPhase {
   active: readonly IContact[];

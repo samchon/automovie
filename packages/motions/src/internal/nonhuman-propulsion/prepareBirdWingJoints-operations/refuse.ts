@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
+
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
 
 /** Report the input that prevents the rig from showing the wing law. */

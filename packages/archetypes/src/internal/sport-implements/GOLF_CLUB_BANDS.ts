@@ -34,7 +34,13 @@ export const GOLF_CLUB_BANDS: Readonly<
       true,
     ),
     gripDiameter: GOLF_CLUB_GRIP,
-    mass: AutoMovieArchetypeBand.of("kg", 0.29, 0.33, `PING G440 head of 203 g (https://ping.com/clubs/drivers/g440-k) with a 50 g class shaft; the grip's mass ${MAKER_UNREAD_SOURCE}`, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.29,
+      0.33,
+      `PING G440 head of 203 g (https://ping.com/clubs/drivers/g440-k) with a 50 g class shaft; the grip's mass ${MAKER_UNREAD_SOURCE}`,
+      true,
+    ),
   },
   iron: {
     length: AutoMovieArchetypeBand.metres(
@@ -76,6 +82,12 @@ export const GOLF_CLUB_BANDS: Readonly<
       true,
     ),
     gripDiameter: GOLF_CLUB_GRIP,
-    mass: AutoMovieArchetypeBand.of("kg", 0.5, 0.52, "PING Anser heads of 350 to 365 g (https://ping.com/en-us/golf-clubs/putters/2024-2023-anser-d-putter) with a shaft and a grip whose mass no source read gives", true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.5,
+      0.52,
+      "PING Anser heads of 350 to 365 g (https://ping.com/en-us/golf-clubs/putters/2024-2023-anser-d-putter) with a shaft and a grip whose mass no source read gives",
+      true,
+    ),
   },
 };

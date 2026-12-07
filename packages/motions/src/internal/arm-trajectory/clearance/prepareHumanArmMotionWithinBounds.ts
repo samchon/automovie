@@ -1,10 +1,9 @@
-
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { HUMAN_ARM_MOTION_BOUND_ROUNDING } from "./HUMAN_ARM_MOTION_BOUND_ROUNDING";
 import type { IHumanArmMotionBoundChain } from "./IHumanArmMotionBoundChain";
 import type { IHumanArmMotionBoundReach } from "./IHumanArmMotionBoundReach";
-import { measureHumanArmSegmentMotions } from "./measureHumanArmSegmentMotions";
 import type { IHumanArmSegmentMotion } from "./IHumanArmSegmentMotion";
-import { HUMAN_ARM_MOTION_BOUND_ROUNDING } from "./HUMAN_ARM_MOTION_BOUND_ROUNDING";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { measureHumanArmSegmentMotions } from "./measureHumanArmSegmentMotions";
 
 /**
  * Whether every segment of one arm moves its points less than its pairs'

@@ -1,5 +1,9 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieGaitTable, IAutoMovieMotionLegged } from "@automovie/interface";
+import type {
+  IAutoMovieGaitTable,
+  IAutoMovieMotionLegged,
+} from "@automovie/interface";
+
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 import { readLeggedTableGait } from "./readLeggedTableGait";
 import { readLeggedTableRange } from "./readLeggedTableRange";
@@ -15,7 +19,10 @@ export function readLeggedTablePoint<Gait extends string, Effector extends strin
   low: Gait,
   high: Gait,
 ): number {
-  const rule: IAutoMovieGaitTable.IChange = readLeggedTableGait(reading, high).change!;
+  const rule: IAutoMovieGaitTable.IChange = readLeggedTableGait(
+    reading,
+    high,
+  ).change!;
   if (rule.type === "froude")
     return Math.sqrt(
       rule.froude * AutoMovieEngineGravity.STANDARD * reading.hip,

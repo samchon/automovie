@@ -1,7 +1,7 @@
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
 /**
  * The band of each free dimension of a saddle horse, with the source it was

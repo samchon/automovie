@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { RAIL_CARRIAGE_REFERENCE } from "../internal/road-vehicle-geometry/RAIL_CARRIAGE_REFERENCE";
-
-import { createRailCarriageArchetype } from "../internal/road-vehicle-geometry/createRailCarriageArchetype";
-import { createPlatformRailCarriageArchetype } from "../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
 import type { RailCarriageDoorId } from "../internal/road-vehicle-geometry/RailCarriageDoorId";
+import { createPlatformRailCarriageArchetype } from "../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
+import { createRailCarriageArchetype } from "../internal/road-vehicle-geometry/createRailCarriageArchetype";
 
 /** Constructs the rail carriage archetype from its recipe. */
 export namespace AutoMovieArchetypeRailCarriage {

@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import type { IPoseFrames } from "./IPoseFrames";
-import { prepareReadPoseFrameBone } from "./prepareReadPoseFrameBone";
 import { preparePoseBoneDemand } from "./preparePoseBoneDemand";
+import { prepareReadPoseFrameBone } from "./prepareReadPoseFrameBone";
 
 /** Bind readers to already composed frames from the same rig. */
 export function prepareReadPreparedPose(

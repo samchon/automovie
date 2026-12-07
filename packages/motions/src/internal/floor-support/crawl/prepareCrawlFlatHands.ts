@@ -1,5 +1,6 @@
-import { FLAT } from "./FLAT";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
+import { FLAT } from "./FLAT";
 
 /**
  * Prepare the crawl's flat fingers without constructing palm goals. This

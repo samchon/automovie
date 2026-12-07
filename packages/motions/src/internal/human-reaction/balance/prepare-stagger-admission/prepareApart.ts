@@ -1,23 +1,24 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IWalkFootEnd } from "../../../walk-foot-contacts/IWalkFootEnd";
+
+import { humanFootHeading } from "../../../foot-support/humanFootHeading";
 import type {
   IWalkLegCapsulesCapsule,
 } from "../../../locomotion/IWalkLegCapsulesCapsule";
 import type {
   IWalkLegCapsulesPrepared,
 } from "../../../locomotion/IWalkLegCapsulesPrepared";
+import type { IWalkFootEnd } from "../../../walk-foot-contacts/IWalkFootEnd";
 import type {
   IWalkReachGround,
 } from "../../../walking-terrain/IWalkReachGround";
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { humanFootHeading } from "../../../foot-support/humanFootHeading";
 import {
   prepareStaggerKneePole,
 } from "../stagger-knots/prepareStaggerKneePole";

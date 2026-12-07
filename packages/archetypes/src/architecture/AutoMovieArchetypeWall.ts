@@ -3,7 +3,6 @@ import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDr
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { WALL_BANDS } from "../internal/mounted-fixtures/WALL_BANDS";
 import { WALL_UNITS } from "../internal/mounted-fixtures/WALL_UNITS";
-
 import { createWallArchetype } from "../internal/mounted-fixtures/createWallArchetype";
 
 /** Constructs the wall archetype from its recipe. */

@@ -1,8 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
 import type { IPassageSearchHull } from "./IPassageSearchHull";
 
 /**
@@ -27,8 +27,7 @@ export function admitBodyPassageSearch(
   if (body.id.length === 0 || names.has(body.id))
     refuse("id", body.id, `the name "${body.id}" is empty or already taken`);
   names.add(body.id);
-  if (body.margin < 0)
-    refuse("margin", body.margin, "a margin is at least 0");
+  if (body.margin < 0) refuse("margin", body.margin, "a margin is at least 0");
   if (body.footprint.radius < 0)
     refuse(
       "footprint.radius",

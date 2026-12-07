@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { sameInspectionShotClock } from "../inspection-identity/sameInspectionShotClock";
+import type { ICaptureFindingUncovered } from "./ICaptureFindingUncovered";
 import { captureFindingEpisodeExtent } from "./captureFindingEpisodeExtent";
 import { captureFindingGridInterval } from "./captureFindingGridInterval";
-import type { ICaptureFindingUncovered } from "./ICaptureFindingUncovered";
 import { sameCaptureOutputGrid } from "./sameCaptureOutputGrid";
 import { sameRecordedCaptureSample } from "./sameRecordedCaptureSample";
 

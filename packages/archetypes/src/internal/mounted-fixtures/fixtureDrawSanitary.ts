@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /**
  * Units of the recorded sanitary dimensions.

@@ -1,4 +1,7 @@
-import type { IAutoMovieMesh, IAutoMovieMeshTopology } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshTopology,
+} from "@automovie/interface";
 
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 

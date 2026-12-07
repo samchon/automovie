@@ -18,6 +18,7 @@ import type {
   IAutoMovieRecoverySceneWork,
   IAutoMovieRecoveryTrackLinkage,
 } from "@automovie/interface";
+
 import { refineRecoveryCameraMap } from "../camera-sparse-fit/refineRecoveryCameraMap";
 import { assertRecoverySceneLinearRetention } from "./assertRecoverySceneLinearRetention";
 import { evaluateRecoveryScenePoint } from "./evaluateRecoveryScenePoint";
@@ -82,9 +83,7 @@ export function completeRecoverySceneCheckpoint(
   const method: IAutoMovieRecoveryFeasibleJointOptions | undefined =
     prepared?.feasible ?? feasible;
   const reporting: IAutoMovieRecoveryFeasibleReportCapacity | undefined =
-    method === undefined
-      ? undefined
-      : (reportCapacity ?? prepared!.reporting);
+    method === undefined ? undefined : (reportCapacity ?? prepared!.reporting);
   const execution: IAutoMovieRecoveryCameraSceneBudget =
     reporting === undefined || reportCapacity !== undefined
       ? budget
@@ -118,12 +117,7 @@ export function completeRecoverySceneCheckpoint(
       count,
       proposal.landmarks.length,
     );
-    spendRecoverySceneWork(
-      work,
-      execution,
-      "jointFits",
-      1,
-    );
+    spendRecoverySceneWork(work, execution, "jointFits", 1);
     const compact: IAutoMovieRecoveryMapLandmark[] = proposal.landmarks.map(
       (
         landmark: IAutoMovieRecoveryMapLandmark,
@@ -160,21 +154,11 @@ export function completeRecoverySceneCheckpoint(
       policy,
       execution,
       (): void => {
-        spendRecoverySceneWork(
-          work,
-          execution,
-          "jointIterationAttempts",
-          1,
-        );
+        spendRecoverySceneWork(work, execution, "jointIterationAttempts", 1);
         checkpoint();
       },
       (amount: number): void =>
-        spendRecoverySceneWork(
-          work,
-          execution,
-          "linearWork",
-          amount,
-        ),
+        spendRecoverySceneWork(work, execution, "linearWork", amount),
       method,
       reporting,
     );

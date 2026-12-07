@@ -1,11 +1,17 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieQuaternionTuple, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutral, IAutoMovieHumanSkeletonMath } from "@automovie/interface";
-import { HUMAN_NEUTRAL_WRIST_TWIST } from "../../rest-pose/neutral/HUMAN_NEUTRAL_WRIST_TWIST";
+import type {
+  AutoMovieQuaternionTuple,
+  IAutoMovieHumanJointCentres,
+  IAutoMovieHumanNeutral,
+  IAutoMovieHumanSkeletonMath,
+} from "@automovie/interface";
+
 import { humanPelvicShareJoint } from "../../anatomical-support/pelvic-share/humanPelvicShareJoint";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { humanSkeletonMathBoneAxes } from "../../kinematics/skeleton-math/humanSkeletonMathBoneAxes";
 import { humanSkeletonMathFromAxisAngle } from "../../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../../kinematics/skeleton-math/humanSkeletonMathMultiply";
-import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { HUMAN_NEUTRAL_WRIST_TWIST } from "../../rest-pose/neutral/HUMAN_NEUTRAL_WRIST_TWIST";
 import { HUMAN_POSE_CHANNELS } from "../pose-channels/HUMAN_POSE_CHANNELS";
 
 /**
@@ -65,9 +71,7 @@ export function humanJointTurnDerive(
     // knee's rotation exists only with the knee bent, inside its flexion's turn.
     if (axis === "forward" || axis === "lateral") continue;
     if (path.startsWith("head.") || path.endsWith("knee.rotation")) continue;
-    for (const side of template.includes("<side>")
-      ? ["left", "right"]
-      : [""]) {
+    for (const side of template.includes("<side>") ? ["left", "right"] : [""]) {
       const bone: string = template.replace("<side>", side);
       const own: IAutoMovieHumanJointCentres.IJoint | undefined =
         standing.get(bone);
@@ -93,10 +97,7 @@ export function humanJointTurnDerive(
           bone,
           relative(
             bone,
-            humanSkeletonMathFromAxisAngle(
-              axes[axis],
-              sign * turned * share,
-            ),
+            humanSkeletonMathFromAxisAngle(axes[axis], sign * turned * share),
           ),
         );
         if (forearm)

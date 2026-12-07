@@ -1,9 +1,12 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPropFlight, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { IRested } from "./IRested";
 import { prepareStruckFrame } from "./prepareStruckFrame";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Where a prop rests after a contact, riding what it struck.

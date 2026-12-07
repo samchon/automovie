@@ -1,6 +1,9 @@
-import type { IAutoMovieMotionWarp, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import type {
+  IAutoMovieMotionWarp,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { UP } from "../vectors/vector3/UP";
 
 /**

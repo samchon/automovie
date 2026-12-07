@@ -5,6 +5,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { preparePhysicalJointRelativeRotation } from "../physical-joint-targets/preparePhysicalJointRelativeRotation";
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
 import { prepareSlerp } from "../rotation/quaternion/prepareSlerp";
@@ -13,7 +14,6 @@ import type { IPhysicalTrackingSampleBody } from "./IPhysicalTrackingSampleBody"
 import type { IPhysicalTrackingSampleJoint } from "./IPhysicalTrackingSampleJoint";
 import type { IPhysicalTrackingSampleSegment } from "./IPhysicalTrackingSampleSegment";
 import { preparePhysicalTrackingForecasts } from "./preparePhysicalTrackingForecasts";
-import { preparePhysicalJointRelativeRotation } from "../physical-joint-targets/preparePhysicalJointRelativeRotation";
 
 /**
  * Prepare a run's dense authored-relative joint errors at any cached film

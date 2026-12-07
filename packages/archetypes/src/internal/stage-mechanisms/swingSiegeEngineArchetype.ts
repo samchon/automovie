@@ -1,10 +1,8 @@
 import type { IAutoMovieMotionProp } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { pendulumSiegeArm } from "./pendulumSiegeArm";
-
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
+import { pendulumSiegeArm } from "./pendulumSiegeArm";
 
 /**
  * The arm's swing from a pin pulled at a second, as the track a prop law plays

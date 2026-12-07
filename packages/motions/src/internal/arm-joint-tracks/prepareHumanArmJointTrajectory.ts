@@ -11,15 +11,15 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { writeHumanArms } from "../arm-targeting/writeHumanArms";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareHumanArmJointCarry } from "../arm-trajectory/prepareHumanArmJointCarry";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../posture-curves/IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanArmJointCarry } from "../arm-trajectory/prepareHumanArmJointCarry";
-import { writeHumanArms } from "../arm-targeting/writeHumanArms";
 
 /**
  * The knot trajectory of a joint-space carry (`motionHumanArmJointCarry`):

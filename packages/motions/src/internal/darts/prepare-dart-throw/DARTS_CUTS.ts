@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../../authoring";
 
 /** Stand can take over when the throwing arm begins recovery. */

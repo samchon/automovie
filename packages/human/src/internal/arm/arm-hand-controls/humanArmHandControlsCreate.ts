@@ -1,4 +1,13 @@
-import type { IAutoMovieHumanArmFrame, IAutoMovieHumanArmHandControls, IAutoMovieHumanArmWalk, IAutoMovieHumanSectionSite, IAutoMovieHumanSectionSource, IAutoMovieHumanSiteControls, IAutoMovieHumanSiteRegionControls } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmFrame,
+  IAutoMovieHumanArmHandControls,
+  IAutoMovieHumanArmWalk,
+  IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSiteControls,
+  IAutoMovieHumanSiteRegionControls,
+} from "@automovie/interface";
+
 import { humanSiteRegionControlsCreate } from "../../calibration/site-region-controls/humanSiteRegionControlsCreate";
 
 /** Close only forearm/wrist/palm constraints before either original is published. */

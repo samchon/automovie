@@ -1,12 +1,16 @@
-import { AutoMovieEngineMotionFlight, type IAutoMovieEngineRefusal } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionFlight,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
+
 import {
-  flight as flightImplementation,
   along as alongImplementation,
+  flight as flightImplementation,
 } from "../internal/nonhuman-transport/aircraft";
 
 /** Fixed-wing aircraft and glider actions on the film clock. */

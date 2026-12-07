@@ -3,11 +3,14 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { prepareQuadrupedRestFloor } from "../quadruped-footing/prepareQuadrupedRestFloor";
-
 import { EQUINE_OBSTACLE_STEP } from "./EQUINE_OBSTACLE_STEP";
 import type { IEquineObstacleObstacle } from "./IEquineObstacleObstacle";
 import type { IEquineObstacleSample } from "./IEquineObstacleSample";

@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 

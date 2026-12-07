@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { TIGHTROPE_BANDS } from "../internal/balance-apparatus/TIGHTROPE_BANDS";
 import { TIGHTROPE_POST } from "../internal/balance-apparatus/TIGHTROPE_POST";
 import { TIGHTROPE_UNITS } from "../internal/balance-apparatus/TIGHTROPE_UNITS";

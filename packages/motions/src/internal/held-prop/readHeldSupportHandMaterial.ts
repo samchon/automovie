@@ -5,9 +5,10 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
-import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+
 import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
 
 /**
  * The actual palm and phalanx colliders in their posed world frames.

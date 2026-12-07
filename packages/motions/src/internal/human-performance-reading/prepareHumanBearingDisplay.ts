@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
-import { hasDirectHumanDisplay as hasDirectDisplay } from "./display/hasDirectHumanDisplay";
 import { prepareHumanBearingTranslation } from "../group-contact/prepareHumanBearingTranslation";
+import { hasDirectHumanDisplay as hasDirectDisplay } from "./display/hasDirectHumanDisplay";
 
 /** Certify world transport of the complete placed pose, with passive bearing metadata. */
 export function prepareHumanBearingDisplay(

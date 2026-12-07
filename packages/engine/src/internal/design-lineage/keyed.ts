@@ -11,10 +11,7 @@ export function keyed(
   return new Map(
     changes.map(
       (change: IAutoMovieDesignChange): [string, IAutoMovieDesignChange] => [
-        designLineageRecord(
-          change.subject,
-          change.aspect,
-        ),
+        designLineageRecord(change.subject, change.aspect),
         change,
       ],
     ),

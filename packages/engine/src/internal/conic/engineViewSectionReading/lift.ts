@@ -1,6 +1,10 @@
-import type { IAutoMovieConicArcField, IAutoMovieConicFieldJet, IAutoMovieViewSectionField } from "@automovie/interface";
-import { failure } from "../engineViewSectionField/failure";
+import type {
+  IAutoMovieConicArcField,
+  IAutoMovieConicFieldJet,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
 
+import { failure } from "../engineViewSectionField/failure";
 import { curvatureProduct } from "./curvatureProduct";
 
 /** Remove the material clock by the normal shape-derivative formula. */

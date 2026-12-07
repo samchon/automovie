@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanSurfaceBoundary, IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSurfaceBoundary,
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 /** Resolved boundary of a chain end; ends without an event are poles. */
 export function humanBodySurfacePolesBoundary(

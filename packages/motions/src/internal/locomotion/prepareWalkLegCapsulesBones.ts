@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionHumanWalkLegClearance, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanWalkLegClearance,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
 import type { IWalkLegCapsulesRequested } from "./IWalkLegCapsulesRequested";
-import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";
 import { prepareWalkLegCapsulesBonesResolved as resolved } from "./prepareWalkLegCapsulesBonesResolved";
+import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";
 
 /**
  * The leg's requested posed bones, world frame.

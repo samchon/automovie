@@ -1,6 +1,6 @@
-import type { KeyboardHardwareKind } from "./KeyboardHardwareKind";
-import type { KeyboardHardwareDimension } from "./KeyboardHardwareDimension";
 import type { IKeyboardHardwareKindModels } from "./IKeyboardHardwareKindModels";
+import type { KeyboardHardwareDimension } from "./KeyboardHardwareDimension";
+import type { KeyboardHardwareKind } from "./KeyboardHardwareKind";
 
 /** One kind's parameters, offering only the models that kind reads. */
 export interface IKeyboardHardwareKindParams<K extends KeyboardHardwareKind> extends Partial<

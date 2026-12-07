@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanFootBones, IAutoMovieHumanFootConstruction } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootBones,
+  IAutoMovieHumanFootConstruction,
+} from "@automovie/interface";
+
 import { humanFootBonesOf } from "../foot-bones/humanFootBonesOf";
 
 /**

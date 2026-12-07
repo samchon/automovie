@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { prepareStandPart } from "../foot-support/prepareStandPart";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { prepareStandPart } from "../foot-support/prepareStandPart";
 
 /**
  * Stand quietly for the whole act: feet planted, the body settling upright

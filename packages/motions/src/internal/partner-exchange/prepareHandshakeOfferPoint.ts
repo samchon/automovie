@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import type { IHandshakeOfferMeeting } from "./IHandshakeOfferMeeting";
 import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
 import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";

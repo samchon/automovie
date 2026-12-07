@@ -4,11 +4,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+
 import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
-import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
 import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
-import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
+import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
+import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
 
 /**
  * A bow: the trunk pitched by a share of a peak, and with the balance option

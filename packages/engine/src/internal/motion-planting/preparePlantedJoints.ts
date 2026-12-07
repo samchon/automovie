@@ -1,11 +1,25 @@
-import { type IAutoMovieSkeleton, type IAutoMovieFootLeg, type IAutoMovieSkeletonTopology, AutoMovieHumanoidBone, type IAutoMovieJointAxes, type IAutoMovieRestFrame, type IAutoMovieSkeletonPoseResolution, type IAutoMoviePose, IAutoMovieVector3, type IAutoMovieJointPose, type IAutoMoviePlantChain, type IAutoMovieFitChainToTargetProps, type IAutoMoviePreparedChainPlant } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieVector3,
+  type IAutoMovieFitChainToTargetProps,
+  type IAutoMovieFootLeg,
+  type IAutoMovieJointAxes,
+  type IAutoMovieJointPose,
+  type IAutoMoviePlantChain,
+  type IAutoMoviePose,
+  type IAutoMoviePreparedChainPlant,
+  type IAutoMovieRestFrame,
+  type IAutoMovieSkeleton,
+  type IAutoMovieSkeletonPoseResolution,
+  type IAutoMovieSkeletonTopology,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
+import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
 import { prepareSolveChainFit } from "../motion-chain/prepareSolveChainFit";
-
 import type { IPlantedLeg } from "./IPlantedLeg";
-import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import { plantingPrepareChainConstants } from "./plantingPrepareChainConstants";
 import { plantingPrepareChainPlant } from "./plantingPrepareChainPlant";
 

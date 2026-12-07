@@ -5,11 +5,12 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { skeletonRestFrames } from "./skeletonRestFrames";
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
+
 import { placeTransformedPoint } from "../film-shared/placeTransformedPoint";
-import { add } from "../vectors/vector3";
+import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { rotateVector } from "../rotation/quaternion";
+import { add } from "../vectors/vector3";
+import { skeletonRestFrames } from "./skeletonRestFrames";
 
 /**
  * Visit complete vertices in model part and mesh order.
@@ -46,16 +47,11 @@ export function visitModelRestVertices(
         z: mesh.positions[index + 2]!,
       };
       const placed: IAutoMovieVector3 =
-        local === null
-          ? point
-          : placeTransformedPoint(local, point);
+        local === null ? point : placeTransformedPoint(local, point);
       visit(
         frame === undefined
           ? placed
-          : add(
-              frame.translation,
-              rotateVector(frame.rotation, placed),
-            ),
+          : add(frame.translation, rotateVector(frame.rotation, placed)),
       );
     }
     finishPart?.(

@@ -1,7 +1,8 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
+
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
+import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import { prepareCollisionSolid } from "./prepareCollisionSolid";
 
 /**
@@ -18,7 +19,10 @@ export function prepareCollisionSolidLookup(
   return (id: string): CollisionSolidResult => {
     const previous: CollisionSolidResult | undefined = cache.get(id);
     if (previous !== undefined) return previous;
-    const result: CollisionSolidResult = prepareCollisionSolid(parts.get(id), surfaces.get(id));
+    const result: CollisionSolidResult = prepareCollisionSolid(
+      parts.get(id),
+      surfaces.get(id),
+    );
     cache.set(id, result);
     return result;
   };

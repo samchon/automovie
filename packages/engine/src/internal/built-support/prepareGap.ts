@@ -1,4 +1,5 @@
 import type { IAutoMoviePropSupportFace } from "@automovie/interface";
+
 import type { ReadSupportGap } from "./ReadSupportGap";
 
 /* Keep invalid face errors at the original candidate read. */

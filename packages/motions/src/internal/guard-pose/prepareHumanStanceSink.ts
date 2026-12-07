@@ -1,9 +1,10 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+
 import {
   HUMAN_STANCE_KNEE,
 } from "./prepare-human-stance-sink/HUMAN_STANCE_KNEE";

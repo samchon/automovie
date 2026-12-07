@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryChartMap,
   IAutoMovieRecoveryChartSurface,
 } from "@automovie/interface";
+
 import { parameterizeRecoveryChart } from "../chart-topology/parameterizeRecoveryChart";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
@@ -146,15 +147,13 @@ export function fitRecoveryChartSurface(
       fixed.set(vertex, { vertex, u: pair[0], v: pair[1] });
     }),
   );
-  const map: IAutoMovieRecoveryChartMap.IResult = parameterizeRecoveryChart(
-    {
-      vertices: input.verticesMm.length,
-      triangles: input.triangles,
-      fixed: [...fixed.values()],
-      tolerance: 1e-10,
-      maxIterations: input.maxIterations,
-    },
-  );
+  const map: IAutoMovieRecoveryChartMap.IResult = parameterizeRecoveryChart({
+    vertices: input.verticesMm.length,
+    triangles: input.triangles,
+    fixed: [...fixed.values()],
+    tolerance: 1e-10,
+    maxIterations: input.maxIterations,
+  });
   if (!map.qualified)
     throw new Error(
       `Unqualified private harmonic chart: ${map.diagnostics.join("; ")}`,
@@ -163,22 +162,20 @@ export function fitRecoveryChartSurface(
     maximumRefinements: number = input.maxRefinements ?? 4;
   if (maximumRows < 49 || maximumRefinements < 0)
     throw new Error("Area-observation and refinement budgets are required");
-  const fitted: IAutoMovieRecoveryChartLeafFit.IResult = fitRecoveryChartLeaf(
-    {
-      name: input.name,
-      verticesMm: input.verticesMm,
-      triangles: input.triangles,
-      parameters: map.parameters,
-      curves,
-      knots: [partitions[0]!, partitions[1]!, partitions[2]!, partitions[3]!],
-      toleranceMm: input.toleranceMm,
-      maxPatches: input.maxPatches,
-      maxIterations: input.maxIterations,
-      maxObservationRows: maximumRows,
-      maxRefinements: maximumRefinements,
-      physicalGradientLengthMm: input.physicalGradientLengthMm,
-    },
-  );
+  const fitted: IAutoMovieRecoveryChartLeafFit.IResult = fitRecoveryChartLeaf({
+    name: input.name,
+    verticesMm: input.verticesMm,
+    triangles: input.triangles,
+    parameters: map.parameters,
+    curves,
+    knots: [partitions[0]!, partitions[1]!, partitions[2]!, partitions[3]!],
+    toleranceMm: input.toleranceMm,
+    maxPatches: input.maxPatches,
+    maxIterations: input.maxIterations,
+    maxObservationRows: maximumRows,
+    maxRefinements: maximumRefinements,
+    physicalGradientLengthMm: input.physicalGradientLengthMm,
+  });
   return {
     ...fitted,
     boundary: curves,

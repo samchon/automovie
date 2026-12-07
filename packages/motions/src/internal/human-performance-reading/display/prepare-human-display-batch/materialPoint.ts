@@ -1,7 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieRigidTransform } from "@automovie/interface";
-import type { ContactPoint } from "../ContactPoint";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { worldPoint } from "../../worldPoint";
+import type { ContactPoint } from "../ContactPoint";
 
 export function materialPoint(
   material: IAutoMovieMotionHumanContactWindow.IMaterial,

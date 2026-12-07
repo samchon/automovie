@@ -1,12 +1,13 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import {
-  type AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  type AutoMovieEnginePhysics,
 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { RADIANS } from "../../angle-units/RADIANS";
 import type { ISeatedAnkleCrossShape } from "../ISeatedAnkleCrossShape";
 import type { ISweepPlane } from "./ISweepPlane";
-import { RADIANS } from "../../angle-units/RADIANS";
 import { projectionScale } from "./projectionScale";
 
 export function sweepPlane(

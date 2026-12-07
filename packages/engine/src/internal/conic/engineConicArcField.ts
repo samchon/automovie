@@ -1,9 +1,9 @@
-export { weight } from "./engineConicArcField/weight";
 export { curvature } from "./engineConicArcField/curvature";
-export { norm } from "./engineConicArcField/norm";
-export { velocity } from "./engineConicArcField/velocity";
 export { evaluate } from "./engineConicArcField/evaluate";
-export { point } from "./engineConicArcField/point";
-export { orient } from "./engineConicArcField/orient";
 export { finish } from "./engineConicArcField/finish";
+export { norm } from "./engineConicArcField/norm";
+export { orient } from "./engineConicArcField/orient";
+export { point } from "./engineConicArcField/point";
 export { read } from "./engineConicArcField/read";
+export { velocity } from "./engineConicArcField/velocity";
+export { weight } from "./engineConicArcField/weight";

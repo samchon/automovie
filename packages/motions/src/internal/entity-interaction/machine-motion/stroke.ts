@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionProp } from "@automovie/interface";
-import { articulate } from "../prop-motion/articulate";
+
 import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
+import { articulate } from "../prop-motion/articulate";
 
 /**
  * Move a drawbridge hinge, engine crank or straight-rail carriage between

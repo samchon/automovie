@@ -1,10 +1,10 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEnginePhysicalTracking";
-import { preparePhysicalBodyWithdrawn } from "./preparePhysicalBodyWithdrawn";
-import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";
-import { preparePhysicalSpanPosePlay } from "../physical-span/preparePhysicalSpanPosePlay";
 import { prepareSamplePhysicalContactRelease } from "../physical-contact-release/prepareSamplePhysicalContactRelease";
+import { preparePhysicalSpanPosePlay } from "../physical-span/preparePhysicalSpanPosePlay";
+import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";
+import { preparePhysicalBodyWithdrawn } from "./preparePhysicalBodyWithdrawn";
 
 /**
  * Prepare whether the tracker leaves the body to the solver alone at a step, as
@@ -23,10 +23,7 @@ export function preparePhysicalSettlingPassive(
   const sampleTarget: ReturnType<typeof AutoMovieEnginePhysicalTracking.prepareSampleTarget> =
     context.prepareReleaseSampler?.(body.id) ??
     prepareSamplePhysicalContactRelease(body);
-  const play = preparePhysicalSpanPosePlay(
-    context.bound,
-    body,
-  );
+  const play = preparePhysicalSpanPosePlay(context.bound, body);
   return (step: number, t: number): boolean => {
     if (play(context.recovery[body.id], t) !== undefined) return false;
     const before: boolean = context.bound.contactReleased[at] === true;

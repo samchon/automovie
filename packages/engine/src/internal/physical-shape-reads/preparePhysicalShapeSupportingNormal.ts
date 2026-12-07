@@ -18,9 +18,7 @@ import {
 import {
   prepareReadShapeSupport,
 } from "../physical-shape/support/prepareReadShapeSupport";
-import { AXES } from "./AXES";
-import type { ISupportingFace } from "./ISupportingFace";
-import { ROUNDING } from "./ROUNDING";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import {
   add,
   cross,
@@ -30,7 +28,9 @@ import {
   scale,
   subtract,
 } from "../vectors/vector3";
-import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { AXES } from "./AXES";
+import type { ISupportingFace } from "./ISupportingFace";
+import { ROUNDING } from "./ROUNDING";
 
 export function preparePhysicalShapeSupportingNormal(
   shape: IAutoMoviePhysicalShape,
@@ -40,9 +40,7 @@ export function preparePhysicalShapeSupportingNormal(
   preferred: IAutoMovieVector3,
 ) => IAutoMovieVector3 {
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
-    shape.kind === "hull"
-      ? readPhysicalShapeHull(shape)
-      : undefined;
+    shape.kind === "hull" ? readPhysicalShapeHull(shape) : undefined;
   const normalAt: undefined | ReturnType<
     typeof preparePhysicalShapeNormal
   > = shape.kind === "sphere" || shape.kind === "capsule"
@@ -120,10 +118,7 @@ export function preparePhysicalShapeSupportingNormal(
         point,
         add(
           pose.position,
-          rotateVector(
-            pose.rotation,
-            shape.transform.position,
-          ),
+          rotateVector(pose.rotation, shape.transform.position),
         ),
       ),
     );

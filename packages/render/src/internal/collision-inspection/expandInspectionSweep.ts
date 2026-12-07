@@ -1,4 +1,9 @@
-import type { IAutoMovieInspectionSweepProps, IAutoMovieInspectionSweepUnit, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionSweepProps,
+  IAutoMovieInspectionSweepUnit,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import { COLLISION_AXES } from "./COLLISION_AXES";
 import { corner } from "./corner";

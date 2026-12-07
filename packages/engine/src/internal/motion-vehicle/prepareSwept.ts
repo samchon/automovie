@@ -1,5 +1,5 @@
-import { prepareSettling } from "./prepareSettling";
 import { angleBetween } from "./angleBetween";
+import { prepareSettling } from "./prepareSettling";
 import { prepareWound } from "./prepareWound";
 
 /**

@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanShoulderCap } from "@automovie/interface";
-import "../../../generation/AutoMovieHumanArmPrior";
 
+import "../../../generation/AutoMovieHumanArmPrior";
 import { HUMAN_SHOULDER_CAP_STRETCH } from "./HUMAN_SHOULDER_CAP_STRETCH";
 
 /**

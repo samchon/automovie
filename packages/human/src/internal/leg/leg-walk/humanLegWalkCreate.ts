@@ -1,7 +1,12 @@
-import type { IAutoMovieHumanLegBones, IAutoMovieHumanLegProximal, IAutoMovieHumanLegWalk, IAutoMovieHumanSourceRealization } from "@automovie/interface";
-import { humanLegWalkDefine } from "./humanLegWalkDefine";
-import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import type {
+  IAutoMovieHumanLegBones,
+  IAutoMovieHumanLegProximal,
+  IAutoMovieHumanLegWalk,
+  IAutoMovieHumanSourceRealization,
+} from "@automovie/interface";
 
+import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import { humanLegWalkDefine } from "./humanLegWalkDefine";
 
 /**
  * Build and loft one leg.

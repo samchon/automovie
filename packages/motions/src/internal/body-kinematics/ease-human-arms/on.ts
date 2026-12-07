@@ -1,7 +1,10 @@
-import type { AutoMovieHumanoidBone, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
-import type { ISettling as IEaseHumanArmsSettling } from "./ISettling";
 import { ARM_SIDE } from "./ARM_SIDE";
+import type { ISettling as IEaseHumanArmsSettling } from "./ISettling";
 
 /**
  * Whether a bone is on a settling side.

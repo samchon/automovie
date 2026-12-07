@@ -1,11 +1,14 @@
-import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import type {
   AutoMovieEngineMotionKeyCurve as Curve,
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";
 import type {
   IAutoMovieEngineMotionKeyChannelScalar as Scalar,
 } from "../../../motion/IAutoMovieEngineMotionKeyChannelScalar";
-import { type IMotionKeyHull, motionKeyWithin } from "../prepareMotionKeyBounds";
+import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
+import {
+  motionKeyWithin,
+  type IMotionKeyHull,
+} from "../prepareMotionKeyBounds";
 import {
   bindMotionKeyMeasure,
   type IMotionKeyClock,

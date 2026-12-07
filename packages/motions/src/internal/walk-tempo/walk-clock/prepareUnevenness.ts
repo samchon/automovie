@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
-import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanWalkGait,
+} from "@automovie/interface";
+
 import { normal as humanSkillNormal } from "../../striking-timing/human-skill/normal";
+import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 
 /*
  * Companions of walkClock.

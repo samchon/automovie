@@ -4,14 +4,14 @@ import type {
   IAutoMovieMotionHumanWorkoutStanding,
 } from "@automovie/interface";
 
-import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 import { exerciseKeyStood } from "../../exercise-keys/exerciseKeyStood";
+import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 import { createWorkoutStep } from "../phase/createWorkoutStep";
-import { standingKind } from "../stance/standingKind";
+import { WORKOUT_STANDING_ANKLES } from "../stance/WORKOUT_STANDING_ANKLES";
 import { WORKOUT_STANDING_FEET } from "../stance/WORKOUT_STANDING_FEET";
 import { WORKOUT_STANDING_LEFT_FOOT } from "../stance/WORKOUT_STANDING_LEFT_FOOT";
-import { WORKOUT_STANDING_ANKLES } from "../stance/WORKOUT_STANDING_ANKLES";
 import { prepareWorkoutStandingRest } from "../stance/prepareWorkoutStandingRest";
+import { standingKind } from "../stance/standingKind";
 
 /**
  * Standing lifts and warm-up rows use provisional angles from ACSM's

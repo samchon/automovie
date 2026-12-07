@@ -1,18 +1,11 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { IArchetypeDispatch } from "./IArchetypeDispatch";
-
-import { createCandleArchetype } from "../practical-lighting/createCandleArchetype";
-
-import { createFireTorchArchetype } from "../practical-lighting/createFireTorchArchetype";
-
-import { createLanternArchetype } from "../practical-lighting/createLanternArchetype";
-
-import { createPendantLampArchetype } from "../practical-lighting/createPendantLampArchetype";
-
-import { createStandingLampArchetype } from "../practical-lighting/createStandingLampArchetype";
-
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import { createCandleArchetype } from "../practical-lighting/createCandleArchetype";
+import { createFireTorchArchetype } from "../practical-lighting/createFireTorchArchetype";
+import { createLanternArchetype } from "../practical-lighting/createLanternArchetype";
+import { createPendantLampArchetype } from "../practical-lighting/createPendantLampArchetype";
+import { createStandingLampArchetype } from "../practical-lighting/createStandingLampArchetype";
+import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 
 /** Build the selected practical-light prop from a saved recipe. */
 export function createLightArchetype(

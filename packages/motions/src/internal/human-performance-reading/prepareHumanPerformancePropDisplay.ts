@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { prepareHumanTetherPull } from "../tethered-props/prepareHumanTetherPull";
+
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { prepareHumanTetherPull } from "../tethered-props/prepareHumanTetherPull";
 
 /** Bind a declared prop's frame to the lines that can pull it. */
 export function prepareHumanPerformancePropDisplay(

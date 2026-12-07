@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidIntersection, IAutoMovieSolidJoin } from "@automovie/interface";
+import type {
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidJoin,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSplineCurve } from "../../geometry/AutoMovieEngineSplineCurve";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
@@ -46,11 +49,7 @@ export function solidJoinClampCreate(
       factors.map((x: number): [number, number] => [x, 0]),
     );
     function factor(t: number): number {
-      return AutoMovieEngineSplineCurve.evaluate(
-        coefficients,
-        n,
-        t - start,
-      )[0];
+      return AutoMovieEngineSplineCurve.evaluate(coefficients, n, t - start)[0];
     }
     result = compose({
       ...input,

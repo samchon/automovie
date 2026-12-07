@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * One foot of the glide: its limb and standing knee goal, the rotation it

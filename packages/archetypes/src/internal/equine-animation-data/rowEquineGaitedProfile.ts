@@ -1,4 +1,5 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
+
 import { GAITED_PROFILE_REDUCE } from "./GAITED_PROFILE_REDUCE";
 
 /**

@@ -1,5 +1,12 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { createHumanPostureRotation } from "../body-kinematics/createHumanPostureRotation";
 import type { IJumpAirborneTouchdown } from "./IJumpAirborneTouchdown";
 

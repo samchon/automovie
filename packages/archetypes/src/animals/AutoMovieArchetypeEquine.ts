@@ -1,16 +1,16 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { massEquineArchetype } from "../internal/equine-body-placement/massEquineArchetype";
+import { equidEquineArchetype } from "../internal/equine-equipment/equidEquineArchetype";
+import { HORSE_JENSEN_MEANS } from "../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
+import { rigEquineArchetype } from "../internal/quadruped-anatomy/rigEquineArchetype";
 import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { HORSE_JENSEN_MEANS } from "../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
-
-import { rigEquineArchetype } from "../internal/quadruped-anatomy/rigEquineArchetype";
-import { equidEquineArchetype } from "../internal/equine-equipment/equidEquineArchetype";
-import { massEquineArchetype } from "../internal/equine-body-placement/massEquineArchetype";
 
 /**
  * The equid model `AutoMovieArchetypeHorse`, `AutoMovieArchetypePony`,

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionPropLaunch } from "@automovie/interface";
+
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**

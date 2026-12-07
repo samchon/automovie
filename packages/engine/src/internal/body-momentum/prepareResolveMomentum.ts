@@ -1,4 +1,8 @@
-import type { IAutoMovieBodyMomentum, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMomentum,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import type { IMomentumMeasure } from "./IMomentumMeasure";
 import type { IPosedBody } from "./IPosedBody";

@@ -1,8 +1,9 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../authoring/AutoMovieMotionHumanFrame";

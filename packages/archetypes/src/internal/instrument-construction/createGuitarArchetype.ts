@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
-
-import { guitarStringedConstruction } from "../stringed-instruments/guitarStringedConstruction";
-
 import { AutoMovieArchetypeGuitar } from "../../music/AutoMovieArchetypeGuitar";
+import { guitarStringedConstruction } from "../stringed-instruments/guitarStringedConstruction";
+import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
 
 /** A steel-string guitar with numbered fret and string contacts. */
 export function createGuitarArchetype(

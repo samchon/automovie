@@ -1,7 +1,7 @@
-import type { ICrabWalkRoute } from "./ICrabWalkRoute";
 import type { ICrabWalkClock } from "./ICrabWalkClock";
-import type { ITiming } from "./prepare-crab-walk-clock/ITiming";
+import type { ICrabWalkRoute } from "./ICrabWalkRoute";
 import { HALVINGS } from "./prepare-crab-walk-clock/HALVINGS";
+import type { ITiming } from "./prepare-crab-walk-clock/ITiming";
 
 /**
  * The crab walk's clock: whole stride cycles over the travel, the body settling

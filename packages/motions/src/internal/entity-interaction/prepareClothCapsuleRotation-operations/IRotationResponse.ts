@@ -1,4 +1,5 @@
 import type { IAutoMovieSoftBodyObserver } from "@automovie/interface";
+
 import type { IClothCapsuleAttitude } from "../IClothCapsuleAttitude";
 import type { IClearRotation } from "./IClearRotation";
 

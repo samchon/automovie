@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanShuffle } from "./IHumanShuffle";
+import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import type { IFoot } from "./prepare-step-human-shuffle/IFoot";
 import { prepareCentre } from "./prepare-step-human-shuffle/prepareCentre";
 import { prepareFoot } from "./prepare-step-human-shuffle/prepareFoot";

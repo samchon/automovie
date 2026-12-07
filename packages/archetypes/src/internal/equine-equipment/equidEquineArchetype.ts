@@ -1,28 +1,17 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
-import { layQuadrupedBodyArchetype } from "../quadruped-anatomy/layQuadrupedBodyArchetype";
-
-import { EquineNodding } from "../equine-body-placement/EquineNodding";
-
-import { EQUINE_PACK_BANDS } from "./EQUINE_PACK_BANDS";
-
-import { layEquineTack } from "./layEquineTack";
-import type { EquineTackSelection } from "./EquineTackSelection";
-import type { EquineTackDimensions } from "./EquineTackDimensions";
-
-import { selectEquineTack } from "./selectEquineTack";
-
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import { EquineNodding } from "../equine-body-placement/EquineNodding";
 import { massEquineArchetype } from "../equine-body-placement/massEquineArchetype";
-
+import { layQuadrupedBodyArchetype } from "../quadruped-anatomy/layQuadrupedBodyArchetype";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
+import { EQUINE_PACK_BANDS } from "./EQUINE_PACK_BANDS";
+import type { EquineTackDimensions } from "./EquineTackDimensions";
+import type { EquineTackSelection } from "./EquineTackSelection";
+import { layEquineTack } from "./layEquineTack";
+import { selectEquineTack } from "./selectEquineTack";
 
 /**
  * An equid of a profile with its tack: the shared quadruped body from the
@@ -64,10 +53,7 @@ export function equidEquineArchetype(
     tempo: need("tempo"),
     breechingDrop: need("breechingDrop"),
   };
-  const girth: number = draw.derive(
-    "girth",
-    profile.girth(free.withersHeight),
-  );
+  const girth: number = draw.derive("girth", profile.girth(free.withersHeight));
   const d: EquineTackDimensions = {
     ...free,
     girth,

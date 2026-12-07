@@ -1,8 +1,12 @@
-import type { IAutoMovieSubdivisionLevel, IAutoMovieSubdivisionTopology } from "@automovie/interface";
-import { buildSubdivisionTopology } from "./buildSubdivisionTopology";
-import { decaySubdivisionSharpness } from "./decaySubdivisionSharpness";
+import type {
+  IAutoMovieSubdivisionLevel,
+  IAutoMovieSubdivisionTopology,
+} from "@automovie/interface";
+
 import type { IRefineSubdivisionLevelRefined } from "./IRefineSubdivisionLevelRefined";
 import type { IRefineSubdivisionLevelUvs } from "./IRefineSubdivisionLevelUvs";
+import { buildSubdivisionTopology } from "./buildSubdivisionTopology";
+import { decaySubdivisionSharpness } from "./decaySubdivisionSharpness";
 import { refineSubdivisionPoints } from "./refineSubdivisionPoints";
 import { refineSubdivisionUvs } from "./refineSubdivisionUvs";
 

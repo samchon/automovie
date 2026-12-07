@@ -1,6 +1,6 @@
 import { prepareHumanHandFrameAt } from "../internal/hand-frame/prepareHumanHandFrameAt";
-import { prepareHumanHandFrameOfPose } from "../internal/hand-frame/prepareHumanHandFrameOfPose";
 import { prepareHumanHandFrameOf } from "../internal/hand-frame/prepareHumanHandFrameOf";
+import { prepareHumanHandFrameOfPose } from "../internal/hand-frame/prepareHumanHandFrameOfPose";
 
 /**
  * Read a posed hand surface's point and directions in world space.

@@ -1,5 +1,4 @@
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
-
 import type { Direction } from "./Direction";
 
 /** Read the admitted direction of an arc point. */

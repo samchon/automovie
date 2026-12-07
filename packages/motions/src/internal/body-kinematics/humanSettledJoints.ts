@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
+
 import { WRITTEN } from "./human-settled-joints/WRITTEN";
 import { idempotent } from "./human-settled-joints/idempotent";
 

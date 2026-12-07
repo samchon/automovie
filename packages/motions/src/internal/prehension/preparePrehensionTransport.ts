@@ -1,15 +1,16 @@
-import type {
-  IAutoMovieMotionHumanPrehension,
-  IAutoMovieQuaternion,
-  IAutoMovieSuperposeMinimumJerk,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPrehension,
+  IAutoMovieQuaternion,
+  IAutoMovieSuperposeMinimumJerk,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { PREHENSION_APPROACH } from "./PREHENSION_APPROACH";
 
 /*
@@ -111,9 +112,7 @@ export function preparePrehensionTransport(
   const course: ReturnType<
     typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition
   > =
-    AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(
-      units,
-    );
+    AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(units);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return {

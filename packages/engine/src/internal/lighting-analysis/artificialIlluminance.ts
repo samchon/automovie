@@ -2,10 +2,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { isRayObstructed } from "../sky-obstruction/isRayObstructed";
+import { dot, length, normalize, subtract } from "../vectors/vector3";
 import { FITTING_CONTACT_DISTANCE } from "./FITTING_CONTACT_DISTANCE";
 import type { IArtificialIlluminanceProps } from "./IArtificialIlluminanceProps";
-import { isRayObstructed } from "../sky-obstruction/isRayObstructed";
-import { subtract, length, normalize, dot } from "../vectors/vector3";
 
 /**
  * Sum the point-light illuminance `I * cos / r^2` of every luminaire that faces
@@ -28,10 +28,7 @@ export function artificialIlluminance(
 ): number {
   let total: number = 0;
   for (const luminaire of props.luminaires) {
-    const offset: IAutoMovieVector3 = subtract(
-      luminaire.position,
-      props.point,
-    );
+    const offset: IAutoMovieVector3 = subtract(luminaire.position, props.point);
     const distance: number = length(offset);
     if (distance <= FITTING_CONTACT_DISTANCE) {
       // Reported once per fitting rather than once per sample: the fact is
@@ -49,10 +46,7 @@ export function artificialIlluminance(
     }
     const direction: IAutoMovieVector3 =
       normalize(offset);
-    const incidence: number = dot(
-      props.normal,
-      direction,
-    );
+    const incidence: number = dot(props.normal, direction);
     if (incidence <= 0) continue;
     if (
       isRayObstructed({

@@ -1,10 +1,14 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMotionCycle } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionCycle,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFixture,
   IAutoMovieMotionPose,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
 import { admitFixtureRevoluteJoint } from "../fixtureAdmission-operations/admitFixtureRevoluteJoint";
 

@@ -1,5 +1,9 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { STAND_DROP } from "./STAND_DROP";

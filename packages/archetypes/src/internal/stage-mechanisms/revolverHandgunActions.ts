@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
-
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
+import { HANDGUN_ACTIONS_CHAMBERS } from "./HANDGUN_ACTIONS_CHAMBERS";
+import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
+import { HANDGUN_ACTIONS_HAMMER } from "./HANDGUN_ACTIONS_HAMMER";
 import type { HandgunActionsBuilder } from "./HandgunActionsBuilder";
 import type { HandgunActionsDrawn } from "./HandgunActionsDrawn";
-import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
-import { triggerHandgunActions } from "./triggerHandgunActions";
 import { contactsHandgunActions } from "./contactsHandgunActions";
 import { hammerHandgunActions as hammer } from "./hammerHandgunActions";
-import { HANDGUN_ACTIONS_HAMMER } from "./HANDGUN_ACTIONS_HAMMER";
-import { HANDGUN_ACTIONS_CHAMBERS } from "./HANDGUN_ACTIONS_CHAMBERS";
-import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
+import { triggerHandgunActions } from "./triggerHandgunActions";
 
 /**
  * Lay a revolver: a frame and grip, the barrel, the cylinder with its
@@ -44,7 +44,11 @@ export function revolverHandgunActions(builder: HandgunActionsBuilder, d: Handgu
   // The frame as wide as the cylinder, the read width, which it holds.
   builder.box(
     "frame",
-    AutoMovieEngineVector3.create(d.width!, HANDGUN_ACTIONS_ESTIMATES.frame, back),
+    AutoMovieEngineVector3.create(
+      d.width!,
+      HANDGUN_ACTIONS_ESTIMATES.frame,
+      back,
+    ),
     AutoMovieEngineVector3.create(0, bore, back / 2),
     steel,
   );
@@ -109,7 +113,11 @@ export function revolverHandgunActions(builder: HandgunActionsBuilder, d: Handgu
     extent: null,
     travel: 360,
     parts: ["cylinder"],
-    follows: { type: "ratio", id: "hammer", ratio: 360 / HANDGUN_ACTIONS_CHAMBERS / full },
+    follows: {
+      type: "ratio",
+      id: "hammer",
+      ratio: 360 / HANDGUN_ACTIONS_CHAMBERS / full,
+    },
   });
   builder.affordance({
     id: "gate",

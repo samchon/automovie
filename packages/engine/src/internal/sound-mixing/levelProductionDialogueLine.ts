@@ -1,4 +1,5 @@
 import type { IAutoMovieLoudnessMeter } from "@automovie/interface";
+
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
 import { DIALOGUE_LEVELLING_RANGE_DB } from "./DIALOGUE_LEVELLING_RANGE_DB";
 import type { ILevelProductionDialogueLineProps } from "./ILevelProductionDialogueLineProps";
@@ -23,9 +24,7 @@ import type { ILevelProductionDialogueLineResult } from "./ILevelProductionDialo
 export function levelProductionDialogueLine(
   props: ILevelProductionDialogueLineProps,
 ): ILevelProductionDialogueLineResult {
-  const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(
-    2,
-  );
+  const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(2);
   const placed: Float32Array = new Float32Array(props.samples.length * 2);
   for (let index: number = 0; index < props.samples.length; ++index) {
     const value: number = props.samples[index]! * props.fade(index);

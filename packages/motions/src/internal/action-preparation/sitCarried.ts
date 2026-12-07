@@ -1,9 +1,12 @@
-
-import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanSeated } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanSeated,
+} from "@automovie/interface";
 
 import { mapHumanActionPlan } from "./mapHumanActionPlan";
-import type { SitCarriedContext } from "./sit-carried/SitCarriedContext";
 import type { Pose as SitCarriedPose } from "./sit-carried/Pose";
+import type { SitCarriedContext } from "./sit-carried/SitCarriedContext";
 import { prepare as sitCarriedPrepare } from "./sit-carried/prepare";
 
 /**

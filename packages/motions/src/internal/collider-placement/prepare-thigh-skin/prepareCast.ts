@@ -1,8 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareHumanCollidersCast } from "../../collider-distance/prepareHumanCollidersCast";
 import { HumanColliderBound } from "../bounds/HumanColliderBound";
 import { prepareHumanColliderPlacementPlace } from "../prepareHumanColliderPlacementPlace";
-import { prepareHumanCollidersCast } from "../../collider-distance/prepareHumanCollidersCast";
 
 /**
  * Prepare to place this thigh's collider and trace the support ray.
@@ -36,8 +43,7 @@ export function prepareCast(
     prepareHumanCollidersCast(body);
   return (bones: IAutoMovieResolvedBones) => {
     let ball: number = 0;
-    for (const segment of place(bones))
-      ball = Math.max(ball, segment.prepared);
+    for (const segment of place(bones)) ball = Math.max(ball, segment.prepared);
     const cast: ReturnType<ReturnType<typeof prepareHumanCollidersCast>> | undefined =
       ball === 0 ? undefined : castOf(bones);
     return (

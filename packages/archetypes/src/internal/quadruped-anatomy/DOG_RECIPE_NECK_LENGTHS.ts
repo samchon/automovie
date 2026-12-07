@@ -1,7 +1,6 @@
-import { measureDogNeckLength } from "./measureDogNeckLength";
-import type { DogCohort } from "./DogCohort";
-
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
+import type { DogCohort } from "./DogCohort";
+import { measureDogNeckLength } from "./measureDogNeckLength";
 
 /** Measured neutral neck lengths for the three rest rigs. */
 export const DOG_RECIPE_NECK_LENGTHS: Readonly<Record<DogCohort, number>> = {

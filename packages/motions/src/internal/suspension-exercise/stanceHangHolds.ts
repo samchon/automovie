@@ -53,7 +53,12 @@ export function stanceHangHolds(
       });
     const contacts: IAutoMovieMotionHumanSupport.IContact[] = stance.holds.map(
       (hold: IAutoMovieMotionHumanBase.IHold, j: number): IAutoMovieMotionHumanSupport.IContact =>
-        holdHangContact(context, hold, `stances[${i}].holds[${j}].target`, staged),
+        holdHangContact(
+          context,
+          hold,
+          `stances[${i}].holds[${j}].target`,
+          staged,
+        ),
     );
     stances.push({
       contacts,

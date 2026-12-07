@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
@@ -6,9 +9,10 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readStrikingHeldWristOffset } from "./readStrikingHeldWristOffset";
-import { STRIKING_ROLL_LIMITS } from "./STRIKING_ROLL_LIMITS";
+
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { STRIKING_ROLL_LIMITS } from "./STRIKING_ROLL_LIMITS";
+import { readStrikingHeldWristOffset } from "./readStrikingHeldWristOffset";
 
 /**
  * Bind the wrist and contact offsets in hand-local metres. For a held prop,
@@ -37,7 +41,10 @@ export function prepareStrikingHeldGoal(
       : {
           limits: [back > 0 ? back : tool.length, 0].map(
             (behind: number): IAutoMovieHumanEffectorPointLimit => ({
-              contact: AutoMovieEngineVector3.add(grip, readStrikingHeldWristOffset(tool, behind)),
+              contact: AutoMovieEngineVector3.add(
+                grip,
+                readStrikingHeldWristOffset(tool, behind),
+              ),
               bound: STRIKING_ROLL_LIMITS.MISS,
             }),
           ),

@@ -1,8 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { createHalter } from "./createHalter";
-
 import { AutoMovieArchetypeHalter } from "../../animals/AutoMovieArchetypeHalter";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { createHalter } from "./createHalter";
 
 /**
  * A halter fitted to one equid's head: a crown loop behind the poll, a noseband

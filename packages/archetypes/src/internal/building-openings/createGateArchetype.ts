@@ -1,9 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeGate } from "../../architecture/AutoMovieArchetypeGate";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeGate } from "../../architecture/AutoMovieArchetypeGate";
 import { GATE_BANDS } from "./GATE_BANDS";
 import { GATE_ESTIMATES as ESTIMATES } from "./GATE_ESTIMATES";
 import { GATE_PASSAGES } from "./GATE_PASSAGES";

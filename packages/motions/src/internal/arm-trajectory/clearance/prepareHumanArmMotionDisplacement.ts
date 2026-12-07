@@ -1,5 +1,5 @@
-import type { IHumanArmMotionBoundReach } from "./IHumanArmMotionBoundReach";
 import type { IHumanArmMotionBoundChain } from "./IHumanArmMotionBoundChain";
+import type { IHumanArmMotionBoundReach } from "./IHumanArmMotionBoundReach";
 import type { IHumanArmSegmentMotion } from "./IHumanArmSegmentMotion";
 import { measureHumanArmSegmentMotions } from "./measureHumanArmSegmentMotions";
 

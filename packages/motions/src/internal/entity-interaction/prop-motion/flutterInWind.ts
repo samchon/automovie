@@ -1,4 +1,8 @@
-import { AutoMovieEngineWind, type IAutoMovieEngineRefusal } from "@automovie/engine";
+import {
+  AutoMovieEngineWind,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { flutter } from "./flutter";
 

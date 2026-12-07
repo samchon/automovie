@@ -9,5 +9,7 @@ export function measureHumanAuditEventSeparation(
   b: IAutoMovieMotionHumanAuditTiming.ISpan,
   second: string,
 ): number {
-  return Math.abs(readHumanAuditEventTime(a, first) - readHumanAuditEventTime(b, second));
+  return Math.abs(
+    readHumanAuditEventTime(a, first) - readHumanAuditEventTime(b, second),
+  );
 }

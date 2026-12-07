@@ -14,16 +14,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
-import { prepareHumanGripOnAt } from "../../grasp/prepareHumanGripOnAt";
+import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
-import { ZERO } from "../../reference-frames/ZERO";
+import { prepareHumanGripOnAt } from "../../grasp/prepareHumanGripOnAt";
+import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
 import { ORIGIN as IDENTITY } from "../../reference-frames/ORIGIN";
-import type { IShareHolder } from "./IShareHolder";
-import type { IShareHands } from "./IShareHands";
+import { ZERO } from "../../reference-frames/ZERO";
 import type { IShareBinding } from "./IShareBinding";
+import type { IShareHands } from "./IShareHands";
+import type { IShareHolder } from "./IShareHolder";
 
 /**
  * Fix the hand's prop-local offset once, as the rigid Child Of transform.

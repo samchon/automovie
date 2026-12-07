@@ -1,4 +1,5 @@
 import type { IAutoMovieSelectTriangleRegion } from "@automovie/interface";
+
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
 import type { IEdgeUse } from "./IEdgeUse";
 

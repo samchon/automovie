@@ -1,4 +1,9 @@
-import type { AutoMovieVector2Tuple, IAutoMovieResult, IAutoMovieSolidMesh, IAutoMovieSolidMeshConstraints } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieResult,
+  IAutoMovieSolidMesh,
+  IAutoMovieSolidMeshConstraints,
+} from "@automovie/interface";
 
 export function solidMeshAuthoritiesCollect(
   mesh: IAutoMovieSolidMesh.IMesh,
@@ -33,9 +38,7 @@ export function solidMeshAuthoritiesCollect(
       if (known === undefined) chart.set(id, [point[0], point[1]]);
       else {
         const turn: number =
-          period === undefined
-            ? 0
-            : Math.round((point[1] - known[1]) / period);
+          period === undefined ? 0 : Math.round((point[1] - known[1]) / period);
         const rebuilt: number = known[1] + turn * (period ?? 0);
         if (known[0] !== point[0] || point[1] !== rebuilt)
           return {
@@ -71,9 +74,7 @@ export function solidMeshAuthoritiesCollect(
       const liftB: number =
         period === undefined
           ? 0
-          : Math.round(
-              (target - chart.get(loop.vertices[next]!)![1]) / period,
-            );
+          : Math.round((target - chart.get(loop.vertices[next]!)![1]) / period);
       const turn: number = liftB - liftA;
       winding += turn;
       result.push({ a: loop.vertices[k]!, b: loop.vertices[next]!, turn });

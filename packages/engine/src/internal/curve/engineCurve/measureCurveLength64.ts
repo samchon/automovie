@@ -1,4 +1,9 @@
-import { type IAutoMovieCurveLengthMeasurement64, type IAutoMovieCurveLengthQuadrature64, type IAutoMovieMeasureCurveLength64 } from "@automovie/interface";
+import {
+  type IAutoMovieCurveLengthMeasurement64,
+  type IAutoMovieCurveLengthQuadrature64,
+  type IAutoMovieMeasureCurveLength64,
+} from "@automovie/interface";
+
 import { measure as measureCurveLengthQuadrature64 } from "../engineCurveLengthQuadrature64/measure";
 
 /**
@@ -27,11 +32,7 @@ export function measureCurveLength64(
       throw new Error("Curve length needs increasing representable domains");
   }
   const measured: IAutoMovieCurveLengthQuadrature64.IMeasureResult =
-    measureCurveLengthQuadrature64(
-      pieces,
-      subdivisions,
-      true,
-    );
+    measureCurveLengthQuadrature64(pieces, subdivisions, true);
   if (measured.overflowedDerivative)
     throw new Error(
       "Curve length original world derivatives or speed overflow",

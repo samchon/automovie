@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 /** Prepare the requested bones for a referenced body and posture. */
 export function prepareReferenceOnlyBodyBones(

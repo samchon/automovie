@@ -1,15 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { rigQuadrupedBodyArchetype } from "./rigQuadrupedBodyArchetype";
-
-import { HORSE_BODY } from "./HORSE_BODY";
-
-import { acrossQuadrupedBarrel } from "./acrossQuadrupedBarrel";
-
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { HORSE_BODY } from "./HORSE_BODY";
+import { acrossQuadrupedBarrel } from "./acrossQuadrupedBarrel";
+import { rigQuadrupedBodyArchetype } from "./rigQuadrupedBodyArchetype";
 
 /** The equid's joints and landmarks at rest. */
 export function rigEquineArchetype(
@@ -28,6 +24,10 @@ export function rigEquineArchetype(
       shoulder.y,
       rest.limbs.leftFore[1]!.z,
     ),
-    hitch: AutoMovieEngineVector3.create(0, axis, rest.trunk / 2 - AutoMovieArchetypeEquine.SADDLE),
+    hitch: AutoMovieEngineVector3.create(
+      0,
+      axis,
+      rest.trunk / 2 - AutoMovieArchetypeEquine.SADDLE,
+    ),
   };
 }

@@ -1,4 +1,5 @@
 import type { IAutoMovieEntity } from "@automovie/interface";
+
 import type { IPlacedPart } from "../entity-reader/IPlacedPart";
 import type { IPlacedFrames } from "./IPlacedFrames";
 

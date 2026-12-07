@@ -16,5 +16,12 @@ export function prepareHumanCymbalStrike(
 ): IAutoMovieMotionHumanPrepared {
   const { cymbal, hand, stick }: IAutoMovieMotionHumanCymbalStrike =
     context.params;
-  return prepareHumanPercussionStroke(context, hand, stick, cymbal, "edge", "cymbal");
+  return prepareHumanPercussionStroke(
+    context,
+    hand,
+    stick,
+    cymbal,
+    "edge",
+    "cymbal",
+  );
 }

@@ -63,16 +63,6 @@ import { prepareCapsule } from "./prepareCapsule";
 import { prepareMeasured } from "./prepareMeasured";
 
 /**
- * The pinch's pads: the thumb's and the index's distal phalanges, whose pulp
- * may bear on the support under a pinched item (`HUMAN_GRIP_PAD`).
- */
-function gripPads(
-  side: AutoMovieHumanSide,
-): readonly AutoMovieHumanoidBone[] {
-  return [`${side}ThumbDistal`, `${side}IndexDistal`];
-}
-
-/**
  * Fit the thumb and index pads onto the two faces of the selected box and
  * place the box on the reached capsules (see `prepareSelectiveSetDownGrip`).
  * Every opening is fitted from the zipper pinch's seed, so the opening it
@@ -143,6 +133,16 @@ export function opposedPads(
       (_, i) => (lower + i) * step,
     );
   }
+}
+
+/**
+ * The pinch's pads: the thumb's and the index's distal phalanges, whose pulp
+ * may bear on the support under a pinched item (`HUMAN_GRIP_PAD`).
+ */
+function gripPads(
+  side: AutoMovieHumanSide,
+): readonly AutoMovieHumanoidBone[] {
+  return [`${side}ThumbDistal`, `${side}IndexDistal`];
 }
 
 /** What the pinch's fits share: the box's width and the hand's digits. */

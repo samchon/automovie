@@ -1,5 +1,12 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineViewChain } from "@automovie/engine";
-import type { IAutoMovieHumanConicRecentre, IAutoMovieViewChain } from "@automovie/interface";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanConicRecentre,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
+
 import { humanConicSectionChain } from "../conic-section/humanConicSectionChain";
 
 /**
@@ -19,12 +26,11 @@ export function humanConicRecentrePhase(
   station: number,
   phase: number,
 ): number {
-  const values: number[] = family.values.map(
-    (row: readonly number[]): number =>
-      AutoMovieEngineNaturalSpline.evaluate(
-        AutoMovieEngineNaturalSpline.create(family.knots, row),
-        station,
-      ),
+  const values: number[] = family.values.map((row: readonly number[]): number =>
+    AutoMovieEngineNaturalSpline.evaluate(
+      AutoMovieEngineNaturalSpline.create(family.knots, row),
+      station,
+    ),
   );
   const section: IAutoMovieViewChain.ISection =
     humanConicSectionChain(values, family.layout);

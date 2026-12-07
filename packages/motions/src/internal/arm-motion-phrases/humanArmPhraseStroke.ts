@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
+import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 import type { IMotionIntervalPrepared } from "../phase-clock/IMotionIntervalPrepared";
 import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 import { prepareExtendHumanArmPhrase } from "./prepareExtendHumanArmPhrase";
 import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 
 /**
  * A stroke: the hand is brought to a ready pose by `ready`, waits until

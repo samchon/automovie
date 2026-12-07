@@ -1,10 +1,13 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanManoeuvre } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanManoeuvre,
+} from "@automovie/interface";
+
 import { RUN_GAITS } from "../../gait-admission/RUN_GAITS";
 import { WALK_FROUDE } from "../../gait-admission/WALK_FROUDE";
 import { HUMAN_GAIT_DOUBLE } from "../HUMAN_GAIT_DOUBLE";
 import { HUMAN_GAIT_MARCH } from "../HUMAN_GAIT_MARCH";
-
 import type { ITravelSpeedsDrill } from "./ITravelSpeedsDrill";
 
 /**

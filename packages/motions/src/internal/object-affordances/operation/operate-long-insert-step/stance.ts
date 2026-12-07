@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMovieMotionHumanSupportCarry } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The translation that carries the entry's stance a distance along the line.

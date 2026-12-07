@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ROPE_STANCHIONS_BASE_THICKNESS } from "../internal/street-fixtures/ROPE_STANCHIONS_BASE_THICKNESS";
-
 import { createRopeStanchionsArchetype } from "../internal/mounted-fixtures/createRopeStanchionsArchetype";
+import { ROPE_STANCHIONS_BASE_THICKNESS } from "../internal/street-fixtures/ROPE_STANCHIONS_BASE_THICKNESS";
 
 /** Public operations for Auto Movie Archetype Rope Stanchions. */
 export namespace AutoMovieArchetypeRopeStanchions {

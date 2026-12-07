@@ -1,8 +1,9 @@
-import { CRAWL_CHEST_TURN_SHARE } from "./CRAWL_CHEST_TURN_SHARE";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
+import { CRAWL_CHEST_TURN_SHARE } from "./CRAWL_CHEST_TURN_SHARE";
 
 /**
  * Prepare the body tilted forward by a pitch at a ratio of the way down, its

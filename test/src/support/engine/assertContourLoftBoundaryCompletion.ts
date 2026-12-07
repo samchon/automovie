@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { assertContourLoftBoundaryCore } from "./assertContourLoftBoundaryCore";
 import { contourLoftBoundaryOracle as B } from "../contourLoftBoundaryOracle";
-import { contourStripOracle as O } from "./contourStripOracle";
 import { throwsError } from "../throwsError";
+import type { assertContourLoftBoundaryCore } from "./assertContourLoftBoundaryCore";
+import { contourStripOracle as O } from "./contourStripOracle";
 
 const { rectangle, edges, aligned }: typeof B = B;
 

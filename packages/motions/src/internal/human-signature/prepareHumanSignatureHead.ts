@@ -1,10 +1,14 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanSignature,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+
 import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
 
 /**
@@ -14,7 +18,9 @@ import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
 export function prepareHumanSignatureHead(
   reader: IAutoMovieMotionHumanSignature.IBones,
 ): (t: number) => number {
-  const bones: (t: number) => IAutoMovieResolvedBones = prepareHumanSignatureBones(reader);
+  const bones: (t: number) => IAutoMovieResolvedBones = prepareHumanSignatureBones(
+    reader,
+  );
   return (t: number): number => {
     const b: IAutoMovieResolvedBone | undefined =
       bones(t)[AutoMovieEngineBoneIndex.head];

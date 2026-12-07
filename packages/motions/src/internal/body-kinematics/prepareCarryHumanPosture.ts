@@ -6,10 +6,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { heading } from "./prepare-carry-human-posture/heading";
-import { prepareCarried } from "./prepare-carry-human-posture/prepareCarried";
+
 import type { IGoal } from "./prepare-carry-human-posture/IGoal";
 import { LIMBS } from "./prepare-carry-human-posture/LIMBS";
+import { heading } from "./prepare-carry-human-posture/heading";
+import { prepareCarried } from "./prepare-carry-human-posture/prepareCarried";
 import { prepareGoal } from "./prepare-carry-human-posture/prepareGoal";
 
 /**

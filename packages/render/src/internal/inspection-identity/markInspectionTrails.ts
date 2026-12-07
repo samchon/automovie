@@ -1,7 +1,11 @@
-import type { IAutoMovieInspectionTrail, IAutoMovieMark } from "@automovie/interface";
-import { TRAIL_KIND } from "./TRAIL_KIND";
+import type {
+  IAutoMovieInspectionTrail,
+  IAutoMovieMark,
+} from "@automovie/interface";
+
 import { NOW } from "./NOW";
 import { ROUTE } from "./ROUTE";
+import { TRAIL_KIND } from "./TRAIL_KIND";
 
 /**
  * Draw sampled trails as marks for one drawn second: each moving object's

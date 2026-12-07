@@ -1,4 +1,5 @@
 import "@automovie/engine";
+
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 
 /**

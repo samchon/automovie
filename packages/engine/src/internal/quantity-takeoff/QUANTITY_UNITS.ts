@@ -1,4 +1,7 @@
-import type { AutoMovieQuantitySubject, AutoMovieQuantityUnit } from "@automovie/interface";
+import type {
+  AutoMovieQuantitySubject,
+  AutoMovieQuantityUnit,
+} from "@automovie/interface";
 
 /*
  * The unit each subject is measured in; the mapped type covers every subject.

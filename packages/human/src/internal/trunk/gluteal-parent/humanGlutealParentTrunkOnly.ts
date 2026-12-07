@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanGlutealParent, IAutoMovieResult, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanGlutealParent,
+  IAutoMovieResult,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import type { HumanGlutealParentField } from "./HumanGlutealParentField";
 import { humanGlutealParentPrepare } from "./humanGlutealParentPrepare";
@@ -8,7 +12,9 @@ import { humanGlutealParentTrunkChord } from "./humanGlutealParentTrunkChord";
 export function humanGlutealParentTrunkOnly(
   part: IAutoMovieViewPart,
 ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent> {
-  const prepared: IAutoMovieResult<HumanGlutealParentField> = humanGlutealParentPrepare(part);
+  const prepared: IAutoMovieResult<HumanGlutealParentField> = humanGlutealParentPrepare(
+    part,
+  );
   if (!prepared.success) return prepared;
   const field: HumanGlutealParentField = prepared.value;
   return {

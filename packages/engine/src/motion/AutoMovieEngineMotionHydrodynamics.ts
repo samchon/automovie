@@ -2,10 +2,11 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMovieResolveHydrodynamicForce,
 } from "@automovie/interface";
-import { hydrodynamicsPrepareResolve } from "../internal/motion-hydrodynamics/hydrodynamicsPrepareResolve";
-import { hydrodynamicsVolume } from "../internal/motion-hydrodynamics/hydrodynamicsVolume";
+
 import { SPHERE_DRAG } from "../internal/motion-hydrodynamics/SPHERE_DRAG";
 import { WATER_DENSITY } from "../internal/motion-hydrodynamics/WATER_DENSITY";
+import { hydrodynamicsPrepareResolve } from "../internal/motion-hydrodynamics/hydrodynamicsPrepareResolve";
+import { hydrodynamicsVolume } from "../internal/motion-hydrodynamics/hydrodynamicsVolume";
 
 /** Public hydrodynamic operations for Engine Motion. */
 export namespace AutoMovieEngineMotionHydrodynamics {

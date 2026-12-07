@@ -1,5 +1,6 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";

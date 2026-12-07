@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import { HUMAN_TRUNK_POSE_CHEST } from "../trunk-pose/HUMAN_TRUNK_POSE_CHEST";
 
 /** Prepare the torso turn read by the staged blade. */

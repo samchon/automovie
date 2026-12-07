@@ -1,5 +1,6 @@
-import type { ICrawlSwing } from "./ICrawlSwing";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { ICrawlSwing } from "./ICrawlSwing";
 
 /*
  * Prepared support trajectories for a crawl. Footprints and exact swing boundaries

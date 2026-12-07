@@ -24,8 +24,7 @@ export function cannotRepresentWorldTrs(world: number[]): boolean {
   for (let column: number = 0; column < 3; ++column)
     for (let row: number = 0; row < 3; ++row) {
       const index: number = column * 4 + row;
-      if (overflowsBinary64(recomposed[index]!))
-        return true;
+      if (overflowsBinary64(recomposed[index]!)) return true;
       magnitude = Math.max(magnitude, Math.abs(world[index]!));
       difference = Math.max(
         difference,

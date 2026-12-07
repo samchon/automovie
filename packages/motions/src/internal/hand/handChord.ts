@@ -1,9 +1,15 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanDigit, AutoMovieHumanoidBone } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieHumanDigit,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
-import { surfaceOf } from "./surfaceOf";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { pressing } from "./pressing";
+import { surfaceOf } from "./surfaceOf";
 
 /**
  * Presses several fingertips of one hand down at once, each on its own key or

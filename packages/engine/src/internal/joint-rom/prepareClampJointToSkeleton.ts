@@ -1,14 +1,23 @@
-import type { AutoMovieHumanoidBone, IAutoMovieClampPose, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMovieJointRotationFrame, IAutoMovieSkeleton } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieClampPose,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMovieJointRotationFrame,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
+
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { refusedOnUse } from "../kinematics/joint-axes/refusedOnUse";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
+import { swingTwistRangeFromAxes } from "../kinematics/swing-twist/swingTwistRangeFromAxes";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import { BONE_NAMES } from "../skeleton-bones/BONE_NAMES";
-import { declareOwnedClamp } from "./declareOwnedClamp";
 import type { IPair } from "./IPair";
+import { declareOwnedClamp } from "./declareOwnedClamp";
 import { prepareConstraintPair } from "./prepareConstraintPair";
 import { readJointRomConstraint } from "./readJointRomConstraint";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
-import { swingTwistRangeFromAxes } from "../kinematics/swing-twist/swingTwistRangeFromAxes";
 
 export function prepareClampJointToSkeleton(
   skeleton: IAutoMovieSkeleton,

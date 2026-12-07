@@ -1,5 +1,4 @@
 import type { TrajectoryHumanLegsSeeded } from "../../rider-placement/mount-transfers/TrajectoryHumanLegsSeeded";
-
 import type { IHand as ISitHandSpansHand } from "./IHand";
 
 /**

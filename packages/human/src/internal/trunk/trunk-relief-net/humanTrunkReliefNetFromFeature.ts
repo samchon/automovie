@@ -1,10 +1,14 @@
 import { AutoMovieEngineLoftRelief } from "@automovie/engine";
-import type { IAutoMovieHumanTrunkFeature, IAutoMovieHumanTrunkReliefNet, IAutoMovieLoftRelief } from "@automovie/interface";
-import { HUMAN_TRUNK_RELIEF_NET_COUNT } from "./HUMAN_TRUNK_RELIEF_NET_COUNT";
+import type {
+  IAutoMovieHumanTrunkFeature,
+  IAutoMovieHumanTrunkReliefNet,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { humanSeamCarveDent } from "../../seam/seam-carve/humanSeamCarveDent";
 import { humanSeamUnionBump } from "../../seam/seam-union/humanSeamUnionBump";
 import { humanTrunkFeatureFrameLocal } from "../trunk-feature-frame/humanTrunkFeatureFrameLocal";
-
+import { HUMAN_TRUNK_RELIEF_NET_COUNT } from "./HUMAN_TRUNK_RELIEF_NET_COUNT";
 
 /**
  * A relief window from a feature.
@@ -100,10 +104,7 @@ export function humanTrunkReliefNetFromFeature(
       const s: number = stations[0] + ((i - 1) / (HUMAN_TRUNK_RELIEF_NET_COUNT - 3)) * sSpan;
       const t: number = phases[0] + ((j - 1) / (HUMAN_TRUNK_RELIEF_NET_COUNT - 3)) * tSpan;
       const [u, v]: [number, number, number] =
-        humanTrunkFeatureFrameLocal(
-          feature.frame,
-          base(drawn(s), turned(t)),
-        );
+        humanTrunkFeatureFrameLocal(feature.frame, base(drawn(s), turned(t)));
       heights.push(feature.height(u, v));
     }
   const relief: IAutoMovieLoftRelief = {

@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMoviePhysicalHullFaces } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A mirrored hull shape's points, with its faces when the source carried them. */
 export interface IReflectedHullResult {

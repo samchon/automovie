@@ -3,6 +3,7 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   builtSpaceContainsPoint,
 } from "../built-space-volume/builtSpaceContainsPoint";
@@ -28,9 +29,7 @@ export function interiorCentre(
   // Cell means are candidate interiors; numerical enumeration/averaging does
   // not replace checking the candidate through the space's own predicate.
   for (const cell of space.cells) {
-    const vertices: IAutoMovieVector3[] = enumerateConvexCellVertices(
-      cell,
-    );
+    const vertices: IAutoMovieVector3[] = enumerateConvexCellVertices(cell);
     if (vertices.length === 0) continue;
     const centre: IAutoMovieVector3 = scale(
       vertices.reduce(

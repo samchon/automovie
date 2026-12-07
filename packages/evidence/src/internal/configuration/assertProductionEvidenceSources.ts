@@ -1,10 +1,10 @@
 import { assertProductionContractLayout } from "../assertProductionContractLayout";
-import { resolveSkillsDirectory } from "../resolveSkillsDirectory";
 import { AUTHORED_LAYERS } from "../manuscript/AUTHORED_LAYERS";
 import type { AuthoredLayer } from "../manuscript/AuthoredLayer";
-import type { IProductionConfigProps } from "./IProductionConfigProps";
 import { constructionStage } from "../manuscript/constructionStage";
 import { productionLayers } from "../manuscript/productionLayers";
+import { resolveSkillsDirectory } from "../resolveSkillsDirectory";
+import type { IProductionConfigProps } from "./IProductionConfigProps";
 
 /**
  * Checks supported narrative routes and stage option shapes before graph

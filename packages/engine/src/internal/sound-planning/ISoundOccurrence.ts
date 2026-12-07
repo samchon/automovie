@@ -1,4 +1,5 @@
 import { IAutoMovieShotEventContract } from "@automovie/interface";
+
 import type { IReadSoundOccurrence } from "./IReadSoundOccurrence";
 
 /*

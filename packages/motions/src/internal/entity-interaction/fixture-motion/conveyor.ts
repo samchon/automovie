@@ -1,10 +1,19 @@
-import { AutoMovieEngineMotionConveyor, AutoMovieEngineMotionCycle } from "@automovie/engine";
-import type { IAutoMovieMotionConveyor, IAutoMovieMotionFixture, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
-import { admitFixtureRating } from "../fixtureAdmission-operations/admitFixtureRating";
+import {
+  AutoMovieEngineMotionConveyor,
+  AutoMovieEngineMotionCycle,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionConveyor,
+  IAutoMovieMotionFixture,
+  IAutoMovieMotionPose,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { admitFixturePrismaticJoint } from "../fixtureAdmission-operations/admitFixturePrismaticJoint";
+import { admitFixtureRating } from "../fixtureAdmission-operations/admitFixtureRating";
 import type { IRailReader } from "./conveyor-operations/IRailReader";
-import { prepareTread } from "./conveyor-operations/prepareTread";
 import { prepareRail } from "./conveyor-operations/prepareRail";
+import { prepareTread } from "./conveyor-operations/prepareTread";
 
 /** Run a conveyor at its rated speed. */
 export function conveyor<Link extends string>(

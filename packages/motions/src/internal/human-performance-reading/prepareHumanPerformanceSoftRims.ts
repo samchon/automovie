@@ -16,7 +16,9 @@ export function prepareHumanPerformanceSoftRims(
   const markers: ReadonlySet<number> = new Set(
     named.map(([, particle]): number => particle),
   );
-  const pieces: IAutoMovieMeshPiece[] = AutoMovieEngineSoftBody.measureDomainPieces(domain);
+  const pieces: IAutoMovieMeshPiece[] = AutoMovieEngineSoftBody.measureDomainPieces(
+    domain,
+  );
   const selected: Map<number, readonly number[] | null> = new Map();
   for (const piece of pieces)
     for (const cycle of piece.boundaryCycles ?? [])

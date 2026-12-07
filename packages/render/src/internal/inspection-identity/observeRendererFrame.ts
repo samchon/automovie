@@ -1,4 +1,5 @@
 import type { IAutoMovieObservedRenderResult } from "@automovie/interface";
+
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import type { IAutoMovieRendererFrameCounters } from "../../scene/IAutoMovieRendererFrameCounters";
 

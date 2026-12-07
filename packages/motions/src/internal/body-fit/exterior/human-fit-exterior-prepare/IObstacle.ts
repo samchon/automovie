@@ -1,9 +1,9 @@
+import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 import type {
-  IAutoMovieRigidTransform,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 
 /**
  * A fixed scene shape and the geometry shared by the fit's trial poses.

@@ -1,12 +1,20 @@
-import type { IAutoMovieBuiltBoundary, IAutoMovieBuiltOpening, IAutoMovieDrawingDesignIndex, IAutoMovieDrawingFrame, IAutoMovieDrawingOpeningMark, IAutoMovieDrawingPoint, IAutoMoviePlanarPoint } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltOpening,
+  IAutoMovieDrawingDesignIndex,
+  IAutoMovieDrawingFrame,
+  IAutoMovieDrawingOpeningMark,
+  IAutoMovieDrawingPoint,
+  IAutoMoviePlanarPoint,
+} from "@automovie/interface";
 
-import type { IDrawingOpeningMarkExtent } from "./IDrawingOpeningMarkExtent";
-import { boundaryFacePoint } from "../drawing-triangles/boundaryFacePoint";
 import { boundaryOf } from "../drawing-design/boundaryOf";
-import { openingNominalExtent } from "./openingNominalExtent";
-import { openingOutlinePoints } from "./openingOutlinePoints";
 import { projectDrawingPoint } from "../drawing-projection/projectDrawingPoint";
 import { roundDrawingPoint } from "../drawing-rounding/roundDrawingPoint";
+import { boundaryFacePoint } from "../drawing-triangles/boundaryFacePoint";
+import type { IDrawingOpeningMarkExtent } from "./IDrawingOpeningMarkExtent";
+import { openingNominalExtent } from "./openingNominalExtent";
+import { openingOutlinePoints } from "./openingOutlinePoints";
 
 export function drawingOpeningMark(
   design: IAutoMovieDrawingDesignIndex,
@@ -52,10 +60,7 @@ export function drawingOpeningMark(
     polygon: openingOutlinePoints(opening.profile!).map(
       (point: IAutoMoviePlanarPoint): IAutoMovieDrawingPoint =>
         roundDrawingPoint(
-          projectDrawingPoint(
-            frame,
-            boundaryFacePoint(boundary.face!, point),
-          ),
+          projectDrawingPoint(frame, boundaryFacePoint(boundary.face!, point)),
         ),
     ),
     width: extent.width,

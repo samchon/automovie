@@ -1,6 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanSide, IAutoMovieAffordance } from "@automovie/interface";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 
 /**
  * Declares the held prop the act works with as a tool: its working point and

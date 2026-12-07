@@ -1,10 +1,11 @@
 import * as THREE from "three";
+
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { FOUR_PI } from "./FOUR_PI";
-import { readCollisionRayWinding } from "./readCollisionRayWinding";
 import type { ICollisionDepth } from "./ICollisionDepth";
 import type { ITriangleAngle } from "./ITriangleAngle";
 import { prepareTriangleAngle } from "./prepareTriangleAngle";
+import { readCollisionRayWinding } from "./readCollisionRayWinding";
 
 /**
  * Signed distance to a closed drawn surface. An exact directed cycle can
@@ -16,10 +17,7 @@ export function closedDistance(
   surface: AutoMovieRenderInspectionGeometry.ISurface,
   point: THREE.Vector3,
 ): ICollisionDepth {
-  const degree: number | undefined = readCollisionRayWinding(
-    surface,
-    point,
-  );
+  const degree: number | undefined = readCollisionRayWinding(surface, point);
   const angle: ITriangleAngle | undefined =
     degree === undefined ? prepareTriangleAngle(point) : undefined;
   const triangle: THREE.Triangle = new THREE.Triangle();

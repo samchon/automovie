@@ -7,11 +7,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { Lying as HoldInfantCrookLying } from "./hold-infant-crook/Lying";
-import type { ICrook as IHoldInfantCrookCrook } from "./hold-infant-crook/ICrook";
+
 import { UP } from "../reference-frames/UP";
-import { FLEXION as HOLD_INFANT_CROOK_DATA_FLEXION } from "./hold-infant-crook-data/FLEXION";
 import { ACROSS as HOLD_INFANT_CROOK_DATA_ACROSS } from "./hold-infant-crook-data/ACROSS";
+import { FLEXION as HOLD_INFANT_CROOK_DATA_FLEXION } from "./hold-infant-crook-data/FLEXION";
+import type { ICrook as IHoldInfantCrookCrook } from "./hold-infant-crook/ICrook";
+import type { Lying as HoldInfantCrookLying } from "./hold-infant-crook/Lying";
 import { RISE as HOLD_INFANT_CROOK_RISE } from "./hold-infant-crook/RISE";
 
 /**

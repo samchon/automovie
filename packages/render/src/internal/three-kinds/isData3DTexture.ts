@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+
 import "../scene-assembly/declareThreeTypeFlags";
 
 /** Whether a texture is a volume raw-data texture. */

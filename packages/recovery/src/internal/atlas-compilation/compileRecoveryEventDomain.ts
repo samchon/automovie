@@ -12,6 +12,7 @@ import type {
   IAutoMovieRecoveryEventCurvePiece,
   IAutoMovieRecoveryEventDomainCompilation,
 } from "@automovie/interface";
+
 import {
   computeRecoveryEventCurveKnots,
 } from "../event-curves/computeRecoveryEventCurveKnots";
@@ -276,11 +277,7 @@ export function compileRecoveryEventDomain(
         u[i]!,
         u[i + 1]!,
       ),
-        t: IAutoMovieRecoveryEventCurvePiece = cellPiece(
-          top,
-          u[i]!,
-          u[i + 1]!,
-        );
+        t: IAutoMovieRecoveryEventCurvePiece = cellPiece(top, u[i]!, u[i + 1]!);
       const l: IAutoMovieRecoveryEventCurvePiece = cellPiece(
         left,
         v[j]!,

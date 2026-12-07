@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import type { AutoMovieArchetypeKerb } from "../../architecture/AutoMovieArchetypeKerb";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeKerb } from "../../architecture/AutoMovieArchetypeKerb";
 import { KERB_BANDS } from "./KERB_BANDS";
 import { KERB_UNITS } from "./KERB_UNITS";
 

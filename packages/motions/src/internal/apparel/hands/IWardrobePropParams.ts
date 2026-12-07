@@ -1,5 +1,3 @@
-
-
 /**
  * What every wardrobe mode names: the staged wearable prop.
  */

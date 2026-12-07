@@ -3,13 +3,14 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanSword,
 } from "@automovie/interface";
-import { motionClockPhrase } from "./motionClockPhrase";
+
 import { motionManner } from "../../phase-clock/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
-import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
-import { humanSwordTimingPeak } from "./humanSwordTimingPeak";
-import { HUMAN_SWORD_TIMING_UNIT } from "./HUMAN_SWORD_TIMING_UNIT";
 import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
+import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
+import { HUMAN_SWORD_TIMING_UNIT } from "./HUMAN_SWORD_TIMING_UNIT";
+import { humanSwordTimingPeak } from "./humanSwordTimingPeak";
+import { motionClockPhrase } from "./motionClockPhrase";
 
 /*
  * The clock of a blade's attack, shared by the cut and the thrust: every

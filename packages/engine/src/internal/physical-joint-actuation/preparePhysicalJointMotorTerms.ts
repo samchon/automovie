@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareComponent } from "../physical-joint-targets/prepareComponent";
+import { inverse, multiply } from "../rotation/quaternion";
 import type {
   IPhysicalJointMotorAxisTerms,
 } from "./IPhysicalJointMotorAxisTerms";
@@ -15,7 +16,6 @@ import type { IPhysicalJointMotorTerms } from "./IPhysicalJointMotorTerms";
 import {
   prepareProjectPhysicalJointVelocity,
 } from "./prepareProjectPhysicalJointVelocity";
-import { inverse, multiply } from "../rotation/quaternion";
 
 export function preparePhysicalJointMotorTerms(
   prepared: Pick<IAutoMoviePhysicalJointMotorCommand.IInput, "joint" | "timestep">,
@@ -107,9 +107,7 @@ export function preparePhysicalJointMotorTerms(
         y: terms[atY]?.[key] ?? 0,
         z: terms[atZ]?.[key] ?? 0,
       };
-      return input.strength > 0
-        ? project(input.current, requested)
-        : requested;
+      return input.strength > 0 ? project(input.current, requested) : requested;
     }
     const requested: IAutoMovieVector3 = velocity("speed");
     const output: IAutoMoviePhysicalJointMotorCommand.IOutput = {

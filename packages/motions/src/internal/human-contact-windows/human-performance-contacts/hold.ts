@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
-import { refuseHumanOccupiedHand } from "../../law/refuseHumanOccupiedHand";
+import type {
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
 import { humanMotionDrives } from "../../held-stroke/humanMotionDrives";
+import { refuseHumanOccupiedHand } from "../../law/refuseHumanOccupiedHand";
 
 /**
  * Settle what a newly planned action does to the props its performer holds,

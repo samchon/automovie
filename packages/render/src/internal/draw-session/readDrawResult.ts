@@ -1,10 +1,16 @@
-import type { IAutoMovieDrawResult, IAutoMovieInspectionLabel, IAutoMovieInspectionLabelPlacement, IAutoMovieInspectionLegendEntry } from "@automovie/interface";
+import type {
+  IAutoMovieDrawResult,
+  IAutoMovieInspectionLabel,
+  IAutoMovieInspectionLabelPlacement,
+  IAutoMovieInspectionLegendEntry,
+} from "@automovie/interface";
+
+import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import { resolveCapturePatterns } from "../capture-layout/resolveCapturePatterns";
 import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
-import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
-import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
 import { encodeDrawPixels } from "../raster-processing/encodeDrawPixels";
+import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 import type { IReadDrawResultProps } from "./IReadDrawResultProps";
 
 /**

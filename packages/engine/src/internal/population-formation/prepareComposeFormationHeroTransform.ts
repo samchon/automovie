@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { UP } from "../vectors/vector3/UP";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { UP } from "../vectors/vector3/UP";
 import { prepareTransformFormationPoint } from "./prepareTransformFormationPoint";
 
 export function prepareComposeFormationHeroTransform(

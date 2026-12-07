@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanLieDown, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * A pose as a posture at the origin with a heading.

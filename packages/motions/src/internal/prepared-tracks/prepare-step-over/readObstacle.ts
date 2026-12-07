@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader } from "@automovie/interface";
-import { prepareHumanObstacle } from "../../obstacle-clearance/prepareHumanObstacle";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IObstacle as IHumanObstacleObstacle } from "../../obstacle-clearance/human-obstacle/IObstacle";
+import { prepareHumanObstacle } from "../../obstacle-clearance/prepareHumanObstacle";
 
 /** Read the fixed obstacle at placement, translating a missing prop refusal. */
 export function readObstacle(

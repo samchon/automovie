@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildCartChariot } from "./buildCartChariot";
-
-import { buildCartConstruction } from "./buildCartConstruction";
-
 import type { AutoMovieArchetypeChariot } from "../../vehicles/AutoMovieArchetypeChariot";
+import { buildCartChariot } from "./buildCartChariot";
+import { buildCartConstruction } from "./buildCartConstruction";
 
 /** Two-wheeled standing chariot. */
 export function createChariotArchetype(

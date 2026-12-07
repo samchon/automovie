@@ -2,14 +2,14 @@ import { AutoMovieEngineViolationCollector } from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { ITouchdown } from "./ITouchdown";
 import type { Endpoint } from "./Endpoint";
 import type { IRectangle } from "./IRectangle";
-import { rectangle } from "./rectangle";
-import { prepareCarried } from "./prepareCarried";
-import { prepareNear } from "./prepareNear";
+import type { ITouchdown } from "./ITouchdown";
 import { checkFrame } from "./checkFrame";
+import { prepareCarried } from "./prepareCarried";
 import { prepareCheckLevel } from "./prepareCheckLevel";
+import { prepareNear } from "./prepareNear";
+import { rectangle } from "./rectangle";
 
 /**
  * Check dock alignment at the transfer's keys: its entry and its trailing

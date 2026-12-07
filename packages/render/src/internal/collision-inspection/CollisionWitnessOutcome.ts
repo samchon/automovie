@@ -1,5 +1,5 @@
-import type { ICollisionWitness } from "./ICollisionWitness";
 import type { IClearCollisionWitness } from "./IClearCollisionWitness";
+import type { ICollisionWitness } from "./ICollisionWitness";
 import type { ICollisionWitnessBudgetRefusal } from "./ICollisionWitnessBudgetRefusal";
 import type { IIncompleteCollisionWitness } from "./IIncompleteCollisionWitness";
 

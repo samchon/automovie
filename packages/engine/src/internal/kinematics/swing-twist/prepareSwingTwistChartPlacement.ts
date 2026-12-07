@@ -1,10 +1,21 @@
-import type { IAutoMoviePreparedJointRotationFrame, IAutoMovieSwingTwistChartPosition, IAutoMovieQuaternion, IAutoMovieSwingTwistBasis, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareShortestArcFrom } from "../../rotation/prepareShortestArcFrom";
-import { multiply, normalize, prepareAxisAngle } from "../../rotation/quaternion";
+import type {
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieSwingTwistBasis,
+  IAutoMovieSwingTwistChartPosition,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareToRigAngle } from "../../joint-rom/prepareToRigAngle";
+import { prepareShortestArcFrom } from "../../rotation/prepareShortestArcFrom";
+import {
+  multiply,
+  normalize,
+  prepareAxisAngle,
+} from "../../rotation/quaternion";
+import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import type { IRadius } from "./IRadius";
 import { prepareSwingTwistDirection } from "./prepareSwingTwistDirection";
-import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 
 /**
  * Prepare one unchanged joint and its region's radius for the rotation of a
@@ -29,15 +40,11 @@ export function prepareSwingTwistChartPlacement(
   return (place: IAutoMovieSwingTwistChartPosition): IAutoMovieQuaternion => {
     const k: number = Math.hypot(place.x, place.y);
     const azimuth: number =
-      k > 1e-12
-        ? Math.atan2(place.y, place.x) * RAD2DEG
-        : 0;
+      k > 1e-12 ? Math.atan2(place.y, place.x) * RAD2DEG : 0;
     const aimed: IAutoMovieQuaternion = aim(
       direction(k * radius(azimuth), azimuth),
     );
     const angle: number = rigTwist(place.twist)!;
-    return normalize(
-      multiply(aimed, turn(angle)),
-    );
+    return normalize(multiply(aimed, turn(angle)));
   };
 }

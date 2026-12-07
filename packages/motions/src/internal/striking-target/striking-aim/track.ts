@@ -1,5 +1,12 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMovieMotionHumanStrikingAim, IAutoMovieSuperposeMinimumJerk } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanStrikingAim,
+  IAutoMovieSuperposeMinimumJerk,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { observations } from "./observations";
 import { predict } from "./predict";

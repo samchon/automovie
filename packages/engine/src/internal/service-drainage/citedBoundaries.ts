@@ -1,4 +1,5 @@
 import type { IAutoMovieBuiltBoundary } from "@automovie/interface";
+
 import type { ICitedBoundariesProps } from "./ICitedBoundariesProps";
 
 /**

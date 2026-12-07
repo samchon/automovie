@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanSlot,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { prepareHumanSlotClaim } from "../internal/human-slot/prepareHumanSlotClaim";
 import { prepareHumanSlotFrame } from "../internal/human-slot/prepareHumanSlotFrame";
 

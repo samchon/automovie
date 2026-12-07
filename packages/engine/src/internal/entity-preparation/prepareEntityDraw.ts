@@ -1,4 +1,15 @@
-import type { IAutoMovieEntity, IAutoMovieLinkBody, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieMotionPose, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieLinkBody,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieMotionPose,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -11,7 +22,11 @@ export function prepareEntityDraw<Link extends string, Site extends string>(
   prepared: IAutoMovieEntity.IPrepared<Link, Site>,
 ): (pose: IAutoMovieMotionPose<Link>) => IAutoMovieModel {
   const rest: Readonly<Record<Link, IAutoMovieRigidTransform>> =
-    prepared.pose({ root: ORIGIN_RIGID_TRANSFORM, links: {}, travels: {} }).links;
+    prepared.pose({
+      root: ORIGIN_RIGID_TRANSFORM,
+      links: {},
+      travels: {},
+    }).links;
   const parts: readonly ((
     links: Readonly<Record<Link, IAutoMovieRigidTransform>>,
   ) => IAutoMovieModelPart)[] = model.parts.map(

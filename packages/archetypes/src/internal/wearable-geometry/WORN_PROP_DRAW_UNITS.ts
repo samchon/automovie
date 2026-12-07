@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import type { WornPropDrawDimension } from "./WornPropDrawDimension";
 
 /** Shared physical units for the four wearable dimension records. */

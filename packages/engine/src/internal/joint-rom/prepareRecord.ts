@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointPose } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+} from "@automovie/interface";
+
 import type { IJointRecord } from "./IJointRecord";
 
 /*

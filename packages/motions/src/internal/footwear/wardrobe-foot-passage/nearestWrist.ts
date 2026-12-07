@@ -1,4 +1,3 @@
-
 import type { IFooting } from "./IFooting";
 
 /** Read the least shared or separate supported reach of a footing. */

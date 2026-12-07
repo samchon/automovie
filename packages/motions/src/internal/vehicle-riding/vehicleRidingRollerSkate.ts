@@ -1,8 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
+import { AutoMovieMotionHumanRefusal } from "../../law/index";
 
 /**
  * Push left, push right, then coast or brake on two worn roller skates.
@@ -35,12 +42,7 @@ export function vehicleRidingRollerSkate(
       },
       {
         name: "coast",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
-          "coast",
-          coast,
-          0,
-          "s",
-        ),
+        length: AutoMovieMotionHumanRefusal.Bound.above("coast", coast, 0, "s"),
         fixed: true,
       },
     ],

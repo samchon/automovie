@@ -3,9 +3,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IOrbitalElements } from "./IOrbitalElements";
-import { standardOrbitalAxes } from "./standardOrbitalAxes";
 import { prepareTrueAnomalyOfEccentric } from "./prepareTrueAnomalyOfEccentric";
 import { prepareTrueAnomalyOfHyperbolic } from "./prepareTrueAnomalyOfHyperbolic";
+import { standardOrbitalAxes } from "./standardOrbitalAxes";
 
 /**
  * Read classical elements from a world state.

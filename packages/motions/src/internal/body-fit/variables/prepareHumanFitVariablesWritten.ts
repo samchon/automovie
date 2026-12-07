@@ -5,8 +5,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { ITurned } from "./prepare-human-fit-variables-written/ITurned";
+
 import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
+import type { ITurned } from "./prepare-human-fit-variables-written/ITurned";
 
 /**
  * The posture the variables write over another.

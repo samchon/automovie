@@ -51,9 +51,7 @@ export function prepareCompletedPhysicalPlaybackBreaks(
         last.end = Math.max(last.end, interval.end);
       else merged.push({ ...interval });
     }
-    const touch = AutoMovieEngineKeyframeSearch.prepareFirstContaining(
-      merged,
-    );
+    const touch = AutoMovieEngineKeyframeSearch.prepareFirstContaining(merged);
     return (step) => steps?.has(step) === true || touch(step) !== undefined;
   };
 }

@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-
 /** Apply the row-major inertia matrix to a world vector. */
 export function multiplyXpbdInertiaMatrix(
   m: readonly number[],

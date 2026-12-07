@@ -73,9 +73,7 @@ export function prepareRecoveryDiskBoundary(
       .sort(AutoMovieEngineText.compareCodeUnits)
       .map((key: string, i: number): [string, number] => [key, i]),
   );
-  let ranks: number[] = words.map(
-    (key: string): number => alphabet.get(key)!,
-  );
+  let ranks: number[] = words.map((key: string): number => alphabet.get(key)!);
   // Doubling ranks compares whole cyclic key words without choosing an ordinal.
   // Coherent boundary direction is part of the input; reversing a cut boundary
   // can choose a different occurrence of a repeated physical anchor key.

@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { SANITARY_CONSTRUCTION_CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import type { SanitaryConstructionBuilder } from "./SanitaryConstructionBuilder";
 import type { SanitaryConstructionDrawn } from "./SanitaryConstructionDrawn";
-import { SANITARY_CONSTRUCTION_CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 
 /**
  * A recessed bath: a floor slab at the well's floor and four walls up to the

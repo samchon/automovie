@@ -1,5 +1,8 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieRandom } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieRandom,
+} from "@automovie/interface";
 
 /** Independent applause draws, keyed by member and decision. */
 export function applauseDraw(

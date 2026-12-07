@@ -1,17 +1,23 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanSegment, IAutoMovieResolveContactEvents, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanColliderDistanceBody } from "../../collider-distance/prepareHumanColliderDistanceBody";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
-import { computeBodyReach } from "./computeBodyReach";
+import type { INearest } from "./INearest";
 import type { IStriking } from "./IStriking";
+import type { Measured } from "./Measured";
+import { computeBodyReach } from "./computeBodyReach";
 import { limbOf } from "./limbOf";
 import { prepareBodyBounds } from "./prepareBodyBounds";
-import { stopped } from "./stopped";
-import type { Measured } from "./Measured";
-import type { INearest } from "./INearest";
 import { prepareStill } from "./prepareStill";
+import { stopped } from "./stopped";
 
 /**
  * A body's readers under stops. A body that shows no motion between two seconds

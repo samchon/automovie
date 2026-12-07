@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../phase-clock/motionClock";
-import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
+import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { SPRINT_START_CROUCH_SECONDS } from "./SPRINT_START_CROUCH_SECONDS";
 
 /** Prepare the sprint start clock from the held set and release phases. */

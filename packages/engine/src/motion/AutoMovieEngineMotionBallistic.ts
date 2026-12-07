@@ -1,23 +1,40 @@
-import type { IAutoMovieProjectile, IAutoMovieMotionInterval, IAutoMovieMotionTimePlacement, IAutoMovieProjectileState, IAutoMovieVector3, IAutoMovieMotionPreparationSuccess, IAutoMovieQuaternion, IAutoMovieStagedSetSuccess, IAutoMovieModel, IAutoMovieHit, IAutoMovieProjectileContinue, IAutoMoviePhysicalShapeSphere, IAutoMoviePhysicalShapeCapsule, IAutoMovieRigidTransform, IAutoMovieProjectileFirstContact } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import type {
+  IAutoMovieHit,
+  IAutoMovieModel,
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTimePlacement,
+  IAutoMoviePhysicalShapeCapsule,
+  IAutoMoviePhysicalShapeSphere,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileContinue,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileState,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagedSetSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { ISceneFlightData } from "../internal/motion-ballistic/ISceneFlightData";
+import type { ISceneHitData } from "../internal/motion-ballistic/ISceneHitData";
 import { SCENE_FLIGHT } from "../internal/motion-ballistic/SCENE_FLIGHT";
 import { SCENE_HIT } from "../internal/motion-ballistic/SCENE_HIT";
 import { SCENE_REBOUND } from "../internal/motion-ballistic/SCENE_REBOUND";
-import type { ISceneFlightData } from "../internal/motion-ballistic/ISceneFlightData";
-import type { ISceneHitData } from "../internal/motion-ballistic/ISceneHitData";
-import { ballisticPrepareFlight } from "../internal/motion-ballistic/ballisticPrepareFlight";
-import { ballisticPrepare } from "../internal/motion-ballistic/ballisticPrepare";
-import { ballisticPrepareGate } from "../internal/motion-ballistic/ballisticPrepareGate";
-import { ballisticPrepareTorusDistance } from "../internal/motion-ballistic/ballisticPrepareTorusDistance";
-import { ballisticPrepareLeastSpeed } from "../internal/motion-ballistic/ballisticPrepareLeastSpeed";
-import { ballisticPrepareDragCoast } from "../internal/motion-ballistic/ballisticPrepareDragCoast";
-import { ballisticRelease } from "../internal/motion-ballistic/ballisticRelease";
-import { ballisticPrepareSceneFlight } from "../internal/motion-ballistic/ballisticPrepareSceneFlight";
 import { ballisticAim } from "../internal/motion-ballistic/ballisticAim";
-import { ballisticTouch } from "../internal/motion-ballistic/ballisticTouch";
 import { ballisticContact } from "../internal/motion-ballistic/ballisticContact";
-import { ballisticRebound } from "../internal/motion-ballistic/ballisticRebound";
+import { ballisticPrepare } from "../internal/motion-ballistic/ballisticPrepare";
+import { ballisticPrepareDragCoast } from "../internal/motion-ballistic/ballisticPrepareDragCoast";
+import { ballisticPrepareFlight } from "../internal/motion-ballistic/ballisticPrepareFlight";
+import { ballisticPrepareGate } from "../internal/motion-ballistic/ballisticPrepareGate";
+import { ballisticPrepareLeastSpeed } from "../internal/motion-ballistic/ballisticPrepareLeastSpeed";
 import { ballisticPrepareReboundAt } from "../internal/motion-ballistic/ballisticPrepareReboundAt";
+import { ballisticPrepareSceneFlight } from "../internal/motion-ballistic/ballisticPrepareSceneFlight";
+import { ballisticPrepareTorusDistance } from "../internal/motion-ballistic/ballisticPrepareTorusDistance";
+import { ballisticRebound } from "../internal/motion-ballistic/ballisticRebound";
+import { ballisticRelease } from "../internal/motion-ballistic/ballisticRelease";
+import { ballisticTouch } from "../internal/motion-ballistic/ballisticTouch";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * A ball's flight under gravity and optional Magnus lift, joined at impact

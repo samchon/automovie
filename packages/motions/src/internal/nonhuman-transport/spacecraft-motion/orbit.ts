@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionOrbit } from "@automovie/engine";
-import { bindEntityRootMotion } from "../bindEntityRootMotion";
+
 import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
+import { bindEntityRootMotion } from "../bindEntityRootMotion";
 
 /**
  * Stage a craft coasting in a central-body orbit.

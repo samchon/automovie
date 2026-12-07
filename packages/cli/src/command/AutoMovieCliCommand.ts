@@ -1,6 +1,6 @@
-import type { AutoMovieCommand } from "./AutoMovieCommand";
 import { readCliArguments } from "../internal/command/readCliArguments";
 import { runCliCommand } from "../internal/command/runCliCommand";
+import type { AutoMovieCommand } from "./AutoMovieCommand";
 
 /** Parse and run the installed `automovie` command. */
 export namespace AutoMovieCliCommand {

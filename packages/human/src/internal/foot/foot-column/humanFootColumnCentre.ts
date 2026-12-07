@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootColumnLaw, IAutoMovieHumanFootFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootColumnLaw,
+  IAutoMovieHumanFootFrame,
+} from "@automovie/interface";
 
 import { HUMAN_FOOT_COLUMN_LAWS } from "./HUMAN_FOOT_COLUMN_LAWS";
 

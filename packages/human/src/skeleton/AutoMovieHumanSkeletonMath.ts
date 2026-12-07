@@ -6,11 +6,11 @@ import type {
   IAutoMovieHumanSkeletonMath,
 } from "@automovie/interface";
 
+import { humanSegmentFrameUnit } from "../internal/kinematics/segment-frame/humanSegmentFrameUnit";
 import { humanSkeletonMathBoneAxes } from "../internal/kinematics/skeleton-math/humanSkeletonMathBoneAxes";
 import { humanSkeletonMathFromAxisAngle } from "../internal/kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../internal/kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../internal/kinematics/skeleton-math/humanSkeletonMathRotate";
-import { humanSegmentFrameUnit } from "../internal/kinematics/segment-frame/humanSegmentFrameUnit";
 
 /**
  * Existing registered-frame clinical axes and rigid-transform arithmetic,

@@ -1,10 +1,10 @@
 import type { IArticulatedJoint } from "./IArticulatedJoint";
 import type { IPreparedArticulation } from "./IPreparedArticulation";
+import type { ITravelCoupling } from "./ITravelCoupling";
+import type { ITravelJoint } from "./ITravelJoint";
 import type { ITravels } from "./ITravels";
 import { prepareApplyCoupling } from "./prepareApplyCoupling";
 import { prepareInvertCoupling } from "./prepareInvertCoupling";
-import type { ITravelJoint } from "./ITravelJoint";
-import type { ITravelCoupling } from "./ITravelCoupling";
 
 /**
  * Prepare every one-axis joint's value: given travels first, reversible followers

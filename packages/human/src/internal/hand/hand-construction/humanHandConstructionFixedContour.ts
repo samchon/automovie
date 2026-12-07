@@ -1,4 +1,8 @@
-import type { IAutoMovieContourLoft64, IAutoMovieHumanHandConstruction } from "@automovie/interface";
+import type {
+  IAutoMovieContourLoft64,
+  IAutoMovieHumanHandConstruction,
+} from "@automovie/interface";
+
 import { humanHandPalmFixedCurve } from "../hand-palm/humanHandPalmFixedCurve";
 import { humanHandPalmFixedPoint } from "../hand-palm/humanHandPalmFixedPoint";
 

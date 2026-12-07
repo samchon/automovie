@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeDiveMask } from "../../props/AutoMovieArchetypeDiveMask";
 import { DIVE_MASK_BANDS } from "./DIVE_MASK_BANDS";
 import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";

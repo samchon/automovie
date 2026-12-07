@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanHand } from "@automovie/interface";
-import { prepareHumanHandFramePoint } from "../../hand-frame/prepareHumanHandFramePoint";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
+import { prepareHumanHandFramePoint } from "../../hand-frame/prepareHumanHandFramePoint";
 import { digital as humanHandDigital } from "./digital";
 import { prepareFrameRead } from "./prepareFrameRead";
 import { prepareOffset as humanHandPrepareOffset } from "./prepareOffset";

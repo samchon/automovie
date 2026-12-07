@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
 import type { ICollider as IBindHumanSimulationGripsCollider } from "./ICollider";
 

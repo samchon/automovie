@@ -1,4 +1,5 @@
 import type { IAutoMovieRecoveryFeasibleReportCapacity } from "@automovie/interface";
+
 import {
   AutoMovieRecoveryFeasibleCapacityError,
 } from "../../observation/AutoMovieRecoveryFeasibleCapacityError";

@@ -1,7 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { DOOR_BANDS } from "../internal/building-openings/DOOR_BANDS";
-import { DOOR_UNITS } from "../internal/building-openings/DOOR_UNITS";
 import { CREATE_DOOR_MEASURES_BREAKING } from "../internal/building-openings/CREATE_DOOR_MEASURES_BREAKING";
 import { CREATE_DOOR_MEASURES_HARDWARE } from "../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
 import { CREATE_DOOR_MEASURES_KINDS } from "../internal/building-openings/CREATE_DOOR_MEASURES_KINDS";
@@ -11,7 +9,8 @@ import { CREATE_DOOR_MEASURES_PULL } from "../internal/building-openings/CREATE_
 import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "../internal/building-openings/CREATE_DOOR_MEASURES_PULL_HEIGHT";
 import type { CreateDoorMeasuresHardware } from "../internal/building-openings/CreateDoorMeasuresHardware";
 import type { CreateDoorMeasuresKind } from "../internal/building-openings/CreateDoorMeasuresKind";
-
+import { DOOR_BANDS } from "../internal/building-openings/DOOR_BANDS";
+import { DOOR_UNITS } from "../internal/building-openings/DOOR_UNITS";
 import { createDoorArchetype } from "../internal/building-openings/createDoorArchetype";
 
 /** Creates framed doors with articulated leaves and named hand contacts. */

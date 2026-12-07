@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { pendantPracticalLightConstruction } from "./pendantPracticalLightConstruction";
-
 import type { AutoMovieArchetypePendantLamp } from "../../props/AutoMovieArchetypePendantLamp";
+import { pendantPracticalLightConstruction } from "./pendantPracticalLightConstruction";
 
 /** Build a pendant suspended from a ceiling hook at the model origin. */
 export function createPendantLampArchetype(

@@ -1,4 +1,5 @@
 import type { IAutoMovieSubdivisionRing } from "@automovie/interface";
+
 import { decaySubdivisionSharpness } from "../subdivision-refinement/decaySubdivisionSharpness";
 import { prepareSubdivisionRingStep } from "./prepareSubdivisionRingStep";
 

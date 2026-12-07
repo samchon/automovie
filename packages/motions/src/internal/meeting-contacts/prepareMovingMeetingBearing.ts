@@ -1,12 +1,19 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedPosture,
+} from "@automovie/interface";
+
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanBearingTranslation } from "../group-contact/prepareHumanBearingTranslation";
+import { shareHumanBearingTranslation } from "../group-contact/shareHumanBearingTranslation";
 import type { IHumanMeetingBearingSites } from "./IHumanMeetingBearingSites";
 import type { IHumanMeetingBearingWindows } from "./IHumanMeetingBearingWindows";
 import { constrainedMeetingBearing } from "./constrainedMeetingBearing";
-import { prepareHumanBearingTranslation } from "../group-contact/prepareHumanBearingTranslation";
 import { movingMeetingBearingRefusal } from "./movingMeetingBearingRefusal";
-import { shareHumanBearingTranslation } from "../group-contact/shareHumanBearingTranslation";
 import { verifyMeetingBearingContact } from "./verifyMeetingBearingContact";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 
 /** Equal world displacements keep every posed material point fixed in relative space. */
 export function prepareMovingMeetingBearing(

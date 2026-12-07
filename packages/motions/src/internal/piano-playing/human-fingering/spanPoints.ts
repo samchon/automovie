@@ -1,7 +1,7 @@
-import { max } from "./max";
 import { MAX_COMF } from "./MAX_COMF";
-import { min } from "./min";
 import { MAX_REL } from "./MAX_REL";
+import { max } from "./max";
+import { min } from "./min";
 
 /** Rules 1-3 on an interval i played f then g, inside the practical span. */
 export function spanPoints(f: number, g: number, i: number): number {

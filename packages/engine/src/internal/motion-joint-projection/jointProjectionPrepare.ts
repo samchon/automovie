@@ -11,37 +11,37 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
-import { prepareToRigAngle } from "../joint-rom/prepareToRigAngle";
-import { clampJointToSkeletonOwnsConstraint } from "../joint-rom/clampJointToSkeletonOwnsConstraint";
-import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
-import type { IClamp } from "../joint-rom/IClamp";
-import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
+
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
-import { ORDINARY_QUATERNION_SQUARED_MAX } from "../rotation/ORDINARY_QUATERNION_SQUARED_MAX";
-import { ORDINARY_QUATERNION_SQUARED_MIN } from "../rotation/ORDINARY_QUATERNION_SQUARED_MIN";
-import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
-import {
-  type IPreparedBilinearAngleBoxCandidates,
-  prepareBilinearAngleBoxCandidates,
-} from "../rotation/bilinearAngleBoxCandidates/index";
+import type { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
 import type { IAutoMovieEngineMotionJointProjectionPairReader } from "../../motion/IAutoMovieEngineMotionJointProjectionPairReader";
 import type { IAutoMovieEngineMotionWristChord } from "../../motion/IAutoMovieEngineMotionWristChord";
+import { prepareCardinalWristChord } from "../distal-twist/prepareCardinalWristChord";
 import type { IJointClamp } from "../joint-projection/IJointClamp";
 import type { IJointProjectionClamp } from "../joint-projection/IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "../joint-projection/IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "../joint-projection/IJointProjectionScorer";
 import type { IJointRotationCoefficientReader } from "../joint-projection/IJointRotationCoefficientReader";
-import { prepareCardinalWristChord } from "../distal-twist/prepareCardinalWristChord";
 import { prepareClampKeepsJointReading } from "../joint-projection/prepareClampKeepsJointReading";
 import { prepareJointProjectionClamp } from "../joint-projection/prepareJointProjectionClamp";
-import { prepareReadJointProjectionClamp } from "../joint-projection/prepareReadJointProjectionClamp";
 import { prepareJointProjectionScores } from "../joint-projection/prepareJointProjectionScores";
 import { prepareJointRotationCoefficientDots } from "../joint-projection/prepareJointRotationCoefficientDots";
 import { preparePairJointProjection } from "../joint-projection/preparePairJointProjection";
+import { prepareReadJointProjectionClamp } from "../joint-projection/prepareReadJointProjectionClamp";
 import { prepareSolveJointByCoordinateSweep } from "../joint-projection/prepareSolveJointByCoordinateSweep";
+import type { IClamp } from "../joint-rom/IClamp";
+import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
+import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
+import { clampJointToSkeletonOwnsConstraint } from "../joint-rom/clampJointToSkeletonOwnsConstraint";
+import { prepareToRigAngle } from "../joint-rom/prepareToRigAngle";
 import { prepareAdmitPreparedJointInto } from "../kinematics/forward-kinematics/prepareAdmitPreparedJointInto";
-
-import type { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
+import { ORDINARY_QUATERNION_SQUARED_MAX } from "../rotation/ORDINARY_QUATERNION_SQUARED_MAX";
+import { ORDINARY_QUATERNION_SQUARED_MIN } from "../rotation/ORDINARY_QUATERNION_SQUARED_MIN";
+import {
+  prepareBilinearAngleBoxCandidates,
+  type IPreparedBilinearAngleBoxCandidates,
+} from "../rotation/bilinearAngleBoxCandidates/index";
+import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
 import type { ICoordinate } from "./ICoordinate";
 
 function axisSlot(axis: AutoMovieClinicalAxis): 0 | 1 | 2 {

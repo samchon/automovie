@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { turnXpbdBody } from "./turnXpbdBody";
-import { solveXpbdCombinedMassMatrix } from "./solveXpbdCombinedMassMatrix";
 import { angularXpbdRotationCorrectionMatrix } from "./angularXpbdRotationCorrectionMatrix";
+import { solveXpbdCombinedMassMatrix } from "./solveXpbdCombinedMassMatrix";
+import { turnXpbdBody } from "./turnXpbdBody";
 
 /** Close an angular gap as one linearized block. */
 export function applyXpbdRotationCorrection(

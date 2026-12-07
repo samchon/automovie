@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanObject,
@@ -6,11 +9,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanObjectFrame } from "./prepareHumanObjectFrame";
-import { prepareHumanSeatDeclaredSupport } from "./prepare-human-object-seat/prepareHumanSeatDeclaredSupport";
 import type { IHumanSeatDeclaredSupport } from "./prepare-human-object-seat/IHumanSeatDeclaredSupport";
+import { prepareHumanSeatDeclaredSupport } from "./prepare-human-object-seat/prepareHumanSeatDeclaredSupport";
 import { readHumanObjectSeatTilt } from "./prepare-human-object-seat/readHumanObjectSeatTilt";
+import { prepareHumanObjectFrame } from "./prepareHumanObjectFrame";
 
 /** Prepare the seat's world frame and its declared foot and hand supports. */
 export function prepareHumanObjectSeat(
@@ -51,9 +55,17 @@ export function prepareHumanObjectSeat(
       fix: "name one of the object's seats, or sit on an object that has one",
     });
   const footrests: (world: IAutoMovieRigidTransform) => IHumanSeatDeclaredSupport =
-    prepareHumanSeatDeclaredSupport(model.affordances ?? [], found, "footrests");
+    prepareHumanSeatDeclaredSupport(
+      model.affordances ?? [],
+      found,
+      "footrests",
+    );
   const handholds: (world: IAutoMovieRigidTransform) => IHumanSeatDeclaredSupport =
-    prepareHumanSeatDeclaredSupport(model.affordances ?? [], found, "handholds");
+    prepareHumanSeatDeclaredSupport(
+      model.affordances ?? [],
+      found,
+      "handholds",
+    );
   const frame: ReturnType<typeof prepareHumanObjectFrame> = prepareHumanObjectFrame();
   return (
     placement: IAutoMovieMotionHumanObject.IPlacement,

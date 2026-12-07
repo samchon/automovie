@@ -1,5 +1,12 @@
 import { AutoMovieEngineViewOutline } from "@automovie/engine";
-import type { IAutoMovieConstructionAxis, IAutoMovieConstructionFullness, IAutoMovieConstructionOutline, IAutoMovieConstructionOutlinePair, IAutoMovieConstructionView, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionAxis,
+  IAutoMovieConstructionFullness,
+  IAutoMovieConstructionOutline,
+  IAutoMovieConstructionOutlinePair,
+  IAutoMovieConstructionView,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { HUMAN_CONSTRUCTION_VIEW_METRES } from "./HUMAN_CONSTRUCTION_VIEW_METRES";
 import { humanConstructionViewLength } from "./humanConstructionViewLength";
@@ -19,7 +26,9 @@ export function humanConstructionViewOf(
     type: "view",
     name: part.name,
     axis,
-    stations: part.stations.map((s: number): number => s * HUMAN_CONSTRUCTION_VIEW_METRES),
+    stations: part.stations.map(
+      (s: number): number => s * HUMAN_CONSTRUCTION_VIEW_METRES,
+    ),
     front: pair(part.front),
     side: pair(part.side),
     fullness: fullness(part.fullness),
@@ -35,7 +44,11 @@ export function humanConstructionViewOf(
 function share(
   outline: IAutoMovieViewPart.IOutline,
 ): IAutoMovieConstructionOutline {
-  return AutoMovieEngineViewOutline.scale(outline, HUMAN_CONSTRUCTION_VIEW_METRES, 1);
+  return AutoMovieEngineViewOutline.scale(
+    outline,
+    HUMAN_CONSTRUCTION_VIEW_METRES,
+    1,
+  );
 }
 
 /**
@@ -44,7 +57,10 @@ function share(
 function pair(
   p: IAutoMovieViewPart.IPair,
 ): IAutoMovieConstructionOutlinePair {
-  return { positive: humanConstructionViewLength(p.positive), negative: humanConstructionViewLength(p.negative) };
+  return {
+    positive: humanConstructionViewLength(p.positive),
+    negative: humanConstructionViewLength(p.negative),
+  };
 }
 
 /**

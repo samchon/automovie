@@ -1,22 +1,39 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedPosture, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { SIDES } from "../reference-frames/SIDES";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
 import { prepareHumanLegReader } from "../limb-swivel/prepareHumanLegReader";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { SIDES } from "../reference-frames/SIDES";
 import { ZERO } from "../reference-frames/ZERO";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import type { IFlightTakeoffPushFoot } from "./IFlightTakeoffPushFoot";
+import { JUMP_PUSH_HEEL } from "./JUMP_PUSH_HEEL";
 import { admitFlightLegKeys } from "./admitFlightLegKeys";
 import { flightTakeoffRefusal } from "./flightTakeoffRefusal";
-import type { IFlightTakeoffPushFoot } from "./IFlightTakeoffPushFoot";
 import { isLevelFlightSupport } from "./isLevelFlightSupport";
-import { JUMP_PUSH_HEEL } from "./JUMP_PUSH_HEEL";
 import { prepareHumanFlightOneFootSupport } from "./prepareHumanFlightOneFootSupport";
 import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
@@ -53,7 +70,10 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const bottom: number = start + half;
   if (feet !== "both") {
     const other: AutoMovieHumanSide = feet === "left" ? "right" : "left";
-    const support: ReturnType<typeof AutoMovieMotionHumanEntry.support> = AutoMovieMotionHumanEntry.support(context, `${feet}Foot`);
+    const support: ReturnType<typeof AutoMovieMotionHumanEntry.support> = AutoMovieMotionHumanEntry.support(
+      context,
+      `${feet}Foot`,
+    );
     if (context.entry.feet[other].planted)
       throw flightTakeoffRefusal("feet", feet, "the opposite foot must already be free");
     if (support?.support.kind !== "ground")
@@ -156,9 +176,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     // Publish the terminal pose at the half-open join as a base. A successor
     // root track can read this starting value and then take over its channel.
     const launch: IAutoMovieMotionHumanPosture = read(end);
-    const shown: IAutoMoviePose = prepareResolveHumanPosture(body)(
-      launch,
-    ).pose;
+    const shown: IAutoMoviePose = prepareResolveHumanPosture(body)(launch).pose;
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...launch.joints,
     };
@@ -219,7 +237,10 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   });
 
   function prepareFoot(side: AutoMovieHumanSide): IFlightTakeoffPushFoot {
-    const support: ReturnType<typeof AutoMovieMotionHumanEntry.support> = AutoMovieMotionHumanEntry.support(context, `${side}Foot`);
+    const support: ReturnType<typeof AutoMovieMotionHumanEntry.support> = AutoMovieMotionHumanEntry.support(
+      context,
+      `${side}Foot`,
+    );
     const flat: IAutoMovieMotionHumanFoot.IPlacement = context.entry.feet[side];
     const offset: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
     const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(

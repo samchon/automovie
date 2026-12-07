@@ -1,4 +1,10 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftCoefficientSource, IAutoMovieLoftSectionLegacy, IAutoMovieStationHermite } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftCoefficientSource,
+  IAutoMovieLoftSectionLegacy,
+  IAutoMovieStationHermite,
+} from "@automovie/interface";
+
 import { AutoMovieEngineLoftCoefficientSource } from "../../../geometry/AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { readLoftChainLayerBracket } from "../loftChainSampling";
@@ -17,10 +23,7 @@ export function prepare(
     throw new Error(
       "A mixed continuation requires the existing complete spline basis.",
     );
-  const [lo, hi]: [number, number] = readLoftChainLayerBracket(
-    chain,
-    station,
-  );
+  const [lo, hi]: [number, number] = readLoftChainLayerBracket(chain, station);
   const a: IAutoMovieLoftChain.ILayer = chain.layers[lo]!;
   const b: IAutoMovieLoftChain.ILayer = chain.layers[hi]!;
   const H: number = b.y - a.y;

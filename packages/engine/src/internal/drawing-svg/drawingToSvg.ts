@@ -1,13 +1,24 @@
-import type { AutoMovieDrawingRole, IAutoMovieDrawingAnnotation, IAutoMovieDrawingDimension, IAutoMovieDrawingExtent, IAutoMovieDrawingGap, IAutoMovieDrawingLine, IAutoMovieDrawingOpeningMark, IAutoMovieDrawingPoint, IAutoMovieDrawingRegion, IAutoMovieDrawingToSvg } from "@automovie/interface";
+import type {
+  AutoMovieDrawingRole,
+  IAutoMovieDrawingAnnotation,
+  IAutoMovieDrawingDimension,
+  IAutoMovieDrawingExtent,
+  IAutoMovieDrawingGap,
+  IAutoMovieDrawingLine,
+  IAutoMovieDrawingOpeningMark,
+  IAutoMovieDrawingPoint,
+  IAutoMovieDrawingRegion,
+  IAutoMovieDrawingToSvg,
+} from "@automovie/interface";
 
+import { DRAWING_ROLES } from "../drawing-linework/DRAWING_ROLES";
+import { DRAWING_SVG_MARGIN } from "./DRAWING_SVG_MARGIN";
 import type { IDrawingToSvgAtResult } from "./IDrawingToSvgAtResult";
 import type { IDrawingToSvgFrom } from "./IDrawingToSvgFrom";
 import type { IDrawingToSvgFromShape } from "./IDrawingToSvgFromShape";
 import type { IDrawingToSvgPlaced } from "./IDrawingToSvgPlaced";
 import type { IDrawingToSvgPlacedShape } from "./IDrawingToSvgPlacedShape";
 import type { SvgAttribute } from "./SvgAttribute";
-import { DRAWING_ROLES } from "../drawing-linework/DRAWING_ROLES";
-import { DRAWING_SVG_MARGIN } from "./DRAWING_SVG_MARGIN";
 import { escapeXml } from "./escapeXml";
 import { svgNumber } from "./svgNumber";
 import { svgTag } from "./svgTag";
@@ -48,12 +59,8 @@ export function drawingToSvg(props: IAutoMovieDrawingToSvg.IProps): string {
     DRAWING_SVG_MARGIN * 2;
   function at(point: IAutoMovieDrawingPoint): IDrawingToSvgAtResult {
     return {
-      x: svgNumber(
-        (point.x - extent.min.x) * perMetre + DRAWING_SVG_MARGIN,
-      ),
-      y: svgNumber(
-        (extent.max.y - point.y) * perMetre + DRAWING_SVG_MARGIN,
-      ),
+      x: svgNumber((point.x - extent.min.x) * perMetre + DRAWING_SVG_MARGIN),
+      y: svgNumber((extent.max.y - point.y) * perMetre + DRAWING_SVG_MARGIN),
     };
   }
   function points(polygon: readonly IAutoMovieDrawingPoint[]): string {

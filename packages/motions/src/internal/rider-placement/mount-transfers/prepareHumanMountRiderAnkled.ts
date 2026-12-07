@@ -5,9 +5,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareAnkleRidePedalFoot } from "../../bicycle-transfers/prepareAnkleRidePedalFoot";
-import { HUMAN_MOUNT_RIDER_KNEE } from "./HUMAN_MOUNT_RIDER_KNEE";
 import { HUMAN_MOUNT_RIDER_ANKLING } from "./HUMAN_MOUNT_RIDER_ANKLING";
+import { HUMAN_MOUNT_RIDER_KNEE } from "./HUMAN_MOUNT_RIDER_KNEE";
 
 /**
  * A foot goal turned toes-down about its contact until its ankle is within
@@ -30,5 +31,10 @@ export function prepareHumanMountRiderAnkled(
   hip: IAutoMovieVector3,
   level: IAutoMovieQuaternion,
 ) => IAutoMovieHumanLimbGoal {
-  return prepareAnkleRidePedalFoot(body, side, HUMAN_MOUNT_RIDER_KNEE, HUMAN_MOUNT_RIDER_ANKLING);
+  return prepareAnkleRidePedalFoot(
+    body,
+    side,
+    HUMAN_MOUNT_RIDER_KNEE,
+    HUMAN_MOUNT_RIDER_ANKLING,
+  );
 }

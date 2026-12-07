@@ -1,5 +1,8 @@
 import { AutoMovieEngineViewSection } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanHeadMassPartSectionAt } from "./humanHeadMassPartSectionAt";
 

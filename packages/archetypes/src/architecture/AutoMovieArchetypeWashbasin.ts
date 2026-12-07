@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createWashbasinArchetype } from "../internal/mounted-fixtures/createWashbasinArchetype";
 
 /** Public operations for Auto Movie Archetype Washbasin. */

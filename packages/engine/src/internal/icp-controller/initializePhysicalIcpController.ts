@@ -5,9 +5,7 @@ export function initializePhysicalIcpController(state: Readonly<AutoMovieEngineP
   return {
     copDelta: { ...state.copDelta },
     cmpDelta: { ...state.cmpDelta },
-    integrator: resetAngularMomentumIntegrator(
-      state.integrator,
-    ),
+    integrator: resetAngularMomentumIntegrator(state.integrator),
     ignoreRateLimit: true,
     failures: state.failures,
   };

@@ -32,7 +32,11 @@ export function validateSurfaceHeightRule(
     `${path}.spacingZ`,
     collector,
   );
-  const columns: boolean = dimension(rule.columns, `${path}.columns`, collector);
+  const columns: boolean = dimension(
+    rule.columns,
+    `${path}.columns`,
+    collector,
+  );
   const rows: boolean = dimension(rule.rows, `${path}.rows`, collector);
   if (!columns || !rows) return;
 

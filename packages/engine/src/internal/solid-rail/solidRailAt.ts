@@ -1,4 +1,9 @@
-import type { IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidRail, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidRail,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { solidRailExplain } from "./solidRailExplain";
 

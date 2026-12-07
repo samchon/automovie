@@ -1,5 +1,24 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionClock, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanArmPlanned, IAutoMovieMotionHumanAthletics, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionManner, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanAthletics,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionManner,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
@@ -16,12 +35,12 @@ import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { motionManner } from "../phase-clock/motionManner";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
-import { athleticsClock } from "./athleticsClock";
-import { athleticsSetPrimitives } from "./athleticsSetPrimitives";
 import type { IPlacedSprintStartBlocks } from "./IPlacedSprintStartBlocks";
 import type { ISprintStartPrimitives } from "./ISprintStartPrimitives";
-import { sprintStartBlocks } from "./sprintStartBlocks";
 import type { SprintStartFlexedBone } from "./SprintStartFlexedBone";
+import { athleticsClock } from "./athleticsClock";
+import { athleticsSetPrimitives } from "./athleticsSetPrimitives";
+import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSet } from "./sprintStartSet";
 
 /**
@@ -74,9 +93,7 @@ export function planSprintStart(
     p.manner,
   );
   const blocks: IPlacedSprintStartBlocks | undefined =
-    p.on === undefined
-      ? undefined
-      : sprintStartBlocks(context, p.on, p.front);
+    p.on === undefined ? undefined : sprintStartBlocks(context, p.on, p.front);
   const front: AutoMovieHumanSide = blocks?.front ?? p.front ?? "left";
   const rear: AutoMovieHumanSide = front === "left" ? "right" : "left";
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -87,11 +104,7 @@ export function planSprintStart(
     p.sex ?? "male",
     blocks?.feet,
   );
-  const clock: IAutoMovieMotionClock = athleticsClock(
-    hold,
-    p.drive,
-    modifiers,
-  );
+  const clock: IAutoMovieMotionClock = athleticsClock(hold, p.drive, modifiers);
   const gun: number = clock.time("gun");
   const end: number = clock.end;
   const rearOff: number = gun + (end - gun) / 2;
@@ -155,19 +168,17 @@ export function planSprintStart(
     spine: prepareFlexed("spine"),
     chest: prepareFlexed("chest"),
   };
-  const primitives: IAutoMovieMotionHumanPrimitive[] = athleticsSetPrimitives(
-    {
-      clock,
-      into,
-      drive,
-      pitchDelta,
-      target,
-      flexed,
-      hipsAt,
-      push,
-      hipsRest,
-    },
-  );
+  const primitives: IAutoMovieMotionHumanPrimitive[] = athleticsSetPrimitives({
+    clock,
+    into,
+    drive,
+    pitchDelta,
+    target,
+    flexed,
+    hipsAt,
+    push,
+    hipsRest,
+  });
   for (const [side, from, to] of [
     [front, "start", "half"],
     [rear, "half", "ready"],

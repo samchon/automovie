@@ -71,7 +71,12 @@ export namespace AutoMovieHumanBodySurfaceNormals {
     indices: readonly number[],
     normals: number[],
   ): number[] {
-    return humanBodySurfaceNormalsRingBlend(calibration, coordinates, indices, normals);
+    return humanBodySurfaceNormalsRingBlend(
+      calibration,
+      coordinates,
+      indices,
+      normals,
+    );
   }
 
   /** Station half-width of the normal blend across an event ring, mm. */

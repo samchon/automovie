@@ -4,13 +4,13 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import type { IPoseFrameReaders } from "./IPoseFrameReaders";
+import type { IPoseFrames } from "./IPoseFrames";
+import type { IPreparedPoseBoneReaders } from "./IPreparedPoseBoneReaders";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import type { IPoseFrames } from "./IPoseFrames";
 import { prepareComposePreparedPose } from "./prepareComposePreparedPose";
 import { prepareReadPoseFrameBones } from "./prepareReadPoseFrameBones";
-import type { IPoseFrameReaders } from "./IPoseFrameReaders";
-import type { IPreparedPoseBoneReaders } from "./IPreparedPoseBoneReaders";
 
 /** Compose admitted articulations and return fresh bone records. */
 export function prepareReadPreparedPoseBones(

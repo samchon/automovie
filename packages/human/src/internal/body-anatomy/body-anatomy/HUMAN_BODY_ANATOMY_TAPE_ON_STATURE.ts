@@ -1,4 +1,7 @@
-import type { IAutoMovieAffineCoefficients, IAutoMovieHumanBodyAnthropometry } from "@automovie/interface";
+import type {
+  IAutoMovieAffineCoefficients,
+  IAutoMovieHumanBodyAnthropometry,
+} from "@automovie/interface";
 
 /**
  * Each tape and length on stature, mm, the default of an unknown control:

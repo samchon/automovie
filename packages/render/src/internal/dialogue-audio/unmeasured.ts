@@ -1,4 +1,8 @@
-import type { IAutoMovieDialogueLipSync, IAutoMovieDialogueMouthTrack, IAutoMovieMixFilmSound } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueLipSync,
+  IAutoMovieDialogueMouthTrack,
+  IAutoMovieMixFilmSound,
+} from "@automovie/interface";
 
 /**
  * The entry of a line bound to an actor but not measured.

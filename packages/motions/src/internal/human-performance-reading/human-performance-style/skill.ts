@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPerformer, AutoMovieMotionHumanActionKey, IAutoMovieMotionHumanSkill } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanSkill,
+} from "@automovie/interface";
 
 import { resolve as humanSkillResolve } from "../../striking-timing/human-skill/resolve";
 

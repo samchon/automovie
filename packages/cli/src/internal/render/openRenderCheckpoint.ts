@@ -8,9 +8,9 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { hashBytes } from "../file/hashBytes";
 import { readErrorCode } from "../file/readErrorCode";
-import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 import { reserveRenderOutput } from "./reserveRenderOutput";
 
@@ -55,8 +55,7 @@ export async function openRenderCheckpoint(
       await opened?.close();
     } finally {
       try {
-        if (ticket !== undefined)
-          await releaseRenderOutput(lock, ticket);
+        if (ticket !== undefined) await releaseRenderOutput(lock, ticket);
       } finally {
         await fs.rm(staging, { recursive: true });
       }
@@ -102,7 +101,9 @@ export async function openRenderCheckpoint(
       manifest = stored;
     }
     const { subject, backend } = manifest;
-    const frameIdentity: string = hashBytes(Buffer.from(JSON.stringify(manifest)));
+    const frameIdentity: string = hashBytes(
+      Buffer.from(JSON.stringify(manifest)),
+    );
 
     const receipt: IReceipt = {
       directory,
@@ -301,7 +302,6 @@ function decodeFrame(
     },
   }));
 }
-
 
 async function readStored(target: string): Promise<Buffer | undefined> {
   try {

@@ -5,10 +5,10 @@ import type {
   IAutoMovieProductionVideoProfile,
 } from "@automovie/interface";
 
+import type { IAutoMovieCliDeliveryProbe } from "../../../delivery/IAutoMovieCliDeliveryProbe";
 import type { IMp4Box } from "./IMp4Box";
 import type { IMp4Edit } from "./IMp4Edit";
 import type { IMp4File } from "./IMp4File";
-import type { IAutoMovieCliDeliveryProbe } from "../../../delivery/IAutoMovieCliDeliveryProbe";
 import { readMp4AacDescription } from "./readMp4AacDescription";
 import { readMp4Children } from "./readMp4Children";
 import { readMp4Field } from "./readMp4Field";

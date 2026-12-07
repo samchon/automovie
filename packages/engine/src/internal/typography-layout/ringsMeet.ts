@@ -1,4 +1,5 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
+
 import { segmentsMeet } from "./segmentsMeet";
 
 /*

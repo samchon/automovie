@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IWornPropDrawParams } from "../internal/wearable-geometry/IWornPropDrawParams";
-
 import { createHatArchetype } from "../internal/wearable-geometry/createHatArchetype";
 
 /** Constructs a circular-brim hat with a crown socket. */

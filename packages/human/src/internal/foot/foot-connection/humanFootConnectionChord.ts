@@ -1,5 +1,11 @@
 import { AutoMovieEngineIllinois } from "@automovie/engine";
-import type { AutoMovieScalarJet2, IAutoMovieHumanFootConnection, IAutoMovieHumanFootSource, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  AutoMovieScalarJet2,
+  IAutoMovieHumanFootConnection,
+  IAutoMovieHumanFootSource,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
+
 import { humanFootSourceAt } from "../foot-source/humanFootSourceAt";
 
 /**

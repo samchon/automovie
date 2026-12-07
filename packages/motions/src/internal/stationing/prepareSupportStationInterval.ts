@@ -12,16 +12,16 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
+import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { ISupportInterval } from "../locomotion/ISupportInterval";
+import { joinHumanSampledKnots } from "../posture-curves/joinHumanSampledKnots";
+import { HUMAN_SAMPLED_GAP } from "../posture-curves/sampling/HUMAN_SAMPLED_GAP";
+import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 import type { SupportContactPlace } from "../support-contacts/SupportContactPlace";
 import { prepareSupportContactForm } from "../support-contacts/prepareSupportContactForm";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_SAMPLED_GAP } from "../posture-curves/sampling/HUMAN_SAMPLED_GAP";
-import { joinHumanSampledKnots } from "../posture-curves/joinHumanSampledKnots";
-import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
-import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { ISupportStationKey } from "./ISupportStationKey";
 import { SUPPORT_STATION_STEP } from "./SUPPORT_STATION_STEP";
 import { SUPPORT_STATION_TOLERANCE } from "./SUPPORT_STATION_TOLERANCE";
@@ -60,8 +60,8 @@ export function prepareSupportStationInterval(
       ...form(contact)(place(contact)),
       fixed: fixed(contact),
     }));
-    const stations: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = forms.flatMap(({ target, fixed }) =>
-      fixed ? [target] : [],
+    const stations: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = forms.flatMap(
+      ({ target, fixed }) => fixed ? [target] : [],
     );
     const heldBones = preparePoseBones(
       body,
@@ -70,13 +70,15 @@ export function prepareSupportStationInterval(
     const bearing: RegExp[] = forms.flatMap(({ bearing }) =>
       bearing === undefined ? [] : [bearing],
     );
-    const holds: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = forms.map(({ target, fixed }) => {
-      if (!fixed) return target;
-      const { normal: _normal, rotation: _rotation, ...point } = target;
-      return point;
-    });
-    const locked: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = holds.map((target, i) =>
-      forms[i]!.fixed ? { ...target, required: true } : target,
+    const holds: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = forms.map(
+      ({ target, fixed }) => {
+        if (!fixed) return target;
+        const { normal: _normal, rotation: _rotation, ...point } = target;
+        return point;
+      },
+    );
+    const locked: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = holds.map(
+      (target, i) => forms[i]!.fixed ? { ...target, required: true } : target,
     );
     const span: number = b.time - a.time;
     function nominal(t: number): IAutoMovieMotionHumanPosture {
@@ -164,4 +166,3 @@ export function prepareSupportStationInterval(
     };
   };
 }
-

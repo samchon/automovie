@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanPerformanceSoft,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
+
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
 
 /** Read a gripping hand's compliant load in world newtons, held over each solver step. */
 export function prepareHumanSoftGripLoad(

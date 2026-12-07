@@ -2,6 +2,9 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/AutoMovieArchetypeEquineTeamPlan";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -9,8 +12,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/AutoMovieArchetypeEquineTeamPlan";
+import { EquineTeamTrajectory } from "../equine-body-placement/EquineTeamTrajectory";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
@@ -21,7 +23,6 @@ import { EQUINE_TEAM_SAG_POINTS } from "./EQUINE_TEAM_SAG_POINTS";
 import { chestEquineHarness } from "./chestEquineHarness";
 import { partEquineTeamArchetype } from "./partEquineTeamArchetype";
 import { prepareSlackEquineHarness } from "./prepareSlackEquineHarness";
-import { EquineTeamTrajectory } from "../equine-body-placement/EquineTeamTrajectory";
 
 /**
  * A team of harnessed horses put to one pole vehicle: a pair, a tandem, a
@@ -229,10 +230,7 @@ export function createEquineTeamArchetype(
   const reined: boolean = vehicle.affordances.some(
     (a: IAutoMovieAffordance): boolean => a.id === "leftLineGrip",
   );
-  const sag = prepareSlackEquineHarness(
-    params.sag,
-    EQUINE_TEAM_SAG_POINTS,
-  );
+  const sag = prepareSlackEquineHarness(params.sag, EQUINE_TEAM_SAG_POINTS);
 
   return {
     duration: head.duration,

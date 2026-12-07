@@ -9,59 +9,60 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_CHECK } from "../solver/HUMAN_ARM_TRAJECTORY_CHECK";
-import { HUMAN_ARM_TRAJECTORY_LENGTH } from "../solver/HUMAN_ARM_TRAJECTORY_LENGTH";
-import { HUMAN_ARM_TRAJECTORY_LIFT } from "../solver/HUMAN_ARM_TRAJECTORY_LIFT";
-import { HUMAN_ARM_TRAJECTORY_PATH } from "../kinematics/HUMAN_ARM_TRAJECTORY_PATH";
-import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../kinematics/HUMAN_ARM_TRAJECTORY_ROTATION";
-import { HUMAN_ARM_TRAJECTORY_SITE } from "../kinematics/HUMAN_ARM_TRAJECTORY_SITE";
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
-import { prepareHumanArmShapeNormals } from "../../arm-shape/HumanArmShapes";
-import {
-  prepareReadHumanArmTrajectorySiteError,
-} from "../solver/prepareReadHumanArmTrajectorySiteError";
-import {
-  prepareHumanArmTrajectorySiteEqualities,
-} from "../solver/prepareHumanArmTrajectorySiteEqualities";
-import type {
-  IHumanArmTrajectorySiteErrorReading,
-} from "../solver/IHumanArmTrajectorySiteErrorReading";
-import { prepareHumanArmTrajectorySiteRegion } from "../solver/prepareHumanArmTrajectorySiteRegion";
+
 import type {
   IHumanArmSurfaceLiftReading,
 } from "../../arm-contact/surface/IHumanArmSurfaceLiftReading";
+import { prepareHumanArmShapeNormals } from "../../arm-shape/HumanArmShapes";
+import { humanContactFreedomResidual } from "../../contact-freedom/humanContactFreedomResidual";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import { pairShapes as humanArmTrajectoryModelPairShapes } from "../human-arm-trajectory-model/pairShapes";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
+import { prepareStepLimit } from "../human-arm-trajectory-model/prepareStepLimit";
+import { AXES as HUMAN_ARM_TRAJECTORY_PAIRS_AXES } from "../human-arm-trajectory-pairs/AXES";
+import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
+import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
+import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
+import { rotationVector as humanArmTrajectoryPairsRotationVector } from "../human-arm-trajectory-pairs/rotationVector";
+import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
+import { HUMAN_ARM_TRAJECTORY_PATH } from "../kinematics/HUMAN_ARM_TRAJECTORY_PATH";
+import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../kinematics/HUMAN_ARM_TRAJECTORY_ROTATION";
+import { HUMAN_ARM_TRAJECTORY_SITE } from "../kinematics/HUMAN_ARM_TRAJECTORY_SITE";
+import { prepareHumanArmSweepEnds } from "../kinematics/prepareHumanArmSweepEnds";
+import {
+  prepareReadHumanArmTravelStep,
+} from "../prepareReadHumanArmTravelStep";
+import { HUMAN_ARM_TRAJECTORY_CHECK } from "../solver/HUMAN_ARM_TRAJECTORY_CHECK";
+import { HUMAN_ARM_TRAJECTORY_LENGTH } from "../solver/HUMAN_ARM_TRAJECTORY_LENGTH";
+import { HUMAN_ARM_TRAJECTORY_LIFT } from "../solver/HUMAN_ARM_TRAJECTORY_LIFT";
 import type {
   IHumanArmTrajectoryJacobiansJacobian,
 } from "../solver/IHumanArmTrajectoryJacobiansJacobian";
 import type {
   IHumanArmTrajectoryJacobiansMotion,
 } from "../solver/IHumanArmTrajectoryJacobiansMotion";
+import type {
+  IHumanArmTrajectorySiteErrorReading,
+} from "../solver/IHumanArmTrajectorySiteErrorReading";
 import type { IHumanArmTrajectorySmooth } from "../solver/IHumanArmTrajectorySmooth";
-import { humanContactFreedomResidual } from "../../contact-freedom/humanContactFreedomResidual";
 import { prepareHumanArmCarriedJacobian } from "../solver/prepareHumanArmCarriedJacobian";
 import { prepareHumanArmSmoothGradient } from "../solver/prepareHumanArmSmoothGradient";
-import { prepareHumanArmSweepEnds } from "../kinematics/prepareHumanArmSweepEnds";
 import { prepareHumanArmTrajectoryJacobians } from "../solver/prepareHumanArmTrajectoryJacobians";
 import { prepareHumanArmTrajectoryLimitRows } from "../solver/prepareHumanArmTrajectoryLimitRows";
 import { prepareHumanArmTrajectoryRanges } from "../solver/prepareHumanArmTrajectoryRanges";
 import {
-  prepareReadHumanArmTravelStep,
-} from "../prepareReadHumanArmTravelStep";
+  prepareHumanArmTrajectorySiteEqualities,
+} from "../solver/prepareHumanArmTrajectorySiteEqualities";
+import { prepareHumanArmTrajectorySiteRegion } from "../solver/prepareHumanArmTrajectorySiteRegion";
+import {
+  prepareReadHumanArmTrajectorySiteError,
+} from "../solver/prepareReadHumanArmTrajectorySiteError";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
 import { readHumanArmTravelBack } from "../timing/readHumanArmTravelBack";
 import type { IHumanArmTrajectoryConvexProblem } from "./IHumanArmTrajectoryConvexProblem";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
-import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
-import { prepareStepLimit } from "../human-arm-trajectory-model/prepareStepLimit";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
-import { pairShapes as humanArmTrajectoryModelPairShapes } from "../human-arm-trajectory-model/pairShapes";
-import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
-import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
-import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
-import { AXES as HUMAN_ARM_TRAJECTORY_PAIRS_AXES } from "../human-arm-trajectory-pairs/AXES";
-import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
-import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
-import { rotationVector as humanArmTrajectoryPairsRotationVector } from "../human-arm-trajectory-pairs/rotationVector";
 
 /*
  * The convex subproblem of an arms' trajectory about an iterate
@@ -580,8 +581,8 @@ export function prepareHumanArmTrajectoryConvexification(
 
     // The accelerations' and the anchor's terms are exact: their curvature
     // is the context's own, copied, and their gradient the iterate's.
-    const p: Float64Array[] = smooth.p.map(
-      (row: Float64Array): Float64Array => Float64Array.from(row),
+    const p: Float64Array[] = smooth.p.map((row: Float64Array): Float64Array =>
+      Float64Array.from(row),
     );
     const q: Float64Array = gradient(x, new Float64Array(vars));
     for (const { weight, residual, idx, coef } of squares)
@@ -624,8 +625,7 @@ export function prepareHumanArmTrajectoryConvexification(
       const at: number = order[i]!;
       linear[at] = q[i]!;
       for (let off: number = 0; off <= band && i + off < vars; ++off)
-        if (p[i]![off] !== 0)
-          expanded[at]![order[i + off]! - at] = p[i]![off]!;
+        if (p[i]![off] !== 0) expanded[at]![order[i + off]! - at] = p[i]![off]!;
     }
     return {
       n: variables,

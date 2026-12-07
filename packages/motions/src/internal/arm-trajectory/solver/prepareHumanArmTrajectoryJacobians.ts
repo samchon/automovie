@@ -1,12 +1,13 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type {
   IHumanArmTrajectoryJacobiansJacobian,
 } from "./IHumanArmTrajectoryJacobiansJacobian";
 import {
   prepareHumanArmWaypointJacobian,
 } from "./prepareHumanArmWaypointJacobian";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 
 /**
  * The Jacobians of every probe, the contact and the hand's rotation of every

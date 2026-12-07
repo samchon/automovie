@@ -10,11 +10,12 @@ import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
+
 import {
   insectTripod as insectTripodImplementation,
-  spiderTetrapod as spiderTetrapodImplementation,
-  myriapodTravel as myriapodTravelImplementation,
   insectWings as insectWingsImplementation,
+  myriapodTravel as myriapodTravelImplementation,
+  spiderTetrapod as spiderTetrapodImplementation,
   wormUndulation as wormUndulationImplementation,
 } from "../internal/nonhuman-locomotion/invertebrate";
 

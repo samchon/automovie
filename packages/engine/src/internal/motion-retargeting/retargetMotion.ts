@@ -1,4 +1,4 @@
-import { IAutoMovieMotion, IAutoMovieKeyframe } from "@automovie/interface";
+import { IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
 
 export function retargetMotion(
   motion: IAutoMovieMotion,

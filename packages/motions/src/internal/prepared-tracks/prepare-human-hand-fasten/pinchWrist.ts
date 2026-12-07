@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeometry } from "../../fastening/prepare-human-fasten-geometry/IHumanFastenGeometry";
 import {
   prepareAlignHumanHandSurface,
 } from "../../hand-kinematics/prepareAlignHumanHandSurface";
-import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeometry } from "../../fastening/prepare-human-fasten-geometry/IHumanFastenGeometry";
 
 /** Place the solved pad line on the authored pad line, with the entry roll. */
 export function pinchWrist(

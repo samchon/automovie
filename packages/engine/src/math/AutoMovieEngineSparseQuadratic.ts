@@ -1,6 +1,5 @@
 import { prepareSparseQuadratic } from "../internal/quadratic-program/prepareSparseQuadratic";
 
-
 /**
  * A convex quadratic program with a sparse Hessian: minimise `x^T P x / 2 +
  * q^T x` subject to `lower <= A x <= upper`, by the interior-point method the

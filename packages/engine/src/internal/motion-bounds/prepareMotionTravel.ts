@@ -4,12 +4,22 @@ import type {
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import { type IMotionKeyFraction, MOTION_KEY_ZERO, toMotionKeyFraction, addMotionKeyFractions, multiplyMotionKeyFractions, subtractMotionKeyFractions, roundMotionKeyFraction, compareMotionKeyFractions, divideMotionKeyFractions } from "../exact-polynomials/motionKeyFraction";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
-import { admitMotionSpeedSpans } from "./admitMotionSpeedSpans";
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import {
+  MOTION_KEY_ZERO,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+  type IMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { ISpan } from "./ISpan";
+import { admitMotionSpeedSpans } from "./admitMotionSpeedSpans";
 import { motionCoverageRefusal as refuse } from "./motionCoverageRefusal";
 
 /** Prepares the exact integral of contiguous material speed bounds. */
@@ -26,12 +36,8 @@ export function prepareMotionTravel(
   const ends: number[] = [];
   const speeds: number[] = [];
   for (const bound of bounds) {
-    const spanStart: IMotionKeyFraction = toMotionKeyFraction(
-      bound.start,
-    );
-    const speed: IMotionKeyFraction = toMotionKeyFraction(
-      bound.speed,
-    );
+    const spanStart: IMotionKeyFraction = toMotionKeyFraction(bound.start);
+    const speed: IMotionKeyFraction = toMotionKeyFraction(bound.speed);
     const endPrefix: IMotionKeyFraction = addMotionKeyFractions(
       prefix,
       multiplyMotionKeyFractions(
@@ -78,9 +84,7 @@ export function prepareMotionTravel(
     const first: number = Math.min(after(from), spans.length - 1);
     const last: number = from === to ? first : firstEnd(to);
     const origin: IMotionKeyFraction = integral(from);
-    const limit: IMotionKeyFraction = from === to
-      ? origin
-      : integral(to);
+    const limit: IMotionKeyFraction = from === to ? origin : integral(to);
     let speed: number = 0;
     for (let i: number = first; i <= last; ++i)
       speed = Math.max(speed, speeds[i]!);

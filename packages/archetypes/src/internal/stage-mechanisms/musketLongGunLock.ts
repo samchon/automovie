@@ -1,14 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { layFlintlockFirearm } from "./layFlintlockFirearm";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
+import { LONG_GUN_LOCK_BAYONET_APPROACH } from "./LONG_GUN_LOCK_BAYONET_APPROACH";
+import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
+import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
 import type { LongGunLockBuilder } from "./LongGunLockBuilder";
 import type { LongGunLockDrawn } from "./LongGunLockDrawn";
-import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
+import { layFlintlockFirearm } from "./layFlintlockFirearm";
 import { pipeFrontLongGunLock } from "./pipeFrontLongGunLock";
-import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
-import { LONG_GUN_LOCK_BAYONET_APPROACH } from "./LONG_GUN_LOCK_BAYONET_APPROACH";
-import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
 
 /**
  * A flintlock musket's lock, ramrod and contacts: the lock at the breech
@@ -25,16 +25,12 @@ export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDra
   const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const length: number = d.length!;
   const breech: number = length - d.barrel!;
-  layFlintlockFirearm(
-    builder,
-    AutoMovieEngineVector3.create(0, 0, breech),
-    {
-      cock: "cock",
-      spur: "spur",
-      frizzen: "frizzen",
-      pan: "pan",
-    },
-  );
+  layFlintlockFirearm(builder, AutoMovieEngineVector3.create(0, 0, breech), {
+    cock: "cock",
+    spur: "spur",
+    frizzen: "frizzen",
+    pan: "pan",
+  });
 
   // The ramrod under the barrel, the barrel's length, its head at the muzzle; its pipes along the fore-end.
   const rod: number = d.barrel!;
@@ -105,7 +101,11 @@ export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDra
     id: "bayonetEntry",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, length + LONG_GUN_LOCK_BAYONET_APPROACH),
+      AutoMovieEngineVector3.create(
+        0,
+        0,
+        length + LONG_GUN_LOCK_BAYONET_APPROACH,
+      ),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),

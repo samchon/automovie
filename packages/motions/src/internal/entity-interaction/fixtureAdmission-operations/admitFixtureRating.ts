@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
+
 import { admitFixtureRange } from "./admitFixtureRange";
 
 /*

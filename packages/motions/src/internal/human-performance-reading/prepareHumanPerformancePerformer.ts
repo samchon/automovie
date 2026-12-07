@@ -5,12 +5,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
+
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader";
 import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
 import { prepareAvailableHumanPerformanceFrame } from "./prepareAvailableHumanPerformanceFrame";
 import { prepareHumanPerformanceFrameRoot } from "./prepareHumanPerformanceFrameRoot";
 import { preparePlacedHumanPerformanceBones } from "./preparePlacedHumanPerformanceBones";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** A resolved performer and the display every demand on them reads. */
 export function prepareHumanPerformancePerformer(
@@ -21,7 +22,12 @@ export function prepareHumanPerformancePerformer(
   own?: IAutoMovieMotionHumanPerformerReader["prepareBones"],
 ): IAutoMovieMotionHumanPerformerReader {
   const { body }: IAutoMovieMotionHumanPerformer = person.performer;
-  const frame: HumanPerformanceFrameReader = prepareAvailableHumanPerformanceFrame(self, person, axis, met);
+  const frame: HumanPerformanceFrameReader = prepareAvailableHumanPerformanceFrame(
+    self,
+    person,
+    axis,
+    met,
+  );
   return {
     body,
     prepareBones:

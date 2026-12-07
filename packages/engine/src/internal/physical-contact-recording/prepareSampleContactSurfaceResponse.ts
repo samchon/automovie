@@ -2,13 +2,13 @@ import type {
   IAutoMovieSampleContactSurfaceResponse,
 } from "@automovie/interface";
 
+import { length, subtract } from "../vectors/vector3";
 import type {
   ISampleContactSurfaceResponseContact,
 } from "./ISampleContactSurfaceResponseContact";
 import {
   prepareSamplePhysicalContactEvents,
 } from "./prepareSamplePhysicalContactEvents";
-import { length, subtract } from "../vectors/vector3";
 
 export function prepareSampleContactSurfaceResponse(
   fixed: Omit<

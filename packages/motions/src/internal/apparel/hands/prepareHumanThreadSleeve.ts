@@ -17,28 +17,28 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
-import { motionHumanHeld } from "../../compose/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
+import { motionHumanHeld } from "../../compose/motionHumanHeld";
+import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import type { IWardrobeSleeve } from "../../wardrobe/IWardrobeSleeve";
 import { wardrobeCollar } from "../../wardrobe/wardrobeCollar";
-import { wardrobeContact } from "./wardrobeContact";
-import { wardrobeTransferDuration } from "./wardrobeTransferDuration";
-import { wardrobeAffordanceFrame } from "./wardrobeAffordanceFrame";
+import { wardrobeSleeve } from "../../wardrobe/wardrobeSleeve";
+import type { HumanThreadInput } from "../overhead/HumanThreadInput";
+import type { IHumanThreadMeasure } from "../overhead/IHumanThreadMeasure";
+import { refuseHumanThreadTimes as threadTimes } from "../overhead/refuseHumanThreadTimes";
+import { createWardrobeRefusal } from "./createWardrobeRefusal";
+import type { IThreadPlan } from "./prepare-human-thread-sleeve/IThreadPlan";
+import { prepareHumanThreadRoll } from "./prepareHumanThreadRoll";
+import { prepareVerifyWardrobeGrip } from "./prepareVerifyWardrobeGrip";
 import { prepareWardrobeArm } from "./prepareWardrobeArm";
 import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 import { prepareWardrobeHandPath } from "./prepareWardrobeHandPath";
-import { prepareVerifyWardrobeGrip } from "./prepareVerifyWardrobeGrip";
-import { createWardrobeRefusal } from "./createWardrobeRefusal";
 import { readWardrobeAffordance } from "./readWardrobeAffordance";
 import { requireWardrobeSleeveMount } from "./requireWardrobeSleeveMount";
-import { wardrobeSleeve } from "../../wardrobe/wardrobeSleeve";
-import type { IWardrobeSleeve } from "../../wardrobe/IWardrobeSleeve";
-import type { HumanThreadInput } from "../overhead/HumanThreadInput";
-import type { IHumanThreadMeasure } from "../overhead/IHumanThreadMeasure";
-import { prepareHumanThreadRoll } from "./prepareHumanThreadRoll";
-import { refuseHumanThreadTimes as threadTimes } from "../overhead/refuseHumanThreadTimes";
-import type { IThreadPlan } from "./prepare-human-thread-sleeve/IThreadPlan";
+import { wardrobeAffordanceFrame } from "./wardrobeAffordanceFrame";
+import { wardrobeContact } from "./wardrobeContact";
+import { wardrobeTransferDuration } from "./wardrobeTransferDuration";
 
 /**
  * Reuse wardrobe's fitted sleeve path and collar placement.

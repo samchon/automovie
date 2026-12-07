@@ -1,9 +1,10 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieVector3,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { ICrawlTuckedFoot } from "../ICrawlTuckedFoot";
 import type { prepareHumanFootAt } from "../prepareHumanFootAt";
 

@@ -1,14 +1,6 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
+
 import type { AutoMovieHumanF1Divide } from "../../../generation/AutoMovieHumanF1Divide";
-
-
-type IEnd = AutoMovieHumanF1Divide.IEnd;
-
-type IDigit = AutoMovieHumanF1Divide.IDigit;
-
-type ILandmarked = AutoMovieHumanF1Divide.ILandmarked;
-
-type IInput = AutoMovieHumanF1Divide.IInput;
 
 /**
  * Every dividing surface of the stored side.
@@ -27,7 +19,10 @@ export function humanF1DivideCreate(input: IInput): AutoMovieHumanF1Divide.ISurf
   function tubed(p: AutoMovieHumanF1Divide.V, path: readonly AutoMovieHumanF1Divide.V[]): number {
     let least: number = Infinity;
     for (let i: number = 0; i + 1 < path.length; ++i) {
-      const [a, e]: AutoMovieHumanF1Divide.V[] = [path[i]!, AutoMovieEngineSolidVector.sub(path[i + 1]!, path[i]!)];
+      const [a, e]: AutoMovieHumanF1Divide.V[] = [
+        path[i]!,
+        AutoMovieEngineSolidVector.sub(path[i + 1]!, path[i]!),
+      ];
       // The last stretch runs on past its end: the part's skin goes on to its tip along it.
       const t: number = Math.max(
         0,
@@ -77,8 +72,9 @@ export function humanF1DivideCreate(input: IInput): AutoMovieHumanF1Divide.ISurf
   );
 
   function row(digits: readonly IDigit[], parent: string, end: IEnd, up: AutoMovieHumanF1Divide.V, label: string): void {
-    const axes: AutoMovieHumanF1Divide.V[] = digits.map((d: IDigit): AutoMovieHumanF1Divide.V =>
-      unit(AutoMovieEngineSolidVector.sub(d.second, d.first)),
+    const axes: AutoMovieHumanF1Divide.V[] = digits.map(
+      (d: IDigit): AutoMovieHumanF1Divide.V =>
+        unit(AutoMovieEngineSolidVector.sub(d.second, d.first)),
     );
     out.push({
       name: "heads." + label,
@@ -100,7 +96,10 @@ export function humanF1DivideCreate(input: IInput): AutoMovieHumanF1Divide.ISurf
         side: plane(
           centre,
           toward(
-            AutoMovieEngineSolidVector.cross(unit(AutoMovieEngineSolidVector.add(axes[i]!, axes[i + 1]!)), up),
+            AutoMovieEngineSolidVector.cross(
+              unit(AutoMovieEngineSolidVector.add(axes[i]!, axes[i + 1]!)),
+              up,
+            ),
             AutoMovieEngineSolidVector.sub(b!.first, a!.first),
           ),
         ),
@@ -146,6 +145,14 @@ export function humanF1DivideCreate(input: IInput): AutoMovieHumanF1Divide.ISurf
   return out;
 }
 
+type IEnd = AutoMovieHumanF1Divide.IEnd;
+
+type IDigit = AutoMovieHumanF1Divide.IDigit;
+
+type ILandmarked = AutoMovieHumanF1Divide.ILandmarked;
+
+type IInput = AutoMovieHumanF1Divide.IInput;
+
 /**
  * How far from a row's or the hand's joint its planes divide skin, mm: past the widest hand's and foot's half breadth.
  */
@@ -155,10 +162,6 @@ const ROW_MM: number = 60;
  * How far from the midpoint of two knuckles their web's plane divides skin, mm: half `ROW_MM`.
  */
 const WEB_MM: number = 30;
-
-
-
-
 
 function unit(a: AutoMovieHumanF1Divide.V): AutoMovieHumanF1Divide.V {
   const u: AutoMovieHumanF1Divide.V | null = AutoMovieEngineSolidVector.unit(a);
@@ -172,7 +175,10 @@ function middle(a: AutoMovieHumanF1Divide.V, b: AutoMovieHumanF1Divide.V): AutoM
 
 function plane(point: AutoMovieHumanF1Divide.V, normal: AutoMovieHumanF1Divide.V): ((p: AutoMovieHumanF1Divide.V) => number) {
   const n: AutoMovieHumanF1Divide.V = unit(normal);
-  return (p: AutoMovieHumanF1Divide.V): number => AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, point), n);
+  return (p: AutoMovieHumanF1Divide.V): number => AutoMovieEngineSolidVector.dot(
+    AutoMovieEngineSolidVector.sub(p, point),
+    n,
+  );
 }
 
 function toward(normal: AutoMovieHumanF1Divide.V, direction: AutoMovieHumanF1Divide.V): AutoMovieHumanF1Divide.V {

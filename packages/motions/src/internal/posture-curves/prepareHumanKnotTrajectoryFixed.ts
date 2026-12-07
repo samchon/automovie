@@ -1,13 +1,13 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import type { IPrepareHumanKnotTrajectorySpan as ISpan } from "./IPrepareHumanKnotTrajectorySpan";
+import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
-import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import { humanQuinticSegmentPrepare } from "./quintic/humanQuinticSegmentPrepare";
 import { prepareHumanQuinticSegmentPosition } from "./quintic/prepareHumanQuinticSegmentPosition";
 import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
-import type { IPrepareHumanKnotTrajectorySpan as ISpan } from "./IPrepareHumanKnotTrajectorySpan";
 
 /**
  * A piece through knots at given seconds.
@@ -41,11 +41,13 @@ export function prepareHumanKnotTrajectoryFixed(
     (index: number): number => times[index]!,
     "next",
   );
-  const placed: ReturnType<typeof prepareHumanQuinticSegmentPosition>[] = segments.map((segment: IHumanQuinticSegmentSegment) =>
-    prepareHumanQuinticSegmentPosition(segment),
+  const placed: ReturnType<typeof prepareHumanQuinticSegmentPosition>[] = segments.map(
+    (segment: IHumanQuinticSegmentSegment) =>
+      prepareHumanQuinticSegmentPosition(segment),
   );
-  const stated: ReturnType<typeof prepareHumanQuinticSegmentState>[] = segments.map((segment: IHumanQuinticSegmentSegment) =>
-    prepareHumanQuinticSegmentState(segment),
+  const stated: ReturnType<typeof prepareHumanQuinticSegmentState>[] = segments.map(
+    (segment: IHumanQuinticSegmentSegment) =>
+      prepareHumanQuinticSegmentState(segment),
   );
   return {
     start: times[0]!,

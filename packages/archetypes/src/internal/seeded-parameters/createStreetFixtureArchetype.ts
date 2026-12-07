@@ -1,18 +1,11 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { admitVariantOption } from "./admitVariantOption";
-
-import { createBollardArchetype } from "../street-fixtures/createBollardArchetype";
-
-import { createFireHydrantArchetype } from "../street-fixtures/createFireHydrantArchetype";
-
-import { createLampPostArchetype } from "../street-fixtures/createLampPostArchetype";
-
-import { createSignPostArchetype } from "../street-fixtures/createSignPostArchetype";
-
-import { createTrafficConeArchetype } from "../street-fixtures/createTrafficConeArchetype";
-
 import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { createBollardArchetype } from "../street-fixtures/createBollardArchetype";
+import { createFireHydrantArchetype } from "../street-fixtures/createFireHydrantArchetype";
+import { createLampPostArchetype } from "../street-fixtures/createLampPostArchetype";
+import { createSignPostArchetype } from "../street-fixtures/createSignPostArchetype";
+import { createTrafficConeArchetype } from "../street-fixtures/createTrafficConeArchetype";
+import { admitVariantOption } from "./admitVariantOption";
 
 /** Read a saved streetFixture recipe and call the corresponding fixed producer. */
 export function createStreetFixtureArchetype(

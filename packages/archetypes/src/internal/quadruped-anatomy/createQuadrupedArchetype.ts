@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createHorseArchetype } from "../equine-animation-data/createHorseArchetype";
 import { createCamel } from "./createCamel";
 import { createCatArchetype } from "./createCatArchetype";

@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFrame, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 
 /** Prepare a reference-frame read, preserving a fixed world's authored transform. */

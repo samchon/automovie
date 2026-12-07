@@ -1,4 +1,7 @@
-import type { IAutoMovieClip, IAutoMovieSampledChannel } from "@automovie/interface";
+import type {
+  IAutoMovieClip,
+  IAutoMovieSampledChannel,
+} from "@automovie/interface";
 
 import type { IClipSequenceCandidate } from "./IClipSequenceCandidate";
 import type { IPreparedClipSequence } from "./IPreparedClipSequence";

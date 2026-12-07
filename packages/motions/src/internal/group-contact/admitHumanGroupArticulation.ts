@@ -1,10 +1,15 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanPreparedRoot, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
-import type { IHumanGroupEndpoint as IEndpoint } from "./IHumanGroupEndpoint";
+import type {
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
 import type { IHumanGroupArticulation } from "./IHumanGroupArticulation";
-import { isHumanGroupRotationConstant } from "./isHumanGroupRotationConstant";
+import type { IHumanGroupEndpoint as IEndpoint } from "./IHumanGroupEndpoint";
 import { isHumanGroupCurveConstant } from "./isHumanGroupCurveConstant";
-import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
+import { isHumanGroupRotationConstant } from "./isHumanGroupRotationConstant";
 import { prepareHumanGroupArticulation } from "./prepareHumanGroupArticulation";
+import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
 
 /** Admit only angular paths whose displayed pose follows direct prepared curves. */
 export function admitHumanGroupArticulation(

@@ -11,20 +11,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanKeys } from "../placeHumanKeys";
-import { prepareFitHumanLimbKey } from "../prepareFitHumanLimbKey";
-import { prepareHumanCurve } from "../prepareHumanCurve";
-import { radiansHumanCurve } from "../radiansHumanCurve";
 import { createWardrobeRefusal } from "../../apparel/hands/createWardrobeRefusal";
-import { prepareLayPreparedLimb } from "../../prepared-track-sampling/prepareLayPreparedLimb";
-import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepareReadPreparedScalar";
-import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import type {
   IHumanClosedCollarRemovalCourse as IRemovalCourse,
 } from "../../apparel/overhead/IHumanClosedCollarRemovalCourse";
 import type { IHumanThreadMeasure } from "../../apparel/overhead/IHumanThreadMeasure";
-import { prepareHumanPostureLinkFrame } from "../../reference-frames/prepareHumanPostureLinkFrame";
+import { prepareLayPreparedLimb } from "../../prepared-track-sampling/prepareLayPreparedLimb";
+import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepareReadPreparedScalar";
+import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
+import { prepareHumanPostureLinkFrame } from "../../reference-frames/prepareHumanPostureLinkFrame";
+import { placeHumanKeys } from "../placeHumanKeys";
+import { prepareFitHumanLimbKey } from "../prepareFitHumanLimbKey";
+import { prepareHumanCurve } from "../prepareHumanCurve";
+import { radiansHumanCurve } from "../radiansHumanCurve";
 import type { ILiftKey } from "./ILiftKey";
 
 /** Keep the displayed wrist on the cast's fixed-attitude path. */

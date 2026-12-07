@@ -1,11 +1,14 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieMotionVehicle } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionVehicle,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionVehicle } from "../../motion/AutoMovieEngineMotionVehicle";
-import { shortRadiusReason } from "./shortRadiusReason";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { DEG2RAD as DEGREE } from "../rotation/quaternion/DEG2RAD";
 import { readAckermannSteer } from "./readAckermannSteer";
+import { shortRadiusReason } from "./shortRadiusReason";
 
 /**
  * Reads the steer and wheel speeds of a car drifting or skidding at a stated

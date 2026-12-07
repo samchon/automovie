@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IXpbdBodyMobility } from "../internal/xpbd-body/IXpbdBodyMobility";
-import { setXpbdBodyMobility } from "../internal/xpbd-body/setXpbdBodyMobility";
 import { addXpbdBodyPointForce } from "../internal/xpbd-body/addXpbdBodyPointForce";
 import { applyXpbdBodyPointImpulse } from "../internal/xpbd-body/applyXpbdBodyPointImpulse";
 import { freezeXpbdBodyInverseInertia } from "../internal/xpbd-body/freezeXpbdBodyInverseInertia";
@@ -20,6 +19,7 @@ import { readXpbdBodyPointVelocity } from "../internal/xpbd-body/readXpbdBodyPoi
 import { readXpbdBodyTranslation } from "../internal/xpbd-body/readXpbdBodyTranslation";
 import { setXpbdBodyDynamic } from "../internal/xpbd-body/setXpbdBodyDynamic";
 import { setXpbdBodyMass } from "../internal/xpbd-body/setXpbdBodyMass";
+import { setXpbdBodyMobility } from "../internal/xpbd-body/setXpbdBodyMobility";
 import { setXpbdBodyNextRotation } from "../internal/xpbd-body/setXpbdBodyNextRotation";
 import { setXpbdBodyNextTranslation } from "../internal/xpbd-body/setXpbdBodyNextTranslation";
 import { setXpbdBodyRotation } from "../internal/xpbd-body/setXpbdBodyRotation";
@@ -237,7 +237,6 @@ export class AutoMovieEngineXpbdBody {
   public inverseInertia(v: IAutoMovieVector3): IAutoMovieVector3 {
     return prepareXpbdBodyInverseInertia(this)(v);
   }
-
 
   /**
    * Freeze the world inverse inertia for the substep's corrections.

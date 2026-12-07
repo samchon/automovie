@@ -1,21 +1,32 @@
-import { type IAutoMovieHumanoidRetargetProps, type IAutoMovieHumanoidRetargetResult, type IAutoMovieViolationCollector, AutoMovieHumanoidBone, type IAutoMovieValidation, IAutoMovieConstraintViolation, IAutoMovieJointAxes, type IAutoMovieRestFrame, type IAutoMovieHumanoidRigCharacterization, IAutoMovieMotion } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieConstraintViolation,
+  IAutoMovieJointAxes,
+  IAutoMovieMotion,
+  type IAutoMovieHumanoidRetargetProps,
+  type IAutoMovieHumanoidRetargetResult,
+  type IAutoMovieHumanoidRigCharacterization,
+  type IAutoMovieRestFrame,
+  type IAutoMovieValidation,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
+import { AutoMovieEngineMotionRetargeting } from "../../motion/AutoMovieEngineMotionRetargeting";
 import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngineMotionValidation";
+import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-
-import { collectRequiredBones } from "./collectRequiredBones";
-import { validateSkeleton } from "./validateSkeleton";
-import { validateBinding } from "./validateBinding";
-import { validateAxes } from "./validateAxes";
-import { AutoMovieEngineMotionRetargeting } from "../../motion/AutoMovieEngineMotionRetargeting";
 import type { IRetargetHumanoidMotionSourceSpan } from "./IRetargetHumanoidMotionSourceSpan";
-import { restVerticalSpan } from "./restVerticalSpan";
 import type { IRetargetHumanoidMotionTargetSpan } from "./IRetargetHumanoidMotionTargetSpan";
 import { RETARGET_EPSILON } from "./RETARGET_EPSILON";
 import { characterizeRig } from "./characterizeRig";
+import { collectRequiredBones } from "./collectRequiredBones";
+import { restVerticalSpan } from "./restVerticalSpan";
 import { retargetMotion } from "./retargetMotion";
+import { validateAxes } from "./validateAxes";
+import { validateBinding } from "./validateBinding";
+import { validateSkeleton } from "./validateSkeleton";
 
 /**
  * Retarget an admitted clinical clip from one normalized rig to another,

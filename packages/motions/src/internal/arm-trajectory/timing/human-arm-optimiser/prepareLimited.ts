@@ -1,8 +1,7 @@
-import { HUMAN_ARM_COORDINATE_RATES } from "../HUMAN_ARM_COORDINATE_RATES";
-import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRates";
-
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
+import { HUMAN_ARM_COORDINATE_RATES } from "../HUMAN_ARM_COORDINATE_RATES";
+import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRates";
 
 /**
  * The knots' rates nearest an iterate's within the coordinates' velocity

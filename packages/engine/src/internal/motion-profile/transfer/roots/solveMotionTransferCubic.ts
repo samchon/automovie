@@ -78,8 +78,14 @@ export function solveMotionTransferCubic(a: number, b: number, c: number, d: num
       const uyi = Math.sin(theta) * r;
 
       addPositiveMotionTransferRoot(roots, ux - bover3a);
-      addPositiveMotionTransferRoot(roots, ux * cos120 - uyi * sin120 - bover3a);
-      addPositiveMotionTransferRoot(roots, ux * cos120 + uyi * sin120 - bover3a);
+      addPositiveMotionTransferRoot(
+        roots,
+        ux * cos120 - uyi * sin120 - bover3a,
+      );
+      addPositiveMotionTransferRoot(
+        roots,
+        ux * cos120 + uyi * sin120 - bover3a,
+      );
     } else {
       // Sqrt is zero: two real solutions
       const www = -halfq;

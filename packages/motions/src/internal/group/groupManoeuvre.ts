@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanManoeuvre } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanManoeuvre,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { count as humanFormationCount } from "../ensemble/human-formation/count";
 import { plan as humanManoeuvrePlan } from "../locomotion/human-manoeuvre/plan";

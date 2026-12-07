@@ -1,12 +1,18 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+} from "@automovie/interface";
+
+import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClock";
+import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
+import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
 import type { IHumanTrunkPoseCrouch } from "./IHumanTrunkPoseCrouch";
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
+import type { LegChannel } from "./LegChannel";
 import { prepareHumanTrunkPoseCrouch } from "./prepareHumanTrunkPoseCrouch";
 import { prepareHumanTrunkPoseCrouched } from "./prepareHumanTrunkPoseCrouched";
-import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClock";
-import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
-import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
-import type { LegChannel } from "./LegChannel";
 
 /**
  * A crouch: the hips sink and the trunk inclines forward over them (`sunk`),

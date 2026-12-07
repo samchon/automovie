@@ -8,28 +8,28 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanHelmetApproach } from "../apparel/overhead/prepareHumanHelmetApproach";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanHelmetApproach } from "../apparel/overhead/prepareHumanHelmetApproach";
-import type { IShareWornCapture } from "./prepare-custody-share/IShareWornCapture";
 import type { IShareApproach } from "./prepare-custody-share/IShareApproach";
-import type { IShareKey } from "./prepare-custody-share/IShareKey";
-import type { IShareHolder } from "./prepare-custody-share/IShareHolder";
+import type { IShareBinding } from "./prepare-custody-share/IShareBinding";
+import type { IShareCourse } from "./prepare-custody-share/IShareCourse";
 import type { IShareFitKey } from "./prepare-custody-share/IShareFitKey";
 import type { IShareHands } from "./prepare-custody-share/IShareHands";
-import type { IShareCourse } from "./prepare-custody-share/IShareCourse";
-import { prepareShareRecourse } from "./prepare-custody-share/prepareShareRecourse";
-import { pathKeys } from "./prepare-custody-share/pathKeys";
+import type { IShareHolder } from "./prepare-custody-share/IShareHolder";
+import type { IShareKey } from "./prepare-custody-share/IShareKey";
+import type { IShareWornCapture } from "./prepare-custody-share/IShareWornCapture";
+import { bindHand } from "./prepare-custody-share/bindHand";
 import { holderWindows } from "./prepare-custody-share/holderWindows";
+import { pathKeys } from "./prepare-custody-share/pathKeys";
 import { prepareCourse } from "./prepare-custody-share/prepareCourse";
 import { prepareHand } from "./prepare-custody-share/prepareHand";
-import type { IShareBinding } from "./prepare-custody-share/IShareBinding";
-import { bindHand } from "./prepare-custody-share/bindHand";
+import { prepareShareRecourse } from "./prepare-custody-share/prepareShareRecourse";
 
 /** Put each acting hand on the same independently driven rigid body. */
 export function prepareCustodyShare<Instant extends string>(

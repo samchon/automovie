@@ -4,9 +4,9 @@ import type {
   IAutoMovieDrawnMouth,
 } from "@automovie/interface";
 
+import type { IDialogueMouthRecord } from "../internal/dialogue-audio/IDialogueMouthRecord";
 import { clearDialogueMouthRecord } from "../internal/dialogue-audio/clearDialogueMouthRecord";
 import { createDialogueMouthRecord } from "../internal/dialogue-audio/createDialogueMouthRecord";
-import type { IDialogueMouthRecord } from "../internal/dialogue-audio/IDialogueMouthRecord";
 import { readDrawnDialogueMouths } from "../internal/dialogue-audio/readDrawnDialogueMouths";
 
 /**

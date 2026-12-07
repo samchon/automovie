@@ -1,8 +1,14 @@
-import { type AutoMovieCubicBezierControls3, type IAutoMovieCubicBezierCurve64, type IAutoMovieCurveLengthMeasurement64, type IAutoMovieCurveLengthQuadrature64, type IAutoMovieMeasureCurveLength64 } from "@automovie/interface";
+import {
+  type AutoMovieCubicBezierControls3,
+  type IAutoMovieCubicBezierCurve64,
+  type IAutoMovieCurveLengthMeasurement64,
+  type IAutoMovieCurveLengthQuadrature64,
+  type IAutoMovieMeasureCurveLength64,
+} from "@automovie/interface";
 
+import { measure as measureCurveLengthQuadrature64 } from "../engineCurveLengthQuadrature64/measure";
 import { assertCurve64 } from "./assertCurve64";
 import { cubicSpanDerivative64 } from "./cubicSpanDerivative64";
-import { measure as measureCurveLengthQuadrature64 } from "../engineCurveLengthQuadrature64/measure";
 
 /**
  * Estimate an admitted cubic curve's length in millimetres.

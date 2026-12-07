@@ -1,18 +1,24 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { UP } from "../world-axes/UP";
+import type { IQuadrupedHoofTrackWorldAnchor } from "./IQuadrupedHoofTrackWorldAnchor";
+import type { QuadrupedHoofTrackAim } from "./QuadrupedHoofTrackAim";
+import type { QuadrupedHoofTrackAnchor } from "./QuadrupedHoofTrackAnchor";
+import type { QuadrupedHoofTrackTarget } from "./QuadrupedHoofTrackTarget";
 import { blendQuadrupedSwingChord } from "./blendQuadrupedSwingChord";
 import { coveredQuadrupedHoofTrack } from "./coveredQuadrupedHoofTrack";
 import { prepareCarriedQuadrupedSwingChord } from "./prepareCarriedQuadrupedSwingChord";
 import { unavailableQuadrupedHoofTrack } from "./unavailableQuadrupedHoofTrack";
 import { weightQuadrupedSwingChord } from "./weightQuadrupedSwingChord";
-
-import type { QuadrupedHoofTrackAnchor } from "./QuadrupedHoofTrackAnchor";
-import type { QuadrupedHoofTrackTarget } from "./QuadrupedHoofTrackTarget";
-import type { QuadrupedHoofTrackAim } from "./QuadrupedHoofTrackAim";
-import type { IQuadrupedHoofTrackWorldAnchor } from "./IQuadrupedHoofTrackWorldAnchor";
 
 /** Prepare the local aim of a planted hoof or its swing to the next anchor. */
 export function prepareTargetQuadrupedHoofTrack(

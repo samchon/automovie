@@ -1,21 +1,35 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLook, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionInfluence, IAutoMovieMotionHumanGaze, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3, AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedJoint, IAutoMovieMotionEvent } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGaze,
+  IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionInfluence,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
-import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
-import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
+import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { HUMAN_GAZE_ZERO_ANGLES as ZERO } from "./HUMAN_GAZE_ZERO_ANGLES";
+import type { IHumanGazeFittedTrack as IFitted } from "./IHumanGazeFittedTrack";
 import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
+import type { IHumanGazeShift as IShift } from "./IHumanGazeShift";
+import type { ILookQuieted } from "./ILookQuieted";
+import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
+import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
 import { prepareHumanGazeRequest as gaze } from "./prepareHumanGazeRequest";
 import { prepareHumanGazeShift as prepareShift } from "./prepareHumanGazeShift";
-import type { IHumanGazeShift as IShift } from "./IHumanGazeShift";
-import type { IHumanGazeFittedTrack as IFitted } from "./IHumanGazeFittedTrack";
-import { HUMAN_GAZE_ZERO_ANGLES as ZERO } from "./HUMAN_GAZE_ZERO_ANGLES";
-import type { ILookQuieted } from "./ILookQuieted";
 import { quietLook } from "./quietLook";
 
 /** Prepare the recruited gaze tracks against a live or fixed target. */
@@ -36,7 +50,12 @@ export function prepareHumanLookAt<Instant extends string>(
   const first: IShift = shift(given.start);
   // A quiet eye moves the window to hold the gaze before and through the
   // aimed movement; the shift is measured again where the window opens.
-  const quiet: ILookQuieted = quietLook(context, props, given, first.measured.eyes);
+  const quiet: ILookQuieted = quietLook(
+    context,
+    props,
+    given,
+    first.measured.eyes,
+  );
   const window: IAutoMovieMotionInfluence = quiet.window;
   const opening: IShift =
     window.start === given.start ? first : shift(window.start);

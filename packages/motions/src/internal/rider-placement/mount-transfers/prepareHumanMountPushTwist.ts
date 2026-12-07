@@ -7,10 +7,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { LEFT } from "../../reference-frames/LEFT";
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
 import type { IHumanMountPushTwist } from "./IHumanMountPushTwist";
 import { prepareHumanMountPushKnee } from "./prepareHumanMountPushKnee";
-import { LEFT } from "../../reference-frames/LEFT";
 
 /**
  * How far a leg's foot is turned about its shank out of the knee's own plane.
@@ -31,7 +32,9 @@ import { LEFT } from "../../reference-frames/LEFT";
 export function prepareHumanMountPushTwist(
   body: IAutoMovieMotionHumanBody,
 ): (hip: IAutoMovieVector3, goal: IAutoMovieHumanLimbGoal) => IHumanMountPushTwist | null {
-  const kneeAt: ReturnType<typeof prepareHumanMountPushKnee> = prepareHumanMountPushKnee(body);
+  const kneeAt: ReturnType<typeof prepareHumanMountPushKnee> = prepareHumanMountPushKnee(
+    body,
+  );
   return (
     hip: IAutoMovieVector3,
     goal: IAutoMovieHumanLimbGoal,

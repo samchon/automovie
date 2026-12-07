@@ -1,6 +1,7 @@
 import { type IAutoMovieQuadraticConicProgram } from "@automovie/interface";
-import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
+
 import type { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 
 /**
  * Expand admitted interval CSC into zero and nonnegative cone form.

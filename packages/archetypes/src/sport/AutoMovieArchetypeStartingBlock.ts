@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { STARTING_BLOCK_BANDS } from "../internal/track-apparatus/STARTING_BLOCK_BANDS";
 import { STARTING_BLOCK_MODELS } from "../internal/track-apparatus/STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_PLATE_THICKNESS } from "../internal/track-apparatus/STARTING_BLOCK_PLATE_THICKNESS";

@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLoftAperture } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLoftAperture,
+} from "@automovie/interface";
 
 /**
  * World point of the margin at phase t.

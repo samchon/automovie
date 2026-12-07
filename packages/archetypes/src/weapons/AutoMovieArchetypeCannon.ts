@@ -1,16 +1,19 @@
-import type { IAutoMovieMotionProp, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
+import { CANNON_BANDS } from "../internal/stage-mechanisms/CANNON_BANDS";
+import { CANNON_MODELS } from "../internal/stage-mechanisms/CANNON_MODELS";
+import { CANNON_UNITS } from "../internal/stage-mechanisms/CANNON_UNITS";
 import { cannonRecoil } from "../internal/stage-mechanisms/cannonRecoil";
 import { cannonTowing } from "../internal/stage-mechanisms/cannonTowing";
-
 import { createCannonArchetype } from "../internal/stage-mechanisms/createCannonArchetype";
 import { launchCannonArchetype } from "../internal/stage-mechanisms/launchCannonArchetype";
-import { CANNON_BANDS } from "../internal/stage-mechanisms/CANNON_BANDS";
-import { CANNON_UNITS } from "../internal/stage-mechanisms/CANNON_UNITS";
-import { CANNON_MODELS } from "../internal/stage-mechanisms/CANNON_MODELS";
+import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {

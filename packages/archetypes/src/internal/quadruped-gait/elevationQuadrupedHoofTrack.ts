@@ -1,4 +1,7 @@
-import type { IAutoMovieGaitTable, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGaitTable,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The swing height of a landmark gait: the toe raised to its coordinate along

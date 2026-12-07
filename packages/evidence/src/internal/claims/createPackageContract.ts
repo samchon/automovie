@@ -2,9 +2,9 @@ import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
 import type { AutoMovieEvidenceProductionStage } from "../../narrative/AutoMovieEvidenceProductionStage";
 import type { AuthoredLayer } from "../manuscript/AuthoredLayer";
+import { createUnitFiles } from "../manuscript/createUnitFiles";
 import type { IPackageContractProps } from "./IPackageContractProps";
 import { createPackageChecklistClaim } from "./createPackageChecklistClaim";
-import { createUnitFiles } from "../manuscript/createUnitFiles";
 
 /**
  * Creates one adopted contract's claims, one per layer that answers it.

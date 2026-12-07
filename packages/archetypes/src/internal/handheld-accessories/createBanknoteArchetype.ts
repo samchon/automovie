@@ -1,10 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeBanknote } from "../../props/AutoMovieArchetypeBanknote";
 import { BANKNOTE } from "./BANKNOTE";
 import { contactsTabletopStack } from "./contactsTabletopStack";
-import { AutoMovieArchetypeBanknote } from "../../props/AutoMovieArchetypeBanknote";
 
 /** One banknote lying flat. */
 export function createBanknoteArchetype(
@@ -34,7 +35,11 @@ export function createBanknoteArchetype(
   });
   builder.box(
     "note",
-    AutoMovieEngineVector3.create(BANKNOTE.length, BANKNOTE.thickness, BANKNOTE.width),
+    AutoMovieEngineVector3.create(
+      BANKNOTE.length,
+      BANKNOTE.thickness,
+      BANKNOTE.width,
+    ),
     AutoMovieEngineVector3.create(0, BANKNOTE.thickness / 2, 0),
     { color: "#7f9b72" },
   );

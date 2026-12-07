@@ -1,4 +1,11 @@
-import type { IAutoMovieLimitSubdivisionLevel, IAutoMovieSubdivisionLevel, IAutoMovieSubdivisionRing, IAutoMovieSubdivisionRingEigenbasis, IAutoMovieSubdivisionTopology } from "@automovie/interface";
+import type {
+  IAutoMovieLimitSubdivisionLevel,
+  IAutoMovieSubdivisionLevel,
+  IAutoMovieSubdivisionRing,
+  IAutoMovieSubdivisionRingEigenbasis,
+  IAutoMovieSubdivisionTopology,
+} from "@automovie/interface";
+
 import { decaySubdivisionSharpness } from "../subdivision-refinement/decaySubdivisionSharpness";
 import { refineSubdivisionPoints } from "../subdivision-refinement/refineSubdivisionPoints";
 import type { ILimitSubdivisionLevelLimit } from "./ILimitSubdivisionLevelLimit";

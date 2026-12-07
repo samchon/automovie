@@ -1,20 +1,25 @@
-import type { IAutoMovieResolvedBones, AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieBodyMomentum } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBodyMomentum,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
 import type { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { prepareAirborneOwnedInstant } from "../prepareAirborneOwnedInstant";
 import type { IAirborneNativeHistory } from "../IAirborneNativeHistory";
 import type { IAirborneOwnedInstant } from "../IAirborneOwnedInstant";
-
-import type { MassInput as AirborneShapeReductionMassInput } from "../airborne-shape-reduction/MassInput";
-import type { IAirborneShapeHistorySpan } from "./IAirborneShapeHistorySpan";
-import type { IRates as IAirborneShapeHistoryRates } from "./IRates";
-import type { IAirborneShapeHistoryStencil } from "./IAirborneShapeHistoryStencil";
-import type { IReduction as IAirborneShapeReductionReduction } from "../airborne-shape-reduction/IReduction";
-import { prepareAirborneShapeReduction } from "../airborne-shape-reduction/prepareAirborneShapeReduction";
-import type { IMomentum } from "./IMomentum";
-import type { IAirborneShapeHistoryBoundary } from "./IAirborneShapeHistoryBoundary";
 import type { IRates as IAirborneShapeReductionRates } from "../airborne-shape-reduction/IRates";
+import type { IReduction as IAirborneShapeReductionReduction } from "../airborne-shape-reduction/IReduction";
+import type { MassInput as AirborneShapeReductionMassInput } from "../airborne-shape-reduction/MassInput";
+import { prepareAirborneShapeReduction } from "../airborne-shape-reduction/prepareAirborneShapeReduction";
+import { prepareAirborneOwnedInstant } from "../prepareAirborneOwnedInstant";
+import type { IAirborneShapeHistoryBoundary } from "./IAirborneShapeHistoryBoundary";
+import type { IAirborneShapeHistorySpan } from "./IAirborneShapeHistorySpan";
+import type { IAirborneShapeHistoryStencil } from "./IAirborneShapeHistoryStencil";
+import type { IMomentum } from "./IMomentum";
+import type { IRates as IAirborneShapeHistoryRates } from "./IRates";
 
 /**
  * Reduce pure root-frame shapes to exact-time inertia and relative momentum.
@@ -58,9 +63,7 @@ export function prepareAirborneShapeHistory(
     admit,
     bones: required,
     rates: momentumRates,
-  }: IAirborneShapeReductionReduction = prepareAirborneShapeReduction(
-    model,
-  );
+  }: IAirborneShapeReductionReduction = prepareAirborneShapeReduction(model);
   const requiredIndexes: readonly number[] = required.map(
     (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
   );
@@ -118,10 +121,7 @@ export function prepareAirborneShapeHistory(
 
   function relative(t: number, momentum: IMomentum): IAutoMovieVector3 {
     if (stencil === undefined) return momentum(t - difference, t + difference);
-    const centre: number = Math.max(
-      stencil.lower,
-      Math.min(stencil.upper, t),
-    );
+    const centre: number = Math.max(stencil.lower, Math.min(stencil.upper, t));
     const a: number = Math.max(stencil.start, centre - delta);
     const b: number = Math.min(stencil.end, centre + delta);
     const fixed: IAirborneShapeHistoryBoundary | undefined =

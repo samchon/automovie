@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanColliders, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A placed segment and its shapes' depths.

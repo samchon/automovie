@@ -4,13 +4,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
-import { dot as dotVector3 } from "../../vectors/vector3/dot";
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
-import { length as lengthVector3 } from "../../vectors/vector3/length";
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
-import { normalize as normalizeVector3 } from "../../vectors/vector3/normalize";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { dot as dotVector3 } from "../../vectors/vector3/dot";
+import { length as lengthVector3 } from "../../vectors/vector3/length";
+import { normalize as normalizeVector3 } from "../../vectors/vector3/normalize";
 import { scale as scaleVector3 } from "../../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
 
@@ -58,10 +59,7 @@ export function preparePhysicalShapeNormal(
             ),
           ),
         );
-        const middle: IAutoMovieVector3 = scaleVector3(
-          axis,
-          along,
-        );
+        const middle: IAutoMovieVector3 = scaleVector3(axis, along);
         middle.x = centre.x + middle.x;
         middle.y = centre.y + middle.y;
         middle.z = centre.z + middle.z;
@@ -103,9 +101,7 @@ export function preparePhysicalShapeNormal(
       let z: number = 0;
       for (let k: number = 0; k < planes.length; k++) {
         const plane: IPlane = planes[k]!;
-        const weight: number = Math.exp(
-          (heights[k]! - top) / SMOOTH,
-        );
+        const weight: number = Math.exp((heights[k]! - top) / SMOOTH);
         x += plane.normal.x * weight;
         y += plane.normal.y * weight;
         z += plane.normal.z * weight;

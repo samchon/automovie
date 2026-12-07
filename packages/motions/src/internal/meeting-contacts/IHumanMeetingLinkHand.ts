@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanMeeting, IAutoMovieVector3, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A hand, its rigid surface, and the receiving region it rides. */
 export interface IHumanMeetingLinkHand {

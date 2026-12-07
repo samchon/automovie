@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanHighFive, IAutoMovieMotionHumanMeeting } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHighFive,
+  IAutoMovieMotionHumanMeeting,
+} from "@automovie/interface";
 
 /**
  * Each high five variant's meeting kind.

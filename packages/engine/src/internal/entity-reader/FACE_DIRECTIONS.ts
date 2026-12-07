@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameTargetSegment, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTargetSegment,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export const FACE_DIRECTIONS: Record<
   NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>,

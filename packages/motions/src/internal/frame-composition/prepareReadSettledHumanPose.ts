@@ -9,15 +9,20 @@ import { prepareReadAuthoredHumanDisplay } from "./prepareReadAuthoredHumanDispl
 export function prepareReadSettledHumanPose(
   person: IAutoMovieMotionHumanSegment.IPerson,
 ): (t: number) => IAutoMoviePose {
-  return prepareReadAuthoredHumanDisplay(person, undefined, (pose) => pose, (pose) => ({
-    ...pose,
-    root: pose.root === null
-      ? null
-      : {
-          translation: { ...pose.root.translation },
-          rotation: { ...pose.root.rotation },
-          scale: { ...pose.root.scale },
-        },
-    joints: pose.joints.map((joint) => ({ ...joint })),
-  }));
+  return prepareReadAuthoredHumanDisplay(
+    person,
+    undefined,
+    (pose) => pose,
+    (pose) => ({
+      ...pose,
+      root: pose.root === null
+        ? null
+        : {
+            translation: { ...pose.root.translation },
+            rotation: { ...pose.root.rotation },
+            scale: { ...pose.root.scale },
+          },
+      joints: pose.joints.map((joint) => ({ ...joint })),
+    }),
+  );
 }

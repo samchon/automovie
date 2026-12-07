@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
+
 import { readOccludedPoints } from "../raster-processing/readOccludedPoints";
 
 /**

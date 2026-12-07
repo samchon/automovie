@@ -1,15 +1,32 @@
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionView, IAutoMovieHumanBodyTree, IAutoMovieHumanMassSource, IAutoMovieHumanNamedSource, IAutoMovieHumanSourceDefinition, IAutoMovieHumanSourceRealization, IAutoMovieHumanTrunkBuild, IAutoMovieHumanTrunkMassPlacement, IAutoMovieHumanTrunkSectionFamily, IAutoMovieHumanTrunkTape, IAutoMovieHumanTrunkViews, IAutoMovieLoftContract, IAutoMovieResult, IAutoMovieViewPart } from "@automovie/interface";
-import { humanTrunkViewPartDefine } from "../trunk-view-part/humanTrunkViewPartDefine";
-import { HUMAN_TRUNK_VIEW_PART_GAP } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_GAP";
-import { HUMAN_TRUNK_VIEW_PART_NAME } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_NAME";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionView,
+  IAutoMovieHumanBodyTree,
+  IAutoMovieHumanMassSource,
+  IAutoMovieHumanNamedSource,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanSourceRealization,
+  IAutoMovieHumanTrunkBuild,
+  IAutoMovieHumanTrunkMassPlacement,
+  IAutoMovieHumanTrunkSectionFamily,
+  IAutoMovieHumanTrunkTape,
+  IAutoMovieHumanTrunkViews,
+  IAutoMovieLoftContract,
+  IAutoMovieResult,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { humanMassPartDefine } from "../../body-anatomy/mass-part/humanMassPartDefine";
 import { humanBreastConnectionCreate } from "../../chest/breast-connection/humanBreastConnectionCreate";
 import { humanGlutealConnectionCreate } from "../gluteal-connection/humanGlutealConnectionCreate";
-import { humanMassPartDefine } from "../../body-anatomy/mass-part/humanMassPartDefine";
 import { humanTrunkLegsPair } from "../trunk-legs/humanTrunkLegsPair";
 import { humanTrunkLegsTrial } from "../trunk-legs/humanTrunkLegsTrial";
 import { humanTrunkMassPlacementOf } from "../trunk-mass-placement/humanTrunkMassPlacementOf";
 import { humanTrunkSectionFamilyDefine } from "../trunk-section-family/humanTrunkSectionFamilyDefine";
 import { humanTrunkTapeSolve } from "../trunk-tape/humanTrunkTapeSolve";
+import { HUMAN_TRUNK_VIEW_PART_GAP } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_GAP";
+import { HUMAN_TRUNK_VIEW_PART_NAME } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_NAME";
+import { humanTrunkViewPartDefine } from "../trunk-view-part/humanTrunkViewPartDefine";
 
 /**
  * Prepare the identical two tape passes from original fields, without raw
@@ -184,11 +201,7 @@ function masses(
         side === "left" ? law : mirror(law);
       const name: string = `${kind}.${side}`;
       const placementResult: IAutoMovieResult<IAutoMovieHumanTrunkMassPlacement.IPlacement> =
-        humanTrunkMassPlacementOf(
-          part,
-          own.target,
-          kind === "breast" ? 1 : -1,
-        );
+        humanTrunkMassPlacementOf(part, own.target, kind === "breast" ? 1 : -1);
       if (!placementResult.success) {
         const failed: IAutoMovieHumanSourceRealization = {
           part: null,

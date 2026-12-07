@@ -1,10 +1,14 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
+
+import { prepareHeld } from "../grip/prepareHeld";
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "../reach-placement/IHumanLimbBeneathGoal";
 import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
-
-import { prepareHeld } from "../grip/prepareHeld";
 import { entryHand } from "./entryHand";
 
 /**

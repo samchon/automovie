@@ -1,9 +1,9 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-
 import { prepareEquinePackLoadArchetype } from "../internal/equine-body-placement/prepareEquinePackLoadArchetype";
+import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
 /** Operations and parameter types for loads on a pack saddle. */
 export namespace AutoMovieArchetypeEquinePackLoad {

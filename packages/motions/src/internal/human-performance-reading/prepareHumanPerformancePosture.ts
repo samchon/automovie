@@ -3,12 +3,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
+
 import { findHumanPerson } from "../action-placement";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader";
 import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
 import { prepareAvailableHumanPerformanceFrame } from "./prepareAvailableHumanPerformanceFrame";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A person's active posture at a film second, before layers: the posture the
@@ -32,7 +33,12 @@ export function prepareHumanPerformancePosture(
   const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
     findHumanPerson(self, subject);
   if (person === undefined) return prepareMissingHumanPerformanceRead(self, subject);
-  const frame: HumanPerformanceFrameReader = prepareAvailableHumanPerformanceFrame(self, person, axis, met);
+  const frame: HumanPerformanceFrameReader = prepareAvailableHumanPerformanceFrame(
+    self,
+    person,
+    axis,
+    met,
+  );
   return (
     t: number,
     channels?: readonly AutoMovieMotionHumanChannel[],

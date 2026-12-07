@@ -1,12 +1,12 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { at } from "./at";
 import { contains } from "./contains";
-import { jetRepresentable } from "./jetRepresentable";
-import { jet } from "./jet";
-import { inverseJet } from "./inverseJet";
 import { dividesBinary64 } from "./dividesBinary64";
+import { inverseJet } from "./inverseJet";
+import { jet } from "./jet";
+import { jetRepresentable } from "./jetRepresentable";
 import { sameParameter } from "./sameParameter";
 import { transferSharedAngleJet } from "./transferSharedAngleJet";
 
@@ -43,9 +43,7 @@ export function transferJet(
     target.pole === (target.end === "bottom" ? source.bottom : source.top)
   ) {
     const other: number =
-      target.end === "bottom"
-        ? source.top - station
-        : station - source.bottom;
+      target.end === "bottom" ? source.top - station : station - source.bottom;
     if (other <= 0) return null;
     const root: number = Math.sqrt(other);
     const coordinate: number = at(target, station);
@@ -91,4 +89,3 @@ export function transferJet(
     forward[1] * inverse[0] * inverse[0] + forward[0] * inverse[1],
   ];
 }
-

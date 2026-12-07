@@ -1,5 +1,8 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandDigit } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandDigit,
+} from "@automovie/interface";
 
 /** A digit's line at a length from its root. */
 export function humanHandDigitLawLinePoint(

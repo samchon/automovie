@@ -15,5 +15,10 @@ export function humanNailPlateSize(
 ): IAutoMovieHumanNailPlate.ISize {
   const length: number = HUMAN_NAIL_PLATE_LENGTH_SHARE * input.phalanx;
   const width: number = HUMAN_NAIL_PLATE_WIDTH_SHARE * input.width;
-  return { length, width, sag: HUMAN_NAIL_PLATE_SAG_SHARE * width, lift: HUMAN_NAIL_PLATE_LIFT_SHARE * length };
+  return {
+    length,
+    width,
+    sag: HUMAN_NAIL_PLATE_SAG_SHARE * width,
+    lift: HUMAN_NAIL_PLATE_LIFT_SHARE * length,
+  };
 }

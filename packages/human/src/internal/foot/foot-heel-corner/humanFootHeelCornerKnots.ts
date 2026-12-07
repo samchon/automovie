@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootFrame,
+} from "@automovie/interface";
 
 import { HUMAN_FOOT_HEEL_CORNER_HALF } from "./HUMAN_FOOT_HEEL_CORNER_HALF";
 import { HUMAN_FOOT_HEEL_CORNER_HEIGHT } from "./HUMAN_FOOT_HEEL_CORNER_HEIGHT";

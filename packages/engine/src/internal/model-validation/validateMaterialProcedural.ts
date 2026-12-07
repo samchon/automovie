@@ -49,11 +49,7 @@ export function validateMaterialProcedural(
     );
   collector.positive(`${path}.scale`, surface.scale, "procedural scale");
   surface.colors.forEach((color: IAutoMovieColor, index: number): void =>
-    validateColor(
-      color,
-      `${path}.colors[${index}]`,
-      collector,
-    ),
+    validateColor(color, `${path}.colors[${index}]`, collector),
   );
   collector.range(
     `${path}.roughness.atZero`,

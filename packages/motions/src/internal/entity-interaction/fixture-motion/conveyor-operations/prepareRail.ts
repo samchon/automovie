@@ -1,5 +1,10 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionConveyor, IAutoMovieMotionFixture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionConveyor,
+  IAutoMovieMotionFixture,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Prepare the handrail point over the tread at a station.

@@ -1,4 +1,9 @@
-import { IAutoMovieAnalysisMetric, IAutoMovieAnalysisRun, IAutoMovieAnalysisSample, IAutoMovieAnalysisWarning } from "@automovie/interface";
+import {
+  IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisRun,
+  IAutoMovieAnalysisSample,
+  IAutoMovieAnalysisWarning,
+} from "@automovie/interface";
 
 /*
  * Encode the covered run fields as fixed-order JSON-array lines, borrowing
@@ -50,13 +55,11 @@ export function runDigestText(run: Omit<IAutoMovieAnalysisRun, "digest">): strin
         ]),
       );
     });
-    run.outcome.warnings.forEach(
-      (warning: IAutoMovieAnalysisWarning): void => {
-        lines.push(
-          JSON.stringify([warning.code, warning.subject, warning.detail]),
-        );
-      },
-    );
+    run.outcome.warnings.forEach((warning: IAutoMovieAnalysisWarning): void => {
+      lines.push(
+        JSON.stringify([warning.code, warning.subject, warning.detail]),
+      );
+    });
   } else lines.push(JSON.stringify([run.outcome.reason, run.outcome.remedy]));
   return lines.join("\n");
 }

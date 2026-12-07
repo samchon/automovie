@@ -1,10 +1,13 @@
-import type { IAutoMovieHumanGlutealDome, IAutoMovieHumanTrunkFeature } from "@automovie/interface";
+import type {
+  IAutoMovieHumanGlutealDome,
+  IAutoMovieHumanTrunkFeature,
+} from "@automovie/interface";
+
+import { humanTrunkFeatureProfileBump } from "../trunk-feature-profile/humanTrunkFeatureProfileBump";
+import { humanTrunkFeatureProfileRho } from "../trunk-feature-profile/humanTrunkFeatureProfileRho";
 import { HUMAN_GLUTEAL_DOME_LATERAL } from "./HUMAN_GLUTEAL_DOME_LATERAL";
 import { HUMAN_GLUTEAL_DOME_MEDIAL } from "./HUMAN_GLUTEAL_DOME_MEDIAL";
 import { HUMAN_GLUTEAL_DOME_OUTER } from "./HUMAN_GLUTEAL_DOME_OUTER";
-import { humanTrunkFeatureProfileBump } from "../trunk-feature-profile/humanTrunkFeatureProfileBump";
-import { humanTrunkFeatureProfileRho } from "../trunk-feature-profile/humanTrunkFeatureProfileRho";
-
 
 /**
  * The dome as a feature.

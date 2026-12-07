@@ -1,5 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import type { IStaggerRecoveryFoot } from "./IStaggerRecoveryFoot";
 import type { IStaggerRecoveryStep } from "./IStaggerRecoveryStep";
 

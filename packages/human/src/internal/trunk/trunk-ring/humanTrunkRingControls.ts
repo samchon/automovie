@@ -1,12 +1,17 @@
-import type { IAutoMovieHumanArmRootArc, IAutoMovieHumanTrunkAssembly, IAutoMovieHumanTrunkGuides, IAutoMovieHumanTrunkSection } from "@automovie/interface";
-import { humanTrunkGuidesJet } from "../trunk-guides/humanTrunkGuidesJet";
+import type {
+  IAutoMovieHumanArmRootArc,
+  IAutoMovieHumanTrunkAssembly,
+  IAutoMovieHumanTrunkGuides,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
+
+import { humanTrunkAssemblyControls } from "../trunk-assembly/humanTrunkAssemblyControls";
 import { HUMAN_TRUNK_GUIDES_KNOT } from "../trunk-guides/HUMAN_TRUNK_GUIDES_KNOT";
 import { HUMAN_TRUNK_GUIDES_ORDER } from "../trunk-guides/HUMAN_TRUNK_GUIDES_ORDER";
 import { HUMAN_TRUNK_GUIDES_SECTORS } from "../trunk-guides/HUMAN_TRUNK_GUIDES_SECTORS";
-import { humanTrunkAssemblyControls } from "../trunk-assembly/humanTrunkAssemblyControls";
+import { humanTrunkGuidesJet } from "../trunk-guides/humanTrunkGuidesJet";
 import { humanTrunkGuidesSector } from "../trunk-guides/humanTrunkGuidesSector";
 import { humanTrunkRingSpeeds } from "./humanTrunkRingSpeeds";
-
 
 /**
  * The section's controls, `[x_0 .. x_255, z_0 .. z_255]`.
@@ -44,8 +49,7 @@ export function humanTrunkRingControls(
         sector: IAutoMovieHumanTrunkGuides.ISector,
         j: number,
       ): IAutoMovieHumanTrunkAssembly.Sector => {
-        if (arc !== undefined && j === 2)
-          return arc.front([v[j]!, v[j + 1]!]);
+        if (arc !== undefined && j === 2) return arc.front([v[j]!, v[j + 1]!]);
         if (arc !== undefined && j === 3) return arc.back([v[j]!, v[j + 1]!]);
 
         return humanTrunkGuidesSector(sector, section, [

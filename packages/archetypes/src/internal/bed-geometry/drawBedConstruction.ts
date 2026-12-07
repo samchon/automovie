@@ -1,12 +1,11 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
-import { MATTRESS_SIZES } from "./MATTRESS_SIZES";
 import { BED_BANDS } from "./BED_BANDS";
 import { BED_UNITS } from "./BED_UNITS";
-
-import type { IBedConstructionDrawn } from "./IBedConstructionDrawn";
 import type { BedConstructionBuilder } from "./BedConstructionBuilder";
+import type { IBedConstructionDrawn } from "./IBedConstructionDrawn";
+import { MATTRESS_SIZES } from "./MATTRESS_SIZES";
 
 /**
  * Select the existing size, then draw the remaining dimensions in the saved

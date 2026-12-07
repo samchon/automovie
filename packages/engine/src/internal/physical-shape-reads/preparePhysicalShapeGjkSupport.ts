@@ -8,12 +8,12 @@ import type {
 import type {
   AutoMovieEnginePhysicsGjkTypes,
 } from "../../physics/AutoMovieEnginePhysicsGjkTypes";
-import { add } from "../vectors/vector3";
 import {
   inverse as inverseQuaternion,
   multiply,
   rotateVector,
 } from "../rotation/quaternion";
+import { add } from "../vectors/vector3";
 
 export function preparePhysicalShapeGjkSupport(
   shape: IAutoMoviePhysicalShape,
@@ -44,11 +44,9 @@ export function preparePhysicalShapeGjkSupport(
         z: d.z >= 0 ? h.z : -h.z,
       });
     }
-    const points: readonly IAutoMovieVector3[] = shape.points.map(
-      (point) => ({
-        ...point,
-      }),
-    );
+    const points: readonly IAutoMovieVector3[] = shape.points.map((point) => ({
+      ...point,
+    }));
     return (d) => {
       let best: IAutoMovieVector3 = points[0]!;
       let most: number = -Infinity;
@@ -77,10 +75,7 @@ export function preparePhysicalShapeGjkSupport(
       rotateVector(pose.rotation, own.position),
     );
     return (direction: IAutoMovieVector3): IAutoMovieVector3 => {
-      const d: IAutoMovieVector3 = rotateVector(
-        inverse,
-        direction,
-      );
+      const d: IAutoMovieVector3 = rotateVector(inverse, direction);
       const local: IAutoMovieVector3 = read(d);
       const length: number = Math.hypot(d.x, d.y, d.z);
       const widened: IAutoMovieVector3 =
@@ -91,10 +86,7 @@ export function preparePhysicalShapeGjkSupport(
               z: local.z + (d.z / length) * radius,
             }
           : local;
-      return add(
-        centre,
-        rotateVector(rotation, widened),
-      );
+      return add(centre, rotateVector(rotation, widened));
     };
   };
 }

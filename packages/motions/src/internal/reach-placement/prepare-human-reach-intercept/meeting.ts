@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanIntercept } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanIntercept,
+} from "@automovie/interface";
+
 import { HUMAN_INTERCEPT_ZERO as ZERO } from "../HUMAN_INTERCEPT_ZERO";
 import type { ICandidate } from "./ICandidate";
 import type { IFlight } from "./IFlight";

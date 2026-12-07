@@ -20,7 +20,8 @@ export function prepareSeededSmoothNoise(
   const oscillations: ((u: number) => number)[] = rates.map(
     (rate: number, k: number): ((u: number) => number) => {
       const phase = phases[k]!;
-      return (ratio: number): number => Math.sin(rate * ratio * duration + phase);
+      return (ratio: number): number =>
+        Math.sin(rate * ratio * duration + phase);
     },
   );
   const normalizer = Math.sqrt(terms);

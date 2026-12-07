@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanBodyFitTypes, AutoMovieHumanoidBone } from "@automovie/interface";
-import { PREPARE_COUPLED_MOUNT_PRECISION } from "./PREPARE_COUPLED_MOUNT_PRECISION";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBodyFitTypes,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { PREPARE_COUPLED_MOUNT_PRECISION } from "./PREPARE_COUPLED_MOUNT_PRECISION";
 
 /**
  * The current polygon rider accepts millimetre-scale surface error.

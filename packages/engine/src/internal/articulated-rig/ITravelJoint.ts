@@ -1,4 +1,5 @@
 import type { IAutoMovieAngleRange } from "@automovie/interface";
+
 import type { ITravelCoupling } from "./ITravelCoupling";
 import type { ITravelInterlock } from "./ITravelInterlock";
 

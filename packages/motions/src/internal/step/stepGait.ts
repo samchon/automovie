@@ -1,9 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWalkParams, IAutoMovieMotionHumanStep } from "@automovie/interface";
-import { planHumanGait } from "../gait-admission/planHumanGait";
-import { runGait } from "../gait-admission/runGait";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanWalkParams,
+} from "@automovie/interface";
+
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { planHumanGait } from "../gait-admission/planHumanGait";
+import { runGait } from "../gait-admission/runGait";
 
 /**
  * Prepares a complete walk or run in the given gait.

@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
@@ -10,11 +17,16 @@ export function prepareMobilityPlan<P extends object>(
   action: IAutoMovieMotionHumanActionLaw<P>,
 ): IAutoMovieMotionHumanPrepared {
   const plan: IAutoMovieMotionHumanActionPlan = action.plan(context);
-  const motion: ReturnType<typeof planHumanAction> = planHumanAction(plan, context);
+  const motion: ReturnType<typeof planHumanAction> = planHumanAction(
+    plan,
+    context,
+  );
   const phases: IAutoMovieMotionHumanPhases<"travel" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "travel", length: motion.end, fixed: true, event: false }],
-  });
+      phases: [
+        { name: "travel", length: motion.end, fixed: true, event: false },
+      ],
+    });
   const yields: IAutoMovieMotionHumanActionLaw<P>["yields"] = plan.yields ?? action.yields;
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases: { ...phases, events: () => [] },

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieRandom,
 } from "@automovie/interface";
+
 import {
   reaction as humanSkillReaction,
 } from "../../striking-timing/human-skill/reaction";

@@ -1,6 +1,9 @@
-import type { IAutoMovieConicHermite, IAutoMovieResult } from "@automovie/interface";
-import { NUMBER } from "../engineConicFieldJet/NUMBER";
+import type {
+  IAutoMovieConicHermite,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { prepare } from "./prepare";
 
 /** Prepare a convex G2 end approximation, or a finite-arithmetic failure. */

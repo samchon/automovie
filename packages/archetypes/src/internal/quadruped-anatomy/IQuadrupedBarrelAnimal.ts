@@ -1,4 +1,5 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
+
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 
 /** A quadruped's model as the barrel readers read it. */

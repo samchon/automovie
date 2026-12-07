@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { preparePhysicalWorldBalanceTracking } from "../internal/physical-world-balance-tracking/preparePhysicalWorldBalanceTracking";
 import type { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding } from "./IAutoMovieEnginePhysicalBinding";
-import { preparePhysicalWorldBalanceTracking } from "../internal/physical-world-balance-tracking/preparePhysicalWorldBalanceTracking";
 
 /** The balance phase's inputs. */
 export namespace AutoMovieEnginePhysicalWorldBalanceTracking {

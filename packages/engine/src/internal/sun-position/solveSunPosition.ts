@@ -1,10 +1,14 @@
-import type { IAutoMovieSolveSunPosition, IAutoMovieSunPosition } from "@automovie/interface";
-import { assertSite } from "./assertSite";
+import type {
+  IAutoMovieSolveSunPosition,
+  IAutoMovieSunPosition,
+} from "@automovie/interface";
+
 import { EARTH_RADIUS } from "./EARTH_RADIUS";
-import { julianDay } from "./julianDay";
 import { POLAR_RATIO } from "./POLAR_RATIO";
 import { RADIAN } from "./RADIAN";
 import { REFRACTION_FLOOR } from "./REFRACTION_FLOOR";
+import { assertSite } from "./assertSite";
+import { julianDay } from "./julianDay";
 
 export function solveSunPosition(
   props: IAutoMovieSolveSunPosition.IProps,

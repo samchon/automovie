@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
 
 /**

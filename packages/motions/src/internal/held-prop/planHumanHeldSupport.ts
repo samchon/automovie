@@ -1,3 +1,10 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -26,40 +33,34 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
-import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
-import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
-import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
+import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { motionClock } from "../phase-clock/motionClock";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
 import { iterateHeldSupportStations } from "./iterateHeldSupportStations";
 import { readHeldSupportHandMaterial } from "./readHeldSupportHandMaterial";
 import { readHeldSupportMaterial } from "./readHeldSupportMaterial";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
-import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
 
 /**
  * Plan the support grip while the primary arm holds a tool at its use.

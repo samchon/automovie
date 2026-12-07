@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionManner } from "@automovie/interface";
+
 import { ACTIONS as HUMAN_EFFORT_ACTIONS } from "../human-effort/human-effort/ACTIONS";
 
 /**

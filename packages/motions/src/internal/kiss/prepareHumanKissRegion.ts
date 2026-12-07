@@ -1,16 +1,26 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanKiss, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionFrameTarget, IAutoMovieVector3, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { HUMAN_KISS_HOLD } from "./HUMAN_KISS_HOLD";
-import { HUMAN_KISS_TURNED } from "./HUMAN_KISS_TURNED";
-import { HUMAN_KISS_TURN } from "./HUMAN_KISS_TURN";
-import { prepareHumanKissHand } from "./prepareHumanKissHand";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { HUMAN_KISS_MOUTH } from "./HUMAN_KISS_MOUTH";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { HumanKissInstant } from "./HumanKissInstant";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanKiss,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { HUMAN_KISS_HOLD } from "./HUMAN_KISS_HOLD";
+import { HUMAN_KISS_MOUTH } from "./HUMAN_KISS_MOUTH";
+import { HUMAN_KISS_TURN } from "./HUMAN_KISS_TURN";
+import { HUMAN_KISS_TURNED } from "./HUMAN_KISS_TURNED";
+import type { HumanKissInstant } from "./HumanKissInstant";
 import { kissRegionRefusal } from "./kissRegionRefusal";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { prepareHumanKissHand } from "./prepareHumanKissHand";
 
 /**
  * The kiss's act.

@@ -33,7 +33,11 @@ export function pedalPianoConstruction(builder: PianoPedalBuilder, front: number
   );
   builder.box(
     "damper-pedal-plate",
-    AutoMovieEngineVector3.create(PIANO_PEDAL_DIMENSIONS.width, PIANO_PEDAL_DIMENSIONS.thickness, PIANO_PEDAL_DIMENSIONS.depth),
+    AutoMovieEngineVector3.create(
+      PIANO_PEDAL_DIMENSIONS.width,
+      PIANO_PEDAL_DIMENSIONS.thickness,
+      PIANO_PEDAL_DIMENSIONS.depth,
+    ),
     AutoMovieEngineVector3.create(PIANO_PEDAL_DIMENSIONS.right, y, centre),
     { color },
   );
@@ -41,7 +45,11 @@ export function pedalPianoConstruction(builder: PianoPedalBuilder, front: number
     id: "damperPedalHinge",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(PIANO_PEDAL_DIMENSIONS.right, PIANO_PEDAL_DIMENSIONS.restHeight, front),
+      AutoMovieEngineVector3.create(
+        PIANO_PEDAL_DIMENSIONS.right,
+        PIANO_PEDAL_DIMENSIONS.restHeight,
+        front,
+      ),
       AutoMovieEngineVector3.create(1, 0, 0),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),
@@ -53,7 +61,11 @@ export function pedalPianoConstruction(builder: PianoPedalBuilder, front: number
     id: "damperPedal",
     kind: "pedal",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(PIANO_PEDAL_DIMENSIONS.right, PIANO_PEDAL_DIMENSIONS.restHeight, centre),
+      AutoMovieEngineVector3.create(
+        PIANO_PEDAL_DIMENSIONS.right,
+        PIANO_PEDAL_DIMENSIONS.restHeight,
+        centre,
+      ),
     ),
     extent: null,
     width: PIANO_PEDAL_DIMENSIONS.width,

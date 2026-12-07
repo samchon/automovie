@@ -7,8 +7,8 @@ import type {
 import { COMPILE_SWEEP_FEATURE_DENSITY } from "./COMPILE_SWEEP_FEATURE_DENSITY";
 import { COMPILE_SWEEP_FEATURE_NEWTON } from "./COMPILE_SWEEP_FEATURE_NEWTON";
 import type { ICompileSweepFeaturePoint } from "./ICompileSweepFeaturePoint";
-import { interpolateSpline } from "./interpolateSpline";
 import type { ISweepDomainPoint } from "./ISweepDomainPoint";
+import { interpolateSpline } from "./interpolateSpline";
 
 /** Prepare one displacement feature against a sweep's scale. */
 export function prepareSweepFeature(

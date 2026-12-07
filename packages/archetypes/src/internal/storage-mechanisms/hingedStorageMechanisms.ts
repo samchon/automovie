@@ -1,11 +1,10 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import type { StorageMechanismsHingedContact } from "./StorageMechanismsHingedContact";
+import type { StorageMechanismsHingedKind } from "./StorageMechanismsHingedKind";
+import { drawStorageMechanisms } from "./drawStorageMechanisms";
 import { lockerStorageConstruction } from "./lockerStorageConstruction";
 import { wardrobeStorageConstruction } from "./wardrobeStorageConstruction";
-
-import type { StorageMechanismsHingedKind } from "./StorageMechanismsHingedKind";
-import type { StorageMechanismsHingedContact } from "./StorageMechanismsHingedContact";
-import { drawStorageMechanisms } from "./drawStorageMechanisms";
 
 /**
  * Build a hinged wardrobe or locker with the matching supported travel.

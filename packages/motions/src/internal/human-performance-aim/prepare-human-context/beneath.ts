@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
 import { retimeHumanPart } from "../../prepared-motion-travel/retimeHumanPart";
 
 /**

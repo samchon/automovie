@@ -1,6 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
 } from "@automovie/interface";
 
 /**

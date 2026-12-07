@@ -6,9 +6,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { UP } from "../../reference-frames/UP";
-import type { SeatBox } from "./SeatBox";
 import { MOUNT_FRAME_ROUNDOFF } from "./MOUNT_FRAME_ROUNDOFF";
+import type { SeatBox } from "./SeatBox";
 
 /**
  * Match the actual upper face in the named front-edge frame.

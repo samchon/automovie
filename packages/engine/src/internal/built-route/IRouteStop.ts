@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltConnector,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IConnectorGeometry } from "./IConnectorGeometry";
 
 /**

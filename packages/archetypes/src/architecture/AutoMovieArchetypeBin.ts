@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { BIN_UNITS } from "../internal/mounted-fixtures/BIN_UNITS";
-import { BIN_MODELS } from "../internal/street-fixtures/BIN_MODELS";
-
 import { createBinArchetype } from "../internal/mounted-fixtures/createBinArchetype";
+import { BIN_MODELS } from "../internal/street-fixtures/BIN_MODELS";
 
 /** Constructs the bin archetype from its recipe. */
 export namespace AutoMovieArchetypeBin {

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeOval } from "../../core/AutoMovieArchetypeOval";
 
+import type { AutoMovieArchetypeOval } from "../../core/AutoMovieArchetypeOval";
 import { measureOvalCourse } from "./measureOvalCourse";
 import { placeOnOvalCourse } from "./placeOnOvalCourse";
 

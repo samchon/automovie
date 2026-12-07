@@ -11,14 +11,15 @@ import type {
   IAutoMovieRestFrame,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import type { IClamp } from "../joint-rom/IClamp";
 import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
 import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
-import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import { ORDINARY_QUATERNION_SQUARED_MAX } from "../rotation/ORDINARY_QUATERNION_SQUARED_MAX";
 import { ORDINARY_QUATERNION_SQUARED_MIN } from "../rotation/ORDINARY_QUATERNION_SQUARED_MIN";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
 import { GAMMA } from "./GAMMA";
 import type { IJointClamp } from "./IJointClamp";
@@ -70,23 +71,6 @@ let sharedBusy: boolean = false;
 const ONE_MINUS_GAMMA: number = 1 - GAMMA;
 const ERROR_FLOOR: number = 4 * Number.MIN_VALUE;
 
-function axisSlot(axis: AutoMovieClinicalAxis): 0 | 1 | 2 {
-  return axis === "flexion" ? 0 : axis === "abduction" ? 1 : 2;
-}
-
-function sameDouble(a: number, b: number): boolean {
-  return a === b ? a !== 0 || 1 / a === 1 / b : Number.isNaN(a) && Number.isNaN(b);
-}
-
-function toRigBound(
-  value: number,
-  hasFrame: boolean,
-  neutral: number,
-  sign: number,
-): number {
-  return hasFrame ? (value - neutral) / sign : value;
-}
-
 /**
  * Rank the analytic box projector's admitted candidates under the
  * normalized-dot, summation-error and nearest-reference tie policy. The query
@@ -133,11 +117,7 @@ export function prepareJointProjectionScores(
   const hasFrame1: boolean = frame1 !== undefined;
   const sign1: number = hasFrame1 ? frame1!.sign : 1;
   const neutral1: number = hasFrame1 ? frame1!.neutral : 0;
-  const zero1: number = hasSecond
-    ? hasFrame1
-      ? sign1 * 0 + neutral1
-      : 0
-    : 0;
+  const zero1: number = hasSecond ? (hasFrame1 ? sign1 * 0 + neutral1 : 0) : 0;
 
   // Precomputed inline axis-angle composer state (when basis is supplied).
   const hasBasis: boolean = basis !== undefined;
@@ -203,11 +183,7 @@ export function prepareJointProjectionScores(
           ? 1
           : 2;
     const axis1: IAutoMovieVector3 =
-      order === 0
-        ? basis.flexion
-        : order === 1
-          ? basis.abduction
-          : basis.twist;
+      order === 0 ? basis.flexion : order === 1 ? basis.abduction : basis.twist;
     const axis2: IAutoMovieVector3 =
       order === 1 ? basis.flexion : basis.abduction;
     const axis3: IAutoMovieVector3 = order === 2 ? basis.flexion : basis.twist;
@@ -1012,7 +988,7 @@ export function prepareJointProjectionScores(
     const origin0: number =
       (slot0 === 0 ? refF : slot0 === 1 ? refA : refT) ?? zero0;
     const origin1: number = hasSecond
-      ? (slot1 === 0 ? refF : slot1 === 1 ? refA : refT) ?? zero1
+      ? ((slot1 === 0 ? refF : slot1 === 1 ? refA : refT) ?? zero1)
       : 0;
 
     // If custom compose (no basis & no composeInto) could re-enter or throw, run under general try/finally.
@@ -1159,8 +1135,7 @@ export function prepareJointProjectionScores(
                 1,
                 Math.max(0, (cf ?? 0) / cachedFlexedFlexion),
               );
-              if (raised !== 0)
-                maxA = cachedAMax + cachedFlexedDelta * raised;
+              if (raised !== 0) maxA = cachedAMax + cachedFlexedDelta * raised;
             }
             ca = ca < cachedAMin ? cachedAMin : ca > maxA ? maxA : ca;
           }
@@ -1315,4 +1290,23 @@ export function prepareJointProjectionScores(
     );
 
   return scorer;
+}
+
+function axisSlot(axis: AutoMovieClinicalAxis): 0 | 1 | 2 {
+  return axis === "flexion" ? 0 : axis === "abduction" ? 1 : 2;
+}
+
+function sameDouble(a: number, b: number): boolean {
+  return a === b
+    ? a !== 0 || 1 / a === 1 / b
+    : Number.isNaN(a) && Number.isNaN(b);
+}
+
+function toRigBound(
+  value: number,
+  hasFrame: boolean,
+  neutral: number,
+  sign: number,
+): number {
+  return hasFrame ? (value - neutral) / sign : value;
 }

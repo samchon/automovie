@@ -3,6 +3,7 @@ import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { preparePhysicalSupportSoleFoot } from "../internal/physical-support/preparePhysicalSupportSoleFoot";
 import { preparePhysicalSupportSoleFrame } from "../internal/physical-support/preparePhysicalSupportSoleFrame";
 import { preparePhysicalSupportSoleSide } from "../internal/physical-support/preparePhysicalSupportSoleSide";

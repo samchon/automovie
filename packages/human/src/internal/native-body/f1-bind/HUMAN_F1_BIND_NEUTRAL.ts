@@ -11,4 +11,9 @@ import { HUMAN_F1_BIND_THUMB } from "./HUMAN_F1_BIND_THUMB";
  * standing neutral's contact, and binding their straightening sheared the
  * plantar webs between neighbours.
  */
-export const HUMAN_F1_BIND_NEUTRAL: readonly AutoMovieHumanF1Bind.IJoint[] = [HUMAN_F1_BIND_ANKLE, HUMAN_F1_BIND_HIP, HUMAN_F1_BIND_THUMB, HUMAN_F1_BIND_SHOULDER];
+export const HUMAN_F1_BIND_NEUTRAL: readonly AutoMovieHumanF1Bind.IJoint[] = [
+  HUMAN_F1_BIND_ANKLE,
+  HUMAN_F1_BIND_HIP,
+  HUMAN_F1_BIND_THUMB,
+  HUMAN_F1_BIND_SHOULDER,
+];

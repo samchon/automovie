@@ -6,12 +6,12 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { pointEquineBodyPose } from "../equine-body-placement/pointEquineBodyPose";
-import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
-
 import { EQUINE_CAMP_OUT_ROOM } from "./EQUINE_CAMP_OUT_ROOM";
+import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
 
 /**
  * The least pitch about the shoulders, degrees, that keeps one hind's hip
@@ -57,9 +57,7 @@ export function loweringEquineCampOut<Id extends string, D extends string>(
     );
   }
   const h: IAutoMovieVector3 = local(hip);
-  const a: IAutoMovieVector3 = local(
-    AutoMovieEngineVector3.add(ankle, offset),
-  );
+  const a: IAutoMovieVector3 = local(AutoMovieEngineVector3.add(ankle, offset));
   const wanted: number =
     AutoMovieEngineVector3.distance(hip, ankle) - EQUINE_CAMP_OUT_ROOM;
   const across: number = h.x - a.x;

@@ -1,26 +1,27 @@
-import type {
-  IHumanFootOffsetBody,
-} from "../../foot-support/IHumanFootOffsetBody";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieVector3,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFootHeading } from "../../foot-support/humanFootHeading";
-import {
-  prepareHumanRangeLimit,
-} from "../../reach-range/prepareHumanRangeLimit";
+
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
+import { HumanFootRotation } from "../../foot-support/HumanFootRotation";
+import type {
+  IHumanFootOffsetBody,
+} from "../../foot-support/IHumanFootOffsetBody";
+import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import {
   prepareHumanFootOffset,
 } from "../../jump/prepareHumanFootOffset";
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import { HumanFootRotation } from "../../foot-support/HumanFootRotation";
+  prepareHumanRangeLimit,
+} from "../../reach-range/prepareHumanRangeLimit";
 import type {
   IPrepareRollResult2,
 } from "./prepare-crawl-foot-roll/IPrepareRollResult2";

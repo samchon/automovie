@@ -1,12 +1,12 @@
 import * as THREE from "three";
 
-import { readFramebufferDestinationEncoding } from "../raster-processing/readFramebufferDestinationEncoding";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
+import { readFramebufferDestinationEncoding } from "../raster-processing/readFramebufferDestinationEncoding";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import type { IDisplayCompositor } from "./IDisplayCompositor";
 import { assertDisplayCompositorOpen } from "./assertDisplayCompositorOpen";
 import { captureDisplaySource } from "./captureDisplaySource";
 import { copyDisplayToTexture } from "./copyDisplayToTexture";
-import type { IDisplayCompositor } from "./IDisplayCompositor";
 
 /**
  * Draw one fade of `outgoing`, or a dissolve of two complementary sources,

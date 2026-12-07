@@ -5,9 +5,9 @@ import type {
   IAutoMovieCaptureRecord,
 } from "@automovie/interface";
 
+import type { ICaptureFolder } from "../internal/capture-evidence/ICaptureFolder";
 import { claimCaptureFolder } from "../internal/capture-evidence/claimCaptureFolder";
 import { closeCaptureFolder } from "../internal/capture-evidence/closeCaptureFolder";
-import type { ICaptureFolder } from "../internal/capture-evidence/ICaptureFolder";
 import { openCaptureFolder } from "../internal/capture-evidence/openCaptureFolder";
 import { readCaptureFolderFile } from "../internal/capture-evidence/readCaptureFolderFile";
 import { removeCaptureFolderFile } from "../internal/capture-evidence/removeCaptureFolderFile";

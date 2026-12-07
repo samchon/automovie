@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { layQuadrupedEarsArchetype } from "../internal/quadruped-anatomy/layQuadrupedEarsArchetype";
 
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { prepareQuadrupedEarsArchetype } from "../internal/physical-properties/prepareQuadrupedEarsArchetype";
+import { layQuadrupedEarsArchetype } from "../internal/quadruped-anatomy/layQuadrupedEarsArchetype";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /**
  * Two dimensioned coarse pinna plates rooted in the head capsule.
@@ -70,7 +70,14 @@ export namespace AutoMovieArchetypeQuadrupedEars {
     color: string,
     totalShare?: number,
   ): void {
-    return layQuadrupedEarsArchetype<Id, Dimension>(builder, head, withers, profile, color, totalShare);
+    return layQuadrupedEarsArchetype<Id, Dimension>(
+      builder,
+      head,
+      withers,
+      profile,
+      color,
+      totalShare,
+    );
   }
 
   /** Admit complete roots once and retain the dimensions used for emission. */

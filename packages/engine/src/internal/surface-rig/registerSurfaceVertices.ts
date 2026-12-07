@@ -53,9 +53,7 @@ export function registerSurfaceVertices(
         cell: [Infinity, Infinity, Infinity, Infinity],
         write: (): void => undefined,
       };
-      writers.push((targets: Float64Array): void =>
-        created.write(targets, at),
-      );
+      writers.push((targets: Float64Array): void => created.write(targets, at));
       pending.set(sample.key, (entry = created));
     }
     for (let k: number = 0; k < 4; ++k)

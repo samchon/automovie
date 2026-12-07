@@ -1,12 +1,18 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionHumanSkydive, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanSkydive,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { FORWARD } from "./FORWARD";
 import type { ICanopy as ISkydivePathCanopy } from "./ICanopy";
 import type { ICanopyArc as ISkydivePathCanopyArc } from "./ICanopyArc";
-import { prepareArc as skydivePathPrepareArc } from "./prepareArc";
-import { FORWARD } from "./FORWARD";
-import { TURN } from "./TURN";
 import { SINK } from "./SINK";
+import { TURN } from "./TURN";
+import { prepareArc as skydivePathPrepareArc } from "./prepareArc";
 
 /**
  * Bind the known canopy arcs, keeping the live time inside each arc.

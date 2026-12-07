@@ -1,5 +1,8 @@
-import type { IAutoMoviePhysicalJoint, IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 /**
  * One joint, its segments by their bones' indices.

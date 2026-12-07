@@ -1,23 +1,39 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPreparedInput, IAutoMovieMotionHumanPosture, IAutoMovieHumanLimbGoal, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
-import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../prepared-tracks/IHumanLimbTrackKeys";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
+import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareHumanReachTrajectoryBlend } from "../reach-placement/prepareHumanReachTrajectoryBlend";
-import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-
-import type { ITrajectory } from "./ITrajectory";
-import type { IReachObservation } from "./IReachObservation";
 import type { IKeyedLimb } from "./IKeyedLimb";
-import { goalAtEntry } from "./goalAtEntry";
-import type { ITrajectoryKey } from "./ITrajectoryKey";
-import { prepareRidden } from "./prepareRidden";
 import type { IObservedReachFit } from "./IObservedReachFit";
+import type { IReachObservation } from "./IReachObservation";
+import type { ITrajectory } from "./ITrajectory";
+import type { ITrajectoryKey } from "./ITrajectoryKey";
+import { goalAtEntry } from "./goalAtEntry";
+import { prepareRidden } from "./prepareRidden";
 
 /**
  * A limb keyed along its trajectory: at rest on its entry goal at the

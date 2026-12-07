@@ -2,6 +2,7 @@ import type {
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
 } from "@automovie/interface";
+
 import type { IBlendedChannel } from "./IBlendedChannel";
 
 /**

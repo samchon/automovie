@@ -1,5 +1,4 @@
 import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
-
 import type { QuadrupedPosePlanAxial } from "./QuadrupedPosePlanAxial";
 
 /**

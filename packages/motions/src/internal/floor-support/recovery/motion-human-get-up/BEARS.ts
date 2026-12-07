@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
+
 import type { Bearing } from "./Bearing";
 
 /**

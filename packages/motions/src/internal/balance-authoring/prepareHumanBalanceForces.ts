@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -5,9 +9,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IHumanBalanceAppliedForce } from "./IHumanBalanceAppliedForce";
 import { prepareHeldHumanBalanceRead } from "./prepareHeldHumanBalanceRead";
 
@@ -32,7 +36,9 @@ export function prepareHumanBalanceForces(
   }
   if (force.type === "force") {
     const at: (t: number) => IAutoMovieVector3 = prepareFrame(force.at);
-    return (t: number): IHumanBalanceAppliedForce[] => [{ force: force.newtons, at: at(t) }];
+    return (t: number): IHumanBalanceAppliedForce[] => [
+      { force: force.newtons, at: at(t) },
+    ];
   }
   if (force.type === "weight") {
     const each: number =

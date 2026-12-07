@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createRefrigeratorArchetype } from "../internal/cabinet-and-appliance/createRefrigeratorArchetype";
 
 /** Public operations for Auto Movie Archetype Refrigerator. */

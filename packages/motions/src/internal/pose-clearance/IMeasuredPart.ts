@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 import type { IMeasuredPlacement } from "./IMeasuredPlacement";
 

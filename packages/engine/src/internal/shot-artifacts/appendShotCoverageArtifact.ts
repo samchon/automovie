@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngineMotionValidation";
-import { appendCameraIntentArtifact } from "./appendCameraIntentArtifact";
 import { pushViolation } from "../validation-shared/pushViolation";
+import { appendCameraIntentArtifact } from "./appendCameraIntentArtifact";
 
 /**
  * Inspect alternate-camera takes, their clips and camera intent metadata.

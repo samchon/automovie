@@ -1,6 +1,7 @@
 import type { IAutoMovieInspectionPickPoint } from "@automovie/interface";
-import { readInspectionNumber } from "./readInspectionNumber";
+
 import { list } from "./list";
+import { readInspectionNumber } from "./readInspectionNumber";
 
 /**
  * The `u:v` points of a comma-separated text, each fraction in [0, 1].

@@ -1,9 +1,15 @@
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSegment, IAutoMoviePose } from "@automovie/interface";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
-import { framed } from "./carry-human-holds/framed";
 import { CARRIED } from "./carry-human-holds/CARRIED";
 import { captured } from "./carry-human-holds/captured";
+import { framed } from "./carry-human-holds/framed";
 
 /**
  * The holds a person's actions left, each with its holding arm in the moving

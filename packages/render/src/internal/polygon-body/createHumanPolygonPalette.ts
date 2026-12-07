@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IHumanPolygonPalette } from "./IHumanPolygonPalette";
 import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
 

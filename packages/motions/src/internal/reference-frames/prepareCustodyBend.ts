@@ -25,13 +25,13 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { preparePoleVaultLinks } from "../pole-vault/preparePoleVaultLinks";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
-import { custodyBendTrackTimes } from "./custodyBendTrackTimes";
-import { prepareHumanPostureLinkFrame } from "./prepareHumanPostureLinkFrame";
 import type { ICustodyBendKey } from "./ICustodyBendKey";
 import { ORIGIN } from "./ORIGIN";
+import { ZERO } from "./ZERO";
+import { custodyBendTrackTimes } from "./custodyBendTrackTimes";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
-import { ZERO } from "./ZERO";
+import { prepareHumanPostureLinkFrame } from "./prepareHumanPostureLinkFrame";
 
 /**
  * Fit a fixed-length hinged pole between its plant and the displayed top grip.
@@ -156,7 +156,9 @@ export function prepareCustodyBend<Instant extends string>(
     end,
   ])].sort((a, b) => a - b);
   const keys: ICustodyBendKey[] = [];
-  const fitted: readonly ICustodyBendKey[] = times.map((time) => fit(time, chord(time)));
+  const fitted: readonly ICustodyBendKey[] = times.map((time) =>
+    fit(time, chord(time)),
+  );
   for (let i: number = 0; i + 1 < fitted.length; ++i) {
     const first: ICustodyBendKey = fitted[i]!;
     keys.push(first);

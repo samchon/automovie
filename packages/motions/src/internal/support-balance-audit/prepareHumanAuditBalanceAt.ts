@@ -1,5 +1,13 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import { prepareHumanSupportPatchPoint } from "../seeded-variation/prepareHumanSupportPatchPoint";
 import type { IBorne } from "./IBorne";
@@ -73,9 +81,7 @@ export function prepareHumanAuditBalanceAt(
       ...foot(bones).base(feet),
       ...open.map((b: IBorne): IAutoMovieVector3 => b.patch(bones)),
     ];
-    const a: IAutoMovieVector3 = centre(
-      before === t ? bones : bonesAt(before),
-    );
+    const a: IAutoMovieVector3 = centre(before === t ? bones : bonesAt(before));
     const b: IAutoMovieVector3 =
       after === before ? a : centre(after === t ? bones : bonesAt(after));
     const span: number = after - before;

@@ -1,14 +1,21 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
 import { findHumanPersonSlot, findHumanPropSlot } from "../../action-placement";
+import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
 import { preparePlaybackOrdinals } from "../../performance-playback/preparePlaybackOrdinals";
-import { refuseHumanMissing } from "../refuseHumanMissing";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { CarrierBones } from "../CarrierBones";
+import type { Hand } from "../Hand";
+import { groupDisplayRows } from "../groupDisplayRows";
+import { refuseHumanMissing } from "../refuseHumanMissing";
+import { unavailable } from "../unavailable";
 import type { ContactEvent } from "./ContactEvent";
 import type { DisplayedContact } from "./DisplayedContact";
-import type { Hand } from "../Hand";
 import type { IPersonDemand } from "./IPersonDemand";
 import type { IPropDemand } from "./IPropDemand";
 import type { IPropSample } from "./IPropSample";
@@ -17,20 +24,16 @@ import type { ISupportSample } from "./ISupportSample";
 import type { PlacedContact } from "./PlacedContact";
 import type { Show } from "./Show";
 import { bindDisplaySite } from "./bindDisplaySite";
-import { groupDisplayRows } from "../groupDisplayRows";
+import type { IBoundContact } from "./prepare-human-display-batch/IBoundContact";
+import type { IDisplaySample } from "./prepare-human-display-batch/IDisplaySample";
+import { admitDisplayPropFrame } from "./prepare-human-display-batch/admitDisplayPropFrame";
+import { materialPoint } from "./prepare-human-display-batch/materialPoint";
 import { prepareDisplayContacts } from "./prepareDisplayContacts";
 import { prepareDisplayEffector } from "./prepareDisplayEffector";
 import { prepareDisplayEvents } from "./prepareDisplayEvents";
 import { prepareDisplayPerson } from "./prepareDisplayPerson";
 import { prepareDisplayPersonSupport } from "./prepareDisplayPersonSupport";
 import { prepareDisplayProp } from "./prepareDisplayProp";
-import { unavailable } from "../unavailable";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
-
-import type { IBoundContact } from "./prepare-human-display-batch/IBoundContact";
-import type { IDisplaySample } from "./prepare-human-display-batch/IDisplaySample";
-import { admitDisplayPropFrame } from "./prepare-human-display-batch/admitDisplayPropFrame";
-import { materialPoint } from "./prepare-human-display-batch/materialPoint";
 
 /** Bind one display demand to stable actor and prop ordinals and sample it by time. */
 export function prepareHumanDisplayBatch(
@@ -206,7 +209,10 @@ export function prepareHumanDisplayBatch(
           }),
         });
       else {
-        const support = prepareDisplayPersonSupport(personAt(supporting), declared);
+        const support = prepareDisplayPersonSupport(
+          personAt(supporting),
+          declared,
+        );
         contacts.push({
           window,
           person,

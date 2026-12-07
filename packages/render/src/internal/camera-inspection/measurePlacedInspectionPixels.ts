@@ -1,7 +1,8 @@
 import { Object3D } from "three";
+
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
 
 /**
  * Measure native isolated and visible pixels for a unique semantic root.

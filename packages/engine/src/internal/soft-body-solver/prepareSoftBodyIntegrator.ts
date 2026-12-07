@@ -37,12 +37,12 @@ import {
 import {
   softBodyBonesByIndex,
 } from "../soft-body-boundary/softBodyBonesByIndex";
-import {
-  prepareSoftBodyContactProjection,
-} from "../soft-body-colliders/prepareSoftBodyContactProjection";
 import type {
   SoftBodyContactProjection,
 } from "../soft-body-colliders/SoftBodyContactProjection";
+import {
+  prepareSoftBodyContactProjection,
+} from "../soft-body-colliders/prepareSoftBodyContactProjection";
 import {
   prepareIndexedClothSelfContact,
 } from "../soft-body-contact/prepareIndexedClothSelfContact";
@@ -58,9 +58,6 @@ import {
 import {
   prepareHeldSoftBodyLoads,
 } from "../soft-body-held-loads/prepareHeldSoftBodyLoads";
-import {
-  indexedSoftBodyEdges,
-} from "../soft-body-lattice/indexedSoftBodyEdges";
 import type {
   ISoftBodyDomainOrCloth,
 } from "../soft-body-lattice/ISoftBodyDomainOrCloth";
@@ -68,6 +65,9 @@ import type { ISoftBodyEdge } from "../soft-body-lattice/ISoftBodyEdge";
 import {
   SOFT_BODY_NEIGHBOURS,
 } from "../soft-body-lattice/SOFT_BODY_NEIGHBOURS";
+import {
+  indexedSoftBodyEdges,
+} from "../soft-body-lattice/indexedSoftBodyEdges";
 import { softBodyEdges } from "../soft-body-lattice/softBodyEdges";
 import { softBodyNeighbourOf } from "../soft-body-lattice/softBodyNeighbourOf";
 import {
@@ -130,6 +130,7 @@ import type { ISoftBodyIntegrator } from "./ISoftBodyIntegrator";
 import type { ISoftBodyMovingMass } from "./ISoftBodyMovingMass";
 import type { ISoftBodySkinned } from "./ISoftBodySkinned";
 import type { ISoftBodyTethered } from "./ISoftBodyTethered";
+import { SOFT_BODY_NO_LOADS } from "./SOFT_BODY_NO_LOADS";
 import {
   prepareGatherSoftBodyCorrections,
 } from "./prepareGatherSoftBodyCorrections";
@@ -137,7 +138,6 @@ import {
   prepareSoftBodyCompliantSweepSolve,
 } from "./prepareSoftBodyCompliantSweepSolve";
 import { saveSoftBodyCheckpoint } from "./saveSoftBodyCheckpoint";
-import { SOFT_BODY_NO_LOADS } from "./SOFT_BODY_NO_LOADS";
 
 /** Prepare fixed topology and open an independent integration. */
 export function prepareSoftBodyIntegrator(
@@ -154,7 +154,9 @@ export function prepareSoftBodyIntegrator(
     ? null
     : domain;
   const topology: IIndexedSoftClothTopology | null =
-    indexed === null ? null : admittedTopology ?? prepareIndexedSoftCloth(indexed);
+    indexed === null
+      ? null
+      : (admittedTopology ?? prepareIndexedSoftCloth(indexed));
   const columns: number = lattice?.lattice.columns ?? 0;
   const rows: number = lattice?.lattice.rows ?? 0;
   const count: number = softBodyParticleCount(domain);
@@ -402,9 +404,10 @@ export function prepareSoftBodyIntegrator(
     .map((anchor: IAutoMovieSoftAnchor): number => anchor.particle);
   const movingMass: ISoftBodyMovingMass[] = moving.map(
     (particle: number): ISoftBodyMovingMass => ({
-    particle,
-    inverseMass: 1 / masses[particle]!,
-  }));
+      particle,
+      inverseMass: 1 / masses[particle]!,
+    }),
+  );
 
   const gravity: IAutoMovieVector3 = domain.solver.gravity;
   const draught: IAutoMovieVector3 = softBodyWindAxis(domain);
@@ -458,8 +461,8 @@ export function prepareSoftBodyIntegrator(
     const free: Uint8Array<ArrayBuffer> = new Uint8Array(count);
     const boundaryAnchors: (IAutoMovieSoftBodyResolvedAnchor | undefined)[] | null =
       first === null
-      ? null
-      : new Array<IAutoMovieSoftBodyResolvedAnchor | undefined>(count);
+        ? null
+        : new Array<IAutoMovieSoftBodyResolvedAnchor | undefined>(count);
     const boundaryReleased: Uint8Array<ArrayBuffer> | null =
       first === null ? null : new Uint8Array(count);
     const skinTargets:
@@ -627,12 +630,10 @@ export function prepareSoftBodyIntegrator(
         if (compliant !== null)
         compliant.sweep({ predicted, inverseMass, lambda });
         else {
-          const correction: Float64Array<ArrayBufferLike> = gatherCorrections!(
-            {
-              predicted,
-              inverseMass,
-            },
-          );
+          const correction: Float64Array<ArrayBufferLike> = gatherCorrections!({
+            predicted,
+            inverseMass,
+          });
           for (let value: number = 0; value < predicted.length; ++value)
           predicted[value] += correction[value];
         }

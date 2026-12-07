@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { HUMAN_TOUCH_SOCIAL_FIRM_PRESS } from "./presets/HUMAN_TOUCH_SOCIAL_FIRM_PRESS";
 

@@ -1,5 +1,5 @@
-import type { IInstancedGeometry } from "./IInstancedGeometry";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IInstancedGeometry } from "./IInstancedGeometry";
 
 /**
  * Rigid prototype geometry with the cycle baked after its rest-space

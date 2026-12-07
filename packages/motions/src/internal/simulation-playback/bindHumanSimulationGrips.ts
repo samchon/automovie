@@ -1,20 +1,24 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanContactWindow, AutoMovieHumanoidBone } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPerformance,
+} from "@automovie/interface";
 
-import type { IHumanSimulationMember } from "./IHumanSimulationMember";
-import type { IClock as IBindHumanSimulationGripsClock } from "./bind-human-simulation-grips/IClock";
-import type { IGrip as IBindHumanSimulationGripsGrip } from "./bind-human-simulation-grips/IGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../law/personContactSupport";
-import type { IGripping } from "./bind-human-simulation-grips/IGripping";
-import { prepareGripping } from "./bind-human-simulation-grips/prepareGripping";
-import { steps } from "./bind-human-simulation-grips/steps";
+import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import type { IArm } from "./bind-human-simulation-grips/IArm";
+import type { IClock as IBindHumanSimulationGripsClock } from "./bind-human-simulation-grips/IClock";
+import type { IGrip as IBindHumanSimulationGripsGrip } from "./bind-human-simulation-grips/IGrip";
+import type { IGripping } from "./bind-human-simulation-grips/IGripping";
 import { LEFT_ARM } from "./bind-human-simulation-grips/LEFT_ARM";
 import { RIGHT_ARM } from "./bind-human-simulation-grips/RIGHT_ARM";
-import { nearest } from "./bind-human-simulation-grips/nearest";
 import { colliders } from "./bind-human-simulation-grips/colliders";
+import { nearest } from "./bind-human-simulation-grips/nearest";
+import { prepareGripping } from "./bind-human-simulation-grips/prepareGripping";
 import { rides } from "./bind-human-simulation-grips/rides";
+import { steps } from "./bind-human-simulation-grips/steps";
 
 /**
  * The grips one simulated performer holds on another inside a window, each as

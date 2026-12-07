@@ -1,4 +1,11 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanReach } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
 import type { IHumanReachTrajectoryGoal } from "../IHumanReachTrajectoryGoal";

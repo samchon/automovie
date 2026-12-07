@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IStationeryDrawParams } from "../internal/handheld-accessories/IStationeryDrawParams";
-
 import { createPenArchetype } from "../internal/handheld-accessories/createPenArchetype";
 
 /** Constructs a pen with a precision grasp and an axial tip. */

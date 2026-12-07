@@ -11,7 +11,5 @@ export function received(
   normal: IAutoMovieVector3,
   sign: number,
 ): number {
-  return impulse
-    ? Math.max(0, sign * dot(normal, impulse))
-    : 0;
+  return impulse ? Math.max(0, sign * dot(normal, impulse)) : 0;
 }

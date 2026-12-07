@@ -1,11 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 
 import { arcManoeuvreArchetype } from "../internal/trajectory/arcManoeuvreArchetype";
-import { wheelManoeuvreArchetype } from "../internal/trajectory/wheelManoeuvreArchetype";
-import { stationManoeuvreArchetype } from "../internal/trajectory/stationManoeuvreArchetype";
-import { followManoeuvreArchetype } from "../internal/trajectory/followManoeuvreArchetype";
 import { facingManoeuvreArchetype } from "../internal/trajectory/facingManoeuvreArchetype";
+import { followManoeuvreArchetype } from "../internal/trajectory/followManoeuvreArchetype";
+import { stationManoeuvreArchetype } from "../internal/trajectory/stationManoeuvreArchetype";
+import { wheelManoeuvreArchetype } from "../internal/trajectory/wheelManoeuvreArchetype";
+import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 
 /**
  * Timed paths for mounted manoeuvres, as samples

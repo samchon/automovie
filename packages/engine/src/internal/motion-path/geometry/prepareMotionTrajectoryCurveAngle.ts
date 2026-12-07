@@ -1,7 +1,7 @@
-import { blossCurvatureShare } from "./blossCurvatureShare";
-import { blossShareIntegral } from "./blossShareIntegral";
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
+import { blossCurvatureShare } from "./blossCurvatureShare";
+import { blossShareIntegral } from "./blossShareIntegral";
 
 /**
  * The travel angle at a ground distance into a clothoid or Bloss row,

@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeHammerThrow } from "../../sport/AutoMovieArchetypeHammerThrow";
 import { HAMMER_THROW_BANDS } from "./HAMMER_THROW_BANDS";
 import { HAMMER_THROW_HANDLE } from "./HAMMER_THROW_HANDLE";
@@ -61,16 +57,8 @@ export function createHammerThrowArchetype(
   builder.rod(
     "handle",
     HAMMER_THROW_HANDLE / 2,
-    AutoMovieEngineVector3.create(
-      -HAMMER_THROW_HANDLE_WIDTH / 2,
-      top,
-      0,
-    ),
-    AutoMovieEngineVector3.create(
-      HAMMER_THROW_HANDLE_WIDTH / 2,
-      top,
-      0,
-    ),
+    AutoMovieEngineVector3.create(-HAMMER_THROW_HANDLE_WIDTH / 2, top, 0),
+    AutoMovieEngineVector3.create(HAMMER_THROW_HANDLE_WIDTH / 2, top, 0),
     { color: "#2c2f33" },
   );
   builder.affordance({

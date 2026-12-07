@@ -1,8 +1,11 @@
-import type { IAutoMovieHumanSternalNotch, IAutoMovieHumanTrunkFeatureFrame } from "@automovie/interface";
-import { HUMAN_STERNAL_NOTCH_CLEARANCE } from "./HUMAN_STERNAL_NOTCH_CLEARANCE";
-import { HUMAN_STERNAL_NOTCH_PROFILE_UPPER } from "../sternal-notch-profile/HUMAN_STERNAL_NOTCH_PROFILE_UPPER";
-import { humanTrunkFeatureFrameMidline } from "../../trunk/trunk-feature-frame/humanTrunkFeatureFrameMidline";
+import type {
+  IAutoMovieHumanSternalNotch,
+  IAutoMovieHumanTrunkFeatureFrame,
+} from "@automovie/interface";
 
+import { humanTrunkFeatureFrameMidline } from "../../trunk/trunk-feature-frame/humanTrunkFeatureFrameMidline";
+import { HUMAN_STERNAL_NOTCH_PROFILE_UPPER } from "../sternal-notch-profile/HUMAN_STERNAL_NOTCH_PROFILE_UPPER";
+import { HUMAN_STERNAL_NOTCH_CLEARANCE } from "./HUMAN_STERNAL_NOTCH_CLEARANCE";
 
 /**
  * The notch's frame under a neck ring.

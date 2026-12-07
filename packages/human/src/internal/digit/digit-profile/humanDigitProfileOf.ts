@@ -1,16 +1,23 @@
-import type { IAutoMovieHumanDigitCrease, IAutoMovieHumanDigitJointRelief, IAutoMovieHumanDigitProfile, IAutoMovieHumanDigitSection, IAutoMovieHumanHandWindow, IAutoMovieHumanNailPlate } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDigitCrease,
+  IAutoMovieHumanDigitJointRelief,
+  IAutoMovieHumanDigitProfile,
+  IAutoMovieHumanDigitSection,
+  IAutoMovieHumanHandWindow,
+  IAutoMovieHumanNailPlate,
+} from "@automovie/interface";
+
 import { HUMAN_HAND_WINDOW_PULP } from "../../hand/hand-window/HUMAN_HAND_WINDOW_PULP";
+import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
+import { humanHandWindowMass } from "../../hand/hand-window/humanHandWindowMass";
+import { humanSeamCarveDent } from "../../seam/seam-carve/humanSeamCarveDent";
+import { humanSeamUnionBump } from "../../seam/seam-union/humanSeamUnionBump";
 import { humanDigitCreaseDepth } from "../digit-crease/humanDigitCreaseDepth";
 import { humanDigitJointReliefHeight } from "../digit-joint-relief/humanDigitJointReliefHeight";
+import { humanNailFoldHeight } from "../nail-fold/humanNailFoldHeight";
 import { humanDigitProfileCreasesOf } from "./humanDigitProfileCreasesOf";
 import { humanDigitProfilePlateOf } from "./humanDigitProfilePlateOf";
 import { humanDigitProfileReadDigitJointRadius } from "./humanDigitProfileReadDigitJointRadius";
-import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
-import { humanHandWindowMass } from "../../hand/hand-window/humanHandWindowMass";
-import { humanNailFoldHeight } from "../nail-fold/humanNailFoldHeight";
-import { humanSeamCarveDent } from "../../seam/seam-carve/humanSeamCarveDent";
-import { humanSeamUnionBump } from "../../seam/seam-union/humanSeamUnionBump";
-
 
 /**
  * The section shape at every arc length.
@@ -26,12 +33,17 @@ export function humanDigitProfileOf(
   const reliefs: IAutoMovieHumanDigitJointRelief.IInput[] = input.joints.map(
     (at: number): IAutoMovieHumanDigitJointRelief.IInput => ({
       at,
-      half: Math.max(1, input.softness * humanDigitProfileReadDigitJointRadius(input, at)),
+      half: Math.max(
+        1,
+        input.softness * humanDigitProfileReadDigitJointRadius(input, at),
+      ),
       radius: humanDigitProfileReadDigitJointRadius(input, at),
     }),
   );
 
-  const creases: IAutoMovieHumanDigitCrease.IInput[] = humanDigitProfileCreasesOf(input);
+  const creases: IAutoMovieHumanDigitCrease.IInput[] = humanDigitProfileCreasesOf(
+    input,
+  );
 
   // The pulp's middle halfway from the distal joint to the apex.
   const distal: number = input.length - j1;
@@ -70,16 +82,8 @@ export function humanDigitProfileOf(
     // `AutoMovieHumanSeamCarve`).
     const w: number = humanSeamUnionBump(w0, swell);
     const palmar: number = humanSeamUnionBump(
-      humanSeamCarveDent(
-        humanSeamUnionBump(p0, swell),
-        -groove,
-      ),
-      humanHandWindowMass(
-        HUMAN_HAND_WINDOW_PULP,
-        pad,
-        at - middle,
-        0,
-      ),
+      humanSeamCarveDent(humanSeamUnionBump(p0, swell), -groove),
+      humanHandWindowMass(HUMAN_HAND_WINDOW_PULP, pad, at - middle, 0),
     );
     const dorsal: number = humanSeamUnionBump(
       humanSeamUnionBump(d0, swell),
@@ -90,9 +94,7 @@ export function humanDigitProfileOf(
     // share is the plate's curvature over the half ellipse's, d / w^2,
     // weighed in by a window over the plate's length.
     const weight: number =
-      Math.abs(u - 0.5) < 0.5
-        ? humanHandWindowBump((u - 0.5) / 0.5).value
-        : 0;
+      Math.abs(u - 0.5) < 0.5 ? humanHandWindowBump((u - 0.5) / 0.5).value : 0;
     const plateApex: number = Math.min(
       APEX_MAX,
       Math.max(APEX_MIN, (plateCurvature * w * w) / dorsal),

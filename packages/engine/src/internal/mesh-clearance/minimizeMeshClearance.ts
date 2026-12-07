@@ -1,4 +1,10 @@
-import type { IAutoMovieMesh, IAutoMovieMeshClearanceWitness, IAutoMovieMinimizeMeshClearance, IAutoMovieQuadraticRow } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshClearanceWitness,
+  IAutoMovieMinimizeMeshClearance,
+  IAutoMovieQuadraticRow,
+} from "@automovie/interface";
+
 import { solveBoundedDisplacement } from "../quadratic-program/solveBoundedDisplacement";
 import type { IMinimizeMeshClearanceConstraint } from "./IMinimizeMeshClearanceConstraint";
 import type { IMinimizeMeshClearanceMeasuredItem } from "./IMinimizeMeshClearanceMeasuredItem";

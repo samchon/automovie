@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionProfileTrapezoid,
 } from "@automovie/interface";
 
-import { createStationaryMotionProfileState } from "./createStationaryMotionProfileState";
 import type { IMotionRestLayout } from "./IMotionRestLayout";
+import { createStationaryMotionProfileState } from "./createStationaryMotionProfileState";
 import { prepareMotionRestJerkLimited } from "./prepareMotionRestJerkLimited";
 import { prepareMotionRestSample } from "./prepareMotionRestSample";
 import { prepareMotionRestTrapezoid } from "./prepareMotionRestTrapezoid";
@@ -22,7 +22,10 @@ export function prepareRestMotionProfile(
   const start: number = profile.start;
   const distance: number = Math.abs(to - from);
   const rate: number = requirePositiveMotionProfileValue("rate", profile.rate);
-  const acceleration: number = requirePositiveMotionProfileValue("acceleration", profile.acceleration);
+  const acceleration: number = requirePositiveMotionProfileValue(
+    "acceleration",
+    profile.acceleration,
+  );
   const layout: IMotionRestLayout =
     profile.type === "trapezoid"
       ? prepareMotionRestTrapezoid(distance, rate, acceleration)

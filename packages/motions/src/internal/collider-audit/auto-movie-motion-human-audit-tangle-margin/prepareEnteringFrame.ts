@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { EnteringFrame as AutoMovieMotionHumanAuditTangleMarginEnteringFrame } from "./EnteringFrame";
-import type { Centre } from "./Centre";
 import { prepareCentre as autoMovieMotionHumanAuditTangleModelPrepareCentre } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareCentre";
+import type { Centre } from "./Centre";
+import type { EnteringFrame as AutoMovieMotionHumanAuditTangleMarginEnteringFrame } from "./EnteringFrame";
 import type { IEnteringFrame as IAutoMovieMotionHumanAuditTangleMarginEnteringFrame } from "./IEnteringFrame";
 
 /**

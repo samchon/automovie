@@ -1,9 +1,13 @@
-import type { IAutoMovieMesh, IAutoMovieMeshWinding } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshWinding,
+} from "@automovie/interface";
+
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import { onTriangle } from "./onTriangle";
 import { PLANE_NORMAL_EPSILON } from "./PLANE_NORMAL_EPSILON";
 import { STRIDE } from "./STRIDE";
 import { SURFACE_EPSILON } from "./SURFACE_EPSILON";
+import { onTriangle } from "./onTriangle";
 
 export function createMeshWindingQuery(
   mesh: IAutoMovieMesh,

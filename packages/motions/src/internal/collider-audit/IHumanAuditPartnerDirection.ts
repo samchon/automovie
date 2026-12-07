@@ -1,7 +1,7 @@
-import type { IEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
-import type { IReading } from "./auto-movie-motion-human-audit-tangle-margin/IReading";
 import type { IHumanAuditPartnerPlaced } from "./IHumanAuditPartnerPlaced";
 import type { IHumanAuditPartnerRecord } from "./IHumanAuditPartnerRecord";
+import type { IEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
+import type { IReading } from "./auto-movie-motion-human-audit-tangle-margin/IReading";
 
 /**
  * One direction of the reading, the first person's probes in the second's

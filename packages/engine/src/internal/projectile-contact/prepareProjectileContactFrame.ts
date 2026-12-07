@@ -1,7 +1,13 @@
-import type { IAutoMovieProjectile, IAutoMovieVector3, IAutoMovieResolveContactEvents, IAutoMovieProjectileState } from "@automovie/interface";
-import { add } from "../vectors/vector3";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileState,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
 import { rotateVector } from "../rotation/quaternion";
+import { add } from "../vectors/vector3";
 
 /** Bind the swept endpoints when the query needs the flight state. */
 export function prepareProjectileContactFrame(
@@ -19,10 +25,7 @@ export function prepareProjectileContactFrame(
     const { position, rotation }: IAutoMovieProjectileState = at(seconds);
     return {
       position,
-      tail: add(
-        position,
-        rotateVector(rotation!, offset),
-      ),
+      tail: add(position, rotateVector(rotation!, offset)),
     };
   };
 }

@@ -1,7 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { knot } from "./knot";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IBlend } from "./IBlend";
+import { knot } from "./knot";
 import { prepareBlend } from "./prepareBlend";
 
 /**

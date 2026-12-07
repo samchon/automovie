@@ -2,4 +2,7 @@
  *
  * https://www.cs.toronto.edu/~wayne/research/papers/enright.pdf
  */
-export const MOTION_TRAJECTORY_DEFECT_NODES: readonly [number, number] = [43 / 50, 93 / 100];
+export const MOTION_TRAJECTORY_DEFECT_NODES: readonly [number, number] = [
+  43 / 50,
+  93 / 100,
+];

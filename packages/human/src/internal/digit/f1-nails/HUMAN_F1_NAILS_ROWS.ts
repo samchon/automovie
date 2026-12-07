@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanF1Nails } from "@automovie/interface";
+
 import { HUMAN_F1_NAIL_PLATE } from "../f1-nails-data/HUMAN_F1_NAIL_PLATE";
 import { createHumanF1FingernailRow } from "../f1-nails-data/createHumanF1FingernailRow";
 import { createHumanF1ToenailRow } from "../f1-nails-data/createHumanF1ToenailRow";

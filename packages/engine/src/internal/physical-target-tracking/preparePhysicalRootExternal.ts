@@ -6,8 +6,8 @@ import type {
 import type {
   AutoMovieEnginePhysicsTrackingTypes,
 } from "../../physics/AutoMovieEnginePhysicsTrackingTypes";
-import { add, length, scale, subtract } from "../vectors/vector3";
 import { preparePhysicalTrackingForce } from "../physical-tracking/preparePhysicalTrackingForce";
+import { add, length, scale, subtract } from "../vectors/vector3";
 
 export function preparePhysicalRootExternal(
   fixed: Pick<
@@ -49,10 +49,7 @@ export function preparePhysicalRootExternal(
     const position: IAutoMovieVector3 = base.translation();
     let force: IAutoMovieVector3 = forceAt(
       subtract(input.rootGoal, position),
-      subtract(
-        base.velocityAtPoint(position),
-        input.rootIntent.velocity,
-      ),
+      subtract(base.velocityAtPoint(position), input.rootIntent.velocity),
       mass,
       body.rootStiffness * strength,
       body.rootDamping * strength,

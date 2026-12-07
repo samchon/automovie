@@ -14,11 +14,12 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanJacobianTwist } from "./prepareHumanJacobianTwist";
-import { prepareReadHumanJacobian } from "./prepareReadHumanJacobian";
+
 import {
   prepareSolveHumanArmShoulder,
 } from "../../arm-placement/prepareSolveHumanArmShoulder";
+import { prepareHumanJacobianTwist } from "./prepareHumanJacobianTwist";
+import { prepareReadHumanJacobian } from "./prepareReadHumanJacobian";
 
 /*
  * The analytic Jacobian of the arm planner's coordinates: for each free

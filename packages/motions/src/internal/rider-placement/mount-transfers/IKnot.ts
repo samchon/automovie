@@ -1,4 +1,9 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieSwivelSeed, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The geometry the native contact fit placed at one stance knot.

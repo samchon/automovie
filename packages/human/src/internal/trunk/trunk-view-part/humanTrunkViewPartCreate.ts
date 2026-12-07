@@ -1,7 +1,11 @@
-import type { IAutoMovieHumanSourceRealization, IAutoMovieHumanTrunkViewPart, IAutoMovieHumanTrunkViews } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSourceRealization,
+  IAutoMovieHumanTrunkViewPart,
+  IAutoMovieHumanTrunkViews,
+} from "@automovie/interface";
+
 import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
 import { humanTrunkViewPartDefine } from "./humanTrunkViewPartDefine";
-
 
 /**
  * Build the trunk base from its views.

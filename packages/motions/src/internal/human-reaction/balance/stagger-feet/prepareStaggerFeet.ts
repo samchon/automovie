@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -5,39 +9,10 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IWalkFootEnd } from "../../../walk-foot-contacts/IWalkFootEnd";
-import type {
-  IWalkReachGround,
-} from "../../../walking-terrain/IWalkReachGround";
-import type { IStaggerDorsalFoot } from "../IStaggerDorsalFoot";
-import type { IStaggerDorsalPlant } from "../IStaggerDorsalPlant";
-import type { IStaggerDorsalSwing } from "../IStaggerDorsalSwing";
-import type {
-  IStaggerRecoveryStep,
-} from "../stagger-recover/IStaggerRecoveryStep";
-import type { IStaggerRecovery } from "../stagger-recover/IStaggerRecovery";
-import type {
-  IStaggerRecoveryFoot,
-} from "../stagger-recover/IStaggerRecoveryFoot";
-import type { ISolveResult } from "./ISolveResult";
-import type { ISolveTrunk } from "./ISolveTrunk";
-import type { StaggerFeet } from "../StaggerFeet";
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import {
-  prepareWalkFootSwing,
-} from "../../../walk-foot-contacts/prepareWalkFootSwing";
-import {
-  prepareWalkReachGround,
-} from "../../../walking-terrain/prepareWalkReachGround";
+
 import {
   prepareWalkReachHeldTilt,
 } from "../../../locomotion/prepareWalkReachHeldTilt";
-import {
-  prepareWalkReachPelvis,
-} from "../../../walking-terrain/prepareWalkReachPelvis";
 import {
   walkReachPrepareSwing,
 } from "../../../locomotion/walkReachPrepareSwing";
@@ -47,21 +22,47 @@ import {
 import {
   readStrikingEntryFeet,
 } from "../../../striking-target/readStrikingEntryFeet";
+import type { IWalkFootEnd } from "../../../walk-foot-contacts/IWalkFootEnd";
+import {
+  prepareWalkFootSwing,
+} from "../../../walk-foot-contacts/prepareWalkFootSwing";
+import type {
+  IWalkReachGround,
+} from "../../../walking-terrain/IWalkReachGround";
+import {
+  prepareWalkReachGround,
+} from "../../../walking-terrain/prepareWalkReachGround";
+import {
+  prepareWalkReachPelvis,
+} from "../../../walking-terrain/prepareWalkReachPelvis";
+import type { IStaggerDorsalFoot } from "../IStaggerDorsalFoot";
+import type { IStaggerDorsalPlant } from "../IStaggerDorsalPlant";
+import type { IStaggerDorsalSwing } from "../IStaggerDorsalSwing";
+import type { StaggerBendAxis } from "../StaggerBendAxis";
+import type { StaggerFeet } from "../StaggerFeet";
 import { prepareStaggerDorsal } from "../prepareStaggerDorsal";
+import { readStaggerStandingFeet } from "../readStaggerStandingFeet";
 import {
   STAGGER_FOOT_CLEARANCE,
 } from "../stagger-bounds/STAGGER_FOOT_CLEARANCE";
 import { STAGGER_FOOT_LIFT } from "../stagger-bounds/STAGGER_FOOT_LIFT";
 import { readStaggerRise } from "../stagger-knots/readStaggerRise";
-import { readStaggerStandingFeet } from "../readStaggerStandingFeet";
-import { staggerLean } from "../staggerLean";
+import type { IStaggerRecovery } from "../stagger-recover/IStaggerRecovery";
+import type {
+  IStaggerRecoveryFoot,
+} from "../stagger-recover/IStaggerRecoveryFoot";
+import type {
+  IStaggerRecoveryStep,
+} from "../stagger-recover/IStaggerRecoveryStep";
 import {
   prepareStaggerRecoveryFoot,
 } from "../stagger-recover/prepareStaggerRecoveryFoot";
+import { staggerLean } from "../staggerLean";
 import { staggerSwingBow } from "../staggerSwingBow";
-import { prepareSwungAt } from "./prepare-stagger-feet/prepareSwungAt";
+import type { ISolveResult } from "./ISolveResult";
+import type { ISolveTrunk } from "./ISolveTrunk";
 import type { IStaggerFeetStep } from "./prepare-stagger-feet/IStaggerFeetStep";
-import type { StaggerBendAxis } from "../StaggerBendAxis";
+import { prepareSwungAt } from "./prepare-stagger-feet/prepareSwungAt";
 
 /**
  * Prepare one plan's feet on its body, entry posture and recovery.

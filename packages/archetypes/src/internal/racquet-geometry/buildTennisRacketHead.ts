@@ -2,6 +2,7 @@ import { AutoMovieEnginePlanarRegion } from "@automovie/engine";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
 import type { ITennisRacketHeadResult } from "./ITennisRacketHeadResult";
+import type { ITennisStripMesh } from "./ITennisStripMesh";
 import { TENNIS_RACKET_HEAD_BOTTOM_STATION } from "./TENNIS_RACKET_HEAD_BOTTOM_STATION";
 import { TENNIS_RACKET_HEAD_RIM_STATIONS } from "./TENNIS_RACKET_HEAD_RIM_STATIONS";
 import { TENNIS_RACKET_HEAD_RIM_WIDTH } from "./TENNIS_RACKET_HEAD_RIM_WIDTH";
@@ -11,7 +12,6 @@ import { TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH } from "./TENNIS_RACKET_HEAD_STRIN
 import { TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH } from "./TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH";
 import { appendTennisStrip } from "./appendTennisStrip";
 import { createTennisStripMesh } from "./createTennisStripMesh";
-import type { ITennisStripMesh } from "./ITennisStripMesh";
 
 /**
  * Build a composite rim with a split throat and a Babolat-style 16 by 19 string

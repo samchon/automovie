@@ -1,12 +1,21 @@
-import type { IAutoMovieFitPhysicalWholeBodyTarget, IAutoMoviePhysicalJoint, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieSolvePhysicalArticulationTargets, IAutoMovieVector3 } from "@automovie/interface";
-import { add, scale, subtract } from "../vectors/vector3";
+import type {
+  IAutoMovieFitPhysicalWholeBodyTarget,
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMovieRigidTransform,
+  IAutoMovieSolvePhysicalArticulationTargets,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareSolvePhysicalArticulationTargets } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
+import { rerootPhysicalProfile } from "../physical-profile/rerootPhysicalProfile";
 import {
   inverse as inverseQuaternion,
   multiply,
   rotateVector,
 } from "../rotation/quaternion";
-import { prepareSolvePhysicalArticulationTargets } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
-import { rerootPhysicalProfile } from "../physical-profile/rerootPhysicalProfile";
+import { add, scale, subtract } from "../vectors/vector3";
 import type { IFitPhysicalWholeBodyTargetFixed } from "./IFitPhysicalWholeBodyTargetFixed";
 import type { IFitPhysicalWholeBodyTargetMoment } from "./IFitPhysicalWholeBodyTargetMoment";
 import { alongFitPhysicalWholeBodyTarget } from "./alongFitPhysicalWholeBodyTarget";
@@ -79,7 +88,9 @@ export function prepareFitPhysicalWholeBodyTarget(
   ];
   return ({ targets: authored, goal, support }) => {
     const held: IAutoMovieRigidTransform = authored[input.support.bone]!;
-    const frame: IAutoMovieRigidTransform["rotation"] = alongFitPhysicalWholeBodyTarget(support.normal);
+    const frame: IAutoMovieRigidTransform["rotation"] = alongFitPhysicalWholeBodyTarget(
+      support.normal,
+    );
     const inverse: IAutoMovieRigidTransform["rotation"] =
       inverseQuaternion(held.rotation);
 
@@ -125,23 +136,14 @@ export function prepareFitPhysicalWholeBodyTarget(
     ): number[] {
       const pose: IAutoMovieRigidTransform = poses[goal.bone]!;
       const error: IAutoMovieVector3 = subtract(
-        add(
-          pose.position,
-          rotateVector(
-            pose.rotation,
-            goal.localPoint,
-          ),
-        ),
+        add(pose.position, rotateVector(pose.rotation, goal.localPoint)),
         goal.point,
       );
       const approach: typeof goal.approach = goal.approach;
       const turned: IAutoMovieVector3 = approach
         ? scale(
             subtract(
-              rotateVector(
-                pose.rotation,
-                approach.localDirection,
-              ),
+              rotateVector(pose.rotation, approach.localDirection),
               approach.direction,
             ),
             approach.weight,
@@ -150,17 +152,15 @@ export function prepareFitPhysicalWholeBodyTarget(
       return [error.x, error.y, error.z, turned.x, turned.y, turned.z];
     }
     const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult =
-      prepareSolvePhysicalArticulationTargets({ profile, bones: moving })(
-        {
-          targets: {
-            ...authored,
-            [pivot]: { position: { ...support.point }, rotation: frame },
-          },
-          measure,
-          iterations: input.iterations,
-          tolerance: input.tolerance,
+      prepareSolvePhysicalArticulationTargets({ profile, bones: moving })({
+        targets: {
+          ...authored,
+          [pivot]: { position: { ...support.point }, rotation: frame },
         },
-      );
+        measure,
+        iterations: input.iterations,
+        tolerance: input.tolerance,
+      });
     const rows: number[] = measure(solved.targets);
     const { [pivot]: _pivot, ...targets } = solved.targets;
     return {

@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanDefault, IAutoMoviePose, IAutoMovieMotionHumanHand, IAutoMovieVector3, AutoMovieHumanDigit, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
+import type {
+  AutoMovieHumanDigit,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { Goals } from "./Goals";
 import type { IDigitMiss } from "./IDigitMiss";

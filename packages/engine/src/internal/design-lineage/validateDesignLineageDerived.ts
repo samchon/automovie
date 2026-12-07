@@ -10,8 +10,8 @@ import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEn
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
 import { appendGraphCycles } from "../validation-shared/appendGraphCycles";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
-import { appendCitationDefects } from "./appendCitationDefects";
 import type { IValidateDesignLineageDerivedSeenEntry } from "./IValidateDesignLineageDerivedSeenEntry";
+import { appendCitationDefects } from "./appendCitationDefects";
 import { sameStamp } from "./sameStamp";
 
 export function validateDesignLineageDerived(

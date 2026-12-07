@@ -15,8 +15,8 @@ import type {
 
 import { preparePosedHumanArmClearance } from "../arm-clearance/HumanArmClearance";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 import type { IHumanArmObservationArcsRate } from "./IHumanArmObservationArcsRate";
 import { humanArmObservationArcSamples } from "./humanArmObservationArcSamples";
 

@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
+import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
 import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
-import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
 import type { IHumanPlacedPrefix } from "./IHumanPlacedPrefix";
 import { composeHumanPersonIndependentDisplay as independentDisplay } from "./composeHumanPersonIndependentDisplay";
 

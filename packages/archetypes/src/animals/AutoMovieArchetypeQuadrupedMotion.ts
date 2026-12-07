@@ -1,8 +1,7 @@
+import { prepareNodQuadrupedMotionArchetype } from "../internal/quadruped-anatomy/prepareNodQuadrupedMotionArchetype";
+import { prepareSwingQuadrupedMotionArchetype } from "../internal/quadruped-anatomy/prepareSwingQuadrupedMotionArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-
-import { prepareSwingQuadrupedMotionArchetype } from "../internal/quadruped-anatomy/prepareSwingQuadrupedMotionArchetype";
-import { prepareNodQuadrupedMotionArchetype } from "../internal/quadruped-anatomy/prepareNodQuadrupedMotionArchetype";
 
 /** Evaluates normalized foot swing and the stride's authored head pitch. */
 export namespace AutoMovieArchetypeQuadrupedMotion {

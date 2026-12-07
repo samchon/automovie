@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { torsoArmourCells } from "./torsoArmourCells";
-
-import { buildCostumeConstruction } from "./buildCostumeConstruction";
-
 import type { AutoMovieArchetypeCostumeMail } from "../../weapons/AutoMovieArchetypeCostumeMail";
+import { buildCostumeConstruction } from "./buildCostumeConstruction";
+import { torsoArmourCells } from "./torsoArmourCells";
 
 /** Worn mail costume. */
 export function createCostumeMailArchetype(

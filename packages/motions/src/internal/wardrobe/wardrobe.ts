@@ -1,16 +1,21 @@
-
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanWardrobe } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanWardrobe,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { wardrobeFoot } from "../footwear/wardrobeFoot";
-import { wardrobeZip } from "./wardrobeZip";
-import { jacket } from "./wardrobe/jacket";
 import { METADATA } from "./wardrobe/METADATA";
+import { jacket } from "./wardrobe/jacket";
 import { opposite } from "./wardrobe/opposite";
 import { thread } from "./wardrobe/thread";
+import { wardrobeZip } from "./wardrobeZip";
 
 /**
  * Put coarse stage wearables onto or take them off a real performer.

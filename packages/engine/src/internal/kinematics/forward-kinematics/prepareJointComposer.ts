@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
-import type { IJointComposer } from "../joint-rotation/IJointComposer";
-import { prepareJointToQuaternionOnBasis } from "../joint-rotation/prepareJointToQuaternionOnBasis";
 import { normalizeClinicalJointAxes } from "../joint-axes/normalizeClinicalJointAxes";
 import { refusedOnUse } from "../joint-axes/refusedOnUse";
+import type { IJointComposer } from "../joint-rotation/IJointComposer";
+import { prepareJointToQuaternionOnBasis } from "../joint-rotation/prepareJointToQuaternionOnBasis";
 
 /**
  * Prepare one bone's composer of its clinical angles on its axes and rest

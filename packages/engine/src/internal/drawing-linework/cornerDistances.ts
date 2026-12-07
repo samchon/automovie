@@ -1,4 +1,7 @@
-import type { IAutoMovieDrawingFrame, IAutoMovieDrawingTriangle } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingFrame,
+  IAutoMovieDrawingTriangle,
+} from "@automovie/interface";
 
 import { drawingPlaneDistance } from "../drawing-projection/drawingPlaneDistance";
 
@@ -10,17 +13,8 @@ export function* cornerDistances(
   triangles: readonly IAutoMovieDrawingTriangle[],
 ): Generator<number, void, undefined> {
   for (const triangle of triangles) {
-    yield drawingPlaneDistance(
-      frame,
-      triangle.a,
-    );
-    yield drawingPlaneDistance(
-      frame,
-      triangle.b,
-    );
-    yield drawingPlaneDistance(
-      frame,
-      triangle.c,
-    );
+    yield drawingPlaneDistance(frame, triangle.a);
+    yield drawingPlaneDistance(frame, triangle.b);
+    yield drawingPlaneDistance(frame, triangle.c);
   }
 }

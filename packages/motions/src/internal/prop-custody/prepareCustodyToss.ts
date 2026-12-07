@@ -14,12 +14,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
-import { readHumanPostureRootFrame } from "../reference-frames/readHumanPostureRootFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
+import { readHumanPostureRootFrame } from "../reference-frames/readHumanPostureRootFrame";
 
 /** Admit a one-handed ball toss and fit its stroke on the authored clock. */
 export function prepareCustodyToss<Instant extends string>(

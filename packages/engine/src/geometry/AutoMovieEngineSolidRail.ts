@@ -1,4 +1,9 @@
-import type { IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidRail, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidRail,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { SOLID_RAIL_CROSSING_BISECTIONS } from "../internal/solid-rail/SOLID_RAIL_CROSSING_BISECTIONS";
 import { SOLID_RAIL_ROUNDING } from "../internal/solid-rail/SOLID_RAIL_ROUNDING";
@@ -81,7 +86,18 @@ export namespace AutoMovieEngineSolidRail {
     lean: number = 1,
     projectLeanAtRail: boolean = false,
   ): IAutoMovieSolidRail.IRail | null {
-    return solidRailAt(part, host, curve, keep, partWidth, hostWidth, mode, toward, lean, projectLeanAtRail);
+    return solidRailAt(
+      part,
+      host,
+      curve,
+      keep,
+      partWidth,
+      hostWidth,
+      mode,
+      toward,
+      lean,
+      projectLeanAtRail,
+    );
   }
 
   /**
@@ -114,6 +130,17 @@ export namespace AutoMovieEngineSolidRail {
     lean: number = 1,
     projectLeanAtRail: boolean = false,
   ): IAutoMovieSolidRail.IExplanation {
-    return solidRailExplain(part, host, curve, keep, partWidth, hostWidth, mode, toward, lean, projectLeanAtRail);
+    return solidRailExplain(
+      part,
+      host,
+      curve,
+      keep,
+      partWidth,
+      hostWidth,
+      mode,
+      toward,
+      lean,
+      projectLeanAtRail,
+    );
   }
 }

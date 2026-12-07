@@ -12,8 +12,8 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { ENVIRONMENT_MEDIA } from "./ENVIRONMENT_MEDIA";
 import { MATERIAL_MEDIA } from "./MATERIAL_MEDIA";
 import { checkAsset } from "./checkAsset";

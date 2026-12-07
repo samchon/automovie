@@ -20,7 +20,11 @@ export function prepareUniformMotionTrajectorySegment(
   const final: number = times.length - 2;
   return (t: number): number => {
     const guess: number = (t - start) / h;
-    let index: number = guess >= final ? final : guess > 0 ? Math.floor(guess) : 0;
+    let index: number = guess >= final
+      ? final
+      : guess > 0
+        ? Math.floor(guess)
+        : 0;
     while (index < final && times[index + 1]! <= t) ++index;
     while (index > 0 && times[index]! > t) --index;
     return index;

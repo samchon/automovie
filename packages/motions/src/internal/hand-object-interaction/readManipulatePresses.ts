@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -11,19 +16,15 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { MANIPULATE_REACH_SHARE } from "./MANIPULATE_REACH_SHARE";
-import { readManipulateInterval } from "./readManipulateInterval";
 import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "../device-touch/human-typing-passage/TRAVEL";
-import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
 import { board as humanTypingPassageBoard } from "../device-touch/human-typing-passage/board";
 import { key as humanTypingPassageKey } from "../device-touch/human-typing-passage/key";
+import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
+import { MANIPULATE_REACH_SHARE } from "./MANIPULATE_REACH_SHARE";
+import { readManipulateInterval } from "./readManipulateInterval";
 
 /**
  * The presses of a sequence, with their sites, digits and times.

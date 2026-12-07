@@ -13,6 +13,7 @@ import type {
   IAutoMovieValidation,
   IAutoMovieValidationFailure,
 } from "@automovie/interface";
+
 import type { AutoMovieMotionWave } from "../../../entity/AutoMovieMotionWave";
 
 /**

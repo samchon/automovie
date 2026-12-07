@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
+
 import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
 
 /**

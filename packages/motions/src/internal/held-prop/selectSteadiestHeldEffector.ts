@@ -1,3 +1,4 @@
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -7,10 +8,10 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanDrinkingArmRead } from "../touch-placement/drinking/prepareHumanDrinkingArmRead";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanDrinkingArmRead } from "../touch-placement/drinking/prepareHumanDrinkingArmRead";
 import { prepareHumanTouchLaidBend } from "../touch-placement/prepareHumanTouchLaidBend";
 import { prepareHumanTouchUpright } from "../touch-placement/prepareHumanTouchUpright";
 import { prepareHumanTouchUprightTilt } from "../touch-placement/prepareHumanTouchUprightTilt";

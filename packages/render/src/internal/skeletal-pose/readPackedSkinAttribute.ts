@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 
 /**

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyPreparation, IAutoMovieHumanBodySources } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyPreparation,
+  IAutoMovieHumanBodySources,
+} from "@automovie/interface";
 
 import { humanBodyPreparationComplete } from "./humanBodyPreparationComplete";
 import { humanBodyPreparationPrepareSources } from "./humanBodyPreparationPrepareSources";
@@ -7,5 +10,7 @@ import { humanBodyPreparationPrepareSources } from "./humanBodyPreparationPrepar
 export function humanBodyPreparationOf(
   input: IAutoMovieHumanBodySources.IInput,
 ): IAutoMovieHumanBodyPreparation.IOutput {
-  return humanBodyPreparationComplete(humanBodyPreparationPrepareSources(input));
+  return humanBodyPreparationComplete(
+    humanBodyPreparationPrepareSources(input),
+  );
 }

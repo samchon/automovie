@@ -4,14 +4,15 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSecondary,
 } from "@automovie/interface";
-import { requireHumanSecondaryChain } from "./requireHumanSecondaryChain";
+
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanFollow } from "../action-preparation/prepareHumanFollow";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
+import { requireHumanSecondaryChain } from "./requireHumanSecondaryChain";
 
 /** Admit the swinging chain and prepare its driven joint tracks. */
 export function prepareHumanSecondaryFollow<Instant extends string>(

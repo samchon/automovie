@@ -1,6 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
-
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { DoorSizesDataFigures } from "./DoorSizesDataFigures";
 
 /**

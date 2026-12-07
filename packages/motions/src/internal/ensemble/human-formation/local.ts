@@ -1,5 +1,9 @@
 import { AutoMovieEnginePopulationFormation } from "@automovie/engine";
-import type { IAutoMovieMotionHumanFormation, IAutoMovieVector3, IAutoMovieFormationLayout } from "@automovie/interface";
+import type {
+  IAutoMovieFormationLayout,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { count as humanFormationCount } from "./count";
 

@@ -1,7 +1,11 @@
-import type { IAutoMovieLoftCapSource, IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  IAutoMovieLoftCapSource,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
+
 import { AutoMovieEngineLoftCapSource } from "../../../geometry/AutoMovieEngineLoftCapSource";
 import { AutoMovieEngineLoftFrameSource } from "../../../geometry/AutoMovieEngineLoftFrameSource";
-
 import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";
 
 /**

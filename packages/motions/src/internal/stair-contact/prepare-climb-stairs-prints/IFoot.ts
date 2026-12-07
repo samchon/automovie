@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanClearance } from "@automovie/interface";
+
 import type { IClimbStairsPrintsPrints } from "../IClimbStairsPrintsPrints";
 
 /**

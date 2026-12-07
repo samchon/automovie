@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
 
 /**
@@ -25,9 +26,7 @@ function prepareAt(
     prepareFrameRead(performer.body, side, surface, shape);
   const bones: (t: number) => IAutoMovieResolvedBones =
     performer.prepareBones(frame.requiredBones());
-  return (t: number): IAutoMovieMotionHumanHand.IFrame => frame.read(
-    bones(t),
-  );
+  return (t: number): IAutoMovieMotionHumanHand.IFrame => frame.read(bones(t));
 }
 
 export { prepareAt as prepareHumanHandFrameAt };

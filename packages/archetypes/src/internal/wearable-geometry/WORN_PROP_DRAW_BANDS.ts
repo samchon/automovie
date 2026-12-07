@@ -1,14 +1,13 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
 import { WORN_CASIO_SOURCE } from "./WORN_CASIO_SOURCE";
 import { WORN_HELMET_SOURCE } from "./WORN_HELMET_SOURCE";
 import { WORN_RAYBAN_SOURCE } from "./WORN_RAYBAN_SOURCE";
 import { WORN_STETSON_SOURCE } from "./WORN_STETSON_SOURCE";
 import { WORN_UNREAD_SOURCE } from "./WORN_UNREAD_SOURCE";
-import type { WornPropDrawKind } from "./WornPropDrawKind";
 import type { WornPropDrawDimension } from "./WornPropDrawDimension";
+import type { WornPropDrawKind } from "./WornPropDrawKind";
 
 /**
  * Ranges for the watch case and strap, hat brim and crown, spectacle frame

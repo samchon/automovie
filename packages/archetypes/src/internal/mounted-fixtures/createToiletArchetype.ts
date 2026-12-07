@@ -1,15 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
-
-import { SANITARY_BANDS } from "../plumbing-fixtures/SANITARY_BANDS";
-
-import { installedFixtureDraw } from "./installedFixtureDraw";
-import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
-
-import { toiletSanitaryConstruction } from "../plumbing-fixtures/toiletSanitaryConstruction";
-
 import type { AutoMovieArchetypeToilet } from "../../architecture/AutoMovieArchetypeToilet";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { SANITARY_BANDS } from "../plumbing-fixtures/SANITARY_BANDS";
+import { toiletSanitaryConstruction } from "../plumbing-fixtures/toiletSanitaryConstruction";
+import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
+import { installedFixtureDraw } from "./installedFixtureDraw";
 
 /** A wall-backed toilet with a forward-facing seat and a lowering lid. */
 export function createToiletArchetype(

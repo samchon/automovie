@@ -1,5 +1,5 @@
-import type { Kind as OperateLongInsertTrajectoryKind } from "./Kind";
 import type { IState as IOperateLongInsertTrajectoryState } from "./IState";
+import type { Kind as OperateLongInsertTrajectoryKind } from "./Kind";
 
 /**
  * One segment of the trajectory.

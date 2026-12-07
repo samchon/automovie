@@ -1,12 +1,18 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieTwoBoneIK, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieTwoBoneIK,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { solveQuadrupedSupportPlane } from "../quadruped-footing/solveQuadrupedSupportPlane";
-
+import type { IQuadrupedLimbOriented } from "./IQuadrupedLimbOriented";
 import type { IQuadrupedLimbPiece } from "./IQuadrupedLimbPiece";
 import type { IQuadrupedLimbPrepared } from "./IQuadrupedLimbPrepared";
 import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
-import type { IQuadrupedLimbOriented } from "./IQuadrupedLimbOriented";
 
 /**
  * Snapshot four lengths and neutral relative angles.

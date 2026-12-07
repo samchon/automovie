@@ -8,8 +8,8 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
 import { SURFACE_SWIM_CUTS } from "./SURFACE_SWIM_CUTS";
+import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
 
 /**
  * Prepare the stroke on its own clock and keep the final relaxed pose.

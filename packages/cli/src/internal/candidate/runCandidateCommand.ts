@@ -7,10 +7,10 @@ import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCli
 import { readErrorCode } from "../file/readErrorCode";
 import type { ICandidateCommand } from "./ICandidateCommand";
 import { rateCandidates } from "./rateCandidates";
-import { readCandidateOutcome } from "./readCandidateOutcome";
-import { updateCandidateRecord } from "./updateCandidateRecord";
 import { readCandidateCommand } from "./readCandidateCommand";
 import { readCandidateFile } from "./readCandidateFile";
+import { readCandidateOutcome } from "./readCandidateOutcome";
+import { updateCandidateRecord } from "./updateCandidateRecord";
 
 export async function runCandidateCommand(
   props: AutoMovieCliCandidate.IRunProps,

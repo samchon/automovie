@@ -15,14 +15,14 @@ import type {
 
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineSupportTolerance } from "../architecture/AutoMovieEngineSupportTolerance";
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAlignedInterval";
 import { productionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";
-import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
+import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAlignedInterval";
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { prepareReadGroundSample } from "../internal/world-surface-height/prepareReadGroundSample";
 import { prepareSurfaceContainsPoint } from "../internal/world-surface-height/prepareSurfaceContainsPoint";
+import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 
 /*
  * Largest vertical gap, in metres, between a block base and its support.

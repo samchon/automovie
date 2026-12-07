@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryMapTriangularMetric,
   IAutoMovieSimplexAtom,
 } from "@automovie/interface";
+
 import {
   validateRecoveryMapMetricScales,
 } from "../camera-calibration/validateRecoveryMapMetricScales";

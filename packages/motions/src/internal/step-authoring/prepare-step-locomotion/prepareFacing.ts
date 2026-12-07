@@ -14,5 +14,9 @@ export function prepareFacing(
   if (facing.type === "yaw") return facing;
   if (facing.type === "world")
     return { type: "toward", toward: facing.transform.position };
-  throw prepareStepLocomotionUnsupported("facing", facing.type, "use a fixed yaw or world point");
+  throw prepareStepLocomotionUnsupported(
+    "facing",
+    facing.type,
+    "use a fixed yaw or world point",
+  );
 }

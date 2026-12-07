@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysicalHullFaces, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
@@ -6,15 +9,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
-import type { IHumanPolygonTopology } from "./IHumanPolygonTopology";
-import { capHumanPolygonRing } from "./capHumanPolygonRing";
-import { readHumanPolygonPosition } from "./readHumanPolygonPosition";
-import { zipHumanPolygonRings } from "./zipHumanPolygonRings";
-import type { IHumanPolygonSection } from "./IHumanPolygonSection";
+
 import { HUMAN_POLYGON_PARALLEL } from "./HUMAN_POLYGON_PARALLEL";
 import { HUMAN_POLYGON_SIDES } from "./HUMAN_POLYGON_SIDES";
 import type { IHumanPolygonModule } from "./IHumanPolygonModule";
 import type { IHumanPolygonRingVertex } from "./IHumanPolygonRingVertex";
+import type { IHumanPolygonSection } from "./IHumanPolygonSection";
+import type { IHumanPolygonTopology } from "./IHumanPolygonTopology";
+import { capHumanPolygonRing } from "./capHumanPolygonRing";
+import { readHumanPolygonPosition } from "./readHumanPolygonPosition";
+import { zipHumanPolygonRings } from "./zipHumanPolygonRings";
 
 /**
  * Assemble one rigid display module from its already selected sections.

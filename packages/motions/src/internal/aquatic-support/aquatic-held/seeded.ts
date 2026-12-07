@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, AutoMovieHumanLimb, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
 /**
  * A posture with each held arm's goal carrying its seed; an arm the posture

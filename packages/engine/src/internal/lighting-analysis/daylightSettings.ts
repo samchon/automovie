@@ -4,8 +4,8 @@ import type {
   IAutoMovieDaylightRequest,
   IAutoMovieEnvironmentInstant,
 } from "@automovie/interface";
-import { analysisSettingsTargets } from "../analysis-run/analysisSettingsTargets";
 
+import { analysisSettingsTargets } from "../analysis-run/analysisSettingsTargets";
 
 /**
  * Serialize the settings a daylight study's run records: the context id, ground

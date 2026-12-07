@@ -2,9 +2,9 @@ import type { IAutoMovieDrawDescription } from "@automovie/interface";
 
 import type { AutoMovieRenderDrawSession } from "../../draw/AutoMovieRenderDrawSession";
 import type { IAutoMovieRenderDrawPageRequest } from "../../draw/IAutoMovieRenderDrawPageRequest";
-import { boundDrawTask } from "./boundDrawTask";
 import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
 import type { IDrawSession } from "./IDrawSession";
+import { boundDrawTask } from "./boundDrawTask";
 import { observeDrawActivity } from "./observeDrawActivity";
 
 /**

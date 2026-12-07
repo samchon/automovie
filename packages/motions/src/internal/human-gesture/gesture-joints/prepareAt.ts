@@ -24,5 +24,9 @@ export function prepareAt(
     extent,
     false,
   );
-  return (u: number, envelope: number): GestureJointAngles => pattern({}, u, envelope);
+  return (u: number, envelope: number): GestureJointAngles => pattern(
+    {},
+    u,
+    envelope,
+  );
 }

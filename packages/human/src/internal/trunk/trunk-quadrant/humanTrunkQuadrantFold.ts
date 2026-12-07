@@ -1,4 +1,8 @@
-import type { AutoMovieScalarJet2, IAutoMovieHumanTrunkQuadrant, IAutoMovieHumanTrunkSection } from "@automovie/interface";
+import type {
+  AutoMovieScalarJet2,
+  IAutoMovieHumanTrunkQuadrant,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
 
 /**
  * The displacement of a side at a lateral place with its z derivatives.

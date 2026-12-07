@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
-import { prepareMotionHumanAuditDepths } from "../collider-audit/prepareMotionHumanAuditDepths";
+
 import { prepareExcess as autoMovieMotionHumanAuditTangleModelPrepareExcess } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareExcess";
+import { prepareMotionHumanAuditDepths } from "../collider-audit/prepareMotionHumanAuditDepths";
 
 /**
  * Measure one pair of seated-body segments beyond their built-in overlap. Use

@@ -13,36 +13,37 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
+import { prepareGroundedBalance } from "../../balance-reading/prepareGroundedBalance";
 import { prepareHumanBalanceSupport } from "../../balance-reading/prepareHumanBalanceSupport";
-import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
-import { STAND_DROP } from "../../locomotion/STAND_DROP";
+import { HUMAN_POSTURE_KNEE } from "../../body-kinematics/HUMAN_POSTURE_KNEE";
+import { prepareBraceHandTargets } from "../../body-kinematics/prepareBraceHandTargets";
+import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
+import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 import { prepareStandFeet } from "../../foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
-import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { HUMAN_POSTURE_KNEE } from "../../body-kinematics/HUMAN_POSTURE_KNEE";
+import { STAND_DROP } from "../../locomotion/STAND_DROP";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
-import { prepareBraceArms } from "./prepareBraceArms";
-import { prepareBraceBody } from "./prepareBraceBody";
-import { prepareBraceHandTargets } from "../../body-kinematics/prepareBraceHandTargets";
-import { prepareGroundedBalance } from "../../balance-reading/prepareGroundedBalance";
-import type { IScope as IBraceBodyScope } from "./brace-body/IScope";
-import type { BodyAt as BraceBodyBodyAt } from "./brace-body/BodyAt";
-import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
+import { AHEAD } from "./AHEAD";
+import { ELBOW_OUT } from "./ELBOW_OUT";
+import type { FootPart } from "./FootPart";
+import type { IBrace } from "./IBrace";
+import type { IPlanFootAt } from "./IPlanFootAt";
 import { KNEE } from "./KNEE";
+import { LEAN } from "./LEAN";
+import { LIFT } from "./LIFT";
+import { RECEIVE } from "./RECEIVE";
+import { SPREAD } from "./SPREAD";
 import { STAGGER } from "./STAGGER";
 import { SWING_SHARE } from "./SWING_SHARE";
-import { LIFT } from "./LIFT";
-import { LEAN } from "./LEAN";
-import { AHEAD } from "./AHEAD";
-import { SPREAD } from "./SPREAD";
-import { RECEIVE } from "./RECEIVE";
-import { ELBOW_OUT } from "./ELBOW_OUT";
+import type { BodyAt as BraceBodyBodyAt } from "./brace-body/BodyAt";
+import type { IScope as IBraceBodyScope } from "./brace-body/IScope";
 import { braceSupportShift } from "./braceSupportShift";
-import type { IBrace } from "./IBrace";
-import type { FootPart } from "./FootPart";
-import type { IPlanFootAt } from "./IPlanFootAt";
+import { prepareBraceArms } from "./prepareBraceArms";
+import { prepareBraceBody } from "./prepareBraceBody";
 
 /**
  * Bracing for an expected impact, push or a falling body: the stance widens and

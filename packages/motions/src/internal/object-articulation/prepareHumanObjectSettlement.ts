@@ -1,9 +1,10 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { prepareSettledHumanObjectTravel } from "./prepare-human-object-settlement/prepareSettledHumanObjectTravel";
-import type { IHumanObjectWriter } from "./prepare-human-object-settlement/IHumanObjectWriter";
 import type { IHumanObjectSettlement } from "./prepare-human-object-settlement/IHumanObjectSettlement";
+import type { IHumanObjectWriter } from "./prepare-human-object-settlement/IHumanObjectWriter";
+import { prepareSettledHumanObjectTravel } from "./prepare-human-object-settlement/prepareSettledHumanObjectTravel";
 
 /** Refuse overlapping drives and out-of-range travel before installing settled readers. */
 export function prepareHumanObjectSettlement(

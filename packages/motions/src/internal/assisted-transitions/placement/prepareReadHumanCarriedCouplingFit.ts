@@ -11,35 +11,35 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "../../quadratic/HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import type { IHumanQuadraticModelModel } from "../../quadratic/IHumanQuadraticModelModel";
 import type {
   IHumanQuadraticSolveResult,
 } from "../../quadratic/IHumanQuadraticSolveResult";
 import { prepareHumanQuadraticModel } from "../../quadratic/prepareHumanQuadraticModel";
 import { prepareHumanQuadraticValue } from "../../quadratic/prepareHumanQuadraticValue";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { prepareHumanSequentialConvexMinimise } from "../../sequential-convex/prepareHumanSequentialConvexMinimise";
+import { prepareHumanTrunkResolve } from "../../trunk-pose/prepareHumanTrunkResolve";
+import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
+import type { IHumanCarriedGripGapsPlantedContact } from "../IHumanCarriedGripGapsPlantedContact";
+import { BENT } from "./BENT";
+import type { Grip } from "./Grip";
 import type { HumanCarriedCouplingFitBones } from "./HumanCarriedCouplingFitBones";
+import type { ICoordinate } from "./ICoordinate";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 import type { IHumanCarriedCouplingRigidRead } from "./IHumanCarriedCouplingRigidRead";
-import type { IHumanCarriedGripGapsPlantedContact } from "../IHumanCarriedGripGapsPlantedContact";
+import type { IReading } from "./IReading";
+import type { Registered } from "./Registered";
+import { coordinate } from "./coordinate";
+import { leg } from "./leg";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCouplingPoseStood";
 import { prepareHumanCarriedGripGaps } from "./prepareHumanCarriedGripGaps";
 import { prepareHumanCarriedStraddleClear } from "./prepareHumanCarriedStraddleClear";
-import { prepareHumanTrunkResolve } from "../../trunk-pose/prepareHumanTrunkResolve";
 import { prepareReadHumanCarriedCouplingRigid } from "./prepareReadHumanCarriedCouplingRigid";
-import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
-import { BENT } from "./BENT";
-import type { ICoordinate } from "./ICoordinate";
-import { coordinate } from "./coordinate";
-import { leg } from "./leg";
-import type { IReading } from "./IReading";
-import type { Registered } from "./Registered";
-import type { Grip } from "./Grip";
 
 /**
  * Register the carried region on the bearer at the authored key. If any wrist

@@ -4,9 +4,10 @@ import type {
   IAutoMovieSkeleton,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import type { IAuthoredBone } from "./IAuthoredBone";
-import { add } from "../vectors/vector3";
+
 import { multiply, rotateVector } from "../rotation/quaternion";
+import { add } from "../vectors/vector3";
+import type { IAuthoredBone } from "./IAuthoredBone";
 
 /**
  * Every bone's rest-pose frame in model space, composed down the parent

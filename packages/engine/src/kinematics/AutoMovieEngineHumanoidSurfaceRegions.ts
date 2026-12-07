@@ -3,9 +3,9 @@ import {
   type IAutoMovieHumanoidSurfaceRegions,
 } from "@automovie/interface";
 
-import type { IHumanoidSurfaceRegion } from "../internal/kinematics/surface-regions/IHumanoidSurfaceRegion";
 import { HUMANOID_SURFACE_REGION_LIST } from "../internal/kinematics/surface-regions/HUMANOID_SURFACE_REGION_LIST";
 import { HUMANOID_SURFACE_REGION_TABLE } from "../internal/kinematics/surface-regions/HUMANOID_SURFACE_REGION_TABLE";
+import type { IHumanoidSurfaceRegion } from "../internal/kinematics/surface-regions/IHumanoidSurfaceRegion";
 
 /**
  * The definitions of the anatomical regions a humanoid's surfaces resolve

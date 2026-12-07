@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLieDown, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 import { floorLieStill } from "./floorLieStill";
 

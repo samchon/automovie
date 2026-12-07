@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { preparePhysicalBalanceNearest } from "./preparePhysicalBalanceNearest";
 
 export function preparePhysicalBalanceDiverge(
@@ -6,7 +7,9 @@ export function preparePhysicalBalanceDiverge(
   polygon: readonly IAutoMovieVector3[],
 ): (ahead: number) => IAutoMovieVector3 {
   if (polygon.length === 0) return (): IAutoMovieVector3 => ({ ...capture });
-  const pressure: IAutoMovieVector3 = preparePhysicalBalanceNearest(polygon)(capture);
+  const pressure: IAutoMovieVector3 = preparePhysicalBalanceNearest(polygon)(
+    capture,
+  );
   return (ahead: number): IAutoMovieVector3 => {
     if (ahead <= 0) return { ...capture };
     const growth: number = Math.exp(ahead);

@@ -1,12 +1,14 @@
 import { AutoMovieEngineEnvelope } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandStarField } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanHandStarField,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanHandStar } from "../../../generation/AutoMovieHumanHandStar";
-import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone-cubic/humanMonotoneCubicPrepareInterpolate";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone-cubic/humanMonotoneCubicPrepareInterpolate";
 import { humanHandStarStarPoint } from "./humanHandStarStarPoint";
-
-
-type IPalm = AutoMovieHumanHandStar.IPalm;
 
 /** Prepare the palm's knuckle line and its web valleys. */
 export function humanHandStarPreparePalm(field: IAutoMovieHumanHandStarField): IPalm {
@@ -39,6 +41,8 @@ export function humanHandStarPreparePalm(field: IAutoMovieHumanHandStarField): I
   }
   return { span, skin, point };
 }
+
+type IPalm = AutoMovieHumanHandStar.IPalm;
 
 /**
  * Skin drawn in toward a web through the hand, in a valley that deepens up to it.

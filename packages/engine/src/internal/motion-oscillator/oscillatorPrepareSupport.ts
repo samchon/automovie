@@ -24,14 +24,16 @@ export function oscillatorPrepareSupport(props: AutoMovieEngineMotionOscillator.
   // 1 - excess*exp(-3 - 1/excess). Without overshoot it stays compressive.
   if (excess > 0 && excess * Math.exp(-3 - 1 / excess) > 1)
     return { success: false, type: "separation" };
-  const read: (t: number) => IAutoMovieMotionOscillator.IState = oscillatorPrepareAdvance({
-    frequency,
-    damping: 1,
-    state: {
-      value: { x: -settledDepth, y: 0, z: 0 },
-      rate: { x: speed, y: 0, z: 0 },
+  const read: (t: number) => IAutoMovieMotionOscillator.IState = oscillatorPrepareAdvance(
+    {
+      frequency,
+      damping: 1,
+      state: {
+        value: { x: -settledDepth, y: 0, z: 0 },
+        rate: { x: speed, y: 0, z: 0 },
+      },
     },
-  });
+  );
   return {
     success: true,
     peak,

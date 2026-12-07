@@ -1,22 +1,28 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPerformanceHold, IAutoMovieRigidTransform, IAutoMovieMotionHumanSharedCarry, IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
-import { prepareHumanObjectHeldFit } from "../../object-placement/prepareHumanObjectHeldFit";
-import { bindHumanGripFrame } from "../../object-grips/bindHumanGripFrame";
-import { placeHumanHeldProp } from "../../object-grips/placeHumanHeldProp";
-import type { IHumanCustody } from "../../prop-custody/IHumanCustody";
-import { continuesHumanDrive } from "../../object-articulation/continuesHumanDrive";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformanceHold,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanSharedCarry,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { findHumanProp } from "../../action-placement/index";
 import { prepareGuideHumanSharedCarry } from "../../assisted-transitions/prepareGuideHumanSharedCarry";
 import { prepareHumanHoldCarrier } from "../../assisted-transitions/prepareHumanHoldCarrier";
-import { prepareReadHumanGrips } from "../prepareReadHumanGrips";
-import { prepareRefuseHumanMountCycle } from "../../rider-placement/prepareRefuseHumanMountCycle";
 import { prepareSolveHumanHoldMoved } from "../../assisted-transitions/prepareSolveHumanHoldMoved";
-import { seatHumanDrivenGrip } from "../../object-articulation/seatHumanDrivenGrip";
-import { selectHumanCustody } from "../../prop-custody/selectHumanCustody";
-
-import { prepareDeclared } from "./prepareDeclared";
 import { prepareFrame as humanPropFlightPrepareFrame } from "../../human-performance-reading/human-prop-flight/prepareFrame";
+import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
+import { continuesHumanDrive } from "../../object-articulation/continuesHumanDrive";
+import { seatHumanDrivenGrip } from "../../object-articulation/seatHumanDrivenGrip";
+import { bindHumanGripFrame } from "../../object-grips/bindHumanGripFrame";
+import { placeHumanHeldProp } from "../../object-grips/placeHumanHeldProp";
+import { prepareHumanObjectHeldFit } from "../../object-placement/prepareHumanObjectHeldFit";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IHumanCustody } from "../../prop-custody/IHumanCustody";
+import { selectHumanCustody } from "../../prop-custody/selectHumanCustody";
+import { prepareRefuseHumanMountCycle } from "../../rider-placement/prepareRefuseHumanMountCycle";
+import { prepareReadHumanGrips } from "../prepareReadHumanGrips";
+import { prepareDeclared } from "./prepareDeclared";
 
 /*
  * A prop's world frame as the grips that hold it carry it: the reader

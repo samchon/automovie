@@ -1,4 +1,10 @@
-import type { IAutoMovieHumanEyeSeat, IAutoMovieHumanHeadEyeOpening, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadPrior, IAutoMovieHumanLoftAperture } from "@automovie/interface";
+import type {
+  IAutoMovieHumanEyeSeat,
+  IAutoMovieHumanHeadEyeOpening,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadPrior,
+  IAutoMovieHumanLoftAperture,
+} from "@automovie/interface";
 
 /** One lid margin, a short Fourier series about its globe. */
 export function humanHeadEyeMargin(

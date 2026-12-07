@@ -1,8 +1,12 @@
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanNeutralBody } from "@automovie/interface";
-import { humanNeutralTurnArc } from "./humanNeutralTurnArc";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanNeutralBody,
+} from "@automovie/interface";
+
 import { humanSkeletonMathMultiply } from "../../kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
-
+import { humanNeutralTurnArc } from "./humanNeutralTurnArc";
 
 /**
  * A bone's world turn that lays it straight on a line, after its parent's.

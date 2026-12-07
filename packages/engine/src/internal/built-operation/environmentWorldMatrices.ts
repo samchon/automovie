@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
 } from "@automovie/interface";
+
 import { compose } from "../matrix/matrix4/compose";
 import { multiply } from "../matrix/matrix4/multiply";
 import { operationDeltas } from "./operationDeltas";
@@ -26,9 +27,7 @@ export function environmentWorldMatrices(
     );
     const joint: number[] | undefined = joints[place];
     const local: number[] =
-      joint === undefined
-        ? rest
-        : multiply(rest, joint);
+      joint === undefined ? rest : multiply(rest, joint);
     const world: number[] =
       element.parent === null
         ? local

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineEnvelope } from "../../motion/AutoMovieEngineEnvelope";
-
 import type { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
 import { KELVIN_SLOPE } from "./KELVIN_SLOPE";
 

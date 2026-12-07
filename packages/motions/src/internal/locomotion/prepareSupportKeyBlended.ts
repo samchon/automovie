@@ -1,11 +1,15 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareBlendHumanJoint } from "../joint-interpolation/prepareBlendHumanJoint";
 import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 import type { ISupportKeyBlendPair } from "./ISupportKeyBlendPair";
-import type { PrepareSupportKeyBlendedJointAngles as JointAngles } from "./PrepareSupportKeyBlendedJointAngles";
 import type { PrepareSupportKeyBlendedJoint as Joint } from "./PrepareSupportKeyBlendedJoint";
+import type { PrepareSupportKeyBlendedJointAngles as JointAngles } from "./PrepareSupportKeyBlendedJointAngles";
 
 /**
  * Prepare interpolation between two joint-space support keys the caller holds

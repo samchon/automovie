@@ -1,4 +1,7 @@
-import type { IAutoMovieBodyMeasure, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * What a surface's fit reads of a body.

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { MEDAL_BANDS } from "../internal/wearable-geometry/MEDAL_BANDS";
 import { MEDAL_UNITS } from "../internal/wearable-geometry/MEDAL_UNITS";
 import { createMedalArchetype } from "../internal/wearable-geometry/createMedalArchetype";

@@ -1,4 +1,5 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
+
 import { SEATED_ANKLE_CROSS_ANGLES } from "../SEATED_ANKLE_CROSS_ANGLES";
 
 export function angleTravel(a: IAutoMovieJointPose, b: IAutoMovieJointPose): number {

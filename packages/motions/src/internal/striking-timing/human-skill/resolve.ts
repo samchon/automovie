@@ -1,7 +1,10 @@
-import type { IAutoMovieProficiency, IAutoMovieMotionHumanSkill } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSkill,
+  IAutoMovieProficiency,
+} from "@automovie/interface";
 
-import { LEVELS } from "./LEVELS";
 import { AXES } from "./AXES";
+import { LEVELS } from "./LEVELS";
 
 /*
  * A performer's skill as numbers laws read: each proficiency axis resolved to
@@ -44,9 +47,7 @@ export function resolve(
   seed: string,
 ): IAutoMovieMotionHumanSkill {
   const p: number =
-    proficiency.level !== undefined
-      ? LEVELS[proficiency.level]
-      : proficiency.p;
+    proficiency.level !== undefined ? LEVELS[proficiency.level] : proficiency.p;
   if (p < 0 || p > 1) throw new Error("A proficiency lies in [0, 1]");
   const axes: Record<IAutoMovieProficiency.Axis, number> = {
     timing: p,

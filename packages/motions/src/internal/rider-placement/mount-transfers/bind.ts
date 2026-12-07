@@ -17,21 +17,22 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
-import { prepareMountSeat } from "./prepareMountSeat";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
+import type { IBound } from "./IBound";
+import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
 import type { IPrepareMountSeatSeat } from "./IPrepareMountSeatSeat";
 import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
 import type { MountContext } from "./MountContext";
-import type { IBound } from "./IBound";
-import { stirrup } from "./stirrup";
 import type { SeatBox } from "./SeatBox";
+import { prepareMountSeat } from "./prepareMountSeat";
+import { stirrup } from "./stirrup";
 import { top } from "./top";
-import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 
 /**
  * Bind the posed material once for either preparation entry.
@@ -113,9 +114,7 @@ export function bind(
     rotation: surface.frame.rotation,
   };
   const local: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(named)(
-      ORIGIN,
-    );
+    AutoMovieEngineRigidTransform.prepareRelative(named)(ORIGIN);
   const onDeck = AutoMovieEngineRigidTransform.prepareCompose(local);
   const halfWidth: number = surface.width / 2;
   const depth: number = surface.depth;

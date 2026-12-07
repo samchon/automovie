@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanTrunkTargetPoint } from "../trunk-clearance/prepareHumanTrunkTargetPoint";
 import { resolveHumanHeadTargetRegion } from "./resolveHumanHeadTargetRegion";
 
@@ -16,5 +17,8 @@ export function prepareHumanHeadTargetPoint(
   context: IAutoMovieMotionHumanActionContext,
   point: NonNullable<IAutoMovieMotionHumanEffectorHead["point"]>,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
-  return prepareHumanTrunkTargetPoint(context, resolveHumanHeadTargetRegion(point));
+  return prepareHumanTrunkTargetPoint(
+    context,
+    resolveHumanHeadTargetRegion(point),
+  );
 }

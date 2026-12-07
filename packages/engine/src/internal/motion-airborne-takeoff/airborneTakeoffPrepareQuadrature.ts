@@ -1,12 +1,11 @@
-import { prepareAirborneQuadratureAggregate } from "../airborne-motion/prepareAirborneQuadratureAggregate";
-import type { IPanel as IAirborneQuadratureAggregateTypesPanel } from "../airborne-motion/airborne-quadrature-aggregate-types/IPanel";
+import type { AutoMovieEngineMotionAirborneTakeoff } from "../../motion/AutoMovieEngineMotionAirborneTakeoff";
 import type { IAggregate as IAirborneQuadratureAggregateTypesAggregate } from "../airborne-motion/airborne-quadrature-aggregate-types/IAggregate";
 import type { INode as IAirborneQuadratureAggregateTypesNode } from "../airborne-motion/airborne-quadrature-aggregate-types/INode";
+import type { IPanel as IAirborneQuadratureAggregateTypesPanel } from "../airborne-motion/airborne-quadrature-aggregate-types/IPanel";
+import type { IPlace as IAirborneQuadratureAggregateTypesPlace } from "../airborne-motion/airborne-quadrature-aggregate-types/IPlace";
 import type { IRead as IAirborneQuadratureAggregateTypesRead } from "../airborne-motion/airborne-quadrature-aggregate-types/IRead";
 import type { IWeighed as IAirborneQuadratureAggregateTypesWeighed } from "../airborne-motion/airborne-quadrature-aggregate-types/IWeighed";
-import type { IPlace as IAirborneQuadratureAggregateTypesPlace } from "../airborne-motion/airborne-quadrature-aggregate-types/IPlace";
-
-import type { AutoMovieEngineMotionAirborneTakeoff } from "../../motion/AutoMovieEngineMotionAirborneTakeoff";
+import { prepareAirborneQuadratureAggregate } from "../airborne-motion/prepareAirborneQuadratureAggregate";
 
 /**
  * Adaptive Simpson integration of a shooting seed's vector integrand.
@@ -156,7 +155,9 @@ export function airborneTakeoffPrepareQuadrature(props: AutoMovieEngineMotionAir
     for (;;) {
       const { value, roundoff }: IAirborneQuadratureAggregateTypesRead =
         aggregate.read(tree);
-      const measure: AutoMovieEngineMotionAirborneTakeoff.IQuadratureError = props.prepareError(value);
+      const measure: AutoMovieEngineMotionAirborneTakeoff.IQuadratureError = props.prepareError(
+        value,
+      );
       const weights: readonly number[] = measure.weights!;
       const rounding: number = measure.error(roundoff);
       if (rounding < 0)
@@ -201,14 +202,13 @@ export function airborneTakeoffPrepareQuadrature(props: AutoMovieEngineMotionAir
     }
   }
   for (;;) {
-    const value: number[] = Array.from(
-      { length: dimensions },
-      (): number => 0,
-    );
+    const value: number[] = Array.from({ length: dimensions }, (): number => 0);
     for (const leaf of leaves)
       for (let i: number = 0; i < value.length; i++)
         value[i]! += leaf.value[i]!;
-    const measure: AutoMovieEngineMotionAirborneTakeoff.IQuadratureError = props.prepareError(value);
+    const measure: AutoMovieEngineMotionAirborneTakeoff.IQuadratureError = props.prepareError(
+      value,
+    );
     let estimate: number = 0;
     let worst: number = 0;
     let largest: number = -1;

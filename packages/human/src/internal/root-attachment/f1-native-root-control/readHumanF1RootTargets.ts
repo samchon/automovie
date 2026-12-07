@@ -1,6 +1,11 @@
-import { AutoMovieEngineMath, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1NativeRoot } from "@automovie/interface";
-
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1NativeRoot,
+} from "@automovie/interface";
 
 /**
  * Carry both original targets by the complete wall response at their clock.
@@ -36,7 +41,10 @@ export function readHumanF1RootTargets(
    */
   function correction(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     if (input.scale[0] === 1 && input.scale[1] === 1) return [0, 0, 0];
-    const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(point, anchor);
+    const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      point,
+      anchor,
+    );
     const a: number = (input.scale[0] - 1) * AutoMovieEngineSolidVector.dot(q, input.basis.u);
     const b: number = (input.scale[1] - 1) * AutoMovieEngineSolidVector.dot(q, input.basis.v);
     return [0, 1, 2].map(

@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /**
  * A sway's displacement from its two unit signals, signed side to side in the

@@ -1,4 +1,5 @@
 import type { IAutoMovieMeshSeparationQuery } from "@automovie/interface";
+
 import { validateTriangleIndices } from "../mesh-topology/validateTriangleIndices";
 import { buildMeshSeparationQuery } from "./buildMeshSeparationQuery";
 

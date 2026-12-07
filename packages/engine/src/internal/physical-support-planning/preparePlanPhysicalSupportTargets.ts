@@ -9,13 +9,13 @@ import {
 import {
   preparePhysicalSupportPoint,
 } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { length, subtract } from "../vectors/vector3";
 import type {
   IPlanPhysicalSupportTargetsLimb,
 } from "./IPlanPhysicalSupportTargetsLimb";
 import {
   preparePhysicalSupportRootDrop,
 } from "./preparePhysicalSupportRootDrop";
-import { length, subtract } from "../vectors/vector3";
 
 export function preparePlanPhysicalSupportTargets(
   fixed: Pick<
@@ -36,9 +36,7 @@ export function preparePlanPhysicalSupportTargets(
       (limb): IPlanPhysicalSupportTargetsLimb => ({
         bone: limb.bone,
         endpoint: limb.chain.at(-1)!,
-        point: preparePhysicalSupportPoint(
-          limb.localPoint,
-        ),
+        point: preparePhysicalSupportPoint(limb.localPoint),
         solve: prepareSolvePhysicalChainTarget({
           profile: fixed.profile,
           chain: limb.chain,

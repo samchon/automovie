@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
 import { fixtureDrawMachine } from "../mounted-fixtures/fixtureDrawMachine";
-
 import type { IServiceCabinetCabinet } from "./IServiceCabinetCabinet";
-import { SERVICE_CABINET_MODELS } from "./SERVICE_CABINET_MODELS";
 import { SERVICE_CABINET_BANDS } from "./SERVICE_CABINET_BANDS";
+import { SERVICE_CABINET_MODELS } from "./SERVICE_CABINET_MODELS";
 
 /**
  * Draw the measurements and place the cabinet on the floor.

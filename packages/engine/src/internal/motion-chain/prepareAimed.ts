@@ -1,10 +1,13 @@
-import type { IAutoMovieVector3, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
-import type { ILink } from "./ILink";
-import type { IAimed } from "./IAimed";
 import type { IAimRay } from "./IAimRay";
+import type { IAimed } from "./IAimed";
+import type { ILink } from "./ILink";
 
 export function prepareAimed(
   links: readonly ILink[],

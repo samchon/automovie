@@ -4,12 +4,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+
 import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
-import type { ISupport } from "./court-stroke-feet/ISupport";
 import type {
   ICourtStrokeFeetResult,
 } from "./court-stroke-feet/ICourtStrokeFeetResult";
+import type { ISupport } from "./court-stroke-feet/ISupport";
 
 /** Prepare both foot placements and ground-support intervals using the pelvis flight curve. */
 export function courtStrokeFeet({

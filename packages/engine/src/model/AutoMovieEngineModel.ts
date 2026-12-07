@@ -1,7 +1,7 @@
 import {
   type IAutoMovieGait,
-  type IAutoMovieModelPart,
   type IAutoMovieModel,
+  type IAutoMovieModelPart,
   type IAutoMovieModelPartPoints,
 } from "@automovie/interface";
 

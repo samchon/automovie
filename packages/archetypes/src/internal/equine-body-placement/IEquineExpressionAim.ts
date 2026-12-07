@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { EquineExpressionConstantsHeading } from "../equine-animation-data/EquineExpressionConstantsHeading";
 
 /** A head cue with the reader of its target, when it faces one. */

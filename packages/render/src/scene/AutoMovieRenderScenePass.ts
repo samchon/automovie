@@ -1,7 +1,11 @@
-import type { AutoMovieGuidePass, IAutoMovieSceneEnvironment } from "@automovie/interface";
+import type {
+  AutoMovieGuidePass,
+  IAutoMovieSceneEnvironment,
+} from "@automovie/interface";
 import type * as THREE from "three";
-import type { IAutoMovieRenderScenePassRenderer } from "./IAutoMovieRenderScenePassRenderer";
+
 import { renderScenePass } from "../internal/film-compositing/renderScenePass";
+import type { IAutoMovieRenderScenePassRenderer } from "./IAutoMovieRenderScenePassRenderer";
 
 /** Public operations for Auto Movie Render Scene Pass. */
 export namespace AutoMovieRenderScenePass {

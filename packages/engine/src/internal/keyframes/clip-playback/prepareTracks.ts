@@ -1,7 +1,7 @@
 import type { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 
-import { prepareNormalizeClipTime } from "../normalizeClipTime";
 import { channelKey } from "../../scene-graph/resolve/channelKey";
+import { prepareNormalizeClipTime } from "../normalizeClipTime";
 import type { IPreparedTrack } from "./IPreparedTrack";
 import type { IPreparedTrackClock } from "./IPreparedTrackClock";
 import type { IPreparedTracks } from "./IPreparedTracks";
@@ -59,7 +59,8 @@ export function prepareTracks(clip: IAutoMovieClip): IPreparedTracks {
   function clockOf(times: readonly number[]): number {
     if (times.length < 3) return -1;
     const found: number = clocks.findIndex(
-      (clock: IPreparedTrackClock): boolean => sameTrackTimes(clock.times, times),
+      (clock: IPreparedTrackClock): boolean =>
+        sameTrackTimes(clock.times, times),
     );
     return found !== -1 ? found : clocks.push(prepareTrackClock(times)) - 1;
   }

@@ -1,4 +1,5 @@
 import * as path from "node:path";
+
 import { DEFAULT_PROJECT_NAME } from "./DEFAULT_PROJECT_NAME";
 
 /** Derive a package name from a target directory. */

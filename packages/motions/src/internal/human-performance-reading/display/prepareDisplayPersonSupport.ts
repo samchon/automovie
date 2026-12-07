@@ -4,10 +4,11 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
+import { unavailable } from "../unavailable";
 import type { IPersonDemand } from "./IPersonDemand";
 import type { ISupportSample } from "./ISupportSample";
 import { prepareDisplaySurface } from "./prepareDisplaySurface";
-import { unavailable } from "../unavailable";
 
 /** Read the region or material point of a supporting performer from demanded bones. */
 export function prepareDisplayPersonSupport(

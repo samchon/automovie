@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanDigitWalk, IAutoMovieHumanSourceRealization } from "@automovie/interface";
-import { humanDigitWalkDefine } from "./humanDigitWalkDefine";
-import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import type {
+  IAutoMovieHumanDigitWalk,
+  IAutoMovieHumanSourceRealization,
+} from "@automovie/interface";
 
+import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
+import { humanDigitWalkDefine } from "./humanDigitWalkDefine";
 
 /**
  * Build and loft the digit.

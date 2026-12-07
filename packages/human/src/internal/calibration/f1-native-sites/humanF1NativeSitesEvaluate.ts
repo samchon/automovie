@@ -1,19 +1,28 @@
-import { AutoMovieEngineConstructionPortCurve, AutoMovieEngineLoftRelief, AutoMovieEngineLoftViewFullSource, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource, AutoMovieEngineSolidVector, AutoMovieEngineViewChain } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionPortLoop, IAutoMovieHumanConicLoft, IAutoMovieLoftRelief, IAutoMovieLoftViewFullSource, IAutoMovieViewAxis, IAutoMovieViewChain } from "@automovie/interface";
+import {
+  AutoMovieEngineConstructionPortCurve,
+  AutoMovieEngineLoftRelief,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionPortLoop,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieLoftRelief,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieViewAxis,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1NativeSites } from "../../../generation/AutoMovieHumanF1NativeSites";
-import { humanConicLoftSource } from "../../conic/conic-loft/humanConicLoftSource";
-import { HUMAN_F1_HEAD_SITE_MM } from "../f1-native-sites-data/HUMAN_F1_HEAD_SITE_MM";
-import { HUMAN_F1_NECK_SITE_MM } from "../f1-native-sites-data/HUMAN_F1_NECK_SITE_MM";
-import { HUMAN_F1_PIT_SAMPLE_STEP_MM } from "../f1-native-sites-data/HUMAN_F1_PIT_SAMPLE_STEP_MM";
-import { HUMAN_F1_SITE_ENDS } from "../f1-native-sites-data/HUMAN_F1_SITE_ENDS";
-import { HUMAN_F1_SITE_GIRTH_PHASES } from "../f1-native-sites-data/HUMAN_F1_SITE_GIRTH_PHASES";
-import { HUMAN_F1_SITE_SAMPLE_STEP_MM } from "../f1-native-sites-data/HUMAN_F1_SITE_SAMPLE_STEP_MM";
-import { HUMAN_F1_SITE_SEGMENTS } from "../f1-native-sites-data/HUMAN_F1_SITE_SEGMENTS";
+import "../../../generation/AutoMovieHumanF1Placing";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
+import { humanConicLoftSource } from "../../conic/conic-loft/humanConicLoftSource";
 import { humanConicSectionChain } from "../../conic/conic-section/humanConicSectionChain";
-import { humanF1NativeSitesRuns } from "./humanF1NativeSitesRuns";
-import { humanF1NativeSitesWindows } from "./humanF1NativeSitesWindows";
 import { humanPathRunsExtreme } from "../../kinematics/path-runs/humanPathRunsExtreme";
 import { humanPathRunsJoints } from "../../kinematics/path-runs/humanPathRunsJoints";
 import { humanPathRunsLength } from "../../kinematics/path-runs/humanPathRunsLength";
@@ -21,10 +30,15 @@ import { humanPathRunsNearest } from "../../kinematics/path-runs/humanPathRunsNe
 import { humanPathRunsPlace } from "../../kinematics/path-runs/humanPathRunsPlace";
 import { humanSegmentFrameMid } from "../../kinematics/segment-frame/humanSegmentFrameMid";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-import "../../../generation/AutoMovieHumanF1Placing";
-
-
-type IDigitSite = AutoMovieHumanF1NativeSites.IDigitSite;
+import { HUMAN_F1_HEAD_SITE_MM } from "../f1-native-sites-data/HUMAN_F1_HEAD_SITE_MM";
+import { HUMAN_F1_NECK_SITE_MM } from "../f1-native-sites-data/HUMAN_F1_NECK_SITE_MM";
+import { HUMAN_F1_PIT_SAMPLE_STEP_MM } from "../f1-native-sites-data/HUMAN_F1_PIT_SAMPLE_STEP_MM";
+import { HUMAN_F1_SITE_ENDS } from "../f1-native-sites-data/HUMAN_F1_SITE_ENDS";
+import { HUMAN_F1_SITE_GIRTH_PHASES } from "../f1-native-sites-data/HUMAN_F1_SITE_GIRTH_PHASES";
+import { HUMAN_F1_SITE_SAMPLE_STEP_MM } from "../f1-native-sites-data/HUMAN_F1_SITE_SAMPLE_STEP_MM";
+import { HUMAN_F1_SITE_SEGMENTS } from "../f1-native-sites-data/HUMAN_F1_SITE_SEGMENTS";
+import { humanF1NativeSitesRuns } from "./humanF1NativeSitesRuns";
+import { humanF1NativeSitesWindows } from "./humanF1NativeSitesWindows";
 
 /**
  * The ANSUR II and ISO 8559-1 sites of the native path read by their definitions on `input` itself.
@@ -43,9 +57,7 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
   }
 
   // The trunk path is straight: a point's station is its projection on the path from its first centre.
-  const trunkAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(
-    trunk,
-  );
+  const trunkAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(trunk);
   const trunkLength: number = humanPathRunsLength(trunk.centres);
   const foot0: AutoMovieVector3Tuple = [
     ...trunkAxis.at(0).origin,
@@ -62,14 +74,14 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
       tangent,
     );
   }
-  const paths: AutoMovieHumanF1NativeSites.ISites["runs"] = humanF1NativeSitesRuns(input);
+  const paths: AutoMovieHumanF1NativeSites.ISites["runs"] = humanF1NativeSitesRuns(
+    input,
+  );
   const trunkRuns: number[] = paths.trunk;
   const armRuns: number[] = paths.arm;
   const legRuns: number[] = paths.leg;
   const armAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(arm);
-  const handAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(
-    hand,
-  );
+  const handAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(hand);
   const legAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(leg);
   function site(family: AutoMovieHumanF1NativeSites.ISite["family"], station: number, definition: string, basis: AutoMovieHumanF1NativeSites.ISite["basis"]): AutoMovieHumanF1NativeSites.ISite {
     const ends: number[] = paths[family];
@@ -150,9 +162,7 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
   // The limbs: ANSUR II and ISO 8559-1 girth sites by their landmarks (the limb law's `sites`).
   // Each reader yields null where the family's section is faulted.
   function girth(family: IAutoMovieHumanConicLoft.IFamily): ((s: number) => number | null) {
-    const read: (s: number) => number[] = humanConicLoftReader(
-      family,
-    );
+    const read: (s: number) => number[] = humanConicLoftReader(family);
     return (s: number): number | null => {
       const section: IAutoMovieViewChain.ISection = humanConicSectionChain(
         read(s),
@@ -188,10 +198,10 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
   // once a digit's family starts at its root joint.
   function digit(family: IAutoMovieHumanConicLoft.IFamily, what: string): IDigitSite {
     return ({
-    family: family.name,
-    station: humanPathRunsJoints(family.centres, family.halves)[1]!,
-    definition: what,
-  });
+      family: family.name,
+      station: humanPathRunsJoints(family.centres, family.halves)[1]!,
+      definition: what,
+    });
   }
 
   return {
@@ -279,10 +289,7 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
         humanPathRunsNearest(
           handAxis,
           handLength,
-          humanSegmentFrameMid(
-            point("styloidRadial"),
-            point("styloidUlnar"),
-          ),
+          humanSegmentFrameMid(point("styloidRadial"), point("styloidUlnar")),
         ),
         "ANSUR II wrist circumference over stylion: the station nearest the radial and ulnar styloids' midpoint",
         "definition",
@@ -346,3 +353,5 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
     },
   };
 }
+
+type IDigitSite = AutoMovieHumanF1NativeSites.IDigitSite;

@@ -1,4 +1,5 @@
 import type { IAutoMovieSolvePreparedChainPlantProps } from "@automovie/interface";
+
 import type { AutoMovieEngineMotionKinematics } from "../../../motion/AutoMovieEngineMotionKinematics";
 
 /**

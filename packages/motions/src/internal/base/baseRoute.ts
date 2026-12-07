@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionEvent } from "@automovie/interface";
-import { preparePlanHumanRoute } from "../locomotion/preparePlanHumanRoute";
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+} from "@automovie/interface";
 
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { preparePlanHumanRoute } from "../locomotion/preparePlanHumanRoute";
 import { HEEL_STRIKE } from "./HEEL_STRIKE";
 
 /**

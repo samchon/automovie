@@ -1,15 +1,22 @@
-import type { IAutoMovieCapturePlanRequest, IAutoMovieCaptureStorage, IAutoMovieCaptureCompleteRecord, IAutoMovieCaptureVideoSource, IAutoMovieCaptureCellRecord } from "@automovie/interface";
+import type {
+  IAutoMovieCaptureCellRecord,
+  IAutoMovieCaptureCompleteRecord,
+  IAutoMovieCapturePlanRequest,
+  IAutoMovieCaptureStorage,
+  IAutoMovieCaptureVideoSource,
+} from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+
+import { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
+import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
 import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { readProductionRevision } from "../production/readProductionRevision";
-import { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
-import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
 import type { IWorldRootSeal } from "./IWorldRootSeal";
 import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
 import { assertDeclaredCaptureRecord } from "./assertDeclaredCaptureRecord";
@@ -19,12 +26,12 @@ import { createCaptureTimingObserver } from "./createCaptureTimingObserver";
 import { describeCaptureRecord } from "./describeCaptureRecord";
 import { digestCaptureSource } from "./digestCaptureSource";
 import { printCaptureRetainedFrames } from "./printCaptureRetainedFrames";
-import { readVideoPresentation } from "./readVideoPresentation";
-import { sealWorldRoot } from "./sealWorldRoot";
 import { readCaptureHostOptions } from "./readCaptureHostOptions";
 import { readCaptureRetainedFrames } from "./readCaptureRetainedFrames";
 import { readCaptureVideoProbe } from "./readCaptureVideoProbe";
+import { readVideoPresentation } from "./readVideoPresentation";
 import { resolveCaptureFolder } from "./resolveCaptureFolder";
+import { sealWorldRoot } from "./sealWorldRoot";
 
 /** Dispatch a capture request using the production host. */
 export async function runCaptureCommand(
@@ -120,10 +127,7 @@ export async function runCaptureCommand(
     const ffmpeg: string = resolveFfmpeg({
       env: props.env,
       load: (id: "ffmpeg-static"): FfmpegStaticPath =>
-        loadProductionDependency<FfmpegStaticPath>(
-          root,
-          id,
-        ),
+        loadProductionDependency<FfmpegStaticPath>(root, id),
     });
     const fileSha256: string = await hashFile(file);
     const probe: ReturnType<typeof readCaptureVideoProbe> =

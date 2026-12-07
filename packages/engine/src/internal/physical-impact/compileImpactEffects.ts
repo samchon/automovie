@@ -5,12 +5,12 @@ import type {
   IAutoMovieEffectRecipe,
 } from "@automovie/interface";
 
+import { canonicalize } from "../canonical-json/canonicalize";
+import { materializeCompiledEffects } from "../effect-runtime/materializeCompiledEffects";
 import {
   prepareSamplePhysicalContactEvents,
 } from "../physical-contact-recording/prepareSamplePhysicalContactEvents";
-import { canonicalize } from "../canonical-json/canonicalize";
 import { digestRenderText } from "../render-id-encoding/digestRenderText";
-import { materializeCompiledEffects } from "../effect-runtime/materializeCompiledEffects";
 
 export function compileImpactEffects(
   input: IAutoMovieCompileImpactEffects.IInput,

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
+
 import { PREHENSION_APERTURE_INTERCEPT } from "../prehension/PREHENSION_APERTURE_INTERCEPT";
 
 /**

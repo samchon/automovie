@@ -17,9 +17,9 @@ import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { ISupportContactPoint } from "./ISupportContactPoint";
+import type { ITargetPoint } from "./ITargetPoint";
 import type { SupportContactForm } from "./SupportContactForm";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import type { ITargetPoint } from "./ITargetPoint";
 
 /**
  * Prepare the exact local contact datums and demanded frames for fixed

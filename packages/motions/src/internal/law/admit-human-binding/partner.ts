@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBindPartner, IAutoMovieMotionHumanBindPartnerLink } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBindPartner,
+  IAutoMovieMotionHumanBindPartnerLink,
+} from "@automovie/interface";
 
 /**
  * The tagged link of a partner binding, read before the receiving bone is

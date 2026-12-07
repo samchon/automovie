@@ -1,23 +1,26 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { IQuadrupedBarrelSection } from "../quadruped-anatomy/IQuadrupedBarrelSection";
 import type { IQuadrupedBarrelWrap } from "../quadruped-anatomy/IQuadrupedBarrelWrap";
 import { arcQuadrupedBarrel } from "../quadruped-anatomy/arcQuadrupedBarrel";
 import { cornerQuadrupedBarrel } from "../quadruped-anatomy/cornerQuadrupedBarrel";
-import { EQUINE_PACK_CANVAS } from "./EQUINE_PACK_CANVAS";
 import { sweepQuadrupedBarrel } from "../quadruped-anatomy/sweepQuadrupedBarrel";
 import { wrapQuadrupedBarrel } from "../quadruped-anatomy/wrapQuadrupedBarrel";
 import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-import { chestEquineHarness } from "./chestEquineHarness";
-
-import { saddleEquinePack } from "./saddleEquinePack";
-import { EQUINE_PACK_PAD } from "./EQUINE_PACK_PAD";
 import { EQUINE_PACK_BREECHING } from "./EQUINE_PACK_BREECHING";
+import { EQUINE_PACK_CANVAS } from "./EQUINE_PACK_CANVAS";
+import { EQUINE_PACK_PAD } from "./EQUINE_PACK_PAD";
+import { chestEquineHarness } from "./chestEquineHarness";
+import { saddleEquinePack } from "./saddleEquinePack";
 
 /**
  * Lay the pack saddle on an equid under construction.
@@ -35,7 +38,9 @@ export function layEquinePack(
 ): void {
   const r: number = EQUINE_HARNESS_ESTIMATES.strap;
   const steps: number = EQUINE_HARNESS_ESTIMATES.arc;
-  const size: ReturnType<typeof saddleEquinePack> = saddleEquinePack(d.withersHeight);
+  const size: ReturnType<typeof saddleEquinePack> = saddleEquinePack(
+    d.withersHeight,
+  );
   // The straps, laid once all are placed, so the rigging's mass is shared among them.
   const straps: [string, IAutoMovieVector3, IAutoMovieVector3][] = [];
   const barrel: IQuadrupedBarrelSection = rig.barrel;
@@ -63,7 +68,11 @@ export function layEquinePack(
 
   for (const [side, sign] of EQUINE_HARNESS_SIDES) {
     for (let k: number = 0; k < steps; k++) {
-      const a: IAutoMovieVector3 = round((sweep * k) / steps, sign, EQUINE_PACK_PAD / 2);
+      const a: IAutoMovieVector3 = round(
+        (sweep * k) / steps,
+        sign,
+        EQUINE_PACK_PAD / 2,
+      );
       const b: IAutoMovieVector3 = round(
         (sweep * (k + 1)) / steps,
         sign,
@@ -190,8 +199,7 @@ export function layEquinePack(
   }
   const breeching: IAutoMovieVector3[] = Array.from(
     { length: steps + 1 },
-    (_: unknown, k: number): IAutoMovieVector3 =>
-      behind((Math.PI * k) / steps),
+    (_: unknown, k: number): IAutoMovieVector3 => behind((Math.PI * k) / steps),
   );
   breeching.slice(1).forEach((to: IAutoMovieVector3, k: number): void => {
     straps.push([`breeching-${k + 1}`, breeching[k]!, to]);

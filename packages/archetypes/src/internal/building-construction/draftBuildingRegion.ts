@@ -6,8 +6,8 @@ import type {
 
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingFootprint";
 import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingPoint";
-import { buildingPlanPoint } from "./buildingPlanPoint";
 import type { IBuildingPlansRegion } from "./IBuildingPlansRegion";
+import { buildingPlanPoint } from "./buildingPlanPoint";
 import { largestBuildingTriangleCenter } from "./largestBuildingTriangleCenter";
 import { positiveBuildingMetres } from "./positiveBuildingMetres";
 

@@ -1,8 +1,12 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSource, IAutoMovieLoftSectionSourceBinding } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionSource,
+  IAutoMovieLoftSectionSourceBinding,
+} from "@automovie/interface";
 
 import { endpoint } from "./endpoint";
-import { fits } from "./fits";
 import { find } from "./find";
+import { fits } from "./fits";
 
 /**
  * Validate a layer span's section endpoints.
@@ -16,8 +20,7 @@ export function validate(
 ): IAutoMovieLoftSectionSource.ISource | null {
   const source: IAutoMovieLoftSectionSource.ISource | undefined =
     chain.nativeSource;
-  for (const index of [lo, hi])
-    endpoint(chain.layers[index]!, 2 * chain.order);
+  for (const index of [lo, hi]) endpoint(chain.layers[index]!, 2 * chain.order);
   if (source === undefined) return null;
   if (chain.basis !== "spline" || chain.rule !== "polar")
     throw new Error(

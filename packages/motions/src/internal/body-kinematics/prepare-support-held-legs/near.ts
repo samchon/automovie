@@ -1,8 +1,8 @@
-import type {
-  IAutoMovieSwivelSeed,
-  IAutoMovieSwivelNear,
-} from "@automovie/interface";
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import type {
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
 /**
  * The continuation of a leg's seed.

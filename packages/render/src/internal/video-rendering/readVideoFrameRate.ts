@@ -1,6 +1,7 @@
 import type { IAutoMoviePlanVideoEncodingResult } from "@automovie/interface";
-import { MAXIMUM_VIDEO_RATE_TERM } from "./MAXIMUM_VIDEO_RATE_TERM";
+
 import { MAXIMUM_AVRATIONAL_TERM } from "./MAXIMUM_AVRATIONAL_TERM";
+import { MAXIMUM_VIDEO_RATE_TERM } from "./MAXIMUM_VIDEO_RATE_TERM";
 import { boundedRate } from "./boundedRate";
 
 /** Return FFmpeg's exact rational presentation rate for a numeric frame rate. */

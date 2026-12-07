@@ -12,11 +12,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
+import type { IHumanAuditHeldSole } from "./IHumanAuditHeldSole";
+import { prepareHumanAuditHeldSole } from "./prepareHumanAuditHeldSole";
 import { prepareHumanGroundFrame } from "./prepareHumanGroundFrame";
 import { readHumanAuditContactWindows } from "./readHumanAuditContactWindows";
-import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
-import { prepareHumanAuditHeldSole } from "./prepareHumanAuditHeldSole";
-import type { IHumanAuditHeldSole } from "./IHumanAuditHeldSole";
 
 /** Read slip in the support frame or lift from the stationary surface. */
 export function measureHumanAuditPlantedTravel(
@@ -32,15 +33,8 @@ export function measureHumanAuditPlantedTravel(
     time: 0,
     where: "none",
   };
-  const times: number[] = readHumanAuditSampleTimes(
-    0,
-    motion.end,
-    rate,
-  );
-  for (const window of readHumanAuditContactWindows(
-    motion,
-    subject,
-  )) {
+  const times: number[] = readHumanAuditSampleTimes(0, motion.end, rate);
+  for (const window of readHumanAuditContactWindows(motion, subject)) {
     const part: string = window.contact.part;
     const surface: IAutoMovieMotionHumanContactWindow.ISupport =
       window.contact.support;

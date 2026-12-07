@@ -1,9 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTarget } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTarget,
+} from "@automovie/interface";
 
 import type { OfContext } from "./OfContext";
 import type { OfResult } from "./OfResult";
-import { prepareSight } from "./prepareSight";
 import { prepareLay } from "./prepareLay";
+import { prepareSight } from "./prepareSight";
 
 /**
  * Where the held sheet is read (`prepareLay`).

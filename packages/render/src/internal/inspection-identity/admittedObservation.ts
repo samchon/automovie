@@ -1,5 +1,9 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
-import type { IAutoMoviePlacedContinuity, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePlacedContinuity,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import type { IObservation } from "./IObservation";
 
 /**

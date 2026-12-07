@@ -1,20 +1,23 @@
-import type { IAutoMovieMotionSuspension, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionSuspension,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import type { IState as IDampedOscillatorState } from "../secondary-motion/damped-oscillator/IState";
-
-import { SUSPENSION_STEP } from "./SUSPENSION_STEP";
-import { refuse } from "./refuse";
+import type { IAdvance } from "./IAdvance";
+import type { ILine } from "./ILine";
 import type { IMode } from "./IMode";
-import { prepareMode } from "./prepareMode";
+import type { IPrepareAdvance } from "./IPrepareAdvance";
+import type { ISample as ISampleInternal } from "./ISample";
+import { SUSPENSION_STEP } from "./SUSPENSION_STEP";
+import { prepareAdvance } from "./prepareAdvance";
 import { prepareBody } from "./prepareBody";
 import { prepareHold } from "./prepareHold";
-import type { IPrepareAdvance } from "./IPrepareAdvance";
-import { prepareAdvance } from "./prepareAdvance";
-import type { ILine } from "./ILine";
-import { scalar } from "./scalar";
-import type { ISample as ISampleInternal } from "./ISample";
-import type { IAdvance } from "./IAdvance";
+import { prepareMode } from "./prepareMode";
 import { prepareSample } from "./prepareSample";
+import { refuse } from "./refuse";
+import { scalar } from "./scalar";
 
 /**
  * Prepare the response to chassis-local acceleration in metres per second squared.
@@ -64,8 +67,7 @@ export function suspensionPrepare(
     };
   }
   const advances: IPrepareAdvance[] = modes.map(
-    (mode: IMode): IPrepareAdvance =>
-      prepareAdvance(mode.omega, mode.damping),
+    (mode: IMode): IPrepareAdvance => prepareAdvance(mode.omega, mode.damping),
   );
 
   const knots: number[] = [start, end];

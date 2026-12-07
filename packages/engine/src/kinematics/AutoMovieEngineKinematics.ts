@@ -1,25 +1,21 @@
 import {
   type AutoMovieBodyRegion,
-  type AutoMovieHumanoidBone,
-  type IAutoMovieActionCall,
-  type IAutoMovieAngleRange,
-  type IAutoMovieBone,
-  type IAutoMovieJointAxes,
-  type IAutoMovieJointConstraint,
-  type IAutoMovieJointPose,
-  type IAutoMovieVector3,
   type AutoMovieHumanDigit,
+  type AutoMovieHumanoidBone,
   type AutoMovieHumanoidRegion,
   type AutoMovieJointTwistPlacement,
+  type IAutoMovieActionCall,
   type IAutoMovieActionTarget,
   type IAutoMovieActorContext,
   type IAutoMovieActorWorldFrame,
+  type IAutoMovieAngleRange,
   type IAutoMovieArmChainFault,
   type IAutoMovieArticulatedRig,
   type IAutoMovieArticulatedRigReader,
   type IAutoMovieAxisFrame,
   type IAutoMovieBodyMeasure,
   type IAutoMovieBodyMomentum,
+  type IAutoMovieBone,
   type IAutoMovieClampPose,
   type IAutoMovieCombinePhysicalMassProperties,
   type IAutoMovieFitDigitDescent,
@@ -27,7 +23,10 @@ import {
   type IAutoMovieHumanoidSurfaceExtents,
   type IAutoMovieHumanoidSurfaceReader,
   type IAutoMovieHumanoidSurfaces,
+  type IAutoMovieJointAxes,
   type IAutoMovieJointAxesIssue,
+  type IAutoMovieJointConstraint,
+  type IAutoMovieJointPose,
   type IAutoMovieJointRotationDomain,
   type IAutoMovieJointRotationFrame,
   type IAutoMovieLookAt,
@@ -56,123 +55,124 @@ import {
   type IAutoMovieSwivelArcs,
   type IAutoMovieTwoBoneIK,
   type IAutoMovieValidateJointRom,
+  type IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieYawPitch,
 } from "@automovie/interface";
 
-import { prepareToClinicalAngle as prepareClinicalAngleReader } from "../internal/joint-rom/prepareToClinicalAngle";
-import { prepareToRigAngle as prepareRigAngleReader } from "../internal/joint-rom/prepareToRigAngle";
-import { readJointRomConstraint } from "../internal/joint-rom/readJointRomConstraint";
-import type { IClamp } from "../internal/joint-rom/IClamp";
-import type { IHingedArmSolve } from "../internal/two-bone-reach/IHingedArmSolve";
-import { swingConeAngle as readSwingConeAngle } from "../internal/joint-rom/swingConeAngle";
-import { restRelativeConstraint as convertRestRelativeConstraint } from "../internal/joint-rom/restRelativeConstraint";
-import type { AutoMovieEngineDistalEndSwivelReadings } from "./AutoMovieEngineDistalEndSwivelReadings";
-import type { AutoMovieEngineDistalTwistSwivelRange } from "./AutoMovieEngineDistalTwistSwivelRange";
-import type { AutoMovieEngineKinematicsJointRotation } from "./AutoMovieEngineKinematicsJointRotation";
-import type { AutoMovieEngineKinematicsTypes } from "./AutoMovieEngineKinematicsTypes";
-import { normalizeClinicalJointAxes } from "../internal/kinematics/joint-axes/normalizeClinicalJointAxes";
-import { validateClinicalJointAxesBasis } from "../internal/kinematics/joint-axes/validateClinicalJointAxesBasis";
-import { indexSkeletonTopology as indexTopology } from "../internal/kinematics/forward-kinematics/indexSkeletonTopology";
-import { skeletonJointAxes as mergeSkeletonJointAxes } from "../internal/kinematics/joint-axes/skeletonJointAxes";
-import { prepareResolvePose as prepareResolvePoseOwner } from "../internal/pose-resolution/prepareResolvePose";
-import { prepareResolvePoseMap as prepareResolvePoseMapOwner } from "../internal/pose-resolution/prepareResolvePoseMap";
-import { preparePoseJointCodec as preparePoseJointCodecOwner } from "../internal/pose-resolution/preparePoseJointCodec";
-import { indexPoseJoints as indexPoseJointsOwner } from "../internal/pose-resolution/indexPoseJoints";
-import { alternateRigJointAngles as alternateRigJointAnglesOwner } from "../internal/pose-resolution/alternateRigJointAngles";
-import { clinicalDeviation as clinicalDeviationOwner } from "../internal/pose-resolution/clinicalDeviation";
-import { prepareDecomposeJointRotation as prepareDecomposeJointRotationOwner } from "../internal/pose-resolution/prepareDecomposeJointRotation";
-import { prepareJointToQuaternion as prepareJointToQuaternionOwner } from "../internal/pose-resolution/prepareJointToQuaternion";
-import { prepareGazeChainJoints as prepareGazeChainJointsOwner } from "../internal/gaze-aim/prepareGazeChainJoints";
-import { prepareResolveLookAt as prepareResolveLookAtOwner } from "../internal/gaze-aim/prepareResolveLookAt";
-import { aimYawPitch as aimYawPitchOwner } from "../internal/gaze-aim/aimYawPitch";
-import { prepareFitDigitDescent as prepareFitDigitDescentOwner } from "../internal/digit-reach/prepareFitDigitDescent";
-import { prepareFitDigitToTarget as prepareFitDigitToTargetOwner } from "../internal/digit-reach/prepareFitDigitToTarget";
-import type { IDigitFit as IDigitFitOwner } from "../internal/digit-reach/IDigitFit";
+import { actionRegion as actionRegionOwner } from "../internal/actor-targets/actionRegion";
+import { bodyRegionBones as bodyRegionBonesOwner } from "../internal/actor-targets/bodyRegionBones";
+import { prepareResolveActorWorldFrame as prepareResolveActorWorldFrameOwner } from "../internal/actor-targets/prepareResolveActorWorldFrame";
+import { prepareResolveBoneTarget as prepareResolveBoneTargetOwner } from "../internal/actor-targets/prepareResolveBoneTarget";
 import { prepareArticulatedRig as prepareArticulatedRigOwner } from "../internal/articulated-rig/prepareArticulatedRig";
-import type { ISwivelJoint as ISwivelJointOwner } from "../internal/joint-rom/ISwivelJoint";
-import { prepareBoxExcludedSwivels as prepareBoxExcludedSwivelsOwner } from "../internal/joint-rom/prepareBoxExcludedSwivels";
-import { prepareBoxLeastSwivels as prepareBoxLeastSwivelsOwner } from "../internal/joint-rom/prepareBoxLeastSwivels";
-import { prepareHingedSwivelFeasible as prepareHingedSwivelFeasibleOwner } from "../internal/joint-rom/prepareHingedSwivelFeasible";
-import { prepareDistalEndSwivelArcs as prepareDistalEndSwivelArcsOwner } from "../internal/joint-rom/prepareDistalEndSwivelArcs";
-import type { IDistalEndSwivelArcsProps as IDistalEndSwivelArcsPropsOwner } from "../internal/joint-rom/IDistalEndSwivelArcsProps";
-import { prepareDistalEndSwivelMiss as prepareDistalEndSwivelMissOwner } from "../internal/joint-rom/prepareDistalEndSwivelMiss";
-import { prepareDistalEndSwivelNearest as prepareDistalEndSwivelNearestOwner } from "../internal/joint-rom/prepareDistalEndSwivelNearest";
-import { prepareImmobileAxisSwivels as prepareImmobileAxisSwivelsOwner } from "../internal/joint-rom/prepareImmobileAxisSwivels";
-import type { IImmobileAxisSwivelsProps as IImmobileAxisSwivelsPropsOwner } from "../internal/joint-rom/IImmobileAxisSwivelsProps";
-import { markRomOvershoot } from "../internal/joint-rom/markRomOvershoot";
-import { prepareJointRomOvershoot as prepareJointRomOvershootOwner } from "../internal/joint-rom/prepareJointRomOvershoot";
-import { prepareAbductionRange as prepareAbductionRangeOwner } from "../internal/joint-rom/prepareAbductionRange";
-import { prepareClampJointRom as prepareClampJointRomOwner } from "../internal/joint-rom/prepareClampJointRom";
-import { prepareClampJointToSkeleton as prepareClampJointToSkeletonOwner } from "../internal/joint-rom/prepareClampJointToSkeleton";
-import { prepareClampJointToSkeletonOf as prepareClampJointToSkeletonOfOwner } from "../internal/joint-rom/prepareClampJointToSkeletonOf";
-import { prepareClampJointToSkeletonResolved as prepareClampJointToSkeletonResolvedOwner } from "../internal/joint-rom/prepareClampJointToSkeletonResolved";
-import { borrowClampJoint as borrowClampJointOwner } from "../internal/joint-rom/borrowClampJoint";
-import { clampJointToSkeletonOwnsConstraint as clampJointToSkeletonOwnsConstraintOwner } from "../internal/joint-rom/clampJointToSkeletonOwnsConstraint";
-import { prepareClampPose as prepareClampPoseOwner } from "../internal/joint-rom/prepareClampPose";
-import { prepareScanJointRom as prepareScanJointRomOwner } from "../internal/joint-rom/prepareScanJointRom";
-import type { IRomScan as IRomScanOwner } from "../internal/joint-rom/IRomScan";
-import type { IRomReport as IRomReportOwner } from "../internal/joint-rom/IRomReport";
-import { prepareJointRomScan as prepareJointRomScanOwner } from "../internal/joint-rom/prepareJointRomScan";
-import { prepareRotatedJointRomScan as prepareRotatedJointRomScanOwner } from "../internal/joint-rom/prepareRotatedJointRomScan";
-import { prepareSwingConeBlend as prepareSwingConeBlendOwner } from "../internal/joint-rom/prepareSwingConeBlend";
-import { prepareValidateJointRom as prepareValidateJointRomOwner } from "../internal/joint-rom/prepareValidateJointRom";
-import { prepareReachPose as prepareReachPoseOwner } from "../internal/two-bone-reach/prepareReachPose";
-import { prepareSolveTwoBoneIK as prepareSolveTwoBoneIKOwner } from "../internal/two-bone-reach/prepareSolveTwoBoneIK";
-import { armChainFault as armChainFaultOwner } from "../internal/two-bone-reach/armChainFault";
-import { prepareHingedArmArticulation as prepareHingedArmArticulationOwner } from "../internal/hinged-arm-articulation/prepareHingedArmArticulation";
-import { prepareResolveBalanceOutcome } from "../internal/center-of-mass/prepareResolveBalanceOutcome";
-import type { IBalanceMoment as IBalanceMomentOwner } from "../internal/center-of-mass/IBalanceMoment";
-import { prepareMarkBalance } from "../internal/center-of-mass/prepareMarkBalance";
-import { prepareMassModel } from "../internal/center-of-mass/prepareMassModel";
-import type { IPreparedMassModel as IPreparedMassModelOwner } from "../internal/center-of-mass/IPreparedMassModel";
-import { resolveCenterOfMass } from "../internal/center-of-mass/resolveCenterOfMass";
-import { CENTER_OF_MASS_PENDULUM } from "../internal/center-of-mass/CENTER_OF_MASS_PENDULUM";
-import { resolveCenterOfMassFromRig } from "../internal/center-of-mass/resolveCenterOfMassFromRig";
-import { resolveCenterOfMassPendulum } from "../internal/center-of-mass/resolveCenterOfMassPendulum";
-import { resolveCenterOfMassFrequency } from "../internal/center-of-mass/resolveCenterOfMassFrequency";
-import { prepareResolveCenterOfMassPlace } from "../internal/center-of-mass/prepareResolveCenterOfMassPlace";
-import { prepareResolveCenterOfMassPoint } from "../internal/center-of-mass/prepareResolveCenterOfMassPoint";
-import { prepareResolveCenterOfMassMean } from "../internal/center-of-mass/prepareResolveCenterOfMassMean";
-import { prepareResolveCenterOfMassExtrapolate } from "../internal/center-of-mass/prepareResolveCenterOfMassExtrapolate";
-import { prepareResolveCenterOfMassMargin } from "../internal/center-of-mass/prepareResolveCenterOfMassMargin";
-import { prepareResolveMomentumRates } from "../internal/body-momentum/prepareResolveMomentumRates";
-import { prepareResolveMomentum } from "../internal/body-momentum/prepareResolveMomentum";
-import type { IPosedBody as IPosedBodyOwner } from "../internal/body-momentum/IPosedBody";
 import type { IMomentumMeasure as IMomentumMeasureOwner } from "../internal/body-momentum/IMomentumMeasure";
+import type { IPosedBody as IPosedBodyOwner } from "../internal/body-momentum/IPosedBody";
 import type { IPrincipalMassFrame as IPrincipalMassFrameOwner } from "../internal/body-momentum/IPrincipalMassFrame";
-import { prepareResolveMomentumPose } from "../internal/body-momentum/prepareResolveMomentumPose";
+import { prepareApplyMomentumTensor } from "../internal/body-momentum/prepareApplyMomentumTensor";
+import { prepareResolveMomentum } from "../internal/body-momentum/prepareResolveMomentum";
 import { prepareResolveMomentumBetween } from "../internal/body-momentum/prepareResolveMomentumBetween";
 import { prepareResolveMomentumInertia } from "../internal/body-momentum/prepareResolveMomentumInertia";
-import { resolveMomentumPrincipal } from "../internal/body-momentum/resolveMomentumPrincipal";
-import { prepareApplyMomentumTensor } from "../internal/body-momentum/prepareApplyMomentumTensor";
 import { prepareResolveMomentumParts } from "../internal/body-momentum/prepareResolveMomentumParts";
+import { prepareResolveMomentumPose } from "../internal/body-momentum/prepareResolveMomentumPose";
+import { prepareResolveMomentumRates } from "../internal/body-momentum/prepareResolveMomentumRates";
+import { resolveMomentumPrincipal } from "../internal/body-momentum/resolveMomentumPrincipal";
 import { prepareResolveBoneRates } from "../internal/bone-rates/prepareResolveBoneRates";
 import { prepareSolveResolvedRate as prepareSolveResolvedRateOwner } from "../internal/bone-rates/prepareSolveResolvedRate";
+import { CENTER_OF_MASS_PENDULUM } from "../internal/center-of-mass/CENTER_OF_MASS_PENDULUM";
+import type { IBalanceMoment as IBalanceMomentOwner } from "../internal/center-of-mass/IBalanceMoment";
+import type { IPreparedMassModel as IPreparedMassModelOwner } from "../internal/center-of-mass/IPreparedMassModel";
+import { prepareMarkBalance } from "../internal/center-of-mass/prepareMarkBalance";
+import { prepareMassModel } from "../internal/center-of-mass/prepareMassModel";
+import { prepareResolveBalanceOutcome } from "../internal/center-of-mass/prepareResolveBalanceOutcome";
+import { prepareResolveCenterOfMassExtrapolate } from "../internal/center-of-mass/prepareResolveCenterOfMassExtrapolate";
+import { prepareResolveCenterOfMassMargin } from "../internal/center-of-mass/prepareResolveCenterOfMassMargin";
+import { prepareResolveCenterOfMassMean } from "../internal/center-of-mass/prepareResolveCenterOfMassMean";
+import { prepareResolveCenterOfMassPlace } from "../internal/center-of-mass/prepareResolveCenterOfMassPlace";
+import { prepareResolveCenterOfMassPoint } from "../internal/center-of-mass/prepareResolveCenterOfMassPoint";
+import { resolveCenterOfMass } from "../internal/center-of-mass/resolveCenterOfMass";
+import { resolveCenterOfMassFrequency } from "../internal/center-of-mass/resolveCenterOfMassFrequency";
+import { resolveCenterOfMassFromRig } from "../internal/center-of-mass/resolveCenterOfMassFromRig";
+import { resolveCenterOfMassPendulum } from "../internal/center-of-mass/resolveCenterOfMassPendulum";
+import type { IDigitFit as IDigitFitOwner } from "../internal/digit-reach/IDigitFit";
+import { prepareFitDigitDescent as prepareFitDigitDescentOwner } from "../internal/digit-reach/prepareFitDigitDescent";
+import { prepareFitDigitToTarget as prepareFitDigitToTargetOwner } from "../internal/digit-reach/prepareFitDigitToTarget";
+import { aimYawPitch as aimYawPitchOwner } from "../internal/gaze-aim/aimYawPitch";
+import { prepareGazeChainJoints as prepareGazeChainJointsOwner } from "../internal/gaze-aim/prepareGazeChainJoints";
+import { prepareResolveLookAt as prepareResolveLookAtOwner } from "../internal/gaze-aim/prepareResolveLookAt";
+import { prepareHingedArmArticulation as prepareHingedArmArticulationOwner } from "../internal/hinged-arm-articulation/prepareHingedArmArticulation";
+import type { IHumanoidNeutralBounds as IHumanoidNeutralBoundsOwner } from "../internal/humanoid-body-measure/IHumanoidNeutralBounds";
+import type { IMeasuredBody as IMeasuredBodyOwner } from "../internal/humanoid-body-measure/IMeasuredBody";
+import { measureHumanoidBody } from "../internal/humanoid-body-measure/measureHumanoidBody";
+import { measureHumanoidBodyWithSurfaces } from "../internal/humanoid-body-measure/measureHumanoidBodyWithSurfaces";
 import { resolveHumanoidRingModules } from "../internal/humanoid-ring-modules/resolveHumanoidRingModules";
 import { HUMANOID_SKIN_GIVE as HUMANOID_SKIN_GIVEOwner } from "../internal/humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import { humanoidDigitBones as humanoidDigitBonesOwner } from "../internal/humanoid-surfaces/humanoidDigitBones";
 import { humanoidDigitSurfaces } from "../internal/humanoid-surfaces/humanoidDigitSurfaces";
 import { humanoidSurfaceExtents } from "../internal/humanoid-surfaces/humanoidSurfaceExtents";
-import { resolveHumanoidSurfaces } from "../internal/humanoid-surfaces/resolveHumanoidSurfaces";
-import { prepareResolveHumanoidSurfacePoint } from "../internal/humanoid-surfaces/prepareResolveHumanoidSurfacePoint";
 import { prepareResolveHumanoidSurfaceNormal } from "../internal/humanoid-surfaces/prepareResolveHumanoidSurfaceNormal";
-import { prepareResolveHumanoidSurfacePointNormal } from "../internal/humanoid-surfaces/prepareResolveHumanoidSurfacePointNormal";
-import { prepareResolveHumanoidSurfacePlace } from "../internal/humanoid-surfaces/prepareResolveHumanoidSurfacePlace";
-import { resolveHumanoidSurfaceRayed } from "../internal/humanoid-surfaces/resolveHumanoidSurfaceRayed";
 import { prepareResolveHumanoidSurfaceOffset } from "../internal/humanoid-surfaces/prepareResolveHumanoidSurfaceOffset";
-import { resolveHumanoidSurfaceTwin } from "../internal/humanoid-surfaces/resolveHumanoidSurfaceTwin";
-import { resolveHumanoidSurfaceMedian } from "../internal/humanoid-surfaces/resolveHumanoidSurfaceMedian";
+import { prepareResolveHumanoidSurfacePlace } from "../internal/humanoid-surfaces/prepareResolveHumanoidSurfacePlace";
+import { prepareResolveHumanoidSurfacePoint } from "../internal/humanoid-surfaces/prepareResolveHumanoidSurfacePoint";
+import { prepareResolveHumanoidSurfacePointNormal } from "../internal/humanoid-surfaces/prepareResolveHumanoidSurfacePointNormal";
 import { resolveHumanoidSurfaceCentred } from "../internal/humanoid-surfaces/resolveHumanoidSurfaceCentred";
+import { resolveHumanoidSurfaceMedian } from "../internal/humanoid-surfaces/resolveHumanoidSurfaceMedian";
 import { resolveHumanoidSurfaceMirrored } from "../internal/humanoid-surfaces/resolveHumanoidSurfaceMirrored";
-import { measureHumanoidBody } from "../internal/humanoid-body-measure/measureHumanoidBody";
-import { measureHumanoidBodyWithSurfaces } from "../internal/humanoid-body-measure/measureHumanoidBodyWithSurfaces";
-import type { IMeasuredBody as IMeasuredBodyOwner } from "../internal/humanoid-body-measure/IMeasuredBody";
-import type { IHumanoidNeutralBounds as IHumanoidNeutralBoundsOwner } from "../internal/humanoid-body-measure/IHumanoidNeutralBounds";
-import { bodyRegionBones as bodyRegionBonesOwner } from "../internal/actor-targets/bodyRegionBones";
-import { prepareResolveActorWorldFrame as prepareResolveActorWorldFrameOwner } from "../internal/actor-targets/prepareResolveActorWorldFrame";
-import { prepareResolveBoneTarget as prepareResolveBoneTargetOwner } from "../internal/actor-targets/prepareResolveBoneTarget";
-import { actionRegion as actionRegionOwner } from "../internal/actor-targets/actionRegion";
+import { resolveHumanoidSurfaceRayed } from "../internal/humanoid-surfaces/resolveHumanoidSurfaceRayed";
+import { resolveHumanoidSurfaceTwin } from "../internal/humanoid-surfaces/resolveHumanoidSurfaceTwin";
+import { resolveHumanoidSurfaces } from "../internal/humanoid-surfaces/resolveHumanoidSurfaces";
+import type { IClamp } from "../internal/joint-rom/IClamp";
+import type { IDistalEndSwivelArcsProps as IDistalEndSwivelArcsPropsOwner } from "../internal/joint-rom/IDistalEndSwivelArcsProps";
+import type { IImmobileAxisSwivelsProps as IImmobileAxisSwivelsPropsOwner } from "../internal/joint-rom/IImmobileAxisSwivelsProps";
+import type { IRomReport as IRomReportOwner } from "../internal/joint-rom/IRomReport";
+import type { IRomScan as IRomScanOwner } from "../internal/joint-rom/IRomScan";
+import type { ISwivelJoint as ISwivelJointOwner } from "../internal/joint-rom/ISwivelJoint";
+import { borrowClampJoint as borrowClampJointOwner } from "../internal/joint-rom/borrowClampJoint";
+import { clampJointToSkeletonOwnsConstraint as clampJointToSkeletonOwnsConstraintOwner } from "../internal/joint-rom/clampJointToSkeletonOwnsConstraint";
+import { markRomOvershoot } from "../internal/joint-rom/markRomOvershoot";
+import { prepareAbductionRange as prepareAbductionRangeOwner } from "../internal/joint-rom/prepareAbductionRange";
+import { prepareBoxExcludedSwivels as prepareBoxExcludedSwivelsOwner } from "../internal/joint-rom/prepareBoxExcludedSwivels";
+import { prepareBoxLeastSwivels as prepareBoxLeastSwivelsOwner } from "../internal/joint-rom/prepareBoxLeastSwivels";
+import { prepareClampJointRom as prepareClampJointRomOwner } from "../internal/joint-rom/prepareClampJointRom";
+import { prepareClampJointToSkeleton as prepareClampJointToSkeletonOwner } from "../internal/joint-rom/prepareClampJointToSkeleton";
+import { prepareClampJointToSkeletonOf as prepareClampJointToSkeletonOfOwner } from "../internal/joint-rom/prepareClampJointToSkeletonOf";
+import { prepareClampJointToSkeletonResolved as prepareClampJointToSkeletonResolvedOwner } from "../internal/joint-rom/prepareClampJointToSkeletonResolved";
+import { prepareClampPose as prepareClampPoseOwner } from "../internal/joint-rom/prepareClampPose";
+import { prepareDistalEndSwivelArcs as prepareDistalEndSwivelArcsOwner } from "../internal/joint-rom/prepareDistalEndSwivelArcs";
+import { prepareDistalEndSwivelMiss as prepareDistalEndSwivelMissOwner } from "../internal/joint-rom/prepareDistalEndSwivelMiss";
+import { prepareDistalEndSwivelNearest as prepareDistalEndSwivelNearestOwner } from "../internal/joint-rom/prepareDistalEndSwivelNearest";
+import { prepareHingedSwivelFeasible as prepareHingedSwivelFeasibleOwner } from "../internal/joint-rom/prepareHingedSwivelFeasible";
+import { prepareImmobileAxisSwivels as prepareImmobileAxisSwivelsOwner } from "../internal/joint-rom/prepareImmobileAxisSwivels";
+import { prepareJointRomOvershoot as prepareJointRomOvershootOwner } from "../internal/joint-rom/prepareJointRomOvershoot";
+import { prepareJointRomScan as prepareJointRomScanOwner } from "../internal/joint-rom/prepareJointRomScan";
+import { prepareRotatedJointRomScan as prepareRotatedJointRomScanOwner } from "../internal/joint-rom/prepareRotatedJointRomScan";
+import { prepareScanJointRom as prepareScanJointRomOwner } from "../internal/joint-rom/prepareScanJointRom";
+import { prepareSwingConeBlend as prepareSwingConeBlendOwner } from "../internal/joint-rom/prepareSwingConeBlend";
+import { prepareToClinicalAngle as prepareClinicalAngleReader } from "../internal/joint-rom/prepareToClinicalAngle";
+import { prepareToRigAngle as prepareRigAngleReader } from "../internal/joint-rom/prepareToRigAngle";
+import { prepareValidateJointRom as prepareValidateJointRomOwner } from "../internal/joint-rom/prepareValidateJointRom";
+import { readJointRomConstraint } from "../internal/joint-rom/readJointRomConstraint";
+import { restRelativeConstraint as convertRestRelativeConstraint } from "../internal/joint-rom/restRelativeConstraint";
+import { swingConeAngle as readSwingConeAngle } from "../internal/joint-rom/swingConeAngle";
+import { indexSkeletonTopology as indexTopology } from "../internal/kinematics/forward-kinematics/indexSkeletonTopology";
+import { normalizeClinicalJointAxes } from "../internal/kinematics/joint-axes/normalizeClinicalJointAxes";
+import { skeletonJointAxes as mergeSkeletonJointAxes } from "../internal/kinematics/joint-axes/skeletonJointAxes";
+import { validateClinicalJointAxesBasis } from "../internal/kinematics/joint-axes/validateClinicalJointAxesBasis";
+import { alternateRigJointAngles as alternateRigJointAnglesOwner } from "../internal/pose-resolution/alternateRigJointAngles";
+import { clinicalDeviation as clinicalDeviationOwner } from "../internal/pose-resolution/clinicalDeviation";
+import { indexPoseJoints as indexPoseJointsOwner } from "../internal/pose-resolution/indexPoseJoints";
+import { prepareDecomposeJointRotation as prepareDecomposeJointRotationOwner } from "../internal/pose-resolution/prepareDecomposeJointRotation";
+import { prepareJointToQuaternion as prepareJointToQuaternionOwner } from "../internal/pose-resolution/prepareJointToQuaternion";
+import { preparePoseJointCodec as preparePoseJointCodecOwner } from "../internal/pose-resolution/preparePoseJointCodec";
+import { prepareResolvePose as prepareResolvePoseOwner } from "../internal/pose-resolution/prepareResolvePose";
+import { prepareResolvePoseMap as prepareResolvePoseMapOwner } from "../internal/pose-resolution/prepareResolvePoseMap";
+import type { IHingedArmSolve } from "../internal/two-bone-reach/IHingedArmSolve";
+import { armChainFault as armChainFaultOwner } from "../internal/two-bone-reach/armChainFault";
+import { prepareReachPose as prepareReachPoseOwner } from "../internal/two-bone-reach/prepareReachPose";
+import { prepareSolveTwoBoneIK as prepareSolveTwoBoneIKOwner } from "../internal/two-bone-reach/prepareSolveTwoBoneIK";
+import type { AutoMovieEngineDistalEndSwivelReadings } from "./AutoMovieEngineDistalEndSwivelReadings";
+import type { AutoMovieEngineDistalTwistSwivelRange } from "./AutoMovieEngineDistalTwistSwivelRange";
+import type { AutoMovieEngineKinematicsJointRotation } from "./AutoMovieEngineKinematicsJointRotation";
+import type { AutoMovieEngineKinematicsTypes } from "./AutoMovieEngineKinematicsTypes";
 
 /** Pure forward-kinematics and authored-gaze operations for AutoMovie poses. */
 export namespace AutoMovieEngineKinematics {
@@ -218,7 +218,13 @@ export namespace AutoMovieEngineKinematics {
     topology?: IAutoMovieSkeletonTopology,
     requested?: readonly AutoMovieHumanoidBone[],
   ): (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] {
-    return prepareResolvePoseOwner(skeleton, jointAxes, restFrames, topology, requested);
+    return prepareResolvePoseOwner(
+      skeleton,
+      jointAxes,
+      restFrames,
+      topology,
+      requested,
+    );
   }
 
   /**
@@ -242,7 +248,13 @@ export namespace AutoMovieEngineKinematics {
     topology?: IAutoMovieSkeletonTopology,
     requested?: readonly AutoMovieHumanoidBone[],
   ): (pose: IAutoMoviePose) => IAutoMovieResolvedBones {
-    return prepareResolvePoseMapOwner(skeleton, jointAxes, restFrames, topology, requested);
+    return prepareResolvePoseMapOwner(
+      skeleton,
+      jointAxes,
+      restFrames,
+      topology,
+      requested,
+    );
   }
 
   /**

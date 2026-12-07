@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTypeText } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanTypeText,
+} from "@automovie/interface";
 
 import type { BoardContext } from "./BoardContext";
 import { placeBoard as humanTypingPassagePlaceBoard } from "./placeBoard";
@@ -17,5 +20,9 @@ export function board(
   context: Pick<IAutoMovieMotionHumanActionContext, BoardContext>,
   subject: string,
 ): IAutoMovieMotionHumanTypeText.IBoard {
-  return humanTypingPassagePlaceBoard(context.prop(subject), subject, context.offset);
+  return humanTypingPassagePlaceBoard(
+    context.prop(subject),
+    subject,
+    context.offset,
+  );
 }

@@ -26,4 +26,3 @@ export function sameHoldTarget(
     );
   return b.type !== "offset" && sameHoldAnchor(a, b);
 }
-

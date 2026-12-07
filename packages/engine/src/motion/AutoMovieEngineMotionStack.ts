@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionInfluence, IAutoMovieMotionModifier } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInfluence,
+  IAutoMovieMotionModifier,
+} from "@automovie/interface";
+
 import {
   STAGES as STAGESImplementation,
   order as orderImplementation,
-  prepareWeight as prepareWeightImplementation,
   prepareApply as prepareApplyImplementation,
+  prepareWeight as prepareWeightImplementation,
 } from "../internal/keyframes/motionModifierStack";
 
 /**

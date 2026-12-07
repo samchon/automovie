@@ -1,18 +1,22 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftSectionPhase } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionConnectSpanMixed,
+  IAutoMovieLoftSectionPhase,
+} from "@automovie/interface";
 
 import { values as boundaryValues } from "../engineLoftSectionBoundary/values";
 import { phase as sectionPhase } from "../engineLoftSectionNative/phase";
 import { values as viewValues } from "../engineLoftViewRead/values";
-import { present } from "./present";
-import type { Weight } from "./Weight";
 import type { Owner } from "./Owner";
-import { owner } from "./types/owner";
+import type { Weight } from "./Weight";
 import { admitted } from "./admitted";
-import { weight } from "./types/weight";
-import { phaseProduct } from "./phaseProduct";
 import { familyPhase } from "./familyPhase";
 import { nativePhase } from "./nativePhase";
 import { otherPhase } from "./otherPhase";
+import { phaseProduct } from "./phaseProduct";
+import { present } from "./present";
+import { owner } from "./types/owner";
+import { weight } from "./types/weight";
 
 /**
  * Prepare the section phase reader at a station.

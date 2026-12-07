@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanEdgeRescue,
 } from "@automovie/interface";
 
+import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 import { edgeRescueFaller } from "./edgeRescueFaller";
 import { edgeRescueRescuer } from "./edgeRescueRescuer";
-import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 import { prepareEdgeRescueScene } from "./prepareEdgeRescueScene";
 
 /**

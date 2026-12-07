@@ -1,24 +1,34 @@
-import type { IAutoMovieBuiltElement, IAutoMovieBuiltEnvironment, IAutoMovieDrawingDesignIndex, IAutoMovieDrawingFeature, IAutoMovieDrawingFeatureResolution, IAutoMovieDrawingTriangle, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltElement,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieDrawingDesignIndex,
+  IAutoMovieDrawingFeature,
+  IAutoMovieDrawingFeatureResolution,
+  IAutoMovieDrawingTriangle,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IWelded } from "./IWelded";
-import type { IWeldedEdge } from "./IWeldedEdge";
-import { FEATURE_AXIS_INDICES } from "./FEATURE_AXIS_INDICES";
-import { add as addVector3 } from "../vectors/vector3/add";
-import { canonicalEdges } from "./canonicalEdges";
-import { canonicalVertices } from "./canonicalVertices";
-import { checkFeatureCount } from "./checkFeatureCount";
-import { create as createVector3 } from "../vectors/vector3/create";
-import { drawingElementTriangles } from "../drawing-triangles/drawingElementTriangles";
 import { drawingPartDemand } from "../drawing-design/drawingPartDemand";
 import { elementOf } from "../drawing-design/elementOf";
 import { indexDrawingDesign } from "../drawing-design/indexDrawingDesign";
-import { length as lengthVector3 } from "../vectors/vector3/length";
 import { modelOf } from "../drawing-design/modelOf";
+import { drawingElementTriangles } from "../drawing-triangles/drawingElementTriangles";
+import { transformPoint as transformPointMatrix4 } from "../matrix/matrix4/transformPoint";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { create as createVector3 } from "../vectors/vector3/create";
+import { length as lengthVector3 } from "../vectors/vector3/length";
 import { normalize as normalizeVector3 } from "../vectors/vector3/normalize";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
-import { staleFeature } from "./staleFeature";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
-import { transformPoint as transformPointMatrix4 } from "../matrix/matrix4/transformPoint";
+import { FEATURE_AXIS_INDICES } from "./FEATURE_AXIS_INDICES";
+import type { IWelded } from "./IWelded";
+import type { IWeldedEdge } from "./IWeldedEdge";
+import { canonicalEdges } from "./canonicalEdges";
+import { canonicalVertices } from "./canonicalVertices";
+import { checkFeatureCount } from "./checkFeatureCount";
+import { staleFeature } from "./staleFeature";
 
 export function resolveDrawingFeature(
   environment: IAutoMovieBuiltEnvironment,
@@ -65,10 +75,7 @@ export function resolveDrawingFeature(
         feature.index === 2 ? 1 : 0,
       ),
     );
-    const direction: IAutoMovieVector3 = subtractVector3(
-      tip,
-      origin,
-    );
+    const direction: IAutoMovieVector3 = subtractVector3(tip, origin);
     if (lengthVector3(direction) === 0)
       return staleFeature(
         `element "${element.id}" axis ${feature.index} is collapsed by its own scale, so it has no direction`,
@@ -167,10 +174,7 @@ export function resolveDrawingFeature(
     const edge: IWeldedEdge = edges[feature.index]!;
     return {
       status: "resolved",
-      point: scaleVector3(
-        addVector3(edge.from.point, edge.to.point),
-        0.5,
-      ),
+      point: scaleVector3(addVector3(edge.from.point, edge.to.point), 0.5),
       direction: normalizeVector3(
         subtractVector3(edge.to.point, edge.from.point),
       ),
@@ -189,13 +193,7 @@ export function resolveDrawingFeature(
   const face: IAutoMovieDrawingTriangle = triangles[feature.index]!;
   return {
     status: "resolved",
-    point: scaleVector3(
-      addVector3(
-        addVector3(face.a, face.b),
-        face.c,
-      ),
-      1 / 3,
-    ),
+    point: scaleVector3(addVector3(addVector3(face.a, face.b), face.c), 1 / 3),
     direction: null,
     count: triangles.length,
     reason: null,

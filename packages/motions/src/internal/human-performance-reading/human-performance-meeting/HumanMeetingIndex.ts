@@ -31,7 +31,12 @@ export class HumanMeetingIndex {
    * Parameter record: The meeting with its act, cast and window.
    */
   public push(record: IMeetingRecord): void {
-    const node: INode = this.node(record.act, record.cast, record.window, true)!;
+    const node: INode = this.node(
+      record.act,
+      record.cast,
+      record.window,
+      true,
+    )!;
     node.records.push(record);
     this.nodes.push(node);
     this.records.push(record);

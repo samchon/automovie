@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMoviePhysicalShapeNearest } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeNearest,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
 import type { PhysicalShapeQueryWidening } from "./PhysicalShapeQueryWidening";

@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanHeadLayout } from "@automovie/interface";
+
 import { humanHeadBackProfileAt } from "../head-back-profile/humanHeadBackProfileAt";
 import { humanHeadVaultBackProfile } from "./humanHeadVaultBackProfile";
-
 
 /**
  * The cranium's back apex behind its centre at a height: the median back

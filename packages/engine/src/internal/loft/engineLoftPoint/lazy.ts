@@ -4,8 +4,8 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
-import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
+import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { normal } from "../../surface-frame/engineLoftFrame/normal";
 import { place } from "../../surface-frame/engineLoftFrame/place";
 import { controls } from "../engineLoftCoefficientSource/controls";
@@ -47,12 +47,7 @@ export function lazy(
     bc: readonly number[] | undefined,
   ): ((k: number) => number) => {
     if (ac !== undefined && bc !== undefined) {
-      const w: number[] = AutoMovieEngineStationHermite.weights(
-        u,
-        H,
-        0,
-        true,
-      );
+      const w: number[] = AutoMovieEngineStationHermite.weights(u, H, 0, true);
       return (k: number): number =>
         w[0]! * av(k) +
         w[1]! * am(k) +

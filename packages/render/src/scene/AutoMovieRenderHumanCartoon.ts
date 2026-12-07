@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+
 import type { IBuildHumanCartoonFaceResult } from "../internal/polygon-body/IBuildHumanCartoonFaceResult";
 import { buildHumanCartoonFace } from "../internal/polygon-body/buildHumanCartoonFace";
 

@@ -1,8 +1,13 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftSectionFrame, IAutoMovieNaturalCubicSpline, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
+
 import { AutoMovieEngineAxisDirection } from "../../../geometry/AutoMovieEngineAxisDirection";
 import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
-
 import { projectUnitDirection } from "./projectUnitDirection";
 
 /**
@@ -58,8 +63,7 @@ export function minimal(
     const t1: AutoMovieVector3Tuple = tangent(s + h);
     const v1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(x1, x0);
     const c1: number = AutoMovieEngineSolidVector.dot(v1, v1);
-    if (c1 === 0 && v1.every((value: number): boolean => value === 0))
-      return r;
+    if (c1 === 0 && v1.every((value: number): boolean => value === 0)) return r;
     const rL: AutoMovieVector3Tuple = AutoMovieEngineAxisDirection.reflect(
       r,
       v1,

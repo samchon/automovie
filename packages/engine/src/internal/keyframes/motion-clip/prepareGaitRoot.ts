@@ -1,4 +1,5 @@
 import type { IAutoMovieGait, IAutoMovieTransform } from "@automovie/interface";
+
 import { of } from "../../rigid-transforms/transform/of";
 import { identity } from "../../rotation/quaternion/identity";
 import { wrap01 } from "./wrap01";

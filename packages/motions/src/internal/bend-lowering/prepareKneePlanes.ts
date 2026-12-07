@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { SIDES } from "../reference-frames/SIDES";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { SIDES } from "../reference-frames/SIDES";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 
 /**
  * Intersect each two-link knee circle with its foot's sagittal plane.

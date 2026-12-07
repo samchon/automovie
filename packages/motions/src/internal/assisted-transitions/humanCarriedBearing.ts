@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { humanCarriedActBearing } from "./humanCarriedActBearing";
 import { HUMAN_CARRIED_CARRIES } from "./HUMAN_CARRIED_CARRIES";
 import { HUMAN_CARRIED_TAKE } from "./HUMAN_CARRIED_TAKE";
+import { humanCarriedActBearing } from "./humanCarriedActBearing";
 
 /**
  * Hold a person in a named carry: the bearer's hands reach the carry's holds

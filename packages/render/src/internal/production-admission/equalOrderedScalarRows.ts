@@ -1,5 +1,5 @@
-import { equalOrderedScalars } from "./equalOrderedScalars";
 import type { OrderedScalar } from "./OrderedScalar";
+import { equalOrderedScalars } from "./equalOrderedScalars";
 
 /**
  * Compare two ordered lists of scalar rows by value, such as a downmix matrix

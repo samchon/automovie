@@ -1,9 +1,10 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import { measureInspectionNearSurface } from "./measureInspectionNearSurface";
 import { DEFAULT_NEAR_SURFACE } from "./DEFAULT_NEAR_SURFACE";
 import type { IReportNearSurfaceProps } from "./IReportNearSurfaceProps";
 import type { IRow } from "./IRow";
+import { measureInspectionNearSurface } from "./measureInspectionNearSurface";
 
 /**
  * Measure the frame's near non-subject surfaces, push a finding when they cover

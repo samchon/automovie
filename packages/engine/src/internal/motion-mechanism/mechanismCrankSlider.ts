@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieJointCouplingCrankSlider } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
+import type {
+  IAutoMovieJointCouplingCrankSlider,
+  IAutoMovieMotionPreparationSuccess,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionMechanism } from "../../motion/AutoMovieEngineMotionMechanism";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**
  * Couples a slider, in metres, to its crank, in degrees, as in an engine or a

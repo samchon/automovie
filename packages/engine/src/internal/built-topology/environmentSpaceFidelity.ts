@@ -1,7 +1,8 @@
 import type { IAutoMovieBuiltEnvironment } from "@automovie/interface";
-import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
-import { builtSpaceSubtree } from "../built-space-volume/builtSpaceSubtree";
+
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
+import { builtSpaceSubtree } from "../built-space-volume/builtSpaceSubtree";
+import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
 
 export function environmentSpaceFidelity(
   environment: IAutoMovieBuiltEnvironment,

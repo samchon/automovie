@@ -2,17 +2,20 @@ import type {
   IAutoMovieMotionHumanCut,
   IAutoMovieMotionHumanInterruptRow,
 } from "@automovie/interface";
-import { requireHumanCutShare } from "./requireHumanCutShare";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readHumanCutBlendSeconds } from "./readHumanCutBlendSeconds";
 import { HUMAN_CUT_WINDOWS } from "./HUMAN_CUT_WINDOWS";
+import { readHumanCutBlendSeconds } from "./readHumanCutBlendSeconds";
+import { requireHumanCutShare } from "./requireHumanCutShare";
 
 /** Validate and default one declared interrupt row. */
 export function prepareHumanCutRow(
   props: IAutoMovieMotionHumanCut.IRow,
 ): IAutoMovieMotionHumanInterruptRow {
   const window: IAutoMovieMotionHumanInterruptRow.IWindow =
-    typeof props.window === "string" ? HUMAN_CUT_WINDOWS[props.window] : props.window;
+    typeof props.window === "string"
+      ? HUMAN_CUT_WINDOWS[props.window]
+      : props.window;
   const entry: number | string = props.entry ?? 0;
   requireHumanCutShare("window.start", window.start);
   requireHumanCutShare("window.end", window.end);
@@ -36,7 +39,9 @@ export function prepareHumanCutRow(
       fix: "close the window at or after its start",
     });
   const duration: number | undefined =
-    typeof props.blend === "string" ? readHumanCutBlendSeconds(props.blend) : props.blend;
+    typeof props.blend === "string"
+      ? readHumanCutBlendSeconds(props.blend)
+      : props.blend;
   if (duration !== undefined && duration < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

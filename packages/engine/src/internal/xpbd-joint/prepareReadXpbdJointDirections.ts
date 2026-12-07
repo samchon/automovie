@@ -1,8 +1,14 @@
-import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalJointAxis, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalJointAxis,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
-import { readXpbdJointAxisUnit } from "./readXpbdJointAxisUnit";
 import { READ_XPBD_JOINT_DIRECTIONS_AXES } from "./READ_XPBD_JOINT_DIRECTIONS_AXES";
 import { completeReadXpbdJointDirections } from "./completeReadXpbdJointDirections";
+import { readXpbdJointAxisUnit } from "./readXpbdJointAxisUnit";
 
 /**
  * The directions of a joint's motion subspace at a relative rotation, in its
@@ -28,11 +34,20 @@ export function prepareReadXpbdJointDirections(
   const freeAxes: readonly IAutoMoviePhysicalJointAxis["axis"][] =
     joint.axes.map((declared) => declared.axis);
   const lockedAxes: readonly IAutoMoviePhysicalJointAxis["axis"][] =
-    READ_XPBD_JOINT_DIRECTIONS_AXES.filter((axis): boolean => !freeAxes.includes(axis));
+    READ_XPBD_JOINT_DIRECTIONS_AXES.filter(
+      (axis): boolean => !freeAxes.includes(axis),
+    );
   if (order === undefined || chart === undefined) {
-    const free: readonly IAutoMovieVector3[] = freeAxes.map(readXpbdJointAxisUnit);
-    const locked: readonly IAutoMovieVector3[] = lockedAxes.map(readXpbdJointAxisUnit);
-    const directions: IAutoMovieVector3[] = completeReadXpbdJointDirections(free, locked);
+    const free: readonly IAutoMovieVector3[] = freeAxes.map(
+      readXpbdJointAxisUnit,
+    );
+    const locked: readonly IAutoMovieVector3[] = lockedAxes.map(
+      readXpbdJointAxisUnit,
+    );
+    const directions: IAutoMovieVector3[] = completeReadXpbdJointDirections(
+      free,
+      locked,
+    );
     return () => directions;
   }
   const freeTurns: readonly number[] = freeAxes.map((axis) =>

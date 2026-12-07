@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanApertureEdge, IAutoMovieHumanConstructionPath, IAutoMovieHumanLoftMesh } from "@automovie/interface";
+import type {
+  IAutoMovieHumanApertureEdge,
+  IAutoMovieHumanConstructionPath,
+  IAutoMovieHumanLoftMesh,
+} from "@automovie/interface";
 
 /**
  * Preserve cut order for transverse rings and sample up to 24 longitudinal

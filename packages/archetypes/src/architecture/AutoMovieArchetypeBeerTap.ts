@@ -3,7 +3,6 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BEER_TAP_BANDS } from "../internal/plumbing-fixtures/BEER_TAP_BANDS";
 import { BEER_TAP_UNITS } from "../internal/plumbing-fixtures/BEER_TAP_UNITS";
-
 import { createBeerTap } from "../internal/plumbing-fixtures/createBeerTap";
 
 /** Public operations for Auto Movie Archetype Beer Tap. */

@@ -3,25 +3,26 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IMotionTrajectoryDenseBuilder } from "./IMotionTrajectoryDenseBuilder";
-import type { IMotionTrajectoryDenseProps } from "./IMotionTrajectoryDenseProps";
-import type { IMotionTrajectoryDenseResult } from "./IMotionTrajectoryDenseResult";
-import { fitMotionTrajectoryPolynomial } from "../polynomial/fitMotionTrajectoryPolynomial";
+
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { applyRotationVectorJacobian } from "../../rotation/applyRotationVectorJacobian";
+import { inverseRotationVectorJacobian } from "../../rotation/inverseRotationVectorJacobian";
 import { MOTION_TRAJECTORY_DEFECT_NODES } from "../polynomial/MOTION_TRAJECTORY_DEFECT_NODES";
+import { fitMotionTrajectoryPolynomial } from "../polynomial/fitMotionTrajectoryPolynomial";
 import { prepareMotionTrajectoryPolynomialValue } from "../polynomial/prepareMotionTrajectoryPolynomialValue";
 import { prepareMotionTrajectoryRotationCurve } from "../rotation/prepareMotionTrajectoryRotationCurve";
 import { prepareMotionTrajectoryRotationCurveDerivative } from "../rotation/prepareMotionTrajectoryRotationCurveDerivative";
 import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
 import type { IMotionTrajectoryDenseStep } from "../sampling/IMotionTrajectoryDenseStep";
-import { applyRotationVectorJacobian } from "../../rotation/applyRotationVectorJacobian";
-import { inverseRotationVectorJacobian } from "../../rotation/inverseRotationVectorJacobian";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-import type { IMotionTrajectoryDenseSample } from "./IMotionTrajectoryDenseSample";
 import { DORMAND_PRINCE_DENSE_WEIGHTS } from "./DORMAND_PRINCE_DENSE_WEIGHTS";
-import { MOTION_TRAJECTORY_AXIS_KEYS } from "./MOTION_TRAJECTORY_AXIS_KEYS";
-import { MOTION_TRAJECTORY_DENSE_NODES } from "./MOTION_TRAJECTORY_DENSE_NODES";
+import type { IMotionTrajectoryDenseBuilder } from "./IMotionTrajectoryDenseBuilder";
 import type { IMotionTrajectoryDenseExtension } from "./IMotionTrajectoryDenseExtension";
 import type { IMotionTrajectoryDenseFixed } from "./IMotionTrajectoryDenseFixed";
+import type { IMotionTrajectoryDenseProps } from "./IMotionTrajectoryDenseProps";
+import type { IMotionTrajectoryDenseResult } from "./IMotionTrajectoryDenseResult";
+import type { IMotionTrajectoryDenseSample } from "./IMotionTrajectoryDenseSample";
+import { MOTION_TRAJECTORY_AXIS_KEYS } from "./MOTION_TRAJECTORY_AXIS_KEYS";
+import { MOTION_TRAJECTORY_DENSE_NODES } from "./MOTION_TRAJECTORY_DENSE_NODES";
 
 /**
  * Build a C1 dense step, optionally controlled by a paired physical defect.
@@ -78,12 +79,14 @@ export function prepareMotionTrajectoryDense({
       };
       const last: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       const firstAlgebra: IAutoMovieVector3 = props.algebra![0]!;
-      DORMAND_PRINCE_DENSE_WEIGHTS.forEach((weight: number, j: number): void => {
-        if (weight === 0) return;
-        last.x += weight * (props.algebra![j]!.x - firstAlgebra.x);
-        last.y += weight * (props.algebra![j]!.y - firstAlgebra.y);
-        last.z += weight * (props.algebra![j]!.z - firstAlgebra.z);
-      });
+      DORMAND_PRINCE_DENSE_WEIGHTS.forEach(
+        (weight: number, j: number): void => {
+          if (weight === 0) return;
+          last.x += weight * (props.algebra![j]!.x - firstAlgebra.x);
+          last.y += weight * (props.algebra![j]!.y - firstAlgebra.y);
+          last.z += weight * (props.algebra![j]!.z - firstAlgebra.z);
+        },
+      );
       turns.push(
         r,
         spline,
@@ -158,14 +161,15 @@ export function prepareMotionTrajectoryDense({
                 h * right.rate.dx[i]!,
               ),
             );
-      const columns: number[][] = MOTION_TRAJECTORY_AXIS_KEYS.map((axis: "x" | "y" | "z"): number[] =>
-        fitMotionTrajectoryPolynomial(
-          turns[0]![axis],
-          turns[1]![axis],
-          turns[2]![axis],
-          h * left.algebra[axis],
-          h * right.algebra[axis],
-        ),
+      const columns: number[][] = MOTION_TRAJECTORY_AXIS_KEYS.map(
+        (axis: "x" | "y" | "z"): number[] =>
+          fitMotionTrajectoryPolynomial(
+            turns[0]![axis],
+            turns[1]![axis],
+            turns[2]![axis],
+            h * left.algebra[axis],
+            h * right.algebra[axis],
+          ),
       );
       return {
         time: t,
@@ -183,12 +187,20 @@ export function prepareMotionTrajectoryDense({
         ),
       };
     }
-    const quartic: (u: number) => IMotionTrajectoryDenseSample | null = prepareSample(base);
-    const left: IMotionTrajectoryDenseSample | null = quartic(MOTION_TRAJECTORY_DEFECT_NODES[0]);
-    const right: IMotionTrajectoryDenseSample | null = quartic(MOTION_TRAJECTORY_DEFECT_NODES[1]);
+    const quartic: (u: number) => IMotionTrajectoryDenseSample | null = prepareSample(
+      base,
+    );
+    const left: IMotionTrajectoryDenseSample | null = quartic(
+      MOTION_TRAJECTORY_DEFECT_NODES[0],
+    );
+    const right: IMotionTrajectoryDenseSample | null = quartic(
+      MOTION_TRAJECTORY_DEFECT_NODES[1],
+    );
     if (left === null || right === null) return null;
     const u: IMotionTrajectoryDenseStep = fit(left, right);
-    const quintic: (u: number) => IMotionTrajectoryDenseSample | null = prepareSample(u);
+    const quintic: (u: number) => IMotionTrajectoryDenseSample | null = prepareSample(
+      u,
+    );
     const refinedLeft: IMotionTrajectoryDenseSample | null = quintic(
       MOTION_TRAJECTORY_DEFECT_NODES[0],
     );

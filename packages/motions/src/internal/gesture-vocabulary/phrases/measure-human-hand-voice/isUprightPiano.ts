@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPropReader, IAutoMovieAffordance } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
 /** Recognize the stock upright's keybed and independent damper articulation. */
 export function isUprightPiano({ prop }: IAutoMovieMotionHumanPropReader): boolean {

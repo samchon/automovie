@@ -1,9 +1,16 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegAxis } from "@automovie/interface";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegAxis,
+} from "@automovie/interface";
+
+import { humanLegVectorRotate } from "../leg-vector/humanLegVectorRotate";
 import { HUMAN_LEG_AXIS_PAD } from "./HUMAN_LEG_AXIS_PAD";
 import { humanLegAxisInterpolated } from "./humanLegAxisInterpolated";
-import { humanLegVectorRotate } from "../leg-vector/humanLegVectorRotate";
-
 
 /**
  * The frames: vertical at the ankle ring, square to the shank, turned to the
@@ -37,10 +44,7 @@ export function humanLegAxisOf(
     from: number,
     span: number,
   ): IAutoMovieHumanLegAxis.ITurn {
-    const axis: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
-      a,
-      b,
-    );
+    const axis: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(a, b);
     const sine: number = AutoMovieEngineSolidVector.norm(axis);
     return {
       from,
@@ -82,11 +86,7 @@ export function humanLegAxisOf(
     return carry(
       s,
       twisted
-        ? humanLegVectorRotate(
-            vector,
-            Y,
-            -twist * smoother((s - s0) / span),
-          )
+        ? humanLegVectorRotate(vector, Y, -twist * smoother((s - s0) / span))
         : vector,
     );
   }

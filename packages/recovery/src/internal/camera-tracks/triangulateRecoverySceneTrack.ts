@@ -9,6 +9,7 @@ import type {
   IAutoMovieRecoverySceneTriangulation,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
+
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
 
 /** Triangulate a track from observations in already registered views. */
@@ -95,13 +96,7 @@ export function triangulateRecoverySceneTrack(
   if (point.some((value: number): boolean => Math.abs(value) === Infinity))
     return { point: null, reasons: ["overflowed-point"] };
   const measured: IAutoMovieRecoveryScenePointEvaluation =
-    evaluateRecoveryScenePoint(
-      point,
-      observations,
-      poses,
-      charts,
-      policy,
-    );
+    evaluateRecoveryScenePoint(point, observations, poses, charts, policy);
   return {
     point: measured.accepted ? point : null,
     reasons: measured.reasons,

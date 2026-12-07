@@ -1,5 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPrecisionDeck, IAutoMoviePhysicalSimulationInput, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPrecisionDeck,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { RATE } from "./RATE";
 
 /**

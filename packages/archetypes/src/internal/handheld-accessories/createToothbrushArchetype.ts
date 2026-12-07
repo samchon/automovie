@@ -1,10 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
+import { AutoMovieArchetypeToothbrush } from "../../props/AutoMovieArchetypeToothbrush";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { addHeadGroomingPropDraw } from "./addHeadGroomingPropDraw";
 import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
-
-import { AutoMovieArchetypeToothbrush } from "../../props/AutoMovieArchetypeToothbrush";
 
 /** Build a toothbrush with its butt at Z zero and bristles toward `+Z`. */
 export function createToothbrushArchetype(

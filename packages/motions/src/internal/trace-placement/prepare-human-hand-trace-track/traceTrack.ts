@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedLimb,
+} from "@automovie/interface";
+
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import type { ITraceKey } from "./ITraceKey";
 

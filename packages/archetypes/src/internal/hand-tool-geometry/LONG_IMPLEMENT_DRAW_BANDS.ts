@@ -1,9 +1,8 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { THROWERS_BANDS } from "../handheld-accessories/THROWERS_BANDS";
 import { FIELD_IMPLEMENTS_BANDS } from "./FIELD_IMPLEMENTS_BANDS";
 import { FOREST_AXE_BANDS } from "./FOREST_AXE_BANDS";
-import { THROWERS_BANDS } from "../handheld-accessories/THROWERS_BANDS";
-
 import { LONG_IMPLEMENT_HANDLES_SOURCE } from "./LONG_IMPLEMENT_HANDLES_SOURCE";
 import { LONG_IMPLEMENT_SHOVEL_SOURCE } from "./LONG_IMPLEMENT_SHOVEL_SOURCE";
 import type { LongImplementDrawBands } from "./LongImplementDrawBands";

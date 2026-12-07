@@ -1,7 +1,12 @@
-import type { IAutoMovieHumanFootFrame, IAutoMovieHumanFootHost, IAutoMovieHumanFootPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootHost,
+  IAutoMovieHumanFootPart,
+} from "@automovie/interface";
+
 import { HUMAN_REFERENCE_OUTLINES_FOOT } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_FOOT";
-import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 import { humanReferenceOutlinesAt } from "../../body-anatomy/reference-outlines/humanReferenceOutlinesAt";
+import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 
 /**
  * Construct the same source family at one across scale; public breadth

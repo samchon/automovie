@@ -1,7 +1,11 @@
-import type { IAutoMovieHumanHeadLandmarks, IAutoMovieHumanHeadLayout } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadLandmarks,
+  IAutoMovieHumanHeadLayout,
+} from "@automovie/interface";
+
+import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadVaultCranialWidth } from "../head-vault/humanHeadVaultCranialWidth";
-import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 
 /**
  * The front-view silhouette L's half width at a height: the parts merged onto

@@ -24,9 +24,7 @@ export function prepareJumpPushArm(
   const ruled: number = STAND_ELBOW + from / JUMP_JOINTS_SHOULDER_PER_ELBOW;
   const bend: number = elbow === undefined ? 0 : elbow - ruled;
   const bending: number =
-    elbow === undefined
-      ? 0
-      : elbowRate - rate / JUMP_JOINTS_SHOULDER_PER_ELBOW;
+    elbow === undefined ? 0 : elbowRate - rate / JUMP_JOINTS_SHOULDER_PER_ELBOW;
   return {
     rate,
     arm: (phase: IJumpPushPhase): number =>

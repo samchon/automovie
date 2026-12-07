@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadPreparedVector } from "../prepareReadPreparedVector";
-import { prepareAuthoredPivotPoint } from "./prepareAuthoredPivotPoint";
 import type { IAuthoredLimbPoint } from "./IAuthoredLimbPoint";
+import { prepareAuthoredPivotPoint } from "./prepareAuthoredPivotPoint";
 
 /** Keep the diagnostic's reference on the same wrist frame as playback. */
 export function authoredLimbPoint(

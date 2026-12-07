@@ -1,17 +1,18 @@
 import type {
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionCoupling,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLoad,
 } from "@automovie/interface";
+
 import type {
   HumanCarriedCouplingLoadBones,
 } from "../HumanCarriedCouplingLoadBones";
-import {
-  prepareHumanCarriedCouplingLoadStanding,
-} from "../prepareHumanCarriedCouplingLoadStanding";
 import type {
   IHumanCarriedCouplingLoadStanding,
 } from "../IHumanCarriedCouplingLoadStanding";
+import {
+  prepareHumanCarriedCouplingLoadStanding,
+} from "../prepareHumanCarriedCouplingLoadStanding";
 
 /**
  * The bearer's load for its lean (`HumanCarriedLean.layer`,

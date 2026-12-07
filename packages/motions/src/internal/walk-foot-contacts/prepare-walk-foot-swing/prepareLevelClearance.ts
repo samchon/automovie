@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import { prepareHumanArticulatedFootHeight } from "../../foot-support/prepareHumanArticulatedFootHeight";
 import { prepareHumanFootHeight } from "../../foot-support/prepareHumanFootHeight";
 import type { IWalkFootSwing } from "../IWalkFootSwing";

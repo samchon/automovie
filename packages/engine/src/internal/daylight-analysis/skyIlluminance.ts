@@ -1,7 +1,11 @@
-import { IAutoMovieVector3, type IAutoMovieSkyIlluminance } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieSkyIlluminance,
+} from "@automovie/interface";
+
 import { cosineHemisphereDirections } from "../sky-obstruction/cosineHemisphereDirections";
-import { isSkyward } from "../sky-obstruction/isSkyward";
 import { isRayObstructed } from "../sky-obstruction/isRayObstructed";
+import { isSkyward } from "../sky-obstruction/isSkyward";
 
 export function skyIlluminance(
   props: IAutoMovieSkyIlluminance.IProps,

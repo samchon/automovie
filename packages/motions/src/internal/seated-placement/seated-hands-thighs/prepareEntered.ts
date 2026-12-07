@@ -1,5 +1,15 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 
@@ -31,10 +41,7 @@ export function prepareEntered(
     const thigh: IAutoMovieResolvedBone = bones[thighAt]!;
     const region: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       thigh.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        thigh.worldRotation,
-        frame.point,
-      ),
+      AutoMovieEngineQuaternion.rotateVector(thigh.worldRotation, frame.point),
     );
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(

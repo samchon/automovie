@@ -1,9 +1,14 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMoviePreparedChainPlant, IAutoMoviePose } from "@automovie/interface";
-import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-import { prepareResolvePreparedChainFrames } from "../motion-chain/prepareResolvePreparedChainFrames";
-import type { IFramesReader as IPrepareResolvePreparedChainFramesFramesReader } from "../motion-chain/prepare-resolve-prepared-chain-frames/IFramesReader";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
+  IAutoMoviePose,
+  IAutoMoviePreparedChainPlant,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionChainTwist } from "../../motion/AutoMovieEngineMotionChainTwist";
+import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+import type { IFramesReader as IPrepareResolvePreparedChainFramesFramesReader } from "../motion-chain/prepare-resolve-prepared-chain-frames/IFramesReader";
+import { prepareResolvePreparedChainFrames } from "../motion-chain/prepareResolvePreparedChainFrames";
 import type { IPlaced } from "./IPlaced";
 
 /**

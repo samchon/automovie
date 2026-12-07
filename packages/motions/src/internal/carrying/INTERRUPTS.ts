@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPreparedCuts } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/index";
 
 export const INTERRUPTS: IAutoMovieMotionHumanPreparedCuts =

@@ -1,5 +1,5 @@
-import type { QuadraticData } from "./QuadraticData";
 import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
+import type { QuadraticData } from "./QuadraticData";
 import { createQuadraticDirection } from "./createQuadraticDirection";
 
 /** Allocate the reusable buffers of one step. */

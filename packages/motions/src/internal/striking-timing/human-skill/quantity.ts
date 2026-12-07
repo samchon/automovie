@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSkill, IAutoMovieProficiency } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSkill,
+  IAutoMovieProficiency,
+} from "@automovie/interface";
 
 /**
  * A quantity between its novice and elite values on one axis.

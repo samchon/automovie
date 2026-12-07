@@ -1,19 +1,23 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineGravity, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { WALK_PACE_FIRST } from "../walk-step-schedule/WALK_PACE_FIRST";
+import type { IPrepareWalkRootProps as IProps } from "./IPrepareWalkRootProps";
+import type { IPrepareWalkRootResult as IWalkRoot } from "./IPrepareWalkRootResult";
 import { WALK_ROOT_BOB } from "./WALK_ROOT_BOB";
 import { WALK_ROOT_BOB_MEAN } from "./WALK_ROOT_BOB_MEAN";
 import { WALK_ROOT_LOADING } from "./WALK_ROOT_LOADING";
 import { WALK_ROOT_REFERENCE_HIP } from "./WALK_ROOT_REFERENCE_HIP";
 import { WALK_ROOT_SWAY } from "./WALK_ROOT_SWAY";
-import { WALK_PACE_FIRST } from "../walk-step-schedule/WALK_PACE_FIRST";
-import { walkRootDistalShare } from "./walkRootDistalShare";
-import type { IPrepareWalkRootResult as IWalkRoot } from "./IPrepareWalkRootResult";
-import { prepareWalkRootExcursion as prepareExcursion } from "./prepareWalkRootExcursion";
 import { prepareWalkRootAmount as prepareAmount } from "./prepareWalkRootAmount";
-import type { IPrepareWalkRootProps as IProps } from "./IPrepareWalkRootProps";
+import { prepareWalkRootExcursion as prepareExcursion } from "./prepareWalkRootExcursion";
+import { walkRootDistalShare } from "./walkRootDistalShare";
 
 /**
  * Prepare the fixed body/phase terms of a stepping take's root and gait amount.

@@ -1,11 +1,14 @@
-import type { IAutoMovieMotionCycle, IAutoMovieSpeedProfile } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCycle,
+  IAutoMovieSpeedProfile,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import type { IPhase as IMotionCycleDistancePhase } from "../motion-profile/motion-cycle-distance/IPhase";
 import type { IPrepared as IMotionCycleDistancePrepared } from "../motion-profile/motion-cycle-distance/IPrepared";
 import { prepare as motionCycleDistancePrepare } from "../motion-profile/motion-cycle-distance/prepare";
-import type { IPhase as IMotionCycleDistancePhase } from "../motion-profile/motion-cycle-distance/IPhase";
 import { prepareTurns as motionCycleDistancePrepareTurns } from "../motion-profile/motion-cycle-distance/prepareTurns";
-
 import { prepareCycle } from "./prepareCycle";
 
 /**

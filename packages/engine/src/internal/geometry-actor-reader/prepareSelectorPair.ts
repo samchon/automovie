@@ -73,7 +73,10 @@ export function prepareSelectorPair(
     const readTo = bindSelectorPlan(right);
     return (t) => [readFrom(t), readTo(t)];
   }
-  const rows: IObjectRows = prepareObjectRows(left.objects, [left.keys, right.keys]);
+  const rows: IObjectRows = prepareObjectRows(left.objects, [
+    left.keys,
+    right.keys,
+  ]);
   const readFrom = left.bind(rows.slots[0]!);
   const readTo = right.bind(rows.slots[1]!);
   return (t) => {

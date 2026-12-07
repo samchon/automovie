@@ -30,10 +30,10 @@ import { HUMAN_AUDIT_TURN_SNAP } from "../motion-continuity-audit/HUMAN_AUDIT_TU
 import { measureHumanAuditBoneSpin } from "../motion-continuity-audit/measureHumanAuditBoneSpin";
 import { HUMAN_AUDIT_STATIC_SUPPORT_SHARE } from "../support-balance-audit/HUMAN_AUDIT_STATIC_SUPPORT_SHARE";
 import { measureHumanAuditStatics } from "../support-balance-audit/measureHumanAuditStatics";
-import { humanVerdictAuditAction } from "./humanVerdictAuditAction";
 import type { HumanVerdictPlace } from "./HumanVerdictPlace";
 import type { IHumanVerdictAuditAction } from "./IHumanVerdictAuditAction";
 import type { IHumanVerdictPlayed } from "./IHumanVerdictPlayed";
+import { humanVerdictAuditAction } from "./humanVerdictAuditAction";
 import { isHumanVerdictAirborne } from "./isHumanVerdictAirborne";
 import { prepareHumanVerdictInWater } from "./prepareHumanVerdictInWater";
 import { prepareHumanVerdictMotion } from "./prepareHumanVerdictMotion";
@@ -167,12 +167,7 @@ export function readHumanMotionVerdicts(
         const piece: IAutoMovieMotionHumanAuditMotion =
           prepareHumanVerdictsSpan(film, unsolved.start, unsolved.end);
         const contact: IAutoMovieMotionHumanAuditContact.IResult =
-          measureHumanAuditFootContact(
-            piece,
-            who,
-            person.body,
-            rate,
-          );
+          measureHumanAuditFootContact(piece, who, person.body, rate);
         const pose: IAutoMovieMotionHumanAuditRange.IPosed["pose"] = (
           subject: string,
         ): ((t: number) => IAutoMoviePose) => {

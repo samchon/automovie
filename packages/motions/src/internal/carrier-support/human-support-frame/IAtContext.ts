@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanPerformerReader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
 import type { IOfContext as IHumanSupportFrameOfContext } from "./IOfContext";
 

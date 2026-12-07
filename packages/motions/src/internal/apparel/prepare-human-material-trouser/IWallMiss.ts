@@ -1,4 +1,3 @@
-
 import type { IWallGap } from "./IWallGap";
 
 export interface IWallMiss extends IWallGap {

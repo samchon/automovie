@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
 import { STICK_PRODUCERS } from "./STICK_PRODUCERS";
 

@@ -1,11 +1,17 @@
+import type {
+  AutoMovieRenderMetric,
+  IAutoMovieFilmShading,
+  IAutoMovieRenderSubject,
+  IAutoMovieRenderTargetSettings,
+} from "@automovie/interface";
+
+import type { AutoMovieEngineRenderMeasureTypes } from "../../render/AutoMovieEngineRenderMeasureTypes";
 import { PROBE_FACE } from "./PROBE_FACE";
 import { PROBE_RENDERS } from "./PROBE_RENDERS";
-import { renderFloatTexelBytes } from "./renderFloatTexelBytes";
-import type { AutoMovieEngineRenderMeasureTypes } from "../../render/AutoMovieEngineRenderMeasureTypes";
 import { measureFilmResponseTargets } from "./measureFilmResponseTargets";
 import { renderDepthTexelBytes } from "./renderDepthTexelBytes";
+import { renderFloatTexelBytes } from "./renderFloatTexelBytes";
 import { renderHalfFloatTexelBytes } from "./renderHalfFloatTexelBytes";
-import type { AutoMovieRenderMetric, IAutoMovieFilmShading, IAutoMovieRenderSubject, IAutoMovieRenderTargetSettings } from "@automovie/interface";
 
 /**
  * Measure what a directly rendered film's stage adds to one frame: the GPU

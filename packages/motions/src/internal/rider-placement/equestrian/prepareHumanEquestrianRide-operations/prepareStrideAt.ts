@@ -1,4 +1,5 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import type { IStrideWindow } from "./IStrideWindow";
 
 /**

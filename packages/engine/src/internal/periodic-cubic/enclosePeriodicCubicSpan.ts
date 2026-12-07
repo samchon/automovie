@@ -29,7 +29,10 @@ export function enclosePeriodicCubicSpan(
   // This is a literal constant expression, not an assumed flat control net.
   if (slope === 0 && a === 0 && delta === 0) return pointOutwardInterval(y);
   const l: IOutwardInterval = pointOutwardInterval(domain[0]);
-  const w: IOutwardInterval = subtractOutwardIntervals(pointOutwardInterval(domain[1]), l);
+  const w: IOutwardInterval = subtractOutwardIntervals(
+    pointOutwardInterval(domain[1]),
+    l,
+  );
   const c: IOutwardInterval = divideOutwardIntervals(
     pointOutwardInterval(delta),
     pointOutwardInterval(divisor),
@@ -42,7 +45,10 @@ export function enclosePeriodicCubicSpan(
         pointOutwardInterval(slope),
         multiplyOutwardIntervals(
           l,
-          addOutwardIntervals(pointOutwardInterval(a), multiplyOutwardIntervals(l, c)),
+          addOutwardIntervals(
+            pointOutwardInterval(a),
+            multiplyOutwardIntervals(l, c),
+          ),
         ),
       ),
     ),
@@ -55,7 +61,10 @@ export function enclosePeriodicCubicSpan(
         l,
         addOutwardIntervals(
           pointOutwardInterval(2 * a),
-          multiplyOutwardIntervals(pointOutwardInterval(3), multiplyOutwardIntervals(l, c)),
+          multiplyOutwardIntervals(
+            pointOutwardInterval(3),
+            multiplyOutwardIntervals(l, c),
+          ),
         ),
       ),
     ),
@@ -65,10 +74,16 @@ export function enclosePeriodicCubicSpan(
     w2,
     addOutwardIntervals(
       pointOutwardInterval(a),
-      multiplyOutwardIntervals(pointOutwardInterval(3), multiplyOutwardIntervals(l, c)),
+      multiplyOutwardIntervals(
+        pointOutwardInterval(3),
+        multiplyOutwardIntervals(l, c),
+      ),
     ),
   );
-  const p3: IOutwardInterval = multiplyOutwardIntervals(multiplyOutwardIntervals(w2, w), c);
+  const p3: IOutwardInterval = multiplyOutwardIntervals(
+    multiplyOutwardIntervals(w2, w),
+    c,
+  );
   const controls: IOutwardInterval[] = [
     p0,
     addOutwardIntervals(p0, divideOutwardIntervals(p1, pointOutwardInterval(3))),
@@ -82,7 +97,10 @@ export function enclosePeriodicCubicSpan(
       ),
       divideOutwardIntervals(p2, pointOutwardInterval(3)),
     ),
-    addOutwardIntervals(addOutwardIntervals(addOutwardIntervals(p0, p1), p2), p3),
+    addOutwardIntervals(
+      addOutwardIntervals(addOutwardIntervals(p0, p1), p2),
+      p3,
+    ),
   ];
   const error: number = periodicCubicAllowance(
     y,

@@ -1,5 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMoviePhysicalMaterial, IAutoMoviePhysicalProfile, IAutoMoviePhysicalShape, IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalMaterial,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * One kinematic single-segment body following its frames.

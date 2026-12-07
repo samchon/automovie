@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { IHelmetCapture } from "./prepare-human-reach-helmet-capture/IHelmetCapture";
 import {
   prepareHumanHelmetRemovalRoute as prepareRoute,
 } from "./prepareHumanHelmetRemovalRoute";
-import type { IHelmetCapture } from "./prepare-human-reach-helmet-capture/IHelmetCapture";
 
 /** Bind the two-hand capture and admit the shell's full axial lift. */
 export function prepareHumanReachHelmetCapture<Instant extends string>(

@@ -1,11 +1,15 @@
 import { AutoMovieEngineViewChain } from "@automovie/engine";
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanConicRecentre, IAutoMovieHumanConicSection } from "@automovie/interface";
-import { HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE } from "./HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicRecentre,
+  IAutoMovieHumanConicSection,
+} from "@automovie/interface";
+
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicSectionResolve } from "../../conic/conic-section/humanConicSectionResolve";
-import { humanF1TrunkCentreCentroid } from "./humanF1TrunkCentreCentroid";
 import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
-
+import { HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE } from "./HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE";
+import { humanF1TrunkCentreCentroid } from "./humanF1TrunkCentreCentroid";
 
 /**
  * A family's centre line as its shift from the family's path at each knot: the sections' area centroids, averaged along the path by
@@ -22,9 +26,7 @@ import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
 export function humanF1TrunkCentreLine(family: IAutoMovieHumanConicLoft.IFamily = HUMAN_F1_TRUNK, share: number = HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE): IAutoMovieHumanConicRecentre.ILine {
   if (share < 0) throw new Error("trunk centre: the smoothing share must be nonnegative");
   const knots: readonly number[] = family.knots;
-  const read: (s: number) => number[] = humanConicLoftReader(
-    family,
-  );
+  const read: (s: number) => number[] = humanConicLoftReader(family);
   const centres: [number, number][] = [];
   let reach: number = 0;
   for (const s of knots) {
@@ -32,7 +34,9 @@ export function humanF1TrunkCentreLine(family: IAutoMovieHumanConicLoft.IFamily 
       read(s),
       family.layout,
     );
-    centres.push(humanF1TrunkCentreCentroid(AutoMovieEngineViewChain.of(chain.input)));
+    centres.push(
+      humanF1TrunkCentreCentroid(AutoMovieEngineViewChain.of(chain.input)),
+    );
     reach += chain.guides.reduce((sum: number, k: number): number => sum + Math.hypot(chain.input.points[k]![0], chain.input.points[k]![1]), 0) / chain.guides.length;
   }
   const width: number = (share * reach) / knots.length;

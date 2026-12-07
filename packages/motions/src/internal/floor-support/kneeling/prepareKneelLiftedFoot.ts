@@ -17,8 +17,8 @@ import {
 import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import type { IKneelLiftedFoot } from "./IKneelLiftedFoot";
 import type { KneelFootPivot } from "./KneelFootPivot";
-import { SIDE } from "./prepare-kneel-lifted-foot/SIDE";
 import { MARGIN } from "./prepare-kneel-lifted-foot/MARGIN";
+import { SIDE } from "./prepare-kneel-lifted-foot/SIDE";
 
 /**
  * A kneel's foot turned toes down by a share of any excess of its ankle's

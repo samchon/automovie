@@ -1,6 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-
 import type { AutoMovieArchetypeWearable } from "../../props/AutoMovieArchetypeWearable";
 import { WEARABLE_PRODUCERS } from "./WEARABLE_PRODUCERS";
 

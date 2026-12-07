@@ -1,7 +1,8 @@
 import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
 import * as THREE from "three";
-import type { IInspectionUnderlayPlacement } from "./IInspectionUnderlayPlacement";
+
 import type { IInspectionUnderlay } from "./IInspectionUnderlay";
+import type { IInspectionUnderlayPlacement } from "./IInspectionUnderlayPlacement";
 
 /**
  * Build the plane that lays a reference image on the stage floor where

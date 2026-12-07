@@ -1,5 +1,6 @@
-import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 
 /** Forward and lateral footfall offsets for the step-touch and box figures. */
 export const WORKOUT_DANCE: Readonly<Record<

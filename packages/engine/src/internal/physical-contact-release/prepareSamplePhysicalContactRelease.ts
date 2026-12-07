@@ -47,9 +47,7 @@ export function prepareSamplePhysicalContactRelease(
               );
         }));
     return {
-      target: released
-        ? releasePhysicalTrackingTarget(target)
-        : target,
+      target: released ? releasePhysicalTrackingTarget(target) : target,
       released,
     };
   };

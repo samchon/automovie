@@ -1,13 +1,18 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanNeutralBody, IAutoMovieHumanNeutralForearm } from "@automovie/interface";
-import { HUMAN_NEUTRAL_FOREARM_WRIST_TWIST } from "./HUMAN_NEUTRAL_FOREARM_WRIST_TWIST";
-import { HUMAN_NEUTRAL_TURN_FORWARD } from "../neutral-turn/HUMAN_NEUTRAL_TURN_FORWARD";
-import { humanNeutralTurnPerpendicular } from "../neutral-turn/humanNeutralTurnPerpendicular";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanNeutralBody,
+  IAutoMovieHumanNeutralForearm,
+} from "@automovie/interface";
+
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { humanSkeletonMathFromAxisAngle } from "../../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../../kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-
+import { HUMAN_NEUTRAL_TURN_FORWARD } from "../neutral-turn/HUMAN_NEUTRAL_TURN_FORWARD";
+import { humanNeutralTurnPerpendicular } from "../neutral-turn/humanNeutralTurnPerpendicular";
+import { HUMAN_NEUTRAL_FOREARM_WRIST_TWIST } from "./HUMAN_NEUTRAL_FOREARM_WRIST_TWIST";
 
 /**
  * Derive one forearm's neutral.
@@ -41,10 +46,7 @@ export function humanNeutralForearmDerive(
   );
   const rotation: number = Math.atan2(
     AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.cross(
-        radial,
-        HUMAN_NEUTRAL_TURN_FORWARD,
-      ),
+      AutoMovieEngineSolidVector.cross(radial, HUMAN_NEUTRAL_TURN_FORWARD),
       down,
     ),
     AutoMovieEngineSolidVector.dot(radial, HUMAN_NEUTRAL_TURN_FORWARD),

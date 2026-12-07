@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
-
 import { createCaneArchetype } from "../internal/mobility-aid-geometry/createCaneArchetype";
+import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
 
 /** Public operations for Auto Movie Archetype Cane. */
 export namespace AutoMovieArchetypeCane {

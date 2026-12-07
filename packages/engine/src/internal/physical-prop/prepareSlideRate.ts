@@ -1,4 +1,7 @@
-import type { IAutoMovieIntegrateMotionTrajectory, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Apply the slope's pull and oppose the transverse slide's velocity. */
 export function prepareSlideRate(

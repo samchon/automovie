@@ -1,10 +1,16 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanChainRings, IAutoMovieHumanNeutralBody, IAutoMovieHumanNeutralHip } from "@automovie/interface";
-import { HUMAN_NEUTRAL_HIP_STEP } from "./HUMAN_NEUTRAL_HIP_STEP";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanChainRings,
+  IAutoMovieHumanNeutralBody,
+  IAutoMovieHumanNeutralHip,
+} from "@automovie/interface";
+
+import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { HUMAN_NEUTRAL_TURN_DOWN } from "../neutral-turn/HUMAN_NEUTRAL_TURN_DOWN";
 import { humanNeutralTurnArc } from "../neutral-turn/humanNeutralTurnArc";
-import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
-
+import { HUMAN_NEUTRAL_HIP_STEP } from "./HUMAN_NEUTRAL_HIP_STEP";
 
 /**
  * Derive one hip's neutral.
@@ -54,18 +60,13 @@ export function humanNeutralHipDerive(
       bind,
       target(degrees),
     );
-    const clear: boolean = points.every(
-      (p: AutoMovieVector3Tuple): boolean => {
-        const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-          hip,
-          humanSkeletonMathRotate(
-            turn,
-            AutoMovieEngineSolidVector.sub(p, hip),
-          ),
-        );
-        return s * q[2] >= Math.min(0, s * p[2]);
-      },
-    );
+    const clear: boolean = points.every((p: AutoMovieVector3Tuple): boolean => {
+      const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+        hip,
+        humanSkeletonMathRotate(turn, AutoMovieEngineSolidVector.sub(p, hip)),
+      );
+      return s * q[2] >= Math.min(0, s * p[2]);
+    });
     if (clear) return { turn, resting: degrees };
   }
   return {

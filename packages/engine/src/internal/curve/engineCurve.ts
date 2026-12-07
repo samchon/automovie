@@ -26,10 +26,10 @@ export { refineContourInteractions64 } from "./engineCurve/refineContourInteract
 export { rootsCubicBernstein64 } from "./engineCurve/rootsCubicBernstein64";
 export { sampleContourRing64 } from "./engineCurve/sampleContourRing64";
 export { splitContourLeaf64 } from "./engineCurve/splitContourLeaf64";
+export { tessellateBicubicAtlas64 } from "./engineCurve/tessellateBicubicAtlas64";
 export { tessellateContourLoft64 } from "./engineCurve/tessellateContourLoft64";
 export { tessellateContourPath64 } from "./engineCurve/tessellateContourPath64";
 export { tessellateContourStrip64 } from "./engineCurve/tessellateContourStrip64";
+export { tessellateLocalHermite64 } from "./engineCurve/tessellateLocalHermite64";
 export { tessellateParametricAtlas64 } from "./engineCurve/tessellateParametricAtlas64";
 export { triangulateParameterCell64 } from "./engineCurve/triangulateParameterCell64";
-export { tessellateBicubicAtlas64 } from "./engineCurve/tessellateBicubicAtlas64";
-export { tessellateLocalHermite64 } from "./engineCurve/tessellateLocalHermite64";

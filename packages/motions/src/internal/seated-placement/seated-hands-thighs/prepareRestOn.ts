@@ -1,12 +1,25 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieHumanLimbGoal, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
-
+import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 import type { PalmRests as SeatedHandsThighsPalmRests } from "./PalmRests";
 import { prepareHeading } from "./prepareHeading";
 import { prepareLaid as seatedHandsThighsPrepareLaid } from "./prepareLaid";
-import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 
 /**
  * One resting palm's goal: the palm at the thigh's front region, slid the
@@ -54,10 +67,7 @@ export function prepareRestOn(
     const thigh: IAutoMovieResolvedBone = bones[thighAt]!;
     const region: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       thigh.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        thigh.worldRotation,
-        frame.point,
-      ),
+      AutoMovieEngineQuaternion.rotateVector(thigh.worldRotation, frame.point),
     );
     const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       thigh.worldRotation,

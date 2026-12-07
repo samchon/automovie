@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { IQuadrupedEquipmentPlan } from "../internal/quadruped-equipment/IQuadrupedEquipmentPlan";
-import { layQuadrupedEquipmentArchetype } from "../internal/quadruped-anatomy/layQuadrupedEquipmentArchetype";
 
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { layQuadrupedEquipmentArchetype } from "../internal/quadruped-anatomy/layQuadrupedEquipmentArchetype";
+import type { IQuadrupedEquipmentPlan } from "../internal/quadruped-equipment/IQuadrupedEquipmentPlan";
 import { prepareQuadrupedEquipmentArchetype } from "../internal/quadruped-equipment/prepareQuadrupedEquipmentArchetype";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /**
  * A yoke and a pack frame laid on a quadruped's rest landmarks, every dimension
@@ -184,7 +184,13 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
     archetype: string,
     spheres: readonly ISphere[] | undefined = undefined,
   ): void {
-    return layQuadrupedEquipmentArchetype(builder, rig, params, archetype, spheres);
+    return layQuadrupedEquipmentArchetype(
+      builder,
+      rig,
+      params,
+      archetype,
+      spheres,
+    );
   }
 
   /**

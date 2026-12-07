@@ -1,9 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { DOWN } from "../reference-frames/DOWN";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import type { IFolded } from "./prepare-fold-human-reach/IFolded";
 

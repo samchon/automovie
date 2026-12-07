@@ -4,8 +4,8 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
-import { buildCartWheelPair } from "./buildCartWheelPair";
 import { UP } from "../world-axes/UP";
+import { buildCartWheelPair } from "./buildCartWheelPair";
 
 /**
  * Builds a runner's rickshaw: a seat over the axle, a footboard ahead of it,

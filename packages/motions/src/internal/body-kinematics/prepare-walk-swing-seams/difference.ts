@@ -1,9 +1,10 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IFoot } from "./IFoot";
+
 import type { IAdjustment } from "./IAdjustment";
+import type { IFoot } from "./IFoot";
 
 /**
  * The unconstrained goal's correction at the change of solver.

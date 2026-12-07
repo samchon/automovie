@@ -65,4 +65,3 @@ export function prepareOneFootPushCourse(
     rock: (t: number): number => t >= pivot ? share((t - pivot) / pushing) : 0,
   };
 }
-

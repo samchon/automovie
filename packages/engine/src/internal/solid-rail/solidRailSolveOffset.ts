@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 
@@ -25,10 +28,7 @@ export function solidRailSolveOffset(
   for (let step: number = 0; step < steps; step++) {
     const j: IAutoMovieSolidSurface.IJet | null = along(l);
     if (j === null) return null;
-    const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-      j.p,
-      from,
-    );
+    const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, from);
     const chord: number = AutoMovieEngineSolidVector.norm(r);
     const miss: number = chord - width;
     const rate: number =

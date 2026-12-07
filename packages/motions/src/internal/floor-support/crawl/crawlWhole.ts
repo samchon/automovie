@@ -1,7 +1,8 @@
-import type { IPreparedCrawl } from "./IPreparedCrawl";
 import type { IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
+
 import { prepareFloorEntryDescent } from "../prepareFloorEntryDescent";
 import { CRAWL_DOWN } from "./CRAWL_DOWN";
+import type { IPreparedCrawl } from "./IPreparedCrawl";
 import { prepareDescent } from "./crawl-whole/prepareDescent";
 
 /**

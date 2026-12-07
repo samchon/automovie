@@ -1,5 +1,5 @@
-import type { KeyboardHardwareKind } from "./KeyboardHardwareKind";
 import type { IKeyboardHardwareKindParams } from "./IKeyboardHardwareKindParams";
+import type { KeyboardHardwareKind } from "./KeyboardHardwareKind";
 
 /**
  * The parameters: the kind, and any free dimension fixed to a value inside

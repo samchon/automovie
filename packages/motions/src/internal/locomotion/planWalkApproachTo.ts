@@ -1,20 +1,29 @@
-import type { IAutoMovieBodyMeasure, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanApproach, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEffort, IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanApproach,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEffort,
+  IAutoMovieMotionTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanGap } from "../approach-placement/humanGap";
 import { prepareHumanStandoff } from "../approach-placement/prepareHumanStandoff";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
+import { planWalk } from "../gait-admission/planWalk";
+import { modifiers as humanEffortModifiers } from "../human-effort/human-effort/modifiers";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
+import type { IPlanWalkApproachToStop as IToStop } from "./IPlanWalkApproachToStop";
 import { WALK_APPROACH_CLEARANCE } from "./WALK_APPROACH_CLEARANCE";
 import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
-import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
-import { planWalk } from "../gait-admission/planWalk";
 import { prepareApproachAbeam } from "./prepareApproachAbeam";
 import { prepareWalkClearBetween } from "./prepareWalkClearBetween";
 import { walkApproachChest } from "./walkApproachChest";
-import { modifiers as humanEffortModifiers } from "../human-effort/human-effort/modifiers";
-import type { IPlanWalkApproachToStop as IToStop } from "./IPlanWalkApproachToStop";
 
 /**
  * Plan the walk to the stop place of a target given where it is: the stop,

@@ -1,21 +1,25 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
-import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { ITree } from "../tree-limbs/ITree";
-import type { IHold } from "./IHold";
-import type { IStance } from "./IStance";
-import { refusal } from "../tree-limbs/refusal";
-import { walkHeights } from "../tree-climb-route-forms/walkHeights";
-import type { IBranch } from "../tree-limbs/IBranch";
+import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
+import { BRANCH_TRANSFER } from "../tree-climb-route-forms/BRANCH_TRANSFER";
 import { HOLDS } from "../tree-climb-route-forms/HOLDS";
-import { on as treeLimbsOn } from "../tree-limbs/on";
-import { STEPS } from "../tree-climb-route-forms/STEPS";
+import { HOOK } from "../tree-climb-route-forms/HOOK";
 import { HUG as TREE_CLIMB_ROUTE_FORMS_HUG } from "../tree-climb-route-forms/HUG";
 import { SPLAY } from "../tree-climb-route-forms/SPLAY";
+import { STEPS } from "../tree-climb-route-forms/STEPS";
+import { walkHeights } from "../tree-climb-route-forms/walkHeights";
+import type { IBranch } from "../tree-limbs/IBranch";
+import type { ITree } from "../tree-limbs/ITree";
 import { face as treeLimbsFace } from "../tree-limbs/face";
-import { HOOK } from "../tree-climb-route-forms/HOOK";
-import { BRANCH_TRANSFER } from "../tree-climb-route-forms/BRANCH_TRANSFER";
+import { on as treeLimbsOn } from "../tree-limbs/on";
+import { refusal } from "../tree-limbs/refusal";
+import type { IHold } from "./IHold";
+import type { IStance } from "./IStance";
 
 /*
  * A tree climb's stances on staged points of the tree, one hand or foot moving
@@ -115,12 +119,7 @@ export function up(
     const aside: number =
       (side === "right" ? 1 : -1) *
       (hand ? TREE_CLIMB_ROUTE_FORMS_HUG : SPLAY);
-    const point: IAutoMovieVector3 = treeLimbsFace(
-      tree,
-      height,
-      toward,
-      aside,
-    );
+    const point: IAutoMovieVector3 = treeLimbsFace(tree, height, toward, aside);
     return {
       part: `${side}${hand ? "Hand" : "Foot"}`,
       kind: hand ? "grip" : "bear",
@@ -278,12 +277,7 @@ export function up(
           prefer: GET_UP_POSES.stood,
         },
         {
-          holds: [
-            left,
-            rightFoot,
-            grip(lowest, "left"),
-            grip(lowest, "right"),
-          ],
+          holds: [left, rightFoot, grip(lowest, "left"), grip(lowest, "right")],
           event: "grip",
         },
         {

@@ -1,14 +1,17 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IArchetypeTowedGeometryTowedRide } from "../internal/towing-geometry/IArchetypeTowedGeometryTowedRide";
+import type { IArchetypeTowedGeometryTowedSample } from "../internal/towing-geometry/IArchetypeTowedGeometryTowedSample";
+import type { IArchetypeTowingOptions } from "../internal/towing-geometry/IArchetypeTowingOptions";
+import { towedRideArchetype } from "../internal/towing-geometry/towedRideArchetype";
+import { alongRideArchetype } from "../internal/trajectory/alongRideArchetype";
+import { articulatedRideArchetype } from "../internal/trajectory/articulatedRideArchetype";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
-import type { IArchetypeTowedGeometryTowedSample } from "../internal/towing-geometry/IArchetypeTowedGeometryTowedSample";
-import type { IArchetypeTowedGeometryTowedRide } from "../internal/towing-geometry/IArchetypeTowedGeometryTowedRide";
-import type { IArchetypeTowingOptions } from "../internal/towing-geometry/IArchetypeTowingOptions";
-import { alongRideArchetype } from "../internal/trajectory/alongRideArchetype";
-import { articulatedRideArchetype } from "../internal/trajectory/articulatedRideArchetype";
-
-import { towedRideArchetype } from "../internal/towing-geometry/towedRideArchetype";
 
 /**
  * A moving support in time: an archetype following a trajectory, with whatever of
@@ -335,7 +338,13 @@ export namespace AutoMovieArchetypeRide {
     coupling: Id,
     options: ITowedOptions<Id, Dimension> | undefined = undefined,
   ): ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension> {
-    return towedRideArchetype<LeaderId, LeaderDimension, Id, Dimension>(leader, hitch, trailer, coupling, options);
+    return towedRideArchetype<LeaderId, LeaderDimension, Id, Dimension>(
+      leader,
+      hitch,
+      trailer,
+      coupling,
+      options,
+    );
   }
 
   /** One element of `instants` of `IRide`. */

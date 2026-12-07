@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
 import type { MountContext } from "./MountContext";
 import { bind } from "./bind";

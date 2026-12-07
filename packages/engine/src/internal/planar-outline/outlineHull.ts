@@ -1,4 +1,7 @@
-import type { IAutoMovieOpeningProfile, IAutoMoviePlanarPoint } from "@automovie/interface";
+import type {
+  IAutoMovieOpeningProfile,
+  IAutoMoviePlanarPoint,
+} from "@automovie/interface";
 
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 

@@ -1,12 +1,15 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWalkGait,
+} from "@automovie/interface";
 
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { walkLongestStep } from "../locomotion/walkLongestStep";
 import { walkWalking } from "../locomotion/walkWalking";
 import { HUMAN_TRAVEL_LEAF_WALK_HURRY } from "./HUMAN_TRAVEL_LEAF_WALK_HURRY";
-import { HUMAN_TRAVEL_LEAF_WALK_STEP_POWER } from "./HUMAN_TRAVEL_LEAF_WALK_STEP_POWER";
 import { HUMAN_TRAVEL_LEAF_WALK_RUN } from "./HUMAN_TRAVEL_LEAF_WALK_RUN";
+import { HUMAN_TRAVEL_LEAF_WALK_STEP_POWER } from "./HUMAN_TRAVEL_LEAF_WALK_STEP_POWER";
 import { HUMAN_TRAVEL_LEAF_WALK_STRETCH } from "./HUMAN_TRAVEL_LEAF_WALK_STRETCH";
 import type { IHumanTravelLeafWalkPaced } from "./IHumanTravelLeafWalkPaced";
 
@@ -27,9 +30,7 @@ import type { IHumanTravelLeafWalkPaced } from "./IHumanTravelLeafWalkPaced";
  * Returns: The gait and its hurry.
  */
 export function humanTravelLeafWalkGaitFor(body: IAutoMovieMotionHumanBody, speed: number): IHumanTravelLeafWalkPaced {
-  const normal: IAutoMovieMotionHumanWalkGait = walkWalking(
-    WALK_FROUDE.normal,
-  );
+  const normal: IAutoMovieMotionHumanWalkGait = walkWalking(WALK_FROUDE.normal);
   const l: number = body.measure.hipHeight;
   const g: number = AutoMovieEngineGravity.STANDARD;
   const cruise: number = Math.sqrt(normal.froude * g * l);
@@ -53,7 +54,10 @@ export function humanTravelLeafWalkGaitFor(body: IAutoMovieMotionHumanBody, spee
   }
   const froude: number = speed ** 2 / (g * l);
   const period: number = periodOf(froude, stepOf(froude));
-  const run: number = periodOf(HUMAN_TRAVEL_LEAF_WALK_RUN, normal.step(HUMAN_TRAVEL_LEAF_WALK_RUN));
+  const run: number = periodOf(
+    HUMAN_TRAVEL_LEAF_WALK_RUN,
+    normal.step(HUMAN_TRAVEL_LEAF_WALK_RUN),
+  );
   const swing: number = Math.min(
     normal.swing * period,
     HUMAN_TRAVEL_LEAF_WALK_STRETCH *

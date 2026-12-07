@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
 import { planGrip } from "./planGrip";
 

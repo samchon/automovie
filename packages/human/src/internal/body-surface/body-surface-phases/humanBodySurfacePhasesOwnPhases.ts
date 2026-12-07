@@ -1,7 +1,12 @@
-import type { IAutoMovieHumanBranchEvent, IAutoMovieHumanBranchSplit, IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
-import { humanBodySurfacePhasesWebPhases } from "./humanBodySurfacePhasesWebPhases";
-import { humanBodySurfaceReadCircular } from "../body-surface-read/humanBodySurfaceReadCircular";
+import type {
+  IAutoMovieHumanBranchEvent,
+  IAutoMovieHumanBranchSplit,
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
+import { humanBodySurfaceReadCircular } from "../body-surface-read/humanBodySurfaceReadCircular";
+import { humanBodySurfacePhasesWebPhases } from "./humanBodySurfacePhasesWebPhases";
 
 /**
  * A chain's own ring phases: uniform samples plus the pinch phases of the
@@ -30,7 +35,11 @@ export function humanBodySurfacePhasesOwnPhases(
   // Merge, dropping uniform phases that nearly coincide with a pinch or with
   // a web's own phases about one.
   const spacing: number = (2 * Math.PI) / target.samples;
-  const refined: number[] = humanBodySurfacePhasesWebPhases(context, target, spacing);
+  const refined: number[] = humanBodySurfacePhasesWebPhases(
+    context,
+    target,
+    spacing,
+  );
   const kept: number[] = uniform.filter(
     (t: number): boolean =>
       pinches.every(

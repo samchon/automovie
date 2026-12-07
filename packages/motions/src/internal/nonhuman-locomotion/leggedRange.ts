@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionStride } from "@automovie/interface";
+
 import type { ILeggedRange } from "./ILeggedRange";
 
 /**

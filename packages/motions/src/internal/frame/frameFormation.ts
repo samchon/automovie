@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanFrame, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import type {
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 
 /**
  * Lay out places for a group on the floor: a line, a column, a circle, an

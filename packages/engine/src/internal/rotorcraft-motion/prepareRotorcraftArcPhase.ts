@@ -1,7 +1,7 @@
-import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import type { IRotorcraftArcPhaseSpan } from "./IRotorcraftArcPhaseSpan";
 import { ROTORCRAFT_PHASE_MAX_DEPTH } from "./ROTORCRAFT_PHASE_MAX_DEPTH";
 

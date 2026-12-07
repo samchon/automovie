@@ -16,7 +16,13 @@ export const WALL_BANDS: Readonly<
     ),
     length: AutoMovieArchetypeBand.metres(2, 4, WALL_PICTURE, true),
     thickness: AutoMovieArchetypeBand.metres(0.1, 0.2, WALL_PICTURE, true),
-    mass: AutoMovieArchetypeBand.of("kg", 500, 2000, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      500,
+      2000,
+      AutoMovieArchetypeBand.TYPICAL_MASS,
+      true,
+    ),
   },
   low: {
     height: AutoMovieArchetypeBand.metres(
@@ -27,6 +33,12 @@ export const WALL_BANDS: Readonly<
     ),
     length: AutoMovieArchetypeBand.metres(1.5, 3, WALL_PICTURE, true),
     thickness: AutoMovieArchetypeBand.metres(0.2, 0.4, WALL_PICTURE, true),
-    mass: AutoMovieArchetypeBand.of("kg", 200, 1000, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      200,
+      1000,
+      AutoMovieArchetypeBand.TYPICAL_MASS,
+      true,
+    ),
   },
 };

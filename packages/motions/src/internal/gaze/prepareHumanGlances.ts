@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanConversation,
+  IAutoMovieMotionHumanGaze,
+  IAutoMovieMotionHumanLook,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

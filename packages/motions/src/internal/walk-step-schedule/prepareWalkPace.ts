@@ -67,7 +67,9 @@ export function prepareWalkPace(
   }
   const n: number = props.steps;
   const floor: number = WALK_PACE_FLOOR;
-  const base: number = props.period(Math.max(props.longest, floor) / props.speed);
+  const base: number = props.period(
+    Math.max(props.longest, floor) / props.speed,
+  );
   const front: number =
     props.ratio > 1
       ? Math.max(
@@ -176,7 +178,9 @@ export function prepareWalkPace(
     const rise: number = up * walkPaceIntegral(Math.min(1, inside / up));
     const cruise: number = Math.max(0, Math.min(inside, falls) - up);
     const fall: number =
-      inside > falls ? down * (0.5 - walkPaceIntegral(1 - (inside - falls) / down)) : 0;
+      inside > falls
+        ? down * (0.5 - walkPaceIntegral(1 - (inside - falls) / down))
+        : 0;
     // The ramp up blends the entry speed into the cruise by the same smooth
     // step: v(t) = v0 + (v - v0) step(t / accel), so the entry speed adds
     // v0 (t - rise) while it lasts.

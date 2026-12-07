@@ -40,7 +40,11 @@ export function prepareHumanFrameEntity(
     case "segment":
       return prepareStillFrameTarget(target);
     case "offset": {
-      const of: IEntityStage = prepareHumanFrameEntity(context, target.of, solves.of!);
+      const of: IEntityStage = prepareHumanFrameEntity(
+        context,
+        target.of,
+        solves.of!,
+      );
       return prepareOffsetFrameTarget(target, of);
     }
     case "surfacePatch": {
@@ -56,7 +60,11 @@ export function prepareHumanFrameEntity(
       return prepareSurfacePatchFrameTarget(placement, of, toward);
     }
     case "mirror": {
-      const of: IEntityStage = prepareHumanFrameEntity(context, target.of, solves.of!);
+      const of: IEntityStage = prepareHumanFrameEntity(
+        context,
+        target.of,
+        solves.of!,
+      );
       const plane: IEntityStage = prepareHumanFrameEntity(
         context,
         target.plane,
@@ -65,17 +73,29 @@ export function prepareHumanFrameEntity(
       return prepareMirrorFrameTarget(target, of, plane);
     }
     case "turn": {
-      const of: IEntityStage = prepareHumanFrameEntity(context, target.of, solves.of!);
+      const of: IEntityStage = prepareHumanFrameEntity(
+        context,
+        target.of,
+        solves.of!,
+      );
       const from: IEntityStage = prepareHumanFrameEntity(
         context,
         target.from,
         solves.from!,
       );
-      const to: IEntityStage = prepareHumanFrameEntity(context, target.to, solves.to!);
+      const to: IEntityStage = prepareHumanFrameEntity(
+        context,
+        target.to,
+        solves.to!,
+      );
       return prepareTurnFrameTarget(target, of, from, to);
     }
     case "ring": {
-      return prepareHumanFrameEntity(context, readRingFrameTargetOffset(context, target), solves);
+      return prepareHumanFrameEntity(
+        context,
+        readRingFrameTargetOffset(context, target),
+        solves,
+      );
     }
     case "between": {
       const share: number = AutoMovieMotionHumanRefusal.Bound.within(
@@ -84,12 +104,24 @@ export function prepareHumanFrameEntity(
         0,
         1,
       );
-      const a: IEntityStage = prepareHumanFrameEntity(context, target.a, solves.a!);
-      const b: IEntityStage = prepareHumanFrameEntity(context, target.b, solves.b!);
+      const a: IEntityStage = prepareHumanFrameEntity(
+        context,
+        target.a,
+        solves.a!,
+      );
+      const b: IEntityStage = prepareHumanFrameEntity(
+        context,
+        target.b,
+        solves.b!,
+      );
       return prepareBetweenFrameTarget(context.subject, target, share, a, b);
     }
     case "aimed": {
-      const at: IEntityStage = prepareHumanFrameEntity(context, target.at, solves.at!);
+      const at: IEntityStage = prepareHumanFrameEntity(
+        context,
+        target.at,
+        solves.at!,
+      );
       const toward: IEntityStage = prepareHumanFrameEntity(
         context,
         target.toward,

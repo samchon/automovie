@@ -1,13 +1,18 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieProjectile, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieProjectile,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
-import { refuseFlight } from "./refuseFlight";
-import { prepareFree } from "./prepareFree";
-import { prepareFlightAttitude } from "./prepareFlightAttitude";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { copyFlightBoundary } from "./copyFlightBoundary";
+import { prepareFlightAttitude } from "./prepareFlightAttitude";
+import { prepareFree } from "./prepareFree";
+import { refuseFlight } from "./refuseFlight";
 
 /**
  * Prepare one bounded point or sphere leg under constant gravity.
@@ -140,15 +145,25 @@ export function ballisticPrepareFlight(
     ...projectile.velocity,
   });
   const gravity: IAutoMovieVector3 = Object.freeze({ ...projectile.gravity });
-  const moved: (t: number) => AutoMovieEngineMotionBallistic.IState = prepareFree(origin, velocity, gravity);
+  const moved: (t: number) => AutoMovieEngineMotionBallistic.IState = prepareFree(
+    origin,
+    velocity,
+    gravity,
+  );
   const spun: (t: number) => AutoMovieEngineMotionBallistic.IFlightLegState = prepareFlightAttitude(
     moved,
     rotation,
     axis,
     rate,
   );
-  const initial: AutoMovieEngineMotionBallistic.IFlightLegState = { ...spun(0), position: origin, velocity };
-  const terminal: AutoMovieEngineMotionBallistic.IFlightLegState = end === 0 ? initial : spun(end);
+  const initial: AutoMovieEngineMotionBallistic.IFlightLegState = {
+    ...spun(0),
+    position: origin,
+    velocity,
+  };
+  const terminal: AutoMovieEngineMotionBallistic.IFlightLegState = end === 0
+    ? initial
+    : spun(end);
   if (
     // The terminal state can overflow.
     AutoMovieEngineVector3.length(terminal.velocity) === Infinity ||

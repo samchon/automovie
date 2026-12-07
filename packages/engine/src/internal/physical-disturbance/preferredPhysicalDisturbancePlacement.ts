@@ -1,9 +1,9 @@
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import type { AutoMovieEnginePhysicalPushRecovery } from "../../physics/AutoMovieEnginePhysicalPushRecovery";
-import { planarPolygonArea } from "../planar-polygon/planarPolygonArea";
-import { PHYSICAL_DISTURBANCE_FORM_ZULU } from "./PHYSICAL_DISTURBANCE_FORM_ZULU";
 import { physicalPushRecoverySelectSwingTime } from "../physical-push-recovery/physicalPushRecoverySelectSwingTime";
 import { physicalPushRecoverySwingTimes } from "../physical-push-recovery/physicalPushRecoverySwingTimes";
+import { planarPolygonArea } from "../planar-polygon/planarPolygonArea";
+import { PHYSICAL_DISTURBANCE_FORM_ZULU } from "./PHYSICAL_DISTURBANCE_FORM_ZULU";
 
 export function preferredPhysicalDisturbancePlacement(
   reachable: (

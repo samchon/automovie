@@ -160,12 +160,9 @@ export function flattenRigidParts(
       ),
     );
   } catch (error) {
-    reportSceneRetirement(
-      [(): void => merged!.dispose()],
-      {
-        error,
-      },
-    );
+    reportSceneRetirement([(): void => merged!.dispose()], {
+      error,
+    });
     throw error;
   }
   return { geometry: merged!, materials };

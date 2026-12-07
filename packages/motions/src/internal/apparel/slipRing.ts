@@ -1,5 +1,21 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionContactFreedomSlab, IAutoMovieMotionFrameTargetSegment, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustodyWear, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanSlipRing, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionContactFreedomSlab,
+  IAutoMovieMotionFrameTargetSegment,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustodyWear,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSlipRing,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -8,11 +24,11 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { SLIP_RING_SEAT } from "./SLIP_RING_SEAT";
 import { SLIP_RING_LINE_UP } from "./SLIP_RING_LINE_UP";
+import { SLIP_RING_SEAT } from "./SLIP_RING_SEAT";
+import type { IFinger } from "./slip-ring/IFinger";
 import { fingerFrame } from "./slip-ring/fingerFrame";
 import { fingerOf } from "./slip-ring/fingerOf";
-import type { IFinger } from "./slip-ring/IFinger";
 import { ringRoll } from "./slip-ring/ringRoll";
 import { underside } from "./slip-ring/underside";
 

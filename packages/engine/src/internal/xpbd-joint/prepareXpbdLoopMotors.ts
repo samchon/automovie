@@ -1,17 +1,21 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
-import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
-import { prepareXpbdJointAnchorArm } from "./prepareXpbdJointAnchorArm";
-import type { prepareXpbdLoopMotorClamp } from "./prepareXpbdLoopMotorClamp";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { applyXpbdAngularVelocityPair } from "../xpbd-dynamics/applyXpbdAngularVelocityPair";
+import { applyXpbdVelocityPair } from "../xpbd-dynamics/applyXpbdVelocityPair";
+import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
 import type { IXpbdLoopMotorsImpulse } from "./IXpbdLoopMotorsImpulse";
 import type { IXpbdLoopMotorsPair } from "./IXpbdLoopMotorsPair";
 import { impulsesXpbdLoopMotors } from "./impulsesXpbdLoopMotors";
 import { measureXpbdLoopMotors } from "./measureXpbdLoopMotors";
 import { prepareSolveBlock } from "./prepareSolveBlock";
-import { applyXpbdAngularVelocityPair } from "../xpbd-dynamics/applyXpbdAngularVelocityPair";
-import { applyXpbdVelocityPair } from "../xpbd-dynamics/applyXpbdVelocityPair";
+import { prepareXpbdJointAnchorArm } from "./prepareXpbdJointAnchorArm";
+import type { prepareXpbdLoopMotorClamp } from "./prepareXpbdLoopMotorClamp";
 
 /**
  * Prepare the motors of a joint outside the forest, solved with its own
@@ -79,14 +83,11 @@ export function prepareXpbdLoopMotors(
       solution = solve(held);
     }
     if (solution === null) return;
-    const impulse: IXpbdLoopMotorsImpulse = impulsesXpbdLoopMotors(rows, solution);
-    applyXpbdVelocityPair(
-      child,
-      parent,
-      impulse.point,
-      pair.armC,
-      pair.armP,
+    const impulse: IXpbdLoopMotorsImpulse = impulsesXpbdLoopMotors(
+      rows,
+      solution,
     );
+    applyXpbdVelocityPair(child, parent, impulse.point, pair.armC, pair.armP);
     applyXpbdAngularVelocityPair(child, parent, impulse.angular);
   };
 }

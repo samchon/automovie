@@ -1,9 +1,10 @@
 import { AutoMovieEnginePractical } from "@automovie/engine";
 import { type IAutoMovieShot } from "@automovie/interface";
 import * as THREE from "three";
+
+import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isMesh } from "../three-kinds/isMesh";
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 
 /**
  * Apply an admitted shot's practical surface cues to built prop instances.

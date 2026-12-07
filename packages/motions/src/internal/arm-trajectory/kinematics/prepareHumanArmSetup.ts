@@ -14,8 +14,8 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import type { HumanClinicalAxis } from "../../body-kinematics/HumanClinicalAxis";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
 
 /**
  * An arm's setup.

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
 
 import { prepareLocomotion } from "./prepareLocomotion";
 

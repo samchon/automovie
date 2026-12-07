@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPickUp } from "@automovie/interface";
+
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 

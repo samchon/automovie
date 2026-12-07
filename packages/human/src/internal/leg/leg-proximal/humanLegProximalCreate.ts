@@ -1,5 +1,19 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineSolidVector, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineViewParameter } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootSource, IAutoMovieHumanLegProximal, IAutoMovieHumanSourceDefinition, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewParameter,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootSource,
+  IAutoMovieHumanLegProximal,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanFootSourceAt } from "../../foot/foot-source/humanFootSourceAt";
 import { humanFootSourcePrepare } from "../../foot/foot-source/humanFootSourcePrepare";
 

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanSegment, IAutoMovieScheduleEntry } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieScheduleEntry,
+} from "@automovie/interface";
 
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanActionEventPlacement } from "./IHumanActionEventPlacement";

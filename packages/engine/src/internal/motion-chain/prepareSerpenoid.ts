@@ -1,10 +1,14 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-
+import type { ISerpenoidLink } from "./ISerpenoidLink";
 import type { IWaveClock } from "./IWaveClock";
 import type { IWaveResult } from "./IWaveResult";
-import type { ISerpenoidLink } from "./ISerpenoidLink";
 
 /** Hirose and Yamada (2009), DOI 10.1109/MRA.2009.932130, eq. 8, give
  * sinusoidal curvature. Sample the equivalent phase-shifted tangent field

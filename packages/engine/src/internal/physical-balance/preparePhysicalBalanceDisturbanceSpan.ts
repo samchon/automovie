@@ -87,9 +87,7 @@ export function preparePhysicalBalanceDisturbanceSpan(
    * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/CoMIntegrationTools.java
    */
   let scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse =
-    testPhysicalDisturbanceResponse(
-      createPhysicalDisturbanceResponse(input),
-    );
+    testPhysicalDisturbanceResponse(createPhysicalDisturbanceResponse(input));
   const { omega, t0, tolerance, across } = scope;
   for (let guard: number = 0; guard < 256; ++guard) {
     const push: number = scope.pushes[0]?.seconds ?? Number.POSITIVE_INFINITY;
@@ -120,8 +118,7 @@ export function preparePhysicalBalanceDisturbanceSpan(
 
     // A push, the trigger, the touchdown, the transfer to standing's exit
     // and the standing cubic's end, in that order at one instant.
-    if (push <= event)
-      scope = pushPhysicalDisturbanceBranches(scope);
+    if (push <= event) scope = pushPhysicalDisturbanceBranches(scope);
     else if (
       scope.mode !== "single" &&
       scope.trigger !== undefined &&

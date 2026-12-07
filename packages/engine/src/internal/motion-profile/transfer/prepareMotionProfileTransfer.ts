@@ -1,10 +1,13 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieMotionProfile } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionProfile,
+} from "@automovie/interface";
 
+import type { AutoMovieEngineMotionProfile } from "../../../motion/AutoMovieEngineMotionProfile";
+import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
 import { createStationaryMotionProfileState } from "../closed-form/createStationaryMotionProfileState";
 import { prepareRestMotionProfile } from "../closed-form/prepareRestMotionProfile";
 import { prepareMovingMotionProfileTransfer } from "./prepareMovingMotionProfileTransfer";
-import type { AutoMovieEngineMotionProfile } from "../../../motion/AutoMovieEngineMotionProfile";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
 
 /** Admit joint boundaries and synchronize the resolved transfer clocks. */
 export function prepareMotionProfileTransfer(
@@ -52,9 +55,7 @@ export function prepareMotionProfileTransfer(
       jerk: joint.jerk,
     }),
   );
-  const displacement = joints.map(
-    (joint) => joint.to.value - joint.from.value,
-  );
+  const displacement = joints.map((joint) => joint.to.value - joint.from.value);
   // Phase synchronization projects every moving joint's caps onto one unit path.
   const moving = joints.flatMap((joint, i) =>
     displacement[i] === 0

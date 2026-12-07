@@ -1,10 +1,11 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import { compareInspectionFindings } from "../inspection-identity/compareInspectionFindings";
 import { sameInspectionShotClock } from "../inspection-identity/sameInspectionShotClock";
-import { createInspectionMarkCoverageKey } from "./createInspectionMarkCoverageKey";
-import type { IMutableEpisode } from "./IMutableEpisode";
 import type { IMutableCoverage } from "./IMutableCoverage";
+import type { IMutableEpisode } from "./IMutableEpisode";
 import type { IOpenScope } from "./IOpenScope";
+import { createInspectionMarkCoverageKey } from "./createInspectionMarkCoverageKey";
 
 /**
  * Extend witnessed episodes only if this and the preceding sample checked the

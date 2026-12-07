@@ -1,6 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanTrunkFeatureFrame } from "@automovie/interface";
-
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanTrunkFeatureFrame,
+} from "@automovie/interface";
 
 /**
  * A left frame reflected onto the right side (rule J6): z negated, and the

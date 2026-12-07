@@ -1,7 +1,11 @@
-import type { IAutoMovieCurveBoundary64, IAutoMovieCurveBoundaryEdge64 } from "@automovie/interface";
+import type {
+  IAutoMovieCurveBoundary64,
+  IAutoMovieCurveBoundaryEdge64,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineCurveParentContext } from "../../geometry/AutoMovieEngineCurveParentContext";
-import { freezeCurveBoundary } from "./freezeCurveBoundary";
 import { assertCurveBoundary64 } from "./engineCurve/assertCurveBoundary64";
+import { freezeCurveBoundary } from "./freezeCurveBoundary";
 
 /** Publish a region's admitted boundary on its declared edge. */
 export function publishCurveParentBoundary(

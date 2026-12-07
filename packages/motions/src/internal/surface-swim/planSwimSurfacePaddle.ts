@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
-import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { exerciseKeyMirror } from "../exercise-keys/exerciseKeyMirror";
-import { prepareExerciseKeyPinnedHeading } from "../exercise-keys/prepareExerciseKeyPinnedHeading";
 import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
+import { prepareExerciseKeyPinnedHeading } from "../exercise-keys/prepareExerciseKeyPinnedHeading";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { CYCLE as PLAN_SWIM_SURFACE_PADDLE_CYCLE } from "./plan-swim-surface-paddle/CYCLE";
 import { DIP } from "./plan-swim-surface-paddle/DIP";
 import type { IPaddlePhase } from "./plan-swim-surface-paddle/IPaddlePhase";

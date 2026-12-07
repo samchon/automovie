@@ -2,6 +2,7 @@ import {
   type IAutoMovieQrDesignBudget,
   type IAutoMovieQrDesignReduction,
 } from "@automovie/interface";
+
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 
 /**

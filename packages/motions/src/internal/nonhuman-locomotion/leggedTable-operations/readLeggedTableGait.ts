@@ -1,4 +1,5 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
+
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 
 export function readLeggedTableGait<Gait extends string, Effector extends string>(

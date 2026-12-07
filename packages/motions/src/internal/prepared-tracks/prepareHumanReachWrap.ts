@@ -18,34 +18,34 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import type { IHumanLimbKey } from "./IHumanLimbKey";
-import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
-import { prepareHumanCurve } from "./prepareHumanCurve";
-import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { radiansHumanCurve } from "./radiansHumanCurve";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import {
+  prepareAssembleHumanPosture,
+} from "../body-kinematics/prepareAssembleHumanPosture";
 import { humanAuditModelSegments } from "../collider-audit/humanAuditModelSegments";
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
-import {
-  prepareAssembleHumanPosture,
-} from "../body-kinematics/prepareAssembleHumanPosture";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import {
   preparePlaceHumanHandSurface,
 } from "../hand-placement/preparePlaceHumanHandSurface";
-import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import { prepareTouchPartnerRest } from "../partner-contact/prepareTouchPartnerRest";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
-import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
+import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
+import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { readPartner } from "./prepare-human-reach-wrap/readPartner";
-import { unsupported } from "./prepare-human-reach-wrap/unsupported";
 import { unreachable } from "./prepare-human-reach-wrap/unreachable";
+import { unsupported } from "./prepare-human-reach-wrap/unsupported";
+import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
+import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { radiansHumanCurve } from "./radiansHumanCurve";
 
 /**
  * Prepare a rear embrace on a fixed partner's displayed chest. Use the neutral
@@ -174,9 +174,7 @@ export function prepareHumanReachWrap<Instant extends string>(
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
   const trackEnd: number = retract ? duration : Infinity;
   const limb = `${side}Arm` as const;
-  const { point, normal } = prepareStrikingRegion(other.body, region)(
-    bones,
-  );
+  const { point, normal } = prepareStrikingRegion(other.body, region)(bones);
   const out = AutoMovieEngineVector3.scale(leftward, left ? 1 : -1);
   const palm = humanHandPrepareOffset(body, side, "palm", "flat")();
   const turn = prepareAlignHumanHandSurface(palm)({

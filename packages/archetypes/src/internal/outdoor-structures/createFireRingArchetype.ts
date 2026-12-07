@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
 import { FIRE_RING_BANDS } from "./FIRE_RING_BANDS";
 import { FIRE_RING_SEGMENTS } from "./FIRE_RING_SEGMENTS";

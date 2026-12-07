@@ -1,11 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
+import { AutoMovieArchetypeClipboard } from "../../props/AutoMovieArchetypeClipboard";
 import { addPanelContactsStationeryDraw } from "./addPanelContactsStationeryDraw";
 import { prepareStationeryDraw } from "./prepareStationeryDraw";
-
-import { AutoMovieArchetypeClipboard } from "../../props/AutoMovieArchetypeClipboard";
 
 /** Build a level A4 clipboard with its near edge at model `+Z`. */
 export function createClipboardArchetype(

@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolveContactEvents, IAutoMovieResolveContactEventsContinuousInvalidTime } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieResolveContactEventsContinuousInvalidTime,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
 import type { IContinuousContactActiveWindow } from "./IContinuousContactActiveWindow";
 

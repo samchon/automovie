@@ -1,23 +1,28 @@
-import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieSceneCollision, IAutoMovieSubjectBox } from "@automovie/interface";
+import type {
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieSceneCollision,
+  IAutoMovieSubjectBox,
+} from "@automovie/interface";
 import * as THREE from "three";
+
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import { readBoundCollisionInstances } from "./readBoundCollisionInstances";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
-import type { AddCollisionPart } from "./AddCollisionPart";
-import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
-import { readCollisionTopology } from "./readCollisionTopology";
-import type { ICollisionTopology } from "./ICollisionTopology";
-import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
-import { readCollisionWorldBox } from "./readCollisionWorldBox";
 import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
 import { readDisplayedBox } from "../displayed-geometry/readDisplayedBox";
+import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
+import type { AddCollisionPart } from "./AddCollisionPart";
+import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
+import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IInstanceSurface } from "./IInstanceSurface";
 import { admits } from "./admits";
-import { cyclePose } from "./cyclePose";
 import { cycleBounds } from "./cycleBounds";
-import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
-import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
+import { cyclePose } from "./cyclePose";
+import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
+import { readBoundCollisionInstances } from "./readBoundCollisionInstances";
+import { readCollisionTopology } from "./readCollisionTopology";
+import { readCollisionWorldBox } from "./readCollisionWorldBox";
 
 /**
  * Read each drawn instance of a batch, named by the generator's slot when it
@@ -86,9 +91,7 @@ export function readCollisionInstances(
           );
       }
       const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
-        localBox === null
-          ? null
-          : placeDisplayedBox(id, localBox, placement);
+        localBox === null ? null : placeDisplayedBox(id, localBox, placement);
       if (box !== null) {
         add({
           ...owner,

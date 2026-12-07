@@ -1,8 +1,22 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { bisectCatchSphereHandOffset } from "./bisectCatchSphereHandOffset";
 import { catchSphereHandPart } from "./catchSphereHandPart";
 import { hasCatchSpherePalmCollider } from "./hasCatchSpherePalmCollider";
@@ -19,7 +33,10 @@ export function prepareCatchSphereHandSupportIn(
   side: AutoMovieHumanSide,
   shape: IAutoMovieMotionHumanHand.Shape,
 ): (radius: number) => number | undefined {
-  const socket: ReturnType<typeof readCatchSpherePalm> = readCatchSpherePalm(body, side);
+  const socket: ReturnType<typeof readCatchSpherePalm> = readCatchSpherePalm(
+    body,
+    side,
+  );
   if (!hasCatchSpherePalmCollider(body, socket)) return (): undefined => undefined;
   const joints: IAutoMovieJointPose[] = Object.entries(
     HumanHandShape(side, shape),

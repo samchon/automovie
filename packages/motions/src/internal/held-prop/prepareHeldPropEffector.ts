@@ -1,3 +1,4 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanTouchEffectorAxis,
@@ -8,13 +9,13 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareHumanHeldPoint } from "./prepareHumanHeldPoint";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorDirection } from "../touch-placement/prepareHumanTouchEffectorDirection";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareHumanHeldPoint } from "./prepareHumanHeldPoint";
 
 /**
  * Prepare the effector of a held prop's point: the point

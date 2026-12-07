@@ -1,13 +1,13 @@
 import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+
+import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
-import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { TIE_SIZES } from "../track-construction/TIE_SIZES";
-import { fixtureDrawObstacle } from "./fixtureDrawObstacle";
-
 import type { IObstacleDrawObstacle } from "./IObstacleDrawObstacle";
+import { fixtureDrawObstacle } from "./fixtureDrawObstacle";
 
 /**
  * Admit a saved obstacle's section and length choices and draw its free
@@ -44,11 +44,7 @@ export function beginObstacleDraw<Id extends string>(
   > = draw.model("section", params.section, TIE_SIZES.section[kind]).figures;
   const length: Readonly<
     Partial<Record<AutoMovieArchetypeObstacle.Dimension, number>>
-  > = draw.model(
-    "tieLength",
-    params.tieLength,
-    TIE_SIZES.length[kind],
-  ).figures;
+  > = draw.model("tieLength", params.tieLength, TIE_SIZES.length[kind]).figures;
   const d: Partial<Record<AutoMovieArchetypeObstacle.Dimension, number>> = {
     ...draw.dimensions(OBSTACLE_BANDS[kind], OBSTACLE_BANDS),
     ...section,

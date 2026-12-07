@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanAffect } from "@automovie/interface";
 
-import type { IDisplayForm } from "./IDisplayForm";
 import { GASP_RISE } from "./GASP_RISE";
+import type { IDisplayForm } from "./IDisplayForm";
 import { SNEEZE_BUILD } from "./SNEEZE_BUILD";
 import { SNEEZE_BURST } from "./SNEEZE_BURST";
 import { cough } from "./cough";

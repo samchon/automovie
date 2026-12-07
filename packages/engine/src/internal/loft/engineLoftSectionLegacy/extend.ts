@@ -1,4 +1,7 @@
-import type { AutoMovieLoftSectionLegacyRows, IAutoMovieLoftSectionLegacy } from "@automovie/interface";
+import type {
+  AutoMovieLoftSectionLegacyRows,
+  IAutoMovieLoftSectionLegacy,
+} from "@automovie/interface";
 
 import { representable } from "./representable";
 

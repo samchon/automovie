@@ -1,16 +1,17 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IWireFlightRoute } from "../wire-flight-route/IWireFlightRoute";
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IWireFlightRoute } from "../wire-flight-route/IWireFlightRoute";
 import {
   WIRE_FLIGHT_ROUTE_SAMPLES,
 } from "../wire-flight-route/WIRE_FLIGHT_ROUTE_SAMPLES";
+import type { IPiece } from "./IPiece";
 import { preparePolyline } from "./preparePolyline";
 import { prepareSegment } from "./prepareSegment";
 import { reflect } from "./reflect";
-import type { IPiece } from "./IPiece";
 
 export function prepareCurve(
   points: readonly IAutoMovieVector3[],

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanGestureStroke } from "@automovie/interface";
+
 import type { IGestureStrokeBend } from "./IGestureStrokeBend";
 
 /*

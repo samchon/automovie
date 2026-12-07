@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import type { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchetypeValve";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchetypeValve";
 import type { IValveModel } from "./IValveModel";
 import { VALVE_BANDS } from "./VALVE_BANDS";
 import { VALVE_ESTIMATES as ESTIMATES } from "./VALVE_ESTIMATES";
@@ -131,4 +131,3 @@ export function createValve(
   });
   return builder.build(d.mass, { rests: "steel" });
 }
-

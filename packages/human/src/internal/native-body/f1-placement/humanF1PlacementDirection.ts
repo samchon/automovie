@@ -1,9 +1,13 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1Placement, IAutoMovieHumanF1Placing } from "@automovie/interface";
-import { HUMAN_F1_PLACEMENT_REFERENCE } from "./HUMAN_F1_PLACEMENT_REFERENCE";
-import { HUMAN_F1_PLACING_DIRECTIONS } from "../f1-placing/HUMAN_F1_PLACING_DIRECTIONS";
-import { humanF1PlacementFrame } from "./humanF1PlacementFrame";
-import { humanSegmentFrameToWorldDirection } from "../../kinematics/segment-frame/humanSegmentFrameToWorldDirection";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1Placement,
+  IAutoMovieHumanF1Placing,
+} from "@automovie/interface";
 
+import { humanSegmentFrameToWorldDirection } from "../../kinematics/segment-frame/humanSegmentFrameToWorldDirection";
+import { HUMAN_F1_PLACING_DIRECTIONS } from "../f1-placing/HUMAN_F1_PLACING_DIRECTIONS";
+import { HUMAN_F1_PLACEMENT_REFERENCE } from "./HUMAN_F1_PLACEMENT_REFERENCE";
+import { humanF1PlacementFrame } from "./humanF1PlacementFrame";
 
 /** A stored direction in the figure's frame: `A q` in its segment's frame. */
 export function humanF1PlacementDirection(

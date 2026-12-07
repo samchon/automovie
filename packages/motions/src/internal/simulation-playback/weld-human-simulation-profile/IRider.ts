@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalSegment, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSegment,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A welded segment in its carrier's frame at the neutral pose.

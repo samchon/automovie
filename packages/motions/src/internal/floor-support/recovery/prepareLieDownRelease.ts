@@ -1,14 +1,15 @@
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import { prepareFreeze as gymnasticsFlightPrepareFreeze } from "../../airborne-motion/gymnastics-flight/prepareFreeze";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareFloorEntryBlend } from "../prepareFloorEntryBlend";
 import type { ILieDownReleasePrepared } from "./ILieDownReleasePrepared";
 import type { LieDownReleaseRelease } from "./LieDownReleaseRelease";
-import { prepareFloorEntryBlend } from "../prepareFloorEntryBlend";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import type {
-  IAutoMovieResolvedBones,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
-import { prepareFreeze as gymnasticsFlightPrepareFreeze } from "../../airborne-motion/gymnastics-flight/prepareFreeze";
-import { prepareFoot } from "./prepare-lie-down-release/prepareFoot";
 import type { IUnloadedFoot } from "./prepare-lie-down-release/IUnloadedFoot";
+import { prepareFoot } from "./prepare-lie-down-release/prepareFoot";
 
 /**
  * The release from a standing entry's first phase into the second

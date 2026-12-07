@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanSkill } from "@automovie/interface";
+
 import {
   quantity,
 } from "../../striking-timing/human-skill/quantity";

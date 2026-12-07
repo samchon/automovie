@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { EQUINE_MANE_HAIR } from "./EQUINE_MANE_HAIR";
 import { EQUINE_MANE_HANDFUL } from "./EQUINE_MANE_HANDFUL";
 import { EQUINE_MANE_RUN } from "./EQUINE_MANE_RUN";

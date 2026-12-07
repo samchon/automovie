@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionInterval, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionInterval,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Reads a fixed or single affine cell's coefficients on the film clock. */
 export function affineRate(

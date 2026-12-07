@@ -1,8 +1,19 @@
-import { AutoMovieEngineAir, AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEnginePhysicalProjectile } from "@automovie/engine";
-import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieResolveContactEvents, IAutoMovieProjectileState, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEnginePhysicalProjectile,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileState,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { Surface as HumanPropSweepCollidersSurface } from "./Surface";
 import type { ISurface as IHumanPropSweepCollidersSurface } from "./ISurface";
+import type { Surface as HumanPropSweepCollidersSurface } from "./Surface";
 
 /**
  * The departure of one contact.
@@ -21,12 +32,13 @@ export function departed(
       ? state.position
       : AutoMovieEngineVector3.add(
           state.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            state.rotation,
-            options.tail,
-          ),
+          AutoMovieEngineQuaternion.rotateVector(state.rotation, options.tail),
         );
-  const face: IHumanPropSweepCollidersSurface = surface(state.position, end, contact.start);
+  const face: IHumanPropSweepCollidersSurface = surface(
+    state.position,
+    end,
+    contact.start,
+  );
   if (
     AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(state.velocity, face.velocity),
@@ -42,7 +54,5 @@ export function departed(
     )({ start: contact.start, end: contact.end });
   if (t <= contact.start || t > contact.end) return undefined;
   const gap: number = contact.at(t);
-  return gap > 0 && gap < Infinity
-    ? { kind: "clearance", time: t }
-    : undefined;
+  return gap > 0 && gap < Infinity ? { kind: "clearance", time: t } : undefined;
 }

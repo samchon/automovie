@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_TRAVEL_FEET as FEET } from "../locomotion/HUMAN_TRAVEL_FEET";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { HUMAN_TRAVEL_FEET as FEET } from "../locomotion/HUMAN_TRAVEL_FEET";
 
 /**
  * The entry a measured route sets out from when it states a stance: the body

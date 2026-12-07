@@ -1,5 +1,14 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineViewChain } from "@automovie/engine";
-import type { AutoMovieVector2Tuple, IAutoMovieHumanConicRecentre, IAutoMovieHumanConicSection, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanConicRecentre,
+  IAutoMovieHumanConicSection,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
+
 import { humanConicSectionOffsets } from "../conic-section/humanConicSectionOffsets";
 import { humanConicSectionResolve } from "../conic-section/humanConicSectionResolve";
 

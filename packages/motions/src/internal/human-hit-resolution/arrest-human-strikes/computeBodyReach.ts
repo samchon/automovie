@@ -30,9 +30,7 @@ export function computeBodyReach(body: IAutoMovieMotionHumanBody): number {
       chain[index] = 0;
       return 0;
     }
-    const own: number = AutoMovieEngineVector3.length(
-      bone.rest.translation,
-    );
+    const own: number = AutoMovieEngineVector3.length(bone.rest.translation);
     const parentLength: number =
       bone.parent === null
         ? 0
@@ -43,7 +41,9 @@ export function computeBodyReach(body: IAutoMovieMotionHumanBody): number {
   }
 
   function shapeRadius(shape: IAutoMoviePhysicalShape): number {
-    const shift: number = AutoMovieEngineVector3.length(shape.transform.position);
+    const shift: number = AutoMovieEngineVector3.length(
+      shape.transform.position,
+    );
     switch (shape.kind) {
       case "sphere":
         return shift + shape.radius;

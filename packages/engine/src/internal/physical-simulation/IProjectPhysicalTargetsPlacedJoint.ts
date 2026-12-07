@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalJoint, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * One joint in placing order, with its child frame's inverse rotation.

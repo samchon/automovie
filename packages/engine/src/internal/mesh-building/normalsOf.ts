@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { normalize } from "../vectors/vector3/normalize";
 
 /*

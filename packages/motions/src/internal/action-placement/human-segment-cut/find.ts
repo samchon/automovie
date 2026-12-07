@@ -1,10 +1,13 @@
-import type { IAutoMovieMotionHumanInterruptRow, IAutoMovieMotionEvent } from "@automovie/interface";
-import { prepareReadHumanTime } from "../../frame-composition/prepareReadHumanTime";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanInterruptRow,
+} from "@automovie/interface";
 
-import type { IPrevious as IHumanSegmentCutPrevious } from "./IPrevious";
+import { prepareReadHumanTime } from "../../frame-composition/prepareReadHumanTime";
 import type { IBefore as IHumanSegmentCutBefore } from "./IBefore";
-import type { IEntered as IHumanSegmentCutEntered } from "./IEntered";
 import type { ICut } from "./ICut";
+import type { IEntered as IHumanSegmentCutEntered } from "./IEntered";
+import type { IPrevious as IHumanSegmentCutPrevious } from "./IPrevious";
 import { matches } from "./matches";
 
 /**

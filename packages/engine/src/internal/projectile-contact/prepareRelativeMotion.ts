@@ -1,4 +1,8 @@
-import type { IAutoMovieProjectile, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IRelativeMotionResult } from "./IRelativeMotionResult";
 import { PROJECTILE_SHAPE_DEPARTURE_AXES } from "./PROJECTILE_SHAPE_DEPARTURE_AXES";
 import { lowerProjectileShapeDeparture } from "./lowerProjectileShapeDeparture";
@@ -25,8 +29,15 @@ export function prepareRelativeMotion(
     let offset2: number = 0;
     let projection: number = 0;
     const timeSquared: number = start * start;
-    const halfLow: number = Math.max(0, lowerProjectileShapeDeparture(lowerProjectileShapeDeparture(timeSquared) / 2));
-    const halfHigh: number = upperProjectileShapeDeparture(upperProjectileShapeDeparture(timeSquared) / 2);
+    const halfLow: number = Math.max(
+      0,
+      lowerProjectileShapeDeparture(
+        lowerProjectileShapeDeparture(timeSquared) / 2,
+      ),
+    );
+    const halfHigh: number = upperProjectileShapeDeparture(
+      upperProjectileShapeDeparture(timeSquared) / 2,
+    );
     for (const axis of PROJECTILE_SHAPE_DEPARTURE_AXES) {
       const gravity: number = projectile.gravity[axis];
       const initial: number = projectile.velocity[axis];

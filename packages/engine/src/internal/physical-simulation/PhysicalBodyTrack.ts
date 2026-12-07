@@ -1,4 +1,9 @@
-import type { IAutoMovieContactReceipt, IAutoMoviePhysicalRecoveryState, IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
+import type {
+  IAutoMovieContactReceipt,
+  IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSimulationInput,
+} from "@automovie/interface";
+
 import type { TrackPhysicalWorldPhysicalScene } from "./TrackPhysicalWorldPhysicalScene";
 
 /**

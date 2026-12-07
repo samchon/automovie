@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 
 /**

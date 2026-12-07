@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionPropWear, IAutoMovieMotionPropWearLink } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPropWear,
+  IAutoMovieMotionPropWearLink,
+} from "@automovie/interface";
 
 /**
  * The tagged link of a worn binding, which registered laws and older plans

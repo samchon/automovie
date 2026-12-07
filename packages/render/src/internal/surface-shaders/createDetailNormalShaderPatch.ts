@@ -1,8 +1,9 @@
 import type * as THREE from "three";
+
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IDetailNormalShaderPatch } from "./IDetailNormalShaderPatch";
 import { detailNormalFragment } from "./detailNormalFragment";
 import { detailNormalVertex } from "./detailNormalVertex";
-import type { IDetailNormalShaderPatch } from "./IDetailNormalShaderPatch";
 
 /**
  * Capture one detail-normal operation and its texture-transform value. The

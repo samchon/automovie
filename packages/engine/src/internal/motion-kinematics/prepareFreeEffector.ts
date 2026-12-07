@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import type { IFreeEffector } from "./IFreeEffector";
 import type { IFreeEffectorReader } from "./IFreeEffectorReader";
 import type { IHingeCharts } from "./IHingeCharts";

@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanDigitGoal } from "@automovie/interface";
+
 import type { Digits } from "./Digits";
 import type { ISurface } from "./ISurface";
 

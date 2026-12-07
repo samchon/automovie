@@ -14,6 +14,8 @@ export function prepareLeggedStopLookup(
   );
   return (lift, touchdown) => {
     const stop: number | undefined = stops[first(lift)];
-    return stop !== undefined && lift <= stop && stop < touchdown ? stop : undefined;
+    return stop !== undefined && lift <= stop && stop < touchdown
+      ? stop
+      : undefined;
   };
 }

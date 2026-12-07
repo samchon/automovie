@@ -1,9 +1,9 @@
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalDisturbanceResponse } from "../../physics/AutoMovieEnginePhysicalDisturbanceResponse";
-import { choosePhysicalDisturbanceResponse } from "./choosePhysicalDisturbanceResponse";
-import type { IPhysicalDisturbanceResponseTestFall } from "./IPhysicalDisturbanceResponseTestFall";
-import { plantedPhysicalDisturbanceResponse } from "./plantedPhysicalDisturbanceResponse";
 import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
+import type { IPhysicalDisturbanceResponseTestFall } from "./IPhysicalDisturbanceResponseTestFall";
+import { choosePhysicalDisturbanceResponse } from "./choosePhysicalDisturbanceResponse";
+import { plantedPhysicalDisturbanceResponse } from "./plantedPhysicalDisturbanceResponse";
 
 export function testPhysicalDisturbanceResponse(scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse): AutoMovieEnginePhysicalDisturbanceResponse.IResponse {
   if (scope.mode === "single") return scope;
@@ -27,7 +27,11 @@ export function testPhysicalDisturbanceResponse(scope: AutoMovieEnginePhysicalDi
       trigger: undefined,
     };
   const outside: number = scope.outside ?? scope.t;
-  const fallen: AutoMovieEnginePhysicalDisturbanceResponse.IResponse = { ...scope, recovery: fall.state, outside };
+  const fallen: AutoMovieEnginePhysicalDisturbanceResponse.IResponse = {
+    ...scope,
+    recovery: fall.state,
+    outside,
+  };
   return {
     ...fallen,
     trigger: {

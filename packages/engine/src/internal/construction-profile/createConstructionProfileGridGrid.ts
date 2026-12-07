@@ -33,7 +33,13 @@ export function createConstructionProfileGridGrid(
   const mid: number = createConstructionProfileGridMiddle(first, last);
   let stations: number[] =
     poles.length === 2
-      ? [first, createConstructionProfileGridMiddle(first, mid), mid, createConstructionProfileGridMiddle(mid, last), last]
+      ? [
+          first,
+          createConstructionProfileGridMiddle(first, mid),
+          mid,
+          createConstructionProfileGridMiddle(mid, last),
+          last,
+        ]
       : poles.length === 1
         ? [first, mid, last]
         : [first, last];
@@ -57,17 +63,23 @@ export function createConstructionProfileGridGrid(
 
   /** Read a piece's world point, caching copies of successful readings. */
   function at(piece: string, station: number, phase: number): CreateConstructionProfileGridPoint {
-    let row: Map<string, Map<number, CreateConstructionProfileGridPoint>> | undefined = cache.get(station);
+    let row: Map<string, Map<number, CreateConstructionProfileGridPoint>> | undefined = cache.get(
+      station,
+    );
     if (row === undefined) {
       row = new Map();
       cache.set(station, row);
     }
-    let curve: Map<number, CreateConstructionProfileGridPoint> | undefined = row.get(piece);
+    let curve: Map<number, CreateConstructionProfileGridPoint> | undefined = row.get(
+      piece,
+    );
     if (curve === undefined) {
       curve = new Map();
       row.set(piece, curve);
     }
-    const old: CreateConstructionProfileGridPoint | undefined = curve.get(phase);
+    const old: CreateConstructionProfileGridPoint | undefined = curve.get(
+      phase,
+    );
     if (old !== undefined) return old;
     const owner: IAutoMovieSolidSurface = prepared.surfaces.get(piece)!;
     const value: readonly number[] = owner.point!(station, phase);
@@ -75,13 +87,19 @@ export function createConstructionProfileGridGrid(
       AutoMovieEngineLoftAdmissionError.refuse(
         "Original profile grid has no Point0.",
       );
-    const point: CreateConstructionProfileGridPoint = [value[0]!, value[1]!, value[2]!];
+    const point: CreateConstructionProfileGridPoint = [
+      value[0]!,
+      value[1]!,
+      value[2]!,
+    ];
     curve.set(phase, point);
     return point;
   }
 
   for (let level: number = 0; level <= CREATE_CONSTRUCTION_PROFILE_GRID_DEPTH; level++) {
-    const sampleStations: number[] = createConstructionProfileGridInterleave(stations);
+    const sampleStations: number[] = createConstructionProfileGridInterleave(
+      stations,
+    );
     const samples: Map<string, number[]> = new Map(
       [...phases].map(
         ([key, values]: [string, number[]]): [string, number[]] => [
@@ -115,7 +133,11 @@ export function createConstructionProfileGridGrid(
           "Original loop has a mismatched boundary in its actual grid.",
         );
       if (poles.includes(station)) {
-        const point: CreateConstructionProfileGridPoint = at(loop.pieces[0]!.id, station, 0);
+        const point: CreateConstructionProfileGridPoint = at(
+          loop.pieces[0]!.id,
+          station,
+          0,
+        );
         for (const piece of loop.pieces)
           for (const phase of samples.get(piece.id)!)
             createConstructionProfileGridSame(
@@ -165,8 +187,16 @@ export function createConstructionProfileGridGrid(
             ),
           );
           const diagonal: number = Math.max(
-            createConstructionProfileGridDeviation(centre, at(piece.id, a, c), at(piece.id, b, d)),
-            createConstructionProfileGridDeviation(centre, at(piece.id, a, d), at(piece.id, b, c)),
+            createConstructionProfileGridDeviation(
+              centre,
+              at(piece.id, a, c),
+              at(piece.id, b, d),
+            ),
+            createConstructionProfileGridDeviation(
+              centre,
+              at(piece.id, a, d),
+              at(piece.id, b, c),
+            ),
           );
           const cross: boolean =
             diagonal > tolerance &&

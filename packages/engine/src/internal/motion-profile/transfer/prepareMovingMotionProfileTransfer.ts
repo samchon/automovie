@@ -1,12 +1,15 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieMotionProfile } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionProfile,
+} from "@automovie/interface";
 
+import type { AutoMovieEngineMotionProfile } from "../../../motion/AutoMovieEngineMotionProfile";
+import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
 import type { IMotionProfileTransferBlock } from "./IMotionProfileTransferBlock";
 import { prepareMotionTransferAtDuration } from "./prepareMotionTransferAtDuration";
 import { prepareMotionTransferBlock } from "./prepareMotionTransferBlock";
 import { refuseMotionTransferBounds } from "./refuseMotionTransferBounds";
 import { synchronizeMotionTransferTime } from "./synchronizeMotionTransferTime";
-import type { AutoMovieEngineMotionProfile } from "../../../motion/AutoMovieEngineMotionProfile";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
 
 /** Synchronize jerk sections without stretching the prescribed boundary derivatives. */
 export function prepareMovingMotionProfileTransfer(input: AutoMovieEngineMotionProfile.ITransfer):
@@ -57,21 +60,19 @@ export function prepareMovingMotionProfileTransfer(input: AutoMovieEngineMotionP
     const block = prepareMotionTransferBlock(combined);
     if (!block || (duration !== undefined && duration < block.fastest.end))
       return insufficient(duration ?? 0, block?.fastest.end);
-    const interval = synchronizeMotionTransferTime(
-      [block],
-      duration ?? 0,
-    );
-    const plan = prepareMotionTransferAtDuration(
-      combined,
-      block,
-      interval,
-    );
+    const interval = synchronizeMotionTransferTime([block], duration ?? 0);
+    const plan = prepareMotionTransferAtDuration(combined, block, interval);
     if (!plan) return insufficient(interval);
     const origins = joints.map((joint) => joint.from.value);
     for (const [i, joint] of joints.entries()) {
       const a = origins[i] + gains[i] * plan.minimum;
       const b = origins[i] + gains[i] * plan.maximum;
-      const failure = refuseMotionTransferBounds(joint, i, Math.min(a, b), Math.max(a, b));
+      const failure = refuseMotionTransferBounds(
+        joint,
+        i,
+        Math.min(a, b),
+        Math.max(a, b),
+      );
       if (failure) return failure;
     }
     const end = start + plan.end;
@@ -105,23 +106,21 @@ export function prepareMovingMotionProfileTransfer(input: AutoMovieEngineMotionP
   const minimum = Math.max(...independent.map((block) => block.fastest.end));
   if (duration !== undefined && duration < minimum) return insufficient(duration, minimum);
   const common = synchronize === "time"
-    ? synchronizeMotionTransferTime(
-        independent,
-        duration ?? minimum,
-      )
+    ? synchronizeMotionTransferTime(independent, duration ?? minimum)
     : undefined;
   const arrivals: number[] = [];
   const readers: Array<(t: number) => IAutoMovieMotionProfile.IState> = [];
   for (const [i, joint] of joints.entries()) {
     const block = independent[i];
     const interval = common ?? synchronizeMotionTransferTime([block], duration ?? 0);
-    const plan = prepareMotionTransferAtDuration(
-      joint,
-      block,
-      interval,
-    );
+    const plan = prepareMotionTransferAtDuration(joint, block, interval);
     if (!plan) return insufficient(interval);
-    const failure = refuseMotionTransferBounds(joint, i, plan.minimum, plan.maximum);
+    const failure = refuseMotionTransferBounds(
+      joint,
+      i,
+      plan.minimum,
+      plan.maximum,
+    );
     if (failure) return failure;
     const arrival = start + interval;
     arrivals.push(arrival);

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -7,9 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { prepareHumanElbowPath } from "../../posture-curves/prepareHumanElbowPath";
 import { prepareWardrobeGripGoal } from "./prepareWardrobeGripGoal";
-import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /**
  * Prepare elbow hints over a bound path, keeping the exact grip geometry.

@@ -1,5 +1,17 @@
-import { AutoMovieEngineHumanoidSurfaceRays, AutoMovieEngineKinematics, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineHumanoidSurfaceRays,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { OfReadSide } from "./OfReadSide";
 import { shapePoints } from "./shapePoints";
 

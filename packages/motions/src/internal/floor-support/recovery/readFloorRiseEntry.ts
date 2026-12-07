@@ -1,9 +1,10 @@
-import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
+
 import { readLyingOrientation } from "./readLyingOrientation";
+import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
 
 /** Select the prone route at a quarter turn from supine. */
 export function readFloorRiseEntry(

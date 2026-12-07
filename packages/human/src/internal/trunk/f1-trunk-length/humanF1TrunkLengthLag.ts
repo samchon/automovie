@@ -1,13 +1,16 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1Placement } from "@automovie/interface";
-import type { IHumanF1TrunkLengthReading } from "./IHumanF1TrunkLengthReading";
-import { humanF1PlacementFrame } from "../../native-body/f1-placement/humanF1PlacementFrame";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1Placement,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
+import { humanF1PlacementFrame } from "../../native-body/f1-placement/humanF1PlacementFrame";
 import { HUMAN_F1_TRUNK_LENGTH_FLOOR } from "./HUMAN_F1_TRUNK_LENGTH_FLOOR";
 import { HUMAN_F1_TRUNK_LENGTH_TANGENT } from "./HUMAN_F1_TRUNK_LENGTH_TANGENT";
+import type { IHumanF1TrunkLengthReading } from "./IHumanF1TrunkLengthReading";
 import { humanF1TrunkLengthReading } from "./humanF1TrunkLengthReading";
-import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
-
 
 /**
  * How far the map leaves a point of f1's thorax behind the thorax's own move,

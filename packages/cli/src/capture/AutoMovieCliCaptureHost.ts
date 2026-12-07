@@ -14,14 +14,15 @@ import type {
   AutoMovieRenderDrawSession,
   IAutoMovieRenderDrawActivity,
 } from "@automovie/render";
-import type { AutoMovieCliCaptureBackend } from "./AutoMovieCliCaptureBackend";
-import type { IAutoMovieCliCaptureHostInput } from "./IAutoMovieCliCaptureHostInput";
-import type { IAutoMovieCliCaptureSessionInput } from "./IAutoMovieCliCaptureSessionInput";
+
 import type { IOpenedCaptureHost } from "../internal/capture/IOpenedCaptureHost";
 import { capturePreparedSession } from "../internal/capture/capturePreparedSession";
 import { closeCaptureHost } from "../internal/capture/closeCaptureHost";
 import { openCaptureHost } from "../internal/capture/openCaptureHost";
 import { openCaptureSession } from "../internal/capture/openCaptureSession";
+import type { AutoMovieCliCaptureBackend } from "./AutoMovieCliCaptureBackend";
+import type { IAutoMovieCliCaptureHostInput } from "./IAutoMovieCliCaptureHostInput";
+import type { IAutoMovieCliCaptureSessionInput } from "./IAutoMovieCliCaptureSessionInput";
 
 /**
  * Share one built draw page and Chromium instance across subject sessions.

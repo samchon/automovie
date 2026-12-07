@@ -1,12 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPreparedTrack, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanInputSpeed } from "../action-preparation/IHumanInputSpeed";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanTravel } from "./IHumanTravel";
+import type { IPrepareTravelHumanRootMoving as IMoving } from "./IPrepareTravelHumanRootMoving";
 import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";
 import { prepareTravelHumanInput } from "./prepareTravelHumanInput";
-import type { IPrepareTravelHumanRootMoving as IMoving } from "./IPrepareTravelHumanRootMoving";
 
 /**
  * How far the root can move over a span: the sum of what each root track moves

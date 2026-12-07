@@ -7,4 +7,7 @@
  * https://britglass.org.uk/knowledge-base/digital-library-and-information-services/are-full-or-empty-beer-bottles-sturdier-and).
  * These two fill endpoints publish fracture thresholds in the model.
  */
-export const DRINKWARE_BREAKING: Readonly<Record<number, number>> = { 0: 40, 1: 30 };
+export const DRINKWARE_BREAKING: Readonly<Record<number, number>> = {
+  0: 40,
+  1: 30,
+};

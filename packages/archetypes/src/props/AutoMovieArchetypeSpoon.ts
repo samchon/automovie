@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
-
 import { createSpoonArchetype } from "../internal/hand-tool-geometry/createSpoonArchetype";
 
 /** Constructs a steel spoon with a precision grip and outward bowl contact. */

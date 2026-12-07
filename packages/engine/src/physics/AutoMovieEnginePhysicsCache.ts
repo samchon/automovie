@@ -9,12 +9,12 @@ import type {
   IAutoMoviePhysicalSupportWrench,
 } from "@automovie/interface";
 
+import { prepareCompletedPhysicalOwnership } from "../internal/physical-playback/prepareCompletedPhysicalOwnership";
 import { prepareCompletedPhysicalPlaybackBreaks } from "../internal/physical-playback/prepareCompletedPhysicalPlaybackBreaks";
 import { prepareLivePhysicalPlaybackBreaks } from "../internal/physical-playback/prepareLivePhysicalPlaybackBreaks";
 import { preparePhysicalPlaybackSegment } from "../internal/physical-playback/preparePhysicalPlaybackSegment";
-import { readPhysicalPlaybackStep } from "../internal/physical-playback/readPhysicalPlaybackStep";
-import { prepareCompletedPhysicalOwnership } from "../internal/physical-playback/prepareCompletedPhysicalOwnership";
 import { prepareSamplePhysicalOwnership } from "../internal/physical-playback/prepareSamplePhysicalOwnership";
+import { readPhysicalPlaybackStep } from "../internal/physical-playback/readPhysicalPlaybackStep";
 
 /**
  * Owned fixed-step replay data. Readers never advance a solver. Checkpoints
@@ -214,9 +214,6 @@ export class AutoMovieEnginePhysicsCache {
   public prepareCompletedOwnership(): ReturnType<
     typeof prepareCompletedPhysicalOwnership
   > {
-    return prepareCompletedPhysicalOwnership(
-      this.ownership,
-      this.end,
-    );
+    return prepareCompletedPhysicalOwnership(this.ownership, this.end);
   }
 }

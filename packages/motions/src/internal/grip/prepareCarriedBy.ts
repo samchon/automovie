@@ -1,7 +1,12 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieRigidTransform, IAutoMovieMotionHumanEffectorGoal } from "@automovie/interface";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { OPPOSED } from "./OPPOSED";
 

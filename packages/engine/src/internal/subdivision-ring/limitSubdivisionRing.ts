@@ -1,4 +1,8 @@
-import type { IAutoMovieLimitSubdivisionRing, IAutoMovieSubdivisionRing } from "@automovie/interface";
+import type {
+  IAutoMovieLimitSubdivisionRing,
+  IAutoMovieSubdivisionRing,
+} from "@automovie/interface";
+
 import { readSubdivisionRingLimit } from "./readSubdivisionRingLimit";
 import { subdivisionRingEigenbasis } from "./subdivisionRingEigenbasis";
 

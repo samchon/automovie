@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { measureCrabWalkCycleCount } from "../floor-support/travel/measureCrabWalkCycleCount";
 
 /**

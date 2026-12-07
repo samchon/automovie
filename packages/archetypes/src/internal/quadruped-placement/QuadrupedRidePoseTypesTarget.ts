@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IQuadrupedLimbOriented } from "../quadruped-anatomy/IQuadrupedLimbOriented";
 import type { IQuadrupedRootRangeConstraint } from "../quadruped-anatomy/IQuadrupedRootRangeConstraint";
 import type { QuadrupedScapulaBone } from "../quadruped-anatomy/QuadrupedScapulaBone";

@@ -1,4 +1,10 @@
-import type { IAutoMovieConicFieldJet, IAutoMovieResult, IAutoMovieViewChain, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieConicFieldJet,
+  IAutoMovieResult,
+  IAutoMovieViewChain,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
+
 import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
 
 /**

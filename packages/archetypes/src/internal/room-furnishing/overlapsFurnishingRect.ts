@@ -1,5 +1,5 @@
-import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { FURNISHING_RECT_EPSILON } from "./FURNISHING_RECT_EPSILON";
+import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 
 /**
  * Whether two rectangles share area; touching within the tolerance is

@@ -1,9 +1,9 @@
-import type { ISurfaceJoint } from "./ISurfaceJoint";
-import { THUMB } from "./THUMB";
 import { INDEX } from "./INDEX";
+import type { ISurfaceJoint } from "./ISurfaceJoint";
+import { LITTLE } from "./LITTLE";
 import { MIDDLE } from "./MIDDLE";
 import { RING } from "./RING";
-import { LITTLE } from "./LITTLE";
+import { THUMB } from "./THUMB";
 
 export const FIRST_JOINTS: readonly ISurfaceJoint[] = [
   { digit: "thumbTip", ...THUMB },

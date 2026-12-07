@@ -3,7 +3,6 @@ import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDr
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { HATCH_BANDS } from "../internal/building-openings/HATCH_BANDS";
 import { HATCH_UNITS } from "../internal/building-openings/HATCH_UNITS";
-
 import { createHatchArchetype } from "../internal/building-openings/createHatchArchetype";
 
 /**

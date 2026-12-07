@@ -1,16 +1,17 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IWalkFootEnd } from "../../../../walk-foot-contacts/IWalkFootEnd";
 import type { IStaggerDorsalSwing } from "../../IStaggerDorsalSwing";
-import type {
-  IStaggerRecoveryStep,
-} from "../../stagger-recover/IStaggerRecoveryStep";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import {
   STAGGER_FOOT_CLEARANCE,
 } from "../../stagger-bounds/STAGGER_FOOT_CLEARANCE";
+import type {
+  IStaggerRecoveryStep,
+} from "../../stagger-recover/IStaggerRecoveryStep";
 
 /**
  * Prepare a step's raised-start walking swing at action-local seconds under a

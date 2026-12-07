@@ -1,8 +1,13 @@
-import type { AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPreparedAim, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPreparedAim,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";
 import type { IPrepareTravelHumanJointTurning as ITurning } from "./IPrepareTravelHumanJointTurning";
+import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";
 
 /**
  * How far a joint's own tracks can turn it over a span, radians: three angles

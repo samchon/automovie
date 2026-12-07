@@ -48,13 +48,7 @@ export function assembleRecoveryChartLeaf(
       ];
       if (edge.line === 0 || edge.line === 1) {
         const side: number =
-          edge.axis === 0
-            ? edge.line === 0
-              ? 0
-              : 2
-            : edge.line === 0
-              ? 3
-              : 1;
+          edge.axis === 0 ? (edge.line === 0 ? 0 : 2) : edge.line === 0 ? 3 : 1;
         normalFan = `${chart.name}.boundary-bank.${side}`;
         const whole: (typeof chart.boundaries)[number] & {
           pieces?: {
@@ -77,9 +71,7 @@ export function assembleRecoveryChartLeaf(
           piece?.boundary ?? whole;
         normalFan = `${chart.name}.arc.${boundary.id}.walk.${(side < 2 ? 1 : -1) * (boundary.reversed ? -1 : 1)}`;
         function parameter(value: number): number {
-          const knot: number = (piece?.knots ?? boundary.knots).indexOf(
-            value,
-          );
+          const knot: number = (piece?.knots ?? boundary.knots).indexOf(value);
           const local: number = piece
             ? value === piece.start
               ? 0
@@ -159,9 +151,7 @@ export function assembleRecoveryChartLeaf(
       [0, 4, 8, 12],
     ];
     for (const binding of chart.leafLayout.bindings) {
-      const master: IRecoveryChartLeafAssemblyMaster = local.get(
-        binding.edge,
-      )!;
+      const master: IRecoveryChartLeafAssemblyMaster = local.get(binding.edge)!;
       const start: number =
         binding.start === 0
           ? master.start
@@ -207,9 +197,7 @@ export function assembleRecoveryChartLeaf(
           Math.max(start, end),
         );
       if (start > end) net.reverse();
-      const patch: (typeof chart.patches)[number] = byPatch.get(
-        binding.patch,
-      )!;
+      const patch: (typeof chart.patches)[number] = byPatch.get(binding.patch)!;
       for (let k: number = 0; k < 4; k++) {
         const point: Readonly<AutoMovieVector3Tuple> =
           chart.controlsMm[patch.controlIds[sideSlots[binding.side]![k]!]!]!;

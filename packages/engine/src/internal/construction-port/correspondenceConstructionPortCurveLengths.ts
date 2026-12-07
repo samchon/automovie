@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { railAtConstructionSplitBand } from "../construction-split/railAtConstructionSplitBand";
 import type { ICorrespondenceConstructionPortCurveLengthsLap } from "./ICorrespondenceConstructionPortCurveLengthsLap";
 import type { ICorrespondenceConstructionPortCurveLengthsNewellResult } from "./ICorrespondenceConstructionPortCurveLengthsNewellResult";
 import type { ICorrespondenceConstructionPortCurveLengthsRim } from "./ICorrespondenceConstructionPortCurveLengthsRim";
-import { railAtConstructionSplitBand } from "../construction-split/railAtConstructionSplitBand";
 
 /**
  * Read the child's rail phase at each loop point by arclength share.
@@ -40,8 +40,7 @@ export function correspondenceConstructionPortCurveLengths(
   }
   const ring: AutoMovieVector3Tuple[] = Array.from(
     { length: samples + 1 },
-    (_: unknown, j: number): AutoMovieVector3Tuple =>
-      at((turn * j) / samples),
+    (_: unknown, j: number): AutoMovieVector3Tuple => at((turn * j) / samples),
   );
   function newell(
     points: readonly AutoMovieVector3Tuple[],
@@ -57,7 +56,9 @@ export function correspondenceConstructionPortCurveLengths(
     });
     return { centre, normal: AutoMovieEngineSolidVector.unit(area) };
   }
-  const rim: ICorrespondenceConstructionPortCurveLengthsRim = newell(ring.slice(0, samples));
+  const rim: ICorrespondenceConstructionPortCurveLengthsRim = newell(
+    ring.slice(0, samples),
+  );
   const lap: ICorrespondenceConstructionPortCurveLengthsLap = newell(loop);
   if (rim.normal === null)
     return {

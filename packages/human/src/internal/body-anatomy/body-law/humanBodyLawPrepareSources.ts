@@ -1,9 +1,16 @@
-import type { IAutoMovieHumanBodyLaw, IAutoMovieHumanBodySources, IAutoMovieHumanHeadInputs, IAutoMovieHumanLegConstruction, IAutoMovieHumanParameters, IAutoMovieHumanTrunkInputs } from "@automovie/interface";
-import { humanBodyLawHeadInputs } from "./humanBodyLawHeadInputs";
-import { humanBodyLawLimbInputs } from "./humanBodyLawLimbInputs";
+import type {
+  IAutoMovieHumanBodyLaw,
+  IAutoMovieHumanBodySources,
+  IAutoMovieHumanHeadInputs,
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanTrunkInputs,
+} from "@automovie/interface";
+
 import { humanBodyPreparationPrepareSources } from "../body-preparation/humanBodyPreparationPrepareSources";
 import { humanBodyPreparationTrunkInputs } from "../body-preparation/humanBodyPreparationTrunkInputs";
-
+import { humanBodyLawHeadInputs } from "./humanBodyLawHeadInputs";
+import { humanBodyLawLimbInputs } from "./humanBodyLawLimbInputs";
 
 /**
  * Resolve direct common anatomical definitions and explicit original
@@ -25,7 +32,9 @@ import { humanBodyPreparationTrunkInputs } from "../body-preparation/humanBodyPr
 export function humanBodyLawPrepareSources(
   params: IAutoMovieHumanParameters,
 ): IAutoMovieHumanBodySources.IOriginal {
-  const definitions: IAutoMovieHumanBodyLaw.ILimbInputs = humanBodyLawLimbInputs(params);
+  const definitions: IAutoMovieHumanBodyLaw.ILimbInputs = humanBodyLawLimbInputs(
+    params,
+  );
   const inputs: IAutoMovieHumanLegConstruction.IInputs = definitions.legs;
   const head: IAutoMovieHumanHeadInputs = humanBodyLawHeadInputs(params);
   const trunkInputs: IAutoMovieHumanTrunkInputs =

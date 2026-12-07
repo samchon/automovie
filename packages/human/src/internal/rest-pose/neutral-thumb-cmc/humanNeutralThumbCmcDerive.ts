@@ -1,4 +1,9 @@
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanNeutralBody } from "@automovie/interface";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanNeutralBody,
+} from "@automovie/interface";
+
 import { humanNeutralTurnStraighten } from "../neutral-turn/humanNeutralTurnStraighten";
 
 /**

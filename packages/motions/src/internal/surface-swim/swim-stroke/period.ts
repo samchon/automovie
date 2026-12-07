@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSwimStroke } from "@automovie/interface";
-import { butterflyPeriod } from "../butterfly/butterflyPeriod";
 
+import { butterflyPeriod } from "../butterfly/butterflyPeriod";
 import { KEY_SECONDS as SWIM_STROKE_KEY_SECONDS } from "./KEY_SECONDS";
 
 /** The seconds of a cycle at the supplied tempo, independent of the body. */

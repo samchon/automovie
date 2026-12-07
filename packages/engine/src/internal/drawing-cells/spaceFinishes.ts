@@ -1,4 +1,9 @@
-import type { IAutoMovieBuiltElement, IAutoMovieBuiltEnvironment, IAutoMovieDrawingDesignIndex, IAutoMovieModel } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltElement,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieDrawingDesignIndex,
+  IAutoMovieModel,
+} from "@automovie/interface";
 
 import { elementOf } from "../drawing-design/elementOf";
 import { modelOf } from "../drawing-design/modelOf";

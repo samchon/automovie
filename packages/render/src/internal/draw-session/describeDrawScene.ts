@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
-import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
-import { viewerNamedViewpoints } from "../camera-inspection/viewerNamedViewpoints";
+import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
-import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
+import { viewerNamedViewpoints } from "../camera-inspection/viewerNamedViewpoints";
 import type { IInspectionIdentities } from "../inspection-identity/IInspectionIdentities";
-import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
+import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
+import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
 
 /**
  * Describe a created subject as a capture plans against it, from the scene as

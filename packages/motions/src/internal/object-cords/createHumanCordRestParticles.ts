@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanObject, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanObject,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { sagDirection } from "./create-human-cord-rest-particles/sagDirection";
 

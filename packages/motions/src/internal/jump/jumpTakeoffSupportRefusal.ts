@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanEntryState } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IJumpTakeoffSupportRefusalNearest } from "./IJumpTakeoffSupportRefusalNearest";
 

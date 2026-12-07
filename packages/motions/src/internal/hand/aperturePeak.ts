@@ -1,7 +1,11 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { DigitAngles } from "./DigitAngles";
 import { digitTravel } from "./digitTravel";
 

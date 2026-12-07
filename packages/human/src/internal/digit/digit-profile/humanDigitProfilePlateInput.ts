@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanDigitProfile, IAutoMovieHumanNailPlate } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDigitProfile,
+  IAutoMovieHumanNailPlate,
+} from "@automovie/interface";
+
 import { HUMAN_NAIL_PLATE_LENGTH_SHARE } from "../nail-plate/HUMAN_NAIL_PLATE_LENGTH_SHARE";
 
 /**

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanFoot,
+} from "@automovie/interface";
 
 /*
  * A stagger's recovery from a push (`stagger`): the steps the capture-point

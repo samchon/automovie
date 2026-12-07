@@ -1,8 +1,11 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegAxis } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegAxis,
+} from "@automovie/interface";
+
 import { HUMAN_LEG_AXIS_FRAME_STEP } from "./HUMAN_LEG_AXIS_FRAME_STEP";
 import { humanLegAxisFrameAt } from "./humanLegAxisFrameAt";
-
 
 /**
  * The frame's station derivative at s.
@@ -22,8 +25,12 @@ export function humanLegAxisFrameRate(
     pick: (f: IAutoMovieHumanLegAxis.IFrame) => AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
     if (side === 0) {
-      const a: AutoMovieVector3Tuple = pick(humanLegAxisFrameAt(frames, s - HUMAN_LEG_AXIS_FRAME_STEP));
-      const b: AutoMovieVector3Tuple = pick(humanLegAxisFrameAt(frames, s + HUMAN_LEG_AXIS_FRAME_STEP));
+      const a: AutoMovieVector3Tuple = pick(
+        humanLegAxisFrameAt(frames, s - HUMAN_LEG_AXIS_FRAME_STEP),
+      );
+      const b: AutoMovieVector3Tuple = pick(
+        humanLegAxisFrameAt(frames, s + HUMAN_LEG_AXIS_FRAME_STEP),
+      );
       return AutoMovieEngineSolidVector.scale(
         AutoMovieEngineSolidVector.sub(b, a),
         1 / (2 * HUMAN_LEG_AXIS_FRAME_STEP),
@@ -32,21 +39,17 @@ export function humanLegAxisFrameRate(
     const d: number = side * HUMAN_LEG_AXIS_FRAME_STEP;
     const p: AutoMovieVector3Tuple = pick(humanLegAxisFrameAt(frames, s));
     const a: AutoMovieVector3Tuple = pick(humanLegAxisFrameAt(frames, s + d));
-    const b: AutoMovieVector3Tuple = pick(humanLegAxisFrameAt(frames, s + 2 * d));
+    const b: AutoMovieVector3Tuple = pick(
+      humanLegAxisFrameAt(frames, s + 2 * d),
+    );
     return [0, 1, 2].map(
       (c: number): number => (-3 * p[c]! + 4 * a[c]! - b[c]!) / (2 * d),
     ) as AutoMovieVector3Tuple;
   }
   return {
     origin: AutoMovieEngineSolidVector.scale(n, 1 / n[1]),
-    u: derive(
-      (f: IAutoMovieHumanLegAxis.IFrame): AutoMovieVector3Tuple => f.u,
-    ),
-    v: derive(
-      (f: IAutoMovieHumanLegAxis.IFrame): AutoMovieVector3Tuple => f.v,
-    ),
-    n: derive(
-      (f: IAutoMovieHumanLegAxis.IFrame): AutoMovieVector3Tuple => f.n,
-    ),
+    u: derive((f: IAutoMovieHumanLegAxis.IFrame): AutoMovieVector3Tuple => f.u),
+    v: derive((f: IAutoMovieHumanLegAxis.IFrame): AutoMovieVector3Tuple => f.v),
+    n: derive((f: IAutoMovieHumanLegAxis.IFrame): AutoMovieVector3Tuple => f.n),
   };
 }

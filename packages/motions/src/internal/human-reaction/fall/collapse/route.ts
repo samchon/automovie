@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCollapse,
 } from "@automovie/interface";
+
 import type { CollapseInstant } from "./CollapseInstant";
 
 /**

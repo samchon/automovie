@@ -1,8 +1,8 @@
 import type { IAutoMovieLoftSectionBoundary } from "@automovie/interface";
 
-import { valid } from "./valid";
 import { control } from "./control";
 import { matches } from "./matches";
+import { valid } from "./valid";
 
 /**
  * Check a bridge's generating-law coefficients at a station.

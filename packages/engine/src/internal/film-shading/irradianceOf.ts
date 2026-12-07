@@ -1,4 +1,8 @@
-import type { IAutoMovieIrradianceProbe, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieIrradianceProbe,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { sphericalBasis } from "./sphericalBasis";
 
 export function irradianceOf(

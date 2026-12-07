@@ -1,8 +1,15 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieMotionHumanEffectorHeld, IAutoMovieMotionHumanPropReader } from "@automovie/interface";
-import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
-import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
+import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 

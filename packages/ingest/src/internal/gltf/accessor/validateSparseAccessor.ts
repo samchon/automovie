@@ -1,9 +1,9 @@
-import { COMPONENT_BYTES } from "./COMPONENT_BYTES";
-import { accessorElementByteLength } from "./accessorElementByteLength";
 import { integerIndex } from "../properties/integerIndex";
 import { nonNegativeInteger } from "../properties/nonNegativeInteger";
 import { object } from "../properties/object";
 import { positiveInteger } from "../properties/positiveInteger";
+import { COMPONENT_BYTES } from "./COMPONENT_BYTES";
+import { accessorElementByteLength } from "./accessorElementByteLength";
 
 /**
  * Admits packed sparse accessor ranges within validated views.

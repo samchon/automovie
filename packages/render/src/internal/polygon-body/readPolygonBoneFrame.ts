@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
 import { Vector3 } from "three";
 
-import { admitPolygonRotation } from "./admitPolygonRotation";
 import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
+import { admitPolygonRotation } from "./admitPolygonRotation";
 
 /**
  * Copy one source joint frame for arithmetic without mutating the evaluated

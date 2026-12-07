@@ -2,12 +2,13 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRigidTransform } from "../../../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineSequence } from "../../../resolve/AutoMovieEngineSequence";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineMotionClip } from "../../../motion/AutoMovieEngineMotionClip";
+import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
+import { AutoMovieEngineSequence } from "../../../resolve/AutoMovieEngineSequence";
 import type { ITransformKeys } from "./ITransformKeys";
 import { appendEntityFrame } from "./appendEntityFrame";
 import { ascending } from "./ascending";
@@ -112,10 +113,7 @@ export function extractRoot(
   const localKeys: ITransformKeys = { node, positions: [], rotations: [] };
   const first = residual[0]!;
   const last = residual[residual.length - 1]!;
-  const drift = AutoMovieEngineVector3.subtract(
-    first.position,
-    last.position,
-  );
+  const drift = AutoMovieEngineVector3.subtract(first.position, last.position);
   const correction = AutoMovieEngineQuaternion.prepareSlerp(
     AutoMovieEngineQuaternion.identity(),
     AutoMovieEngineQuaternion.multiply(

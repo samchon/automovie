@@ -1,4 +1,5 @@
 import type { IAutoMovieMark } from "@automovie/interface";
+
 import type { IBuildInspectionMarksCount } from "./IBuildInspectionMarksCount";
 
 /**

@@ -1,5 +1,10 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootToeBreadth, IAutoMovieHumanFootToeRoot } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootToeBreadth,
+  IAutoMovieHumanFootToeRoot,
+} from "@automovie/interface";
+
 import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
 
 /**

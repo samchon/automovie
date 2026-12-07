@@ -11,6 +11,7 @@ import type {
   IAutoMovieRecoverySceneWork,
   IAutoMovieRecoveryTrackLinkage,
 } from "@automovie/interface";
+
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import {
   triangulateRecoverySceneTrack,
@@ -131,12 +132,7 @@ export function growRecoverySceneLandmarks(
       landmarks.length,
       64 * observations.length + 128,
     );
-    spendRecoverySceneWork(
-      work,
-      budget,
-      "triangulations",
-      1,
-    );
+    spendRecoverySceneWork(work, budget, "triangulations", 1);
     spendRecoverySceneWork(
       work,
       budget,

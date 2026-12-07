@@ -3,12 +3,13 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { StaggerDirection } from "./StaggerDirection";
 import type { IStaggerPendulumEntry } from "./stagger-pendulum-entry/IStaggerPendulumEntry";
 import type { IStaggerRecoveryState } from "./stagger-recover/IStaggerRecoveryState";
 import type {
   IStaggerRecoveryTrajectories,
 } from "./stagger-recover/IStaggerRecoveryTrajectories";
-import type { StaggerDirection } from "./StaggerDirection";
 
 /**
  * A pushed body's centre of mass over the floor as Hof's inverted pendulum.

@@ -1,7 +1,11 @@
-import type { IAutoMovieHumanTrunkContext, IAutoMovieHumanTrunkState, IAutoMovieLoftRelief } from "@automovie/interface";
-import { humanTrunkClosureGirthAt } from "./humanTrunkClosureGirthAt";
-import { humanTrunkGroinWidth } from "../trunk-groin-width/humanTrunkGroinWidth";
+import type {
+  IAutoMovieHumanTrunkContext,
+  IAutoMovieHumanTrunkState,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
+import { humanTrunkGroinWidth } from "../trunk-groin-width/humanTrunkGroinWidth";
+import { humanTrunkClosureGirthAt } from "./humanTrunkClosureGirthAt";
 
 /**
  * The crotch key's half width, from the thigh tape when the leg gives its ratio.

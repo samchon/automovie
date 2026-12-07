@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanWeapon, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanWeapon,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Where a strike's goal lies in its target's frame: the aim and scatter on the

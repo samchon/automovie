@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { locateSpanArchetype } from "./locateSpanArchetype";
@@ -29,10 +30,7 @@ export function stateSpanArchetype(
   );
   const fromOverhang: number = overhang(archetype, span.id, span.from);
   const toOverhang: number = overhang(archetype, span.id, span.to);
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    end,
-    start,
-  );
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(end, start);
   const distance: number = Math.hypot(offset.x, offset.y, offset.z);
   if (
     span.radius <= 0 ||

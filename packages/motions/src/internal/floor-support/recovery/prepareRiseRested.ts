@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
+import { prepareRested as seatedHandsPrepareRested } from "../../body-kinematics/seated-hands/prepareRested";
 import type { PalmRests as SeatedHandsThighsPalmRests } from "../../seated-placement/seated-hands-thighs/PalmRests";
 import type { Slides as SeatedHandsThighsSlides } from "../../seated-placement/seated-hands-thighs/Slides";
-import { prepareRested as seatedHandsPrepareRested } from "../../body-kinematics/seated-hands/prepareRested";
 
 /**
  * Keep a rise's planted legs reachable before resting its hands on the same

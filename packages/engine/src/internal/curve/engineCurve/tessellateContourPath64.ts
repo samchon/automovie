@@ -1,4 +1,9 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieMesh, type IAutoMovieTessellateContourPath64 } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieMesh,
+  type IAutoMovieTessellateContourPath64,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { binary64SumProductsSign } from "../../binary64/binary64SumProductsSign";
 import type { IContourEdgeUse } from "./IContourEdgeUse";

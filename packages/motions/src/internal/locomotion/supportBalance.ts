@@ -1,15 +1,22 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+} from "@automovie/interface";
 
-import { prepareBearingTrunkBalance } from "../floor-support/bracing/prepareBearingTrunkBalance";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BALANCE_TOLERANCE } from "../balance-authoring/HUMAN_BALANCE_TOLERANCE";
-import { prepareHumanPostureCorrection } from "../walking-terrain/posture-correction/prepareHumanPostureCorrection";
 import { prepareSupportCorrection } from "../body-kinematics/prepareSupportCorrection";
+import { prepareBearingTrunkBalance } from "../floor-support/bracing/prepareBearingTrunkBalance";
 import type { IBalanced as IHumanPhysicsBalanced } from "../law/human-physics/IBalanced";
-import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
+import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { prepareIntersects } from "../law/human-physics/prepareIntersects";
+import { prepareHumanPostureCorrection } from "../walking-terrain/posture-correction/prepareHumanPostureCorrection";
 import { supportBalanceUpper as upper } from "./supportBalanceUpper";
 
 /**

@@ -1,5 +1,14 @@
-import { AutoMovieEngineMotionCycle, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionTrajectory, IAutoMovieSpeedProfile, IAutoMovieVehicle } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionCycle,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieSpeedProfile,
+  IAutoMovieVehicle,
+} from "@automovie/interface";
+
 import type { IPreparedVehicleOars } from "./IPreparedVehicleOars";
 import { prepareRhythm } from "./prepareVehicleOars-operations/prepareRhythm";
 import { prepareSlip } from "./prepareVehicleOars-operations/prepareSlip";
@@ -14,9 +23,7 @@ export function prepareVehicleOars<Link extends string>(
   const arc: number = oars.catch + oars.finish;
   const drivePart: (rate: number) => number = prepareRhythm(oars.rhythm);
   const catchRatio: (angle: number) => number = prepareSlip(oars.slip.catch);
-  const finishRatio: (angle: number) => number = prepareSlip(
-    oars.slip.finish,
-  );
+  const finishRatio: (angle: number) => number = prepareSlip(oars.slip.finish);
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();

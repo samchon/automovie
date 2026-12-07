@@ -5,14 +5,14 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewPart,
 } from "@automovie/interface";
-import type { AutoMovieHumanLandmarkSurface } from "./AutoMovieHumanLandmarkSurface";
+
 import { HUMAN_F1_ARMSCYE_CARRIED_MM } from "../internal/native-body/f1-armscye/HUMAN_F1_ARMSCYE_CARRIED_MM";
 import { HUMAN_F1_ARMSCYE_LANDMARKS_MM } from "../internal/native-body/f1-armscye/HUMAN_F1_ARMSCYE_LANDMARKS_MM";
 import { HUMAN_F1_ARMSCYE_NEAR_MM } from "../internal/native-body/f1-armscye/HUMAN_F1_ARMSCYE_NEAR_MM";
 import { HUMAN_F1_ARMSCYE_RING_MM } from "../internal/native-body/f1-armscye/HUMAN_F1_ARMSCYE_RING_MM";
 import { humanF1ArmscyeCreate } from "../internal/native-body/f1-armscye/humanF1ArmscyeCreate";
 import { humanF1ArmscyeSurface } from "../internal/native-body/f1-armscye/humanF1ArmscyeSurface";
-
+import type { AutoMovieHumanLandmarkSurface } from "./AutoMovieHumanLandmarkSurface";
 
 /**
  * The armscye's loop, generated for the person from the two fields that meet there: where the arm's wall, carried inward of its first

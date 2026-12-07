@@ -2,7 +2,6 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanPreparedStride } from "../quadruped-gait/IQuadrupedStridePlanPreparedStride";
-
 import { EQUINE_JUMP_FORE } from "./EQUINE_JUMP_FORE";
 import { EQUINE_JUMP_GAP } from "./EQUINE_JUMP_GAP";
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";

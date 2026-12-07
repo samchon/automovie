@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import {
   AutoMovieEngineFootprintEpsilon,
 } from "../../space/AutoMovieEngineFootprintEpsilon";
@@ -22,7 +23,10 @@ export function approachBuiltRouteFloorPoint(
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 | null {
   if (isBuiltRouteFloorPointClear(floor, point)) return point;
-  const near: IBuiltRouteFloorNearest = readNearestBuiltRouteFloorEdge(floor, point);
+  const near: IBuiltRouteFloorNearest = readNearestBuiltRouteFloorEdge(
+    floor,
+    point,
+  );
   const dx: number = near.edge.to.x - near.edge.from.x;
   const dz: number = near.edge.to.z - near.edge.from.z;
   const length: number = Math.hypot(dx, dz);

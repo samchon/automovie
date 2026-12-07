@@ -10,20 +10,21 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanCollidersLowest } from "../collider-placement/bounds/prepareHumanCollidersLowest";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import type { Seed } from "./prepare-support-seed/Seed";
 import type { IEffector } from "./prepare-support-seed/IEffector";
-import type { Target } from "./prepare-support-seed/Target";
-import { effectorOf } from "./prepare-support-seed/effectorOf";
 import type { ILimb } from "./prepare-support-seed/ILimb";
+import type { IMoved } from "./prepare-support-seed/IMoved";
 import { LEFT_LEG } from "./prepare-support-seed/LEFT_LEG";
 import { RIGHT_LEG } from "./prepare-support-seed/RIGHT_LEG";
-import type { IMoved } from "./prepare-support-seed/IMoved";
-import { corrected } from "./prepare-support-seed/corrected";
+import type { Seed } from "./prepare-support-seed/Seed";
 import type { SeedPoint } from "./prepare-support-seed/SeedPoint";
+import type { Target } from "./prepare-support-seed/Target";
+import { corrected } from "./prepare-support-seed/corrected";
+import { effectorOf } from "./prepare-support-seed/effectorOf";
 import { kneePlacement } from "./prepare-support-seed/kneePlacement";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /**
  * Start a static support solve from its predecessor aligned onto the new keyed

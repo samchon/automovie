@@ -1,4 +1,7 @@
-import type { IAutoMovieAngleRange, IAutoMovieAxisFrame } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieAxisFrame,
+} from "@automovie/interface";
 
 export function swivelReadingRig(
   range: IAutoMovieAngleRange,

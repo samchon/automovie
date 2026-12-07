@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { admitDisplayCompositorSize } from "./admitDisplayCompositorSize";
 import type { IDisplayCompositor } from "./IDisplayCompositor";
+import { admitDisplayCompositorSize } from "./admitDisplayCompositorSize";
 
 /**
  * Open a display compositor whose copies have a drawing-buffer extent.

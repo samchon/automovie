@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { SEAT_BANDS } from "../internal/seat-geometry/SEAT_BANDS";
-import { createSeat } from "../internal/seat-geometry/createSeat";
 import { CREATE_SEAT_KINDS } from "../internal/seat-geometry/CREATE_SEAT_KINDS";
 import { CREATE_SEAT_UNITS } from "../internal/seat-geometry/CREATE_SEAT_UNITS";
+import { SEAT_BANDS } from "../internal/seat-geometry/SEAT_BANDS";
+import { createSeat } from "../internal/seat-geometry/createSeat";
 
 /** Creates chairs, stools and shared seats with named body contacts. */
 export namespace AutoMovieArchetypeSeat {

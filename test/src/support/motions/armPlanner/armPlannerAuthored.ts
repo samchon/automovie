@@ -11,12 +11,13 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanArmBase } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmBase";
+
 import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/prepareEncodeHumanArm";
-import { prepareHumanArmFrame } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmFrame";
-import { prepareHumanArmSetup } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSetup";
 import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/internal/arm-placement/prepareResolveHumanArmChain";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/ISite";
+import type { IHumanArmBase } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmBase";
+import { prepareHumanArmFrame } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmFrame";
+import { prepareHumanArmSetup } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSetup";
 
 /** One canonical shoulder, read on either a fixed or translating base. */
 export function armPlannerAuthored(

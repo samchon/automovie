@@ -1,5 +1,6 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+
 import { HUMAN_LEG_PRIOR_PRIOR } from "../leg-prior/HUMAN_LEG_PRIOR_PRIOR";
 
 /** The axis's lateral curves, one per term of the prior's line. */

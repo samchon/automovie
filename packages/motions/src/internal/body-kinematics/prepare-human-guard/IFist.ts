@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IHumanGuardFist } from "../../guard-pose/IHumanGuardFist";
 
 /** A guarding fist's place from the face and the shoulder. */

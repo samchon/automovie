@@ -1,30 +1,43 @@
 import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPose, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPreparedRoot, IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import { prepareHumanGoalTracks } from "../prepared-tracks/prepareHumanGoalTracks";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import type { IPrepareHumanFloorRestRest } from "../floor-support/IPrepareHumanFloorRestRest";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { prepareHumanFloorRest } from "../body-kinematics/prepareHumanFloorRest";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { IPrepareHumanFloorRestRest } from "../floor-support/IPrepareHumanFloorRestRest";
 import { prepareHumanPoseSupportCurve } from "../posture-curves/prepareHumanPoseSupportCurve";
+import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanGoalKey } from "../prepared-tracks/IHumanGoalKey";
-
+import { prepareHumanGoalTracks } from "../prepared-tracks/prepareHumanGoalTracks";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
+import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { IViaPoints } from "./IViaPoints";
+import { QUARTER_TURN } from "./QUARTER_TURN";
+import { admitRanges } from "./admitRanges";
+import { prepareViaPoints } from "./prepareViaPoints";
 import { timed } from "./timed";
 import { unwrapped } from "./unwrapped";
-import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
-import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import type { IViaPoints } from "./IViaPoints";
-import { prepareViaPoints } from "./prepareViaPoints";
-import { admitRanges } from "./admitRanges";
-import { QUARTER_TURN } from "./QUARTER_TURN";
 
 /**
  * Holds whole-body key postures at instants of the act and moves between

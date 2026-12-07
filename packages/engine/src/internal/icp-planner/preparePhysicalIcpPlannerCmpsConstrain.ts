@@ -1,9 +1,9 @@
 import type { AutoMovieEnginePhysicalIcpPlannerCmps } from "../../physics/AutoMovieEnginePhysicalIcpPlannerCmps";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
+import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
 import { shrinkPlanarPolygon } from "../planar-polygon/shrinkPlanarPolygon";
 import type { IPhysicalIcpPlannerCmpsConstrainBounds } from "./IPhysicalIcpPlannerCmpsConstrainBounds";
-import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
 
 /**
  * Prepare a pivot constrained to the foot, in the sole frame.

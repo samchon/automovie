@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
 
 /** Read profile socket bones, including a toe socket on a jointed toe. */
 export function footSocketBones(

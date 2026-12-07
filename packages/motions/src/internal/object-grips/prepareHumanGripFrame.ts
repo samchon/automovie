@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { bindHumanGripFrame } from "./bindHumanGripFrame";
 
 /** Read a selected grip attachment from the resolved pose. */

@@ -1,8 +1,8 @@
 import type { IAutoMovieSectionPlane } from "@automovie/interface";
 import * as THREE from "three";
 
-import { isDrawn } from "../three-kinds/isDrawn";
 import type { IAutoMovieRenderApplySectionPlanesProps } from "../../scene/IAutoMovieRenderApplySectionPlanesProps";
+import { isDrawn } from "../three-kinds/isDrawn";
 
 /**
  * Put an inspection-owned section on an already-built scene and return the same

@@ -1,4 +1,5 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
+
 import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
 import { measureCollisionDisplacement } from "../collision-inspection/measureCollisionDisplacement";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";

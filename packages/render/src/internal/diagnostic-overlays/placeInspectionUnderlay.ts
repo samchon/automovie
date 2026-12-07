@@ -1,9 +1,10 @@
 import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
-import type { IInspectionUnderlaySize } from "./IInspectionUnderlaySize";
-import type { IInspectionUnderlayPlacement } from "./IInspectionUnderlayPlacement";
+
 import { ASPECT_TOLERANCE } from "./ASPECT_TOLERANCE";
-import { wrapInspectionAngle } from "./wrapInspectionAngle";
+import type { IInspectionUnderlayPlacement } from "./IInspectionUnderlayPlacement";
+import type { IInspectionUnderlaySize } from "./IInspectionUnderlaySize";
 import { formatInspectionFour } from "./formatInspectionFour";
+import { wrapInspectionAngle } from "./wrapInspectionAngle";
 
 /**
  * Place a reference image on the floor from its underlay and the texture's
@@ -63,7 +64,9 @@ export function placeInspectionUnderlay(
   const dx: number = second.floor.x - first.floor.x;
   const dz: number = second.floor.z - first.floor.z;
   const scale: number = Math.hypot(dx, dz) / Math.hypot(du, dv);
-  const turn: number = wrapInspectionAngle(Math.atan2(dz, dx) - Math.atan2(dv, du));
+  const turn: number = wrapInspectionAngle(
+    Math.atan2(dz, dx) - Math.atan2(dv, du),
+  );
   // The image centre from the first pin, in metres before the turn.
   const cx: number = (width / 2 - first.pixel.u) * scale;
   const cz: number = (height / 2 - first.pixel.v) * scale;

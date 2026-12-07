@@ -1,14 +1,20 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1BreastProjection } from "../../../generation/AutoMovieHumanF1BreastProjection";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { HUMAN_F1_BREAST_PROJECTION_MARGIN } from "./HUMAN_F1_BREAST_PROJECTION_MARGIN";
 import { humanF1BreastProjectionChords } from "./humanF1BreastProjectionChords";
 import { humanF1BreastProjectionMirror } from "./humanF1BreastProjectionMirror";
 import { humanF1BreastProjectionNet } from "./humanF1BreastProjectionNet";
 import { humanF1BreastProjectionSmoother } from "./humanF1BreastProjectionSmoother";
 import { humanF1BreastProjectionWindow } from "./humanF1BreastProjectionWindow";
-import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-
 
 /** Read the actual chord changes and distribute them across the two owners. */
 export function humanF1BreastProjectionAttachment(
@@ -17,10 +23,19 @@ export function humanF1BreastProjectionAttachment(
   underbust: number,
 ): AutoMovieHumanF1BreastProjection.IAttachmentPlan {
   const count: number = current.loop.shape?.length ?? 0;
-  const empty: AutoMovieHumanF1BreastProjection.IAttachmentPlan = { advance: 0, wall: [] };
+  const empty: AutoMovieHumanF1BreastProjection.IAttachmentPlan = {
+    advance: 0,
+    wall: [],
+  };
   if (count === 0 || original.loop.shape?.length !== count) return empty;
-  const prior: AutoMovieVector3Tuple[] | null = humanF1BreastProjectionChords(original, count);
-  const next: AutoMovieVector3Tuple[] | null = humanF1BreastProjectionChords(current, count);
+  const prior: AutoMovieVector3Tuple[] | null = humanF1BreastProjectionChords(
+    original,
+    count,
+  );
+  const next: AutoMovieVector3Tuple[] | null = humanF1BreastProjectionChords(
+    current,
+    count,
+  );
   if (prior === null || next === null) return empty;
   const frame = current.breast.axis.at(current.breast.stations[0]!);
   const axis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
@@ -43,7 +58,9 @@ export function humanF1BreastProjectionAttachment(
   // Reversed axial chords bury the mound. Very long forward chords leave a
   // lip whose load also needs to be shared by the two existing owners.
   const severity: number = Math.max(-Math.min(...reach), high - 2 * baseline);
-  const share: number = baseline > 0 ? humanF1BreastProjectionSmoother(severity / baseline) : 0;
+  const share: number = baseline > 0
+    ? humanF1BreastProjectionSmoother(severity / baseline)
+    : 0;
   const span: number =
     current.breast.stations.at(-1)! - current.breast.stations[0]! - current.rail;
   const advance: number = share * Math.max(-(high + low) / 2, -span / 2);
@@ -58,7 +75,10 @@ export function humanF1BreastProjectionAttachment(
     residual,
   );
   const margin: number = HUMAN_F1_BREAST_PROJECTION_MARGIN + 0.4 * share;
-  const fade: (s: number, t: number) => number = humanF1BreastProjectionWindow(loop, margin);
+  const fade: (s: number, t: number) => number = humanF1BreastProjectionWindow(
+    loop,
+    margin,
+  );
   const s0: number = loop.centre.station * 1000;
   const ds: number = loop.semi.stationMetres * 1000;
   const dt: number = loop.sense * loop.semi.phaseRadians;
@@ -83,5 +103,8 @@ export function humanF1BreastProjectionAttachment(
     share === 0 ? -Infinity : underbust,
   );
   relief.axis = axis;
-  return { advance, wall: [relief, humanF1BreastProjectionMirror(relief, relief.name + ".twin")] };
+  return {
+    advance,
+    wall: [relief, humanF1BreastProjectionMirror(relief, relief.name + ".twin")],
+  };
 }

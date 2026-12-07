@@ -1,13 +1,20 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineRigidTransform, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip } from "@automovie/interface";
-import { prepareSelectiveSetDownPinch } from "../grasp/prepareSelectiveSetDownPinch";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareSelectiveSetDownPinch } from "../grasp/prepareSelectiveSetDownPinch";
 import type { IGrasp } from "./IGrasp";
-import { readGripSocket } from "./readGripSocket";
-import { prepareHandBackTurn } from "./prepareHandBackTurn";
 import { acquiredGrip } from "./acquiredGrip";
+import { prepareHandBackTurn } from "./prepareHandBackTurn";
+import { readGripSocket } from "./readGripSocket";
 
 /** A rigid box offers opposed faces at the material grip's declared aperture. */
 export function prepareBoxAcquisitions<Instant extends string>(
@@ -43,7 +50,9 @@ export function prepareBoxAcquisitions<Instant extends string>(
   if (pinch?.item === undefined) return [];
   const wristAt = AutoMovieEngineRigidTransform.prepareParent(pinch.item);
   const local = AutoMovieEngineRigidTransform.prepareRelative(
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(closed),
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
+      closed,
+    ),
   );
   const rest = readGripSocket(context.body, props.side);
   const symmetry = context.prop(subject).prop.affordances?.find(

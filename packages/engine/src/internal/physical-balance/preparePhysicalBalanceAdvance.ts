@@ -1,9 +1,15 @@
-import type { IAutoMovieCollectPhysicalSupports, IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
+import type {
+  IAutoMovieCollectPhysicalSupports,
+  IAutoMoviePhysicalRecoveryState,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalSupportCollector } from "../../physics/AutoMovieEnginePhysicalSupportCollector";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
+import { prepareAccumulatePhysicalMotorTorques } from "../physical-joint-actuation/prepareAccumulatePhysicalMotorTorques";
+import { preparePhysicalSupportCollectorCollect } from "../physical-support/preparePhysicalSupportCollectorCollect";
 import type { IAdvancePhysicalBalanceTrace } from "./IAdvancePhysicalBalanceTrace";
 import { preparePhysicalBalanceDisturbance } from "./preparePhysicalBalanceDisturbance";
 import { preparePhysicalBalanceHandoff } from "./preparePhysicalBalanceHandoff";
@@ -14,8 +20,6 @@ import { preparePhysicalBalanceSettleImplementation } from "./preparePhysicalBal
 import { preparePhysicalBalanceStanceImplementation } from "./preparePhysicalBalanceStanceImplementation";
 import { preparePhysicalBalanceSteps } from "./preparePhysicalBalanceSteps";
 import { preparePhysicalBalanceSwingImplementation } from "./preparePhysicalBalanceSwingImplementation";
-import { prepareAccumulatePhysicalMotorTorques } from "../physical-joint-actuation/prepareAccumulatePhysicalMotorTorques";
-import { preparePhysicalSupportCollectorCollect } from "../physical-support/preparePhysicalSupportCollectorCollect";
 
 export function preparePhysicalBalanceAdvance(
   fixed: Pick<
@@ -97,33 +101,43 @@ export function preparePhysicalBalanceAdvance(
   );
   const disturbanceOf: ReturnType<typeof preparePhysicalBalanceDisturbance> =
     preparePhysicalBalanceDisturbance(profile, limbs);
-  const stepsOf: ReturnType<typeof preparePhysicalBalanceSteps> = preparePhysicalBalanceSteps(limbs);
-  const rampOf: ReturnType<typeof preparePhysicalBalanceRamp> = preparePhysicalBalanceRamp({
+  const stepsOf: ReturnType<typeof preparePhysicalBalanceSteps> = preparePhysicalBalanceSteps(
     limbs,
-    weight: profile.mass * gravity,
-    dt,
-  });
-  const stanceOf: ReturnType<typeof preparePhysicalBalanceStanceImplementation> = preparePhysicalBalanceStanceImplementation({
-    profile,
-    limbs,
-    legMass,
-    policy,
-    gravity,
-  });
+  );
+  const rampOf: ReturnType<typeof preparePhysicalBalanceRamp> = preparePhysicalBalanceRamp(
+    {
+      limbs,
+      weight: profile.mass * gravity,
+      dt,
+    },
+  );
+  const stanceOf: ReturnType<typeof preparePhysicalBalanceStanceImplementation> = preparePhysicalBalanceStanceImplementation(
+    {
+      profile,
+      limbs,
+      legMass,
+      policy,
+      gravity,
+    },
+  );
   const planOf: ReturnType<typeof preparePhysicalBalancePlanImplementation> = preparePhysicalBalancePlanImplementation(
     profile,
     fixed.trace,
   );
-  const swingOf: ReturnType<typeof preparePhysicalBalanceSwingImplementation> = preparePhysicalBalanceSwingImplementation({
-    profile,
-    segments,
-    limbs,
-    policy,
-    gravity,
-  });
-  const settleOf: ReturnType<typeof preparePhysicalBalanceSettleImplementation> = preparePhysicalBalanceSettleImplementation({
-    policy,
-  });
+  const swingOf: ReturnType<typeof preparePhysicalBalanceSwingImplementation> = preparePhysicalBalanceSwingImplementation(
+    {
+      profile,
+      segments,
+      limbs,
+      policy,
+      gravity,
+    },
+  );
+  const settleOf: ReturnType<typeof preparePhysicalBalanceSettleImplementation> = preparePhysicalBalanceSettleImplementation(
+    {
+      policy,
+    },
+  );
   const rigids: AutoMovieEngineXpbdBody[] = limbs.map(
     (
       limb: AutoMovieEnginePhysicalBalanceTypes.ILimb,

@@ -3,8 +3,8 @@ import type {
   IAutoMovieFilmTimeline,
   IAutoMovieProductionDialogueLine,
 } from "@automovie/interface";
-import { speechEndFrame } from "./speechEndFrame";
 
+import { speechEndFrame } from "./speechEndFrame";
 
 /**
  * Lower one caption into a dialogue line: over its speech span when the caption

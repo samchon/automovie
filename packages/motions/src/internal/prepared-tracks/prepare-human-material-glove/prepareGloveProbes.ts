@@ -11,12 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlacePreparedBones } from "../../prepared-track-sampling/preparePlacePreparedBones";
-import { HUMAN_HAND_OWN_BONES } from "../../hand-kinematics/HUMAN_HAND_OWN_BONES";
 import type { IHumanGloveProbe } from "../../glove-fit/IHumanGloveProbe";
+import { HUMAN_HAND_OWN_BONES } from "../../hand-kinematics/HUMAN_HAND_OWN_BONES";
+import { preparePlacePreparedBones } from "../../prepared-track-sampling/preparePlacePreparedBones";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
 import type { IGloveProbes } from "./IGloveProbes";
 import { vector } from "./vector";
-import { ORIGIN } from "../../reference-frames/ORIGIN";
 
 /** Prepare the body's own palm, digit and forearm solid bounds. */
 export function prepareGloveProbes(
@@ -30,7 +30,9 @@ export function prepareGloveProbes(
   // One placement of every probed bone; each segment's frame is its own slot.
   const place = preparePlacePreparedBones(
     body,
-    segments.map(({ bone }): AutoMovieHumanoidBone => bone as AutoMovieHumanoidBone),
+    segments.map(
+      ({ bone }): AutoMovieHumanoidBone => bone as AutoMovieHumanoidBone,
+    ),
   );
   const probes: IHumanGloveProbe[] = segments.flatMap(
     ({ bone, offset, rotation, shapes }, slot: number): IHumanGloveProbe[] => {

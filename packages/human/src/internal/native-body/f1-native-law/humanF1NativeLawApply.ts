@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanF1, IAutoMovieHumanF1NativeLaw, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanF1,
+  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanF1NativeLawPrepare } from "./humanF1NativeLawPrepare";
 

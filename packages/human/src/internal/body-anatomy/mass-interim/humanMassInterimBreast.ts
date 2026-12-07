@@ -1,8 +1,13 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanReferenceOutlineTypes, IAutoMovieHumanTrunkBuild, IAutoMovieHumanTrunkViewLaws } from "@automovie/interface";
-import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
-import { HUMAN_MASS_INTERIM_DOME } from "./HUMAN_MASS_INTERIM_DOME";
-import { HUMAN_REFERENCE_OUTLINES_BREAST_FOOTPRINT } from "../reference-outlines/HUMAN_REFERENCE_OUTLINES_BREAST_FOOTPRINT";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanReferenceOutlineTypes,
+  IAutoMovieHumanTrunkBuild,
+  IAutoMovieHumanTrunkViewLaws,
+} from "@automovie/interface";
 
+import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
+import { HUMAN_REFERENCE_OUTLINES_BREAST_FOOTPRINT } from "../reference-outlines/HUMAN_REFERENCE_OUTLINES_BREAST_FOOTPRINT";
+import { HUMAN_MASS_INTERIM_DOME } from "./HUMAN_MASS_INTERIM_DOME";
 
 /**
  * The left breast's law: the AP apex at the same height as the chest tape,

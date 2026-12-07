@@ -1,4 +1,12 @@
-import type { IAutoMovieLoftContract, IAutoMovieResult, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidIntersectionWalk, IAutoMovieSolidSurface, IAutoMovieSolidTraceLaw } from "@automovie/interface";
+import type {
+  IAutoMovieLoftContract,
+  IAutoMovieResult,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidIntersectionWalk,
+  IAutoMovieSolidSurface,
+  IAutoMovieSolidTraceLaw,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -302,7 +310,10 @@ export function solidIntersectionTraceCreate(
     /*
      * Original ordered part-domain then host-domain observation.
      */
-    const partDomain: IAutoMovieResult<undefined> = solidIntersectionTraceBeyond(part, p.s);
+    const partDomain: IAutoMovieResult<undefined> = solidIntersectionTraceBeyond(
+      part,
+      p.s,
+    );
     const domain: IAutoMovieResult<undefined> = !partDomain.success
       ? partDomain
       : solidIntersectionTraceBeyond(host.faces[p.face]!, p.y);
@@ -348,12 +359,7 @@ export function solidIntersectionTraceCreate(
      */
     const from: IAutoMovieSolidIntersection.IPoint =
       k >= count
-        ? solidTraceSolveShifted(
-            points[0]!,
-            shift,
-            partShift,
-            turn,
-          )
+        ? solidTraceSolveShifted(points[0]!, shift, partShift, turn)
         : points[k]!;
 
     /*

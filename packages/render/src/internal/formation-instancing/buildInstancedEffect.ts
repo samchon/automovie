@@ -5,6 +5,7 @@ import type {
   IAutoMovieEffectSample,
 } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IAutoMovieRenderEffectViewerObject } from "../../scene/IAutoMovieRenderEffectViewerObject";
 import type { IAutoMovieRenderEffectViewerStats } from "../../scene/IAutoMovieRenderEffectViewerStats";
 

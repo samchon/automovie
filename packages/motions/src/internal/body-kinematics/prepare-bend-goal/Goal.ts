@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieMotionHumanPosture,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { Bones } from "./Bones";
 
 /**

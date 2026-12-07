@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanEffectorHeld, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanTrace } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanTrace,
+} from "@automovie/interface";
+
 import type { IToolTraceClock } from "./IToolTraceClock";
 
 export interface IToolTrace {

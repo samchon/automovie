@@ -44,5 +44,10 @@ export function buildTrailHandspikeFieldImplement(
     },
   );
   faceFieldImplement(builder, "normal");
-  shaftFieldImplement(builder, FIELD_IMPLEMENTS_HANDSPIKE.conical, length, lever);
+  shaftFieldImplement(
+    builder,
+    FIELD_IMPLEMENTS_HANDSPIKE.conical,
+    length,
+    lever,
+  );
 }

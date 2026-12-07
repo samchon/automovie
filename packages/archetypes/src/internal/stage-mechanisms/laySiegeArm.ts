@@ -1,19 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { SiegeArmBuilder } from "./SiegeArmBuilder";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { boxSiegeClearance } from "./boxSiegeClearance";
-import { cylinderSiegeClearance } from "./cylinderSiegeClearance";
-import { minimumSiegeClearance } from "./minimumSiegeClearance";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
+import { SIEGE_ARM_ESTIMATES } from "./SIEGE_ARM_ESTIMATES";
 import { SIEGE_STRUCTURE_ARM_PARTS } from "./SIEGE_STRUCTURE_ARM_PARTS";
 import { SIEGE_STRUCTURE_PIN_PARTS } from "./SIEGE_STRUCTURE_PIN_PARTS";
 import { SIEGE_STRUCTURE_WINCH_PARTS } from "./SIEGE_STRUCTURE_WINCH_PARTS";
-import { laySiegeStructure } from "./laySiegeStructure";
-import { radiusSiegeStructure } from "./radiusSiegeStructure";
-
+import type { SiegeArmBuilder } from "./SiegeArmBuilder";
 import type { SiegeArmDrawn } from "./SiegeArmDrawn";
-import { SIEGE_ARM_ESTIMATES } from "./SIEGE_ARM_ESTIMATES";
-import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
+import { boxSiegeClearance } from "./boxSiegeClearance";
+import { cylinderSiegeClearance } from "./cylinderSiegeClearance";
+import { laySiegeStructure } from "./laySiegeStructure";
+import { minimumSiegeClearance } from "./minimumSiegeClearance";
+import { radiusSiegeStructure } from "./radiusSiegeStructure";
 
 /**
  * Lay the frame and the arm, its counterweight and the contacts.
@@ -58,7 +58,11 @@ export function laySiegeArm(
       `post-${side}`,
       boxSiegeClearance(
         AutoMovieEngineVector3.create((sign * width) / 2, axle / 2, 0),
-        AutoMovieEngineVector3.create(SIEGE_ARM_ESTIMATES.post, axle, SIEGE_ARM_ESTIMATES.post),
+        AutoMovieEngineVector3.create(
+          SIEGE_ARM_ESTIMATES.post,
+          axle,
+          SIEGE_ARM_ESTIMATES.post,
+        ),
         0,
         0,
         0,
@@ -66,7 +70,11 @@ export function laySiegeArm(
     );
     builder.box(
       `post-${side}`,
-      AutoMovieEngineVector3.create(SIEGE_ARM_ESTIMATES.post, axle, SIEGE_ARM_ESTIMATES.post),
+      AutoMovieEngineVector3.create(
+        SIEGE_ARM_ESTIMATES.post,
+        axle,
+        SIEGE_ARM_ESTIMATES.post,
+      ),
       AutoMovieEngineVector3.create((sign * width) / 2, axle / 2, 0),
       wood,
     );
@@ -89,11 +97,7 @@ export function laySiegeArm(
     AutoMovieEngineVector3.create(0, axle, long),
     wood,
   );
-  const pin: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-    0,
-    axle,
-    -short,
-  );
+  const pin: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, axle, -short);
   if (counterweight) {
     floor(
       "counterweight",
@@ -112,7 +116,11 @@ export function laySiegeArm(
         SIEGE_ARM_ESTIMATES.box,
         SIEGE_ARM_ESTIMATES.box,
       ),
-      AutoMovieEngineVector3.create(0, axle - SIEGE_ARM_ESTIMATES.box / 2, -short),
+      AutoMovieEngineVector3.create(
+        0,
+        axle - SIEGE_ARM_ESTIMATES.box / 2,
+        -short,
+      ),
       { color: "#5a5a5a" },
     );
   }

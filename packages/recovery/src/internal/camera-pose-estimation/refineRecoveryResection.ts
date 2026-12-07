@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryMapProjection,
   IAutoMovieRecoveryResectionRefinement,
 } from "@automovie/interface";
+
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";
 import { solveRecoveryMapDesign } from "../camera-sparse-fit/solveRecoveryMapDesign";
@@ -39,11 +40,7 @@ export function refineRecoveryResection(
     let cost: number = 0;
     for (let at: number = 0; at < points.length; at++) {
       const value: IAutoMovieRecoveryMapProjection | null =
-        projectRecoveryMapPoint(
-          pose,
-          points[at]!,
-          intrinsic,
-        );
+        projectRecoveryMapPoint(pose, points[at]!, intrinsic);
       if (value === null) return null;
       const residual: number[] = [
         value.pixel[0] - pixels[at]![0],

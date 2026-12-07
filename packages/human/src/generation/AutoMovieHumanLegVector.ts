@@ -1,4 +1,7 @@
-import { AutoMovieEngineCurveMath64, AutoMovieEngineSolidVector } from "@automovie/engine";
+import {
+  AutoMovieEngineCurveMath64,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanLegVectorRotate } from "../internal/leg/leg-vector/humanLegVectorRotate";

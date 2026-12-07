@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-
 import { createHorseCartArchetype } from "../internal/wheeled-carriages/createHorseCartArchetype";
+import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** Canonical producer and authoring contract for Horse Cart. */
 export namespace AutoMovieArchetypeHorseCart {

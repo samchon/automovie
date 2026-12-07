@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanRange } from "@automovie/interface";
 
+import { humanRangeShareOf } from "../seeded-variation/humanRangeShareOf";
 import { HUMAN_REACH_LEAN_LIMIT } from "./HUMAN_REACH_LEAN_LIMIT";
 import { humanRangeAdmitAmount } from "./humanRangeAdmitAmount";
-import { humanRangeShareOf } from "../seeded-variation/humanRangeShareOf";
 import { prepareHumanRangeChecked } from "./prepareHumanRangeChecked";
 
 /**

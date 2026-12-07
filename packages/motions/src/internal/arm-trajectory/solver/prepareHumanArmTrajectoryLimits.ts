@@ -11,16 +11,19 @@ import type {
 } from "@automovie/interface";
 
 import {
+  prepareBoundedHumanArmShape,
+  prepareHumanArmColliderReaders,
+} from "../../arm-shape/HumanArmShapes";
+import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmColliderReaders, prepareBoundedHumanArmShape } from "../../arm-shape/HumanArmShapes";
-import type {
-  IHumanArmTrajectoryLimitsRead,
-} from "./IHumanArmTrajectoryLimitsRead";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
 import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
 import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
+import type {
+  IHumanArmTrajectoryLimitsRead,
+} from "./IHumanArmTrajectoryLimitsRead";
 
 /**
  * Read each limited point on the actual hand and the site's asked frame.

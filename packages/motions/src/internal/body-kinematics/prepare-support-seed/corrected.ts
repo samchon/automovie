@@ -1,17 +1,18 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+
 import type {
   prepareHumanCollidersLowest,
 } from "../../collider-placement/bounds/prepareHumanCollidersLowest";
-import type { IEffector } from "./IEffector";
 import { listResolvedBones } from "../../prop-interception/listResolvedBones";
+import type { IEffector } from "./IEffector";
 
 /**
  * How far an effector lies from its target on posed bones.

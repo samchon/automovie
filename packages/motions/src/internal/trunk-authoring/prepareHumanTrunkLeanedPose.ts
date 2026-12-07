@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanTrunkPoseAbout } from "../trunk-pose/prepareHumanTrunkPoseAbout";
 import { prepareHumanTrunkPoseSettle } from "../trunk-pose/prepareHumanTrunkPoseSettle";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";

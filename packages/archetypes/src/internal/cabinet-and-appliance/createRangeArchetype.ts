@@ -1,15 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
-
-import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
-
-import { cookerApplianceConstruction } from "./cookerApplianceConstruction";
-
-import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
-import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
-
 import type { AutoMovieArchetypeRange } from "../../architecture/AutoMovieArchetypeRange";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
+import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
+import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
+import { cookerApplianceConstruction } from "./cookerApplianceConstruction";
 
 /** A freestanding range with a cooktop and four pan landing surfaces. */
 export function createRangeArchetype(

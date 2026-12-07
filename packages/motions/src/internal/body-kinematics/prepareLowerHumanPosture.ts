@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HUMAN_POSTURE_KNEE } from "./HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
+import { HUMAN_POSTURE_KNEE } from "./HUMAN_POSTURE_KNEE";
 import { prepareLowerHumanPostureToPlants } from "./prepareLowerHumanPostureToPlants";
 
 /**

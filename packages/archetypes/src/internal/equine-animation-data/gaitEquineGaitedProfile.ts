@@ -1,7 +1,8 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
 
 /**
  * A lateral-sequence stepping gait with the walk's carriage, from its lateral

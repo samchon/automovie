@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanForceExchangeStance } from "../force-exchange/IHumanForceExchangeStance";
-import { prepareHumanForceExchangePartner } from "../force-exchange/prepareHumanForceExchangePartner";
 import { prepareHumanForceExchangeEdge } from "../force-exchange/prepareHumanForceExchangeEdge";
+import { prepareHumanForceExchangePartner } from "../force-exchange/prepareHumanForceExchangePartner";
 import { normalizeHumanHorizontalPull } from "./normalizeHumanHorizontalPull";
 import { prepareAuthoredHumanPull } from "./prepareAuthoredHumanPull";
 import { solveHumanForceBreakingLoad } from "./solveHumanForceBreakingLoad";
@@ -39,7 +40,9 @@ export function prepareAuthoredHumanUnbalance<Instant extends string>(
       reason: `the base breaks at ${end.toFixed(3)} s, not after the pull starts at ${start.toFixed(3)} s`,
       fix: "name a break instant after the start",
     });
-  const direction: IAutoMovieVector3 = normalizeHumanHorizontalPull(props.direction);
+  const direction: IAutoMovieVector3 = normalizeHumanHorizontalPull(
+    props.direction,
+  );
   const partner: IHumanForceExchangeStance = prepareHumanForceExchangePartner(
     context.performer(props.subject),
   )(context.offset + start);

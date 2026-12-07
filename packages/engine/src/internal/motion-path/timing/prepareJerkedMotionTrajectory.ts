@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionTrajectory, IAutoMovieSpeedProfile } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieSpeedProfile,
+} from "@automovie/interface";
+
 import type { IMotionTrajectoryPathLeg } from "../geometry/IMotionTrajectoryPathLeg";
 import type { ISmoothedMotionTrajectory } from "./ISmoothedMotionTrajectory";
 import { prepareSmoothMotionTrajectoryJerk } from "./prepareSmoothMotionTrajectoryJerk";

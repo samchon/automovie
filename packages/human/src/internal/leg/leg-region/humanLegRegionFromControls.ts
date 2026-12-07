@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanFootSource, IAutoMovieHumanSiteControls } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootSource,
+  IAutoMovieHumanSiteControls,
+} from "@automovie/interface";
+
 import { humanFootSourceAt } from "../../foot/foot-source/humanFootSourceAt";
 import { humanFootSourceFromControls } from "../../foot/foot-source/humanFootSourceFromControls";
 

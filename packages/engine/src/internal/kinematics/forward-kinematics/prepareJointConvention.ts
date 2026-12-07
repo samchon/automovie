@@ -13,10 +13,7 @@ export function prepareJointConvention(
 ): IPreparedJointConvention {
   return {
     axes,
-    basis: normalizeClinicalJointAxes(
-      axes,
-      "jointToQuaternion axes",
-    ),
+    basis: normalizeClinicalJointAxes(axes, "jointToQuaternion axes"),
     frame,
   };
 }

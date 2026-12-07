@@ -1,4 +1,14 @@
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionParallelAxis, IAutoMovieHumanDigitWalk, IAutoMovieHumanSectionSite, IAutoMovieHumanToePart, IAutoMovieLoftContract, IAutoMovieViewParallelAxis, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionParallelAxis,
+  IAutoMovieHumanDigitWalk,
+  IAutoMovieHumanSectionSite,
+  IAutoMovieHumanToePart,
+  IAutoMovieLoftContract,
+  IAutoMovieViewParallelAxis,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanConstructionViewLength } from "../../construction/construction-view/humanConstructionViewLength";
 
 /**

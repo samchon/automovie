@@ -1,8 +1,14 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootColumnLaw, IAutoMovieHumanFootFrame, IAutoMovieHumanFootGuide, IAutoMovieHumanFootWebLine } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootColumnLaw,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootGuide,
+  IAutoMovieHumanFootWebLine,
+} from "@automovie/interface";
+
+import { humanFootGuideFanned } from "../foot-guide/humanFootGuideFanned";
 import { HUMAN_FOOT_COLUMN_KNOTS } from "./HUMAN_FOOT_COLUMN_KNOTS";
 import { HUMAN_FOOT_COLUMN_LAWS } from "./HUMAN_FOOT_COLUMN_LAWS";
-import { humanFootGuideFanned } from "../foot-guide/humanFootGuideFanned";
-
 
 /**
  * A border's knots as world points, front to back, read in the fan's own

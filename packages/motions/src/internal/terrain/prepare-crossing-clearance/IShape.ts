@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalShapeBounds, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IPair } from "./IPair";
 
 /**

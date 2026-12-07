@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineProjection } from "../../film/AutoMovieEngineProjection";
-import { prepareKeypointProjection } from "./prepareKeypointProjection";
 import { compose } from "../matrix/matrix4";
+import { prepareKeypointProjection } from "./prepareKeypointProjection";
 
 export function prepareScenePoseKeypoints(
   demand: AutoMovieEngineProjection.IKeypointDemand,
@@ -17,10 +17,6 @@ export function prepareScenePoseKeypoints(
 ) => IAutoMoviePoseKeypoint[] {
   return prepareKeypointProjection(
     demand,
-    compose(
-      placement.translation,
-      placement.rotation,
-      placement.scale,
-    ),
+    compose(placement.translation, placement.rotation, placement.scale),
   );
 }

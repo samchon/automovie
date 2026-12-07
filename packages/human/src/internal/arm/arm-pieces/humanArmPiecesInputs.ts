@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanArmAxis, IAutoMovieHumanArmBones, IAutoMovieHumanArmPiece } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmAxis,
+  IAutoMovieHumanArmBones,
+  IAutoMovieHumanArmPiece,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 
 /**

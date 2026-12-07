@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanArmRootArc, IAutoMovieHumanTrunkGuides, IAutoMovieHumanTrunkSection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmRootArc,
+  IAutoMovieHumanTrunkGuides,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
+
 import { HUMAN_TRUNK_GUIDES_KNOT } from "../trunk-guides/HUMAN_TRUNK_GUIDES_KNOT";
 import { HUMAN_TRUNK_GUIDES_ORDER } from "../trunk-guides/HUMAN_TRUNK_GUIDES_ORDER";
 import { HUMAN_TRUNK_GUIDES_SECTORS } from "../trunk-guides/HUMAN_TRUNK_GUIDES_SECTORS";

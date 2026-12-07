@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { seat as humanPerformanceHoldSeat } from "../../human-contact-windows/human-performance-hold/seat";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 

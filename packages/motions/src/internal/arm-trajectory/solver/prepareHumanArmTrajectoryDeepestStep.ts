@@ -11,15 +11,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
+import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
+import { prepareHumanArmSweepHalfStepPoint } from "../clearance/prepareHumanArmSweepHalfStepPoint";
 import {
   prepareHumanArmSweepHalfStepSphere,
 } from "../clearance/prepareHumanArmSweepHalfStepSphere";
-import { prepareHumanArmSweepHalfStepPoint } from "../clearance/prepareHumanArmSweepHalfStepPoint";
-import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
-import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
-import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
+import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
 
 /**
  * A part's deepest probe past its allowance over one frame step, as a sweep
@@ -58,12 +58,8 @@ export function prepareHumanArmTrajectoryDeepestStep(
       ? preparePlanes(s, s.shape.hull)
       : undefined;
   return (g0: number, g1: number, carry0: Carry, carry1: Carry): IStep => {
-    const point0: Point = prepareHumanArmSweepHalfStepPoint(
-      c.frames[a]![g0]!,
-    );
-    const point1: Point = prepareHumanArmSweepHalfStepPoint(
-      c.frames[a]![g1]!,
-    );
+    const point0: Point = prepareHumanArmSweepHalfStepPoint(c.frames[a]![g0]!);
+    const point1: Point = prepareHumanArmSweepHalfStepPoint(c.frames[a]![g1]!);
     return (
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       link: IHumanArmTrajectoryLinksLink,

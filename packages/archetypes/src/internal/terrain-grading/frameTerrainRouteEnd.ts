@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineSpace } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSpace,
+} from "@automovie/engine";
 import type {
   IAutoMovieHeightRule,
   IAutoMovieTransform,

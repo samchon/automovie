@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import type { ISeatBack as IPrepareSeatedMaterialSeatBack } from "./ISeatBack";
 

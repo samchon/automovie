@@ -1,5 +1,15 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanSeatedReach, IAutoMovieMotionMeetingRole, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanSeatedReach,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { HUMAN_SEATED_REACH_SPINE } from "./HUMAN_SEATED_REACH_SPINE";
 import type { RoomsRole } from "./read-human-seated-reach-joint-rooms/RoomsRole";

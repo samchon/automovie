@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBowViolinParams } from "@automovie/interface";
+
 import { AutoMovieMotionHumanInstrumentStroke } from "../../authoring";
 
 /** Provisional frog-to-tip shares for both stroke directions. */

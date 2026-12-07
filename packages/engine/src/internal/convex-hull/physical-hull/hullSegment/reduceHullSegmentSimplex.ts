@@ -1,11 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { combineHullSegmentSimplex } from "./combineHullSegmentSimplex";
-import { copyHullSegmentSimplex } from "./copyHullSegmentSimplex";
 import { HULL_SEGMENT_TETRAHEDRON_FACES } from "./HULL_SEGMENT_TETRAHEDRON_FACES";
 import type { IHullSegmentSimplex } from "./IHullSegmentSimplex";
 import type { IHullSegmentVertex } from "./IHullSegmentVertex";
 import type { IHullSegmentWorkspace } from "./IHullSegmentWorkspace";
+import { combineHullSegmentSimplex } from "./combineHullSegmentSimplex";
+import { copyHullSegmentSimplex } from "./copyHullSegmentSimplex";
 import { isolateHullSegmentVertex } from "./isolateHullSegmentVertex";
 import { nearestHullSegmentEdge } from "./nearestHullSegmentEdge";
 import { nearestHullSegmentTriangle } from "./nearestHullSegmentTriangle";
@@ -33,7 +33,13 @@ export function reduceHullSegmentSimplex(
     return true;
   }
   if (simplex.size === 3) {
-    nearestHullSegmentTriangle(vertices[0]!, vertices[1]!, vertices[2]!, out, work);
+    nearestHullSegmentTriangle(
+      vertices[0]!,
+      vertices[1]!,
+      vertices[2]!,
+      out,
+      work,
+    );
     return true;
   }
   let found: boolean = false;

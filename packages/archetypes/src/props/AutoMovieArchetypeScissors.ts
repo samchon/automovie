@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createScissorsArchetype } from "../internal/handheld-accessories/createScissorsArchetype";
 
 /** Public operations for Auto Movie Archetype Scissors. */

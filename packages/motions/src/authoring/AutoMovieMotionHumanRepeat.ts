@@ -6,8 +6,9 @@ import type {
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanRepeatJoint,
 } from "@automovie/interface";
-import { prepareHumanRepeatedStroke } from "../internal/repeat-placement/prepareHumanRepeatedStroke";
+
 import { prepareHumanRepeatJointOrbit } from "../internal/repeat-placement/prepareHumanRepeatJointOrbit";
+import { prepareHumanRepeatedStroke } from "../internal/repeat-placement/prepareHumanRepeatedStroke";
 import { readHumanRepeatLength } from "../internal/repeat-placement/readHumanRepeatLength";
 import { readHumanRepeatStart } from "../internal/repeat-placement/readHumanRepeatStart";
 

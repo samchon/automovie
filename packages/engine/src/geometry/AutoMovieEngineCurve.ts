@@ -143,7 +143,12 @@ export namespace AutoMovieEngineCurve {
     SIDES: readonly (readonly number[])[],
     CORNERS: readonly (readonly [number, number, number])[],
   ): IAutoMovieBicubicAtlasRegistry64.IResult {
-    return implementation.bicubicAtlasRegistry64(input, prepared, SIDES, CORNERS);
+    return implementation.bicubicAtlasRegistry64(
+      input,
+      prepared,
+      SIDES,
+      CORNERS,
+    );
   }
 
   /**
@@ -411,7 +416,12 @@ export namespace AutoMovieEngineCurve {
     ) => void,
     walks: ReadonlyMap<string, AutoMovieVector3Tuple[]>,
   ): IAutoMoviePlanContourWalks64Plans<R> {
-    return implementation.planContourWalks64<R>(owner, identity, inserted, walks);
+    return implementation.planContourWalks64<R>(
+      owner,
+      identity,
+      inserted,
+      walks,
+    );
   }
 
   /**

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import { isLine } from "../three-kinds/isLine";
 import { isMesh } from "../three-kinds/isMesh";
 import { isPoints } from "../three-kinds/isPoints";
@@ -23,8 +24,7 @@ export function invalidateShadowPrograms(scene: THREE.Scene): void {
       isPoints(object)
     )
       for (const value of [object.material].flat()) materials.add(value);
-    else if (isSprite(object))
-      materials.add(object.material);
+    else if (isSprite(object)) materials.add(object.material);
   });
   for (const material of materials) material.needsUpdate = true;
 }

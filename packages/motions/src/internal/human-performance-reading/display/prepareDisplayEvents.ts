@@ -1,5 +1,4 @@
 import type { PlacedContact } from "./PlacedContact";
-
 import type { IContactBoundary } from "./prepare-display-events/IContactBoundary";
 
 /** Order contact boundaries by time and close old windows before opening new ones. */

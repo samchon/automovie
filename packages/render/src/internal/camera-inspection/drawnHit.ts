@@ -1,7 +1,8 @@
 import type { IAutoMovieMeshRayHit } from "@automovie/interface";
-import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
+
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import { isInspectionTriangleDrawn } from "../collision-inspection/isInspectionTriangleDrawn";
+import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
 
 /**
  * The nearest triangle of a surface the frame draws along a ray within

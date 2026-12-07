@@ -1,7 +1,5 @@
 import type { AutoMovieHumanTipDome } from "../../../generation/AutoMovieHumanTipDome";
 
-type IStart = AutoMovieHumanTipDome.IStart;
-
 /**
  * The station `from` with `pole - from = share x reach(from)`, between `least` and the pole.
  *
@@ -35,6 +33,8 @@ export function humanTipDomeStart(reach: (station: number) => number, pole: numb
   }
   return { from: (low + high) / 2, held: false };
 }
+
+type IStart = AutoMovieHumanTipDome.IStart;
 
 /**
  * Halvings of the bracket: sixty take a bracket of a hundred millimetres under one unit of a double.

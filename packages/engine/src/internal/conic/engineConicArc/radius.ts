@@ -1,4 +1,7 @@
-import type { IAutoMovieConicArc, IAutoMoviePolarSector } from "@automovie/interface";
+import type {
+  IAutoMovieConicArc,
+  IAutoMoviePolarSector,
+} from "@automovie/interface";
 
 import { locate } from "./locate";
 import { outside } from "./outside";

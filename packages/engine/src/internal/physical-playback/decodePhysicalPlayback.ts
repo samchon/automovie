@@ -3,8 +3,8 @@ import type {
   IAutoMoviePhysicalPlayback,
 } from "@automovie/interface";
 
-import { PHYSICAL_PLAYBACK_RECORD_BYTES } from "./PHYSICAL_PLAYBACK_RECORD_BYTES";
 import { AutoMovieEnginePhysicsCache } from "../../physics/AutoMovieEnginePhysicsCache";
+import { PHYSICAL_PLAYBACK_RECORD_BYTES } from "./PHYSICAL_PLAYBACK_RECORD_BYTES";
 import { admitPhysicalPlaybackMetadata } from "./admitPhysicalPlaybackMetadata";
 
 /**

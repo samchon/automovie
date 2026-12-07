@@ -4,10 +4,9 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SLED_BANDS } from "../internal/training-apparatus/SLED_BANDS";
 import { SLED_BASE } from "../internal/training-apparatus/SLED_BASE";
 import { SLED_HAND } from "../internal/training-apparatus/SLED_HAND";
+import { SLED_MODELS } from "../internal/training-apparatus/SLED_MODELS";
 import { SLED_POLE } from "../internal/training-apparatus/SLED_POLE";
 import { SLED_UNITS } from "../internal/training-apparatus/SLED_UNITS";
-
-import { SLED_MODELS } from "../internal/training-apparatus/SLED_MODELS";
 import { createSledArchetype } from "../internal/training-apparatus/createSledArchetype";
 
 /** Constructs the sled archetype from its recipe. */

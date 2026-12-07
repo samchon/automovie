@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
-
-import { bugleMarchingConstruction } from "../percussion-geometry/bugleMarchingConstruction";
-
 import { AutoMovieArchetypeBugle } from "../../music/AutoMovieArchetypeBugle";
+import { bugleMarchingConstruction } from "../percussion-geometry/bugleMarchingConstruction";
+import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
 
 /** A bugle with a hand grip and lip socket. */
 export function createBugleArchetype(

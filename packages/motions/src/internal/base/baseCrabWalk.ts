@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { planHumanCrabWalk } from "../floor-support/travel/planHumanCrabWalk";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { planHumanCrabWalk } from "../floor-support/travel/planHumanCrabWalk";
 
 /**
  * Crawls chest-up with opposite hands and feet stepping together.

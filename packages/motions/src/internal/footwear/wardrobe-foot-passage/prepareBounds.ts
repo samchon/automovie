@@ -1,7 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieRigidTransform } from "@automovie/interface";
-import type { IWardrobeFootprint } from "../IWardrobeFootprint";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IWardrobeFootprint } from "../IWardrobeFootprint";
 import type { IPlacedSegment } from "./IPlacedSegment";
 import type { IPreparedShape } from "./IPreparedShape";
 

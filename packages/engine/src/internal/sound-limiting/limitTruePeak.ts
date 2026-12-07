@@ -1,6 +1,6 @@
-import { applyTruePeakGain } from "./applyTruePeakGain";
 import type { ILimitTruePeakProps } from "./ILimitTruePeakProps";
 import type { ILimitTruePeakResult } from "./ILimitTruePeakResult";
+import { applyTruePeakGain } from "./applyTruePeakGain";
 import { measureTruePeakFrames } from "./measureTruePeakFrames";
 
 /**

@@ -1,4 +1,12 @@
-import { subtractMotionKeyFractions, scaleMotionKeyFraction, multiplyMotionKeyFractions, addMotionKeyFractions, minMotionKeyFraction, maxMotionKeyFraction, type IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import {
+  addMotionKeyFractions,
+  maxMotionKeyFraction,
+  minMotionKeyFraction,
+  multiplyMotionKeyFractions,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  type IMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { IProjectileRoundContactProjectionHull } from "./IProjectileRoundContactProjectionHull";
 import type { ProjectileRoundContactQuadratic } from "./ProjectileRoundContactQuadratic";
 import { evaluateProjectileRoundContact } from "./evaluateProjectileRoundContact";
@@ -17,7 +25,11 @@ export function quadraticProjectileRoundContactHull(
   );
   const middle: IMotionKeyFraction = addMotionKeyFractions(
     a,
-    scaleMotionKeyFraction(multiplyMotionKeyFractions(slope, subtractMotionKeyFractions(end, start)), 1n, 2n),
+    scaleMotionKeyFraction(
+      multiplyMotionKeyFractions(slope, subtractMotionKeyFractions(end, start)),
+      1n,
+      2n,
+    ),
   );
   return {
     low: minMotionKeyFraction(a, minMotionKeyFraction(middle, b)),

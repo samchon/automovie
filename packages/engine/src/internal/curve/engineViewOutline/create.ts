@@ -1,8 +1,16 @@
-import type { IAutoMovieConstructionOutlineParameter, IAutoMovieNaturalCubicSpline, IAutoMovieResult, IAutoMovieViewHermite, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
+  IAutoMovieViewHermite,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
 import { AutoMovieEngineLoftContract } from "../../../geometry/AutoMovieEngineLoftContract";
 import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { create as createViewHermite } from "../engineViewHermite/create";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { contains as containsViewParameter } from "../engineViewParameter/contains";
@@ -157,9 +165,7 @@ export function create(
     outline.range !== undefined ||
     knots.some((k: IAutoMovieViewPart.IKnot): boolean => k.jet !== undefined);
   const hermite: IAutoMovieResult<IAutoMovieViewHermite.ICurve> | undefined =
-    requested
-      ? createViewHermite(spline, knots, outline.range)
-      : undefined;
+    requested ? createViewHermite(spline, knots, outline.range) : undefined;
   // An outline without declared jets or range has no Hermite curve to refuse.
   if (hermite !== undefined && !hermite.success)
     return { success: false, contract: "outline", detail: hermite.reason };

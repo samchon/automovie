@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanLieDown } from "@automovie/interface";
-import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import type { IShape as ISkydivePosesShape } from "./IShape";
 
 /**

@@ -4,11 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 
 /**
  * The timing readings of an arm trajectory's solve (`HumanArmTrajectory`): the

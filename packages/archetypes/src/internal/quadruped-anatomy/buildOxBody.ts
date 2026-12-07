@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 import { OX_BODY_CONSTRUCTION } from "./OX_BODY_CONSTRUCTION";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";
+import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 
 /**
  * A coarse ox control body anchored to the Kathani working-bullock means.

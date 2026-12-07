@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
 
 /**
  * Construct the flight state from the displayed prop origin at release. An

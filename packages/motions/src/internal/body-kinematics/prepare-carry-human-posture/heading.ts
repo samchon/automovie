@@ -1,8 +1,8 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
 /**
  * A rotation's heading, degrees.

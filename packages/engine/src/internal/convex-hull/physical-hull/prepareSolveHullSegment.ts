@@ -1,10 +1,13 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { combineHullSegmentSimplex } from "./hullSegment/combineHullSegmentSimplex";
-import { createHullSegmentWorkspace } from "./hullSegment/createHullSegmentWorkspace";
 import type { IHullSegmentSimplex } from "./hullSegment/IHullSegmentSimplex";
 import type { IHullSegmentVertex } from "./hullSegment/IHullSegmentVertex";
 import type { IHullSegmentWorkspace } from "./hullSegment/IHullSegmentWorkspace";
+import { combineHullSegmentSimplex } from "./hullSegment/combineHullSegmentSimplex";
+import { createHullSegmentWorkspace } from "./hullSegment/createHullSegmentWorkspace";
 import { isolateHullSegmentVertex } from "./hullSegment/isolateHullSegmentVertex";
 import { readHullSegmentEnclosingParameter } from "./hullSegment/readHullSegmentEnclosingParameter";
 import { reduceHullSegmentSimplex } from "./hullSegment/reduceHullSegmentSimplex";
@@ -80,9 +83,7 @@ export function prepareSolveHullSegment(
     }
     out.vertex = vertex;
     const endBit: 0 | 1 =
-      dx * a.x + dy * a.y + dz * a.z <= dx * b.x + dy * b.y + dz * b.z
-        ? 0
-        : 1;
+      dx * a.x + dy * a.y + dz * a.z <= dx * b.x + dy * b.y + dz * b.z ? 0 : 1;
     out.end = endBit;
     const base: number = vertex * 3;
     const end: IAutoMovieVector3 = endBit === 0 ? a : b;

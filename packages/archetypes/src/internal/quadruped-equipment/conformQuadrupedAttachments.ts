@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import { connectQuadrupedAttachments } from "./connectQuadrupedAttachments";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedAttachmentsBarrel } from "./IQuadrupedAttachmentsBarrel";
 import type { QuadrupedAttachmentsParent } from "./QuadrupedAttachmentsParent";
+import { connectQuadrupedAttachments } from "./connectQuadrupedAttachments";
 
 /**
  * Ground terminal cylinders and connect provisional neutral roots to body
@@ -26,9 +26,29 @@ export function conformQuadrupedAttachments(
   Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
 > {
   return {
-    leftFore: connectQuadrupedAttachments(limbs.leftFore, parents.trunk, true, terminalRadius),
-    rightFore: connectQuadrupedAttachments(limbs.rightFore, parents.trunk, true, terminalRadius),
-    leftHind: connectQuadrupedAttachments(limbs.leftHind, parents.hindquarters, false, terminalRadius),
-    rightHind: connectQuadrupedAttachments(limbs.rightHind, parents.hindquarters, false, terminalRadius),
+    leftFore: connectQuadrupedAttachments(
+      limbs.leftFore,
+      parents.trunk,
+      true,
+      terminalRadius,
+    ),
+    rightFore: connectQuadrupedAttachments(
+      limbs.rightFore,
+      parents.trunk,
+      true,
+      terminalRadius,
+    ),
+    leftHind: connectQuadrupedAttachments(
+      limbs.leftHind,
+      parents.hindquarters,
+      false,
+      terminalRadius,
+    ),
+    rightHind: connectQuadrupedAttachments(
+      limbs.rightHind,
+      parents.hindquarters,
+      false,
+      terminalRadius,
+    ),
   };
 }

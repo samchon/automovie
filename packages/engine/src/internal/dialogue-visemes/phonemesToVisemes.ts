@@ -1,4 +1,9 @@
-import type { IAutoMovieProductionPhonemeChunk, IAutoMovieProductionPhonemesToVisemes, IAutoMovieProductionViseme } from "@automovie/interface";
+import type {
+  IAutoMovieProductionPhonemeChunk,
+  IAutoMovieProductionPhonemesToVisemes,
+  IAutoMovieProductionViseme,
+} from "@automovie/interface";
+
 import { IPA_VISEMES } from "./IPA_VISEMES";
 import { tokenizePhonemes } from "./tokenizePhonemes";
 

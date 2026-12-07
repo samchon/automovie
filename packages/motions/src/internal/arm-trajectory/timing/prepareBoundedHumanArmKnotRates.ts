@@ -14,7 +14,9 @@ import { prepareHumanArmKnotRates } from "./prepareHumanArmKnotRates";
 export function prepareBoundedHumanArmKnotRates(
   context: Parameters<typeof prepareHumanArmTrajectoryRateProjection>[0],
 ): (x: readonly (readonly (readonly number[])[])[]) => IHumanArmTrajectoryKnotRates {
-  const rates: ReturnType<typeof prepareHumanArmKnotRates> = prepareHumanArmKnotRates(context.times);
+  const rates: ReturnType<typeof prepareHumanArmKnotRates> = prepareHumanArmKnotRates(
+    context.times,
+  );
   const project: ReturnType<typeof prepareHumanArmTrajectoryRateProjection> =
     prepareHumanArmTrajectoryRateProjection(context);
   return (x: readonly (readonly (readonly number[])[])[]): IHumanArmTrajectoryKnotRates =>

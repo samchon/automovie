@@ -9,13 +9,13 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "./HUMAN_GRIP_CANDIDATES_CONTACT";
 import { HUMAN_GRIP_CANDIDATES_TURNS } from "./HUMAN_GRIP_CANDIDATES_TURNS";
 import type { IHumanGripCandidatesClosed } from "./IHumanGripCandidatesClosed";
 import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import type { IHumanGripCandidatesOf } from "./IHumanGripCandidatesOf";
 import { humanGripCandidatesTilts } from "./humanGripCandidatesTilts";
-import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 
 /**
  * The candidate family of a grasp (see the namespace).

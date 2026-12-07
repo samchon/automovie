@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanTabletop } from "@automovie/interface";
+
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanTabletopPut } from "./humanTabletopPut";
 import { humanTabletopPick } from "./humanTabletopPick";
+import { humanTabletopPut } from "./humanTabletopPut";
 
 /**
  * Carry a stack on its bottom prop to a new place, as a chip stack is pushed
@@ -17,7 +18,12 @@ export function humanTabletopPush(
   const hand: IAutoMovieMotionHumanTabletop.IPush["hand"] =
     params.hand ?? "right";
   return humanTabletopPut(
-    humanTabletopPick(chain, { prop: params.stack, handle: "grip", hand, lift: 0.01 }),
+    humanTabletopPick(chain, {
+      prop: params.stack,
+      handle: "grip",
+      hand,
+      lift: 0.01,
+    }),
     { prop: params.stack, to: params.to, hand },
   );
 }

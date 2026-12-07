@@ -10,8 +10,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { readHumanPostureRootFrame } from "./readHumanPostureRootFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { readHumanPostureRootFrame } from "./readHumanPostureRootFrame";
 
 /**
  * The carrier an overlay rides: the action that carries the body at the

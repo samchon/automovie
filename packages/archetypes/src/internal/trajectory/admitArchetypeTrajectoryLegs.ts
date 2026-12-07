@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
+
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /**

@@ -1,7 +1,18 @@
-import { AutoMovieEngineRigidTransform, AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader, AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
-import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import type { IEntryApproach as IMeasureHumanHandVoiceEntryApproach } from "./IEntryApproach";
 
 /** Read the entry approach only as a final tie cost for otherwise equal voicings. */
@@ -25,7 +36,9 @@ export function prepareApproach(
   );
   const placed = new Map<string, IMeasureHumanHandVoiceEntryApproach>();
   return (site: string, side: AutoMovieHumanSide): number => {
-    let target: IMeasureHumanHandVoiceEntryApproach | undefined = placed.get(site);
+    let target: IMeasureHumanHandVoiceEntryApproach | undefined = placed.get(
+      site,
+    );
     if (target === undefined) {
       target = {
         point: toWorld(affordances.get(site) ?? reader.prop.points[site]!.point),

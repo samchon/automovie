@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanWeapon,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../../authoring/AutoMovieMotionHumanAuthoring";
@@ -34,9 +35,9 @@ import {
 } from "../../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "../STRIKING_RANGES";
 import { CHAMBER } from "./CHAMBER";
-import { SHIN } from "./SHIN";
-import { PUSH } from "./PUSH";
 import { INTERRUPTS } from "./INTERRUPTS";
+import { PUSH } from "./PUSH";
+import { SHIN } from "./SHIN";
 import { deliver } from "./deliver";
 
 export function planKick(

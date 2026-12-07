@@ -1,9 +1,9 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/AutoMovieArchetypeQuadrupedLocomotion";
-
-import { refuseQuadrupedLocomotion } from "./refuseQuadrupedLocomotion";
 import { positiveQuadrupedLocomotion } from "./positiveQuadrupedLocomotion";
+import { refuseQuadrupedLocomotion } from "./refuseQuadrupedLocomotion";
 
 /**
    * Convert required authored seconds to common gait rows, retaining named walk

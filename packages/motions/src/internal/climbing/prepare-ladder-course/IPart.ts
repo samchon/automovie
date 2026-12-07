@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanClimbLadder } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanClimbLadder,
+} from "@automovie/interface";
 
 /**
  * A limb, its side, and whether it is a hand.

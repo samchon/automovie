@@ -1,8 +1,9 @@
-import { recoverVectorRotation } from "./recoverVectorRotation";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { recoverVectorRotation } from "./recoverVectorRotation";
 
 /**
  * Read the original quaternion-vector rotation's completed X/Y/Z values. A unit
@@ -30,10 +31,7 @@ export function readRotatedVector<Result, Context>(
   const finiteY: boolean = Math.abs(y) < Infinity;
   const finiteZ: boolean = Math.abs(z) < Infinity;
   if (!(finiteX && finiteY && finiteZ)) {
-    const recovered: IAutoMovieVector3 | null = recoverVectorRotation(
-      q,
-      v,
-    );
+    const recovered: IAutoMovieVector3 | null = recoverVectorRotation(q, v);
     if (recovered !== null)
       return read(
         finiteX ? x : recovered.x,

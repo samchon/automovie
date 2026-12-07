@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
-import { prepareSurfaceSwimInPlace } from "../internal/surface-swim/prepareSurfaceSwimInPlace";
+
 import { aquaticDoubleScull } from "../internal/aquatic/aquaticDoubleScull";
-import { aquaticTreadWater } from "../internal/aquatic/aquaticTreadWater";
 import { aquaticFloating } from "../internal/aquatic/aquaticFloating";
+import { aquaticTreadWater } from "../internal/aquatic/aquaticTreadWater";
+import { prepareSurfaceSwimInPlace } from "../internal/surface-swim/prepareSurfaceSwimInPlace";
 
 /** Aquatic action templates on a declared water plane. */
 export namespace AutoMovieMotionHumanAquatic {

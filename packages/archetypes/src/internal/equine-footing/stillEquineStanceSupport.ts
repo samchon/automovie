@@ -1,6 +1,5 @@
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
-
 import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
 
 /**

@@ -1,15 +1,11 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
-
 import { PONY_RECIPE_ARCHETYPE } from "./PONY_RECIPE_ARCHETYPE";
 import { PONY_RECIPE_MEASURES } from "./PONY_RECIPE_MEASURES";
 import { profilePonyRecipe } from "./profilePonyRecipe";
-
-import { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
 
 /**
  * A pony of a measured breed, with its tack: the horse's build

@@ -1,4 +1,5 @@
 import type { IAutoMovieRestFrame } from "@automovie/interface";
+
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 
 /*

@@ -1,4 +1,8 @@
-import type { IAutoMovieHingedChainGeometry, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHingedChainGeometry,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { inverse, multiply, rotateVector } from "../../rotation/quaternion";
 import { normalize, subtract } from "../../vectors/vector3";
@@ -32,10 +36,7 @@ export function prepareReadHingedArmSwivel(
         subtract(target, root.worldPosition),
       ),
     );
-    const rest: IAutoMovieQuaternion = multiply(
-      inverse(aim),
-      upper,
-    );
+    const rest: IAutoMovieQuaternion = multiply(inverse(aim), upper);
     const along: number = rest.x * line.x + rest.y * line.y + rest.z * line.z;
     const degrees: number = (2 * Math.atan2(along, rest.w) * 180) / Math.PI;
     return degrees > 180

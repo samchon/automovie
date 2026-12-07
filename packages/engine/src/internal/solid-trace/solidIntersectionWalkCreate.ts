@@ -1,4 +1,13 @@
-import type { AutoMovieSolidChartVector4, AutoMovieVector3Tuple, IAutoMovieResult, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidIntersectionWalk, IAutoMovieSolidSurface, IAutoMovieSolidTraceLaw } from "@automovie/interface";
+import type {
+  AutoMovieSolidChartVector4,
+  AutoMovieVector3Tuple,
+  IAutoMovieResult,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidIntersectionWalk,
+  IAutoMovieSolidSurface,
+  IAutoMovieSolidTraceLaw,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -84,10 +93,7 @@ export function solidIntersectionWalkCreate(
   function across(c: AutoMovieVector3Tuple, m: AutoMovieVector3Tuple): IAutoMovieSolidTraceLaw.ILaw {
     return {
       g: (p: AutoMovieVector3Tuple): number =>
-        AutoMovieEngineSolidVector.dot(
-          AutoMovieEngineSolidVector.sub(p, c),
-          m,
-        ),
+        AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), m),
       grad: (): [AutoMovieVector3Tuple, number] => [m, 0],
       gt: (): number => 0,
       extra: (): number => 0,
@@ -290,10 +296,7 @@ export function solidIntersectionWalkCreate(
     /*
      * Current consistently directed tangent.
      */
-    let T: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
-      T0,
-      sense,
-    );
+    let T: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(T0, sense);
 
     /*
      * Previous first-walk iterate used by the existing predictor.
@@ -416,7 +419,9 @@ export function solidIntersectionWalkCreate(
   const forth: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk> = around(1);
   let adaptive: ISolidIntersectionWalkAdaptiveWalk;
   if (!forth.success) {
-    const back: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk> = around(-1);
+    const back: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk> = around(
+      -1,
+    );
     if (!back.success)
       return {
         success: false,
@@ -436,8 +441,7 @@ export function solidIntersectionWalkCreate(
     { length: n },
     (_: unknown, k: number): AutoMovieVector3Tuple => {
       const target: number = (length * k) / n;
-      while (distances[edge]! <= target && edge + 1 < distances.length)
-        edge++;
+      while (distances[edge]! <= target && edge + 1 < distances.length) edge++;
       const share: number =
         (target - distances[edge - 1]!) /
         (distances[edge]! - distances[edge - 1]!);

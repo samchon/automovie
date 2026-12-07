@@ -8,12 +8,7 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 import type * as THREE from "three";
-import type { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
-import type { IBuildPolygonShotActorInput } from "../internal/polygon-body/IBuildPolygonShotActorInput";
-import type { IBuildPolygonShotActorResult } from "../internal/polygon-body/IBuildPolygonShotActorResult";
-import { buildRenderHumanPolygon } from "../internal/polygon-body/buildRenderHumanPolygon";
-import { buildPolygonShotActor } from "../internal/polygon-body/buildPolygonShotActor";
-import { createRenderPolygonFigure } from "../internal/polygon-body/createRenderPolygonFigure";
+
 import type { IEvaluatedInstancedTrackPart } from "../internal/instanced-polygon/IEvaluatedInstancedTrackPart";
 import type { IEvaluatedInstancedTrackPose } from "../internal/instanced-polygon/IEvaluatedInstancedTrackPose";
 import type { IFilteredPolygonTrackBones } from "../internal/instanced-polygon/IFilteredPolygonTrackBones";
@@ -32,6 +27,12 @@ import { evaluateInstancedTrackPose } from "../internal/instanced-polygon/evalua
 import { filterPolygonTrackBones } from "../internal/instanced-polygon/filterPolygonTrackBones";
 import { planInstancedTrackPages } from "../internal/instanced-polygon/planInstancedTrackPages";
 import { selectPolygonTrackDetailLevel } from "../internal/instanced-polygon/selectPolygonTrackDetailLevel";
+import type { IBuildPolygonShotActorInput } from "../internal/polygon-body/IBuildPolygonShotActorInput";
+import type { IBuildPolygonShotActorResult } from "../internal/polygon-body/IBuildPolygonShotActorResult";
+import { buildPolygonShotActor } from "../internal/polygon-body/buildPolygonShotActor";
+import { buildRenderHumanPolygon } from "../internal/polygon-body/buildRenderHumanPolygon";
+import { createRenderPolygonFigure } from "../internal/polygon-body/createRenderPolygonFigure";
+import type { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
 
 /**
  * Actual Three drawing handles for the original polygon mannequin. Inputs use

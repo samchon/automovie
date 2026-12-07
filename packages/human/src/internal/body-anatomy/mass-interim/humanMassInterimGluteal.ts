@@ -1,9 +1,15 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanReferenceOutlineTypes, IAutoMovieHumanTrunkBuild, IAutoMovieHumanTrunkSolution, IAutoMovieHumanTrunkViewLaws } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanReferenceOutlineTypes,
+  IAutoMovieHumanTrunkBuild,
+  IAutoMovieHumanTrunkSolution,
+  IAutoMovieHumanTrunkViewLaws,
+} from "@automovie/interface";
+
 import { HUMAN_GLUTEAL_DOME_LATERAL } from "../../trunk/gluteal-dome/HUMAN_GLUTEAL_DOME_LATERAL";
 import { HUMAN_MASS_INTERIM_DOME } from "./HUMAN_MASS_INTERIM_DOME";
 import { humanMassInterimGlutealAmplitude } from "./humanMassInterimGlutealAmplitude";
 import { humanMassInterimGlutealTable } from "./humanMassInterimGlutealTable";
-
 
 /**
  * The left gluteal mass's law: its target the gluteal apex (the trunk's

@@ -1,6 +1,7 @@
-import { create } from "./create";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import { readNormalizedQuaternion } from "../readNormalizedQuaternion";
+import { create } from "./create";
 
 /**
  * Return a unit copy of a quaternion. An all-zero input yields identity.

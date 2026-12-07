@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadNeckCurves, IAutoMovieHumanHeadNeckLayout } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadNeckCurves,
+  IAutoMovieHumanHeadNeckLayout,
+} from "@automovie/interface";
+
 import { humanHeadLandmarksAtTragion } from "../head-landmarks/humanHeadLandmarksAtTragion";
 import { humanHeadNeckCurvesDefine } from "../head-neck-curves/humanHeadNeckCurvesDefine";
 
@@ -11,9 +16,7 @@ export function humanHeadNeckLayoutDefine(
 ): IAutoMovieHumanHeadNeckLayout.IOutput {
   const started: number = performance.now();
   const placed: IAutoMovieHumanHeadLayout =
-    tragion === undefined
-      ? input
-      : humanHeadLandmarksAtTragion(input, tragion);
+    tragion === undefined ? input : humanHeadLandmarksAtTragion(input, tragion);
   const placementDone: number = performance.now();
   const neckWork: IAutoMovieHumanHeadNeckCurves.IWork = {
     normalSection: 0,

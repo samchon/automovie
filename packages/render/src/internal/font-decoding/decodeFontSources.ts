@@ -1,5 +1,6 @@
 import { AutoMovieIngestFont } from "@automovie/ingest";
 import type { IAutoMovieFont } from "@automovie/interface";
+
 import type { IAutoMovieRenderTypographyDecodeFontSourcesProps } from "../../typography/IAutoMovieRenderTypographyDecodeFontSourcesProps";
 import { BASE64_PATTERN } from "./BASE64_PATTERN";
 

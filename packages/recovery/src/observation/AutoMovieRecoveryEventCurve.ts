@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryEventCurvePiece,
   IAutoMovieRecoveryEventCurveSource,
 } from "@automovie/interface";
+
 import {
   computeRecoveryEventCurveKnots,
 } from "../internal/event-curves/computeRecoveryEventCurveKnots";

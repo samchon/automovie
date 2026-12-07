@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 
 /*
  * The saved measurements of ground-standing street objects and the round post

@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createSandbagArchetype } from "../internal/mounted-fixtures/createSandbagArchetype";
 
 /** Public operations for Auto Movie Archetype Sandbag. */

@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-import { prepareHumanObjectActiveTravel } from "./prepareHumanObjectActiveTravel";
+
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { prepareHumanObjectActiveTravel } from "./prepareHumanObjectActiveTravel";
 
 /** Read a prop's latest travel per coupled degree, starting other degrees at rest. */
 export function prepareHumanObjectState(

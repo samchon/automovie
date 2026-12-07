@@ -17,20 +17,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "./readHumanBone";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { HumanDrinkingArmSelectReference } from "../touch-placement/drinking/HumanDrinkingArmSelectReference";
 import type { IHumanDrinkingArmObservation } from "../touch-placement/drinking/IHumanDrinkingArmObservation";
 import { prepareDrinkingShoulder } from "../touch-placement/drinking/prepareDrinkingShoulder";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanTouchArmReference } from "../touch-placement/prepareHumanTouchArmReference";
 import { prepareHumanTouchArmReferenceBoundedReference } from "../touch-placement/prepareHumanTouchArmReferenceBoundedReference";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { angle } from "./prepare-human-drinking-arm/angle";
 import { degrees } from "./prepare-human-drinking-arm/degrees";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { readHumanBone } from "./readHumanBone";
 
 /**
  * The arm the resolver fits for a goal, read on its displayed bones.

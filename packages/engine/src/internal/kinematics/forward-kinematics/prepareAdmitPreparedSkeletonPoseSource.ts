@@ -1,4 +1,7 @@
-import type { IAutoMoviePose, IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
+import type {
+  IAutoMoviePose,
+  IAutoMovieSkeletonPoseResolution,
+} from "@automovie/interface";
 
 import type { IPreparedRigReaders } from "./IPreparedRigReaders";
 

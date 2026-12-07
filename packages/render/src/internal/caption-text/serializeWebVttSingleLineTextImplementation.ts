@@ -1,5 +1,5 @@
-import { escapeWebVttText } from "./escapeWebVttText";
 import { WEBVTT_SINGLE_LINE_CONTROLS } from "./WEBVTT_SINGLE_LINE_CONTROLS";
+import { escapeWebVttText } from "./escapeWebVttText";
 
 /**
  * Serialize annotation text, such as a `<v>` speaker name, that must stay on

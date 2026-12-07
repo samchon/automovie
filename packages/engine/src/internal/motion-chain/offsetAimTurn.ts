@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-import type { IAimRay } from "./IAimRay";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
+import type { IAimRay } from "./IAimRay";
 import type { ITurn } from "./ITurn";
 import { aimTurn } from "./aimTurn";
 

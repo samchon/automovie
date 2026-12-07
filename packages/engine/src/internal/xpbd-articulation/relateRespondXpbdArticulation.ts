@@ -1,7 +1,7 @@
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import type { IXpbdJointRelation } from "../xpbd-joint/IXpbdJointRelation";
 import { readXpbdJointAnchor } from "../xpbd-joint/readXpbdJointAnchor";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /**
  * A joint's relation at the present poses.

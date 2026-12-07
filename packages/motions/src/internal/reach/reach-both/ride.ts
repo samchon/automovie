@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { armBone } from "./armBone";
 
 /** Read the already laid driving arm instead of sampling a separate input pass. */

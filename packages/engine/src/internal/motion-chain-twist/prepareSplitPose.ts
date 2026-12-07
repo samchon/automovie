@@ -1,22 +1,33 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMoviePreparedChainPlant, IAutoMoviePose, IAutoMovieJointPose, IAutoMovieRestFrame, IAutoMovieBone, IAutoMovieQuaternion, IAutoMoviePrepareJointRotationProjection, IAutoMovieFitChainToTargetProps } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+  IAutoMoviePrepareJointRotationProjection,
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
+
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import type { AutoMovieEngineMotionChainTwist } from "../../motion/AutoMovieEngineMotionChainTwist";
 import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-
-import type { AutoMovieEngineMotionChainTwist } from "../../motion/AutoMovieEngineMotionChainTwist";
-import type { ISplit } from "./ISplit";
-import type { IRecords } from "./IRecords";
-import { prepareRecords } from "./prepareRecords";
-import type { ISolve } from "./ISolve";
-import { prepareSolve } from "./prepareSolve";
+import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 import type { IPlaced } from "./IPlaced";
+import type { IRecords } from "./IRecords";
+import type { ISolution } from "./ISolution";
+import type { ISolve } from "./ISolve";
+import type { ISplit } from "./ISplit";
 import { preparePlaced } from "./preparePlaced";
 import { preparePreparedPlaced } from "./preparePreparedPlaced";
-import type { ISolution } from "./ISolution";
+import { prepareRecords } from "./prepareRecords";
+import { prepareSolve } from "./prepareSolve";
 
 /**
  * Same distal law for pose-only callers and the immediate orientation consumer.

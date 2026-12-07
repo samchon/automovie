@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import { preparePlaceShapeSupport } from "../physical-shape/support/preparePlaceShapeSupport";
 import { prepareReadShapeSupport } from "../physical-shape/support/prepareReadShapeSupport";
@@ -9,7 +13,9 @@ import { encloseXpbdColliderGeometry } from "./encloseXpbdColliderGeometry";
 export function prepareXpbdColliderGeometry(
   shape: IAutoMoviePhysicalShape,
 ): IPreparedXpbdColliderGeometry {
-  const box: AutoMovieEngineXpbdCollider.IBox = encloseXpbdColliderGeometry(shape);
+  const box: AutoMovieEngineXpbdCollider.IBox = encloseXpbdColliderGeometry(
+    shape,
+  );
   const place: ReturnType<typeof preparePlaceShapeSupport> =
     preparePlaceShapeSupport(shape);
   const read: ReturnType<typeof prepareReadShapeSupport> =

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 
 import type { Target as AutoMovieMotionHumanAuditTangleModelTarget } from "./Target";
 import { prepareBeyond as autoMovieMotionHumanAuditTangleModelPrepareBeyond } from "./prepareBeyond";
@@ -23,14 +26,17 @@ export function prepareExcess(
   const beyond: (
     placed: IAutoMovieMotionHumanColliders.IPlaced,
     target: AutoMovieMotionHumanAuditTangleModelTarget,
-  ) => Float64Array = autoMovieMotionHumanAuditTangleModelPrepareBeyond(m, i, j);
+  ) => Float64Array = autoMovieMotionHumanAuditTangleModelPrepareBeyond(
+    m,
+    i,
+    j,
+  );
   return (
     placed: IAutoMovieMotionHumanColliders.IPlaced,
     target: AutoMovieMotionHumanAuditTangleModelTarget,
   ): number => {
     let worst: number = 0;
-    for (const depth of beyond(placed, target))
-      worst = Math.max(worst, depth);
+    for (const depth of beyond(placed, target)) worst = Math.max(worst, depth);
     return worst;
   };
 }

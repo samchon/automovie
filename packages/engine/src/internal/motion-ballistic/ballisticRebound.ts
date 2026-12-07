@@ -1,10 +1,16 @@
-import type { IAutoMovieProjectile, IAutoMovieHit, IAutoMovieProjectileContinue, IAutoMovieMotionInterval, IAutoMovieProjectileState } from "@automovie/interface";
-import { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
+import type {
+  IAutoMovieHit,
+  IAutoMovieMotionInterval,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileContinue,
+  IAutoMovieProjectileState,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
+import { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
 import type { ISceneHitData } from "./ISceneHitData";
-import { SCENE_REBOUND } from "./SCENE_REBOUND";
 import { SCENE_HIT } from "./SCENE_HIT";
+import { SCENE_REBOUND } from "./SCENE_REBOUND";
 
 export function ballisticRebound(
   input: IAutoMovieProjectile | AutoMovieEngineMotionBallistic.ISceneFlight,

@@ -1,4 +1,5 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
 /**

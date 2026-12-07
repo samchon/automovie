@@ -1,15 +1,16 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
+import { prepareAxisAngle } from "../rotation/quaternion";
+import { scale } from "../vectors/vector3";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { IArticulatedJoint } from "./IArticulatedJoint";
 import type { IArticulatedMotion } from "./IArticulatedMotion";
 import type { IArticulatedMove } from "./IArticulatedMove";
 import type { IPreparedArticulation } from "./IPreparedArticulation";
-import { prepareAdmitArticulatedRotation } from "./prepareAdmitArticulatedRotation";
-import { scale } from "../vectors/vector3";
-import { prepareAxisAngle } from "../rotation/quaternion";
-import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
 import { STILL_JOINT } from "./STILL_JOINT";
+import { prepareAdmitArticulatedRotation } from "./prepareAdmitArticulatedRotation";
 
 /**
  * Prepare a link's joint motion from its inputs, after checking a spherical
@@ -22,9 +23,7 @@ export function prepareArticulatedMotion<Bone extends string>(
   if (joint.type === "fixed") return (): IArticulatedMotion => STILL_JOINT;
   if (joint.type === "spherical") {
     const compose: IJointComposer =
-      prepareJointToQuaternionOnBasis(
-        joint.axes,
-      );
+      prepareJointToQuaternionOnBasis(joint.axes);
     const admit: (
       angles: ArticulatedRotation,
       turn: IAutoMovieQuaternion,

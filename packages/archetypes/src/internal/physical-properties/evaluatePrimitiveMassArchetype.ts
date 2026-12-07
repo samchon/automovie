@@ -94,12 +94,7 @@ export function evaluatePrimitiveMassArchetype(
       // A cylinder of length h and two hemispheres, each with its centroid 3r/8 beyond the cylinder's end and a transverse central moment of 83/320 m r^2.
       const r: number = shape.radius;
       const h: number = shape.height;
-      const cylinder: number = productArchetypeMassArithmetic(
-        Math.PI,
-        r,
-        r,
-        h,
-      );
+      const cylinder: number = productArchetypeMassArithmetic(Math.PI, r, r, h);
       const hemisphere: number = productArchetypeMassArithmetic(
         (2 / 3) * Math.PI,
         r,

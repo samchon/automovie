@@ -1,13 +1,23 @@
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
-import { addMotionKeyFractions, divideMotionKeyFractions, multiplyMotionKeyFractions, scaleMotionKeyFraction, subtractMotionKeyFractions, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-import { vectorOverflows } from "../motion-validation/vectorOverflows";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import {
+  addMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
+import { vectorOverflows } from "../motion-validation/vectorOverflows";
+import type { FractionVector } from "./FractionVector";
+import type { Scalar } from "./Scalar";
 import { addScaled } from "./addScaled";
 import { cross } from "./cross";
 import { dot } from "./dot";
-import type { Scalar } from "./Scalar";
 import { vector } from "./vector";
-import type { FractionVector } from "./FractionVector";
 
 export function center(
   pose: IAutoMovieRigidTransform,
@@ -26,9 +36,18 @@ export function center(
     return vector(pose.position);
   // Expand q * (0,p) * conjugate(q) / dot(q,q) to keep the represented
   // orientation and authored local offset exact through center construction.
-  const radial: Scalar = divideMotionKeyFractions(subtractMotionKeyFractions(ww, uu), norm);
-  const parallel: Scalar = divideMotionKeyFractions(scaleMotionKeyFraction(dot(u, offset), 2n), norm);
-  const perpendicular: Scalar = divideMotionKeyFractions(scaleMotionKeyFraction(w, 2n), norm);
+  const radial: Scalar = divideMotionKeyFractions(
+    subtractMotionKeyFractions(ww, uu),
+    norm,
+  );
+  const parallel: Scalar = divideMotionKeyFractions(
+    scaleMotionKeyFraction(dot(u, offset), 2n),
+    norm,
+  );
+  const perpendicular: Scalar = divideMotionKeyFractions(
+    scaleMotionKeyFraction(w, 2n),
+    norm,
+  );
   return addScaled(
     addScaled(addScaled(vector(pose.position), offset, radial), u, parallel),
     cross(u, offset),

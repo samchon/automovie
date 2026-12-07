@@ -1,4 +1,7 @@
-import type { IAutoMovieSubjectBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSubjectBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The smallest axis-aligned box containing every given point, or null when

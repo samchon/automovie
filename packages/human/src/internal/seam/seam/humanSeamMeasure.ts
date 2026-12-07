@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanSeam, IAutoMovieHumanSeamConstruction } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSeam,
+  IAutoMovieHumanSeamConstruction,
+} from "@automovie/interface";
 
 import { humanSeamAngle } from "./humanSeamAngle";
 import { humanSeamDot } from "./humanSeamDot";

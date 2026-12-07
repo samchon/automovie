@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { UP } from "../world-axes/UP";
-
-import type { IQuadrupedNostrilsProfile } from "./IQuadrupedNostrilsProfile";
 import type { IQuadrupedNostrilsGeometry } from "./IQuadrupedNostrilsGeometry";
+import type { IQuadrupedNostrilsProfile } from "./IQuadrupedNostrilsProfile";
 
 /**
  * The nostrils inside a head capsule.

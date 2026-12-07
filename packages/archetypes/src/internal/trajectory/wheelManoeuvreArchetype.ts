@@ -1,10 +1,9 @@
+import { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
-
-import { rateManoeuvre } from "./rateManoeuvre";
 import { admitSpeedManoeuvre } from "./admitSpeedManoeuvre";
 import { arcManoeuvreArchetype } from "./arcManoeuvreArchetype";
+import { rateManoeuvre } from "./rateManoeuvre";
 
 /** A wheel's files' samples, the pivot flank's first. */
 export function wheelManoeuvreArchetype(

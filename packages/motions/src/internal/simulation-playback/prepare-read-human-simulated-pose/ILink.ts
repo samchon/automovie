@@ -1,4 +1,7 @@
-import type { IAutoMovieBone, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieBone,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { IJoint } from "./IJoint";
 

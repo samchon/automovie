@@ -1,15 +1,23 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionFrameSample, IAutoMovieProjectileState, IAutoMovieMotionTrajectory, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieProjectileState,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
+import type { AutoMovieEngineMotionHop } from "../../motion/AutoMovieEngineMotionHop";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
+import type { IVerticalHopStance as IPrepareVerticalHopStanceVerticalHopStance } from "../motion-stance/prepare-vertical-hop-stance/IVerticalHopStance";
 import { prepareVerticalHopStance } from "../motion-stance/prepareVerticalHopStance";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-import type { IVerticalHopStance as IPrepareVerticalHopStanceVerticalHopStance } from "../motion-stance/prepare-vertical-hop-stance/IVerticalHopStance";
-
-import type { AutoMovieEngineMotionHop } from "../../motion/AutoMovieEngineMotionHop";
 import type { IStance } from "./IStance";
 
 /**
@@ -238,7 +246,8 @@ export function hopPrepare(
           ? leg - stance.compressionAt(t - span.start, span.end - t)
           : leg;
       },
-      sample: (t: number): AutoMovieEngineMotionHop.ISample => readFrame(t, bodyAndLeg),
+      sample: (t: number): AutoMovieEngineMotionHop.ISample =>
+        readFrame(t, bodyAndLeg),
     },
   };
 }

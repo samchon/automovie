@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import { HUMAN_HELD_PROP_SIDES } from "./HUMAN_HELD_PROP_SIDES";
 
 /**
@@ -13,5 +14,7 @@ import { HUMAN_HELD_PROP_SIDES } from "./HUMAN_HELD_PROP_SIDES";
 export function readHeldPropRimTurns(side: AutoMovieHumanSide): readonly number[] {
   return side === "right"
     ? HUMAN_HELD_PROP_SIDES
-    : HUMAN_HELD_PROP_SIDES.map((turn: number): number => (turn === 0 ? 0 : -turn));
+    : HUMAN_HELD_PROP_SIDES.map((turn: number): number => (turn === 0
+        ? 0
+        : -turn));
 }

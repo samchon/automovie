@@ -10,10 +10,7 @@ export function subdivisionBendingRows(
     (): Map<number, number> => new Map(),
   );
   function point(i: number): [number, number, number] {
-    return level.positions.slice(
-      3 * i,
-      3 * i + 3,
-    ) as [number, number, number];
+    return level.positions.slice(3 * i, 3 * i + 3) as [number, number, number];
   }
   function subtract(a: number[], b: number[]): number[] {
     return a.map((value: number, axis: number): number => value - b[axis]!);

@@ -8,8 +8,8 @@ import {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineFilmTypes } from "../../film/AutoMovieEngineFilmTypes";
-import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { prepareBakedTransformFromClipsAt } from "../beat-snapshot/prepareBakedTransformFromClipsAt";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { ICoupleContext } from "./ICoupleContext";
 import type { ICoupling } from "./ICoupling";
 import type { ParentPath } from "./ParentPath";

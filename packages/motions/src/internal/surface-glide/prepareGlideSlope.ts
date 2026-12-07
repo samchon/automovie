@@ -1,13 +1,25 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieQuaternion, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
 import { humanMaterialContactPerimeter } from "../material-contact/geometry/humanMaterialContactPerimeter";
-import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactWorld } from "../material-contact/geometry/prepareHumanMaterialContactWorld";
+import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
+import { UP } from "../reference-frames/UP";
 import type { IGlideSlope } from "./IGlideSlope";
 import type { IGlideSlopeEdge } from "./IGlideSlopeEdge";
-import { UP } from "../reference-frames/UP";
 import { NORMAL } from "./prepareGlideSlope-operations/NORMAL";
 
 /**

@@ -1,8 +1,17 @@
-import { AutoMovieEngineLipSync, AutoMovieEngineSound } from "@automovie/engine";
-import type { IAutoMovieDialogueLipSync, IAutoMovieDialogueMouthTrack, IAutoMovieDrawnMouth, IAutoMovieMixFilmSound } from "@automovie/interface";
+import {
+  AutoMovieEngineLipSync,
+  AutoMovieEngineSound,
+} from "@automovie/engine";
+import type {
+  IAutoMovieDialogueLipSync,
+  IAutoMovieDialogueMouthTrack,
+  IAutoMovieDrawnMouth,
+  IAutoMovieMixFilmSound,
+} from "@automovie/interface";
+
 import { visemeChannelWeights } from "../skeletal-pose/visemeChannelWeights";
-import { unmeasured } from "./unmeasured";
 import type { IMeasureDialogueLipSyncProps } from "./IMeasureDialogueLipSyncProps";
+import { unmeasured } from "./unmeasured";
 
 /**
  * Measure one lip-sync result per dialogue line from drawn mouth readings.

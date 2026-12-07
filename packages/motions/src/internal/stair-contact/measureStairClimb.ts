@@ -2,10 +2,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
-import { climbStairsStepTiming } from "./climbStairsStepTiming";
+
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { climbStairsStepTiming } from "./climbStairsStepTiming";
 
 /** Measure the flight and its final settle in seconds. */
 export function measureStairClimb(

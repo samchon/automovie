@@ -1,12 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { PONY_RECIPE_ARCHETYPE } from "../internal/quadruped-anatomy/PONY_RECIPE_ARCHETYPE";
 import { PONY_RECIPE_BANDS } from "../internal/quadruped-anatomy/PONY_RECIPE_BANDS";
 import { PONY_RECIPE_MEASURES } from "../internal/quadruped-anatomy/PONY_RECIPE_MEASURES";
-import { profilePonyRecipe } from "../internal/quadruped-anatomy/profilePonyRecipe";
-
 import { createPonyArchetype } from "../internal/quadruped-anatomy/createPonyArchetype";
+import { profilePonyRecipe } from "../internal/quadruped-anatomy/profilePonyRecipe";
+import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
 /** Public operations for Auto Movie Archetype Pony. */
 export namespace AutoMovieArchetypePony {

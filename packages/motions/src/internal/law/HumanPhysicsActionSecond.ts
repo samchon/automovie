@@ -1,7 +1,12 @@
-import type { Bound as HumanPhysicsActionSecondBound } from "./human-physics-action-second/Bound";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBalance,
+} from "@automovie/interface";
+
 import { HumanPhysicsInvalid } from "./HumanPhysicsInvalid";
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBalance } from "@automovie/interface";
 import type { Timing } from "./Timing";
+import type { Bound as HumanPhysicsActionSecondBound } from "./human-physics-action-second/Bound";
 import { instant as humanPhysicsInstant } from "./human-physics/instant";
 
 /**

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPrecisionDeck } from "@automovie/interface";
+
 import { bakeDeck } from "../../nonhuman-transport/bakeDeck";
 
 /**

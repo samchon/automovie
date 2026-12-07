@@ -3,6 +3,7 @@ import type {
   IAutoMovieTravelMotion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { transformDirection } from "../matrix/matrix4/transformDirection";
 import { add } from "../vectors/vector3/add";
 import { cross } from "../vectors/vector3/cross";
@@ -38,26 +39,14 @@ export function sweptCornerBounds(
           ),
       ),
     )!;
-  const offset: IAutoMovieVector3 = subtract(
-    corner,
-    motion.pivot,
-  );
-  const along: IAutoMovieVector3 = scale(
-    axis,
-    dot(axis, offset),
-  );
-  const center: IAutoMovieVector3 = applyMatrix(
-    base,
-    add(motion.pivot, along),
-  );
+  const offset: IAutoMovieVector3 = subtract(corner, motion.pivot);
+  const along: IAutoMovieVector3 = scale(axis, dot(axis, offset));
+  const center: IAutoMovieVector3 = applyMatrix(base, add(motion.pivot, along));
   const cosine: IAutoMovieVector3 = transformDirection(
     base,
     subtract(offset, along),
   );
-  const sine: IAutoMovieVector3 = transformDirection(
-    base,
-    cross(axis, offset),
-  );
+  const sine: IAutoMovieVector3 = transformDirection(base, cross(axis, offset));
   function reach(component: "x" | "y" | "z"): ISweptCornerBoundsReachResult {
     const phase: number = Math.atan2(sine[component], cosine[component]);
     const angles: number[] = [motion.min, motion.max];

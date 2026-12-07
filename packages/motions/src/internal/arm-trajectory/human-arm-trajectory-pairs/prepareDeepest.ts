@@ -1,21 +1,28 @@
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
-import { type IPlacedHumanArmColliders, prepareFixedArmCollisionSolid, prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import {
+  prepareFixedArmCollisionSolid,
+  prepareHumanArmShapeGap,
+  type IPlacedHumanArmColliders,
+} from "../../arm-shape/HumanArmShapes";
+import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
+import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
-import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
-import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryProbeBox } from "../clearance/humanArmTrajectoryProbeBox";
 import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
-import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
-import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
-import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
-import { readHumanArmExcessBucket } from "../solver/readHumanArmExcessBucket";
-
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { IPair as IHumanArmTrajectoryPairsPair } from "./IPair";
 import { prepareExact as humanArmTrajectoryOverlapPrepareExact } from "../human-arm-trajectory-overlap/prepareExact";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
+import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
+import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
+import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
+import { readHumanArmExcessBucket } from "../solver/readHumanArmExcessBucket";
 import type { INear } from "./INear";
+import type { IPair as IHumanArmTrajectoryPairsPair } from "./IPair";
 import { note } from "./note";
 import { noteExact } from "./noteExact";
 

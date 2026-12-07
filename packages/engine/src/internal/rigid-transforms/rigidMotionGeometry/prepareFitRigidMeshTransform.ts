@@ -1,51 +1,8 @@
 import { type IAutoMovieFitRigidMeshTransform } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { repeats } from "../../numeric-search/repeats";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-
-/**
- * One centroid sum or centred difference, refused where it overflows.
- */
-function admitCentroidTerm(result: number): number {
-  if (AutoMovieEngineMath.overflowsBinary64(result))
-    throw new Error("Rigid fitting overflowed its coordinate arithmetic.");
-  return result;
-}
-
-/**
- * The centroid of the selected vertices of one cloud.
- */
-function rigidCentroid(
-  cloud: readonly number[],
-  vertices: readonly number[],
-): number[] {
-  const centre: number[] = [0, 0, 0];
-  for (const vertex of vertices)
-    for (let k: number = 0; k < 3; k++)
-      centre[k] = admitCentroidTerm(
-        centre[k] +
-          admitCentroidTerm(cloud[3 * vertex + k] / vertices.length),
-      );
-  return centre;
-}
-
-/**
- * The largest coordinate of the selected vertices about their centre.
- */
-function rigidScale(
-  cloud: readonly number[],
-  vertices: readonly number[],
-  centre: readonly number[],
-): number {
-  let scale: number = 0;
-  for (const vertex of vertices)
-    for (let k: number = 0; k < 3; k++)
-      scale = Math.max(
-        scale,
-        Math.abs(admitCentroidTerm(cloud[3 * vertex + k] - centre[k])),
-      );
-  return scale;
-}
 
 /**
  * Prepare the fit of a proper rotation and translation from the vertices of a
@@ -135,9 +92,7 @@ export function prepareFitRigidMeshTransform(
       yz + zy,
       -xx - yy + zz,
     ];
-    const vectors: number[] = [
-      1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
-    ];
+    const vectors: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     for (let sweep: number = 0; sweep < 24; sweep++) {
       let changed: boolean = false;
       for (let p: number = 0; p < 4; p++)
@@ -185,4 +140,48 @@ export function prepareFitRigidMeshTransform(
       targetCenter: { x: b[0], y: b[1], z: b[2] },
     };
   };
+}
+
+/**
+ * One centroid sum or centred difference, refused where it overflows.
+ */
+function admitCentroidTerm(result: number): number {
+  if (AutoMovieEngineMath.overflowsBinary64(result))
+    throw new Error("Rigid fitting overflowed its coordinate arithmetic.");
+  return result;
+}
+
+/**
+ * The centroid of the selected vertices of one cloud.
+ */
+function rigidCentroid(
+  cloud: readonly number[],
+  vertices: readonly number[],
+): number[] {
+  const centre: number[] = [0, 0, 0];
+  for (const vertex of vertices)
+    for (let k: number = 0; k < 3; k++)
+      centre[k] = admitCentroidTerm(
+        centre[k] +
+          admitCentroidTerm(cloud[3 * vertex + k] / vertices.length),
+      );
+  return centre;
+}
+
+/**
+ * The largest coordinate of the selected vertices about their centre.
+ */
+function rigidScale(
+  cloud: readonly number[],
+  vertices: readonly number[],
+  centre: readonly number[],
+): number {
+  let scale: number = 0;
+  for (const vertex of vertices)
+    for (let k: number = 0; k < 3; k++)
+      scale = Math.max(
+        scale,
+        Math.abs(admitCentroidTerm(cloud[3 * vertex + k] - centre[k])),
+      );
+  return scale;
 }

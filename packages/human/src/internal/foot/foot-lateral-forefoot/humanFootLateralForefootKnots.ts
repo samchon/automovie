@@ -1,7 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame, IAutoMovieHumanFootWebLine } from "@automovie/interface";
-import { HUMAN_FOOT_LATERAL_FOREFOOT_KNOTS } from "./HUMAN_FOOT_LATERAL_FOREFOOT_KNOTS";
-import { humanFootGuideFanned } from "../foot-guide/humanFootGuideFanned";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootWebLine,
+} from "@automovie/interface";
 
+import { humanFootGuideFanned } from "../foot-guide/humanFootGuideFanned";
+import { HUMAN_FOOT_LATERAL_FOREFOOT_KNOTS } from "./HUMAN_FOOT_LATERAL_FOREFOOT_KNOTS";
 
 /**
  * The region's knots as world points, front to back, read in the fan's own

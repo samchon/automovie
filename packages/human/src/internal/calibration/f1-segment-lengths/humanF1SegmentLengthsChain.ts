@@ -1,17 +1,21 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1SegmentLengths, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanSegmentScaling } from "../../../generation/AutoMovieHumanSegmentScaling";
-import { HUMAN_F1_FINGERS } from "../f1-segment-lengths-data/HUMAN_F1_FINGERS";
+import { humanSegmentScalingChain } from "../../kinematics/segment-scaling/humanSegmentScalingChain";
+import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
 import { HUMAN_F1_PLACING_CHAIN } from "../../native-body/f1-placing/HUMAN_F1_PLACING_CHAIN";
+import { humanF1TrunkLengthCarry } from "../../trunk/f1-trunk-length/humanF1TrunkLengthCarry";
+import { humanF1TrunkLengthOffset } from "../../trunk/f1-trunk-length/humanF1TrunkLengthOffset";
+import { HUMAN_F1_FINGERS } from "../f1-segment-lengths-data/HUMAN_F1_FINGERS";
 import { HUMAN_F1_SEGMENT_LENGTHS_TOES } from "./HUMAN_F1_SEGMENT_LENGTHS_TOES";
 import { humanF1SegmentLengthsAxes } from "./humanF1SegmentLengthsAxes";
 import { humanF1SegmentLengthsElbow } from "./humanF1SegmentLengthsElbow";
 import { humanF1SegmentLengthsRatios } from "./humanF1SegmentLengthsRatios";
 import { humanF1SegmentLengthsStand } from "./humanF1SegmentLengthsStand";
-import { humanF1TrunkLengthCarry } from "../../trunk/f1-trunk-length/humanF1TrunkLengthCarry";
-import { humanF1TrunkLengthOffset } from "../../trunk/f1-trunk-length/humanF1TrunkLengthOffset";
-import { humanSegmentScalingChain } from "../../kinematics/segment-scaling/humanSegmentScalingChain";
-import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
-
 
 /**
  * The chain at a person's lengths: each long bone's far joint scaled by its length's ratio, the digits' and toes' first joints and the
@@ -103,9 +107,7 @@ export function humanF1SegmentLengthsChain(
   // The thorax's children below suprasternale ride the trunk's wall, not suprasternale (`AutoMovieHumanF1TrunkLength.carry`), and the
   // whole figure stands on the floor (`stand`).
   return humanF1SegmentLengthsStand(
-    humanF1TrunkLengthCarry(
-      humanSegmentScalingChain(base, scales),
-    ),
+    humanF1TrunkLengthCarry(humanSegmentScalingChain(base, scales)),
   );
 }
 
@@ -126,9 +128,5 @@ function bone(name: string): [string, number] | null {
       : part === "distal"
         ? [digit, 1]
         : null;
-  return part === "middle"
-    ? [digit, 0]
-    : part === "distal"
-      ? [digit, 1]
-      : null;
+  return part === "middle" ? [digit, 0] : part === "distal" ? [digit, 1] : null;
 }

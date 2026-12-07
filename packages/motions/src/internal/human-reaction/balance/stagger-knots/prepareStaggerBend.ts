@@ -3,12 +3,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type {
   prepareHumanBalanceCentre,
 } from "../../../balance-reading/prepareHumanBalanceCentre";
-import {
-  prepareHumanTrunkPosePivot,
-} from "../../../trunk-pose/prepareHumanTrunkPosePivot";
 import {
   HUMAN_POSTURE_KNEE,
 } from "../../../body-kinematics/HUMAN_POSTURE_KNEE";
@@ -22,9 +20,12 @@ import {
   readStrikingEntryFeet,
 } from "../../../striking-target/readStrikingEntryFeet";
 import {
+  prepareHumanTrunkPosePivot,
+} from "../../../trunk-pose/prepareHumanTrunkPosePivot";
+import type { StaggerBendAxis } from "../StaggerBendAxis";
+import {
   STAGGER_REFERENCE_ANGLE,
 } from "../stagger-bounds/STAGGER_REFERENCE_ANGLE";
-import type { StaggerBendAxis } from "../StaggerBendAxis";
 
 /**
  * The centre of mass's shift per sine of the trunk's tilt about the hips.

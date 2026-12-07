@@ -1,8 +1,8 @@
-import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
+
+import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import type { IHumanFeatureTemplateLine } from "./IHumanFeatureTemplateLine";
 import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
-
 
 /**
  * Refuse a template whose numbers the laws cannot read.
@@ -24,7 +24,9 @@ export function humanFeatureTemplateAdmit(template: AutoMovieHumanFeatureTemplat
       throw new Error("feature template: the unequal sides of " + template.name + " would crease the bump along its centre line; they take a plateau");
   }
   if (template.through !== undefined) {
-    const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(template.through);
+    const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(
+      template.through,
+    );
     if (Math.abs(template.extent.along - centre.length / 2) > 1e-9 * centre.length)
       throw new Error("feature template: the along extent of " + template.name + " must be half its centre line's arc length");
   }

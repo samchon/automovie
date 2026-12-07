@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
-
 import { createVaseArchetype } from "../internal/container-geometry/createVaseArchetype";
+import type { AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
 
 /** Constructs an upright glass vase with a body grasp and supported interior. */
 export namespace AutoMovieArchetypeVase {

@@ -1,5 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanLadder, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPhasesRanged, IAutoMovieMotionHumanPropReader, IAutoMovieMotionManner, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanLadder,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesRanged,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionManner,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -8,8 +18,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import type { IAdmitted } from "./admit-ladder-climb/IAdmitted";
 import { admitLadderClimb } from "./admitLadderClimb";
-import { prepareRung } from "./human-ladder/prepareRung";
 import { RUNG } from "./human-ladder/RUNG";
+import { prepareRung } from "./human-ladder/prepareRung";
 import type { IPair } from "./ladder-access-rails/IPair";
 import type { IRail } from "./ladder-access-rails/IRail";
 import { prepareRead } from "./ladder-access-rails/prepareRead";
@@ -48,9 +58,7 @@ export function prepareLadderCourse(
     });
   const rails: IPair | undefined = grips === "rungs"
     ? undefined
-    : prepareRead(prop, prepareHumanFrame(ladder.frame))(
-        context.offset,
-      );
+    : prepareRead(prop, prepareHumanFrame(ladder.frame))(context.offset);
   if (grips === "rails" && rails === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -61,11 +69,7 @@ export function prepareLadderCourse(
     });
   const at: ReturnType<typeof prepareRung> =
     prepareRung(ladder);
-  const admitted: IAdmitted = admitLadderClimb(
-    context,
-    ladder,
-    count,
-  );
+  const admitted: IAdmitted = admitLadderClimb(context, ladder, count);
 
   const handGrips: Readonly<Record<AutoMovieHumanSide, readonly ILadderGrip[]>> = {
     left: handGripsFor("left"),

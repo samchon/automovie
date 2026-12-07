@@ -1,5 +1,9 @@
-import { AutoMovieEngineMatrix3, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix3,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IRecoveryInverseCameraChart } from "./IRecoveryInverseCameraChart";
 import type { IRecoveryPoseModel } from "./IRecoveryPoseModel";
 import type { IRecoveryPoseModelPose } from "./IRecoveryPoseModelPose";
@@ -63,12 +67,11 @@ export function createRecoveryPoseModel(
         pose.rotation,
       ),
     );
-  const matrices: number[][] = essentials.map(
-    (essential: number[]): number[] =>
-      AutoMovieEngineMatrix3.multiply(
-        inverseTranspose,
-        AutoMovieEngineMatrix3.multiply(essential, first.inverse),
-      ),
+  const matrices: number[][] = essentials.map((essential: number[]): number[] =>
+    AutoMovieEngineMatrix3.multiply(
+      inverseTranspose,
+      AutoMovieEngineMatrix3.multiply(essential, first.inverse),
+    ),
   );
   return { matrix: matrices[0]!, derivatives: matrices.slice(1), tangent };
 }

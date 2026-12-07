@@ -1,8 +1,15 @@
-import type { IAutoMovieSkeletonPoseResolution, IAutoMoviePose, IAutoMovieChainBone, IAutoMovieQuaternion, IAutoMovieJointPose, IAutoMovieBone } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import type {
+  IAutoMovieBone,
+  IAutoMovieChainBone,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieSkeletonPoseResolution,
+} from "@automovie/interface";
 
-import type { IProps } from "./IProps";
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { prepareComposer } from "../resolve-prepared-chain-lower/prepareComposer";
+import type { IProps } from "./IProps";
 
 /**
  * Recover an admitted chain's fixed frame, reusing a completed lower inverse

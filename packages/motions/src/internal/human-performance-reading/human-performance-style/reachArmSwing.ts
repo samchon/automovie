@@ -1,4 +1,7 @@
-import type { AutoMovieMotionHumanActionKey, IAutoMovieMotionHumanStyle } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionHumanStyle,
+} from "@automovie/interface";
 
 import type { IGaitParams } from "./IGaitParams";
 

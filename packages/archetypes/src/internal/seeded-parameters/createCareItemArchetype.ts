@@ -1,20 +1,12 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { admitVariantOption } from "./admitVariantOption";
-
-import { AutoMovieArchetypeComb } from "../../props/AutoMovieArchetypeComb";
-
-import { AutoMovieArchetypeLipstick } from "../../props/AutoMovieArchetypeLipstick";
-
-import { AutoMovieArchetypeShavingRazor } from "../../props/AutoMovieArchetypeShavingRazor";
-
-import { AutoMovieArchetypeSqueezeTube } from "../../props/AutoMovieArchetypeSqueezeTube";
-
-import { AutoMovieArchetypeTissue } from "../../props/AutoMovieArchetypeTissue";
-
-import { AutoMovieArchetypeToothbrush } from "../../props/AutoMovieArchetypeToothbrush";
-
 import { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
+import { AutoMovieArchetypeComb } from "../../props/AutoMovieArchetypeComb";
+import { AutoMovieArchetypeLipstick } from "../../props/AutoMovieArchetypeLipstick";
+import { AutoMovieArchetypeShavingRazor } from "../../props/AutoMovieArchetypeShavingRazor";
+import { AutoMovieArchetypeSqueezeTube } from "../../props/AutoMovieArchetypeSqueezeTube";
+import { AutoMovieArchetypeTissue } from "../../props/AutoMovieArchetypeTissue";
+import { AutoMovieArchetypeToothbrush } from "../../props/AutoMovieArchetypeToothbrush";
+import { admitVariantOption } from "./admitVariantOption";
 
 /** Build the personal-care prop selected by a saved recipe. */
 export function createCareItemArchetype(

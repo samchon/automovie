@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
+import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 import type { PrepareHumanFootPivotPivot } from "./PrepareHumanFootPivotPivot";
+import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 
 /**
  * Prepare rigid sole geometry for repeated pitch trials under one fixed

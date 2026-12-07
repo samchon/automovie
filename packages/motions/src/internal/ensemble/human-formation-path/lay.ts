@@ -1,13 +1,23 @@
-import { AutoMovieEngineMotionTrajectory, AutoMovieEngineKeyframeSearch, AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanFormationPath, IAutoMovieVector3, IAutoMovieSpeedProfile, IAutoMovieMotionHumanFormationSpeed, IAutoMovieMotionHumanFormationHeading } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionTrajectory,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanFormationHeading,
+  IAutoMovieMotionHumanFormationPath,
+  IAutoMovieMotionHumanFormationSpeed,
+  IAutoMovieSpeedProfile,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ILaid as IHumanFormationPathLaid } from "./ILaid";
-import type { IStretchLeg } from "./IStretchLeg";
-import { refuse } from "./refuse";
-import type { IStretch } from "./IStretch";
-import { normalizeSpeed } from "./normalizeSpeed";
-import { normalizeHeading } from "./normalizeHeading";
 import type { ILayResult } from "./ILayResult";
+import type { IStretch } from "./IStretch";
+import type { IStretchLeg } from "./IStretchLeg";
+import { normalizeHeading } from "./normalizeHeading";
+import { normalizeSpeed } from "./normalizeSpeed";
+import { refuse } from "./refuse";
 
 /*
  * A path frame laid out on the film clock: where its origin is and which way it

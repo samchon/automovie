@@ -1,7 +1,14 @@
-import type { IAutoMovieMotionCycle, IAutoMovieMotionEntityReader, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionEntityReader,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareRideSite } from "./prepareRideSite";
 import { mean } from "./mean";
+import { prepareRideSite } from "./prepareRideSite";
 
 /**
  * Prepare the world frame a carried base rides at a film second: the site, the

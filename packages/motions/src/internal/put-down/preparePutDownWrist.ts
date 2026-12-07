@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -12,21 +17,17 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
-import type { IPutDownWrist } from "./IPutDownWrist";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmReachAttitude } from "../arm-joint-range/prepareHumanArmReachAttitude";
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
-import { preparePutDownTarget } from "./preparePutDownTarget";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { PUT_DOWN_HEADINGS } from "./PUT_DOWN_HEADINGS";
 import { prepareReaches as pickUpPosturePrepareReaches } from "../pickup/pick-up-posture/prepareReaches";
+import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
+import type { IPutDownWrist } from "./IPutDownWrist";
+import { PUT_DOWN_HEADINGS } from "./PUT_DOWN_HEADINGS";
+import { preparePutDownTarget } from "./preparePutDownTarget";
 
 /**
  * The wrist a put down lays its prop with: the rigid hand-to-prop offset the

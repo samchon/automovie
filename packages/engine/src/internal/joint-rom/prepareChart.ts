@@ -1,22 +1,28 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieRestFrame, IAutoMovieSwivelArcs } from "@automovie/interface";
-import type { IChart } from "./IChart";
-import type { IRefused } from "./IRefused";
-import type { IReading } from "./IReading";
-import { PIECE } from "./PIECE";
-import { TURN } from "./TURN";
-import { MARGIN } from "./MARGIN";
-import { SWIVEL_READING_AXES } from "../kinematics/swivel-readings/SWIVEL_READING_AXES";
-import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
-import { swivelReadingInterval } from "../kinematics/swivel-readings/swivelReadingInterval";
-import type { SwivelReadInput } from "../kinematics/swivel-readings/SwivelReadInput";
-import { prepareSwivelReadingBounds } from "../kinematics/swivel-readings/prepareSwivelReadingBounds";
-import { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMovieRestFrame,
+  IAutoMovieSwivelArcs,
+} from "@automovie/interface";
+
 import type { ISwivelReadingCone } from "../kinematics/swivel-readings/ISwivelReadingCone";
-import { arcAboveMargin } from "../swivel-arcs/arcAboveMargin";
-import { unionArcs } from "../swivel-arcs/unionArcs";
-import { prepareArcsCover } from "../swivel-arcs/prepareArcsCover";
+import { SWIVEL_READING_AXES } from "../kinematics/swivel-readings/SWIVEL_READING_AXES";
+import type { SwivelReadInput } from "../kinematics/swivel-readings/SwivelReadInput";
+import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
 import { prepareSwivelConeExceeded } from "../kinematics/swivel-readings/prepareSwivelConeExceeded";
 import { prepareSwivelConeWithin } from "../kinematics/swivel-readings/prepareSwivelConeWithin";
+import { prepareSwivelReadingBounds } from "../kinematics/swivel-readings/prepareSwivelReadingBounds";
+import { swivelReadingInterval } from "../kinematics/swivel-readings/swivelReadingInterval";
+import { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
+import { arcAboveMargin } from "../swivel-arcs/arcAboveMargin";
+import { prepareArcsCover } from "../swivel-arcs/prepareArcsCover";
+import { unionArcs } from "../swivel-arcs/unionArcs";
+import type { IChart } from "./IChart";
+import type { IReading } from "./IReading";
+import type { IRefused } from "./IRefused";
+import { MARGIN } from "./MARGIN";
+import { PIECE } from "./PIECE";
+import { TURN } from "./TURN";
 
 /*
  * Prepare one chart of a box: each limited axis with its bounds.
@@ -67,21 +73,11 @@ export function prepareChart(
       }
     if (cone === null) return unionArcs(arcs);
     const covered: (low: number, high: number) => boolean =
-      prepareArcsCover(
-        unionArcs(arcs),
-      );
+      prepareArcsCover(unionArcs(arcs));
     const exceeded: (low: number, high: number) => boolean =
-      prepareSwivelConeExceeded(
-        cone,
-        alternate,
-        MARGIN,
-      );
+      prepareSwivelConeExceeded(cone, alternate, MARGIN);
     const within: (low: number, high: number) => boolean =
-      prepareSwivelConeWithin(
-        cone,
-        alternate,
-        MARGIN,
-      );
+      prepareSwivelConeWithin(cone, alternate, MARGIN);
 
     // The cone's refused pieces by interval bisection on the piece grid
     // (branch and bound, Moore 1966, "Interval Analysis"): an interval the

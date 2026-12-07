@@ -1,14 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { pointEquineBodyPose } from "../equine-body-placement/pointEquineBodyPose";
 import { turnEquineBodyPose } from "../equine-body-placement/turnEquineBodyPose";
-import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
 import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsPlan";
+import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
 import { headingEquineStanceSupport } from "../equine-footing/headingEquineStanceSupport";
 import { placedEquineStanceSupport } from "../equine-footing/placedEquineStanceSupport";
 import { ZERO } from "../world-axes/ZERO";
@@ -22,9 +26,7 @@ export function shakeEquineComfortRows<Id extends string, D extends string>(
   start: IEquineStanceRowsState,
   cue: AutoMovieArchetypeEquineComfortCue.IShake,
 ): IEquineStanceRowsPlan {
-  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(
-    start.trunk,
-  );
+  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(start.trunk);
   const pivot: IAutoMovieVector3 = pointEquineBodyPose(
     start.trunk,
     AutoMovieEngineVector3.scale(

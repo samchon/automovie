@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { ROWING_MACHINE_BANDS } from "../internal/training-apparatus/ROWING_MACHINE_BANDS";
 import { ROWING_MACHINE_GRIP } from "../internal/training-apparatus/ROWING_MACHINE_GRIP";
 import { ROWING_MACHINE_LEGS } from "../internal/training-apparatus/ROWING_MACHINE_LEGS";

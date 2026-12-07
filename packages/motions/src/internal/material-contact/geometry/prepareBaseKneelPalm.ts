@@ -27,33 +27,33 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanReachTrajectoryArm } from "../../reach-placement/prepareHumanReachTrajectoryArm";
-import {
-  prepareHumanTrunkPoseHingeWithin,
-} from "../../trunk-pose/prepareHumanTrunkPoseHingeWithin";
-import { prepareHumanTrunkPoseLean } from "../../trunk-pose/prepareHumanTrunkPoseLean";
-import { joinHumanParts } from "../../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
-import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
-import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../arm-clearance/HumanArmClearance";
-import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
-import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../../../authoring/AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
-import type { admitBasePhaseSupport } from "../../phase-clock/admitBasePhaseSupport";
-import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
+import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../arm-clearance/HumanArmClearance";
+import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanStance } from "../../foot-support/prepareReadHumanStance";
-import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-import { LEGS } from "./LEGS";
+import { joinHumanParts } from "../../part-composition/joinHumanParts";
+import type { admitBasePhaseSupport } from "../../phase-clock/admitBasePhaseSupport";
+import { prepareHumanReachTrajectoryArm } from "../../reach-placement/prepareHumanReachTrajectoryArm";
+import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
+import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
+import {
+  prepareHumanTrunkPoseHingeWithin,
+} from "../../trunk-pose/prepareHumanTrunkPoseHingeWithin";
+import { prepareHumanTrunkPoseLean } from "../../trunk-pose/prepareHumanTrunkPoseLean";
 import { ATTITUDE } from "./ATTITUDE";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
+import { LEGS } from "./LEGS";
 import { prepareGroundPoint } from "./prepareGroundPoint";
+import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
+import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
 import { refusal } from "./refusal";
 
 /**
@@ -100,7 +100,10 @@ export function prepareBaseKneelPalm<Instant extends string>(
       "the palm site has no finite receiving face",
       "give the surface a finite outline or positive width and depth");
   const normal: IAutoMovieVector3 =
-    AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, HUMAN_MATERIAL_CONTACT_NORMAL);
+    AutoMovieEngineQuaternion.rotateVector(
+      face.frame.rotation,
+      HUMAN_MATERIAL_CONTACT_NORMAL,
+    );
   if (normal.y < Math.cos(ATTITUDE) ||
       Math.abs(face.frame.position.y - height) > AutoMovieEngineFilmTolerance.RIGID ||
       face.outline.some((point): boolean => Math.abs(

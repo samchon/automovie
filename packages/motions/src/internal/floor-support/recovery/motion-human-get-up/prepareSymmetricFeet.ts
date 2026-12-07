@@ -1,19 +1,20 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineBoneIndex,
-} from "@automovie/engine";
-import type { FootTargets } from "./FootTargets";
+
+import { HUMAN_BONES_TOES } from "../../../body-kinematics/HUMAN_BONES_TOES";
+import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../../../body-kinematics/prepareResolveHumanPosture";
-import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
-import { HUMAN_BONES_TOES } from "../../../body-kinematics/HUMAN_BONES_TOES";
 import { GET_UP_POSES } from "../GET_UP_POSES";
+import type { FootTargets } from "./FootTargets";
 
 /**
  * Place the feet at the sitting key's centre with the quiet stance's

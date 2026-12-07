@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanFreedomChoice } from "@automovie/interface";
+
 import { HUMAN_FREEDOM_CHOICE_EXACT } from "./HUMAN_FREEDOM_CHOICE_EXACT";
 import { HUMAN_FREEDOM_CHOICE_FITS } from "./HUMAN_FREEDOM_CHOICE_FITS";
 import { HUMAN_FREEDOM_CHOICE_REFINE } from "./HUMAN_FREEDOM_CHOICE_REFINE";

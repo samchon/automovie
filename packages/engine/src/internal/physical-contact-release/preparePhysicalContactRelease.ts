@@ -1,4 +1,8 @@
-import type { IAutoMovieContactReceipt, IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
+import type {
+  IAutoMovieContactReceipt,
+  IAutoMoviePhysicalSimulationInput,
+} from "@automovie/interface";
+
 import type { IPhysicalContactRelease } from "./IPhysicalContactRelease";
 
 /** Bind a body's solver-contact policy and inclusive release window. */

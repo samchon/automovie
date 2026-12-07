@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftViewRead, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieLoftViewRead,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
 
 /**
  * Copy exact endpoint inputs, never round-tripping them through the transform.

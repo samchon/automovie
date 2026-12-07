@@ -1,12 +1,17 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieIntent, IAutoMovieMotionHumanSegment, IAutoMovieScheduleAlignment, IAutoMovieScheduleCue } from "@automovie/interface";
+import type {
+  IAutoMovieIntent,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieScheduleAlignment,
+  IAutoMovieScheduleCue,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
-import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
+import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-
+import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
 import { prepareLead } from "./prepare-human-schedule-alignment/prepareLead";
 
 /**

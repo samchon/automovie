@@ -9,27 +9,27 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanCurve } from "./prepareHumanCurve";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanFootPedalTiming } from "../instrument-performance/prepareHumanFootPedalTiming";
+import { prepareHumanFootPedalTransfer } from "../instrument-performance/prepareHumanFootPedalTransfer";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFootPedalTiming } from "../instrument-performance/prepareHumanFootPedalTiming";
-import { prepareHumanFootPedalTransfer } from "../instrument-performance/prepareHumanFootPedalTransfer";
+import type { IPlacement } from "./prepare-human-foot-pedal/IPlacement";
+import type { IPlate } from "./prepare-human-foot-pedal/IPlate";
+import type { IPlateFrame } from "./prepare-human-foot-pedal/IPlateFrame";
+import type { IRocker } from "./prepare-human-foot-pedal/IRocker";
+import type { IStop } from "./prepare-human-foot-pedal/IStop";
+import type { ITimePlacement } from "./prepare-human-foot-pedal/ITimePlacement";
+import type { ITimeTravel } from "./prepare-human-foot-pedal/ITimeTravel";
+import type { ITravelStation } from "./prepare-human-foot-pedal/ITravelStation";
 import { midpoint } from "./prepare-human-foot-pedal/midpoint";
 import { preparePedalLeg } from "./prepare-human-foot-pedal/preparePedalLeg";
 import { preparePlate } from "./prepare-human-foot-pedal/preparePlate";
 import { prepareRocker } from "./prepare-human-foot-pedal/prepareRocker";
-import type { ITimeTravel } from "./prepare-human-foot-pedal/ITimeTravel";
-import type { IStop } from "./prepare-human-foot-pedal/IStop";
-import type { ITravelStation } from "./prepare-human-foot-pedal/ITravelStation";
-import type { ITimePlacement } from "./prepare-human-foot-pedal/ITimePlacement";
-import type { IPlacement } from "./prepare-human-foot-pedal/IPlacement";
-import type { IPlateFrame } from "./prepare-human-foot-pedal/IPlateFrame";
-import type { IPlate } from "./prepare-human-foot-pedal/IPlate";
-import type { IRocker } from "./prepare-human-foot-pedal/IRocker";
+import { prepareHumanCurve } from "./prepareHumanCurve";
 
 /** Plan the pedal coordinate and the corresponding foot rocker on one clock. */
 export function prepareHumanFootPedal<Instant extends string>(

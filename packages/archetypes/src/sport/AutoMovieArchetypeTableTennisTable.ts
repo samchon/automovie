@@ -1,5 +1,4 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { TABLE_TENNIS_TABLE_HEIGHT } from "../internal/racquet-geometry/TABLE_TENNIS_TABLE_HEIGHT";
 import { TABLE_TENNIS_TABLE_LENGTH } from "../internal/racquet-geometry/TABLE_TENNIS_TABLE_LENGTH";
 import { TABLE_TENNIS_TABLE_NET } from "../internal/racquet-geometry/TABLE_TENNIS_TABLE_NET";

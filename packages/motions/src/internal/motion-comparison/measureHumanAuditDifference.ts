@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import { mirrorHumanBone } from "../bone-symmetry/mirrorHumanBone";
+import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 
 /** Compare displayed joint centres over the common duration.
  *

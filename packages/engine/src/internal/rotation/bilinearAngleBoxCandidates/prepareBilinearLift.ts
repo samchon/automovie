@@ -1,8 +1,8 @@
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
+import { prepareNearestAngleAlias } from "../rotationOperations/prepareNearestAngleAlias";
 import type { IBilinearLift } from "./IBilinearLift";
 import { narrowBilinearRange } from "./narrowBilinearRange";
-import { prepareNearestAngleAlias } from "../rotationOperations/prepareNearestAngleAlias";
 
 /**
  * Prepare one axis, then one clipped reference coordinate on it, for the

@@ -1,16 +1,29 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3, AutoMovieEngineBoneIndex, AutoMovieEngineMotionBound, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieVector3, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionBound,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanFlightIncoming } from "../prepareHumanFlightIncoming";
-
-import type { IPreparedDive as IPrepareHumanFlightDiveLineupPreparedDive } from "./IPreparedDive";
-import { MARKERS as PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS } from "./MARKERS";
 import type { IHipOffset as IPrepareHumanFlightDiveLineupHipOffset } from "./IHipOffset";
-import { prepareHipOffset } from "./prepareHipOffset";
-import { direct as prepareHumanFlightDiveLineupDirect } from "./direct";
-import { prepareLineupReader } from "./prepareLineupReader";
+import type { IPreparedDive as IPrepareHumanFlightDiveLineupPreparedDive } from "./IPreparedDive";
 import type { ISpan as IPrepareHumanFlightDiveLineupSpan } from "./ISpan";
+import { MARKERS as PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS } from "./MARKERS";
+import { direct as prepareHumanFlightDiveLineupDirect } from "./direct";
+import { prepareHipOffset } from "./prepareHipOffset";
+import { prepareLineupReader } from "./prepareLineupReader";
 import { refuse as prepareHumanFlightDiveLineupRefuse } from "./refuse";
 
 /** Bind direct airborne shape keys to the measured hands-first entry path. */
@@ -28,7 +41,10 @@ export function prepare(
     body,
     PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS,
   );
-  const offset: IPrepareHumanFlightDiveLineupHipOffset = prepareHipOffset(body, assemble);
+  const offset: IPrepareHumanFlightDiveLineupHipOffset = prepareHipOffset(
+    body,
+    assemble,
+  );
   const incoming: ReturnType<typeof prepareHumanFlightIncoming> = prepareHumanFlightIncoming(
     context,
     release,
@@ -40,12 +56,16 @@ export function prepare(
     takeoff,
     velocity,
   });
-  const shape: IAutoMovieMotionHumanPosture = prepareHumanFlightDiveLineupDirect(entry.posture);
+  const shape: IAutoMovieMotionHumanPosture = prepareHumanFlightDiveLineupDirect(
+    entry.posture,
+  );
   const finalOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     shape.root,
     entry.hips,
   );
-  const longest: number = Math.max(...PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS.map(lever));
+  const longest: number = Math.max(
+    ...PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS.map(lever),
+  );
   return {
     entry,
     prepareLineup: prepareLineupReader(

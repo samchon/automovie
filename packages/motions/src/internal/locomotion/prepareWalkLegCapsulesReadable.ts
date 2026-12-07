@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IWalkLegCapsulesReadable } from "./IWalkLegCapsulesReadable";
 import { reference as autoMovieMotionHumanAuditTangleModelReference } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/reference";
+import type { IWalkLegCapsulesReadable } from "./IWalkLegCapsulesReadable";
 
 /**
  * The probes of segment `i` the audit reads in segment `j`: those with a

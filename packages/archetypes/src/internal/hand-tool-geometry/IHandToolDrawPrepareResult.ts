@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import type { HandToolDrawAffordance } from "./HandToolDrawAffordance";
 import type { HandToolDrawBands } from "./HandToolDrawBands";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";

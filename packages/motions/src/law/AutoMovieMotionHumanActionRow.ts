@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
+
 import { actionRowOf } from "../internal/action-row/actionRowOf";
 
 /** Derive named authoring rows from existing action laws. */

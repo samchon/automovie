@@ -3,8 +3,8 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
 
+import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
 import type { IEquineFootworkSlide } from "./IEquineFootworkSlide";
 
 /**

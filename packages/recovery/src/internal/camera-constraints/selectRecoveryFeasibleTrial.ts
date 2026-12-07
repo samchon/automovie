@@ -1,8 +1,8 @@
 import type {
   IAutoMovieRecoveryFeasibleCandidate,
   IAutoMovieRecoveryFeasibleProblem,
-  IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoveryFeasibleTrialSelection,
+  IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoverySqpArc,
 } from "@automovie/interface";
 
@@ -49,11 +49,10 @@ export function selectRecoveryFeasibleTrial<State>(
     trials.work += trialWork;
     used++;
     trials[path]++;
-    const increment: number[] = step.map(
-      (value: number, at: number): number =>
-        correction === null
-          ? amount * value
-          : amount * value + amount * amount * correction[at]!,
+    const increment: number[] = step.map((value: number, at: number): number =>
+      correction === null
+        ? amount * value
+        : amount * value + amount * amount * correction[at]!,
     );
     const trial: State = problem.retract(state, increment);
     const trialCost: number | null = problem.evaluate(trial);

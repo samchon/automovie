@@ -1,17 +1,35 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSurface, IAutoMovieMotionHumanSurfaceSnowGlide, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSurface,
+  IAutoMovieMotionHumanSurfaceSnowGlide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanSurfaceGlide } from "./prepareHumanSurfaceGlide";
-import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
 import { prepareSwungArms } from "../carrier-support/prepareSwungArms";
+import { FORWARD } from "../reference-frames/FORWARD";
 import { admitSnowGlide } from "../snow/admitSnowGlide";
 import type { IPivots } from "./planSnowGlide-operations/IPivots";
-import { FORWARD } from "../reference-frames/FORWARD";
 import { byShare } from "./planSnowGlide-operations/byShare";
+import { prepareHumanSurfaceGlide } from "./prepareHumanSurfaceGlide";
+import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
 
 /**
  * Turn on the selected ski edges or use a Nordic pole and opposite ski on the
@@ -33,7 +51,9 @@ export function planSnowGlide(
   if (params.type === "alpine")
     admitSnowGlide(params.duration, params.edgeTransfer);
 
-  const base: IAutoMovieMotionHumanActionPlan = prepareHumanSurfaceGlide(context);
+  const base: IAutoMovieMotionHumanActionPlan = prepareHumanSurfaceGlide(
+    context,
+  );
   if (params.type === "plain") return unaccompanied(base);
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk

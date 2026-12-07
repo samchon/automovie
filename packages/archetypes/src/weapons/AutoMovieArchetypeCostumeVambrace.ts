@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-
 import { createCostumeVambraceArchetype } from "../internal/costume-fittings/createCostumeVambraceArchetype";
+import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
 /** Public operations for Auto Movie Archetype Costume Vambrace. */
 export namespace AutoMovieArchetypeCostumeVambrace {

@@ -1,18 +1,28 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBearing, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanEffectorGoal, AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { bearingLoad } from "./bearingLoad";
-import { windowPart } from "./windowPart";
 import { holdingSide } from "./holdingSide";
-import { siteOf } from "./siteOf";
-import { windowKind } from "./windowKind";
-import { supportOf } from "./supportOf";
 import { roleOf } from "./roleOf";
+import { siteOf } from "./siteOf";
+import { supportOf } from "./supportOf";
+import { windowKind } from "./windowKind";
+import { windowPart } from "./windowPart";
 
 /**
  * Put a body part on a surface and let it carry weight there over a window:

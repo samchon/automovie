@@ -1,8 +1,13 @@
-import type { IAutoMovieHumanBodyLane, IAutoMovieHumanBodySources, IAutoMovieHumanTrunkBuild, IAutoMovieLoftContract } from "@automovie/interface";
-import { humanBodyPreparationBodyInput } from "./humanBodyPreparationBodyInput";
+import type {
+  IAutoMovieHumanBodyLane,
+  IAutoMovieHumanBodySources,
+  IAutoMovieHumanTrunkBuild,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
+
 import { humanTrunkBuildDefine } from "../../trunk/trunk-build/humanTrunkBuildDefine";
 import { humanTrunkBuildWithHead } from "../../trunk/trunk-build/humanTrunkBuildWithHead";
-
+import { humanBodyPreparationBodyInput } from "./humanBodyPreparationBodyInput";
 
 /** The production's two original tape passes, without raw lofts or face composition. */
 export function humanBodyPreparationTrunkSource(

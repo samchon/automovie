@@ -1,13 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanMeasureFailure } from "@automovie/interface";
-import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
-import type { IPlannedWalk } from "../walk-footprints/IPlannedWalk";
-import { planHumanWalk } from "../walk-footprints/planHumanWalk";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStepShuffleLocomotion } from "../locomotion-shuffle/prepareStepShuffleLocomotion";
 import type { IStepLocomotion as IPrepareStepLocomotionStepLocomotion } from "../step-authoring/prepare-step-locomotion/IStepLocomotion";
 import { prepare as prepareStepLocomotionPrepare } from "../step-authoring/prepare-step-locomotion/prepare";
-
+import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
+import type { IPlannedWalk } from "../walk-footprints/IPlannedWalk";
+import { planHumanWalk } from "../walk-footprints/planHumanWalk";
 import { measureStepped } from "./measureStepped";
 
 /**

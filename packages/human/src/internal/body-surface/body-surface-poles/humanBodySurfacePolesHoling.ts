@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import { humanBodyRootsPrepareInside } from "../../root-attachment/body-roots/humanBodyRootsPrepareInside";
 import { humanBodyRootsPrepareStation } from "../../root-attachment/body-roots/humanBodyRootsPrepareStation";
 

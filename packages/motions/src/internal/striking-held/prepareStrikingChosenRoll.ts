@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanStrikingRoll,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
 import { prepareStrikingReachMiss } from "./prepareStrikingReachMiss";
@@ -40,8 +41,7 @@ export function prepareStrikingChosenRoll(
               typeof posture === "function" ? posture(posed) : posture;
             return [miss(posed, current)];
           } catch (error) {
-            if (error instanceof AutoMovieMotionHumanRefusal)
-              return [Infinity];
+            if (error instanceof AutoMovieMotionHumanRefusal) return [Infinity];
             throw error;
           }
         },

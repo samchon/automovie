@@ -1,15 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-import { handleHandToolDraw } from "./handleHandToolDraw";
-import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
-import { prepareHandToolDraw } from "./prepareHandToolDraw";
-
 import { AutoMovieArchetypeScrewdriver } from "../../props/AutoMovieArchetypeScrewdriver";
+import type { IHandToolDrawParams } from "./IHandToolDrawParams";
+import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
+import { handleHandToolDraw } from "./handleHandToolDraw";
+import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 /** Build a screwdriver with its handle from Y zero and shank along `+Y`. */
 export function createScrewdriverArchetype(
@@ -27,10 +24,10 @@ export function createScrewdriverArchetype(
     d,
   }: IHandToolDrawPrepareResult<"screwdriver", AutoMovieArchetypeScrewdriver.Affordance> =
     prepareHandToolDraw<"screwdriver", AutoMovieArchetypeScrewdriver.Affordance>(
-    "screwdriver",
-    params,
-    seed,
-  );
+      "screwdriver",
+      params,
+      seed,
+    );
   const length: number = d.length;
   const radius: number = d.gripDiameter / 2;
 

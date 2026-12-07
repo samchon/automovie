@@ -1,4 +1,3 @@
-
 export interface IHeldFormationSegment<State> {
   start: number;
   end: number;

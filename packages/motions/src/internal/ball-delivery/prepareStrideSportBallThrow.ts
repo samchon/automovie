@@ -7,7 +7,7 @@ import type {
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IStrideSportBallThrow } from "./IStrideSportBallThrow";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanCustody,
@@ -19,6 +19,7 @@ import {
   AutoMovieMotionHumanStep,
 } from "../../authoring";
 import { AutoMovieMotionHumanRefusal } from "../../law";
+import type { IStrideSportBallThrow } from "./IStrideSportBallThrow";
 import type { Instant } from "./prepare-stride-sport-ball-throw/Instant";
 
 /** Compose the stride, arm delivery and spherical release on one clock. */

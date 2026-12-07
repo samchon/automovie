@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IWornPropDrawParams } from "../internal/wearable-geometry/IWornPropDrawParams";
-
 import { createSpectaclesArchetype } from "../internal/wearable-geometry/createSpectaclesArchetype";
 
 /** Constructs spectacles with a front bridge pinch and rear nose socket. */

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBend } from "@automovie/interface";
+
 import type { Moved } from "./Moved";
 
 /**

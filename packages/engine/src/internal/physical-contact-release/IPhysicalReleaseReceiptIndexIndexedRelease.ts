@@ -1,4 +1,5 @@
 import type { IAutoMovieContactReceipt } from "@automovie/interface";
+
 import type { preparePhysicalContactRelease } from "./preparePhysicalContactRelease";
 
 export interface IPhysicalReleaseReceiptIndexIndexedRelease {

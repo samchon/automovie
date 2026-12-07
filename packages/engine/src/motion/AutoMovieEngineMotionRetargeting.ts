@@ -1,10 +1,19 @@
-import { type IAutoMoviePreserveRetargetContacts, IAutoMovieMotion, type IAutoMovieHumanoidRetargetProps, type IAutoMovieHumanoidRetargetResult, type IAutoMovieRetargetContactProps, type IAutoMovieViolationAppendRangeSink, type IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import type { IAutoMovieEngineMotionRetargetChains } from "./IAutoMovieEngineMotionRetargetChains";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import {
+  IAutoMovieMotion,
+  type IAutoMovieHumanoidRetargetProps,
+  type IAutoMovieHumanoidRetargetResult,
+  type IAutoMovieMotionPreparationSuccess,
+  type IAutoMoviePreserveRetargetContacts,
+  type IAutoMovieRetargetContactProps,
+  type IAutoMovieViolationAppendRangeSink,
+} from "@automovie/interface";
+
 import { prepareRetargetChains } from "../internal/motion-retargeting/prepareRetargetChains";
 import { retargetingPreparePreserveRetargetContacts } from "../internal/motion-retargeting/retargetingPreparePreserveRetargetContacts";
 import { retargetingRetargetHumanoidMotion } from "../internal/motion-retargeting/retargetingRetargetHumanoidMotion";
 import { retargetingValidateRetargetContacts } from "../internal/motion-retargeting/retargetingValidateRetargetContacts";
+import type { IAutoMovieEngineMotionRetargetChains } from "./IAutoMovieEngineMotionRetargetChains";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /** Public operations for Auto Movie Engine Motion Retargeting. */
 export namespace AutoMovieEngineMotionRetargeting {

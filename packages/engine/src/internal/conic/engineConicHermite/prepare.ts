@@ -1,4 +1,9 @@
-import type { IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConicFieldJet,
+  IAutoMovieConicHermite,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { curvature } from "../engineConicArcField/curvature";
 import { end } from "../engineConicPreparation/end";
 

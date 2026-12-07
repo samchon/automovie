@@ -1,19 +1,23 @@
-import type { IAutoMovieQuaternion, IAutoMovieResolvedJointAngles, IAutoMovieHingedArmSwivel } from "@automovie/interface";
+import type {
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+} from "@automovie/interface";
+
 import { AutoMovieEngineHingedArmSwivel } from "../../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwivelJointReadings } from "../../../kinematics/AutoMovieEngineSwivelJointReadings";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRomTolerance } from "../../../rom/AutoMovieEngineRomTolerance";
-
-import type { IProps as IFitHingedClosedRootsProps } from "./IProps";
-import type { IRequest as IFitHingedClosedRootsRequest } from "./IRequest";
-import type { ISolved as IFitHingedClosedRootsSolved } from "./ISolved";
-import type { IPropsEnd as IFitHingedClosedRootsPropsEnd } from "./IPropsEnd";
-import { prepareRoots } from "./prepareRoots";
-import { prepareHolds } from "./prepareHolds";
-import { SAMPLES } from "./SAMPLES";
 import type { ICandidate } from "./ICandidate";
+import type { IProps as IFitHingedClosedRootsProps } from "./IProps";
+import type { IPropsEnd as IFitHingedClosedRootsPropsEnd } from "./IPropsEnd";
+import type { IRequest as IFitHingedClosedRootsRequest } from "./IRequest";
 import type { IScore as IFitHingedClosedRootsScore } from "./IScore";
+import type { ISolved as IFitHingedClosedRootsSolved } from "./ISolved";
+import { SAMPLES } from "./SAMPLES";
+import { prepareHolds } from "./prepareHolds";
+import { prepareRoots } from "./prepareRoots";
 
 /**
  * Answer a hinged fit that asks an effector rotation from the swivels its

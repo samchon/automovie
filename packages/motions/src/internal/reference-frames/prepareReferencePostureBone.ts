@@ -6,6 +6,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
 
 /** Resolve one named bone in the current posture. */

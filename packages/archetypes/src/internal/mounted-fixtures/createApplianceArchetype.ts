@@ -1,6 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { APPLIANCE_PRODUCERS } from "./APPLIANCE_PRODUCERS";
 
 /** Read a saved appliance recipe and call the corresponding fixed producer. */

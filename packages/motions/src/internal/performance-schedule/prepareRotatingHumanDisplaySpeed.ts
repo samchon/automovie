@@ -1,5 +1,16 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineMotionBound } from "@automovie/engine";
-import type { IAutoMovieBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanPreparedRoot, IAutoMovieMotionHumanSegment, IAutoMovieMotionInterval, IAutoMovieMotionLinearSpeedBound, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionBound,
+} from "@automovie/engine";
+import type {
+  IAutoMovieBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionLinearSpeedBound,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { translationSpeed } from "./prepare-rotating-human-display-speed/translationSpeed";
 import { yawRate } from "./prepare-rotating-human-display-speed/yawRate";

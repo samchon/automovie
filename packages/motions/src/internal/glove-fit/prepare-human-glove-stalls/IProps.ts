@@ -1,4 +1,12 @@
-import type { IAutoMovieMotionHumanReach, AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanGloveMaterialKey } from "../IHumanGloveMaterialKey";
 import type { IHumanGloveProbe } from "../IHumanGloveProbe";
 

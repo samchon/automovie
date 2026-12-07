@@ -4,11 +4,12 @@ import type {
   IAutoMovieMark,
 } from "@automovie/interface";
 import type * as THREE from "three";
-import { createInspectionMarkCoverageKey } from "../internal/diagnostic-overlays/createInspectionMarkCoverageKey";
+
 import { chooseInspectionMarks } from "../internal/diagnostic-overlays/chooseInspectionMarks";
+import { createInspectionMarkCoverageKey } from "../internal/diagnostic-overlays/createInspectionMarkCoverageKey";
 import { mergeInspectionLegends } from "../internal/diagnostic-overlays/mergeInspectionLegends";
-import { selectInspectionDiagnostics } from "../internal/diagnostic-overlays/selectInspectionDiagnostics";
 import { reduceInspectionEpisodes } from "../internal/diagnostic-overlays/reduceInspectionEpisodes";
+import { selectInspectionDiagnostics } from "../internal/diagnostic-overlays/selectInspectionDiagnostics";
 
 /** Public operations for Auto Movie Render Inspection Marks. */
 export namespace AutoMovieRenderInspectionMarks {

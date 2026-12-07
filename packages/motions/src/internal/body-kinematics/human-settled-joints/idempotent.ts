@@ -1,8 +1,9 @@
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieBone,
   IAutoMovieJointConstraint,
 } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+
 import { holdsZero } from "./holdsZero";
 
 /**

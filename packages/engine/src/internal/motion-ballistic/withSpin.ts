@@ -8,5 +8,8 @@ export function withSpin(
   spinAt: ((t: number) => IAutoMovieVector3) | undefined,
 ): (t: number) => AutoMovieEngineMotionBallistic.IState {
   if (spinAt === undefined) return translation;
-  return (t: number): AutoMovieEngineMotionBallistic.IState => ({ ...translation(t), angular: spinAt(t) });
+  return (t: number): AutoMovieEngineMotionBallistic.IState => ({
+    ...translation(t),
+    angular: spinAt(t),
+  });
 }

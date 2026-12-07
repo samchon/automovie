@@ -1,4 +1,7 @@
-import type { IAutoMoviePatternCandidate, IAutoMoviePatternPoint } from "@automovie/interface";
+import type {
+  IAutoMoviePatternCandidate,
+  IAutoMoviePatternPoint,
+} from "@automovie/interface";
 
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 

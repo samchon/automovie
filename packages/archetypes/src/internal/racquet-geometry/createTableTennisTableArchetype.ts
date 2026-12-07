@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeTableTennisTable } from "../../sport/AutoMovieArchetypeTableTennisTable";
 import { TABLE_TENNIS_TABLE_HEIGHT } from "./TABLE_TENNIS_TABLE_HEIGHT";
 import { TABLE_TENNIS_TABLE_LENGTH } from "./TABLE_TENNIS_TABLE_LENGTH";
@@ -44,11 +40,7 @@ export function createTableTennisTableArchetype(
       top,
       TABLE_TENNIS_TABLE_LENGTH,
     ),
-    AutoMovieEngineVector3.create(
-      0,
-      TABLE_TENNIS_TABLE_HEIGHT - top / 2,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, TABLE_TENNIS_TABLE_HEIGHT - top / 2, 0),
     { color: "#1d4f8f" },
   );
   builder.box(
@@ -87,11 +79,7 @@ export function createTableTennisTableArchetype(
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
-        0,
-        TABLE_TENNIS_TABLE_HEIGHT,
-        0,
-      ),
+      AutoMovieEngineVector3.create(0, TABLE_TENNIS_TABLE_HEIGHT, 0),
     ),
     extent: null,
     width: TABLE_TENNIS_TABLE_WIDTH,

@@ -1,6 +1,6 @@
-import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 
 /**
  * One ratio at every station.

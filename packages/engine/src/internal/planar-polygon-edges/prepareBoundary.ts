@@ -34,7 +34,9 @@ export function prepareBoundary(
       distance: Infinity,
     };
     for (let i: number = 0; i < edges.length; i++) {
-      const candidate: AutoMovieEnginePhysicalPlanarPolygonEdges.INearestOnSegmentResult = edges[i]!(point);
+      const candidate: AutoMovieEnginePhysicalPlanarPolygonEdges.INearestOnSegmentResult = edges[i]!(
+        point,
+      );
       if (candidate.distance < best.distance) best = candidate;
     }
     return best;

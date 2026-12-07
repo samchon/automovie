@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCrouch, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCrouch,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
@@ -6,10 +13,9 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
 import { CROUCH_DESCENT } from "./CROUCH_DESCENT";
-import { CROUCH_KNEE } from "./CROUCH_KNEE";
 import { CROUCH_INCLINE } from "./CROUCH_INCLINE";
+import { CROUCH_KNEE } from "./CROUCH_KNEE";
 
 /**
  * Crouch or squat in place: the hips sink over the planted feet to the knee

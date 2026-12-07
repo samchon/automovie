@@ -1,9 +1,16 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanMeetingBearingShape } from "./IHumanMeetingBearingShape";
-import type { AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
 import type { IHumanMeetingBearingShapeQuery } from "./IHumanMeetingBearingShapeQuery";
-import { meetingBearingRefusal } from "./meetingBearingRefusal";
 import { isOnMeetingBearingSurface } from "./isOnMeetingBearingSurface";
+import { meetingBearingRefusal } from "./meetingBearingRefusal";
 
 export function checkMeetingBearingMaterial(
   actor: readonly IHumanMeetingBearingShape[],

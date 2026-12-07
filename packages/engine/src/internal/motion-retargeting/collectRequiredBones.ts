@@ -1,4 +1,10 @@
-import { type IAutoMovieHumanoidRetargetProps, AutoMovieHumanoidBone, IAutoMovieKeyframe, type IAutoMoviePose } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieKeyframe,
+  type IAutoMovieHumanoidRetargetProps,
+  type IAutoMoviePose,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBoneNames } from "../../kinematics/AutoMovieEngineBoneNames";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 

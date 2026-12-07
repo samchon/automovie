@@ -1,17 +1,24 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionHumanSwimStroke, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanExerciseKey, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieMotionEvent } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSwimStroke,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanTrunkRegion } from "../../trunk-pose/prepareHumanTrunkRegion";
+import { prepareExerciseKeyBlend } from "../../exercise-keys/prepareExerciseKeyBlend";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 import { prepareExerciseKeyPinned } from "../../exercise-keys/prepareExerciseKeyPinned";
-import { prepareExerciseKeyBlend } from "../../exercise-keys/prepareExerciseKeyBlend";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { prepareHumanTrunkRegion } from "../../trunk-pose/prepareHumanTrunkRegion";
 import { BUTTERFLY_CUES } from "../butterfly/BUTTERFLY_CUES";
 import { butterflyStroke } from "../butterfly/butterflyStroke";
-
-import { period as swimStrokePeriod } from "./period";
-import { keyed as swimStrokeKeyed } from "./keyed";
 import { HIPS as SWIM_STROKE_HIPS } from "./HIPS";
+import { keyed as swimStrokeKeyed } from "./keyed";
+import { period as swimStrokePeriod } from "./period";
 
 /*
  * The swimming strokes written as keyed postures on the water plane : the
@@ -101,7 +108,12 @@ export function plan(
   })({ x: 0, y: 0, z: stroke.supine ? -1 : 1 });
   const usualDepth: number = props.body.measure.chestDepth / 2;
   const pin: ReturnType<typeof prepareExerciseKeyPinned> =
-    prepareExerciseKeyPinned(props.body, props.entry.yaw, SWIM_STROKE_HIPS, SWIM_STROKE_HIPS);
+    prepareExerciseKeyPinned(
+      props.body,
+      props.entry.yaw,
+      SWIM_STROKE_HIPS,
+      SWIM_STROKE_HIPS,
+    );
   let depth: number = usualDepth;
   if (stroke.supine && supineClearance !== undefined) {
     // Head and hip heights relative to the pin stay fixed across these keys.

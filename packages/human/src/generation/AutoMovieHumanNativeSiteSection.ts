@@ -2,9 +2,9 @@ import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicSection,
 } from "@automovie/interface";
-import type { AutoMovieHumanNativeSiteReaches } from "./AutoMovieHumanNativeSiteReaches";
-import { humanNativeSiteSectionSolve } from "../internal/calibration/native-site-section/humanNativeSiteSectionSolve";
 
+import { humanNativeSiteSectionSolve } from "../internal/calibration/native-site-section/humanNativeSiteSectionSolve";
+import type { AutoMovieHumanNativeSiteReaches } from "./AutoMovieHumanNativeSiteReaches";
 
 /**
  * One section at a measurement site solved from the site's measures: its extremes carried to the person's four reaches about the

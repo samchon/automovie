@@ -88,12 +88,8 @@ export function solveClosestSegmentParameters(
         const low: number = Math.max(0, Math.min(first, last));
         const high: number = Math.min(1, Math.max(first, last));
         if (low <= high) {
-          const s0: number = clampUnitInterval(
-            (B * low - C) / A,
-          );
-          const s1: number = clampUnitInterval(
-            (B * high - C) / A,
-          );
+          const s0: number = clampUnitInterval((B * low - C) / A);
+          const s1: number = clampUnitInterval((B * high - C) / A);
           const qx: number = rx + ux * s0 - vx * low;
           const qy: number = ry + uy * s0 - vy * low;
           const qz: number = rz + uz * s0 - vz * low;

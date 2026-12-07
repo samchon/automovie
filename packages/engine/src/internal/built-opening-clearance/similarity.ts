@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { dot } from "../vectors/vector3/dot";
 import { AXIS_TOLERANCE } from "./AXIS_TOLERANCE";
 

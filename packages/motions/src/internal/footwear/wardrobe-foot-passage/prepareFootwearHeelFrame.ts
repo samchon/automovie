@@ -1,11 +1,28 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineMath, AutoMovieEnginePhysics, AutoMovieEngineVector3, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMoviePhysicalShape, IAutoMovieResolvedBones } from "@automovie/interface";
-import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
-import type { IWardrobeFootprint } from "../IWardrobeFootprint";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
+import { UP } from "../../reference-frames/UP";
+import type { IWardrobeFootprint } from "../IWardrobeFootprint";
 import type { IPlacedSegment } from "./IPlacedSegment";
 import type { IPreparedShape } from "./IPreparedShape";
-import { UP } from "../../reference-frames/UP";
 import { prepareBounds } from "./prepareBounds";
 import { preparePlaced } from "./preparePlaced";
 import { prepareReadFootBones } from "./prepareReadFootBones";
@@ -81,10 +98,7 @@ export function prepareFootwearHeelFrame(
         forward,
       ),
     );
-    const up: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      forward,
-      across,
-    );
+    const up: IAutoMovieVector3 = AutoMovieEngineVector3.cross(forward, across);
     const socketed: IAutoMovieRigidTransform = {
       position: rear!.point,
       rotation: AutoMovieEngineMath.quaternionFromBasis(across, up, forward),
@@ -93,17 +107,13 @@ export function prepareFootwearHeelFrame(
     const bound: ReturnType<typeof prepareBounds> = prepareBounds(parts);
     const hull: IAutoMovieVector3[] = hullOf(
       parts.flatMap((part: IPlacedSegment): IAutoMovieVector3[] =>
-        part.shapes.flatMap(
-          ({ shape }: IPreparedShape): IAutoMovieVector3[] =>
-            core(shape).map((local: IAutoMovieVector3): IAutoMovieVector3 =>
-              AutoMovieEngineVector3.add(
-                part.pose.position,
-                AutoMovieEngineQuaternion.rotateVector(
-                  part.pose.rotation,
-                  local,
-                ),
-              ),
+        part.shapes.flatMap(({ shape }: IPreparedShape): IAutoMovieVector3[] =>
+          core(shape).map((local: IAutoMovieVector3): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.add(
+              part.pose.position,
+              AutoMovieEngineQuaternion.rotateVector(part.pose.rotation, local),
             ),
+          ),
         ),
       ),
     );

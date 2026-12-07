@@ -1,4 +1,10 @@
-import type { IAutoMovieIntent, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanPlaying, IAutoMovieMotionHumanEntryState, IAutoMovieScheduleEntry } from "@automovie/interface";
+import type {
+  IAutoMovieIntent,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPlaying,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieScheduleEntry,
+} from "@automovie/interface";
 
 import type { HumanMeetingIndex } from "../../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 

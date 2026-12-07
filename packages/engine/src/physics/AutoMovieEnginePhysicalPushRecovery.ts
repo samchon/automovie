@@ -5,13 +5,6 @@
 // l.132-135, updateForDoubleSupport l.137-183, updateForSingleSupport
 // l.185-195, computePreferredSwingTimeForRecovering l.197-220,
 // checkAndUpdateFootstep l.231-281 and reset l.294-301.
-import type {
-  AutoMovieEnginePhysicalGlitchFilter,
-} from "./AutoMovieEnginePhysicalGlitchFilter";
-import type { AutoMovieEnginePhysicalOneStepCaptureRegion } from "./AutoMovieEnginePhysicalOneStepCaptureRegion";
-import type {
-  AutoMovieEnginePhysicalPlanarPolygon,
-} from "./AutoMovieEnginePhysicalPlanarPolygon";
 import { PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD } from "../internal/physical-push-recovery/PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD";
 import { PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN } from "../internal/physical-push-recovery/PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN";
 import { PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW } from "../internal/physical-push-recovery/PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW";
@@ -24,6 +17,13 @@ import { physicalPushRecoverySwingTimes } from "../internal/physical-push-recove
 import { preparePhysicalPushRecoveryCheckAndUpdate } from "../internal/physical-push-recovery/preparePhysicalPushRecoveryCheckAndUpdate";
 import { preparePhysicalPushRecoveryDoubleSupport } from "../internal/physical-push-recovery/preparePhysicalPushRecoveryDoubleSupport";
 import { preparePhysicalPushRecoveryPreferredSwingTime } from "../internal/physical-push-recovery/preparePhysicalPushRecoveryPreferredSwingTime";
+import type {
+  AutoMovieEnginePhysicalGlitchFilter,
+} from "./AutoMovieEnginePhysicalGlitchFilter";
+import type { AutoMovieEnginePhysicalOneStepCaptureRegion } from "./AutoMovieEnginePhysicalOneStepCaptureRegion";
+import type {
+  AutoMovieEnginePhysicalPlanarPolygon,
+} from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * IHMC 201903's push recovery: when to step out and where to land.

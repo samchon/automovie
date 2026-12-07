@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 
 /** Read an entry-relative pitch key for a support fit. */

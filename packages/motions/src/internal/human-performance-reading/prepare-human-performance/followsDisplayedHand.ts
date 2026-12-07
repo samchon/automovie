@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { IHandSpan } from "./IHandSpan";
 
 /**

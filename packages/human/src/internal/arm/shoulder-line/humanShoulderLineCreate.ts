@@ -1,4 +1,10 @@
-import type { IAutoMovieHumanShoulderLine, IAutoMovieHumanShoulderOutline, IAutoMovieHumanTrunkNeckSeat, IAutoMovieHumanTrunkSolve } from "@automovie/interface";
+import type {
+  IAutoMovieHumanShoulderLine,
+  IAutoMovieHumanShoulderOutline,
+  IAutoMovieHumanTrunkNeckSeat,
+  IAutoMovieHumanTrunkSolve,
+} from "@automovie/interface";
+
 import { humanTrunkSolveQuintic } from "../../trunk/trunk-solve/humanTrunkSolveQuintic";
 
 /**

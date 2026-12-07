@@ -1,8 +1,9 @@
 import { AutoMovieEngineFilmResponse } from "@automovie/engine";
 import type { IAutoMoviePlanFilmSamples } from "@automovie/interface";
 import * as THREE from "three";
-import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
+
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../../draw/IAutoMovieRenderAccumulateFilmSamplesProps";
+import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import { offsetLens } from "./offsetLens";
 
 /**

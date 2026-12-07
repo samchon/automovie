@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * One plant of a foot on the planned walk and the support it bears on.

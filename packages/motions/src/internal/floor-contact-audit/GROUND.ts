@@ -1,3 +1,5 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
-export const GROUND: IAutoMovieMotionHumanContactWindow.ISupport = { kind: "ground" };
+export const GROUND: IAutoMovieMotionHumanContactWindow.ISupport = {
+  kind: "ground",
+};

@@ -4,4 +4,6 @@
  * other, a skilled rider's together, as skill turns sequential sub-movements
  * into one coordinated movement, Fitts and Posner 1967).
  */
-export const HUMAN_RIDE_REACH_LAG: readonly [novice: number, elite: number] = [0.25, 0];
+export const HUMAN_RIDE_REACH_LAG: readonly [novice: number, elite: number] = [
+  0.25, 0,
+];

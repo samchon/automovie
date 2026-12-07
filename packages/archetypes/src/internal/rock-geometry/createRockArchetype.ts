@@ -1,13 +1,17 @@
-import { AutoMovieEngineRandom, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineRandom,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { irregularRockForm } from "./irregularRockForm";
 import type { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
 import { ROCK_BANDS } from "./ROCK_BANDS";
 import { ROCK_UNITS } from "./ROCK_UNITS";
+import { irregularRockForm } from "./irregularRockForm";
 
 /**
  * A loose stone: a cobble a hand picks up, or a boulder a person sits on, hides
@@ -45,11 +49,7 @@ export function createRockArchetype(
     surface: "stone",
   };
   let grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, r, 0);
-  let top: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-    0,
-    d.diameter,
-    0,
-  );
+  let top: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, d.diameter, 0);
   let side: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, r, r);
   let volume: number = (Math.PI / 6) * d.diameter ** 3;
   const shape: AutoMovieArchetypeRock.Form = params.form ?? "irregular";
@@ -75,8 +75,7 @@ export function createRockArchetype(
     top = form.top;
     side = form.side;
     volume = form.cell.volume;
-  } else
-    builder.ball("stone", r, AutoMovieEngineVector3.create(0, r, 0), look);
+  } else builder.ball("stone", r, AutoMovieEngineVector3.create(0, r, 0), look);
   if (kind === "cobble")
     builder.affordance({
       id: "grip",

@@ -1,5 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieHumanPostureRotation } from "@automovie/interface";
+
 import { prepareMove } from "./prepareMove";
 
 /**

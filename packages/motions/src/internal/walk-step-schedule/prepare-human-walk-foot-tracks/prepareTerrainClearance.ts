@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { type IWalkFootSwing } from "../../walk-foot-contacts/IWalkFootSwing";
 

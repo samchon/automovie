@@ -1,4 +1,8 @@
-import type { IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface IWardrobeFootHandEnvelope {
   /** Height of the fingers in the shoe frame, as entered or on a placed wrist. */

@@ -1,8 +1,9 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { ownArchetypeRecordKeys } from "./ownArchetypeRecordKeys";
+
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
+import { ownArchetypeRecordKeys } from "./ownArchetypeRecordKeys";
 
 /** Select an admitted model entry and record the dimensions it supplies. */
 export function selectArchetypeCatalogueModel<Dimension extends string, Name extends string>(

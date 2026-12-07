@@ -1,7 +1,8 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IQuadrupedTimingContactRow } from "./IQuadrupedTimingContactRow";
 import { ofQuadrupedGaitArchetype } from "./ofQuadrupedGaitArchetype";
 import { prepareBlendQuadrupedTiming } from "./prepareBlendQuadrupedTiming";
@@ -46,7 +47,10 @@ export function prepareTimingQuadrupedGaitArchetype(
       "",
       "tempo is a coordinate from -1 to 1 of the declared timing spread",
     );
-  const rows: readonly IAutoMovieGaitTable.IRow[] = ofQuadrupedGaitArchetype(species, gait).rows;
+  const rows: readonly IAutoMovieGaitTable.IRow[] = ofQuadrupedGaitArchetype(
+    species,
+    gait,
+  ).rows;
   const by: number = scaleQuadrupedGaitArchetype(species, withers);
   const lowest: number = rows[0]!.speed;
   const highest: number = rows[rows.length - 1]!.speed;

@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegAnkleSeam } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegAnkleSeam,
+} from "@automovie/interface";
+
 import { HUMAN_LEG_SAMPLING_PHASES } from "../../leg/leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
 import { humanPolarSectionRadius } from "../../loft-curves/polar-section/humanPolarSectionRadius";
 

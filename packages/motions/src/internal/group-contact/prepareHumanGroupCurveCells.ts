@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
+import { prepareFindPreparedSegment } from "../prepared-track-sampling/prepareFindPreparedSegment";
 import { HUMAN_GROUP_FIXED_TRANSLATION_CELL as FIXED } from "./HUMAN_GROUP_FIXED_TRANSLATION_CELL";
 import type { IHumanGroupCurveCells as ICurveCells } from "./IHumanGroupCurveCells";
 import type { IHumanGroupTranslationCell as ITranslationCell } from "./IHumanGroupTranslationCell";
-import { prepareFindPreparedSegment } from "../prepared-track-sampling/prepareFindPreparedSegment";
 
 /**
  * Split a prepared translation curve into its polynomial cells; outside its

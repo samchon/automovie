@@ -2,14 +2,13 @@ import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchety
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { reinBackPhaseEquineFootwork } from "../equine-footing/reinBackPhaseEquineFootwork";
 import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
-import { admitQuadrupedPhase } from "./admitQuadrupedPhase";
-
-import type { QuadrupedStridePlanDecide } from "./QuadrupedStridePlanDecide";
-import type { IQuadrupedStridePlanStride } from "./IQuadrupedStridePlanStride";
 import type { IQuadrupedStridePlanMoved } from "./IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";
-import { QUADRUPED_STRIDE_PLAN_STEPS } from "./QUADRUPED_STRIDE_PLAN_STEPS";
 import type { IQuadrupedStridePlanPreparedStride } from "./IQuadrupedStridePlanPreparedStride";
+import type { IQuadrupedStridePlanStride } from "./IQuadrupedStridePlanStride";
+import { QUADRUPED_STRIDE_PLAN_STEPS } from "./QUADRUPED_STRIDE_PLAN_STEPS";
+import type { QuadrupedStridePlanDecide } from "./QuadrupedStridePlanDecide";
+import { admitQuadrupedPhase } from "./admitQuadrupedPhase";
 import { phaseQuadrupedGaitArchetype } from "./phaseQuadrupedGaitArchetype";
 import { shiftQuadrupedGaitChange } from "./shiftQuadrupedGaitChange";
 
@@ -45,7 +44,9 @@ export function buildQuadrupedStridePlan(
   ];
   const phases: number[] = [0];
   for (let i: number = 0; i < QUADRUPED_STRIDE_PLAN_STEPS; i++) {
-    const current: IQuadrupedStridePlanPreparedStride = strides[Math.floor(phases[i]!)]!;
+    const current: IQuadrupedStridePlanPreparedStride = strides[Math.floor(
+      phases[i]!,
+    )]!;
     const next: number = admitQuadrupedPhase(
       species.archetype,
       phases[i]!,
@@ -92,7 +93,9 @@ export function buildQuadrupedStridePlan(
   // Each change of gait or lead turns the landing pattern by a shift chosen at its stride start, so no swing is stretched or squeezed past the steady spans of the two gaits (`shiftQuadrupedGaitChange`); the shift holds until the next change.
   const shifts: number[] = [0];
   for (let n: number = 1; n < strides.length; n++) {
-    const t: number = secondsAtPhase(Math.min(n, phases[QUADRUPED_STRIDE_PLAN_STEPS]!));
+    const t: number = secondsAtPhase(
+      Math.min(n, phases[QUADRUPED_STRIDE_PLAN_STEPS]!),
+    );
     shifts.push(
       shifts[n - 1]! +
         shiftQuadrupedGaitChange(

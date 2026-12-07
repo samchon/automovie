@@ -1,10 +1,10 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieMotionHumanAuditTangle } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-import { prepareDeepest } from "./prepareDeepest";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHeld as IAquaticHeldHeld } from "./IHeld";
 import type { IReading as IAquaticHeldReading } from "./IReading";
+import { prepareDeepest } from "./prepareDeepest";
 
 /**
  * Refuse a hold whose arm passes into its own body at an instant its closed

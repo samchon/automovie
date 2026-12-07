@@ -1,14 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { ZERO } from "../vectors/vector3/ZERO";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { cross as crossVector3 } from "../vectors/vector3/cross";
 import { normalize as normalizeVector3 } from "../vectors/vector3/normalize";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
-import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
 import { displaceXpbdBody } from "../xpbd-dynamics/displaceXpbdBody";
+import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
+import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 
 /**
  * A patch's torsional row: a unit moment about the normal on the first body
@@ -36,9 +37,7 @@ export function prepareTwistRow(
         : { x: 0, y: 0, z: 1 };
   // (lever, push, normal) is right-handed, so the couple's moment is
   // 2 (lever / 2) x push = normal.
-  const lever: IAutoMovieVector3 = normalizeVector3(
-    crossVector3(seed, normal),
-  );
+  const lever: IAutoMovieVector3 = normalizeVector3(crossVector3(seed, normal));
   const push: IAutoMovieVector3 = crossVector3(normal, lever);
   function couple(
     body: AutoMovieEngineXpbdBody,

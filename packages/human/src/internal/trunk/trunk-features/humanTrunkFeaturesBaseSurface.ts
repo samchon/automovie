@@ -1,5 +1,9 @@
 import { AutoMovieEngineSplineCurve } from "@automovie/engine";
-import type { IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkReliefNet } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkReliefNet,
+} from "@automovie/interface";
+
 import { HUMAN_STERNAL_NOTCH_CLEARANCE } from "../../chest/sternal-notch/HUMAN_STERNAL_NOTCH_CLEARANCE";
 import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
 import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";

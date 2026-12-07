@@ -1,4 +1,5 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
+
 import type { ICollisionMotionPose } from "./ICollisionMotionPose";
 
 /** Half a chord of padding covers rotation up to half a turn between endpoints. */

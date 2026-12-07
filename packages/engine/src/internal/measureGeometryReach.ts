@@ -11,13 +11,13 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { prepareResolvePose } from "./pose-resolution/prepareResolvePose";
-import { prepareReachPose } from "./two-bone-reach/prepareReachPose";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { prepareValidatePose } from "./pose-admission/prepareValidatePose";
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import { prepareValidatePose } from "./pose-admission/prepareValidatePose";
+import { prepareResolvePose } from "./pose-resolution/prepareResolvePose";
+import { prepareReachPose } from "./two-bone-reach/prepareReachPose";
 
 /**
  * Measure each available arm's rest-chain reach gap in model metres at

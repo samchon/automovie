@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import { inverse as invertQuaternion } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -12,9 +16,7 @@ export function relativeRigidTransform(
   base: IAutoMovieTransform,
   frame: IAutoMovieTransform,
 ): IAutoMovieTransform {
-  const inverse: IAutoMovieQuaternion = invertQuaternion(
-    base.rotation,
-  );
+  const inverse: IAutoMovieQuaternion = invertQuaternion(base.rotation);
   return {
     translation: rotateVector(
       inverse,

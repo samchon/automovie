@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanShoulderGirdle, IAutoMovieHumanTrunkSection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanShoulderGirdle,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
 
 /**
  * The girdle's section measures at a height: the column's, with the half

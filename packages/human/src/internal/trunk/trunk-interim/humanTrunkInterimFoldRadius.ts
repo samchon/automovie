@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanTrunkSolution } from "@automovie/interface";
-import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
+
 import { humanTrunkInguinalFoldSoftness } from "../trunk-inguinal-fold/humanTrunkInguinalFoldSoftness";
+import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 
 /**
  * Interim accessor: every fold's radius, the old crotch fold's softness

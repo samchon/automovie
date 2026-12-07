@@ -1,5 +1,4 @@
 import { HUMAN_POSE_CHANNELS } from "../../joint/pose-channels/HUMAN_POSE_CHANNELS";
-
 import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiledChannel";
 
 /**

@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import { humanMotionChannels } from "../../action-channels/humanMotionChannels";
 
-import { requireYielded as humanPerformanceOverlaysRequireYielded } from "./requireYielded";
+import { humanMotionChannels } from "../../action-channels/humanMotionChannels";
 import { hold as humanPerformanceContactsHold } from "../../human-contact-windows/human-performance-contacts/hold";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { requireYielded as humanPerformanceOverlaysRequireYielded } from "./requireYielded";
 
 /**
  * Place a prepared overlay on its carrier: the carrier must yield every
@@ -19,7 +19,11 @@ export function place(
     segment,
     { channels: humanMotionChannels(segment.motion) },
   );
-  humanPerformanceOverlaysRequireYielded(carrier, overlay.name, overlay.channels);
+  humanPerformanceOverlaysRequireYielded(
+    carrier,
+    overlay.name,
+    overlay.channels,
+  );
   humanPerformanceContactsHold(person, overlay, true);
   self.riding[overlay.entry] = true;
   person.overlays.push(overlay);

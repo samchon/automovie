@@ -1,11 +1,15 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArchetypeQuadrupedEars";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { attachQuadrupedHeadAttachmentArchetype } from "../quadruped-anatomy/attachQuadrupedHeadAttachmentArchetype";
 import type { IPrimitiveMassArchetype } from "./IPrimitiveMassArchetype";
 import { primitiveMassArchetype } from "./primitiveMassArchetype";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { attachQuadrupedHeadAttachmentArchetype } from "../quadruped-anatomy/attachQuadrupedHeadAttachmentArchetype";
-import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArchetypeQuadrupedEars";
 
 /** Admit complete roots once and retain the dimensions used for emission. */
 export function prepareQuadrupedEarsArchetype(

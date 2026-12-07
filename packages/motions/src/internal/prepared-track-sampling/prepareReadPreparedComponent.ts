@@ -21,21 +21,21 @@ export function prepareReadPreparedComponent(
     return (segment: number): number => coefficients[segment * values + value]!;
   if (degree === 1)
     return (segment: number, t: number): number => {
-      const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
-      const first: number = segment * stride + offset;
-      return coefficients[first + 1]! * local + coefficients[first]!;
-    };
+    const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
+    const first: number = segment * stride + offset;
+    return coefficients[first + 1]! * local + coefficients[first]!;
+  };
   if (degree === 3)
     return (segment: number, t: number): number => {
-      const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
-      const first: number = segment * stride + offset;
-      return (
+    const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
+    const first: number = segment * stride + offset;
+    return (
         ((coefficients[first + 3]! * local + coefficients[first + 2]!) * local +
           coefficients[first + 1]!) *
           local +
         coefficients[first]!
       );
-    };
+  };
   return (segment: number, t: number): number => {
     const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
     const first: number = segment * stride + offset;

@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
+import type { IOptions } from "./prepare-resolve-human-posture/IOptions";
 import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
 import { prepareFitHumanPosture } from "./prepareFitHumanPosture";
-import type { IOptions } from "./prepare-resolve-human-posture/IOptions";
 
 /**
  * Resolve authored joints and limb goals into a canonical pose.

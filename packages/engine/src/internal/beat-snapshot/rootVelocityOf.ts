@@ -4,11 +4,11 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMirrorClipTime } from "../keyframes/normalizeClipTime";
 import { AutoMovieEngineVelocityDt } from "../../film/AutoMovieEngineVelocityDt";
-import { velocityOver } from "./velocityOver";
+import { prepareMirrorClipTime } from "../keyframes/normalizeClipTime";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic";
 import { scale } from "../vectors/vector3";
+import { velocityOver } from "./velocityOver";
 
 /**
  * World root velocity of a node playing `clip` at clip-local `localTime`, in
@@ -40,10 +40,7 @@ export function rootVelocityOf(
   localTime: number,
 ): IAutoMovieVector3 {
   if (clip.loop === "repeat" && clip.duration > 0) {
-    const phase: number = positiveModulo(
-      localTime,
-      clip.duration,
-    );
+    const phase: number = positiveModulo(localTime, clip.duration);
     if (phase >= AutoMovieEngineVelocityDt)
       return velocityOver(node, clip, phase - AutoMovieEngineVelocityDt, phase);
     if (phase > 0) return velocityOver(node, clip, 0, phase);

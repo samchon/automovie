@@ -1,12 +1,15 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
 import { prepareShortestArcTurn } from "../rotation/prepareShortestArcTurn";
+import type { ILeafSample } from "./ILeafSample";
 import type { IPathLeaf as IBakeMotionPathPathLeaf } from "./bake-motion-path/IPathLeaf";
 import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "./bake-motion-path/IPreparedCubic";
-
-import type { ILeafSample } from "./ILeafSample";
-import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
 
 export function prepareLeafSample(
   leaf: IBakeMotionPathPathLeaf,

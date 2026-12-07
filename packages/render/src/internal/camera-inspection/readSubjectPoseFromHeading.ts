@@ -1,9 +1,10 @@
 import * as THREE from "three";
+
 import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/IAutoMovieRenderViewerSubjectLens";
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/IAutoMovieRenderViewerSubjectPose";
-import type { IViewerPoseFromHeadingImplementationPosition } from "./IViewerPoseFromHeadingImplementationPosition";
-import type { IViewerPoseFromHeadingImplementationHeadingDeg } from "./IViewerPoseFromHeadingImplementationHeadingDeg";
 import type { IViewerPoseFromHeadingImplementationClip } from "./IViewerPoseFromHeadingImplementationClip";
+import type { IViewerPoseFromHeadingImplementationHeadingDeg } from "./IViewerPoseFromHeadingImplementationHeadingDeg";
+import type { IViewerPoseFromHeadingImplementationPosition } from "./IViewerPoseFromHeadingImplementationPosition";
 
 /**
  * Resolve an inspection heading into a target one metre ahead: yaw zero faces

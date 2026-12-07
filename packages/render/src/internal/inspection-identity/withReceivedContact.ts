@@ -1,4 +1,5 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
 
 /**

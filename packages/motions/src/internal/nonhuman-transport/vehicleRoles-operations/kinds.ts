@@ -1,9 +1,10 @@
 import type { IAutoMovieVehicle } from "@automovie/interface";
+
 import type { IVehicleRole } from "../vehicleAdmission";
-import { role } from "./role";
-import { TURNING } from "./TURNING";
 import { BOUNDED } from "./BOUNDED";
 import { PEDAL } from "./PEDAL";
+import { TURNING } from "./TURNING";
+import { role } from "./role";
 
 /**
  * The links a vehicle's own kind names beyond its wheels.

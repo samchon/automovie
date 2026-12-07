@@ -1,11 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase } from "@automovie/interface";
-import { motionManner } from "../phase-clock/motionManner";
-import { riseSeatOff } from "../floor-support/recovery/riseSeatOff";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+} from "@automovie/interface";
+
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
-import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
-import { popliteal as seatedPopliteal } from "../seated-placement/seated/popliteal";
+import { riseSeatOff } from "../floor-support/recovery/riseSeatOff";
+import { motionManner } from "../phase-clock/motionManner";
 import { descent as seatedTrajectoryDescent } from "../seated-placement/seated-trajectory/descent";
 import { RATIO as SEATED_RATIO } from "../seated-placement/seated/RATIO";
+import { popliteal as seatedPopliteal } from "../seated-placement/seated/popliteal";
+import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
 
 /**
  * Read how long standing up from a seat takes for this body.

@@ -1,17 +1,27 @@
-import { AutoMovieEngineLoftPoint, AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionPortLoop, IAutoMovieHumanConicLoft, IAutoMovieHumanF1, IAutoMovieLoftSectionFrame, IAutoMovieViewLoft } from "@automovie/interface";
-import type { IHumanF1Chart } from "./IHumanF1Chart";
+import {
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineNaturalSpline,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionPortLoop,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewLoft,
+} from "@automovie/interface";
+
+import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
+import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
 import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";
 import { HUMAN_F1_BREAST_CHEST_MM } from "./HUMAN_F1_BREAST_CHEST_MM";
 import { HUMAN_F1_LAYER_MM } from "./HUMAN_F1_LAYER_MM";
 import { HUMAN_F1_RAIL_MM } from "./HUMAN_F1_RAIL_MM";
 import { HUMAN_F1_SHOULDER_COLUMNS } from "./HUMAN_F1_SHOULDER_COLUMNS";
-import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
-import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
+import type { IHumanF1Chart } from "./IHumanF1Chart";
 import { humanF1Around } from "./humanF1Around";
 import { humanF1Assemble } from "./humanF1Assemble";
 import { humanF1TrunkChart } from "./humanF1TrunkChart";
-
 
 /**
  * Original non-native pose producer; no supplied native field falls back
@@ -64,7 +74,9 @@ export function humanF1LegacyMammary(
   const ring: number[][] = Array.from(
     { length: 4 * HUMAN_F1_SHOULDER_COLUMNS },
     (_: unknown, j: number): number[] => {
-      const p: number[] = railAt((2 * Math.PI * j) / (4 * HUMAN_F1_SHOULDER_COLUMNS));
+      const p: number[] = railAt(
+        (2 * Math.PI * j) / (4 * HUMAN_F1_SHOULDER_COLUMNS),
+      );
       const off: number[] = [0, 1, 2].map(
         (k: number): number => p[k]! - frame.origin[k]!,
       );
@@ -79,7 +91,9 @@ export function humanF1LegacyMammary(
       );
     },
   );
-  const chart: (p: readonly number[]) => IHumanF1Chart = humanF1TrunkChart(placed);
+  const chart: (p: readonly number[]) => IHumanF1Chart = humanF1TrunkChart(
+    placed,
+  );
   const seen: IHumanF1Chart[] = ring.map(chart);
   const radius: number =
     seen.reduce(

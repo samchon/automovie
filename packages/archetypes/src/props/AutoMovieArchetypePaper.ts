@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createPaperArchetype } from "../internal/handheld-accessories/createPaperArchetype";
 
 /** Constructs a loose sheet or a map with a hinged panel. */

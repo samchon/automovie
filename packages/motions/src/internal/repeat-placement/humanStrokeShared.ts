@@ -1,5 +1,5 @@
-import { admitHumanStrokeClockWindow } from "./admitHumanStrokeClockWindow";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
+import { admitHumanStrokeClockWindow } from "./admitHumanStrokeClockWindow";
 
 /**
  * The clock a meeting stroke's roles share: `count` equal cycles over the

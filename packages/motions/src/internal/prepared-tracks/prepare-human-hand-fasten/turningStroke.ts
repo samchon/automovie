@@ -3,8 +3,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 
-import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "../../fastening/prepare-human-hand-turning-button/IHumanTurningButton";
 import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeometry } from "../../fastening/prepare-human-fasten-geometry/IHumanFastenGeometry";
+import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "../../fastening/prepare-human-hand-turning-button/IHumanTurningButton";
 
 /** The common pinch geometry at the beginning of a turning stroke. */
 export function turningStroke(turning: IPrepareHumanHandTurningButtonHumanTurningButton): IPrepareHumanFastenGeometryHumanFastenGeometry {

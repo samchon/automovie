@@ -1,5 +1,5 @@
-import { disposeDisplayCompositor } from "./disposeDisplayCompositor";
 import type { ITransitionDisplays } from "./ITransitionDisplays";
+import { disposeDisplayCompositor } from "./disposeDisplayCompositor";
 
 /** Release the copies, the replay program and both compositors. */
 export function disposeTransitionDisplays(displays: ITransitionDisplays): void {

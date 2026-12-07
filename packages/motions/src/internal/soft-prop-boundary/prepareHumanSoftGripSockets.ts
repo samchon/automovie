@@ -11,11 +11,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
-import type { HumanSoftBoundaryBoneReader } from "./HumanSoftBoundaryBoneReader";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { HumanSoftBoundaryBoneReader } from "./HumanSoftBoundaryBoneReader";
 
 /** Bind each gripping hand's socket and prepared bone read once for all replays. */
 export function prepareHumanSoftGripSockets(
@@ -51,10 +52,7 @@ function prepareHumanSoftGripSocket(
     const hand: IAutoMovieResolvedBone = read(k)[index]!;
     return AutoMovieEngineVector3.add(
       hand.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        hand.worldRotation,
-        socket.point,
-      ),
+      AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket.point),
     );
   };
 }

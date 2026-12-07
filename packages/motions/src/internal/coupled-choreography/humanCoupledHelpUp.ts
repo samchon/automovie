@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
+
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
 import { supportAssistStep } from "../locomotion/supportAssistStep";
 

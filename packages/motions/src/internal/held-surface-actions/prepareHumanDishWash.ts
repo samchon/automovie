@@ -3,15 +3,16 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanHousehold,
-} from "../../daily/AutoMovieMotionHumanHousehold";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
+import type {
+  AutoMovieMotionHumanHousehold,
+} from "../../daily/AutoMovieMotionHumanHousehold";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
 
 /**

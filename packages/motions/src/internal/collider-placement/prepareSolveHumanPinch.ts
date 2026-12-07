@@ -30,8 +30,8 @@ import { UP } from "../reference-frames/UP";
 import { HUMAN_PINCH_DIGITS } from "./HUMAN_PINCH_DIGITS";
 import { HUMAN_PINCH_PARALLEL } from "./HUMAN_PINCH_PARALLEL";
 import { HUMAN_PINCH_SCAN } from "./HUMAN_PINCH_SCAN";
-import { humanPinchExtent } from "./humanPinchExtent";
 import type { HumanPinchShapeSpan } from "./HumanPinchShapeSpan";
+import { humanPinchExtent } from "./humanPinchExtent";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import { prepareHumanPinchLowest } from "./prepareHumanPinchLowest";
 

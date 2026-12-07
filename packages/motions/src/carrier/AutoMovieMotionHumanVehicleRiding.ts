@@ -1,13 +1,20 @@
-import type { IAutoMovieMotionHumanBase, IAutoMovieMotionFrameTargetSite, AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { vehicleRidingRollerSkate } from "../internal/vehicle-riding/vehicleRidingRollerSkate";
-import { vehicleRidingUnicycle } from "../internal/vehicle-riding/vehicleRidingUnicycle";
-import { vehicleRidingWindsurf } from "../internal/vehicle-riding/vehicleRidingWindsurf";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { vehicleRidingKitesurf } from "../internal/vehicle-riding/vehicleRidingKitesurf";
-import { vehicleRidingWaterSki } from "../internal/vehicle-riding/vehicleRidingWaterSki";
 import { vehicleRidingRideElephant } from "../internal/vehicle-riding/vehicleRidingRideElephant";
 import { vehicleRidingRideMechanicalBull } from "../internal/vehicle-riding/vehicleRidingRideMechanicalBull";
 import { vehicleRidingRideMotorcycle } from "../internal/vehicle-riding/vehicleRidingRideMotorcycle";
 import { vehicleRidingRideScooter } from "../internal/vehicle-riding/vehicleRidingRideScooter";
+import { vehicleRidingRollerSkate } from "../internal/vehicle-riding/vehicleRidingRollerSkate";
+import { vehicleRidingUnicycle } from "../internal/vehicle-riding/vehicleRidingUnicycle";
+import { vehicleRidingWaterSki } from "../internal/vehicle-riding/vehicleRidingWaterSki";
+import { vehicleRidingWindsurf } from "../internal/vehicle-riding/vehicleRidingWindsurf";
 
 /** Riding and gliding actions on authored carrier and runner motion. */
 export namespace AutoMovieMotionHumanVehicleRiding {

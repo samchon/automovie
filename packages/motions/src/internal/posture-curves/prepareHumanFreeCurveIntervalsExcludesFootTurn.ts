@@ -1,5 +1,13 @@
-import { AutoMovieEngineHingedArmSwivel, AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";

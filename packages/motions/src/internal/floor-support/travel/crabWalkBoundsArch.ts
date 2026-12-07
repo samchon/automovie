@@ -1,7 +1,8 @@
-import type { ICrabWalkBoundsBones } from "./ICrabWalkBoundsBones";
-import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { ICrabWalkBoundsBones } from "./ICrabWalkBoundsBones";
 import { extension } from "./crab-walk-bounds-arch/extension";
 
 /**

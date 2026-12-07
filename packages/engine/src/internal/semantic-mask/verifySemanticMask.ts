@@ -1,9 +1,10 @@
 import { IAutoMovieSemanticMask } from "@automovie/interface";
+
 import { AutoMovieEngineSemanticMaskVerificationError } from "../../render/AutoMovieEngineSemanticMaskVerificationError";
-import { digestSemanticMask } from "./digestSemanticMask";
-import { invalidSemanticMask } from "./invalidSemanticMask";
 import { SEMANTIC_MASK_PROTOCOL } from "./SEMANTIC_MASK_PROTOCOL";
 import { SEMANTIC_MASK_VERSION } from "./SEMANTIC_MASK_VERSION";
+import { digestSemanticMask } from "./digestSemanticMask";
+import { invalidSemanticMask } from "./invalidSemanticMask";
 import { verifySemanticMaskSchema } from "./verifySemanticMaskSchema";
 
 export function verifySemanticMask(

@@ -1,11 +1,10 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
-import { createMagazineArchetype } from "../internal/stage-prop-geometry/createMagazineArchetype";
 import { MAGAZINE_BANDS } from "../internal/stage-prop-geometry/MAGAZINE_BANDS";
 import { MAGAZINE_ROUNDS } from "../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
 import { MAGAZINE_UNITS } from "../internal/stage-prop-geometry/MAGAZINE_UNITS";
+import { createMagazineArchetype } from "../internal/stage-prop-geometry/createMagazineArchetype";
 
 /** Constructs the magazine archetype from its recipe. */
 export namespace AutoMovieArchetypeMagazine {

@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { fullFaceHandheldDevice } from "./fullFaceHandheldDevice";
-
 import { AutoMovieArchetypeRadio } from "../../props/AutoMovieArchetypeRadio";
+import { fullFaceHandheldDevice } from "./fullFaceHandheldDevice";
 
 /** Build a radio slab resting on its bottom edge, facing model `+Z`. */
 export function createRadioArchetype(

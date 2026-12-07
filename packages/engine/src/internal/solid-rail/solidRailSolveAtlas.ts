@@ -1,4 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidAtlas, IAutoMovieSolidRailSolve, IAutoMovieSolidRailSolveAtlasSection, IAutoMovieSolidSurface, IAutoMovieSolidTraceTrialTrial } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidRailSolve,
+  IAutoMovieSolidRailSolveAtlasSection,
+  IAutoMovieSolidSurface,
+  IAutoMovieSolidTraceTrialTrial,
+} from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -82,10 +89,7 @@ export function solidRailSolveAtlas(
   ): IAutoMovieSolidTraceTrialTrial | null {
     if (residual(foot) < bound) return foot;
     const j: IAutoMovieSolidSurface.IJet = foot.jet;
-    const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-      j.p,
-      from,
-    );
+    const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, from);
     const dx: [number, number] | null = AutoMovieEngineSolidVector.solve2(
       AutoMovieEngineSolidVector.dot(j.u, m),
       AutoMovieEngineSolidVector.dot(j.v, m),
@@ -123,10 +127,7 @@ export function solidRailSolveAtlas(
   }
   for (let step: number = 0; step < steps; step++) {
     const j: IAutoMovieSolidSurface.IJet = current.jet;
-    const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-      j.p,
-      from,
-    );
+    const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, from);
     const f1: number = AutoMovieEngineSolidVector.dot(r, m);
     const f2: number = AutoMovieEngineSolidVector.dot(r, r) - width * width;
     const done: boolean =

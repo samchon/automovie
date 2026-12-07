@@ -1,10 +1,11 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
-import { prepareMotionKeyClock } from "../prepareMotionKeyClock";
-import { prepareMotionKeyScalar } from "../prepareMotionKeySegments";
+
 import type {
   AutoMovieEngineMotionKeyCurve,
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";
+import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
+import { prepareMotionKeyClock } from "../prepareMotionKeyClock";
+import { prepareMotionKeyScalar } from "../prepareMotionKeySegments";
 import { paths } from "./paths";
 import { timePath } from "./timePath";
 
@@ -26,7 +27,9 @@ export function prepare(
     clock.value,
     {
       type: "scalar",
-      values: keys.map((key: AutoMovieEngineMotionKeyCurve.IKey): number => key.value),
+      values: keys.map(
+        (key: AutoMovieEngineMotionKeyCurve.IKey): number => key.value,
+      ),
       interpolation: keys,
       ...(options?.angle === undefined ? {} : { angle: options.angle }),
     },

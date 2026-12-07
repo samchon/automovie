@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBreath } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IBout } from "./IBout";
 import { ONSET } from "./ONSET";
 import { RECOVERY } from "./RECOVERY";

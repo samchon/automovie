@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanDefault, AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IHelmetHandApproach } from "../IHelmetHandApproach";
 
 export interface IHelmetApproach {

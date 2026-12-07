@@ -1,13 +1,16 @@
-import type { IAutoMovieVector3, IAutoMovieSolveHalfPlaneProgram } from "@automovie/interface";
+import type {
+  IAutoMovieSolveHalfPlaneProgram,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IObstacle as ISteerAutoMovieCrowdGeometryObstacle } from "./IObstacle";
-import type { IObstacleRingItem as ISteerAutoMovieCrowdGeometryObstacleRingItem } from "./IObstacleRingItem";
-import type { IObstacleLast as ISteerAutoMovieCrowdGeometryObstacleLast } from "./IObstacleLast";
-import type { IObstacleNormal as ISteerAutoMovieCrowdGeometryObstacleNormal } from "./IObstacleNormal";
-import type { IObstacleMitre as ISteerAutoMovieCrowdGeometryObstacleMitre } from "./IObstacleMitre";
-import type { IObstaclePiece as ISteerAutoMovieCrowdGeometryObstaclePiece } from "./IObstaclePiece";
-import type { IObstacleNearestResult as ISteerAutoMovieCrowdGeometryObstacleNearestResult } from "./IObstacleNearestResult";
 import type { IObstacleBest as ISteerAutoMovieCrowdGeometryObstacleBest } from "./IObstacleBest";
+import type { IObstacleLast as ISteerAutoMovieCrowdGeometryObstacleLast } from "./IObstacleLast";
+import type { IObstacleMitre as ISteerAutoMovieCrowdGeometryObstacleMitre } from "./IObstacleMitre";
+import type { IObstacleNearestResult as ISteerAutoMovieCrowdGeometryObstacleNearestResult } from "./IObstacleNearestResult";
+import type { IObstacleNormal as ISteerAutoMovieCrowdGeometryObstacleNormal } from "./IObstacleNormal";
+import type { IObstaclePiece as ISteerAutoMovieCrowdGeometryObstaclePiece } from "./IObstaclePiece";
+import type { IObstacleRingItem as ISteerAutoMovieCrowdGeometryObstacleRingItem } from "./IObstacleRingItem";
 import type { IObstacleTouched as ISteerAutoMovieCrowdGeometryObstacleTouched } from "./IObstacleTouched";
 
 /*
@@ -154,12 +157,7 @@ export function prepareObstacle(
       }
       if (outside <= 0) {
         const n: ISteerAutoMovieCrowdGeometryObstacleNormal = mitres[side]!.own;
-        return line(
-          (n.x * -outside) / step,
-          (n.z * -outside) / step,
-          n.x,
-          n.z,
-        );
+        return line((n.x * -outside) / step, (n.z * -outside) / step, n.x, n.z);
       }
 
       // The velocity obstacle's boundary: the scaled footprint's edges that

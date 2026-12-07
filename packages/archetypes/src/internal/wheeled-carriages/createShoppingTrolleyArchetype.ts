@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildCartConstruction } from "./buildCartConstruction";
-
-import { buildCartTrolley } from "./buildCartTrolley";
-
 import type { AutoMovieArchetypeShoppingTrolley } from "../../vehicles/AutoMovieArchetypeShoppingTrolley";
+import { buildCartConstruction } from "./buildCartConstruction";
+import { buildCartTrolley } from "./buildCartTrolley";
 
 /** Shopping trolley. */
 export function createShoppingTrolleyArchetype(

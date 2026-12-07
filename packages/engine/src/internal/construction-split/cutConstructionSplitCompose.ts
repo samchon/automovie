@@ -7,8 +7,8 @@ import type {
 
 import type { AutoMovieEngineConstructionSkinCut } from "../../geometry/AutoMovieEngineConstructionSkinCut";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
-import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
+import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
 
 export function cutConstructionSplitCompose(
   declared: IAutoMovieConstructionSplit.ICut,
@@ -24,7 +24,10 @@ export function cutConstructionSplitCompose(
         : child.basis;
   const planes: IAutoMovieConstructionSkinCut.IPlane[] = [];
   for (const p of declared.planes) {
-    const made: IAutoMovieConstructionSkinCut.IPlane | null = planeConstructionSplitCompose(p, frame);
+    const made: IAutoMovieConstructionSkinCut.IPlane | null = planeConstructionSplitCompose(
+      p,
+      frame,
+    );
     if (made === null)
       return {
         success: false,

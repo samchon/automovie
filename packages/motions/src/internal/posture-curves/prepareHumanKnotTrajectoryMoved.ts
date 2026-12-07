@@ -1,13 +1,13 @@
 import type { IHumanKnot } from "./IHumanKnot";
 import type { IHumanKnotPiece } from "./IHumanKnotPiece";
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
-import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
+import type { IPrepareHumanKnotTrajectoryTimeline as ITimeline } from "./IPrepareHumanKnotTrajectoryTimeline";
 import type { IPrepareHumanKnotTrajectoryTiming } from "./IPrepareHumanKnotTrajectoryTiming";
 import { parametrizeHumanKnots } from "./parametrizeHumanKnots";
+import { prepareHumanKnotTrajectoryFixed as prepareFixed } from "./prepareHumanKnotTrajectoryFixed";
 import { prepareReadHumanKnotTimingPosition } from "./prepareReadHumanKnotTimingPosition";
 import { prepareReadHumanKnotTimingState } from "./prepareReadHumanKnotTimingState";
-import { prepareHumanKnotTrajectoryFixed as prepareFixed } from "./prepareHumanKnotTrajectoryFixed";
-import type { IPrepareHumanKnotTrajectoryTimeline as ITimeline } from "./IPrepareHumanKnotTrajectoryTimeline";
+import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 
 /**
  * The timeline with a piece's movement.
@@ -41,8 +41,12 @@ export function prepareHumanKnotTrajectoryMoved(
     precision: timing.precision,
     overshoot: timing.overshoot,
   });
-  const position: (t: number) => number[] = prepareReadHumanKnotTimingPosition(timed);
-  const state: (t: number) => IHumanQuinticSegmentState = prepareReadHumanKnotTimingState(timed);
+  const position: (t: number) => number[] = prepareReadHumanKnotTimingPosition(
+    timed,
+  );
+  const state: (t: number) => IHumanQuinticSegmentState = prepareReadHumanKnotTimingState(
+    timed,
+  );
   return {
     spans: [
       ...line.spans,

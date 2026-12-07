@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import type { IQuadrupedJawProfile } from "./IQuadrupedJawProfile";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedJawGeometry } from "./IQuadrupedJawGeometry";
+import type { IQuadrupedJawProfile } from "./IQuadrupedJawProfile";
 
 /**
  * The jaw inside a head capsule.

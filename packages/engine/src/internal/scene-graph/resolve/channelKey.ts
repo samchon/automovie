@@ -1,4 +1,5 @@
 import { IAutoMovieChannel } from "@automovie/interface";
+
 import { admitChannel } from "../../animation-channels/admitChannel";
 import { channelTargetKey } from "./channelTargetKey";
 

@@ -3,8 +3,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { ZERO } from "../../reference-frames/ZERO";
 import { ORIGIN as IDENTITY } from "../../reference-frames/ORIGIN";
+import { ZERO } from "../../reference-frames/ZERO";
 
 /** Sample a stationary frame. */
 export function still(transform: IAutoMovieRigidTransform = IDENTITY): IAutoMovieMotionFrameSample {

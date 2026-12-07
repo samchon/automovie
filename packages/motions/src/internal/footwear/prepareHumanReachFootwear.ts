@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanActionPlan,
 } from "@automovie/interface";
 
-import { mapHumanActionPlan } from "../action-preparation/mapHumanActionPlan";
-import { wardrobeFoot } from "./wardrobeFoot";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { mapHumanActionPlan } from "../action-preparation/mapHumanActionPlan";
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
 import type { IHumanThreadMeasure } from "../apparel/overhead/IHumanThreadMeasure";
 import { readHumanReachFootwear } from "./readHumanReachFootwear";
+import { wardrobeFoot } from "./wardrobeFoot";
 
 /**
  * Place the seated footwear planner's stop intervals on the caller's clock.

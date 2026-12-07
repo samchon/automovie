@@ -1,31 +1,32 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionMeetingKind,
-  IAutoMovieMotionMeetingTiming,
-  IAutoMovieMotionMeetingRole,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieHumanoidSurfaces,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
   AutoMovieEngineCompositionPose,
+  AutoMovieEngineKinematics,
 } from "@automovie/engine";
-import { supportAssistStep } from "../../locomotion/supportAssistStep";
-import { SUPPORT_ASSIST_ROLES } from "../../locomotion/SUPPORT_ASSIST_ROLES";
-import {
-  HUMAN_TARGET_DEFAULTS,
-} from "../../reference-frames/HUMAN_TARGET_DEFAULTS";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionMeetingTiming,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
 import {
   SUPPORT_ASSIST_CONTACTS,
 } from "../../locomotion/SUPPORT_ASSIST_CONTACTS";
-import type { Phase } from "./Phase";
-import { posture } from "./posture";
+import { SUPPORT_ASSIST_ROLES } from "../../locomotion/SUPPORT_ASSIST_ROLES";
 import {
   prepareSupportKeyPreferred,
 } from "../../locomotion/prepareSupportKeyPreferred";
-import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
+import { supportAssistStep } from "../../locomotion/supportAssistStep";
+import {
+  HUMAN_TARGET_DEFAULTS,
+} from "../../reference-frames/HUMAN_TARGET_DEFAULTS";
+import type { Phase } from "./Phase";
+import { posture } from "./posture";
 import { prepareShoulder } from "./prepareShoulder";
 import { prepareSquat } from "./prepareSquat";
 import { reach } from "./reach";

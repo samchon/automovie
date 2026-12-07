@@ -1,6 +1,6 @@
 import type { Context } from "./Context";
-import { times } from "./times";
 import { refuse } from "./refuse";
+import { times } from "./times";
 
 /**
  * The single cue event inside this ride.

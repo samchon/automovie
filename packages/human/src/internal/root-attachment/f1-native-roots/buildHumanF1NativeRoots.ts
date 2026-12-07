@@ -1,8 +1,19 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple, IAutoMovieConstructionPortLoop, IAutoMovieConstructionSeed, IAutoMovieHumanConicLoft, IAutoMovieHumanF1, IAutoMovieHumanF1NativeLaw, IAutoMovieHumanF1NativeRoot, IAutoMovieHumanNativeProjectionPath, IAutoMovieLoftRelief, IAutoMovieViewAxis, IAutoMovieViewPart } from "@automovie/interface";
-import type { HumanF1NativeBuildRequest } from "../../native-body/f1-native-build/HumanF1NativeBuildRequest";
-import type { IHumanF1RootContact } from "../f1-native-root-contact/IHumanF1RootContact";
-import { humanConicLoftSource } from "../../conic/conic-loft/humanConicLoftSource";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionPortLoop,
+  IAutoMovieConstructionSeed,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1,
+  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanF1NativeRoot,
+  IAutoMovieHumanNativeProjectionPath,
+  IAutoMovieLoftRelief,
+  IAutoMovieViewAxis,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1BreastProjection } from "../../../generation/AutoMovieHumanF1BreastProjection";
 import type { AutoMovieHumanNativeControlLaw } from "../../../generation/AutoMovieHumanNativeControlLaw";
 import type { AutoMovieHumanNativeFamily } from "../../../generation/AutoMovieHumanNativeFamily";
@@ -13,27 +24,30 @@ import { HUMAN_F1_NATIVE_CALIBRATION_ARM } from "../../calibration/f1-native-cal
 import { HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES";
 import { HUMAN_F1_NATIVE_CALIBRATION_LEG } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_LEG";
 import { HUMAN_F1_NATIVE_CALIBRATION_RAIL } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_RAIL";
-import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
-import { humanF1BreastProjectionShift } from "../../chest/f1-breast-projection/humanF1BreastProjectionShift";
 import { humanF1NativeCalibrationRatio } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
 import { humanF1NativeCalibrationTranslated } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationTranslated";
-import { humanF1NativePathCreate } from "../../native-body/f1-native-path/humanF1NativePathCreate";
-import { humanF1NativeRootLawCalibrate } from "../f1-native-root-law/humanF1NativeRootLawCalibrate";
-import { humanF1NativeRootLawPrepare } from "../f1-native-root-law/humanF1NativeRootLawPrepare";
-import { HUMAN_F1_ROOT_RAILS_ARM } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_ARM";
-import { HUMAN_F1_ROOT_RAILS_NOSE } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_NOSE";
-import { humanF1TrunkLengthMap } from "../../trunk/f1-trunk-length/humanF1TrunkLengthMap";
 import { humanNativeControlLawRoot } from "../../calibration/native-control-law/humanNativeControlLawRoot";
 import { humanNativeControlLawSkinPath } from "../../calibration/native-control-law/humanNativeControlLawSkinPath";
-import { humanNativeFamilyCreate } from "../../conic/native-family/humanNativeFamilyCreate";
 import { humanNativeFeatureLawResolve } from "../../calibration/native-feature-law/humanNativeFeatureLawResolve";
+import { humanF1BreastProjectionShift } from "../../chest/f1-breast-projection/humanF1BreastProjectionShift";
+import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
+import { humanConicLoftSource } from "../../conic/conic-loft/humanConicLoftSource";
+import { humanNativeFamilyCreate } from "../../conic/native-family/humanNativeFamilyCreate";
+import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
+import { humanPathRunsJoints } from "../../kinematics/path-runs/humanPathRunsJoints";
+import type { HumanF1NativeBuildRequest } from "../../native-body/f1-native-build/HumanF1NativeBuildRequest";
+import { humanF1NativePathCreate } from "../../native-body/f1-native-path/humanF1NativePathCreate";
+import { HUMAN_F1_ROOT_RAILS_ARM } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_ARM";
+import { HUMAN_F1_ROOT_RAILS_NOSE } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_NOSE";
 import { humanNativeScaleProfileConstant } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
 import { humanNativeScaleProfileCreate } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
 import { humanNativeScaleProfileHandoff } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileHandoff";
-import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
-import { humanPathRunsJoints } from "../../kinematics/path-runs/humanPathRunsJoints";
 import { humanPeriodicRailRangeOf } from "../../shape-curves/periodic-rail-range/humanPeriodicRailRangeOf";
+import { humanF1TrunkLengthMap } from "../../trunk/f1-trunk-length/humanF1TrunkLengthMap";
+import type { IHumanF1RootContact } from "../f1-native-root-contact/IHumanF1RootContact";
 import { prepareHumanF1RootContact } from "../f1-native-root-contact/prepareHumanF1RootContact";
+import { humanF1NativeRootLawCalibrate } from "../f1-native-root-law/humanF1NativeRootLawCalibrate";
+import { humanF1NativeRootLawPrepare } from "../f1-native-root-law/humanF1NativeRootLawPrepare";
 
 /*
  * Create F1 native root sources.
@@ -211,10 +225,7 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
     station: number;
     window: number;
   } {
-    const ends: number[] = humanPathRunsJoints(
-      prior.centres,
-      prior.halves,
-    );
+    const ends: number[] = humanPathRunsJoints(prior.centres, prior.halves);
     const half: number = prior.halves[0]!;
     return { station: ends[1]! + half + half / 10, window: half / 10 };
   }
@@ -260,12 +271,8 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
       const originalMinimum: number = first + originalRange[0],
         originalMaximum: number = first + originalRange[1];
       const prepared: IAutoMovieHumanF1NativeRoot.IPrepared | undefined =
-        name === "breast" || name === "nose"
-          ? prepareRoot(name, 1)
-          : undefined;
-      const priorAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(
-        prior,
-      );
+        name === "breast" || name === "nose" ? prepareRoot(name, 1) : undefined;
+      const priorAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(prior);
 
       // The arm's course follows the skeleton through the shoulder and shaft.
       // Its calipers change around that course. Translating the course with
@@ -375,12 +382,7 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
         maximumRail + Math.sqrt(rootSize.depth * rootSize.breadth) / 2;
       const axis: IAutoMovieViewAxis.IAxis =
         name === "arm" || name === "leg"
-          ? humanNativeControlLawRoot(
-              skin,
-              boneAxis,
-              maximumRail,
-              release,
-            )
+          ? humanNativeControlLawRoot(skin, boneAxis, maximumRail, release)
           : (path?.axis ?? humanNativeControlLawSkinPath(skin));
       // The root ratio is handed over to the limb's profile between the rail and the release; a rigid part
       // keeps the root ratio at every station.

@@ -1,9 +1,21 @@
-import { AutoMovieEngineConstruction, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanMassPart, IAutoMovieHumanSectionSite, IAutoMovieHumanSectionSource, IAutoMovieHumanSourceDefinition, IAutoMovieSolidSurface, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanMassPart,
+  IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
 import { humanConstructionViewDirection } from "../../construction/construction-view/humanConstructionViewDirection";
 import { humanConstructionViewPoint } from "../../construction/construction-view/humanConstructionViewPoint";
 import { humanMassSourceRebase } from "../mass-source/humanMassSourceRebase";
-import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
 
 /**
  * Prepare the same original scalar/axis/parent definition without drawing a
@@ -73,8 +85,7 @@ export function humanMassPartDefine(
       ),
     ),
   );
-  if (u === null)
-    return fail("the up direction lies along the host's normal");
+  if (u === null) return fail("the up direction lies along the host's normal");
   const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(u, n);
   const lean: number = AutoMovieEngineSolidVector.dot(v, input.lateral);
   if (lean === 0)

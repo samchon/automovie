@@ -3,32 +3,45 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanHeld, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPlaceOverHead, IAutoMovieMotionHumanPropReader, IAutoMoviePhysicalShape, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPlaceOverHead,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { motionHumanHeld } from "../../compose/motionHumanHeld";
-import { placeOverHeadHandGap } from "./placeOverHeadHandGap";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";
+import { createWardrobeRefusal } from "../hands/createWardrobeRefusal";
+import { readWardrobeAffordance } from "../hands/readWardrobeAffordance";
+import { wardrobeOpeningMidpoint } from "../hands/wardrobeOpeningMidpoint";
 import type { AdmitOverheadSpan } from "./AdmitOverheadSpan";
+import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
+import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
 import type { IOverheadHandGap } from "./IOverheadHandGap";
 import type { IOverheadHandGapSweeps } from "./IOverheadHandGapSweeps";
 import type { IOverheadStops } from "./IOverheadStops";
 import type { IOverheadSweep } from "./IOverheadSweep";
 import { clearsOverheadOriginSpan } from "./clearsOverheadOriginSpan";
-import { prepareOverheadPath } from "./prepareOverheadPath";
-import { wardrobeOpeningMidpoint } from "../hands/wardrobeOpeningMidpoint";
-import { createWardrobeRefusal } from "../hands/createWardrobeRefusal";
-import { readWardrobeAffordance } from "../hands/readWardrobeAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";
-import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
-import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
-import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
-import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
-import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { placeOverHeadHandGap } from "./placeOverHeadHandGap";
 import { RECEIVING } from "./prepare-human-neck-loop-course/RECEIVING";
 import { target } from "./prepare-human-neck-loop-course/target";
 import { wrist } from "./prepare-human-neck-loop-course/wrist";
+import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
+import { prepareOverheadPath } from "./prepareOverheadPath";
 
 /**
  * Reuse the crown, neck and nape course and both grip witnesses from the

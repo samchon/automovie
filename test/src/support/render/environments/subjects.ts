@@ -5,10 +5,10 @@ import type {
 
 import { bankedParkRide } from "../../archetypes/environments/bankedParkRide";
 import { bridgeCampus } from "../../archetypes/environments/bridgeCampus";
-import { drawEnvironmentExample } from "./drawEnvironmentExample";
 import { hillsideStop } from "../../archetypes/environments/hillsideStop";
 import { pondTrail } from "../../archetypes/environments/pondTrail";
 import { railShuttle } from "../../archetypes/environments/railShuttle";
+import { drawEnvironmentExample } from "./drawEnvironmentExample";
 
 /** Draw the compiled production examples through the ordinary capture host. */
 export const subjects: AutoMovieRenderDrawSubjects = () => ({

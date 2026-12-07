@@ -1,5 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieMotionHumanOperateDrive } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** The reduced surface read used by the operate laws. */
 export function surface(

@@ -1,5 +1,9 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieMotionHumanArmTarget } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "../HUMAN_NECK_LOOP_IDENTITY";
 import type { ReadOverheadHandGapTarget } from "../ReadOverheadHandGapTarget";
 

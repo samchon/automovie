@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 
 /**
@@ -9,8 +10,20 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 export const HANDSHAKE_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] =
   AutoMovieMotionHumanCut.table({
     rows: [
-      { target: "stand", window: { start: 0, end: "ready" }, blend: "deliberate" },
-      { target: "stand", window: { start: "relax", end: 1 }, blend: "deliberate" },
-      { target: "walk", window: { start: "relax", end: 1 }, blend: "deliberate" },
+      {
+        target: "stand",
+        window: { start: 0, end: "ready" },
+        blend: "deliberate",
+      },
+      {
+        target: "stand",
+        window: { start: "relax", end: 1 },
+        blend: "deliberate",
+      },
+      {
+        target: "walk",
+        window: { start: "relax", end: 1 },
+        blend: "deliberate",
+      },
     ],
   });

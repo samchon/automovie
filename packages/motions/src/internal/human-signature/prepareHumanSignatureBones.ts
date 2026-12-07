@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSignature, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSignature,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 /** The performer's bones at a film second. */
 export function prepareHumanSignatureBones(

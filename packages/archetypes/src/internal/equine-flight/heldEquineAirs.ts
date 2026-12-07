@@ -1,9 +1,8 @@
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsPlan";
-
-import { pitchEquineAirs } from "./pitchEquineAirs";
 import { courbetteEquineAirs } from "./courbetteEquineAirs";
+import { pitchEquineAirs } from "./pitchEquineAirs";
 
 /**
  * A held air or a courbette, from the rear the stance rows plan at the air's

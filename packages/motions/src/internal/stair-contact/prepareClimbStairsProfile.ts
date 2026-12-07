@@ -1,9 +1,10 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanClimbStairsFlight } from "@automovie/interface";
+
+import type { IClimbStairsProfileEdge } from "./prepare-climb-stairs-profile/IClimbStairsProfileEdge";
 import {
   prepareClimbStairsFlightSurface,
 } from "./prepareClimbStairsFlightSurface";
-import type { IClimbStairsProfileEdge } from "./prepare-climb-stairs-profile/IClimbStairsProfileEdge";
 
 /**
  * Prepare the stepped clearance profile a swinging sole point must clear.

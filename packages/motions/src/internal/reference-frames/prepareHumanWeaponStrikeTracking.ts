@@ -11,13 +11,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { preparePredict as strikingAimPreparePredict } from "../striking-target/striking-aim/preparePredict";
 import { SHORTEST as STRIKING_AIM_SHORTEST } from "../striking-target/striking-aim/SHORTEST";
 import { STEP as STRIKING_AIM_STEP } from "../striking-target/striking-aim/STEP";
+import { preparePredict as strikingAimPreparePredict } from "../striking-target/striking-aim/preparePredict";
 import { track as strikingAimTrack } from "../striking-target/striking-aim/track";
 import type { IHumanTrackedStrike } from "./IHumanTrackedStrike";
-import { prepareHumanFrame } from "./prepareHumanFrame";
 import { ZERO } from "./ZERO";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /** Bind committed aim and its optional delayed observations on action seconds. */
 export function prepareHumanWeaponStrikeTracking(

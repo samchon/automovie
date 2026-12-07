@@ -2,6 +2,7 @@ import type {
   IAutoMovieResolveShadowProfile,
   IAutoMovieSceneEnvironment,
 } from "@automovie/interface";
+
 import {
   normalizeShadowFilter,
 } from "../internal/shadow-admission/normalizeShadowFilter";

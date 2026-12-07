@@ -1,5 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBend, IAutoMovieMotionHumanEffectorGoal, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The wrist lifts outside its own elbow and halfway along a forward forearm.

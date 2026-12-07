@@ -3,6 +3,7 @@ import {
   AutoMovieEnginePhysicalProjectile,
   type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
+
 import type { IFractureSupport } from "./IFractureSupport";
 
 /** Refuse a first contact before the end of the common vertical path. */

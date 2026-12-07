@@ -1,13 +1,19 @@
 import { AutoMovieEngineSplineCurve } from "@automovie/engine";
-import type { IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkFeature, IAutoMovieHumanTrunkFeatureFrame, IAutoMovieHumanTrunkFeatures, IAutoMovieHumanTrunkSection } from "@automovie/interface";
-import { humanTrunkPathsPoint } from "../trunk-paths/humanTrunkPathsPoint";
-import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
+import type {
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkFeature,
+  IAutoMovieHumanTrunkFeatureFrame,
+  IAutoMovieHumanTrunkFeatures,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
+
 import { humanBreastDomeCreate } from "../../chest/breast-dome/humanBreastDomeCreate";
 import { humanBreastFootprintCreate } from "../../chest/breast-footprint/humanBreastFootprintCreate";
 import { humanBreastFrameCreate } from "../../chest/breast-frame/humanBreastFrameCreate";
-import { humanTrunkFeaturesPhaseAt } from "./humanTrunkFeaturesPhaseAt";
+import { humanTrunkPathsPoint } from "../trunk-paths/humanTrunkPathsPoint";
+import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
 import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
-
+import { humanTrunkFeaturesPhaseAt } from "./humanTrunkFeaturesPhaseAt";
 
 /**
  * The breast's dome in its own frame.
@@ -43,10 +49,7 @@ export function humanTrunkFeaturesBreastDome(
 
   return humanBreastDomeCreate({
     frame,
-    footprint: humanBreastFootprintCreate(
-      lateral,
-      sites.bust - sites.fold,
-    ),
+    footprint: humanBreastFootprintCreate(lateral, sites.bust - sites.fold),
     projection: sites.projection,
   });
 }

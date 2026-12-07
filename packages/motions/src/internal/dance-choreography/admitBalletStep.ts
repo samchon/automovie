@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanBallet } from "@automovie/interface";
 
-import type { IBalletStepAdmitted } from "./IBalletStepAdmitted";
-import { BALLET_STEP_TURNOUT } from "./BALLET_STEP_TURNOUT";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { BALLET_STEP_TURNOUT } from "./BALLET_STEP_TURNOUT";
+import type { IBalletStepAdmitted } from "./IBalletStepAdmitted";
 
 /**
  * Admit a ballet step: a turnout within the hips' external rotation

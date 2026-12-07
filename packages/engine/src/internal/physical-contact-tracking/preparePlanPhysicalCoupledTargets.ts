@@ -40,5 +40,10 @@ export function preparePlanPhysicalCoupledTargets(
           }),
         }));
   return (moment: Pick<IPlanPhysicalCoupledTargetsInput, "members" | "actual">): IPlanPhysicalCoupledTargetsResult =>
-    planPhysicalCoupledTargets({ ...fixed, ...moment }, repeated, profiles, bodies);
+    planPhysicalCoupledTargets(
+      { ...fixed, ...moment },
+      repeated,
+      profiles,
+      bodies,
+    );
 }

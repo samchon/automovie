@@ -1,11 +1,12 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  IAutoMovieMotionMeetingRole,
-  IAutoMovieMotionHumanSeatedReach,
-  IAutoMovieVector3,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSeatedReach,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { prepareHumanSeatedReachLean } from "./prepareHumanSeatedReachLean";
 import { prepareHumanSeatedReachPose } from "./prepareHumanSeatedReachPose";

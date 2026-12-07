@@ -1,5 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBend, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanRest, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanRest,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -10,14 +23,14 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import { admit } from "./admit";
-import { crossingPort } from "./crossingPort";
-import { elbowOf } from "./elbowOf";
 import type { IMove } from "./IMove";
 import { INTERRUPTS } from "./INTERRUPTS";
 import type { Moved } from "./Moved";
-import { restGoal } from "./restGoal";
 import type { RestInstant } from "./RestInstant";
+import { admit } from "./admit";
+import { crossingPort } from "./crossingPort";
+import { elbowOf } from "./elbowOf";
+import { restGoal } from "./restGoal";
 import { shapeOf } from "./shapeOf";
 
 /*

@@ -1,8 +1,8 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type { QuadrupedPosePlanLimbs } from "./QuadrupedPosePlanLimbs";
-import type { QuadrupedPosePlanGoals } from "./QuadrupedPosePlanGoals";
 import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
+import type { QuadrupedPosePlanGoals } from "./QuadrupedPosePlanGoals";
+import type { QuadrupedPosePlanLimbs } from "./QuadrupedPosePlanLimbs";
 
 /**
  * A prepared angle resolver shared by the public sampler and compatibility

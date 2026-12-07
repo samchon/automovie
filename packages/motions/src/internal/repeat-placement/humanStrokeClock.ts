@@ -1,6 +1,10 @@
-import { AMPLITUDE } from "./AMPLITUDE";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanVariation } from "@automovie/interface";
+import { AMPLITUDE } from "./AMPLITUDE";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import { PERIOD } from "./PERIOD";
 import { admitHumanStrokeClockWindow } from "./admitHumanStrokeClockWindow";

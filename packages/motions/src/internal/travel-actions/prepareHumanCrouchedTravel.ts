@@ -2,17 +2,18 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanLocomotion,
-} from "../../locomotion/AutoMovieMotionHumanLocomotion";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { HumanTravelClock } from "./HumanTravelClock";
-import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieMotionHumanLocomotion,
+} from "../../locomotion/AutoMovieMotionHumanLocomotion";
+import type { HumanTravelClock } from "./HumanTravelClock";
+import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
+import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
 
 /** Plan low walking on the prescribed route and recover the final stance. */
 export function prepareHumanCrouchedTravel(
@@ -34,7 +35,10 @@ export function prepareHumanCrouchedTravel(
     "hip heights",
     "maximum",
   );
-  const phases: HumanTravelClock = prepareHumanTravelClock(context, context.params);
+  const phases: HumanTravelClock = prepareHumanTravelClock(
+    context,
+    context.params,
+  );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: TRAVEL_STAND_AT_END,
     decisive: "arrive",

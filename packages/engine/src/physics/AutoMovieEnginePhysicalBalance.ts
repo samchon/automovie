@@ -16,19 +16,10 @@ import type {
   IAutoMovieStepPlanner,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
-import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
-import type { AutoMovieEnginePhysicalTargetInterval } from "./AutoMovieEnginePhysicalTargetInterval";
-import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
+
 import { PHYSICAL_BALANCE_CLEARANCE } from "../internal/physical-balance/PHYSICAL_BALANCE_CLEARANCE";
 import { PHYSICAL_BALANCE_MINIMUM_JERK } from "../internal/physical-balance/PHYSICAL_BALANCE_MINIMUM_JERK";
 import { PHYSICAL_BALANCE_MINIMUM_SWING } from "../internal/physical-balance/PHYSICAL_BALANCE_MINIMUM_SWING";
-import { preparePhysicalBalanceStanceImplementation } from "../internal/physical-balance/preparePhysicalBalanceStanceImplementation";
-import { preparePhysicalBalancePlanImplementation } from "../internal/physical-balance/preparePhysicalBalancePlanImplementation";
-import { preparePhysicalBalanceSettleImplementation } from "../internal/physical-balance/preparePhysicalBalanceSettleImplementation";
-import { preparePhysicalBalanceSwingImplementation } from "../internal/physical-balance/preparePhysicalBalanceSwingImplementation";
 import { physicalBalanceDuration } from "../internal/physical-balance/physicalBalanceDuration";
 import { physicalBalanceExhaustion } from "../internal/physical-balance/physicalBalanceExhaustion";
 import { physicalBalanceRetarget } from "../internal/physical-balance/physicalBalanceRetarget";
@@ -43,14 +34,24 @@ import { preparePhysicalBalanceHandoff } from "../internal/physical-balance/prep
 import { preparePhysicalBalanceHeld } from "../internal/physical-balance/preparePhysicalBalanceHeld";
 import { preparePhysicalBalanceIcpControllerQp } from "../internal/physical-balance/preparePhysicalBalanceIcpControllerQp";
 import { preparePhysicalBalanceNearest } from "../internal/physical-balance/preparePhysicalBalanceNearest";
+import { preparePhysicalBalancePlanImplementation } from "../internal/physical-balance/preparePhysicalBalancePlanImplementation";
 import { preparePhysicalBalancePlanOmega } from "../internal/physical-balance/preparePhysicalBalancePlanOmega";
 import { preparePhysicalBalancePlanTargets } from "../internal/physical-balance/preparePhysicalBalancePlanTargets";
 import { preparePhysicalBalanceRamp } from "../internal/physical-balance/preparePhysicalBalanceRamp";
 import { preparePhysicalBalanceReference } from "../internal/physical-balance/preparePhysicalBalanceReference";
 import { preparePhysicalBalanceSense } from "../internal/physical-balance/preparePhysicalBalanceSense";
+import { preparePhysicalBalanceSettleImplementation } from "../internal/physical-balance/preparePhysicalBalanceSettleImplementation";
+import { preparePhysicalBalanceStanceImplementation } from "../internal/physical-balance/preparePhysicalBalanceStanceImplementation";
 import { preparePhysicalBalanceSteps } from "../internal/physical-balance/preparePhysicalBalanceSteps";
 import { preparePhysicalBalanceSwing } from "../internal/physical-balance/preparePhysicalBalanceSwing";
+import { preparePhysicalBalanceSwingImplementation } from "../internal/physical-balance/preparePhysicalBalanceSwingImplementation";
 import { preparePhysicalBalanceUntil } from "../internal/physical-balance/preparePhysicalBalanceUntil";
+import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
+import type { AutoMovieEnginePhysicalTargetInterval } from "./AutoMovieEnginePhysicalTargetInterval";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
+import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
 
 /**
  * Linear-inverted-pendulum capture-point balance over an arbitrary support
@@ -183,9 +184,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       "profile" | "limbs" | "legMass" | "policy" | "gravity"
     >,
   ): (input: IStanceInput) => IStance {
-    return preparePhysicalBalanceStanceImplementation(
-      fixed,
-    );
+    return preparePhysicalBalanceStanceImplementation(fixed);
   }
 
   /**

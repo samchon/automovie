@@ -1,18 +1,18 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
+import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
+import { refuseTrajectory } from "../timing/refuseTrajectory";
 import type { IMotionTrajectoryPath } from "./IMotionTrajectoryPath";
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCursor } from "./IMotionTrajectoryPathCursor";
+import type { IMotionTrajectoryPathJoin } from "./IMotionTrajectoryPathJoin";
 import type { IMotionTrajectoryPathLaid } from "./IMotionTrajectoryPathLaid";
 import type { IMotionTrajectoryPathLay } from "./IMotionTrajectoryPathLay";
-import type { IMotionTrajectoryPathMeasure } from "./IMotionTrajectoryPathMeasure";
-import type { IMotionTrajectoryPathJoin } from "./IMotionTrajectoryPathJoin";
 import type { IMotionTrajectoryPathLeg } from "./IMotionTrajectoryPathLeg";
+import type { IMotionTrajectoryPathMeasure } from "./IMotionTrajectoryPathMeasure";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
 import { prepareLayMotionTrajectoryRow } from "./prepareLayMotionTrajectoryRow";
 import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurvature";
-import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
-import { refuseTrajectory } from "../timing/refuseTrajectory";
 
 /**
  * A trajectory's path: its legs measured, eased where it asks, and laid end
@@ -169,7 +169,11 @@ export function prepareMotionTrajectoryPath(
               bloss: own,
             })(coreRun)
         : measure.end;
-    const lay: IMotionTrajectoryPathLay = prepareLayMotionTrajectoryRow(index, leg, measure.run);
+    const lay: IMotionTrajectoryPathLay = prepareLayMotionTrajectoryRow(
+      index,
+      leg,
+      measure.run,
+    );
     if (inward > 0) {
       const middle: number = (measures[index - 1]!.end + measure.start) / 2;
       const laid: IMotionTrajectoryPathLaid = lay(cursor, inward, {

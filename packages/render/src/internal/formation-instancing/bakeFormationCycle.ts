@@ -1,4 +1,7 @@
-import { AutoMovieEngineModel, AutoMovieEngineMotionClip } from "@automovie/engine";
+import {
+  AutoMovieEngineModel,
+  AutoMovieEngineMotionClip,
+} from "@automovie/engine";
 import type {
   IAutoMovieFormationPoseTake,
   IAutoMovieGait,
@@ -7,14 +10,15 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
-import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
-import { FORMATION_CYCLE_SAMPLES } from "./FORMATION_CYCLE_SAMPLES";
+
 import type { IAutoMovieRenderBakeFormationCycleProps } from "../../scene/IAutoMovieRenderBakeFormationCycleProps";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
-import { formationCycleStride } from "./formationCycleStride";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
+import { FORMATION_CYCLE_SAMPLES } from "./FORMATION_CYCLE_SAMPLES";
+import { formationCycleStride } from "./formationCycleStride";
 
 /**
  * Bake one runtime model's whole repertoire into rigid part-matrix tables.

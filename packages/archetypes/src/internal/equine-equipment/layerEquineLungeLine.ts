@@ -3,12 +3,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
-import { layerEquineLine } from "./layerEquineLine";
 
-import type { IEquineLungeLineHand } from "./IEquineLungeLineHand";
+import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { IEquineLungeLineChange } from "./IEquineLungeLineChange";
+import type { IEquineLungeLineHand } from "./IEquineLungeLineHand";
+import { layerEquineLine } from "./layerEquineLine";
 
 /**
  * Lay the equid's lead out as the lunge line to the handler's line hand at

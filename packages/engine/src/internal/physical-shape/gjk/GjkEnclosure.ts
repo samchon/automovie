@@ -1,6 +1,6 @@
-import { gjkZeroInterval } from "./gjkZeroInterval";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";
 import type { IGjkInterval } from "./IGjkInterval";
+import { gjkZeroInterval } from "./gjkZeroInterval";
 import { isGjkZeroInterval } from "./isGjkZeroInterval";
 import { negateGjkInterval } from "./negateGjkInterval";
 import { productGjkUpper } from "./productGjkUpper";
@@ -111,7 +111,10 @@ export class GjkEnclosure {
       sz = maxMagnitude(this.divide(z, divisor));
     }
     const squared: number = sumGjkUpper(
-      sumGjkUpper(productGjkUpper(sx, sx, sx * sx), productGjkUpper(sy, sy, sy * sy)),
+      sumGjkUpper(
+        productGjkUpper(sx, sx, sx * sx),
+        productGjkUpper(sy, sy, sy * sy),
+      ),
       productGjkUpper(sz, sz, sz * sz),
     );
     let length: number = Math.sqrt(squared);
@@ -152,9 +155,18 @@ export class GjkEnclosure {
 
   public cross(a: IGjkEnclosedVector, b: IGjkEnclosedVector): IGjkEnclosedVector {
     return [
-      this.add(this.multiply(a[1], b[2]), negateGjkInterval(this.multiply(a[2], b[1]))),
-      this.add(this.multiply(a[2], b[0]), negateGjkInterval(this.multiply(a[0], b[2]))),
-      this.add(this.multiply(a[0], b[1]), negateGjkInterval(this.multiply(a[1], b[0]))),
+      this.add(
+        this.multiply(a[1], b[2]),
+        negateGjkInterval(this.multiply(a[2], b[1])),
+      ),
+      this.add(
+        this.multiply(a[2], b[0]),
+        negateGjkInterval(this.multiply(a[0], b[2])),
+      ),
+      this.add(
+        this.multiply(a[0], b[1]),
+        negateGjkInterval(this.multiply(a[1], b[0])),
+      ),
     ];
   }
 }

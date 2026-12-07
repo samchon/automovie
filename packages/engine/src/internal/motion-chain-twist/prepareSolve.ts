@@ -1,8 +1,8 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
-import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
 
-import type { ISolve } from "./ISolve";
+import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
 import type { ISolution } from "./ISolution";
+import type { ISolve } from "./ISolve";
 
 /** Prepare the same candidate law for both result shapes. */
 export function prepareSolve(

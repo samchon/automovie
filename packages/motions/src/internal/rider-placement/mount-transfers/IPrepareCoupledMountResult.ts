@@ -1,4 +1,5 @@
 import type { IAutoMovieResult } from "@automovie/interface";
+
 import type { IPrepareCoupledMountKey } from "./IPrepareCoupledMountKey";
 
 /**

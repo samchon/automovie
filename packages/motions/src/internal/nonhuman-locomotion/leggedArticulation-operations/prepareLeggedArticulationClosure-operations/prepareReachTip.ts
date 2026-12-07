@@ -1,5 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionChain, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { ILeggedArticulationClosureGuide } from "../ILeggedArticulationClosureGuide";
 import { prepareAdvance } from "../prepareAdvance";
 import { prepareBend } from "./prepareBend";

@@ -74,7 +74,12 @@ export function buildSpongeRammerFieldImplement(
     },
   );
   faceFieldImplement(builder, "normal");
-  shaftFieldImplement(builder, FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer, top, radius);
+  shaftFieldImplement(
+    builder,
+    FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer,
+    top,
+    radius,
+  );
   builder.affordance({
     id: "tip",
     kind: "surface",

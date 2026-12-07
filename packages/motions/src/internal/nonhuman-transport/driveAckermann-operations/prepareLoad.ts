@@ -1,5 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieVehicle, IAutoMovieVehicleAckermann } from "@automovie/interface";
+import type {
+  IAutoMovieVehicle,
+  IAutoMovieVehicleAckermann,
+} from "@automovie/interface";
 
 /**
  * The road load's deceleration at a speed: `g · rolling + drag · v²` while the

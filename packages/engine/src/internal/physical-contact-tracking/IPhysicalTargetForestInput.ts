@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalSegment, IAutoMovieSolvePhysicalArticulationTargets } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalSegment,
+  IAutoMovieSolvePhysicalArticulationTargets,
+} from "@automovie/interface";
 
 /**
  * Admitted articulation trees with unique names in the same candidate pose map.

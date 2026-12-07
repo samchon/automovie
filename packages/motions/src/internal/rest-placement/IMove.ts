@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanEffectorGoal } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanEffectorGoal,
+} from "@automovie/interface";
+
 import type { Moved } from "./Moved";
 
 /**

@@ -1,4 +1,8 @@
-import type { IAutoMovieSolidMesh, IAutoMovieSolidMeshLoop, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSolidMesh,
+  IAutoMovieSolidMeshLoop,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
@@ -22,7 +26,8 @@ export function solidMeshLoopPrepare(
     );
   if (period !== undefined && period <= 0) return raw;
   const states: ISolidMeshLoopState[] = loops.map(
-    (loop: IAutoMovieSolidMesh.ILoop): ISolidMeshLoopState => solidMeshLoopState(loop, period),
+    (loop: IAutoMovieSolidMesh.ILoop): ISolidMeshLoopState =>
+      solidMeshLoopState(loop, period),
   );
   return (
     u: number,

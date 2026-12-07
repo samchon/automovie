@@ -1,5 +1,8 @@
-import type { IAutoMovieMotionHumanThrowObjectLaunch, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanThrowObjectLaunch,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { preparePath as throwObjectLaunchPreparePath } from "../../throwing/throw-object-launch/preparePath";
 

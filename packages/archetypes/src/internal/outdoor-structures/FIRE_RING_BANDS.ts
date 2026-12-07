@@ -15,8 +15,21 @@ export const FIRE_RING_BANDS: Readonly<
       `${FIRE_RING_RING}: taking it as the outside is a choice, not a reading, and the rim reads it; the inside reading differs by twice the plate, about 9.5 mm`,
       true,
     ),
-    height: AutoMovieArchetypeBand.metres(8 * AutoMovieArchetypeUnits.INCH, 8 * AutoMovieArchetypeUnits.INCH, FIRE_RING_RING),
-    wall: AutoMovieArchetypeBand.metres((3 / 16) * AutoMovieArchetypeUnits.INCH, (3 / 16) * AutoMovieArchetypeUnits.INCH, FIRE_RING_RING),
-    mass: AutoMovieArchetypeBand.of("kg", 42 * AutoMovieArchetypeUnits.POUND, 42 * AutoMovieArchetypeUnits.POUND, FIRE_RING_RING),
+    height: AutoMovieArchetypeBand.metres(
+      8 * AutoMovieArchetypeUnits.INCH,
+      8 * AutoMovieArchetypeUnits.INCH,
+      FIRE_RING_RING,
+    ),
+    wall: AutoMovieArchetypeBand.metres(
+      (3 / 16) * AutoMovieArchetypeUnits.INCH,
+      (3 / 16) * AutoMovieArchetypeUnits.INCH,
+      FIRE_RING_RING,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      42 * AutoMovieArchetypeUnits.POUND,
+      42 * AutoMovieArchetypeUnits.POUND,
+      FIRE_RING_RING,
+    ),
   },
 };

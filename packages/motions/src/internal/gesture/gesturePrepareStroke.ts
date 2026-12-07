@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGesture, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
+
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import type { IStroke as IHumanGestureStrokeStroke } from "../human-gesture/human-gesture-stroke/IStroke";
 import { prepareStroke as humanGestureStrokePrepareStroke } from "../human-gesture/human-gesture-stroke/prepareStroke";
@@ -10,12 +15,10 @@ export function gesturePrepareStroke(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGesture.IParams,
 ): IAutoMovieMotionHumanGesture.IPreparedStroke {
-  const stroke: IHumanGestureStrokeStroke = humanGestureStrokePrepareStroke(
-    {
-      ...context,
-      params: props,
-    },
-  );
+  const stroke: IHumanGestureStrokeStroke = humanGestureStrokePrepareStroke({
+    ...context,
+    params: props,
+  });
   return {
     phases: stroke.natural,
     bind(

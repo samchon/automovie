@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IHumanTraceSection } from "./IHumanTraceSection";
 
 /** Split at surface points adjacent to a lift and retain each section contact state. */

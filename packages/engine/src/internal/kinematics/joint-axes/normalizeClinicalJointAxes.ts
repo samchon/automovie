@@ -1,7 +1,10 @@
-import type { IAutoMovieJointAxes, IAutoMovieJointAxesIssue } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointAxesIssue,
+} from "@automovie/interface";
 
-import { validateClinicalJointAxesBasis } from "./validateClinicalJointAxesBasis";
 import { normalize } from "../../vectors/vector3/normalize";
+import { validateClinicalJointAxesBasis } from "./validateClinicalJointAxesBasis";
 
 /**
  * Admit a clinical axis basis and return its unit axes.

@@ -1,11 +1,8 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 
 /**

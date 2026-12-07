@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanCue, IAutoMovieScheduleCue } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanCue,
+  IAutoMovieScheduleCue,
+} from "@automovie/interface";
 
 /** Write ordered section occurrences at authored seconds or along an advancing wave. */
 export function createHumanSectionWaveCues(

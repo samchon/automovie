@@ -1,12 +1,25 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineHingedArmSwivel, AutoMovieEngineKinematics, AutoMovieEngineMotionSampling, AutoMovieEngineRomTolerance, AutoMovieEngineSwingTwistRange } from "@automovie/engine";
-import type { IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMovieJointRotationFrame, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineSwingTwistRange,
+} from "@automovie/engine";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMovieJointRotationFrame,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
+import type { IPrepareHumanFreeCurvePrepared as IPrepared } from "./IPrepareHumanFreeCurvePrepared";
 import type { IPrepareHumanFreeCurveReader } from "./IPrepareHumanFreeCurveReader";
 import { prepareHumanFreeCurveFit } from "./prepareHumanFreeCurveFit";
-import type { IPrepareHumanFreeCurvePrepared as IPrepared } from "./IPrepareHumanFreeCurvePrepared";
 import { prepareHumanFreeCurveKnots as prepareKnots } from "./prepareHumanFreeCurveKnots";
 import { prepareHumanFreeCurveSeedAt as prepareSeedAt } from "./prepareHumanFreeCurveSeedAt";
 

@@ -1,8 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { createLungeWhip } from "./createLungeWhip";
-
 import { AutoMovieArchetypeLungeWhip } from "../../animals/AutoMovieArchetypeLungeWhip";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { createLungeWhip } from "./createLungeWhip";
 
 /**
  * A lunge whip: a handle at the butt and a long stock up `+Y`, the shaft a

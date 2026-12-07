@@ -1,10 +1,14 @@
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { IHumanBalanceAppliedForce } from "./IHumanBalanceAppliedForce";
 import { prepareHumanBalanceForces } from "./prepareHumanBalanceForces";
 import { readHumanBalanceFeetCentre } from "./readHumanBalanceFeetCentre";

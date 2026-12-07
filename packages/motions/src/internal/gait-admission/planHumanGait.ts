@@ -7,11 +7,12 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
+
+import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
+import { on as humanSupportCarryOn } from "../carrier-support/human-support-carry/on";
+import { board as humanSupportFrameBoard } from "../carrier-support/human-support-frame/board";
 import { walkLevelSupport } from "../walking-terrain/walkLevelSupport";
 import { walkLocomote } from "../walking-terrain/walkLocomote";
-import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
-import { board as humanSupportFrameBoard } from "../carrier-support/human-support-frame/board";
-import { on as humanSupportCarryOn } from "../carrier-support/human-support-carry/on";
 
 /**
  * A whole walk or run in a gait, at the level its entry stands on and carried

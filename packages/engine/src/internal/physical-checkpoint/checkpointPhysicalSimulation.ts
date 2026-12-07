@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalSimulation, IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSimulation,
+  IAutoMoviePhysicalSimulationInput,
+} from "@automovie/interface";
+
 import { AutoMovieEnginePhysicsCache } from "../../physics/AutoMovieEnginePhysicsCache";
 import { physicalProfileWithoutHulls } from "../physical-geometry/physicalProfileWithoutHulls";
 import { byPhysicalSimulationStep } from "./byPhysicalSimulationStep";

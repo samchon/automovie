@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
 /**
  * The distinct events and contact windows on a gait's clock.

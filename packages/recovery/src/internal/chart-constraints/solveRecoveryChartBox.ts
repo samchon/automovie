@@ -203,10 +203,8 @@ export function solveRecoveryChartBox(
   }
   const current: Float64Array =
     input.initialValues === undefined
-      ? Float64Array.from(
-          { length: width },
-          (_: unknown, i: number): number =>
-            Math.max(input.lower[i % 3]!, Math.min(input.upper[i % 3]!, 0)),
+      ? Float64Array.from({ length: width }, (_: unknown, i: number): number =>
+          Math.max(input.lower[i % 3]!, Math.min(input.upper[i % 3]!, 0)),
         )
       : Float64Array.from(input.initialValues);
   const scaledStart: Float64Array = Float64Array.from(

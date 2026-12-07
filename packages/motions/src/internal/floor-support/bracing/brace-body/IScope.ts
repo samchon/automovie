@@ -1,7 +1,13 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieMotionHumanPosture, AutoMovieHumanSide, IAutoMovieMotionHumanBalance } from "@automovie/interface";
-import { prepareStandingLegs } from "../../../foot-support/prepareStandingLegs";
-import type { prepareGroundedBalance } from "../../../balance-reading/prepareGroundedBalance";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { prepareGroundedBalance } from "../../../balance-reading/prepareGroundedBalance";
+import { prepareStandingLegs } from "../../../foot-support/prepareStandingLegs";
 import type { IFoot as IBraceBodyFoot } from "./IFoot";
 
 /**

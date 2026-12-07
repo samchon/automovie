@@ -1,7 +1,7 @@
 import type { IAutoMovieProjectileFirstContact } from "@automovie/interface";
-import { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
+import { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
 import type { ISceneFlightData } from "./ISceneFlightData";
 import { SCENE_HIT } from "./SCENE_HIT";
 

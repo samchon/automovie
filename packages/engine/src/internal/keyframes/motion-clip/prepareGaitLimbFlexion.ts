@@ -1,4 +1,5 @@
 import type { IAutoMovieGaitLimb } from "@automovie/interface";
+
 import { prepareGaitPhaseEase } from "./prepareGaitPhaseEase";
 import { wrap01 } from "./wrap01";
 

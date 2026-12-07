@@ -1,4 +1,7 @@
-import type { AutoMovieBodyRegion, AutoMovieGestureKind } from "@automovie/interface";
+import type {
+  AutoMovieBodyRegion,
+  AutoMovieGestureKind,
+} from "@automovie/interface";
 
 /*
  * Per-kind gesture defaults, matching what gestureMotion actually

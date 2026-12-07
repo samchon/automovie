@@ -2,10 +2,10 @@ import type {
   IAutoMovieMesh,
   IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
-import type { AutoMovieRecoveryReconstruction } from "../../../../packages/recovery/src";
-import { assert } from "../unit";
 
+import type { AutoMovieRecoveryReconstruction } from "../../../../packages/recovery/src";
 import { nclose } from "../numeric/nclose";
+import { assert } from "../unit";
 
 /** Geometric incidence accumulated from generated prism edges. */
 interface RecoveryPrismEdge {
@@ -213,7 +213,11 @@ export namespace recoveryPrismOracle {
           u[0]! * v[1]! - u[1]! * v[0]!,
         ];
         const triangleArea: number = Math.hypot(...cross) / 2;
-        assert.equal(triangleArea > 0, true, "every triangle has positive area");
+        assert.equal(
+          triangleArea > 0,
+          true,
+          "every triangle has positive area",
+        );
         assert.equal(
           cross[0]! * ((a[0]! + b[0]! + c[0]!) / 3 - 0.0015) +
             cross[2]! * ((a[2]! + b[2]! + c[2]!) / 3 - 0.0015) >
@@ -257,7 +261,11 @@ export namespace recoveryPrismOracle {
         nclose(edge.a[1]!, 0, 1e-12) && nclose(edge.b[1]!, 0, 1e-12);
       const upper: boolean =
         nclose(edge.a[1]!, 0.002, 1e-12) && nclose(edge.b[1]!, 0.002, 1e-12);
-      assert.equal(lower || upper, true, "exposed edges lie on a declared open end");
+      assert.equal(
+        lower || upper,
+        true,
+        "exposed edges lie on a declared open end",
+      );
       const end: number = lower ? 0 : 1;
       boundaryLengths[end] =
         boundaryLengths[end]! +

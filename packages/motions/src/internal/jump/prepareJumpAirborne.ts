@@ -1,9 +1,21 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
-import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHumanFrameLerp } from "../reference-frames/prepareHumanFrameLerp";

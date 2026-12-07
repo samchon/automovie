@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { partitionMeshOrdinals } from "../spatial-search/partitionMeshOrdinals";
 import type { IPreparedSeparationNode } from "./IPreparedSeparationNode";
 import type { IResidentTriangle } from "./IResidentTriangle";
@@ -36,7 +37,10 @@ export function buildSeparationHierarchy(
       return {
         type: "leaf",
         corners,
-        triangles: Array.from(leaf, (id: number): IResidentTriangle => triangles[id]!),
+        triangles: Array.from(
+          leaf,
+          (id: number): IResidentTriangle => triangles[id]!,
+        ),
       };
     }
     let axis: number = 0;

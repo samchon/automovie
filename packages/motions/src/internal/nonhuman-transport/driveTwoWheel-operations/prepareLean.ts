@@ -1,5 +1,8 @@
 import { AutoMovieEngineMotionVehicle } from "@automovie/engine";
-import type { IAutoMovieMotionTrajectory, IAutoMovieVehicleTwoWheel } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieVehicleTwoWheel,
+} from "@automovie/interface";
 
 /**
  * Prepare the lean the tyres take at a trajectory state, degrees.

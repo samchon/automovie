@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLoftApertureConstruction } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLoftApertureConstruction,
+} from "@automovie/interface";
 
 /** Lowest and highest world height of the margin, mm. */
 export function humanLoftApertureRange(

@@ -4,6 +4,9 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareFlight } from "../internal/flight-motion/prepareFlight";
+import { flightAlong } from "../internal/motion-flight/flightAlong";
 import type { IAutoMovieEngineMotionFlightClimb } from "./IAutoMovieEngineMotionFlightClimb";
 import type { IAutoMovieEngineMotionFlightFlare } from "./IAutoMovieEngineMotionFlightFlare";
 import type { IAutoMovieEngineMotionFlightLoop } from "./IAutoMovieEngineMotionFlightLoop";
@@ -12,8 +15,6 @@ import type { IAutoMovieEngineMotionFlightTakeoff } from "./IAutoMovieEngineMoti
 import type { IAutoMovieEngineMotionFlightTurn } from "./IAutoMovieEngineMotionFlightTurn";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareFlight } from "../internal/flight-motion/prepareFlight";
-import { flightAlong } from "../internal/motion-flight/flightAlong";
 
 /**
  * A winged flight through the air, banked into its turns: climbs, descents,

@@ -55,4 +55,3 @@ export function prepareHumanSimulationGripGroups(
     else at.push(change);
   }
 }
-

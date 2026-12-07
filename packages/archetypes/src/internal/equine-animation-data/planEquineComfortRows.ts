@@ -1,11 +1,11 @@
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
-import { planEquineCampOut as equineCampOutPlan } from "../equine-footing/planEquineCampOut";
+import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsPlan";
+import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
 import { cowKickEquineHoofRows } from "../equine-footing/cowKickEquineHoofRows";
 import { pawEquineHoofRows } from "../equine-footing/pawEquineHoofRows";
+import { planEquineCampOut as equineCampOutPlan } from "../equine-footing/planEquineCampOut";
 import { stampEquineHoofRows } from "../equine-footing/stampEquineHoofRows";
-import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
-import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsPlan";
 import { restEquineComfortRows } from "./restEquineComfortRows";
 import { shakeEquineComfortRows } from "./shakeEquineComfortRows";
 

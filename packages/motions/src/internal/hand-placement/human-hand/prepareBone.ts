@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanHand, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
 /**
  * The bone a surface rides: a digit's tip and pad ride its distal phalanx,

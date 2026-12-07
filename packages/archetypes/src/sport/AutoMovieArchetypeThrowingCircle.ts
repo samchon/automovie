@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { THROWING_CIRCLE_BANDS } from "../internal/sport-implements/THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_LINE } from "../internal/sport-implements/THROWING_CIRCLE_LINE";
 import { THROWING_CIRCLE_UNITS } from "../internal/sport-implements/THROWING_CIRCLE_UNITS";

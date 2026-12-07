@@ -1,5 +1,12 @@
 import { AutoMovieEngineIllinois } from "@automovie/engine";
-import type { IAutoMovieHumanArmBreadth, IAutoMovieHumanSectionSite, IAutoMovieHumanSectionSource, IAutoMovieResult, IAutoMovieResultFailure, IAutoMovieRootSearch } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmBreadth,
+  IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieResult,
+  IAutoMovieResultFailure,
+  IAutoMovieRootSearch,
+} from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanArmBreadthMaximum } from "./humanArmBreadthMaximum";

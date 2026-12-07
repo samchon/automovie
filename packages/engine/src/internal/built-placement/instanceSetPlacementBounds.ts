@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineArchitecture,
 } from "../../architecture/AutoMovieEngineArchitecture";
@@ -20,12 +21,12 @@ import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { UP } from "../vectors/vector3/UP";
 import { add } from "../vectors/vector3/add";
+import { boundWorldPoints } from "../world-point-bounds/boundWorldPoints";
 import { instanceSetExtremeSlots } from "./instanceSetExtremeSlots";
 import { placeInstancePoint } from "./placeInstancePoint";
 import { prototypeBoxCorners } from "./prototypeBoxCorners";
 import { prototypeOffsetBounds } from "./prototypeOffsetBounds";
 import { scaled } from "./scaled";
-import { boundWorldPoints } from "../world-point-bounds/boundWorldPoints";
 
 export function instanceSetPlacementBounds(
   set: IAutoMovieInstanceSetDesign,

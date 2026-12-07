@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineSoftBody,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformanceSoft,
@@ -8,20 +12,19 @@ import type {
   IAutoMovieSoftBodyObserver,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineSoftBody, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
-import type { HumanSoftBoundaryBoneReader } from "../HumanSoftBoundaryBoneReader";
-import { prepareHumanSoftBoundarySeed } from "../prepareHumanSoftBoundarySeed";
 import { prepareHumanPerformanceCuffHandoff } from "../../human-performance-reading/prepareHumanPerformanceCuffHandoff";
-import type { ISoftSettlement } from "./ISoftSettlement";
-import { prepareHumanPerformanceSoftBoundary } from "../prepareHumanPerformanceSoftBoundary";
-import { prepareHumanSoftGripOwners } from "../prepareHumanSoftGripOwners";
 import { uniqueHumanPerformanceSoftHands as hands } from "../../human-performance-reading/uniqueHumanPerformanceSoftHands";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { readHumanSoftHeldAnchors } from "../../soft-prop-display/readHumanSoftHeldAnchors";
-import { createHumanSoftBoundaryRest } from "../createHumanSoftBoundaryRest";
+import type { HumanSoftBoundaryBoneReader } from "../HumanSoftBoundaryBoneReader";
 import type { IHumanSoftGripAnchor } from "../IHumanSoftGripAnchor";
+import { createHumanSoftBoundaryRest } from "../createHumanSoftBoundaryRest";
+import { prepareHumanPerformanceSoftBoundary } from "../prepareHumanPerformanceSoftBoundary";
+import { prepareHumanSoftBoundarySeed } from "../prepareHumanSoftBoundarySeed";
+import { prepareHumanSoftGripOwners } from "../prepareHumanSoftGripOwners";
 import type { ISimulated } from "./ISimulated";
+import type { ISoftSettlement } from "./ISoftSettlement";
 
 /** Bind each grip against the settled prefix that precedes its close. */
 export function prepareSettlement(
@@ -60,7 +63,9 @@ export function prepareSettlement(
   // The declared anchors bind once per declaration epoch: at preparation and
   // again only when a grip replaces an authored pin (MuJoCo keeps the model
   // apart from its saved integration state, engine_support.c mj_getState).
-  let bound: ReturnType<typeof prepareBoundary> = prepareBoundary(domain.anchors);
+  let bound: ReturnType<typeof prepareBoundary> = prepareBoundary(
+    domain.anchors,
+  );
   let begin: ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries> =
     AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries(domain);
   let run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration | undefined;

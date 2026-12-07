@@ -1,15 +1,20 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
-import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
-import { addMotionKeyFractions, compareMotionKeyFractions, subtractMotionKeyFractions, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 
+import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
+import {
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import { ENCLOSURE_READS } from "./ENCLOSURE_READS";
-import { gap } from "./gap";
 import type { Hit } from "./Hit";
 import type { IContactCell } from "./IContactCell";
 import type { IContactProbe } from "./IContactProbe";
 import type { IRoundState } from "./IRoundState";
 import type { Result } from "./Result";
 import type { Scalar } from "./Scalar";
+import { gap } from "./gap";
 import { unresolved } from "./unresolved";
 
 /**

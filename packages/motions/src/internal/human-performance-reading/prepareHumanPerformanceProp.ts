@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { findHumanProp } from "../action-placement";
 import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact-windows/human-performance-hold/prepareProp";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";

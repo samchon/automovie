@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import { prepareSlackEquineHarness } from "../internal/equine-equipment/prepareSlackEquineHarness";
 import type { ArchetypeTowingGround } from "../internal/towing-geometry/ArchetypeTowingGround";
 import type { IArchetypeTowingPlane } from "../internal/towing-geometry/IArchetypeTowingPlane";
 import { requireSingleAxleArchetypeTowing } from "../internal/towing-geometry/requireSingleAxleArchetypeTowing";
@@ -15,7 +16,6 @@ import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineDraftPlan } from "./AutoMovieArchetypeEquineDraftPlan";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import { prepareSlackEquineHarness } from "../internal/equine-equipment/prepareSlackEquineHarness";
 
 /** Operations for putting a harnessed horse to a fitted cart. */
 export namespace AutoMovieArchetypeEquineDraft {

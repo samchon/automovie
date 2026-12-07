@@ -1,4 +1,5 @@
 import type { IAutoMovieListInspectionKindsProps } from "@automovie/interface";
+
 import { listInspectionKinds } from "./listInspectionKinds";
 
 /**

@@ -1,5 +1,5 @@
-import { splitPageHostOptions } from "../page/splitPageHostOptions";
 import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
+import { splitPageHostOptions } from "../page/splitPageHostOptions";
 import { INSPECT_HOST_OPTIONS } from "./INSPECT_HOST_OPTIONS";
 
 /** Admit Inspector host options and retain the request arguments. */

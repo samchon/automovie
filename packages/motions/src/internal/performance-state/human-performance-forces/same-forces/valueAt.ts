@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSustainedForce, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The force's value at film second `t`. */
 export function valueAt(

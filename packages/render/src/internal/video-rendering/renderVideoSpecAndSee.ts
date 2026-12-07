@@ -1,4 +1,8 @@
-import type { IAutoMovieRenderAndSeeRequest, IAutoMovieRenderAndSeeResult } from "@automovie/interface";
+import type {
+  IAutoMovieRenderAndSeeRequest,
+  IAutoMovieRenderAndSeeResult,
+} from "@automovie/interface";
+
 import { renderVideoSpec } from "./renderVideoSpec";
 
 /**

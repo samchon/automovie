@@ -1,13 +1,14 @@
-import type {
-  IAutoMovieMotionHumanMeeting,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 import {
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import {
   humanMeetingClaspForward,
 } from "./humanMeetingClaspForward";

@@ -1,7 +1,12 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanTrunkSolution, IAutoMovieHumanTrunkViewLaws } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanTrunkSolution,
+  IAutoMovieHumanTrunkViewLaws,
+} from "@automovie/interface";
+
 import { HUMAN_REFERENCE_OUTLINES_TRUNK } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_TRUNK";
-import { HUMAN_TRUNK_VIEW_PART_GAP } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_GAP";
 import { humanReferenceOutlinesAt } from "../../body-anatomy/reference-outlines/humanReferenceOutlinesAt";
+import { HUMAN_TRUNK_VIEW_PART_GAP } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_GAP";
 
 /**
  * Torso-only axilla and acromion boundaries above the chest. The old

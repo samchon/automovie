@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareUnderTool } from "./prepare-tool-playback/prepareUnderTool";
-import { prepareSameFrame } from "./prepare-tool-playback/prepareSameFrame";
+
 import type { IPrepareToolPlaybackProps } from "./prepare-tool-playback/IPrepareToolPlaybackProps";
+import { prepareSameFrame } from "./prepare-tool-playback/prepareSameFrame";
 import { prepareTrajectory } from "./prepare-tool-playback/prepareTrajectory";
+import { prepareUnderTool } from "./prepare-tool-playback/prepareUnderTool";
 
 /**
  * Prepare a placed stirring arm from its actual work poses and a free approach

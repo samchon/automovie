@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootPlacedHeight } from "./prepareHumanFootPlacedHeight";
 import type { PrepareHumanFootHeightPoint } from "./PrepareHumanFootHeightPoint";
+import { prepareHumanFootPlacedHeight } from "./prepareHumanFootPlacedHeight";
 
 /**
  * Prepare only the world height of one fixed articulated sole socket.

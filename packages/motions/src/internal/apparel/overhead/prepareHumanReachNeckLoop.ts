@@ -5,15 +5,15 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../../part-composition/joinHumanParts";
+import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
 import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
 import { prepareHumanNeckLoopCourse as course } from "./prepareHumanNeckLoopCourse";
-import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 
 /** Carry the ring on a fixed, certified course and transfer it to the wearer. */
 export function prepareHumanReachNeckLoop<Instant extends string>(

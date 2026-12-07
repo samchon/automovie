@@ -7,6 +7,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { Frames } from "./Frames";
 import type { Target } from "./Target";
 

@@ -1,11 +1,10 @@
-
 import type { ITennisNetResult } from "./ITennisNetResult";
+import type { ITennisStripMesh } from "./ITennisStripMesh";
 import { TENNIS_NET_PITCH } from "./TENNIS_NET_PITCH";
 import { TENNIS_NET_TAPE } from "./TENNIS_NET_TAPE";
 import { TENNIS_NET_TWINE } from "./TENNIS_NET_TWINE";
 import { appendTennisStrip } from "./appendTennisStrip";
 import { createTennisStripMesh } from "./createTennisStripMesh";
-import type { ITennisStripMesh } from "./ITennisStripMesh";
 
 /**
  * Build a doubles net's open lattice and white binding in its local XY plane.

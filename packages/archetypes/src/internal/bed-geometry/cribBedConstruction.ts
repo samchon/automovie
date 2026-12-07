@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
-import { cribCareBedConstruction } from "./cribCareBedConstruction";
-
 import type { BedConstructionCribContact } from "./BedConstructionCribContact";
+import { cribCareBedConstruction } from "./cribCareBedConstruction";
 import { drawBedConstruction } from "./drawBedConstruction";
 
 /**

@@ -1,15 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
-import { ESCALATOR_PLATE } from "./ESCALATOR_PLATE";
-import { ESCALATOR_LANDING } from "./ESCALATOR_LANDING";
-import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
+import { ESCALATOR_LANDING } from "./ESCALATOR_LANDING";
+import { ESCALATOR_PLATE } from "./ESCALATOR_PLATE";
+import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
 import { ESCALATOR_UNITS } from "./ESCALATOR_UNITS";
 import { profileEscalatorArchetype } from "./profileEscalatorArchetype";
 import { stationEscalatorArchetype } from "./stationEscalatorArchetype";
@@ -193,11 +197,7 @@ export function createEscalatorArchetype(
     id: "lowerLanding",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
-        0,
-        0,
-        -ESCALATOR_LANDING / 2,
-      ),
+      AutoMovieEngineVector3.create(0, 0, -ESCALATOR_LANDING / 2),
     ),
     extent: null,
     width,
@@ -207,11 +207,7 @@ export function createEscalatorArchetype(
     id: "upperLanding",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
-        0,
-        rise,
-        top.z + ESCALATOR_LANDING / 2,
-      ),
+      AutoMovieEngineVector3.create(0, rise, top.z + ESCALATOR_LANDING / 2),
     ),
     extent: null,
     width,

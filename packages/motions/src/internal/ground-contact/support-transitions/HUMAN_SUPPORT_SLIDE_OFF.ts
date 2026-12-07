@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
 import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
-import { humanSupportContactsOn } from "./humanSupportContactsOn";
 import { HUMAN_SUPPORT_CONTACTS_FEET } from "./HUMAN_SUPPORT_CONTACTS_FEET";
 import { HUMAN_SUPPORT_SLIDE_OFF_SEATED } from "./HUMAN_SUPPORT_SLIDE_OFF_SEATED";
+import { humanSupportContactsOn } from "./humanSupportContactsOn";
 
 /**
  * The slide-off preset: seated upright on a table's edge with the seat and the

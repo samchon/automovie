@@ -1,5 +1,6 @@
-import type { IFloorSeatCROSSEDEntryItem } from "./IFloorSeatCROSSEDEntryItem";
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import type { IFloorSeatCROSSEDEntryItem } from "./IFloorSeatCROSSEDEntryItem";
 
 /**
  * Tailor sitting, by leg: each ankle on the floor past the other hip, the

@@ -25,8 +25,8 @@ import type {
   IAutoMovieRecoveryFeasibleModel,
   IAutoMovieRecoveryFeasibleProblem,
   IAutoMovieRecoveryFeasibleReportCapacity,
-  IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoveryFeasibleTrialSelection,
+  IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoveryImageDirectionSolverCreation,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageFeaturesMatching,
@@ -72,6 +72,16 @@ import type {
   IAutoMovieSimplexBudget,
   IAutoMovieSimplexMinimum,
 } from "@automovie/interface";
+
+import type {
+  IRecoveryInverseCameraChart,
+} from "../internal/camera-calibration/IRecoveryInverseCameraChart";
+import type {
+  IRecoveryPoseModel,
+} from "../internal/camera-calibration/IRecoveryPoseModel";
+import type {
+  IRecoveryPoseModelPose,
+} from "../internal/camera-calibration/IRecoveryPoseModelPose";
 import {
   createRecoveryCameraChart,
 } from "../internal/camera-calibration/createRecoveryCameraChart";
@@ -90,15 +100,6 @@ import {
 import {
   differentiateRecoveryMapTangent,
 } from "../internal/camera-calibration/differentiateRecoveryMapTangent";
-import type {
-  IRecoveryInverseCameraChart,
-} from "../internal/camera-calibration/IRecoveryInverseCameraChart";
-import type {
-  IRecoveryPoseModel,
-} from "../internal/camera-calibration/IRecoveryPoseModel";
-import type {
-  IRecoveryPoseModelPose,
-} from "../internal/camera-calibration/IRecoveryPoseModelPose";
 import {
   isRecoveryMapIdentityGauge,
 } from "../internal/camera-calibration/isRecoveryMapIdentityGauge";
@@ -172,6 +173,9 @@ import {
 import {
   createRecoveryCameraScene,
 } from "../internal/camera-estimation/createRecoveryCameraScene";
+import type {
+  RecoverySceneSeedReportObserver,
+} from "../internal/camera-scene/RecoverySceneSeedReportObserver";
 import {
   assertRecoverySceneLinearRetention,
 } from "../internal/camera-scene/assertRecoverySceneLinearRetention";
@@ -202,9 +206,6 @@ import {
 import {
   prepareRecoverySceneReportCapacity,
 } from "../internal/camera-scene/prepareRecoverySceneReportCapacity";
-import type {
-  RecoverySceneSeedReportObserver,
-} from "../internal/camera-scene/RecoverySceneSeedReportObserver";
 import { spendRecoverySceneWork } from "../internal/camera-scene/spendRecoverySceneWork";
 import {
   admitRecoveryMapCurvature,
@@ -326,7 +327,13 @@ export namespace AutoMovieRecoveryCameraMap {
     ],
     checkpoint: (phase: string, completed: number, total: number) => void,
   ): IAutoMovieRecoveryCameraPairEstimate {
-    return createRecoveryCameraEstimate(input, features, matches, charts, checkpoint);
+    return createRecoveryCameraEstimate(
+      input,
+      features,
+      matches,
+      charts,
+      checkpoint,
+    );
   }
 
   /**
@@ -546,7 +553,13 @@ export namespace AutoMovieRecoveryCameraMap {
     budget: IAutoMovieRecoveryCameraMapBudget,
     retainMetric: boolean | undefined = undefined,
   ): IAutoMovieRecoveryMapJointStep {
-    return solveRecoveryMapJointStep(blocks, minimumRatio, damping, budget, retainMetric);
+    return solveRecoveryMapJointStep(
+      blocks,
+      minimumRatio,
+      damping,
+      budget,
+      retainMetric,
+    );
   }
 
   /**
@@ -655,7 +668,14 @@ export namespace AutoMovieRecoveryCameraMap {
     policy: IAutoMovieRecoveryCameraMapPolicy,
     observe?: ((norm: number) => void) | undefined,
   ): IAutoMovieRecoveryScenePointEvaluation {
-    return evaluateRecoveryScenePoint(point, observations, poses, charts, policy, observe);
+    return evaluateRecoveryScenePoint(
+      point,
+      observations,
+      poses,
+      charts,
+      policy,
+      observe,
+    );
   }
 
   /**
@@ -757,7 +777,14 @@ export namespace AutoMovieRecoveryCameraMap {
     scales: IAutoMovieRecoveryMapMetricScales,
     damping: number,
   ): IAutoMovieRecoveryMapCurvatureBlocks | null {
-    return assembleRecoveryMapCurvature(state, intrinsics, policy, seed, scales, damping);
+    return assembleRecoveryMapCurvature(
+      state,
+      intrinsics,
+      policy,
+      seed,
+      scales,
+      damping,
+    );
   }
 
   /**
@@ -809,7 +836,14 @@ export namespace AutoMovieRecoveryCameraMap {
     options: IAutoMovieRecoverySqpOptions,
     charge: (work: number) => void,
   ): IAutoMovieRecoverySqpArc {
-    return createRecoveryFeasibleSqpArc(model, weights, tilted, tolerance, options, charge);
+    return createRecoveryFeasibleSqpArc(
+      model,
+      weights,
+      tilted,
+      tolerance,
+      options,
+      charge,
+    );
   }
 
   /**
@@ -825,7 +859,13 @@ export namespace AutoMovieRecoveryCameraMap {
     cameraScales: readonly number[],
     budget: IAutoMovieRecoveryCameraMapBudget,
   ): IAutoMovieRecoveryMapMetric {
-    return createRecoveryMapMetric(triangles, reduced, pointScales, cameraScales, budget);
+    return createRecoveryMapMetric(
+      triangles,
+      reduced,
+      pointScales,
+      cameraScales,
+      budget,
+    );
   }
 
   /**
@@ -841,7 +881,12 @@ export namespace AutoMovieRecoveryCameraMap {
     pointScales: readonly (readonly number[])[],
     cameraScales: readonly number[],
   ): IAutoMovieRecoveryMapTriangularMetric {
-    return createRecoveryMapTriangularMetric(triangles, camera, pointScales, cameraScales);
+    return createRecoveryMapTriangularMetric(
+      triangles,
+      camera,
+      pointScales,
+      cameraScales,
+    );
   }
 
   /**
@@ -885,7 +930,12 @@ export namespace AutoMovieRecoveryCameraMap {
     pointScales: readonly (readonly number[])[],
     physicalRows: readonly IAutoMovieSimplexAtom[],
   ): IAutoMovieRecoveryMapCurvatureFit {
-    return factorRecoveryMapCurvature(blocks, cameraScales, pointScales, physicalRows);
+    return factorRecoveryMapCurvature(
+      blocks,
+      cameraScales,
+      pointScales,
+      physicalRows,
+    );
   }
 
   /**
@@ -1037,7 +1087,12 @@ export namespace AutoMovieRecoveryCameraMap {
     budget: IAutoMovieRecoveryCameraMapBudget,
     measureGradient: boolean,
   ): IAutoMovieRecoveryMapJointPreparation {
-    return prepareRecoveryMapJointBlocks(blocks, minimumRatio, budget, measureGradient);
+    return prepareRecoveryMapJointBlocks(
+      blocks,
+      minimumRatio,
+      budget,
+      measureGradient,
+    );
   }
 
   /**
@@ -1106,7 +1161,11 @@ export namespace AutoMovieRecoveryCameraMap {
     actualDecrease: number,
     predictedDecrease: number | null,
   ): IAutoMovieRecoveryRegularizationUpdate {
-    return updateRecoveryRegularization(damping, actualDecrease, predictedDecrease);
+    return updateRecoveryRegularization(
+      damping,
+      actualDecrease,
+      predictedDecrease,
+    );
   }
 
   /**
@@ -1196,7 +1255,13 @@ export namespace AutoMovieRecoveryCameraMap {
     budget: IAutoMovieSimplexBudget,
     charge: (work: number) => void = undefined!,
   ): IAutoMovieRecoveryFeasibleDirection {
-    return solveRecoveryFeasibleDirection(width, rows, tolerance, budget, charge);
+    return solveRecoveryFeasibleDirection(
+      width,
+      rows,
+      tolerance,
+      budget,
+      charge,
+    );
   }
 
   /**

@@ -1,10 +1,14 @@
-import type { IAutoMovieLoudnessMeter, IAutoMovieDeliveryContentAudit } from "@automovie/interface";
-import { planDeliveryDecode } from "./planDeliveryDecode";
-import { readDeliveryDecode } from "./readDeliveryDecode";
-import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
+import type {
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieLoudnessMeter,
+} from "@automovie/interface";
+
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { Expected } from "./Expected";
 import type { Thresholds } from "./Thresholds";
+import { planDeliveryDecode } from "./planDeliveryDecode";
+import { readDeliveryDecode } from "./readDeliveryDecode";
+import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
 
 /** Decode delivery picture and audio into stream audit evidence. */
 export async function decodeDelivery(

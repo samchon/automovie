@@ -17,12 +17,13 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import type { IHumanGraspFrame } from "../../internal/grasp/IHumanGraspFrame";
 import type { HumanHandAxis } from "../../internal/hand-kinematics/HumanHandAxis";
 import {
   prepareHumanHandAlignment,
 } from "../../internal/hand-kinematics/prepareHumanHandAlignment";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import type { IHumanGraspFrame } from "../../internal/grasp/IHumanGraspFrame";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*

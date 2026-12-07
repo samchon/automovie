@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/index";
 
 /** Standing and walking are free of the carrier once the hold ends. */

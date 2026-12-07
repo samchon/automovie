@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanAquatic } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAquatic,
+} from "@automovie/interface";
 
 /**
  * Bound inputs of an aquatic law.

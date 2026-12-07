@@ -1,23 +1,24 @@
+import {
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieSuperposeMinimumJerk,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { ZERO } from "../reference-frames/ZERO";
-import {
-  polynomialThroughReads,
-} from "../prepared-tracks/polynomialThroughReads";
+
 import {
   prepareReadPreparedVector,
 } from "../prepared-track-sampling/prepareReadPreparedVector";
+import {
+  polynomialThroughReads,
+} from "../prepared-tracks/polynomialThroughReads";
+import { ZERO } from "../reference-frames/ZERO";
+import { AXES } from "./prepare-human-strike-correction/AXES";
 import type {
   IStrikeCorrection,
 } from "./prepare-human-strike-correction/IStrikeCorrection";
-import { AXES } from "./prepare-human-strike-correction/AXES";
 
 /** Add the observed submovements to a committed wrist path before playback. */
 export function prepareHumanStrikeCorrection(

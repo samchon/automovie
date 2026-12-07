@@ -10,12 +10,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IEntityReader } from "./IEntityReader";
+import type { IEntityStage } from "./IEntityStage";
+import { ORIGIN } from "./ORIGIN";
 import {
   prepareFirstHumanBinding,
 } from "./prepareFirstHumanBinding";
-import type { IEntityStage } from "./IEntityStage";
-import type { IEntityReader } from "./IEntityReader";
-import { ORIGIN } from "./ORIGIN";
 
 /**
  * Place a prop on the wearer's displayed bone through its authored offset.

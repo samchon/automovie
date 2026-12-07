@@ -1,11 +1,22 @@
-import type { IAutoMovieActionTarget, IAutoMovieCompilePerformShotCameras, IAutoMovieCompiledFormation, IAutoMovieEnginePerformShotGateContext, IAutoMovieMotion, IAutoMovieQuaternion, IAutoMovieSampledChannel, IAutoMovieSampledFormationMotion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieActionTarget,
+  IAutoMovieCompilePerformShotCameras,
+  IAutoMovieCompiledFormation,
+  IAutoMovieEnginePerformShotGateContext,
+  IAutoMovieMotion,
+  IAutoMovieQuaternion,
+  IAutoMovieSampledChannel,
+  IAutoMovieSampledFormationMotion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
+import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
 import { channelKey } from "../scene-graph/resolve/channelKey";
 import { animatedBaseAt } from "../shot-framing/animatedBaseAt";
 import { readPerformShotCentroid } from "../shot-framing/readPerformShotCentroid";
 import type { IPointAt } from "./IPointAt";
 import type { IPrepareNodePosition } from "./IPrepareNodePosition";
-import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
 
 /**
  * Bind the fallback world-point reader after the live resolver has no answer.

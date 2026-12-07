@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { VEHICLE_FORWARD } from "./VEHICLE_FORWARD";
 
 /**

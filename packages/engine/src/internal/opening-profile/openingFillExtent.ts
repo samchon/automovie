@@ -1,7 +1,10 @@
-import type { IAutoMovieOpeningFillExtent, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieOpeningFillExtent,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { fillSpan } from "./fillSpan";
 import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
+import { fillSpan } from "./fillSpan";
 
 export function openingFillExtent(
   corners: readonly IAutoMovieVector3[],

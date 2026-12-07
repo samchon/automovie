@@ -1,5 +1,5 @@
-import type { IStroke } from "./IStroke";
 import type { GraspUseReader } from "./GraspUseReader";
+import type { IStroke } from "./IStroke";
 
 export interface IStages {
   before?: IStroke;

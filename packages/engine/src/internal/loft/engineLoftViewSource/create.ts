@@ -1,4 +1,14 @@
-import type { AutoMovieLoftViewSourceOutlines, AutoMovieLoftViewSourceSplit, IAutoMovieLoftViewSource, IAutoMovieLoftViewSourceCap, IAutoMovieLoftViewSourceFullness, IAutoMovieViewOutline, IAutoMovieViewPart, IAutoMovieViewPartShoulder, IAutoMovieViewPartTop } from "@automovie/interface";
+import type {
+  AutoMovieLoftViewSourceOutlines,
+  AutoMovieLoftViewSourceSplit,
+  IAutoMovieLoftViewSource,
+  IAutoMovieLoftViewSourceCap,
+  IAutoMovieLoftViewSourceFullness,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+  IAutoMovieViewPartShoulder,
+  IAutoMovieViewPartTop,
+} from "@automovie/interface";
 
 import { curve } from "./curve";
 import { group } from "./group";
@@ -222,4 +232,3 @@ export function create(
     diagnostics,
   };
 }
-

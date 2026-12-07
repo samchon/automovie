@@ -1,7 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame, IAutoMovieHumanFootWebLine } from "@automovie/interface";
-import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootWebLine,
+} from "@automovie/interface";
+
 import { humanFootCrestForefootPrepareAcross } from "../foot-crest-forefoot/humanFootCrestForefootPrepareAcross";
 import { humanFootLateralForefootRingHeight } from "../foot-lateral-forefoot/humanFootLateralForefootRingHeight";
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /** The web line of a foot. */
 export function humanFootWebLineOf(

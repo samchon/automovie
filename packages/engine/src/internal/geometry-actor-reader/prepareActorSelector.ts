@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import { placeTransformedPoint } from "../film-shared/placeTransformedPoint";
+import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import { of } from "../rigid-transforms/transform/of";
 import { prepareOrRefuse } from "./prepareOrRefuse";
 

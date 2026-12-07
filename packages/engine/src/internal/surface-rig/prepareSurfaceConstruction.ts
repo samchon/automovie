@@ -121,9 +121,7 @@ export function prepareSurfaceConstruction(
   return (): IAutoMovieSurfaceConstruction[] => {
     const result: IAutoMovieSurfaceConstruction[] = entries.map(
       (entry: ISurfaceConstructionEntry): IAutoMovieSurfaceConstruction => {
-        const points: Float64Array = new Float64Array(
-          3 * entry.writers.length,
-        );
+        const points: Float64Array = new Float64Array(3 * entry.writers.length);
         entry.writers.forEach(
           (write: ISurfaceConstructionWriter, i: number): void =>
             write(points, 3 * i),

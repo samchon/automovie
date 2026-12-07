@@ -13,28 +13,28 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { IHumanArmPlannedDecision } from "../../internal/arm-pose-planning/IHumanArmPlannedDecision";
+import { humanArmPlannedTogether } from "../../internal/arm-pose-planning/humanArmPlannedTogether";
+import { motionHumanArmPlannedChoice } from "../../internal/arm-pose-planning/motionHumanArmPlannedChoice";
 import type { ITrajectoryArmGoalArm } from "../../internal/arm-targeting/ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalEndings } from "../../internal/arm-targeting/ITrajectoryArmGoalEndings";
 import type { ITrajectoryArmGoalProps } from "../../internal/arm-targeting/ITrajectoryArmGoalProps";
 import type { TrajectoryArmGoalBone } from "../../internal/arm-targeting/TrajectoryArmGoalBone";
-import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
-import { humanArmCarryCarried } from "../../internal/arm-trajectory/humanArmCarryCarried";
-import { humanArmPlannedTogether } from "../../internal/arm-pose-planning/humanArmPlannedTogether";
-import { motionClock } from "../../internal/phase-clock/motionClock";
-import { motionHumanArmPlannedChoice } from "../../internal/arm-pose-planning/motionHumanArmPlannedChoice";
 import { placeHumanArmFamily } from "../../internal/arm-targeting/placeHumanArmFamily";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { prepareHumanArmTransportChoice } from "../../internal/arm-trajectory/prepareHumanArmTransportChoice";
-import { prepareMotionIntervalProgress } from "../../internal/phase-clock/prepareMotionIntervalProgress";
 import { prepareTrajectoryArmGoalBaseEnded } from "../../internal/arm-targeting/prepareTrajectoryArmGoalBaseEnded";
 import { prepareTrajectoryArmGoalShownRests } from "../../internal/arm-targeting/prepareTrajectoryArmGoalShownRests";
 import { trajectoryArmGoalBase } from "../../internal/arm-targeting/trajectoryArmGoalBase";
 import { trajectoryArmGoalBones } from "../../internal/arm-targeting/trajectoryArmGoalBones";
 import { trajectoryArmGoalKnotted } from "../../internal/arm-targeting/trajectoryArmGoalKnotted";
 import { trajectoryArmGoalRest } from "../../internal/arm-targeting/trajectoryArmGoalRest";
+import { humanArmCarryCarried } from "../../internal/arm-trajectory/humanArmCarryCarried";
+import { prepareHumanArmTransportChoice } from "../../internal/arm-trajectory/prepareHumanArmTransportChoice";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
+import { motionClock } from "../../internal/phase-clock/motionClock";
+import { prepareMotionIntervalProgress } from "../../internal/phase-clock/prepareMotionIntervalProgress";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 
 /**
  * A law's arm goal, written afresh at every second of its plan, planned instead

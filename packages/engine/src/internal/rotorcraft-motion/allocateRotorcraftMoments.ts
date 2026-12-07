@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../../motion/AutoMovieEngineMotionRotorcraft";
 import type { IRotorcraftAllocationRow } from "./IRotorcraftAllocationRow";

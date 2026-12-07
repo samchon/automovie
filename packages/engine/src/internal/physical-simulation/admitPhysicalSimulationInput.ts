@@ -1,9 +1,10 @@
 import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
-import { admitPhysicalSimulation } from "./admitPhysicalSimulation";
+
 import { preparePhysicalCoupledTargetSchedule } from "../physical-contact-tracking/preparePhysicalCoupledTargetSchedule";
 import type { IPhysicalSimulationAdmitted } from "./IPhysicalSimulationAdmitted";
+import { admitPhysicalSimulation } from "./admitPhysicalSimulation";
 
 /**
  * Admit a simulation input: a deep copy with every default filled in, checked,

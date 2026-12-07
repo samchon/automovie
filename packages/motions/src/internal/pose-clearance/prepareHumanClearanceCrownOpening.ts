@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
-  AutoMovieEngineKeyframeSearch,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPosture,
@@ -43,7 +43,9 @@ export function prepareHumanClearanceCrownOpening({
     if (over(posture) <= 0) continue;
 
     // This sample's trials change only the bowing joints' flexion.
-    const trial: ReturnType<IPrepareHumanClearanceCrownOpeningProps["bow"]> = bow(posture);
+    const trial: ReturnType<IPrepareHumanClearanceCrownOpeningProps["bow"]> = bow(
+      posture,
+    );
     function overAt(ratio: number): number {
       return over(trial(ratio));
     }

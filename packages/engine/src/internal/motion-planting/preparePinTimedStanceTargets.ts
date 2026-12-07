@@ -1,9 +1,13 @@
-import { type IAutoMoviePinStanceTargets, type IAutoMovieFootPlant, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../motion-stance/STATIC_SUPPORT_HEIGHT_EPSILON";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieFootPlant,
+  type IAutoMoviePinStanceTargets,
+} from "@automovie/interface";
 
-import type { IPinLeg } from "./IPinLeg";
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../motion-stance/STATIC_SUPPORT_HEIGHT_EPSILON";
+import type { IPinLeg } from "./IPinLeg";
 import { sampleSteps } from "./sampleSteps";
 import { stepVelocity } from "./stepVelocity";
 

@@ -1,10 +1,9 @@
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
-
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
-import { refuseAim } from "./refuseAim";
+import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import type { ISceneFlightData } from "./ISceneFlightData";
-import { SCENE_FLIGHT } from "./SCENE_FLIGHT";
 import type { IStagedRound } from "./IStagedRound";
+import { SCENE_FLIGHT } from "./SCENE_FLIGHT";
+import { refuseAim } from "./refuseAim";
 
 export function ballisticAim(
   input: AutoMovieEngineMotionBallistic.IAim | AutoMovieEngineMotionBallistic.ISceneFlight,

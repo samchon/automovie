@@ -6,11 +6,12 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSecondary,
 } from "@automovie/interface";
+
+import { prepareAffect } from "../internal/performance-affect/prepareAffect";
+import { prepareBreath } from "../internal/performance-breath/prepareBreath";
 import {
   prepareHumanSecondaryFollow,
 } from "../internal/secondary-follow/prepareHumanSecondaryFollow";
-import { prepareBreath } from "../internal/performance-breath/prepareBreath";
-import { prepareAffect } from "../internal/performance-affect/prepareAffect";
 
 /**
  * Lets a part of the body swing after the part it hangs from: a relaxed hand

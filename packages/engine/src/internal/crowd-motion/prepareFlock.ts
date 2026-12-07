@@ -7,9 +7,9 @@ import type {
 import { AutoMovieEngineMath as M } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion as Q } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineRandom } from "../../random/AutoMovieEngineRandom";
 import type { AutoMovieEngineMotionCrowd as Crowd } from "../../motion/AutoMovieEngineMotionCrowd";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { AutoMovieEngineRandom } from "../../random/AutoMovieEngineRandom";
 
 /** Advance all headings from the previous population before moving any animal. */
 export function prepareFlock(

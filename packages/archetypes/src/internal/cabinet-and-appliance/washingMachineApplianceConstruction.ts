@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { WasherDrum } from "./WasherDrum";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { APPLIANCE_CONSTRUCTION_DARK } from "./APPLIANCE_CONSTRUCTION_DARK";
+import { APPLIANCE_CONSTRUCTION_ESTIMATES } from "./APPLIANCE_CONSTRUCTION_ESTIMATES";
+import { APPLIANCE_CONSTRUCTION_METAL } from "./APPLIANCE_CONSTRUCTION_METAL";
+import { APPLIANCE_CONSTRUCTION_WASHER_SWING } from "./APPLIANCE_CONSTRUCTION_WASHER_SWING";
 import type { ApplianceConstructionBuilder } from "./ApplianceConstructionBuilder";
 import type { ApplianceConstructionDrawn } from "./ApplianceConstructionDrawn";
-import { APPLIANCE_CONSTRUCTION_ESTIMATES } from "./APPLIANCE_CONSTRUCTION_ESTIMATES";
-import { APPLIANCE_CONSTRUCTION_DARK } from "./APPLIANCE_CONSTRUCTION_DARK";
-import { APPLIANCE_CONSTRUCTION_METAL } from "./APPLIANCE_CONSTRUCTION_METAL";
-import { sideHingeApplianceConstruction } from "./sideHingeApplianceConstruction";
-import { APPLIANCE_CONSTRUCTION_WASHER_SWING } from "./APPLIANCE_CONSTRUCTION_WASHER_SWING";
+import { WasherDrum } from "./WasherDrum";
 import { rectangleApplianceConstruction } from "./rectangleApplianceConstruction";
+import { sideHingeApplianceConstruction } from "./sideHingeApplianceConstruction";
 
 /**
  * A front-loading washing machine: the body, a round door across it below the
@@ -56,10 +56,7 @@ export function washingMachineApplianceConstruction(builder: ApplianceConstructi
     "dial",
     0.03,
     dial,
-    AutoMovieEngineVector3.add(
-      dial,
-      AutoMovieEngineVector3.create(0, 0, 0.03),
-    ),
+    AutoMovieEngineVector3.add(dial, AutoMovieEngineVector3.create(0, 0, 0.03)),
     {
       color: APPLIANCE_CONSTRUCTION_METAL,
     },

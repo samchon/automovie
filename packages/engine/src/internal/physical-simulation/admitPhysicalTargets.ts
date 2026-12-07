@@ -36,10 +36,7 @@ export function admitPhysicalTargets(
   const placement = body.profile.segments.map((segment) => ({
     bone: segment.bone,
     inside: segment.shapes.map((shape) =>
-      prepareInPhysicalFloorBounds(
-        shape,
-        input.floorBounds,
-      ),
+      prepareInPhysicalFloorBounds(shape, input.floorBounds),
     ),
   }));
   if (body.targets.length === 0) return;

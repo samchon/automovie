@@ -5,6 +5,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { preparePhysicalSwingReferenceCompute } from "../internal/physical-span/preparePhysicalSwingReferenceCompute";
 import { preparePhysicalSwingReferenceHang } from "../internal/physical-span/preparePhysicalSwingReferenceHang";
 import { preparePhysicalSwingReferencePose } from "../internal/physical-span/preparePhysicalSwingReferencePose";

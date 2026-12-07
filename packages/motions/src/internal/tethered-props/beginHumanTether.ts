@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanTether,
 } from "@automovie/interface";
 
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareBeginHumanTether as prepareBegin } from "./prepareBeginHumanTether";
 import { requireHumanTetherProp as prop } from "./requireHumanTetherProp";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * The film second a drive or a track first moves a line's articulation:

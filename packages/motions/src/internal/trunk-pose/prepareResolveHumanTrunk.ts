@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import { prepareAuthoredHumanTrunkPose } from "./prepareAuthoredHumanTrunkPose";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareAuthoredHumanTrunkPose } from "./prepareAuthoredHumanTrunkPose";
 
 /*
  * The trunk and head of a posture placed in the world without solving its

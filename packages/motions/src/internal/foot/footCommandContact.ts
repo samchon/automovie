@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
 /** Express the command's contact window in action shares. */
 export function footCommandContact(

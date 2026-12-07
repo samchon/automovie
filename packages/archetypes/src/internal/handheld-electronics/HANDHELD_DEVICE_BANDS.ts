@@ -2,9 +2,8 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HANDHELD_DEVICE_PHONE_SOURCE } from "./HANDHELD_DEVICE_PHONE_SOURCE";
 import { HANDHELD_DEVICE_REMOTE_SOURCE } from "./HANDHELD_DEVICE_REMOTE_SOURCE";
-
-import type { HandheldDeviceKind } from "./HandheldDeviceKind";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
+import type { HandheldDeviceKind } from "./HandheldDeviceKind";
 
 /** Device dimension bands by kind. Only phone and remote have free dimensions. */
 export const HANDHELD_DEVICE_BANDS: Readonly<
@@ -29,7 +28,13 @@ export const HANDHELD_DEVICE_BANDS: Readonly<
       HANDHELD_DEVICE_PHONE_SOURCE,
       true,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 0.135, 0.249, HANDHELD_DEVICE_PHONE_SOURCE, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.135,
+      0.249,
+      HANDHELD_DEVICE_PHONE_SOURCE,
+      true,
+    ),
   },
   camera: {},
   remote: {
@@ -51,7 +56,13 @@ export const HANDHELD_DEVICE_BANDS: Readonly<
       HANDHELD_DEVICE_REMOTE_SOURCE,
       true,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 0.0434, 0.085, HANDHELD_DEVICE_REMOTE_SOURCE, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.0434,
+      0.085,
+      HANDHELD_DEVICE_REMOTE_SOURCE,
+      true,
+    ),
   },
   tablet: {},
   walkieTalkie: {},

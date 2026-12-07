@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanSeated,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanSeated,
 } from "@automovie/interface";
 
 /**

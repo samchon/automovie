@@ -17,7 +17,10 @@ export function buildXpbdArticulationForest(joints: readonly AutoMovieEngineXpbd
   function nodeOf(body: AutoMovieEngineXpbdBody): AutoMovieEngineXpbdArticulation.INode {
     const known: AutoMovieEngineXpbdArticulation.INode | undefined = byHandle[body.handle];
     if (known !== undefined) return known;
-    const created: AutoMovieEngineXpbdArticulation.INode = { body, children: [] };
+    const created: AutoMovieEngineXpbdArticulation.INode = {
+      body,
+      children: [],
+    };
     byHandle[body.handle] = created;
     nodes.push(created);
     return created;

@@ -1,10 +1,18 @@
-import type { IAutoMovieBuiltEnvironment, IAutoMovieDrawingDesignIndex, IAutoMovieDrawingDimension, IAutoMovieDrawingDimensionSpec, IAutoMovieDrawingFeatureResolution, IAutoMovieDrawingFrame, IAutoMovieDrawingPoint } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieDrawingDesignIndex,
+  IAutoMovieDrawingDimension,
+  IAutoMovieDrawingDimensionSpec,
+  IAutoMovieDrawingFeatureResolution,
+  IAutoMovieDrawingFrame,
+  IAutoMovieDrawingPoint,
+} from "@automovie/interface";
 
-import { length as lengthVector3 } from "../vectors/vector3/length";
-import { projectDrawingPoint } from "../drawing-projection/projectDrawingPoint";
 import { resolveDrawingFeature } from "../drawing-feature/resolveDrawingFeature";
+import { projectDrawingPoint } from "../drawing-projection/projectDrawingPoint";
 import { roundDrawingPoint } from "../drawing-rounding/roundDrawingPoint";
 import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
+import { length as lengthVector3 } from "../vectors/vector3/length";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /*
@@ -57,9 +65,7 @@ export function dimensionOf(
     to: pageTo,
     value: roundDrawingScalar(
       spec.measure === "world"
-        ? lengthVector3(
-            subtractVector3(to.point!, from.point!),
-          )
+        ? lengthVector3(subtractVector3(to.point!, from.point!))
         : Math.hypot(pageTo.x - pageFrom.x, pageTo.y - pageFrom.y),
     ),
     reason: null,

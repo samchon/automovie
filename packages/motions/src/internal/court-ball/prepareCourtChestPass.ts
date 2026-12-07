@@ -6,11 +6,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePhysicalShapeSphere,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanCourt,
-} from "../../sport/AutoMovieMotionHumanCourt";
-import { SIDES } from "../reference-frames/SIDES";
-import { IDENTITY } from "../reference-frames/IDENTITY";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -44,10 +40,15 @@ import {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieMotionHumanCourt,
+} from "../../sport/AutoMovieMotionHumanCourt";
+import { IDENTITY } from "../reference-frames/IDENTITY";
+import { SIDES } from "../reference-frames/SIDES";
 import { COURT_CONTEST_CUTS } from "./COURT_CONTEST_CUTS";
-import { chestPassSphere } from "./prepare-court-chest-pass/chestPassSphere";
-import { chestPassGoal } from "./prepare-court-chest-pass/chestPassGoal";
 import type { IChestPassGrip } from "./prepare-court-chest-pass/IChestPassGrip";
+import { chestPassGoal } from "./prepare-court-chest-pass/chestPassGoal";
+import { chestPassSphere } from "./prepare-court-chest-pass/chestPassSphere";
 
 /** Prepare a planted chest push and release toward the requested world target. */
 export function prepareCourtChestPass(
@@ -65,10 +66,7 @@ export function prepareCourtChestPass(
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
   AutoMovieMotionHumanEntry.held(context, { prop, axis: "prop" });
-  const sphere: IAutoMoviePhysicalShapeSphere = chestPassSphere(
-    context,
-    prop,
-  );
+  const sphere: IAutoMoviePhysicalShapeSphere = chestPassSphere(context, prop);
   const carrying: readonly AutoMovieHumanSide[] =
     AutoMovieMotionHumanEntry.holding(context, prop);
   const lead: AutoMovieHumanSide = carrying[0]!;

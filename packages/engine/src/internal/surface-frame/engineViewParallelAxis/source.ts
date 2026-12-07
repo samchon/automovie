@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionParallelAxis, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionParallelAxis,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
 
 import { copy } from "./copy";
 

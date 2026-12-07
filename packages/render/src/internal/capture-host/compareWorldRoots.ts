@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { admitWorldRootSide } from "./admitWorldRootSide";
 import type { WorldRootAdmission } from "./WorldRootAdmission";
+import { admitWorldRootSide } from "./admitWorldRootSide";
 import { worldRootPhaseOf } from "./worldRootPhaseOf";
 
 /**

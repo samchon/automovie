@@ -1,6 +1,6 @@
-import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 import { humanNativeScaleProfileSmooth } from "./humanNativeScaleProfileSmooth";
 import { humanNativeScaleProfileWeight } from "./humanNativeScaleProfileWeight";
 
@@ -59,7 +59,9 @@ export function humanNativeScaleProfileCreate(anchors: readonly (readonly [numbe
       sites[k - 1]!,
       sites[k]!,
     ];
-    const h: number = humanNativeScaleProfileSmooth((station - a[0]) / (b[0] - a[0]));
+    const h: number = humanNativeScaleProfileSmooth(
+      (station - a[0]) / (b[0] - a[0]),
+    );
     return [
       a[1][0] + h * (b[1][0] - a[1][0]),
       a[1][1] + h * (b[1][1] - a[1][1]),
@@ -78,10 +80,7 @@ export function humanNativeScaleProfileCreate(anchors: readonly (readonly [numbe
       (station - a[0]) / length,
       length,
     );
-    const rise: AutoMovieVector2Tuple = [
-      b[1][0] - a[1][0],
-      b[1][1] - a[1][1],
-    ];
+    const rise: AutoMovieVector2Tuple = [b[1][0] - a[1][0], b[1][1] - a[1][1]];
     return {
       value: [a[1][0] + h * rise[0], a[1][1] + h * rise[1]],
       first: [h1 * rise[0], h1 * rise[1]],

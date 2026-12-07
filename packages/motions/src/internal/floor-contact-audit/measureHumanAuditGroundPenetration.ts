@@ -1,5 +1,17 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEnginePhysics } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShape, IAutoMovieResolvedBones } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanAuditMeasure,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import type { HumanAuditFloor } from "./HumanAuditFloor";
@@ -71,8 +83,7 @@ export function measureHumanAuditGroundPenetration(
           pose,
           prepared[s]!,
         );
-        if (depth > worst.value)
-          worst = { value: depth, time: t, where: bone };
+        if (depth > worst.value) worst = { value: depth, time: t, where: bone };
       }
   }
   return worst;

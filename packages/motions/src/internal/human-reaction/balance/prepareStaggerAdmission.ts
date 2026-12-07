@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -7,25 +12,19 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IWalkFootEnd } from "../../walk-foot-contacts/IWalkFootEnd";
+
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
+import { humanFootHeading } from "../../foot-support/humanFootHeading";
+import {
+  preparePlaceHumanLeg,
+} from "../../limb-chain-placement/preparePlaceHumanLeg";
+import {
+  prepareFitHumanLegSwivel,
+} from "../../limb-swivel/prepareFitHumanLegSwivel";
 import type {
   IWalkLegCapsulesPrepared,
 } from "../../locomotion/IWalkLegCapsulesPrepared";
-import type { IWalkReachGround } from "../../walking-terrain/IWalkReachGround";
-import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
-import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
-import type {
-  IStaggerRecoveryStep,
-} from "./stagger-recover/IStaggerRecoveryStep";
-import type {
-  IStaggerRecoveryFoot,
-} from "./stagger-recover/IStaggerRecoveryFoot";
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { WALK_REACH_EXTENSION } from "../../locomotion/WALK_REACH_EXTENSION";
 import {
   prepareWalkLegCapsules,
@@ -36,39 +35,41 @@ import {
 import {
   prepareWalkLegTrailing,
 } from "../../locomotion/prepareWalkLegTrailing";
+import { walkReachPrepareSwing } from "../../locomotion/walkReachPrepareSwing";
+import {
+  readStrikingEntryFeet,
+} from "../../striking-target/readStrikingEntryFeet";
+import type { IWalkFootEnd } from "../../walk-foot-contacts/IWalkFootEnd";
+import type { IWalkReachGround } from "../../walking-terrain/IWalkReachGround";
 import {
   prepareWalkReachGround,
 } from "../../walking-terrain/prepareWalkReachGround";
 import {
   prepareWalkReachPelvis,
 } from "../../walking-terrain/prepareWalkReachPelvis";
-import { walkReachPrepareSwing } from "../../locomotion/walkReachPrepareSwing";
-import { humanFootHeading } from "../../foot-support/humanFootHeading";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import {
-  prepareFitHumanLegSwivel,
-} from "../../limb-swivel/prepareFitHumanLegSwivel";
-import {
-  preparePlaceHumanLeg,
-} from "../../limb-chain-placement/preparePlaceHumanLeg";
-import {
-  readStrikingEntryFeet,
-} from "../../striking-target/readStrikingEntryFeet";
-import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
-import {
-  STAGGER_SETTLING_DISTANCE,
-} from "./stagger-bounds/STAGGER_SETTLING_DISTANCE";
-import { prepareStaggerKneePole } from "./stagger-knots/prepareStaggerKneePole";
-import { readStaggerStandingFeet } from "./readStaggerStandingFeet";
-import { staggerLean } from "./staggerLean";
-import {
-  prepareStaggerRecoveryFoot,
-} from "./stagger-recover/prepareStaggerRecoveryFoot";
-import { prepareApart } from "./prepare-stagger-admission/prepareApart";
+import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
+import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
 import type { StaggerBendAxis } from "./StaggerBendAxis";
 import type {
   IStaggerAdmissionWalk,
 } from "./prepare-stagger-admission/IStaggerAdmissionWalk";
+import { prepareApart } from "./prepare-stagger-admission/prepareApart";
+import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
+import { readStaggerStandingFeet } from "./readStaggerStandingFeet";
+import {
+  STAGGER_SETTLING_DISTANCE,
+} from "./stagger-bounds/STAGGER_SETTLING_DISTANCE";
+import { prepareStaggerKneePole } from "./stagger-knots/prepareStaggerKneePole";
+import type {
+  IStaggerRecoveryFoot,
+} from "./stagger-recover/IStaggerRecoveryFoot";
+import type {
+  IStaggerRecoveryStep,
+} from "./stagger-recover/IStaggerRecoveryStep";
+import {
+  prepareStaggerRecoveryFoot,
+} from "./stagger-recover/prepareStaggerRecoveryFoot";
+import { staggerLean } from "./staggerLean";
 
 /**
  * Prepare whether a stagger's legs hold its recovery at the given instants
@@ -205,7 +206,12 @@ export function prepareStaggerAdmission(
       for (const t of instants) {
         // The feet as the steps schedule them, a swinging foot read where it
         // left with its share, as the displayed feet are (`StaggerFeet`).
-        const feet: Record<AutoMovieHumanSide, IStaggerDorsalFoot> = readStaggerStandingFeet(schedule, initial, landings, t);
+        const feet: Record<AutoMovieHumanSide, IStaggerDorsalFoot> = readStaggerStandingFeet(
+          schedule,
+          initial,
+          landings,
+          t,
+        );
         for (const side of ["left", "right"] as const) {
           const place: number | undefined = schedule[side].swinging(t);
           if (place !== undefined) {

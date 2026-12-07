@@ -1,33 +1,53 @@
-import { AutoMovieEngineVector3, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanDefault, AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionSlot, IAutoMovieMotionHumanPreparedJoint, AutoMovieHumanoidRegion } from "@automovie/interface";
-import { prepareHumanCustodyPlaced } from "../prop-custody/prepareHumanCustodyPlaced";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionSlot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
-import { readGripArrival } from "../prop-custody/readGripArrival";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { setGripArrival } from "../prepared-track-sampling/setGripArrival";
-
-import { readProp } from "./readProp";
-import { defaulted } from "./defaulted";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { prepareHumanCustodyPlaced } from "../prop-custody/prepareHumanCustodyPlaced";
+import { readGripArrival } from "../prop-custody/readGripArrival";
 import type { IGrasp } from "./IGrasp";
-import { body } from "./body";
-import { prepareAffordance } from "./prepareAffordance";
-import { gripDigitBones } from "./gripDigitBones";
-import { prepareStill } from "./prepareStill";
 import type { ILaid } from "./ILaid";
+import { body } from "./body";
+import { defaulted } from "./defaulted";
+import { gripDigitBones } from "./gripDigitBones";
+import { prepareAcquisition } from "./prepareAcquisition";
+import { prepareAffordance } from "./prepareAffordance";
+import { prepareBoxAcquisitions } from "./prepareBoxAcquisitions";
 import { prepareLaid } from "./prepareLaid";
 import { prepareRigid } from "./prepareRigid";
-import { prepareAcquisition } from "./prepareAcquisition";
-import { prepareBoxAcquisitions } from "./prepareBoxAcquisitions";
-import { refuseAcquisition } from "./refuseAcquisition";
+import { prepareStill } from "./prepareStill";
 import { preshape } from "./preshape";
+import { readProp } from "./readProp";
+import { refuseAcquisition } from "./refuseAcquisition";
 
 /** Static pickup owns a verified material receipt before taking custody. */
 export function planGrip<Instant extends string>(
@@ -40,9 +60,7 @@ export function planGrip<Instant extends string>(
     props.start === undefined ? 0 : props.phases.time(props.start);
   const closed: number = props.phases.time(props.time);
   const release: number | undefined =
-    props.release === undefined
-      ? undefined
-      : props.phases.time(props.release);
+    props.release === undefined ? undefined : props.phases.time(props.release);
   const reader: IAutoMovieMotionHumanPropReader | undefined =
     props.target.entity === undefined
       ? undefined

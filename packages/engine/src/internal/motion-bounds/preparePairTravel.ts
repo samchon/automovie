@@ -1,15 +1,20 @@
 import type { IAutoMovieMotionLinearSpeedBound } from "@automovie/interface";
-import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
-import { addMotionKeyFractions, roundMotionKeyFraction, sqrtMotionKeyFraction, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-import { prepareMotionTravel } from "./prepareMotionTravel";
 
+import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
+import {
+  addMotionKeyFractions,
+  roundMotionKeyFraction,
+  sqrtMotionKeyFraction,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { AnalyticCenterPath } from "./AnalyticCenterPath";
+import type { FractionVector } from "./FractionVector";
+import type { IHermiteCell } from "./IHermiteCell";
+import type { IRigidCenterPath } from "./IRigidCenterPath";
 import { cellSpeed } from "./cellSpeed";
 import { difference } from "./difference";
 import { dot } from "./dot";
-import type { IHermiteCell } from "./IHermiteCell";
-import type { IRigidCenterPath } from "./IRigidCenterPath";
-import type { FractionVector } from "./FractionVector";
+import { prepareMotionTravel } from "./prepareMotionTravel";
 
 /** Binds the sum of the two material certificates over their common spans. */
 export function preparePairTravel(
@@ -38,7 +43,11 @@ export function preparePairTravel(
         }),
       );
     return [
-      { start, end, speed: sqrtMotionKeyFraction(dot(path.velocity, path.velocity), 1) },
+      {
+        start,
+        end,
+        speed: sqrtMotionKeyFraction(dot(path.velocity, path.velocity), 1),
+      },
     ];
   }
   const left: readonly IAutoMovieMotionLinearSpeedBound[] = spans(a);
@@ -55,7 +64,10 @@ export function preparePairTravel(
     if (x.speed === Infinity || y.speed === Infinity) return undefined;
     const to: number = Math.min(x.end, y.end, end);
     const speed: number = roundMotionKeyFraction(
-      addMotionKeyFractions(toMotionKeyFraction(x.speed), toMotionKeyFraction(y.speed)),
+      addMotionKeyFractions(
+        toMotionKeyFraction(x.speed),
+        toMotionKeyFraction(y.speed),
+      ),
       1,
     );
     bounds.push({ start: from, end: to, speed });

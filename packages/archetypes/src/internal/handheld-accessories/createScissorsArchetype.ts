@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -40,7 +41,11 @@ export function createScissorsArchetype(
   builder.box(
     "ring-finger",
     AutoMovieEngineVector3.create(SCISSORS_SIZE.ring, 0.004, SCISSORS_SIZE.ring),
-    AutoMovieEngineVector3.create(0.012, -0.002, -handle + SCISSORS_SIZE.ring / 2),
+    AutoMovieEngineVector3.create(
+      0.012,
+      -0.002,
+      -handle + SCISSORS_SIZE.ring / 2,
+    ),
     { color: "#20262e" },
   );
   builder.box(
@@ -51,7 +56,11 @@ export function createScissorsArchetype(
   builder.box(
     "ring-thumb",
     AutoMovieEngineVector3.create(SCISSORS_SIZE.ring, 0.004, SCISSORS_SIZE.ring),
-    AutoMovieEngineVector3.create(-0.012, 0.002, -handle + SCISSORS_SIZE.ring / 2),
+    AutoMovieEngineVector3.create(
+      -0.012,
+      0.002,
+      -handle + SCISSORS_SIZE.ring / 2,
+    ),
     { color: "#20262e" },
   );
   builder.affordance({
@@ -69,7 +78,11 @@ export function createScissorsArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0.012, -0.002, -handle + SCISSORS_SIZE.ring / 2),
+      AutoMovieEngineVector3.create(
+        0.012,
+        -0.002,
+        -handle + SCISSORS_SIZE.ring / 2,
+      ),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
     ),
@@ -84,7 +97,11 @@ export function createScissorsArchetype(
     symmetry: "round",
     rides: "pivot",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-0.012, 0.002, -handle + SCISSORS_SIZE.ring / 2),
+      AutoMovieEngineVector3.create(
+        -0.012,
+        0.002,
+        -handle + SCISSORS_SIZE.ring / 2,
+      ),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
     ),

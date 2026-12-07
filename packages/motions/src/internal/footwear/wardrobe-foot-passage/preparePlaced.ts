@@ -1,5 +1,20 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IPlacedSegment } from "./IPlacedSegment";
 import type { IPreparedShape } from "./IPreparedShape";

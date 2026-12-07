@@ -1,4 +1,5 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /** Markley et al. (2007), NASA NTRS 20070017872, Eq. 18. */

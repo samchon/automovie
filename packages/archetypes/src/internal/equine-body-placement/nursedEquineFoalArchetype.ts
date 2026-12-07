@@ -1,19 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
 import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { EQUINE_FOAL_NURSE } from "./EQUINE_FOAL_NURSE";
-import { udderEquineFoalArchetype } from "./udderEquineFoalArchetype";
-import { sucklingEquineFoalArchetype } from "./sucklingEquineFoalArchetype";
 import { layerEquineExpressionArchetype } from "./layerEquineExpressionArchetype";
+import { sucklingEquineFoalArchetype } from "./sucklingEquineFoalArchetype";
+import { udderEquineFoalArchetype } from "./udderEquineFoalArchetype";
 
 /**
  * The risen foal walks to the risen mare's flank and suckles: an S-curve of

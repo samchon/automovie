@@ -1,15 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
-import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-import { humanMountSpan } from "./humanMountSpan";
 import { HUMAN_MOUNT_HANG } from "./HUMAN_MOUNT_HANG";
 import type { IHumanMountPlacePlace } from "./IHumanMountPlacePlace";
 import { hipFlexion } from "./hipFlexion";
 import { hipRange } from "./hipRange";
+import { humanMountSpan } from "./humanMountSpan";
 
 /**
  * A foot's end on a high seat.

@@ -1,6 +1,6 @@
 import type { IHingedSwivelScore } from "./IHingedSwivelScore";
-import { readExactHingedSwivelDeviation } from "./readExactHingedSwivelDeviation";
 import { prepareHingedSwivelRank } from "./prepareHingedSwivelRank";
+import { readExactHingedSwivelDeviation } from "./readExactHingedSwivelDeviation";
 import { readHingedSwivelSecondKey } from "./readHingedSwivelSecondKey";
 
 /**
@@ -14,7 +14,9 @@ export function prepareTiedHingedSwivelComparison(
   if (tie === undefined)
     return (a: IHingedSwivelScore, b: IHingedSwivelScore): boolean => {
     const early: number | undefined =
-        a.deviation < b.deviation ? readExactHingedSwivelDeviation(a) : undefined;
+        a.deviation < b.deviation
+          ? readExactHingedSwivelDeviation(a)
+          : undefined;
     if (early !== undefined && early < b.deviation) return true;
     const theirs: number = readExactHingedSwivelDeviation(b);
     if (a.exact !== undefined && a.deviation >= theirs) return false;
@@ -28,7 +30,9 @@ export function prepareTiedHingedSwivelComparison(
   const rank: (deviation: number) => number = prepareHingedSwivelRank(tie);
   return (a: IHingedSwivelScore, b: IHingedSwivelScore): boolean => {
     const early: number | undefined =
-      a.deviation < b.deviation ? rank(readExactHingedSwivelDeviation(a)) : undefined;
+      a.deviation < b.deviation
+        ? rank(readExactHingedSwivelDeviation(a))
+        : undefined;
     if (early !== undefined && early < rank(b.deviation)) return true;
     const theirs: number = rank(readExactHingedSwivelDeviation(b));
     if (a.exact !== undefined && rank(a.deviation) > theirs) return false;

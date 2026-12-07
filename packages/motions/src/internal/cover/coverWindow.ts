@@ -13,9 +13,9 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { ICoverFace } from "./ICoverFace";
 import { coverLane } from "./coverLane";
 import { coverTravel } from "./coverTravel";
-import type { ICoverFace } from "./ICoverFace";
 import { readCoverWall } from "./readCoverWall";
 import { refuseCoverWall } from "./refuseCoverWall";
 

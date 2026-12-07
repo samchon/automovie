@@ -1,5 +1,6 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IJumpFlightFlight } from "./IJumpFlightFlight";
 import { JUMP_APEX_BASE } from "./JUMP_APEX_BASE";

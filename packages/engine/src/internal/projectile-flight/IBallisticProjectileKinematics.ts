@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieProjectileState } from "@automovie/interface";
+import type {
+  IAutoMovieProjectileState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Read fresh geometry or state at a second on the launch clock. */
 export interface IBallisticProjectileKinematics {

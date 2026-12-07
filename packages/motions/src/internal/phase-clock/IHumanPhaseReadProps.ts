@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
+
 import type { IHumanPhaseAlias } from "./IHumanPhaseAlias";
 
 /**

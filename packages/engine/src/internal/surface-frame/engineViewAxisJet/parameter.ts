@@ -1,4 +1,9 @@
-import type { IAutoMovieConstructionOutlineParameter, IAutoMovieLoftSectionFrame, IAutoMovieViewAxisJet } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
+
 import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
 
 /** Carry a station-frame jet into a selected root or angle coordinate. */

@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import type { IShareHands } from "./IShareHands";
 import type { IShareBinding } from "./IShareBinding";
+import type { IShareHands } from "./IShareHands";
 
 export interface IShareRecourse {
   context: IAutoMovieMotionHumanActionContext;

@@ -1,14 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { IArchetypeDispatch } from "./IArchetypeDispatch";
-
-import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
-
-import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
-
-import { createHingedCabinetArchetype } from "../storage-mechanisms/createHingedCabinetArchetype";
-
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
+import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
+import { createHingedCabinetArchetype } from "../storage-mechanisms/createHingedCabinetArchetype";
+import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 
 /** Replay a saved wardrobe, chest, filing cabinet, locker or bookcase. */
 export function createStorageArchetype(

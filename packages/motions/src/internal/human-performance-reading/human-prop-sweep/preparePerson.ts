@@ -1,22 +1,33 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanSegment, IAutoMovieResolvedBones, AutoMovieHumanoidBone, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieProjectileFirstContact, IAutoMovieMotionHumanPropFlight } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanCollidersDistanceToSegment } from "../../collider-distance/prepareHumanCollidersDistanceToSegment";
 import { prepareHumanCollidersNearest } from "../../collider-distance/prepareHumanCollidersNearest";
-import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
-import { prepareHumanPerformanceProjectileRoot } from "../prepareHumanPerformanceProjectileRoot";
-
-import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
-import type { Collide as HumanPropSweepCollide } from "./Collide";
-import { prepareOmit as humanPropCatchHandsPrepareOmit } from "../../prop-interception/human-prop-catch-hands/prepareOmit";
-import type { ISpan as IHumanPropSweepSpan } from "./ISpan";
-import type { IMet as IHumanPropSweepMet } from "./IMet";
-import { prepareStillSweepRoot } from "./prepareStillSweepRoot";
-import { distanceFromRoot } from "./distanceFromRoot";
-import type { Surface as HumanPropSweepCollidersSurface } from "../../prop-contact/human-prop-sweep-colliders/Surface";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { ISurface as IHumanPropSweepCollidersSurface } from "../../prop-contact/human-prop-sweep-colliders/ISurface";
+import type { Surface as HumanPropSweepCollidersSurface } from "../../prop-contact/human-prop-sweep-colliders/Surface";
 import { preparePointVelocity } from "../../prop-contact/human-prop-sweep-colliders/preparePointVelocity";
 import { prepareSeparating } from "../../prop-contact/human-prop-sweep-colliders/prepareSeparating";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
+import { prepareOmit as humanPropCatchHandsPrepareOmit } from "../../prop-interception/human-prop-catch-hands/prepareOmit";
+import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
+import { prepareHumanPerformanceProjectileRoot } from "../prepareHumanPerformanceProjectileRoot";
+import type { Collide as HumanPropSweepCollide } from "./Collide";
+import type { IMet as IHumanPropSweepMet } from "./IMet";
+import type { ISpan as IHumanPropSweepSpan } from "./ISpan";
+import { distanceFromRoot } from "./distanceFromRoot";
+import { prepareStillSweepRoot } from "./prepareStillSweepRoot";
 
 /**
  * A person's collider, read on their displayed bones without the hands that
@@ -72,9 +83,7 @@ export function preparePerson(
     // row can change the chosen scan, and even its positive gap can enter
     // the contact bracket. A clear window only removes the displayed reads.
     const outside: IAutoMovieVector3 | undefined =
-      fixed !== undefined && clear?.(fixed, reach) === true
-        ? fixed
-        : undefined;
+      fixed !== undefined && clear?.(fixed, reach) === true ? fixed : undefined;
     function root(t: number): IAutoMovieVector3 {
       return outside ?? rooted(zero + t);
     }

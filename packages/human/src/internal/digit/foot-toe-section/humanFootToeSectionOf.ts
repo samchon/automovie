@@ -1,7 +1,12 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanFootArc, IAutoMovieHumanFootSectors } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanFootArc,
+  IAutoMovieHumanFootSectors,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_ARC_TOE } from "../../foot/foot-arc/HUMAN_FOOT_ARC_TOE";
-import { HUMAN_FOOT_GEOMETRY_TWO_PI } from "../../foot/foot-geometry/HUMAN_FOOT_GEOMETRY_TWO_PI";
 import { humanFootArcPieces } from "../../foot/foot-arc/humanFootArcPieces";
+import { HUMAN_FOOT_GEOMETRY_TWO_PI } from "../../foot/foot-geometry/HUMAN_FOOT_GEOMETRY_TWO_PI";
 import { humanFootJunctionCurvature } from "../../foot/foot-junction/humanFootJunctionCurvature";
 import { humanFootSectorsJoin } from "../../foot/foot-sectors/humanFootSectorsJoin";
 import { humanFootSectorsPiece } from "../../foot/foot-sectors/humanFootSectorsPiece";

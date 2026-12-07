@@ -1,4 +1,5 @@
 import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
+
 import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 
 /** The settled inputs and packet retention for an adjacent draw call. */

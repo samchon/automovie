@@ -12,17 +12,17 @@ import type {
 
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { WALK_LIFT } from "../../locomotion/WALK_LIFT";
+import { FORWARD } from "../../reference-frames/FORWARD";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { HUMAN_MOUNT_SWING_REACH } from "./HUMAN_MOUNT_SWING_REACH";
-import type { IHumanMountFoot } from "./IHumanMountFoot";
-import { prepareHumanMountLeg } from "./prepareHumanMountLeg";
-import { prepareHumanMountFlightTravel } from "./prepareHumanMountFlightTravel";
-import type { IHumanMountFlightProps } from "./IHumanMountFlightProps";
 import type { IHumanMountFlightFlown } from "./IHumanMountFlightFlown";
+import type { IHumanMountFlightProps } from "./IHumanMountFlightProps";
+import type { IHumanMountFoot } from "./IHumanMountFoot";
 import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
 import type { IHumanMountPushRoll } from "./IHumanMountPushRoll";
+import { prepareHumanMountFlightTravel } from "./prepareHumanMountFlightTravel";
+import { prepareHumanMountLeg } from "./prepareHumanMountLeg";
 import { prepareHumanMountPushPole } from "./prepareHumanMountPushPole";
-import { FORWARD } from "../../reference-frames/FORWARD";
 
 /**
  * The flight's reader of each leg.

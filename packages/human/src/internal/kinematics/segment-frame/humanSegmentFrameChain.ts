@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanSegmentFrame, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
 
 import { humanSegmentFrameMatrix } from "./humanSegmentFrameMatrix";
 import { humanSegmentFrameRelative } from "./humanSegmentFrameRelative";

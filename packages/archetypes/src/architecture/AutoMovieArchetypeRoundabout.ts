@@ -1,11 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { createRoundaboutArchetype } from "../internal/mounted-fixtures/createRoundaboutArchetype";
-
-import { discRoundaboutArchetype } from "../internal/mounted-fixtures/discRoundaboutArchetype";
 import { ROUNDABOUT_BANDS } from "../internal/mounted-fixtures/ROUNDABOUT_BANDS";
 import { ROUNDABOUT_UNITS } from "../internal/mounted-fixtures/ROUNDABOUT_UNITS";
+import { createRoundaboutArchetype } from "../internal/mounted-fixtures/createRoundaboutArchetype";
+import { discRoundaboutArchetype } from "../internal/mounted-fixtures/discRoundaboutArchetype";
 
 /** Constructs the roundabout archetype from its recipe. */
 export namespace AutoMovieArchetypeRoundabout {

@@ -1,8 +1,13 @@
-import type { IAutoMovieSubdivideSurface, IAutoMovieSubdivisionLevel, IAutoMovieSubdivisionSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSubdivideSurface,
+  IAutoMovieSubdivisionLevel,
+  IAutoMovieSubdivisionSurface,
+} from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { MAX_LEVELS } from "./MAX_LEVELS";
 import { admitSubdivisionCage } from "./admitSubdivisionCage";
 import { evaluateSubdivisionLevel } from "./evaluateSubdivisionLevel";
-import { MAX_LEVELS } from "./MAX_LEVELS";
 import { refineSubdivisionLevel } from "./refineSubdivisionLevel";
 
 export function subdivideSurface(
@@ -15,9 +20,7 @@ export function subdivideSurface(
   let level: IAutoMovieSubdivisionLevel = admitSubdivisionCage(props.cage);
   for (let step: number = 0; step < props.levels; ++step)
     level = refineSubdivisionLevel(level);
-  const surface: IAutoMovieSubdivisionSurface = evaluateSubdivisionLevel(
-    level,
-  );
+  const surface: IAutoMovieSubdivisionSurface = evaluateSubdivisionLevel(level);
   for (const field of [
     surface.positions,
     surface.limitPositions,

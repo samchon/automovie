@@ -4,7 +4,11 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { EquineBodyPoseLimb } from "../equine-body-placement/EquineBodyPoseLimb";
 import type { IEquineBodyPoseFolded } from "../equine-body-placement/IEquineBodyPoseFolded";

@@ -1,16 +1,26 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, AutoMovieHumanDigit, IAutoMovieVector3, IAutoMovieMotionHumanGrip } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanDigit,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareHeld } from "../grip/prepareHeld";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-
-import type { IPressedShape } from "./IPressedShape";
-import { PRESS_SHAPES } from "./PRESS_SHAPES";
-import type { IPressFinger } from "./IPressFinger";
-import { PRESS_FINGERS } from "./PRESS_FINGERS";
-import { digitJoints } from "./digitJoints";
-import { prepareHeld } from "../grip/prepareHeld";
-import { surfaceOf } from "./surfaceOf";
 import type { IClearance } from "./IClearance";
+import type { IPressFinger } from "./IPressFinger";
+import type { IPressedShape } from "./IPressedShape";
+import { PRESS_FINGERS } from "./PRESS_FINGERS";
+import { PRESS_SHAPES } from "./PRESS_SHAPES";
+import { digitJoints } from "./digitJoints";
+import { surfaceOf } from "./surfaceOf";
 
 /**
  * Prepares the hand's shape while one digit presses: that digit straight, as the flat

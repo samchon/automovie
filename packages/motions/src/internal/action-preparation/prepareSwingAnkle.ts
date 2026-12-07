@@ -12,17 +12,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import {
+  prepareHumanFootPoint,
+} from "../dance-choreography/prepareHumanFootPoint";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import {
   prepareHumanFootLowest,
 } from "../foot-support/prepareHumanFootLowest";
-import {
-  prepareHumanFootPoint,
-} from "../dance-choreography/prepareHumanFootPoint";
+import type { IHumanShuffleSpan } from "../locomotion-shuffle/IHumanShuffleSpan";
+import { prepareShuffleBone } from "../locomotion-shuffle/prepareShuffleBone";
 import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
-import { prepareShuffleBone } from "../locomotion-shuffle/prepareShuffleBone";
-import type { IHumanShuffleSpan } from "../locomotion-shuffle/IHumanShuffleSpan";
 
 /** Pitch a swinging foot within its unloaded range and retain its sole height. */
 export function prepareSwingAnkle(

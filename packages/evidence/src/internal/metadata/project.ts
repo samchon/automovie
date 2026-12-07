@@ -1,5 +1,5 @@
-import type { EvidenceMetadataRewriteOwnership } from "./EvidenceMetadataRewriteOwnership";
 import type { EvidenceDeclarationKind } from "./EvidenceDeclarationKind";
+import type { EvidenceMetadataRewriteOwnership } from "./EvidenceMetadataRewriteOwnership";
 import type { IEvidenceSection } from "./IEvidenceSection";
 import type { IMetadataFragment } from "./IMetadataFragment";
 import type { IProjectionSegment } from "./IProjectionSegment";

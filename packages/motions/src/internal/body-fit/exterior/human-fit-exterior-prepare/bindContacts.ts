@@ -1,11 +1,12 @@
 import type {
-  IAutoMovieMotionHumanBodyFitTypes,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBodyFitTypes,
 } from "@automovie/interface";
-import type { IObstacle } from "./IObstacle";
+
 import type { IHeld } from "./IHeld";
 import type { IHeldGroup } from "./IHeldGroup";
 import type { IHeldMember } from "./IHeldMember";
+import type { IObstacle } from "./IObstacle";
 
 /**
  * Resolve each named part to its actual shapes independently of AABB order.

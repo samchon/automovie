@@ -1,3 +1,4 @@
+import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
@@ -6,15 +7,15 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
+
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
-import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import { prepareGroundedBalance } from "../balance-reading/prepareGroundedBalance";
-import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
-import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
+import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
+import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import { prepareMixHumanPosture } from "../rider-placement/equestrian/prepareMixHumanPosture";
+import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
+import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import { isHumanBalanceKeepBetweenInstants } from "./isHumanBalanceKeepBetweenInstants";
 import { prepareAdmitHumanBalanceKeep } from "./prepareAdmitHumanBalanceKeep";
 

@@ -1,8 +1,9 @@
 import * as THREE from "three";
+
+import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
+import type { IAssemblyBinding } from "./IAssemblyBinding";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
-import type { IAssemblyBinding } from "./IAssemblyBinding";
-import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
 
 /** Read bound members if each still identifies the recorded part under this root. */
 export function readBoundAssemblyParts(

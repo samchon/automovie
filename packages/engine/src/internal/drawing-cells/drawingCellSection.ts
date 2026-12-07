@@ -1,9 +1,14 @@
-import type { IAutoMovieDrawingCellSection, IAutoMovieDrawingFrame, IAutoMovieDrawingPoint, IAutoMovieHalfSpacePlane } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingCellSection,
+  IAutoMovieDrawingFrame,
+  IAutoMovieDrawingPoint,
+  IAutoMovieHalfSpacePlane,
+} from "@automovie/interface";
 
-import { DRAWING_CELL_BOUND } from "./DRAWING_CELL_BOUND";
 import { DRAWING_EPSILON } from "../drawing-projection/DRAWING_EPSILON";
-import { clipHalfPlane } from "./clipHalfPlane";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { DRAWING_CELL_BOUND } from "./DRAWING_CELL_BOUND";
+import { clipHalfPlane } from "./clipHalfPlane";
 
 export function drawingCellSection(
   frame: IAutoMovieDrawingFrame,
@@ -35,8 +40,7 @@ export function drawingCellSection(
     ) {
       // The plane is parallel to the page: it either contains the whole
       // cross-section or removes all of it, and there is no line to clip on.
-      if (c < -DRAWING_EPSILON)
-        return { polygon: [], bounded: true };
+      if (c < -DRAWING_EPSILON) return { polygon: [], bounded: true };
       continue;
     }
     polygon = clipHalfPlane(polygon, a, b, c);

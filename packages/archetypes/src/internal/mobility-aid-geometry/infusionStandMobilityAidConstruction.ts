@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
 import { INFUSION_STAND } from "./INFUSION_STAND";
-
 import type { MobilityAidConstructionInfusionStandContact } from "./MobilityAidConstructionInfusionStandContact";
 import { drawMobilityAidConstruction } from "./drawMobilityAidConstruction";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
@@ -20,7 +20,11 @@ export function infusionStandMobilityAidConstruction(
   AutoMovieArchetypeMobilityAid.Dimension
 > {
   const { builder, d }: ReturnType<typeof drawMobilityAidConstruction<MobilityAidConstructionInfusionStandContact>> =
-    drawMobilityAidConstruction<MobilityAidConstructionInfusionStandContact>("infusionStand", params, seed);
+    drawMobilityAidConstruction<MobilityAidConstructionInfusionStandContact>(
+      "infusionStand",
+      params,
+      seed,
+    );
   const height: number = d.height!;
   const r: number = d.diameter! / 2;
   const reach: number = d.width! / 2 - INFUSION_STAND.castor / 2;

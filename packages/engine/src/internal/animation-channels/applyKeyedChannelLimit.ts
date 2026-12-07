@@ -3,6 +3,7 @@ import type {
   IAutoMovieClampOutcome,
   IAutoMovieClampViolation,
 } from "@automovie/interface";
+
 import { validateBoundWidth } from "./validateBoundWidth";
 import { validateOrderedBounds } from "./validateOrderedBounds";
 

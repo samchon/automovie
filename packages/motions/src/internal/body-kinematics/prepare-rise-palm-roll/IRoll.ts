@@ -1,8 +1,8 @@
+import type { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
-import type { AutoMovieEngineQuaternion } from "@automovie/engine";
 
 /**
  * A loaded palm's fixed tangent turn and actual hand-local contact frame.

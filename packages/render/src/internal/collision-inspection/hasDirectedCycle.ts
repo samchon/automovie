@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import { safeCoordinates } from "./safeCoordinates";
 

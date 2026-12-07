@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanTouch,
 } from "@automovie/interface";
+
 import type { HumanMutualPairRole } from "./HumanMutualPairRole";
 
 /**

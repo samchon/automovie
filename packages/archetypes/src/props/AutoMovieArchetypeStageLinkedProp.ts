@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
-
 import { createStageLinkedPropArchetype } from "../internal/stage-prop-geometry/createStageLinkedPropArchetype";
+import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 
 /** Public operations for Auto Movie Archetype Stage Linked Prop. */
 export namespace AutoMovieArchetypeStageLinkedProp {

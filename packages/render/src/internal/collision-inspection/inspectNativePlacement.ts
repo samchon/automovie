@@ -1,5 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import type { Object3D } from "three";
+
 import { inspectNode } from "./inspectNode";
 
 /**

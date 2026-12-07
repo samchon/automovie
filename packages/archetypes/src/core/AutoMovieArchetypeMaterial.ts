@@ -1,10 +1,10 @@
 import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+
 import { MATERIAL_ELERT } from "../internal/physical-properties/MATERIAL_ELERT";
 import { MATERIAL_OPENSTAX } from "../internal/physical-properties/MATERIAL_OPENSTAX";
-
 import { admitMaterialArchetype } from "../internal/physical-properties/admitMaterialArchetype";
-import { restitutionMaterialArchetype } from "../internal/physical-properties/restitutionMaterialArchetype";
 import { frictionMaterialArchetype } from "../internal/physical-properties/frictionMaterialArchetype";
+import { restitutionMaterialArchetype } from "../internal/physical-properties/restitutionMaterialArchetype";
 
 /**
  * Resolves physical material names, measured friction and authored restitution.

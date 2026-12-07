@@ -1,9 +1,12 @@
-import type { IAutoMovieHumanHeadLayout, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { humanHeadMassSourceOf } from "../head-mass-source/humanHeadMassSourceOf";
 import { HUMAN_HEAD_MASS_PART_ORDER } from "./HUMAN_HEAD_MASS_PART_ORDER";
 import { HUMAN_HEAD_MASS_PART_SAMPLES } from "./HUMAN_HEAD_MASS_PART_SAMPLES";
 import { HUMAN_HEAD_MASS_PART_SPACING } from "./HUMAN_HEAD_MASS_PART_SPACING";
-import { humanHeadMassSourceOf } from "../head-mass-source/humanHeadMassSourceOf";
-
 
 /**
  * The head mass as a view part.
@@ -28,7 +31,11 @@ export function humanHeadMassPartOf(
 ): IAutoMovieViewPart {
   return humanHeadMassSourceOf(
     plan,
-    { spacing: HUMAN_HEAD_MASS_PART_SPACING, order: HUMAN_HEAD_MASS_PART_ORDER, samples: HUMAN_HEAD_MASS_PART_SAMPLES },
+    {
+      spacing: HUMAN_HEAD_MASS_PART_SPACING,
+      order: HUMAN_HEAD_MASS_PART_ORDER,
+      samples: HUMAN_HEAD_MASS_PART_SAMPLES,
+    },
     faceExponent,
     bottom,
   );

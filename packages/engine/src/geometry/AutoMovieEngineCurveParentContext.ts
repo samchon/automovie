@@ -5,14 +5,14 @@ import type {
   IAutoMovieCurveHierarchyFrame64,
 } from "@automovie/interface";
 
-import { prepareCurveParentContext } from "../internal/curve/prepareCurveParentContext";
-import { readCurveParentDirection } from "../internal/curve/readCurveParentDirection";
-import { transformCurveParentPoint } from "../internal/curve/transformCurveParentPoint";
-import { readInverseCurveParentDirection } from "../internal/curve/readInverseCurveParentDirection";
-import { transformInverseCurveParentPoint } from "../internal/curve/transformInverseCurveParentPoint";
-import { readCurveParentFrame } from "../internal/curve/readCurveParentFrame";
-import { publishCurveParentBoundary } from "../internal/curve/publishCurveParentBoundary";
 import { bindCurveParentBoundary } from "../internal/curve/bindCurveParentBoundary";
+import { prepareCurveParentContext } from "../internal/curve/prepareCurveParentContext";
+import { publishCurveParentBoundary } from "../internal/curve/publishCurveParentBoundary";
+import { readCurveParentDirection } from "../internal/curve/readCurveParentDirection";
+import { readCurveParentFrame } from "../internal/curve/readCurveParentFrame";
+import { readInverseCurveParentDirection } from "../internal/curve/readInverseCurveParentDirection";
+import { transformCurveParentPoint } from "../internal/curve/transformCurveParentPoint";
+import { transformInverseCurveParentPoint } from "../internal/curve/transformInverseCurveParentPoint";
 
 /**
  * Resolve a parent-first proper rigid hierarchy before constructing controls,

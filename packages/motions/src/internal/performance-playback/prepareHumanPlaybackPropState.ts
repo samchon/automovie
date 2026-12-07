@@ -2,11 +2,11 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { prepareHumanObjectState } from "../object-articulation/prepareHumanObjectState";
 import {
   findHumanProp,
 } from "../action-placement";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import { prepareHumanObjectState } from "../object-articulation/prepareHumanObjectState";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind articulated state after locating the subject's placed prop. */

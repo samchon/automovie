@@ -1,5 +1,10 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import { readHumanBone } from "../body-kinematics/readHumanBone";
 
 /**

@@ -1,4 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanApertureEdge, IAutoMovieHumanAperturePocket, IAutoMovieHumanConstructionPath, IAutoMovieHumanLoftAperture, IAutoMovieHumanLoftMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanApertureEdge,
+  IAutoMovieHumanAperturePocket,
+  IAutoMovieHumanConstructionPath,
+  IAutoMovieHumanLoftAperture,
+  IAutoMovieHumanLoftMesh,
+} from "@automovie/interface";
+
 import { humanApertureConstructionGenerate } from "../aperture-construction/humanApertureConstructionGenerate";
 
 /**
@@ -94,12 +102,7 @@ export function humanAperturePocketLoop(
       emit(edge.name, v[k]!, u[k]!, u[k + 1]!, v[k]!, u[k + 1]!, v[k + 1]!);
     emit(edge.name, v[STEPS - 1]!, u[STEPS - 1]!, pole);
   }
-  return humanApertureConstructionGenerate(
-    mesh,
-    aperture.name,
-    open,
-    rings,
-  );
+  return humanApertureConstructionGenerate(mesh, aperture.name, open, rings);
 }
 
 /**

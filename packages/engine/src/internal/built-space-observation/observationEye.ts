@@ -2,18 +2,19 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type {
   IBuiltSpaceSliceSegment,
 } from "../built-space-slice/IBuiltSpaceSliceSegment";
+import type { IInterval } from "../built-space-slice/IInterval";
 import {
   builtSpaceSliceBoundary,
 } from "../built-space-slice/builtSpaceSliceBoundary";
 import {
   builtSpaceContainsPoint,
 } from "../built-space-volume/builtSpaceContainsPoint";
-import type { IInterval } from "../built-space-slice/IInterval";
-import type { IObservationEyeProps } from "./IObservationEyeProps";
 import { BOUNDARY_CLEARANCE_METERS } from "./BOUNDARY_CLEARANCE_METERS";
+import type { IObservationEyeProps } from "./IObservationEyeProps";
 import { OBSTACLE_CLEARANCE_METERS } from "./OBSTACLE_CLEARANCE_METERS";
 import { capsule } from "./capsule";
 import { crossing } from "./crossing";

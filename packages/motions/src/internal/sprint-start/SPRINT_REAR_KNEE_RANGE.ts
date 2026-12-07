@@ -1,5 +1,3 @@
-
-
 /**
  * Admissible rear knee included angles in degrees.
  *

@@ -4,17 +4,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanHandFrame } from "../../../authoring/AutoMovieMotionHumanHandFrame";
 import { humanTimingSeconds } from "../../human-reaction/balance/humanTimingSeconds";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
-import { AutoMovieMotionHumanHandFrame } from "../../../authoring/AutoMovieMotionHumanHandFrame";
+import {
+  prepareHumanClosedCollarRemovalCourse as course,
+} from "../hands/prepareHumanClosedCollarRemovalCourse";
 import type { HumanThreadInput } from "./HumanThreadInput";
 import type {
   IHumanClosedCollarRemovalCourse as IRemovalCourse,
 } from "./IHumanClosedCollarRemovalCourse";
 import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
-import {
-  prepareHumanClosedCollarRemovalCourse as course,
-} from "../hands/prepareHumanClosedCollarRemovalCourse";
 
 /** Time the approach and axial lift of the collar from its displayed seat. */
 export function measureHumanReachRemoveClosedCollar(

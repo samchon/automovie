@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import type {
   IHumanDigitColliderPlacement,
 } from "../../hand-kinematics/IHumanDigitColliderPlacement";

@@ -1,9 +1,10 @@
 import type { IAutoMovieMotionOscillator } from "@automovie/interface";
+
+import { oscillatorPeak } from "../internal/motion-oscillator/oscillatorPeak";
 import { oscillatorPrepareAdvance } from "../internal/motion-oscillator/oscillatorPrepareAdvance";
 import { oscillatorPreparePair } from "../internal/motion-oscillator/oscillatorPreparePair";
 import { oscillatorPrepareSupport } from "../internal/motion-oscillator/oscillatorPrepareSupport";
 import { oscillatorSettling } from "../internal/motion-oscillator/oscillatorSettling";
-import { oscillatorPeak } from "../internal/motion-oscillator/oscillatorPeak";
 
 /** Free damped response and compressive support about a loaded rest state. */
 export namespace AutoMovieEngineMotionOscillator {

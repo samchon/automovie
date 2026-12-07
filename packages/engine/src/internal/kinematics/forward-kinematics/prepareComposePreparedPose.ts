@@ -6,8 +6,8 @@ import type {
 
 import { identity } from "../../rotation/quaternion/identity";
 import { create } from "../../vectors/vector3/create";
-import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import type { IPoseFrames } from "./IPoseFrames";
+import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 
 /**
@@ -25,11 +25,7 @@ export function prepareComposePreparedPose(
     articulations: Float64Array,
     rootRotation: IAutoMovieQuaternion,
     rootTranslation: IAutoMovieVector3,
-  ) => IPoseFrames = prepareComposePoseFrames(
-    rig.tables,
-    closure,
-    output,
-  );
+  ) => IPoseFrames = prepareComposePoseFrames(rig.tables, closure, output);
   const rotation: IAutoMovieQuaternion = identity();
   const origin: IAutoMovieVector3 = create();
   return (

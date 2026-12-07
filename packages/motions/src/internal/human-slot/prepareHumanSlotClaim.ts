@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanSlot,
   IAutoMovieMotionSlot,
 } from "@automovie/interface";
+
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 
 /** Prepare a site claim on the action clock without writing pose. */

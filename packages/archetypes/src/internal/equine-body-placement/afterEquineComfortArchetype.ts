@@ -1,13 +1,13 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
 import { AutoMovieArchetypeEquineExpression } from "../../animals/AutoMovieArchetypeEquineExpression";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
 import { expandEquineComfortArchetype } from "./expandEquineComfortArchetype";
 import { layerEquineExpressionArchetype } from "./layerEquineExpressionArchetype";
-import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
 
 /** Play acts over a horse's ride after it halts. */
 export function afterEquineComfortArchetype<Id extends string, D extends string>(

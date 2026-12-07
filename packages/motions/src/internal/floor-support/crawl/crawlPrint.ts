@@ -1,9 +1,10 @@
-import type { IPreparedCrawlPrint } from "./IPreparedCrawlPrint";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import {
   prepareHumanFramePoint,
 } from "../../reference-frames/prepareHumanFramePoint";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IPreparedCrawlPrint } from "./IPreparedCrawlPrint";
 
 /**
  * A limb's print on the floor frame: its nominal place moved along the heading

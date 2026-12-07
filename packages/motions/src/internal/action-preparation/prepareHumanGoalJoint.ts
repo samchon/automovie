@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFindPreparedJoint } from "../prepared-track-sampling/prepareFindPreparedJoint";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 
 /**
  * One bone's angles at key postures, as they are displayed, as a joint track.

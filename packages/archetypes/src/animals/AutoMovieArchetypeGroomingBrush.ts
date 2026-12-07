@@ -3,7 +3,6 @@ import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDr
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { GROOMING_BRUSH_BANDS } from "../internal/animal-care-props/GROOMING_BRUSH_BANDS";
 import { GROOMING_BRUSH_UNITS } from "../internal/animal-care-props/GROOMING_BRUSH_UNITS";
-
 import { createGroomingBrushArchetype } from "../internal/animal-care-props/createGroomingBrushArchetype";
 
 /**

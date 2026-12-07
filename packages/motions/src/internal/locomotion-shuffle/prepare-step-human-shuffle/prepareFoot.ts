@@ -5,11 +5,12 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { mirrorHumanPlacement } from "../../action-preparation/mirrorHumanPlacement";
+import { prepareTurnHumanPlacement } from "../../action-preparation/prepareTurnHumanPlacement";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { humanFootPitch } from "../../foot-support/humanFootPitch";
 import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanFootPivotPlacement";
-import { mirrorHumanPlacement } from "../../action-preparation/mirrorHumanPlacement";
-import { prepareTurnHumanPlacement } from "../../action-preparation/prepareTurnHumanPlacement";
 import type { IHumanShuffle } from "../IHumanShuffle";
 import type { IFoot } from "./IFoot";
 

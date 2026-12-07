@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
-
 import { AutoMovieArchetypeRestitution } from "../../core/AutoMovieArchetypeRestitution";
 
 /** Find an exact published material-pair and impact-speed measurement. */

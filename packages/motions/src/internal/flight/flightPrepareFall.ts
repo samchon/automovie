@@ -1,7 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFallPart } from "../prepared-tracks/prepareHumanFallPart";
-
 import type { IPreparedFallAt } from "./IPreparedFallAt";
 import { prepareFallAt } from "./prepareFallAt";
 import { readFallClock } from "./readFallClock";
@@ -16,11 +21,7 @@ export function flightPrepareFall(
 ): IAutoMovieMotionHumanFlight.IPreparedFall {
   AutoMovieMotionHumanRefusal.Bound.least("start", start, 0, "s");
   const stature: number = context.body.measure.stature;
-  const { entry, path }: IPreparedFallAt = prepareFallAt(
-    context,
-    props,
-    start,
-  );
+  const { entry, path }: IPreparedFallAt = prepareFallAt(context, props, start);
   return {
     measure: { ...path.measure },
     inflatedDuration: props.canopy === undefined

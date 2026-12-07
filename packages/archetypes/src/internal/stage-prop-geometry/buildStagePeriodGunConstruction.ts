@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
+import type { IStagePeriodGunConstructionProfile } from "./IStagePeriodGunConstructionProfile";
 import type { StagePeriodGunConstructionContact } from "./StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "./StagePeriodGunConstructionDimension";
-import type { IStagePeriodGunConstructionProfile } from "./IStagePeriodGunConstructionProfile";
 
 /**
  * Finish a silhouette at its profile's mass.

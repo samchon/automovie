@@ -1,10 +1,18 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanGrip } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-
-import type { IGrip as IAquaticPropGrip } from "./IGrip";
 import type { IContact as IAquaticPropContact } from "./IContact";
+import type { IGrip as IAquaticPropGrip } from "./IGrip";
 
 /**
  * Pair the prepared round-handle grip with the crew posture's bend hint.

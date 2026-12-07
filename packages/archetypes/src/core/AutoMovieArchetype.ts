@@ -9,6 +9,20 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareArchetypeContactReader } from "../internal/articulated-placement/prepareArchetypeContactReader";
+import { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
+import { readModelArticulationTravel } from "../internal/articulated-placement/readModelArticulationTravel";
+import { reposeArchetype } from "../internal/articulated-placement/reposeArchetype";
+import { resolveModelSpanState } from "../internal/articulated-placement/resolveModelSpanState";
+import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
+import { archetypeAffordance } from "../internal/model-assembly/archetypeAffordance";
+import { createArchetypeBody } from "../internal/model-assembly/createArchetypeBody";
+import type { ArchetypeShapesReader } from "../internal/path-clearance/ArchetypeShapesReader";
+import { prepareArchetypeShapeReader } from "../internal/path-clearance/prepareArchetypeShapeReader";
+import { breakArchetypeModel } from "../internal/physical-properties/breakArchetypeModel";
+import { readArchetypeMoment } from "../internal/physical-properties/readArchetypeMoment";
+import { resolveModelPartFriction } from "../internal/physical-properties/resolveModelPartFriction";
 import type { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeDrawSession } from "./AutoMovieArchetypeDrawSession";
@@ -21,19 +35,6 @@ import { AutoMovieArchetypeSite } from "./AutoMovieArchetypeSite";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
-import { createArchetypeBody } from "../internal/model-assembly/createArchetypeBody";
-import type { ArchetypeShapesReader } from "../internal/path-clearance/ArchetypeShapesReader";
-import { prepareArchetypeShapeReader } from "../internal/path-clearance/prepareArchetypeShapeReader";
-import { archetypeAffordance } from "../internal/model-assembly/archetypeAffordance";
-import { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
-import { reposeArchetype } from "../internal/articulated-placement/reposeArchetype";
-import { prepareArchetypeContactReader } from "../internal/articulated-placement/prepareArchetypeContactReader";
-import { readModelArticulationTravel } from "../internal/articulated-placement/readModelArticulationTravel";
-import { resolveModelSpanState } from "../internal/articulated-placement/resolveModelSpanState";
-import { resolveModelPartFriction } from "../internal/physical-properties/resolveModelPartFriction";
-import { breakArchetypeModel } from "../internal/physical-properties/breakArchetypeModel";
-import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
-import { readArchetypeMoment } from "../internal/physical-properties/readArchetypeMoment";
 
 /**
  * What a producer returns: a model of one thing people hold, use, sit on, ride
@@ -293,7 +294,14 @@ export class AutoMovieArchetype<
    *   listing those it has.
    */
   public span(id: string): AutoMovieArchetypeSpan.IState {
-    return resolveModelSpanState(this.#rest.archetype, this.name ?? this.id, this.#rest.spans, this.parts, this.affordances, id);
+    return resolveModelSpanState(
+      this.#rest.archetype,
+      this.name ?? this.id,
+      this.#rest.spans,
+      this.parts,
+      this.affordances,
+      id,
+    );
   }
 
   /**
@@ -410,7 +418,12 @@ export class AutoMovieArchetype<
       ) => IAutoMovieAffordance | undefined)
     | undefined {
     if (!AutoMovieArchetype.#usesDefaultArticulation(this)) return undefined;
-    return prepareArchetypeContactReader(this.#rest.spans, this.#rest.affordances, this.#travels, this.#pose.project);
+    return prepareArchetypeContactReader(
+      this.#rest.spans,
+      this.#rest.affordances,
+      this.#travels,
+      this.#pose.project,
+    );
   }
 
   /**
@@ -468,7 +481,14 @@ export class AutoMovieArchetype<
     part: string,
     against: AutoMovieArchetypeFriction.Material,
   ): AutoMovieArchetypeFriction.ICoefficients {
-    return resolveModelPartFriction(this.surface(part), this.#rest.archetype, this.name ?? this.id, part, this.#rest.surfaces, against);
+    return resolveModelPartFriction(
+      this.surface(part),
+      this.#rest.archetype,
+      this.name ?? this.id,
+      part,
+      this.#rest.surfaces,
+      against,
+    );
   }
 
   /**

@@ -1,8 +1,9 @@
 import type {
+  IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieVector3,
-  IAutoMovieMotionFrameTargetOffset,
 } from "@automovie/interface";
+
 import { IDENTITY } from "../../reference-frames/IDENTITY";
 
 /**

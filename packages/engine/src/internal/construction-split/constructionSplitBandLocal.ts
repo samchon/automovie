@@ -7,13 +7,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { createConstructionLocalScaleMinorant } from "../solid-construction/createConstructionLocalScaleMinorant";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH";
 import { constructionSplitBandMonotone } from "./constructionSplitBandMonotone";
 import { emitConstructionSplitBandTrace } from "./emitConstructionSplitBandTrace";
 import { largestConstructionSplitBand } from "./largestConstructionSplitBand";
 import { targetsConstructionSplitBandTrace } from "./targetsConstructionSplitBandTrace";
-import { createConstructionLocalScaleMinorant } from "../solid-construction/createConstructionLocalScaleMinorant";
 
 /**
  * Read each column's ribbon scale, or the refusal for a column with none.
@@ -43,12 +43,10 @@ export function constructionSplitBandLocal(
   if (forward.length === 0)
     return { success: true, value: columns.map((): number => 1) };
   const turn: number = 2 * Math.PI;
-  const own: number[] = columns.map(
-    (column: IAutoMovieBlendColumn): number => {
-      const i: number = forward.indexOf(column);
-      return i < 0 ? Infinity : Math.log(factors[i]!);
-    },
-  );
+  const own: number[] = columns.map((column: IAutoMovieBlendColumn): number => {
+    const i: number = forward.indexOf(column);
+    return i < 0 ? Infinity : Math.log(factors[i]!);
+  });
   /** Measure the cyclic clock distance between two columns, in radians. */
   function distance(j: number, k: number): number {
     const d: number = Math.abs(j - k) % n;
@@ -112,7 +110,10 @@ export function constructionSplitBandLocal(
       }
       if (constructionSplitBandMonotone(column, field[k]!)) continue;
       hadPredicate = true;
-      const lower: number | null = largestConstructionSplitBand(column, field[k]!);
+      const lower: number | null = largestConstructionSplitBand(
+        column,
+        field[k]!,
+      );
       if (lower === null) {
         const reason: string =
           "no ribbon scale keeps every column monotone along its chord";

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
 import type { PrepareSupportIntervalMaterial } from "../locomotion/PrepareSupportIntervalMaterial";
 import type { Floor } from "./Floor";

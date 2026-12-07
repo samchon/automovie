@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieValidationFailure,
 } from "@automovie/interface";
-import { prepareClothCapsuleExchange } from "../prepareClothCapsuleExchange";
+
 import type { AutoMovieMotionCloth } from "../../../entity/AutoMovieMotionCloth";
+import { prepareClothCapsuleExchange } from "../prepareClothCapsuleExchange";
 
 /** Prepare a frictionless exchange between one pinned patch and one capsule. */
 export function capsuleExchange<Link extends string>(

@@ -1,7 +1,6 @@
-import type { IQuadrupedProportionsColors } from "./IQuadrupedProportionsColors";
-
-import type { IQuadrupedBodyProfileMeasures } from "./IQuadrupedBodyProfileMeasures";
 import type { IQuadrupedBodyProfileConstruction } from "./IQuadrupedBodyProfileConstruction";
+import type { IQuadrupedBodyProfileMeasures } from "./IQuadrupedBodyProfileMeasures";
+import type { IQuadrupedProportionsColors } from "./IQuadrupedProportionsColors";
 
 /**
  * One caller-normalized shape with construction and display inputs.

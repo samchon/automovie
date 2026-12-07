@@ -1,7 +1,7 @@
 import type { IShapes } from "./IShapes";
 import { flip as humanArmMirrorFlip } from "./flip";
-import { turn as humanArmMirrorTurn } from "./turn";
 import { reflectedHull as humanArmMirrorReflectedHull } from "./reflectedHull";
+import { turn as humanArmMirrorTurn } from "./turn";
 
 /**
  * A segment's shape list reflected, a fresh list.

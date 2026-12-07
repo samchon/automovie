@@ -1,9 +1,13 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { ICollisionMotionPose } from "./ICollisionMotionPose";
-import { features } from "./features";
 import type { IFeaturesResult } from "./IFeaturesResult";
+import { features } from "./features";
 
 /**
  * Read the feature points, world box and thickness of one collision part at one

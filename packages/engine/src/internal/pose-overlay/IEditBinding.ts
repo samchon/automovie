@@ -1,4 +1,5 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
+
 import type { IPreparedRigJoint } from "../kinematics/forward-kinematics/IPreparedRigJoint";
 
 export interface IEditBinding {

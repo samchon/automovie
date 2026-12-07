@@ -1,4 +1,19 @@
-import type { IAutoMovieConstructionOutlineParameter, IAutoMovieLoftChain, IAutoMovieLoftContract, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMoviePolarSector, IAutoMovieResult, IAutoMovieSolidSurface, IAutoMovieViewChain, IAutoMovieViewLoft, IAutoMovieViewLoftInputsInputs, IAutoMovieViewPart, IAutoMovieViewSection } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftContract,
+  IAutoMovieLoftViewRead,
+  IAutoMovieLoftViewSource,
+  IAutoMoviePolarSector,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewChain,
+  IAutoMovieViewLoft,
+  IAutoMovieViewLoftInputsInputs,
+  IAutoMovieViewPart,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
+
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
 import { AutoMovieEngineLoftCapSource } from "../../../geometry/AutoMovieEngineLoftCapSource";
 import { AutoMovieEngineLoftCoefficientSource } from "../../../geometry/AutoMovieEngineLoftCoefficientSource";
@@ -14,7 +29,6 @@ import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSpl
 import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
 import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineViewSection";
 import { AutoMovieEngineViewSectionConic } from "../../../geometry/AutoMovieEngineViewSectionConic";
-
 import { CONTINUITY } from "./CONTINUITY";
 import type { ICreatePole } from "./ICreatePole";
 import type { Row } from "./Row";
@@ -235,10 +249,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   stations.sort((a: number, b: number): number => a - b);
   /** Read the strongest cap-shoulder weight at station `s`. */
   function cap(s: number): number {
-    return Math.max(
-      0,
-      ...caps.map((c: (s: number) => number): number => c(s)),
-    );
+    return Math.max(0, ...caps.map((c: (s: number) => number): number => c(s)));
   }
   /** Blend four quarter values toward the ellipse by the cap weight at `s`. */
   function domed(r: IAutoMovieViewPart.IQuarters<number>, s: number): IAutoMovieViewPart.IQuarters<number> {
@@ -332,7 +343,9 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     let section: IAutoMovieViewSection.ISection | null;
     if (fullness.kind === "girth") {
       const girth: number | null = owner(s);
-      const departures: IAutoMovieViewPart.IQuarters<number> | null = shoulders(s);
+      const departures: IAutoMovieViewPart.IQuarters<number> | null = shoulders(
+        s,
+      );
       // A rejected outline read is already reported; the station is skipped.
       if (girth === null || departures === null) continue;
       const solved: IAutoMovieViewSection.ISolved =
@@ -353,7 +366,9 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     } else {
       let r: IAutoMovieViewPart.IQuarters<number>;
       if (actual === null) {
-        const departures: IAutoMovieViewPart.IQuarters<number> | null = shoulders(s);
+        const departures: IAutoMovieViewPart.IQuarters<number> | null = shoulders(
+          s,
+        );
         const base: number | null = fullness.kind === "top" ? 0 : owner(s);
         // A rejected outline read is already reported; the station is
         // skipped.
@@ -366,10 +381,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         );
       } else r = actual.shoulders as IAutoMovieViewPart.IQuarters<number>;
       if (r.some((x: number): boolean => x <= 0 || x >= 1)) {
-        report(
-          "shoulder",
-          `${at}: shoulders [${r.join(", ")}] outside (0, 1)`,
-        );
+        report("shoulder", `${at}: shoulders [${r.join(", ")}] outside (0, 1)`);
         continue;
       }
       section = AutoMovieEngineViewSection.of(box, r);

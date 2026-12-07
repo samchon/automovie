@@ -1,7 +1,8 @@
 import * as THREE from "three";
-import { isDrawn } from "../three-kinds/isDrawn";
-import { applySectionPlanes } from "../render-modes/applySectionPlanes";
+
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { applySectionPlanes } from "../render-modes/applySectionPlanes";
+import { isDrawn } from "../three-kinds/isDrawn";
 import type { IApplyInspectionSectionImplementationClippingEntry } from "./IApplyInspectionSectionImplementationClippingEntry";
 
 /** Cut drawn scene materials and return a restoration callback. */

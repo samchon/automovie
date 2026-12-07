@@ -1,10 +1,15 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { type IClimbStairsFeetFoot } from "../IClimbStairsFeetFoot";
 import { type IClimbStairsPrintsPrints } from "../IClimbStairsPrintsPrints";
 import { preparePlaceClimbStairsToes } from "../preparePlaceClimbStairsToes";
-import type { IClimbStairsLegStep } from "./IClimbStairsLegStep";
 import type { ClimbStairsLeg } from "./ClimbStairsLeg";
+import type { IClimbStairsLegStep } from "./IClimbStairsLegStep";
 
 /**
  * One leg of the climb, its heel risen about the ball by the toes' prepared

@@ -2,10 +2,10 @@ import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
-import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 import {
   prepareHeight,
 } from "./prepare-human-body-fit-floor-rows/prepareHeight";
+import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 
 /**
  * Build clearance rows for the supplied support candidates.

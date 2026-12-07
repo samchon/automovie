@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The unit quaternion of a rotation vector, radians. */
 export function readLeggedArticulationExp(v: IAutoMovieVector3): IAutoMovieQuaternion {

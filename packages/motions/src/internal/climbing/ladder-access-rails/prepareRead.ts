@@ -1,7 +1,15 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
 import type { IPair } from "./IPair";
 import type { IRail } from "./IRail";
 import { UPRIGHT } from "./UPRIGHT";

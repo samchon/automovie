@@ -1,4 +1,10 @@
-import type { IAutoMovieBone, IAutoMoviePolygonBodyCue, IAutoMovieSkeleton, IAutoMovieViolationCollector } from "@automovie/interface";
+import type {
+  IAutoMovieBone,
+  IAutoMoviePolygonBodyCue,
+  IAutoMovieSkeleton,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import type { IAppendPolygonBodyCuesArtifactSceneNode } from "./IAppendPolygonBodyCuesArtifactSceneNode";
 
 /**

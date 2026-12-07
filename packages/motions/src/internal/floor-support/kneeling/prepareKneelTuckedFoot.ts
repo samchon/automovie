@@ -1,19 +1,20 @@
-import type { IKneelFootKey } from "./IKneelFootKey";
-import { required } from "./required";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import {
-  prepareHumanFootOffset,
-} from "../../jump/prepareHumanFootOffset";
+
 import {
   prepareHumanFootPivotPlacement,
 } from "../../foot-support/prepareHumanFootPivotPlacement";
+import {
+  prepareHumanFootOffset,
+} from "../../jump/prepareHumanFootOffset";
 import { humanFrameForward } from "../crawl/humanFrameForward";
 import { prepareHumanFootAt } from "../crawl/prepareHumanFootAt";
+import type { IKneelFootKey } from "./IKneelFootKey";
+import { required } from "./required";
 
 /**
  * A foot tucked behind a knee that rests on the floor: on its toes straight

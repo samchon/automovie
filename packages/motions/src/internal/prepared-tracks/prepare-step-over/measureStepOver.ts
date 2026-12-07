@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
 
-import { readObstacle as prepareStepOverReadObstacle } from "./readObstacle";
 import type { IClock as IStepOverPathClock } from "../../foot-support/step-over-path/IClock";
 import { measure as stepOverPathMeasure } from "../../foot-support/step-over-path/measure";
+import { readObstacle as prepareStepOverReadObstacle } from "./readObstacle";
 
 /** Time the two nominal swings by the crossing's existing leg-length law. */
 export function measureStepOver(

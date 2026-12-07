@@ -1,4 +1,8 @@
-import type { IAutoMovieJoint, IAutoMovieMotionFixture } from "@automovie/interface";
+import type {
+  IAutoMovieJoint,
+  IAutoMovieMotionFixture,
+} from "@automovie/interface";
+
 import { admitFixtureRange } from "../../fixtureAdmission-operations/admitFixtureRange";
 import { admitFixtureRevoluteJoint } from "../../fixtureAdmission-operations/admitFixtureRevoluteJoint";
 

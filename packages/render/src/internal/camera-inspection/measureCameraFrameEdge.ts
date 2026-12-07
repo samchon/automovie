@@ -1,11 +1,12 @@
 import { Box3, Frustum, Matrix4, Plane, Vector3 } from "three";
+
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { FRAME_EDGE_SIDES } from "./FRAME_EDGE_SIDES";
 import { boundCameraSubject } from "./boundCameraSubject";
+import { clipBox } from "./clipBox";
+import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
 import { crossesFrustumPlane } from "./crossesFrustumPlane";
 import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
-import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
-import { FRAME_EDGE_SIDES } from "./FRAME_EDGE_SIDES";
-import { clipBox } from "./clipBox";
 
 /**
  * Measure where the sides of the delivered frame cut a required subject.

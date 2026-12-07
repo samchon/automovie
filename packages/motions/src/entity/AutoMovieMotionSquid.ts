@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionJet } from "@automovie/engine";
+
 import { jet as jetImplementation } from "../internal/nonhuman-propulsion/squid-motion/jet";
 
 /** Jet swimming for a squid mantle. */

@@ -1,5 +1,3 @@
-
-
 /**
  * Admissible front hip angles in degrees.
  *

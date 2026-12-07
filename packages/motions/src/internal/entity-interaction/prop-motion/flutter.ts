@@ -1,6 +1,7 @@
 import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
-import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
 
 /**
  * Stage a leaf, card or sheet of paper falling from a release frame.

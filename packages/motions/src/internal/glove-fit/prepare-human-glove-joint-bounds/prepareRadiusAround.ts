@@ -1,4 +1,7 @@
-import { AutoMovieEngineSwingTwistRange, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineSwingTwistRange,
+} from "@automovie/engine";
 import type { IAutoMoviePreparedJointRotationFrame } from "@automovie/interface";
 
 /** The least radius on an azimuth arc of the engine's piecewise-linear table. */

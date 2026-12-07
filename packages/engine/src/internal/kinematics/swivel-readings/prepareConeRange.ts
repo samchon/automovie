@@ -15,15 +15,11 @@ export function prepareConeRange(
   const sLeast: (low: number, high: number) => number =
     prepareLowestSinusoid(cone.middle);
   const sMost: (low: number, high: number) => number =
-    prepareLowestSinusoid(
-      scaledSinusoid(cone.middle, -1),
-    );
+    prepareLowestSinusoid(scaledSinusoid(cone.middle, -1));
   const xLeast: (low: number, high: number) => number =
     prepareLowestSinusoid(cone.outer);
   const xMost: (low: number, high: number) => number =
-    prepareLowestSinusoid(
-      scaledSinusoid(cone.outer, -1),
-    );
+    prepareLowestSinusoid(scaledSinusoid(cone.outer, -1));
   return (low: number, high: number): IConeRange | null => {
     const sLow: number = sLeast(low, high);
     const sHigh: number = -sMost(low, high);

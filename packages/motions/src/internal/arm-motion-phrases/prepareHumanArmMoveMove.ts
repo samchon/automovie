@@ -14,11 +14,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
 import { prepareHumanHandFingers } from "../hand-kinematics/prepareHumanHandFingers";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /*
  * An arm moved between an origin and a target by a weight, and the three

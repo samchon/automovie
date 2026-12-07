@@ -18,12 +18,12 @@ import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
 import type { IHumanPreparedMaterialContactSite } from "../material-contact/site/IHumanPreparedMaterialContactSite";
 import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
-import { frameHumanSurface } from "./frameHumanSurface";
 import { HUMAN_FRAME_WALL_REFINEMENT_SINE } from "./HUMAN_FRAME_WALL_REFINEMENT_SINE";
+import { UP } from "./UP";
+import { frameHumanSurface } from "./frameHumanSurface";
 import { missingHumanFrameWallFace } from "./missingHumanFrameWallFace";
 import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 import { readHumanFrameProp } from "./readHumanFrameProp";
-import { UP } from "./UP";
 
 /** Project a displayed toe onto the finite named face at the requested height. */
 export function readHumanFrameWall(

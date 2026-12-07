@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanReferenceOutlineTypes } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanReferenceOutlineTypes,
+} from "@automovie/interface";
+
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { HUMAN_REFERENCE_OUTLINES_GLUTEAL_FOOTPRINT } from "../reference-outlines/HUMAN_REFERENCE_OUTLINES_GLUTEAL_FOOTPRINT";
 

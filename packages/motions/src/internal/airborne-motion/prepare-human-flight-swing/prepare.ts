@@ -1,15 +1,28 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineMath, AutoMovieEngineGravity, AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieResolvedBones } from "@automovie/interface";
-import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { ropeSwingTrajectory } from "../../rope/ropeSwingTrajectory";
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
-
-import type { IHumanSwingFlight as IPrepareHumanFlightSwingHumanSwingFlight } from "./IHumanSwingFlight";
 import type { ITrajectory as IRopeSwingTrajectoryTrajectory } from "../../rope/rope-swing-trajectory/ITrajectory";
+import { ropeSwingTrajectory } from "../../rope/ropeSwingTrajectory";
+import type { IHumanSwingFlight as IPrepareHumanFlightSwingHumanSwingFlight } from "./IHumanSwingFlight";
 import type { IRelease as IPrepareHumanFlightSwingRelease } from "./IRelease";
 
 /**
@@ -28,10 +41,9 @@ export function prepare(
   );
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
-  const readHips: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    body,
-    ["hips"],
-  );
+  const readHips: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    "hips",
+  ]);
   const hips: IAutoMovieVector3 = hipsOf(entry);
   const anchor: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
     context, { target: props.anchor },
@@ -79,7 +91,8 @@ export function prepare(
   let best: IPrepareHumanFlightSwingRelease | undefined;
   const samples: IPrepareHumanFlightSwingRelease[] = Array.from(
     { length: 97 },
-    (_: unknown, i: number): IPrepareHumanFlightSwingRelease => releaseAt(i * step),
+    (_: unknown, i: number): IPrepareHumanFlightSwingRelease =>
+      releaseAt(i * step),
   );
   for (let i: number = 1; i < samples.length - 1; ++i) {
     const sample: IPrepareHumanFlightSwingRelease = samples[i]!;

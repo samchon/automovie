@@ -1,5 +1,4 @@
 import { WALK_ROOT_REFERENCE_HIP } from "../../locomotion/WALK_ROOT_REFERENCE_HIP";
-
 import type { IClock as IStepOverPathClock } from "./IClock";
 import { WINDOWS } from "./WINDOWS";
 

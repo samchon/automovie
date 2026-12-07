@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanSegment, AutoMovieMotionHumanActionKey, AutoMovieMotionHumanChannelClaim } from "@automovie/interface";
-import { humanChannelClaims } from "../../action-channels/humanChannelClaims";
+import type {
+  AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanChannelClaim,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { humanChannelClaims } from "../../action-channels/humanChannelClaims";
 
 /**
  * Refuses a claimed channel that the carrier keeps for itself.

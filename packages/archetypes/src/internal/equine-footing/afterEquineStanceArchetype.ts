@@ -9,13 +9,16 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { copyArchetypePose } from "../articulated-placement/copyArchetypePose";
-import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { prepareEquineBodyPose } from "../equine-body-placement/prepareEquineBodyPose";
+import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelBar";
+import { findQuadrupedBarrel } from "../quadruped-anatomy/findQuadrupedBarrel";
 import type { IEquineStanceArchetypeSpan } from "./IEquineStanceArchetypeSpan";
 import type { IEquineStanceRowsEvent } from "./IEquineStanceRowsEvent";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
@@ -26,8 +29,6 @@ import { partEquineStanceArchetype } from "./partEquineStanceArchetype";
 import { planEquineStanceRows } from "./planEquineStanceRows";
 import { refuseEquineStanceArchetype } from "./refuseEquineStanceArchetype";
 import { stillEquineStanceSupport } from "./stillEquineStanceSupport";
-import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelBar";
-import { findQuadrupedBarrel } from "../quadruped-anatomy/findQuadrupedBarrel";
 
 /** Play responses after a ride halts. */
 export function afterEquineStanceArchetype<Id extends string, D extends string>(
@@ -157,11 +158,7 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
         cue.from,
         `the ${cue.kind} is asked for while the horse is moving`,
       );
-    const plan: IEquineStanceRowsPlan = planEquineStanceRows(
-      body,
-      state,
-      cue,
-    );
+    const plan: IEquineStanceRowsPlan = planEquineStanceRows(body, state, cue);
     let entryPose: AutoMovieArchetype<Id, D> | undefined;
     for (const share of plan.keys) {
       const admitted: AutoMovieArchetype<Id, D> = admit(share);

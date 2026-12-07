@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import type { EquineTackDimensions } from "./EquineTackDimensions";
-
-import { EQUINE_SADDLE_SADDLE_GAP } from "./EQUINE_SADDLE_SADDLE_GAP";
 import { EQUINE_SADDLE_PILLION } from "./EQUINE_SADDLE_PILLION";
+import { EQUINE_SADDLE_SADDLE_GAP } from "./EQUINE_SADDLE_SADDLE_GAP";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
+import type { EquineTackDimensions } from "./EquineTackDimensions";
 
 /**
  * Lay a pillion pad on the loins behind the riding saddle's cantle, with the
@@ -29,7 +29,11 @@ export function pillionEquineSaddle(
   const top: number = rig.back + EQUINE_SADDLE_PILLION.thick;
   builder.box(
     "pillionPad",
-    AutoMovieEngineVector3.create(EQUINE_SADDLE_SEAT_WIDTH, EQUINE_SADDLE_PILLION.thick, EQUINE_SADDLE_PILLION.depth),
+    AutoMovieEngineVector3.create(
+      EQUINE_SADDLE_SEAT_WIDTH,
+      EQUINE_SADDLE_PILLION.thick,
+      EQUINE_SADDLE_PILLION.depth,
+    ),
     AutoMovieEngineVector3.create(
       0,
       top - EQUINE_SADDLE_PILLION.thick / 2,

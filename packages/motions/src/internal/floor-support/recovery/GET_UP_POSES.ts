@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
-import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
+
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
+import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import { keyed } from "./get-up-poses/keyed";
 
 /**

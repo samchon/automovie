@@ -9,20 +9,21 @@ import type {
   IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
-import { prepareHumanStrikeStep } from "../internal/striking-actions/prepareHumanStrikeStep";
+
+import { strikeBind } from "../internal/strike/strikeBind";
+import { strikeCut } from "../internal/strike/strikeCut";
+import { strikeEnGarde } from "../internal/strike/strikeEnGarde";
+import { strikeLunge } from "../internal/strike/strikeLunge";
+import { strikeParry } from "../internal/strike/strikeParry";
+import { strikeRiposte } from "../internal/strike/strikeRiposte";
+import { strikeStageBladeFootwork } from "../internal/strike/strikeStageBladeFootwork";
+import { strikeTaken } from "../internal/strike/strikeTaken";
+import { prepareHumanCloseStrike } from "../internal/striking-actions/prepareHumanCloseStrike";
+import { prepareHumanFootStrike } from "../internal/striking-actions/prepareHumanFootStrike";
 import { prepareHumanStrikeGuard } from "../internal/striking-actions/prepareHumanStrikeGuard";
 import { prepareHumanStrikeKnee } from "../internal/striking-actions/prepareHumanStrikeKnee";
 import { prepareHumanStrikePunch } from "../internal/striking-actions/prepareHumanStrikePunch";
-import { prepareHumanCloseStrike } from "../internal/striking-actions/prepareHumanCloseStrike";
-import { prepareHumanFootStrike } from "../internal/striking-actions/prepareHumanFootStrike";
-import { strikeStageBladeFootwork } from "../internal/strike/strikeStageBladeFootwork";
-import { strikeEnGarde } from "../internal/strike/strikeEnGarde";
-import { strikeCut } from "../internal/strike/strikeCut";
-import { strikeLunge } from "../internal/strike/strikeLunge";
-import { strikeParry } from "../internal/strike/strikeParry";
-import { strikeBind } from "../internal/strike/strikeBind";
-import { strikeRiposte } from "../internal/strike/strikeRiposte";
-import { strikeTaken } from "../internal/strike/strikeTaken";
+import { prepareHumanStrikeStep } from "../internal/striking-actions/prepareHumanStrikeStep";
 
 /**
  * The striking templates: the fighting stance and the strikes thrown from it.

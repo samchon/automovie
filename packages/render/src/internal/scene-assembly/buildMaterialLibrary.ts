@@ -1,13 +1,18 @@
 import { AutoMovieEngineRenderMaterial } from "@automovie/engine";
-import type { IAutoMovieImage, IAutoMovieMaterial, IAutoMovieModel } from "@automovie/interface";
-import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
-import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
-import type { IOwnedResource } from "./IOwnedResource";
-import { reportSceneRetirement } from "./reportSceneRetirement";
-import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import type {
+  IAutoMovieImage,
+  IAutoMovieMaterial,
+  IAutoMovieModel,
+} from "@automovie/interface";
+
 import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../../scene/IAutoMovieRenderBuildMaterialLibraryProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../../scene/IAutoMovieRenderMaterialLibrary";
+import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { materialTextureBindings } from "../material-textures/materialTextureBindings";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import type { IOwnedResource } from "./IOwnedResource";
+import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
+import { reportSceneRetirement } from "./reportSceneRetirement";
 
 /**
  * Build the exact model material identities requested by simulated surfaces.

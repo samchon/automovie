@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMoviePose } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 /**
  * A bone's clinical angles in a pose, clinical zero where it has no record.

@@ -1,7 +1,26 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieContourLoft64, type IAutoMovieContourLoftCurves64, type IAutoMovieContourLoftEmission64, type IAutoMovieContourLoftSink64, type IAutoMovieContourLoftWork64, type IAutoMovieMeasureContourFace64, type IAutoMoviePlanContourWalks64Plans, type IAutoMoviePrepareContourBoundaries64, type IAutoMoviePrepareContourDocument64Document, type IAutoMovieSampleContourRing64, type IAutoMovieSplitContourLeaf64 } from "@automovie/interface";
-import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
-import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieContourLoft64,
+  type IAutoMovieContourLoftCurves64,
+  type IAutoMovieContourLoftEmission64,
+  type IAutoMovieContourLoftSink64,
+  type IAutoMovieContourLoftWork64,
+  type IAutoMovieMeasureContourFace64,
+  type IAutoMoviePlanContourWalks64Plans,
+  type IAutoMoviePrepareContourBoundaries64,
+  type IAutoMoviePrepareContourDocument64Document,
+  type IAutoMovieSampleContourRing64,
+  type IAutoMovieSplitContourLeaf64,
+} from "@automovie/interface";
 
+import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
+import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
+import { clone as clone64 } from "../engineCurveMath64/clone";
+import type { GenerateContourLoft64Critical } from "./GenerateContourLoft64Critical";
+import type { GenerateContourLoft64Observation } from "./GenerateContourLoft64Observation";
+import type { GenerateContourLoft64Slice } from "./GenerateContourLoft64Slice";
+import type { GenerateContourLoft64StripObservation } from "./GenerateContourLoft64StripObservation";
+import type { IContourEdgeUse } from "./IContourEdgeUse";
 import { measureContourFace64 } from "./measureContourFace64";
 import { planContourSlabs64 } from "./planContourSlabs64";
 import { planContourWalks64 } from "./planContourWalks64";
@@ -10,12 +29,6 @@ import { prepareContourDocument64 } from "./prepareContourDocument64";
 import { sampleContourRing64 } from "./sampleContourRing64";
 import { splitContourLeaf64 } from "./splitContourLeaf64";
 import { tessellateContourStrip64 } from "./tessellateContourStrip64";
-import type { GenerateContourLoft64Critical } from "./GenerateContourLoft64Critical";
-import type { GenerateContourLoft64Observation } from "./GenerateContourLoft64Observation";
-import type { GenerateContourLoft64Slice } from "./GenerateContourLoft64Slice";
-import type { GenerateContourLoft64StripObservation } from "./GenerateContourLoft64StripObservation";
-import type { IContourEdgeUse } from "./IContourEdgeUse";
-import { clone as clone64 } from "../engineCurveMath64/clone";
 
 /**
  * Generate indexed loft strips from cubic sections and declared topology.
@@ -113,9 +126,7 @@ export function generateContourLoft64(
   }
   let contourMutable: boolean = true;
   function inserted(p: AutoMovieVector3Tuple, a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, t: number): void {
-    const owner: IAutoMovieContourLoftWork64.IRing | undefined = owners.get(
-      a,
-    );
+    const owner: IAutoMovieContourLoftWork64.IRing | undefined = owners.get(a);
     if (!owner || owners.get(b) !== owner)
       throw new Error(
         "A branch slit selected an artificial bridge instead of a generating contour",
@@ -310,9 +321,8 @@ export function generateContourLoft64(
         return;
       }
       const face: string = JSON.stringify(
-        [...ids].sort(
-          (a: string | undefined, b: string | undefined): number =>
-            AutoMovieEngineText.compareCodeUnits(a!, b!),
+        [...ids].sort((a: string | undefined, b: string | undefined): number =>
+          AutoMovieEngineText.compareCodeUnits(a!, b!),
         ),
       );
       if (pendingFaces.has(face))

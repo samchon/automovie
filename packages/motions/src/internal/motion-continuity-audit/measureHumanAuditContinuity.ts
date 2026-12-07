@@ -27,13 +27,15 @@ export function measureHumanAuditContinuity(
   limit: number = 0.005,
   floor: number = 0,
 ): IAutoMovieMotionHumanAuditContinuity.IResult {
-  const times: number[] = readHumanAuditSampleTimes(
-    0,
-    motion.end,
-    rate,
+  const times: number[] = readHumanAuditSampleTimes(0, motion.end, rate);
+  const points: (t: number) => IHumanAuditJointPoints = prepareHumanAuditJointPoints(
+    motion,
+    subject,
   );
-  const points: (t: number) => IHumanAuditJointPoints = prepareHumanAuditJointPoints(motion, subject);
-  const quarter: ReturnType<typeof prepareHumanAuditQuarter> = prepareHumanAuditQuarter(points, limit);
+  const quarter: ReturnType<typeof prepareHumanAuditQuarter> = prepareHumanAuditQuarter(
+    points,
+    limit,
+  );
   const frames: IHumanAuditJointPoints[] = times.map(points);
   const result: IAutoMovieMotionHumanAuditContinuity.IResult = {
     jump: { value: 0, time: 0, where: "none" },
@@ -45,7 +47,10 @@ export function measureHumanAuditContinuity(
   // intervals as make each no longer than `1 / REVERSAL`.
   function finer(i: number): IHumanAuditContinuityFiner {
     const span: number = times[i + 2]! - times[i]!;
-    const count: number = Math.max(2, Math.ceil(span * HUMAN_AUDIT_REVERSAL - 1e-9));
+    const count: number = Math.max(
+      2,
+      Math.ceil(span * HUMAN_AUDIT_REVERSAL - 1e-9),
+    );
     const instants: number[] = Array.from(
       { length: count + 1 },
       (_: unknown, k: number): number => times[i]! + (span * k) / count,

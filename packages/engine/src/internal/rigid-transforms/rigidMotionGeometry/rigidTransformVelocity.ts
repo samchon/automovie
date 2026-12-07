@@ -5,6 +5,7 @@ import {
   type IAutoMovieTransform,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
+
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { inverse } from "../../rotation/quaternion/inverse";
 import { multiply } from "../../rotation/quaternion/multiply";
@@ -48,10 +49,7 @@ export function rigidTransformVelocity(
 
   // Left composition expresses the logarithm about WORLD axes, not old local axes.
   const relative: IAutoMovieQuaternion = normalize(
-    multiply(
-      current.rotation,
-      inverse(previous.rotation),
-    ),
+    multiply(current.rotation, inverse(previous.rotation)),
   );
   if (relative.w === 0)
     throw new RangeError(

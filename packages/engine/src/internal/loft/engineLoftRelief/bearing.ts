@@ -1,7 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
-import { AutoMovieEngineLoftAdmissionError } from "../AutoMovieEngineLoftAdmissionError";
-import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
+import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+import { AutoMovieEngineLoftAdmissionError } from "../AutoMovieEngineLoftAdmissionError";
 import { field } from "./field";
 
 /**
@@ -46,11 +49,21 @@ export function bearing(
     Math.cos(psi[0]!),
     Math.sin(psi[0]!),
   ];
-  const g: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([[cf, a], [sf, b]]);
-  const h: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([[-sf, a], [cf, b]]);
+  const g: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
+    [cf, a],
+    [sf, b],
+  ]);
+  const h: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
+    [-sf, a],
+    [cf, b],
+  ]);
   // Partials in order: station 1, phase 2; second partials ss 3, st 4, tt 5.
   const first = (x: number): AutoMovieVector3Tuple =>
-    AutoMovieEngineSolidVector.combine([[-sp * psi[x]!, g], [cp * phi[x]!, h], [cp * psi[x]!, c]]);
+    AutoMovieEngineSolidVector.combine([
+      [-sp * psi[x]!, g],
+      [cp * phi[x]!, h],
+      [cp * psi[x]!, c],
+    ]);
   const second = (x: number, y: number, xy: number): AutoMovieVector3Tuple =>
     AutoMovieEngineSolidVector.combine([
       [-cp * (psi[x]! * psi[y]! + phi[x]! * phi[y]!) - sp * psi[xy]!, g],
@@ -58,7 +71,10 @@ export function bearing(
       [cp * psi[xy]! - sp * psi[x]! * psi[y]!, c],
     ]);
   return [
-    AutoMovieEngineSolidVector.combine([[cp, g], [sp, c]]),
+    AutoMovieEngineSolidVector.combine([
+      [cp, g],
+      [sp, c],
+    ]),
     first(1),
     first(2),
     second(1, 1, 3),

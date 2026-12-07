@@ -1,8 +1,8 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
+import { AutoMovieEnginePhysicsCache } from "../../physics/AutoMovieEnginePhysicsCache";
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
-import { AutoMovieEnginePhysicsCache } from "../../physics/AutoMovieEnginePhysicsCache";
 import { physicalProfileWithoutHulls } from "../physical-geometry/physicalProfileWithoutHulls";
 
 /**

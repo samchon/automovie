@@ -1,8 +1,8 @@
 import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IShapes } from "./IShapes";
 import type { IReflectedHullResult as IHumanArmMirrorReflectedHullResult } from "./IReflectedHullResult";
+import type { IShapes } from "./IShapes";
 import { flipped as humanArmMirrorFlipped } from "./flipped";
 
 /**

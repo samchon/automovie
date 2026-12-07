@@ -1,4 +1,10 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieContourLoftCurves64, type IAutoMovieCubicBezierCurve64, type IAutoMovieSampleContourRing64 } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieContourLoftCurves64,
+  type IAutoMovieCubicBezierCurve64,
+  type IAutoMovieSampleContourRing64,
+} from "@automovie/interface";
+
 import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
 
 /**

@@ -1,9 +1,13 @@
-import type { IAutoMovieHumanTrunkFeatureFrame, IAutoMovieHumanTrunkReliefNet, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkFeatureFrame,
+  IAutoMovieHumanTrunkReliefNet,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
+import { humanTrunkReliefNetFromFeature } from "../../trunk/trunk-relief-net/humanTrunkReliefNetFromFeature";
 import { HUMAN_STERNAL_NOTCH_PROFILE_LOWER } from "../sternal-notch-profile/HUMAN_STERNAL_NOTCH_PROFILE_LOWER";
 import { HUMAN_STERNAL_NOTCH_PROFILE_UPPER } from "../sternal-notch-profile/HUMAN_STERNAL_NOTCH_PROFILE_UPPER";
 import { humanSternalNotchFeature } from "./humanSternalNotchFeature";
-import { humanTrunkReliefNetFromFeature } from "../../trunk/trunk-relief-net/humanTrunkReliefNetFromFeature";
-
 
 /**
  * The window.

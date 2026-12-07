@@ -1,6 +1,6 @@
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { Person } from "../Person";
 import type { PlacedContact } from "./PlacedContact";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /** Collect the ordinary and group contact windows on the film's clock. */
 export function prepareDisplayContacts(

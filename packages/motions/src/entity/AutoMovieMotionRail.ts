@@ -11,10 +11,11 @@ import type {
   IAutoMovieMotionProfileJerkLimited,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import {
+  cableCar as cableCarImplementation,
   train as trainImplementation,
   tram as tramImplementation,
-  cableCar as cableCarImplementation,
 } from "../internal/nonhuman-transport/rail";
 
 /** Rail and cable vehicles indexed by distance along a fixed world path. */

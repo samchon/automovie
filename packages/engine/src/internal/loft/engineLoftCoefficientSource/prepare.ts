@@ -1,11 +1,16 @@
-import type { IAutoMovieConstructionOutlineParameter, IAutoMovieLoftChain, IAutoMovieLoftCoefficientSource, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftCoefficientSource,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { at } from "../../curve/engineViewParameter/at";
 import { contains } from "../../curve/engineViewParameter/contains";
 import { prepare as prepareParameter } from "../../curve/engineViewParameter/prepare";
 import { closed } from "../engineLoftChain/closed";
 import { readLoftSeamCurvatures } from "../loftSeamSpline/readLoftSeamCurvatures";
 import { readLoftSeamSlopes } from "../loftSeamSpline/readLoftSeamSlopes";
-
 import { forward } from "./forward";
 import { poleStation } from "./poleStation";
 
@@ -83,10 +88,7 @@ export function prepare(
       reason:
         "coefficient source parameters do not increase through intervals",
     };
-  const curvatures: number[][] = readLoftSeamCurvatures(
-    coordinates,
-    values,
-  );
+  const curvatures: number[][] = readLoftSeamCurvatures(coordinates, values);
   const slopes: number[][] = readLoftSeamSlopes(
     coordinates,
     values,

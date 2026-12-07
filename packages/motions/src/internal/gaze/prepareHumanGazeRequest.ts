@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanGaze,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";

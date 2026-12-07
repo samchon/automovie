@@ -1,7 +1,10 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLoftMesh } from "@automovie/interface";
-import { humanLoftMeshPosition } from "../../loft-sampling/loft-mesh/humanLoftMeshPosition";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLoftMesh,
+} from "@automovie/interface";
 
+import { humanLoftMeshPosition } from "../../loft-sampling/loft-mesh/humanLoftMeshPosition";
 
 /**
  * Emit triangles, then reverse the new ones if their mean normal faces
@@ -16,9 +19,18 @@ export function humanBodyRootsOriented(
   emit();
   let sum: number = 0;
   for (let i: number = start; i < mesh.indices.length; i += 3) {
-    const a: AutoMovieVector3Tuple = humanLoftMeshPosition(mesh, mesh.indices[i]!);
-    const b: AutoMovieVector3Tuple = humanLoftMeshPosition(mesh, mesh.indices[i + 1]!);
-    const c: AutoMovieVector3Tuple = humanLoftMeshPosition(mesh, mesh.indices[i + 2]!);
+    const a: AutoMovieVector3Tuple = humanLoftMeshPosition(
+      mesh,
+      mesh.indices[i]!,
+    );
+    const b: AutoMovieVector3Tuple = humanLoftMeshPosition(
+      mesh,
+      mesh.indices[i + 1]!,
+    );
+    const c: AutoMovieVector3Tuple = humanLoftMeshPosition(
+      mesh,
+      mesh.indices[i + 2]!,
+    );
     const u: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(b, a);
     const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(c, a);
     sum +=

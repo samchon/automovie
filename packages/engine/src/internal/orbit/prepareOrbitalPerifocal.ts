@@ -20,7 +20,11 @@ export function prepareOrbitalPerifocal(
   const cw: number = Math.cos(argp);
   const sw: number = Math.sin(argp);
   return {
-    periapsis: worldOrbitalAxes(co * cw - so * sw * ci, so * cw + co * sw * ci, sw * si),
+    periapsis: worldOrbitalAxes(
+      co * cw - so * sw * ci,
+      so * cw + co * sw * ci,
+      sw * si,
+    ),
     quadrature: worldOrbitalAxes(
       -co * sw - so * cw * ci,
       -so * sw + co * cw * ci,

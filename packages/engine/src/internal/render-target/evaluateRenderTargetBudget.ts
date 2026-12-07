@@ -1,4 +1,11 @@
-import { AutoMovieRenderMetric, IAutoMovieRenderBudget, IAutoMovieRenderContributor, IAutoMovieRenderFinding, IAutoMovieRenderInventory } from "@automovie/interface";
+import {
+  AutoMovieRenderMetric,
+  IAutoMovieRenderBudget,
+  IAutoMovieRenderContributor,
+  IAutoMovieRenderFinding,
+  IAutoMovieRenderInventory,
+} from "@automovie/interface";
+
 import type { IEvaluateProps } from "./IEvaluateProps";
 import { rankRenderTargetPasses } from "./rankRenderTargetPasses";
 

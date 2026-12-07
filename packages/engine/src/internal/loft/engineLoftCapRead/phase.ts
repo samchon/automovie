@@ -1,7 +1,16 @@
-import type { IAutoMovieLoftCapSource, IAutoMovieLoftChain, IAutoMovieLoftPhaseReading, IAutoMovieLoftSectionFrame, IAutoMovieLoftSectionPhase, IAutoMovieLoftViewRead, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieLoftCapSource,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftPhaseReading,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftSectionPhase,
+  IAutoMovieLoftViewRead,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { place } from "../../surface-frame/engineLoftFrame/place";
 import { AutoMovieEngineLoftAdmissionError } from "../AutoMovieEngineLoftAdmissionError";
 import { at as capAt } from "../engineLoftCapSource/at";
-import { place } from "../../surface-frame/engineLoftFrame/place";
 import { phase as reliefPhase } from "../engineLoftReliefCompose/phase";
 import { phase as nativePhase } from "../engineLoftSectionNative/phase";
 import { values } from "../engineLoftViewRead/values";
@@ -53,13 +62,7 @@ export function phase(
         (k: number): number => at.t[0] * frame.u[k]! + at.t[1] * frame.v[k]!,
       ) as [number, number, number];
     }
-    reliefPhase(
-      { p, t },
-      chain.reliefs ?? [],
-      station,
-      phi,
-      collapsed,
-    );
+    reliefPhase({ p, t }, chain.reliefs ?? [], station, phi, collapsed);
     return { p, t };
   };
 }

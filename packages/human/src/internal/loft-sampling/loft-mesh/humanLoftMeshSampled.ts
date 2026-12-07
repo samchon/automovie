@@ -1,5 +1,8 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import type { IAutoMovieHumanLoftMesh, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLoftMesh,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 import { humanLoftMeshCreate } from "./humanLoftMeshCreate";
 import { humanLoftMeshFans } from "./humanLoftMeshFans";

@@ -1,11 +1,22 @@
-import { AutoMovieEngineAir, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanProp, IAutoMovieMotionPropLaunch, IAutoMovieMotionHumanPropOutcome, IAutoMovieProjectile, IAutoMovieMotionHumanPropFlight, IAutoMovieProjectileState, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanPropOutcome,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileState,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import { prepareOriginFrame } from "./prepareOriginFrame";
-import { prepareRest as humanPropOutcomePrepareRest } from "../../prop-flight/human-prop-outcome/prepareRest";
-import { prepareDecide as humanPropOutcomePrepareDecide } from "../../prop-flight/human-prop-outcome/prepareDecide";
-import { prepareStruckFrame } from "./prepareStruckFrame";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareDecide as humanPropOutcomePrepareDecide } from "../../prop-flight/human-prop-outcome/prepareDecide";
+import { prepareRest as humanPropOutcomePrepareRest } from "../../prop-flight/human-prop-outcome/prepareRest";
+import { prepareOriginFrame } from "./prepareOriginFrame";
+import { prepareStruckFrame } from "./prepareStruckFrame";
 
 /**
  * Place the contact on the film clock and express the displayed rest relative

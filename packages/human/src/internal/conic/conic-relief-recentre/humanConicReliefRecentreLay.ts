@@ -1,6 +1,6 @@
-import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/AutoMovieHumanConicReliefRecentre";
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
+import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/AutoMovieHumanConicReliefRecentre";
 import { humanConicReliefRecentreAngle } from "./humanConicReliefRecentreAngle";
 import { humanConicReliefRecentreComposed } from "./humanConicReliefRecentreComposed";
 import { humanConicReliefRecentreRows } from "./humanConicReliefRecentreRows";

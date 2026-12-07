@@ -1,10 +1,10 @@
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
-import { matrix } from "./matrix";
-import { transpose } from "./transpose";
-import { multiply } from "./multiply";
 import { apply } from "./apply";
 import { logarithm } from "./logarithm";
+import { matrix } from "./matrix";
+import { multiply } from "./multiply";
+import { transpose } from "./transpose";
 
 /**
  * World angular velocity of the constant turn between two frames.

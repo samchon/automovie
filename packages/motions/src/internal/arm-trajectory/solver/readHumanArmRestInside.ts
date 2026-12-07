@@ -1,14 +1,14 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
 import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
 import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
+import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 
 /**
@@ -75,4 +75,3 @@ export function readHumanArmRestInside(
         );
   return undefined;
 }
-

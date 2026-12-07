@@ -1,14 +1,17 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
+
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
 import type { IQuadrupedRidePoseGoalsGoal } from "./IQuadrupedRidePoseGoalsGoal";
 
 /**
  * One prepared model, reused by independent time samples.
  */
-export interface IQuadrupedRidePoseGoalsPrepared<Id extends string, Dimension extends string> {
+export interface IQuadrupedRidePoseGoalsPrepared<
+  Id extends string,
+  Dimension extends string,
+> {
   /**
    * Emit all four exact chains under one physically feasible body root.
    */

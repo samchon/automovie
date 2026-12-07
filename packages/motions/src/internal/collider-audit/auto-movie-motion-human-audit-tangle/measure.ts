@@ -1,14 +1,20 @@
 import { AutoMovieEngineSchedule } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanAuditTangle, IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders } from "@automovie/interface";
-import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
-import { readHumanAuditSampleTimes } from "../../motion-audit-timing/readHumanAuditSampleTimes";
-import type { IAutoMovieMotionHumanAuditExemption } from "../../human-motion-verdict/IAutoMovieMotionHumanAuditExemption";
+import type {
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanAuditTangle,
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 
-import { exemptions } from "./exemptions";
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+import type { IAutoMovieMotionHumanAuditExemption } from "../../human-motion-verdict/IAutoMovieMotionHumanAuditExemption";
+import { readHumanAuditSampleTimes } from "../../motion-audit-timing/readHumanAuditSampleTimes";
+import { NANOMETRE as AUTO_MOVIE_MOTION_HUMAN_AUDIT_TANGLE_MARGIN_NANOMETRE } from "../auto-movie-motion-human-audit-tangle-margin/NANOMETRE";
 import { prepareTravel as autoMovieMotionHumanAuditTangleMarginPrepareTravel } from "../auto-movie-motion-human-audit-tangle-margin/prepareTravel";
 import { prepareWithin as autoMovieMotionHumanAuditTangleMarginPrepareWithin } from "../auto-movie-motion-human-audit-tangle-margin/prepareWithin";
 import type { IPairRecord } from "./IPairRecord";
-import { NANOMETRE as AUTO_MOVIE_MOTION_HUMAN_AUDIT_TANGLE_MARGIN_NANOMETRE } from "../auto-movie-motion-human-audit-tangle-margin/NANOMETRE";
+import { exemptions } from "./exemptions";
 
 /*
  * How deep a displayed body's own parts pass into one another: the tangle a
@@ -95,11 +101,7 @@ export function measure(
     body,
   );
   const pairs: IAutoMovieMotionHumanAuditTangle.IPair[] = [];
-  const times: number[] = readHumanAuditSampleTimes(
-    0,
-    motion.end,
-    rate,
-  );
+  const times: number[] = readHumanAuditSampleTimes(0, motion.end, rate);
 
   // Every instant's placed segments and each segment's travel to it, so a
   // pair read at an instant is next read at the first instant its margin
@@ -110,8 +112,7 @@ export function measure(
   const bonesAt: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
     motion.bones(subject);
   const frames: IAutoMovieMotionHumanColliders.IPlaced[][] = times.map(
-    (t: number): IAutoMovieMotionHumanColliders.IPlaced[] =>
-      place(bonesAt(t)),
+    (t: number): IAutoMovieMotionHumanColliders.IPlaced[] => place(bonesAt(t)),
   );
   const travelled: Float64Array[] =
     autoMovieMotionHumanAuditTangleMarginPrepareTravel(m)(frames);

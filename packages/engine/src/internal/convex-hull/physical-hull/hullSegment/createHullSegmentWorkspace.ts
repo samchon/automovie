@@ -1,6 +1,6 @@
-import { createHullSegmentSimplex } from "./createHullSegmentSimplex";
 import type { IHullSegmentVertex } from "./IHullSegmentVertex";
 import type { IHullSegmentWorkspace } from "./IHullSegmentWorkspace";
+import { createHullSegmentSimplex } from "./createHullSegmentSimplex";
 
 /**
  * Create the support records, simplices and vectors of one solve.

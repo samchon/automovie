@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareStepFollowSource } from "../prepared-track-sampling/prepareStepFollowSource";
 import type { IFollowSource } from "./IFollowSource";
 import type { IFollowWindow } from "./IFollowWindow";
-import { prepareStepFollowSource } from "../prepared-track-sampling/prepareStepFollowSource";
 
 /** Read a grounded partner's complete schedule with a follower lag. */
 export function prepareStepFollowWindow(

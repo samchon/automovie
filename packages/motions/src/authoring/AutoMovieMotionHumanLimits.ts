@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanRange,
 } from "@automovie/interface";
 
+import { prepareHumanLimitsNarrowing } from "../internal/reach-range/prepareHumanLimitsNarrowing";
 import { prepareHumanRangeLimit } from "../internal/reach-range/prepareHumanRangeLimit";
 import { readHumanLimits } from "../internal/reach-range/readHumanLimits";
-import { prepareHumanLimitsNarrowing } from "../internal/reach-range/prepareHumanLimitsNarrowing";
 
 /**
  * The body's joint ranges, the one source every fit and every check reads, and

@@ -1,7 +1,7 @@
-import { WALK_STATION_SAMPLES } from "./WALK_STATION_SAMPLES";
 import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
-import type { WalkStationHorizontalRoot } from "./WalkStationHorizontalRoot";
 import type { IPrepareWalkStationStretch as IStretch } from "./IPrepareWalkStationStretch";
+import { WALK_STATION_SAMPLES } from "./WALK_STATION_SAMPLES";
+import type { WalkStationHorizontalRoot } from "./WalkStationHorizontalRoot";
 
 /**
  * The stretches of a plan's way.

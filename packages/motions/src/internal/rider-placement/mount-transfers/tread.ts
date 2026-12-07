@@ -9,12 +9,13 @@ import type {
   IAutoMoviePose,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
 import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";
 import type { IPrepareMountTreadPlate } from "./IPrepareMountTreadPlate";
 import type { ITread } from "./ITread";
-import { footprint } from "./footprint";
 import { MOUNT_FRAME_ROUNDOFF } from "./MOUNT_FRAME_ROUNDOFF";
+import { footprint } from "./footprint";
 
 export function tread(
   body: IAutoMovieMotionHumanBody,

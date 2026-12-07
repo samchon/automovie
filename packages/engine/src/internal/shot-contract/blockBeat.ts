@@ -12,10 +12,10 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { validatePerformShotFraming } from "../shot-compilation/validatePerformShotFraming";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { validateBlockingAnchors } from "./validateBlockingAnchors";
 import { validateBlockingClock } from "./validateBlockingClock";
-import { validatePerformShotFraming } from "../shot-compilation/validatePerformShotFraming";
 
 /**
  * The blocking gate: check one beat's shot plan before any performance is

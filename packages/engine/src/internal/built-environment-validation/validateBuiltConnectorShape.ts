@@ -6,13 +6,13 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { connectorGeometry } from "../built-connector/connectorGeometry";
 import { length } from "../vectors/vector3/length";
 import { subtract } from "../vectors/vector3/subtract";
 import { ROUTE_EPSILON } from "./ROUTE_EPSILON";
 import { SLOPE_TOLERANCE } from "./SLOPE_TOLERANCE";
 import { STEP_TOLERANCE } from "./STEP_TOLERANCE";
 import { validateSections } from "./validateSections";
-import { connectorGeometry } from "../built-connector/connectorGeometry";
 
 export function validateBuiltConnectorShape(
   environment: IAutoMovieBuiltEnvironment,
@@ -85,10 +85,7 @@ export function validateBuiltConnectorShape(
   } else validateSections(connector.sections!, `${path}.sections`, collector);
 
   const metrics: IAutoMovieConnectorGeometry | null = measurable
-    ? connectorGeometry(
-        environment,
-        connector.id,
-      )
+    ? connectorGeometry(environment, connector.id)
     : null;
   if (connector.slope !== undefined) {
     if (connector.slope < 0 || connector.slope > Math.PI / 2)

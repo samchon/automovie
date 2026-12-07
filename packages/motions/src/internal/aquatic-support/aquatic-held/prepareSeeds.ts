@@ -1,9 +1,12 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { AutoMovieHumanLimb, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
+
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../limb-swivel/ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryLimbSwivelKnotsRates } from "../../limb-swivel/TrajectoryLimbSwivelKnotsRates";
 import { prepareTrajectoryLimbSwivelKnotsBetween } from "../../limb-swivel/prepareTrajectoryLimbSwivelKnotsBetween";
-
 import type { IHeld as IAquaticHeldHeld } from "./IHeld";
 
 /**

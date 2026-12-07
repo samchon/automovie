@@ -2,13 +2,13 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { EQUINE_HOBBLE_WORLD } from "./EQUINE_HOBBLE_WORLD";
 import { cuffEquineHobbleArchetype } from "./cuffEquineHobbleArchetype";
 import { idsAnnularFitting } from "./idsAnnularFitting";
-
-import { EQUINE_HOBBLE_WORLD } from "./EQUINE_HOBBLE_WORLD";
 
 /**
  * The hobble's ride on an equid's ride: each cuff follows its fore cannon.

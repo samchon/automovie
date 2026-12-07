@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { FeetFirstFootSocket } from "./FeetFirstFootSocket";
 
 export interface IMeasuredFeetFirstFlight {

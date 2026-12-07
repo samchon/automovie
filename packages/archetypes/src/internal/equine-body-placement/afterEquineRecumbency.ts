@@ -9,14 +9,14 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { prepareQuadrupedRestFloor } from "../quadruped-footing/prepareQuadrupedRestFloor";
-import { prepareEquineBlend } from "./prepareEquineBlend";
-
 import type { IEquineRecumbencyCue } from "./IEquineRecumbencyCue";
+import { prepareEquineBlend } from "./prepareEquineBlend";
 
 /**
  * Lie a halted horse on its side with its limbs extended, then raise it.

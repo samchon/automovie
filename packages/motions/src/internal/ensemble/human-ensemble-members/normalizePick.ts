@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanEnsembleRolePick } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanEnsembleRolePick,
+} from "@automovie/interface";
 
 /** Expand a role pick shorthand to its tagged form. */
 export function normalizePick(

@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanKeys } from "../placeHumanKeys";
 import type { IHumanFallPath as IPrepareHumanFallHumanFallPath } from "../../human-reaction/fall/prepare-human-fall/IHumanFallPath";
-import type { ILift } from "./ILift";
+import { placeHumanKeys } from "../placeHumanKeys";
 import { AXES } from "./AXES";
+import type { ILift } from "./ILift";
 import { ZERO_LIFT } from "./ZERO_LIFT";
 
 /** Fit cubic Hermite position spans to the physical path and the keyed lift. */

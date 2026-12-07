@@ -1,19 +1,25 @@
-import { type AutoMovieBernsteinPolynomial64, type AutoMovieVector3Tuple, type IAutoMovieLocalHermiteField64, type IAutoMovieLocalHermiteStream64, type IAutoMoviePlanLocalHermite64 } from "@automovie/interface";
+import {
+  type AutoMovieBernsteinPolynomial64,
+  type AutoMovieVector3Tuple,
+  type IAutoMovieLocalHermiteField64,
+  type IAutoMovieLocalHermiteStream64,
+  type IAutoMoviePlanLocalHermite64,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../../geometry/AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinGrid64 } from "../../../geometry/AutoMovieEngineBernsteinGrid64";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { addLineStation } from "../addLineStation";
-
-import { planLocalHermite64 } from "./planLocalHermite64";
-import { triangulateParameterCell64 } from "./triangulateParameterCell64";
+import { clone as clone64 } from "../engineCurveMath64/clone";
+import { scale as scale64 } from "../engineCurveMath64/scale";
+import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { LocalHermite64Counts } from "./LocalHermite64Counts";
 import type { LocalHermite64FaceRange } from "./LocalHermite64FaceRange";
 import type { LocalHermite64Leaf } from "./LocalHermite64Leaf";
 import type { LocalHermite64Plan } from "./LocalHermite64Plan";
 import type { LocalHermite64Vertex } from "./LocalHermite64Vertex";
-import { sub as sub64 } from "../engineCurveMath64/sub";
-import { scale as scale64 } from "../engineCurveMath64/scale";
-import { clone as clone64 } from "../engineCurveMath64/clone";
+import { planLocalHermite64 } from "./planLocalHermite64";
+import { triangulateParameterCell64 } from "./triangulateParameterCell64";
 
 /** Stream a local Hermite field's tessellation in chunks, then its summary. */
 export function* tessellateLocalHermite64(
@@ -243,7 +249,9 @@ export function* tessellateLocalHermite64(
           const a: LocalHermite64Vertex = vertex(...samples[0]),
             b: LocalHermite64Vertex = vertex(...samples[1]),
             c: LocalHermite64Vertex = vertex(...samples[2]);
-          let range: LocalHermite64FaceRange | undefined = chunk.faceRanges.at(-1);
+          let range: LocalHermite64FaceRange | undefined = chunk.faceRanges.at(
+            -1,
+          );
           if (
             !range ||
             range.patch !== cell.patch ||

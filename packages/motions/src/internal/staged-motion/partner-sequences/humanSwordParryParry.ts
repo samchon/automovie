@@ -18,36 +18,37 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../contact-freedom/HUMAN_FREEDOM_CHOICE_EXACT";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { humanContactSeconds } from "../../human-contact-windows/humanContactSeconds";
-import { motionClockPhrase } from "./motionClockPhrase";
 import { motionManner } from "../../phase-clock/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { prepareMotionIntervalProgress } from "../../phase-clock/prepareMotionIntervalProgress";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../contact-freedom/HUMAN_FREEDOM_CHOICE_EXACT";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
+import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";
 import { prepareStrikingHeldPoint } from "../../striking-held/prepareStrikingHeldPoint";
 import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
 import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
-import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
-import { HUMAN_SWORD_THIRDS } from "./HUMAN_SWORD_THIRDS";
-import { humanSwordSetup } from "./humanSwordSetup";
-import { humanSwordHeld } from "./humanSwordHeld";
-import { HUMAN_SWORD_REACH } from "./HUMAN_SWORD_REACH";
-import { HUMAN_SWORD_LANDS } from "./HUMAN_SWORD_LANDS";
-import { HUMAN_SWORD_SPEED } from "./HUMAN_SWORD_SPEED";
-import { isTakenSwordAttack } from "./isTakenSwordAttack";
 import { HUMAN_SWORD_GAP } from "./HUMAN_SWORD_GAP";
-import { HUMAN_SWORD_TIMING_UNIT } from "./HUMAN_SWORD_TIMING_UNIT";
-import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
-import { prepareHumanSwordParryAside } from "./prepareHumanSwordParryAside";
+import { HUMAN_SWORD_LANDS } from "./HUMAN_SWORD_LANDS";
 import { HUMAN_SWORD_PARRY_LEAN } from "./HUMAN_SWORD_PARRY_LEAN";
-import { HUMAN_SWORD_PARRY_WEAK } from "./HUMAN_SWORD_PARRY_WEAK";
 import { HUMAN_SWORD_PARRY_SLIDE } from "./HUMAN_SWORD_PARRY_SLIDE";
-import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { HUMAN_SWORD_PARRY_WEAK } from "./HUMAN_SWORD_PARRY_WEAK";
+import { HUMAN_SWORD_REACH } from "./HUMAN_SWORD_REACH";
+import { HUMAN_SWORD_SPEED } from "./HUMAN_SWORD_SPEED";
+import { HUMAN_SWORD_THIRDS } from "./HUMAN_SWORD_THIRDS";
+import { HUMAN_SWORD_TIMING_UNIT } from "./HUMAN_SWORD_TIMING_UNIT";
+import { humanSwordHeld } from "./humanSwordHeld";
+import { humanSwordSetup } from "./humanSwordSetup";
+import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
+import { isTakenSwordAttack } from "./isTakenSwordAttack";
+import { motionClockPhrase } from "./motionClockPhrase";
+import { prepareHumanSwordParryAside } from "./prepareHumanSwordParryAside";
 
 /**
  * Parry: the strong of the blade brought across an incoming blade where its

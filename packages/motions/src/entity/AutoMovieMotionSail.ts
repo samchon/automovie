@@ -1,5 +1,12 @@
-import { AutoMovieEngineMotionSail, type IAutoMovieEngineRefusal } from "@automovie/engine";
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSail,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { plane as planeImplementation } from "../internal/nonhuman-propulsion/sail-motion/plane";
 import { prepareWake as prepareWakeImplementation } from "../internal/nonhuman-propulsion/sail-motion/prepareWake";
 import { steady as steadyImplementation } from "../internal/nonhuman-propulsion/sail-motion/steady";

@@ -15,14 +15,14 @@ import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { canonicalRegion } from "../planar-region/canonicalRegion";
 import { trianglesOf } from "../planar-region/trianglesOf";
 import { add, scale as scaleVector } from "../vectors/vector3";
-import { chordShares } from "./chordShares";
-import { compileSweep } from "./compileSweep";
-import { flatWalls } from "./flatWalls";
 import type { ICompiledSweepSurface } from "./ICompiledSweepSurface";
 import type { ISweepMeshRing } from "./ISweepMeshRing";
 import type { ISweepSectionRow } from "./ISweepSectionRow";
-import { smoothWalls } from "./smoothWalls";
 import { SWEEP_RING_COLUMNS } from "./SWEEP_RING_COLUMNS";
+import { chordShares } from "./chordShares";
+import { compileSweep } from "./compileSweep";
+import { flatWalls } from "./flatWalls";
+import { smoothWalls } from "./smoothWalls";
 
 /** Triangulate a sweep with normals and metric UVs. */
 export function meshSweep(props: IAutoMovieMeshSweep.IProps): IAutoMovieMesh {
@@ -121,10 +121,7 @@ export function meshSweep(props: IAutoMovieMeshSweep.IProps): IAutoMovieMesh {
     [1, rings[rings.length - 1]!],
   ];
   for (const [outward, ring] of ends) {
-    const triangles: number[] = trianglesOf(
-      ring.plan.points,
-      ring.plan.rings,
-    );
+    const triangles: number[] = trianglesOf(ring.plan.points, ring.plan.rings);
     const base: number = target.positions.length / 3;
     ring.points.forEach((p: IAutoMovieVector3, k: number): void => {
       target.positions.push(p.x, p.y, p.z);
@@ -133,10 +130,7 @@ export function meshSweep(props: IAutoMovieMeshSweep.IProps): IAutoMovieMesh {
         ring.frame.normal.y * outward,
         ring.frame.normal.z * outward,
       );
-      target.uvs.push(
-        ring.plan.points[k]!.x,
-        ring.plan.points[k]!.y * outward,
-      );
+      target.uvs.push(ring.plan.points[k]!.x, ring.plan.points[k]!.y * outward);
     });
     for (let k: number = 0; k < triangles.length; k += 3)
       target.indices.push(

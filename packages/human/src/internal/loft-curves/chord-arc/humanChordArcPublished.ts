@@ -1,4 +1,7 @@
-import type { IAutoMovieArcLengthJet, IAutoMovieHumanChordArc } from "@automovie/interface";
+import type {
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanChordArc,
+} from "@automovie/interface";
 
 import { humanChordArcJet } from "./humanChordArcJet";
 

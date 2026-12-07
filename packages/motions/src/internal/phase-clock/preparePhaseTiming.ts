@@ -76,7 +76,9 @@ export function preparePhaseTiming(
     (phase: IPhaseTimingMeasured): number => phase.duration,
   );
   const prepared: readonly number[] | undefined =
-    pins === undefined ? undefined : placePinnedPhaseDurations(layout(), durations, pins);
+    pins === undefined
+      ? undefined
+      : placePinnedPhaseDurations(layout(), durations, pins);
   let clock: IAutoMovieMotionClock = build(prepared ?? durations);
   if (prepared === undefined && count !== 0) {
     // Each pass lays the openings out from the durations instead of building

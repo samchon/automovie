@@ -21,11 +21,7 @@ export function chartConstructionPortCurve(
     { length: count },
     (_: unknown, k: number): [number, number] => {
       const share: number = loop.shape?.[k] ?? 1;
-      return constructionPortAddress(
-        loop,
-        clock(k),
-        share,
-      );
+      return constructionPortAddress(loop, clock(k), share);
     },
   );
   const inward: [number, number][] = Array.from(

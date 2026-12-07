@@ -1,13 +1,20 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootPrior, IAutoMovieHumanFootToeBreadth, IAutoMovieHumanFootToeSpan, IAutoMovieHumanNailPlate } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootPrior,
+  IAutoMovieHumanFootToeBreadth,
+  IAutoMovieHumanFootToeSpan,
+  IAutoMovieHumanNailPlate,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { HUMAN_HAND_WINDOW_PULP } from "../../hand/hand-window/HUMAN_HAND_WINDOW_PULP";
-import { HUMAN_NAIL_PLATE_LENGTH_SHARE } from "../nail-plate/HUMAN_NAIL_PLATE_LENGTH_SHARE";
+import { humanHandWindowMass } from "../../hand/hand-window/humanHandWindowMass";
+import { humanSeamUnionBump } from "../../seam/seam-union/humanSeamUnionBump";
 import { humanFootToeBreadthOf } from "../foot-toe-breadth/humanFootToeBreadthOf";
 import { humanFootToeCapOf } from "../foot-toe-cap/humanFootToeCapOf";
 import { humanFootToeRootOf } from "../foot-toe-root/humanFootToeRootOf";
-import { humanHandWindowMass } from "../../hand/hand-window/humanHandWindowMass";
+import { HUMAN_NAIL_PLATE_LENGTH_SHARE } from "../nail-plate/HUMAN_NAIL_PLATE_LENGTH_SHARE";
 import { humanNailPlateSize } from "../nail-plate/humanNailPlateSize";
-import { humanSeamUnionBump } from "../../seam/seam-union/humanSeamUnionBump";
 
 /** A toe's span. */
 export function humanFootToeSpanOf(

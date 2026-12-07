@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IWornPropDrawParams } from "../internal/wearable-geometry/IWornPropDrawParams";
-
 import { createWatchArchetype } from "../internal/wearable-geometry/createWatchArchetype";
 
 /** Constructs a wristwatch laid flat with an upward readable dial. */

@@ -1,10 +1,16 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanBase, AutoMovieHumanSide, IAutoMovieQuaternion } from "@automovie/interface";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IFootPatternFrame } from "./IFootPatternFrame";
-import { footprintFrame } from "./footprintFrame";
 import type { IFootPatternStep } from "./IFootPatternStep";
+import { footprintFrame } from "./footprintFrame";
 
 /**
  * Prepare a repeated floor pattern at the displayed entry foot positions.
@@ -15,9 +21,7 @@ export function footPattern<Instant extends string>(
 ): Pick<IAutoMovieMotionHumanBase.IFootwork<Instant>, "steps" | "lift"> {
   const width: number = 2 * context.body.measure.shoulderHalfWidth;
   const across: number = props.lead === "right" ? width : -width;
-  const follow: AutoMovieHumanSide = props.lead === "right"
-    ? "left"
-    : "right";
+  const follow: AutoMovieHumanSide = props.lead === "right" ? "left" : "right";
   const heading: IAutoMovieQuaternion = humanPostureHeading({
     yaw: context.entry.posture.yaw,
     pitch: 0,
@@ -33,9 +37,7 @@ export function footPattern<Instant extends string>(
   const leading: IFootPatternFrame | undefined = used.some(([lead]) => lead)
     ? footprintFrame(context, props.lead, heading, inverse)
     : undefined;
-  const following: IFootPatternFrame | undefined = used.some(
-    ([lead]) => !lead,
-  )
+  const following: IFootPatternFrame | undefined = used.some(([lead]) => !lead)
     ? footprintFrame(context, follow, heading, inverse)
     : undefined;
   const cycle: readonly IFootPatternStep[] = used.map(

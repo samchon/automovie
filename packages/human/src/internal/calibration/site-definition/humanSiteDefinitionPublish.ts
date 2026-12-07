@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanSiteControls, IAutoMovieHumanSourceDefinition, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSiteControls,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
 
 /** Construct the actual original part/view from the same admitted controls, without solving or rebuilding another part. */

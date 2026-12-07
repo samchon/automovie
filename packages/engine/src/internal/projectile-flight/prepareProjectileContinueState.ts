@@ -1,4 +1,8 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileState } from "@automovie/interface";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileState,
+} from "@automovie/interface";
+
 import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
 
 /**

@@ -4,9 +4,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { pathPrepare } from "../internal/motion-path/pathPrepare";
+
 import { pathFromPlan } from "../internal/motion-path/pathFromPlan";
+import { pathPrepare } from "../internal/motion-path/pathPrepare";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /** Read a spatial curve by arc length in metres. */
 export namespace AutoMovieEngineMotionPath {

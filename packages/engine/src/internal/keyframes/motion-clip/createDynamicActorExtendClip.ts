@@ -3,6 +3,7 @@ import {
   IAutoMoviePose,
   type IAutoMovieCreateDynamicActorExtendClip,
 } from "@automovie/interface";
+
 import {
   prepareActorWeightedArmPose,
 } from "../../actor-synthesis/prepareActorWeightedArmPose";

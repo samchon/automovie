@@ -1,17 +1,22 @@
 import { AutoMovieEngineMotionBound } from "@automovie/engine";
-import type { IAutoMovieIntent, IAutoMovieMotionHumanSegment, IAutoMovieMotionInterval, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieIntent,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { findHumanPerson } from "../action-placement";
 import { prepareHumanDisplaySpeed } from "../human-performance-reading/display/prepareHumanDisplaySpeed";
-import { prepareRotatingHumanProximityPath } from "./prepareRotatingHumanProximityPath";
 import { REACTION as HUMAN_PERCEPTION_REACTION } from "../law/human-perception/REACTION";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-
+import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { BindImpact } from "./prepare-human-proximity-impact/BindImpact";
 import type { ImpactResult } from "./prepare-human-proximity-impact/ImpactResult";
 import type { ReadPoint } from "./prepare-human-proximity-impact/ReadPoint";
-import { ORIGIN } from "../reference-frames/ORIGIN";
 import { path } from "./prepare-human-proximity-impact/path";
 import { sphere } from "./prepare-human-proximity-impact/sphere";
+import { prepareRotatingHumanProximityPath } from "./prepareRotatingHumanProximityPath";
 
 /**
  * Bind proximity for a certified pelvis point against a world point or a

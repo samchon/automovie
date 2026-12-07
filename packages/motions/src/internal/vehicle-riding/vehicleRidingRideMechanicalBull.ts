@@ -1,6 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanBase, AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanGrip } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanGrip,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
 import { approachClock } from "./approachClock";
 

@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanScene, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanScene,
+} from "@automovie/interface";
+
 import type { AutoMovieMotionHumanChainCore } from "../../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanHandling } from "../../../handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanGait } from "../../../locomotion/AutoMovieMotionHumanGait";
-
 import { deposit as deposit2 } from "./deposit";
 
 /**

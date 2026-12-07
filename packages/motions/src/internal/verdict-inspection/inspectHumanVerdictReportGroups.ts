@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_VERDICT_BOUNDS } from "./HUMAN_VERDICT_BOUNDS";
-import { humanVerdictFinding } from "./humanVerdictFinding";
 import type { IHumanVerdictGroup } from "./IHumanVerdictGroup";
 import type { IHumanVerdictInspectionPacket as Packet } from "./IHumanVerdictInspectionPacket";
+import { humanVerdictFinding } from "./humanVerdictFinding";
 
 /**
  * Map a verdict report to shared findings and coverage.
@@ -87,7 +87,9 @@ export function inspectHumanVerdictReportGroups(
       throw new Error(
         `The verdict on ${finding.subject} names no performer or pair given.`,
       );
-    let checked: Map<string, IHumanVerdictGroup> | undefined = grouped.get(finding.check);
+    let checked: Map<string, IHumanVerdictGroup> | undefined = grouped.get(
+      finding.check,
+    );
     if (checked === undefined) {
       checked = new Map();
       grouped.set(finding.check, checked);

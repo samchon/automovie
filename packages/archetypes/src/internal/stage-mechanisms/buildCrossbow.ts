@@ -108,11 +108,7 @@ export function buildCrossbow(
     id: "crank",
     kind: "crank",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        d.depth! / 2,
-        top,
-        nut - BOW_CROSSBOW.axle,
-      ),
+      AutoMovieEngineVector3.create(d.depth! / 2, top, nut - BOW_CROSSBOW.axle),
       AutoMovieEngineVector3.create(1, 0, 0),
       AutoMovieEngineVector3.create(0, 0, -1),
     ),
@@ -195,11 +191,7 @@ export function buildCrossbow(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        0,
-        top / 2,
-        nut - BOW_CROSSBOW.trigger,
-      ),
+      AutoMovieEngineVector3.create(0, top / 2, nut - BOW_CROSSBOW.trigger),
       AutoMovieEngineVector3.create(1, 0, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
     ),

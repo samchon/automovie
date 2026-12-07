@@ -1,5 +1,5 @@
-import type { IHumanFitGoalsReading } from "./goals/IHumanFitGoalsReading";
 import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
+import type { IHumanFitGoalsReading } from "./goals/IHumanFitGoalsReading";
 import type { IReading2 } from "./i-human-body-fit-rows-reading/IReading2";
 
 /**

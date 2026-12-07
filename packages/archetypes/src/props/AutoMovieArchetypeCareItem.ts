@@ -1,10 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeComb } from "./AutoMovieArchetypeComb";
-import { AutoMovieArchetypeLipstick } from "./AutoMovieArchetypeLipstick";
-import { AutoMovieArchetypeShavingRazor } from "./AutoMovieArchetypeShavingRazor";
-import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
-import { AutoMovieArchetypeTissue } from "./AutoMovieArchetypeTissue";
-import { AutoMovieArchetypeToothbrush } from "./AutoMovieArchetypeToothbrush";
 import { GROOMING_PROP_DRAW_BANDS } from "../internal/handheld-accessories/GROOMING_PROP_DRAW_BANDS";
 import { GROOMING_PROP_DRAW_BULLET } from "../internal/handheld-accessories/GROOMING_PROP_DRAW_BULLET";
 import { GROOMING_PROP_DRAW_CARTRIDGE } from "../internal/handheld-accessories/GROOMING_PROP_DRAW_CARTRIDGE";
@@ -18,8 +12,13 @@ import type { GroomingPropDrawFigures } from "../internal/handheld-accessories/G
 import type { GroomingPropDrawKind } from "../internal/handheld-accessories/GroomingPropDrawKind";
 import type { GroomingPropDrawModel } from "../internal/handheld-accessories/GroomingPropDrawModel";
 import type { IGroomingPropDrawParams } from "../internal/handheld-accessories/IGroomingPropDrawParams";
-
 import { createCareItemArchetype } from "../internal/seeded-parameters/createCareItemArchetype";
+import { AutoMovieArchetypeComb } from "./AutoMovieArchetypeComb";
+import { AutoMovieArchetypeLipstick } from "./AutoMovieArchetypeLipstick";
+import { AutoMovieArchetypeShavingRazor } from "./AutoMovieArchetypeShavingRazor";
+import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
+import { AutoMovieArchetypeTissue } from "./AutoMovieArchetypeTissue";
+import { AutoMovieArchetypeToothbrush } from "./AutoMovieArchetypeToothbrush";
 
 /** Replays six saved personal-care recipes through their named producers. */
 export namespace AutoMovieArchetypeCareItem {

@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { slidingStorageMechanisms } from "./slidingStorageMechanisms";
-
 import type { AutoMovieArchetypeDrawerUnit } from "../../furniture/AutoMovieArchetypeDrawerUnit";
+import { slidingStorageMechanisms } from "./slidingStorageMechanisms";
 
 /** Build a three-drawer chest or a four-drawer filing cabinet. */
 export function createDrawerUnitArchetype(

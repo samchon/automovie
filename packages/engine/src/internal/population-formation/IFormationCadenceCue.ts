@@ -1,4 +1,3 @@
-
 export interface IFormationCadenceCue {
   start: number;
   end: number;

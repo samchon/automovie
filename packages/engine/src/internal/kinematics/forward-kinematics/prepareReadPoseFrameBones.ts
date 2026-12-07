@@ -4,11 +4,11 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
-import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
+import type { IPoseFrameReaders } from "./IPoseFrameReaders";
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";
 import type { IPoseFrames } from "./IPoseFrames";
-import type { IPoseFrameReaders } from "./IPoseFrameReaders";
+import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
+import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 
 /** Project a frame buffer to the demanded bones as fresh public records. */
 export function prepareReadPoseFrameBones(
@@ -21,7 +21,9 @@ export function prepareReadPoseFrameBones(
   const count: number = demand.rows.length;
   const slots: Int32Array = new Int32Array(count);
   const indices: Int32Array = new Int32Array(count);
-  const names: AutoMovieHumanoidBone[] = new Array<AutoMovieHumanoidBone>(count);
+  const names: AutoMovieHumanoidBone[] = new Array<AutoMovieHumanoidBone>(
+    count,
+  );
   let mapLength: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const row: number = demand.rows[i]!;

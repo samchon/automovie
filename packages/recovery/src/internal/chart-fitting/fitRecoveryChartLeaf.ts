@@ -9,6 +9,7 @@ import type {
   IAutoMovieRecoveryChartLeafFit,
   IAutoMovieRecoveryChartRefinementClosure,
 } from "@automovie/interface";
+
 import {
   prepareRecoveryChartLeafBoundary,
 } from "../chart-boundaries/prepareRecoveryChartLeafBoundary";

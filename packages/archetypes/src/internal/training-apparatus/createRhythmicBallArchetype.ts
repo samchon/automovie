@@ -1,17 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeRhythmicBall } from "../../gym/AutoMovieArchetypeRhythmicBall";
-
 import { RHYTHMIC_BALL_BANDS } from "./RHYTHMIC_BALL_BANDS";
-
 import { RHYTHMIC_BALL_UNITS } from "./RHYTHMIC_BALL_UNITS";
 
 /** A rubber competition ball for rhythmic gymnastics. */

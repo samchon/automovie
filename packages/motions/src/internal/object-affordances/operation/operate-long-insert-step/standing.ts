@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { posture as humanSupportCarryPosture } from "../../../carrier-support/human-support-carry/posture";
 import { stance as operateLongInsertStepStance } from "./stance";
@@ -33,8 +36,7 @@ export function standing(
   if (ended.limbs.leftLeg !== undefined) limbs.leftLeg = ended.limbs.leftLeg;
   if (ended.joints.leftToes !== undefined)
     joints.leftToes = ended.joints.leftToes;
-  if (ended.limbs.rightLeg !== undefined)
-    limbs.rightLeg = ended.limbs.rightLeg;
+  if (ended.limbs.rightLeg !== undefined) limbs.rightLeg = ended.limbs.rightLeg;
   if (ended.joints.rightToes !== undefined)
     joints.rightToes = ended.joints.rightToes;
   if (ended.joints.hips !== undefined) joints.hips = ended.joints.hips;

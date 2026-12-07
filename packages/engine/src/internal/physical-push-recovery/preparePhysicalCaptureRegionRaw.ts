@@ -12,8 +12,6 @@ export function preparePhysicalCaptureRegionRaw(
   const prepareFoot = preparePhysicalCaptureRegionRawAt(range);
   return (foot) => {
     const at = prepareFoot(foot);
-    return ({ capture, omega, remaining }) => at({ capture, omega })(
-      remaining,
-    );
+    return ({ capture, omega, remaining }) => at({ capture, omega })(remaining);
   };
 }

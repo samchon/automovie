@@ -1,9 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import { UP } from "../world-axes/UP";
 import { BOAT_HULL_PAINT } from "./BOAT_HULL_PAINT";
 import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
 import { BOAT_MODELS } from "./BOAT_MODELS";
@@ -19,7 +21,6 @@ import type { IBoatLayup } from "./IBoatLayup";
 import type { IBoatOarsBladeResult } from "./IBoatOarsBladeResult";
 import { bladeBoatOars } from "./bladeBoatOars";
 import { panelBoatHull } from "./panelBoatHull";
-import { UP } from "../world-axes/UP";
 
 /**
  * Assemble a boat with its fixed, positive-Z bow.

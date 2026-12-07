@@ -1,8 +1,9 @@
-import type {
-  IAutoMovieVector3,
-  IAutoMovieHumanLimbGoal,
-} from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IGlove } from "./IGlove";
 
 /**

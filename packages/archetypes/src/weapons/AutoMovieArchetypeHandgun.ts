@@ -9,7 +9,6 @@ import { HANDGUN_NAMES } from "../internal/stage-mechanisms/HANDGUN_NAMES";
 import { HANDGUN_RACK } from "../internal/stage-mechanisms/HANDGUN_RACK";
 import { HANDGUN_SIGHTS } from "../internal/stage-mechanisms/HANDGUN_SIGHTS";
 import { HANDGUN_UNITS } from "../internal/stage-mechanisms/HANDGUN_UNITS";
-
 import { createHandgunArchetype } from "../internal/stage-mechanisms/createHandgunArchetype";
 
 /** Public operations for Auto Movie Archetype Handgun. */

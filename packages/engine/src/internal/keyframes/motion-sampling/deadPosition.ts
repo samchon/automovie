@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { add } from "../../vectors/vector3/add";
 import { prepareLerp } from "../../vectors/vector3/prepareLerp";
 import { scale } from "../../vectors/vector3/scale";

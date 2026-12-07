@@ -1,9 +1,13 @@
-import type { IAutoMovieJointPose, IAutoMovieChainBone, IAutoMovieQuaternion } from "@automovie/interface";
-import type { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
+import type {
+  IAutoMovieChainBone,
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
+import type { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import type { IResolvePreparedChainLowerSource } from "./IResolvePreparedChainLowerSource";
-import { prepareFromRotations } from "./prepareFromRotations";
 import { prepareComposer } from "./prepareComposer";
+import { prepareFromRotations } from "./prepareFromRotations";
 
 /**
  * A reader of only a prepared chain's mid frame after its two supplied
@@ -21,19 +25,11 @@ export function prepareResolvePreparedChainLower(
   const fromRotations: (
     upper: IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
-  ) => IAutoMovieChainBone = prepareFromRotations(
-    source.prepared,
-  );
+  ) => IAutoMovieChainBone = prepareFromRotations(source.prepared);
   const composeUpper: AutoMovieEngineKinematicsJointRotation.IComposer =
-    prepareComposer(
-      source,
-      source.prepared.chain.upper,
-    );
+    prepareComposer(source, source.prepared.chain.upper);
   const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
-    prepareComposer(
-      source,
-      source.prepared.chain.lower,
-    );
+    prepareComposer(source, source.prepared.chain.lower);
   return (
     upper: IAutoMovieJointPose,
     lower: IAutoMovieJointPose,

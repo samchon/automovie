@@ -1,9 +1,9 @@
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalDisturbanceResponse } from "../../physics/AutoMovieEnginePhysicalDisturbanceResponse";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
-import { attemptPhysicalDisturbanceResponse } from "./attemptPhysicalDisturbanceResponse";
-import type { IPhysicalDisturbanceResponseChooseRankedItem } from "./IPhysicalDisturbanceResponseChooseRankedItem";
 import { toPhysicalSupportSpanContactsWorld } from "../physical-support/toPhysicalSupportSpanContactsWorld";
+import type { IPhysicalDisturbanceResponseChooseRankedItem } from "./IPhysicalDisturbanceResponseChooseRankedItem";
+import { attemptPhysicalDisturbanceResponse } from "./attemptPhysicalDisturbanceResponse";
 
 export function choosePhysicalDisturbanceResponse(
   scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,

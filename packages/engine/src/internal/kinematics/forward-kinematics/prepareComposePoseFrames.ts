@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
@@ -6,32 +9,6 @@ import type { IPoseFrames } from "./IPoseFrames";
 import { createPoseFrames } from "./createPoseFrames";
 
 const FAR_CACHE: WeakMap<Float64Array, Uint8Array | null> = new WeakMap();
-
-function farTableOf(offsets: Float64Array, count: number): Uint8Array | null {
-  const cached: Uint8Array | null | undefined = FAR_CACHE.get(offsets);
-  if (cached !== undefined) return cached;
-  let far: Uint8Array | null = null;
-  for (let index: number = 0; index < count; ++index) {
-    const v: number = 3 * index;
-    // With parent components at most one, each rotated component stays within
-    // 13 times the offset's largest one, so only a row whose scaled offset
-    // overflows can overflow; recovery declines larger parent components.
-    if (
-      16 *
-        Math.max(
-          Math.abs(offsets[v]!),
-          Math.abs(offsets[v + 1]!),
-          Math.abs(offsets[v + 2]!),
-        ) ===
-      Infinity
-    ) {
-      if (far === null) far = new Uint8Array(count);
-      far[index] = 1;
-    }
-  }
-  FAR_CACHE.set(offsets, far);
-  return far;
-}
 
 /**
  * Compose admitted articulations in one parent-first pass.
@@ -156,4 +133,30 @@ export function prepareComposePoseFrames(
     }
     return work;
   };
+}
+
+function farTableOf(offsets: Float64Array, count: number): Uint8Array | null {
+  const cached: Uint8Array | null | undefined = FAR_CACHE.get(offsets);
+  if (cached !== undefined) return cached;
+  let far: Uint8Array | null = null;
+  for (let index: number = 0; index < count; ++index) {
+    const v: number = 3 * index;
+    // With parent components at most one, each rotated component stays within
+    // 13 times the offset's largest one, so only a row whose scaled offset
+    // overflows can overflow; recovery declines larger parent components.
+    if (
+      16 *
+        Math.max(
+          Math.abs(offsets[v]!),
+          Math.abs(offsets[v + 1]!),
+          Math.abs(offsets[v + 2]!),
+        ) ===
+      Infinity
+    ) {
+      if (far === null) far = new Uint8Array(count);
+      far[index] = 1;
+    }
+  }
+  FAR_CACHE.set(offsets, far);
+  return far;
 }

@@ -4,6 +4,7 @@ import type {
   IAutoMoviePiecewisePlanarCurveSource,
   IAutoMovieRegisteredPlanarCurvePiece,
 } from "@automovie/interface";
+
 import {
   approximateRecoveryCompactCurve,
 } from "../internal/compact-approximation/approximateRecoveryCompactCurve";

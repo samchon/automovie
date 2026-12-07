@@ -5,16 +5,17 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 import type * as THREE from "three";
+
+import { applyFormationCycleCadence as applyFormationCycleCadenceImplementation } from "../internal/formation-instancing/applyFormationCycleCadence";
+import { applyFormationCycleMaterial as applyFormationCycleMaterialImplementation } from "../internal/formation-instancing/applyFormationCycleMaterial";
+import { bakeFormationCycle as bakeFormationCycleImplementation } from "../internal/formation-instancing/bakeFormationCycle";
+import { createFormationCycleShadowMaterials as createFormationCycleShadowMaterialsImplementation } from "../internal/formation-instancing/createFormationCycleShadowMaterials";
+import { prepareApplyFormationCycleCadence as prepareApplyFormationCycleCadenceImplementation } from "../internal/formation-instancing/prepareApplyFormationCycleCadence";
+import { readBoundFormationCycle } from "../internal/formation-instancing/readBoundFormationCycle";
+import { readFormationCycleGait } from "../internal/formation-instancing/readFormationCycleGait";
 import type { IAutoMovieRenderBakeFormationCycleProps } from "./IAutoMovieRenderBakeFormationCycleProps";
 import type { IAutoMovieRenderFormationCadence } from "./IAutoMovieRenderFormationCadence";
 import type { IAutoMovieRenderFormationCycle } from "./IAutoMovieRenderFormationCycle";
-import { createFormationCycleShadowMaterials as createFormationCycleShadowMaterialsImplementation } from "../internal/formation-instancing/createFormationCycleShadowMaterials";
-import { readFormationCycleGait } from "../internal/formation-instancing/readFormationCycleGait";
-import { bakeFormationCycle as bakeFormationCycleImplementation } from "../internal/formation-instancing/bakeFormationCycle";
-import { applyFormationCycleCadence as applyFormationCycleCadenceImplementation } from "../internal/formation-instancing/applyFormationCycleCadence";
-import { prepareApplyFormationCycleCadence as prepareApplyFormationCycleCadenceImplementation } from "../internal/formation-instancing/prepareApplyFormationCycleCadence";
-import { readBoundFormationCycle } from "../internal/formation-instancing/readBoundFormationCycle";
-import { applyFormationCycleMaterial as applyFormationCycleMaterialImplementation } from "../internal/formation-instancing/applyFormationCycleMaterial";
 
 /** Public operations for Auto Movie Render Formation Cycle. */
 export namespace AutoMovieRenderFormationCycle {

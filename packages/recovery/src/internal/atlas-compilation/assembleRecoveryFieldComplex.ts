@@ -10,6 +10,7 @@ import type {
   IAutoMovieRecoveryNativeChartCompilation,
   IAutoMovieRecoveryUnsupportedDomain,
 } from "@automovie/interface";
+
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 import {
   readRecoveryFullParentControls,
@@ -84,11 +85,7 @@ export function assembleRecoveryFieldComplex(
             string,
             readonly Readonly<AutoMovieVector3Tuple>[],
           ][] = [
-            [
-              native,
-              source.authority,
-              readRecoveryFullParentControls(source),
-            ],
+            [native, source.authority, readRecoveryFullParentControls(source)],
             [
               endpoints,
               source.endpointAuthorities[0],

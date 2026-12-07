@@ -1,5 +1,12 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandClear, IAutoMovieHumanHandWeb } from "@automovie/interface";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandClear,
+  IAutoMovieHumanHandWeb,
+} from "@automovie/interface";
 
 /**
  * A web's crest in the form, as the surface builds it: a round margin half its

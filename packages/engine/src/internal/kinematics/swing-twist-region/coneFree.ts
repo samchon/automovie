@@ -1,7 +1,10 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
 
-import { clamp } from "../../scalar-arithmetic/scalarArithmetic/clamp";
 import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
+import { clamp } from "../../scalar-arithmetic/scalarArithmetic/clamp";
 
 /**
  * Whether the swing cone removes no direction flexion and abduction reach.

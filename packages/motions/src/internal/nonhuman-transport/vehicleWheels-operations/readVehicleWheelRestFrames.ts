@@ -1,5 +1,8 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieEntity, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 /*
  * The road wheels of a vehicle on a trajectory: each wheel's signed roll along its

@@ -48,8 +48,7 @@ export function projectPeriodicBSpline(
     const omega: number =
       (2 * Math.PI * Math.min(Math.max(2, cutoff), count / 2)) / count;
     let data: number = 0;
-    for (let k: number = 0; k < count; k++)
-      data += g[k]! * Math.cos(omega * k);
+    for (let k: number = 0; k < count; k++) data += g[k]! * Math.cos(omega * k);
     const lambda: number = data / (2 - 2 * Math.cos(omega)) ** 2;
     const stencil: [number, number][] = [
       [0, 6],

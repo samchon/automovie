@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolveContactEventsContinuousInvalidTime } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolveContactEventsContinuousInvalidTime,
+} from "@automovie/interface";
 
 /** Locate a query with nonfinite or reversed seconds. */
 export function invalidContinuousContactTime(

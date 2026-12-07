@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanHandAxes } from "./IHumanHandAxes";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import type { IHumanHandAxes } from "./IHumanHandAxes";
 import { readHumanHandAxes } from "./readHumanHandAxes";
 
 /**

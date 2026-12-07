@@ -1,5 +1,11 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootConnection, IAutoMovieHumanFootSource, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootConnection,
+  IAutoMovieHumanFootSource,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
+
 import { humanFootSourceAt } from "../foot-source/humanFootSourceAt";
 
 /**

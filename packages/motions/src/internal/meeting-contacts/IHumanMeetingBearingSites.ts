@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanoidSurfaces, AutoMovieHumanoidRegion, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanPreparedContact,
+} from "@automovie/interface";
 
 export interface IHumanMeetingBearingSites {
   local: IAutoMovieHumanoidSurfaces.IFrame;

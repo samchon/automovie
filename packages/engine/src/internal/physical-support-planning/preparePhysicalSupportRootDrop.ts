@@ -9,10 +9,10 @@ import {
 import {
   preparePhysicalSupportPoint,
 } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { length as lengthVector3, subtract } from "../vectors/vector3";
 import type {
   IPhysicalSupportRootDropLimb,
 } from "./IPhysicalSupportRootDropLimb";
-import { length as lengthVector3, subtract } from "../vectors/vector3";
 
 export function preparePhysicalSupportRootDrop(
   fixed: Pick<

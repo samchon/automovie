@@ -1,8 +1,12 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootToeSpan, IAutoMovieHumanNailWindow } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootToeSpan,
+  IAutoMovieHumanNailWindow,
+} from "@automovie/interface";
+
 import { humanFootGeometrySided } from "../../foot/foot-geometry/humanFootGeometrySided";
 import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
-
 
 /**
  * A toe's nail plate on its chain: the chain's station is the length back
@@ -26,7 +30,10 @@ export function humanFootToeChainNail(
       ),
     ),
   );
-  const dorsal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(t.tangent, lateral);
+  const dorsal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+    t.tangent,
+    lateral,
+  );
   const up: AutoMovieVector3Tuple = dorsal[1] >= 0
     ? dorsal
     : AutoMovieEngineSolidVector.scale(dorsal, -1);

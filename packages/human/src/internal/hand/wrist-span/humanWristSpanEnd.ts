@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanArmPiece, IAutoMovieHumanArmSpanEnd } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmPiece,
+  IAutoMovieHumanArmSpanEnd,
+} from "@automovie/interface";
+
 import { humanArmRowsRow } from "../../arm/arm-rows/humanArmRowsRow";
 
 /**

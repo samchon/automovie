@@ -40,11 +40,7 @@ export function validateMaterialWear(
     const layer: IAutoMovieMaterialWear["edge"] = wear[name];
     if (layer === undefined) continue;
     const at: string = `${path}.${name}`;
-    validateColor(
-      layer.color,
-      `${at}.color`,
-      collector,
-    );
+    validateColor(layer.color, `${at}.color`, collector);
     collector.range(`${at}.roughness`, layer.roughness, 0, 1, "wear roughness");
     collector.positive(`${at}.width`, layer.width, "wear width");
     if (layer.amount <= 0 || layer.amount > 1)

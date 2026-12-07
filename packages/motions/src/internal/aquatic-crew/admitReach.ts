@@ -1,13 +1,22 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAquaticCrew, IAutoMovieResolvedBones, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
-import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanAquaticCrew,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SCULL_CATCH_LEAN as PREPARE_SCULL_STATION_SCULL_CATCH_LEAN } from "../aquatic-ensemble/prepare-scull-station/SCULL_CATCH_LEAN";
 import { SCULL_FINISH_LEAN as PREPARE_SCULL_STATION_SCULL_FINISH_LEAN } from "../aquatic-ensemble/prepare-scull-station/SCULL_FINISH_LEAN";
 import { prepareScullStretcher } from "../aquatic-ensemble/prepare-scull-station/prepareScullStretcher";
+import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { band as sitPlaceBand } from "../vehicle-transfers/sit-place/band";
 
 /** Check the wrists and sole balls against the seated body's key reach. */

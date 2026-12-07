@@ -11,5 +11,8 @@ import { opposite as humanArmMirrorOpposite } from "./opposite";
 export function reflected(
   placed: IAutoMovieMotionHumanColliders.IPlaced,
 ): IAutoMovieMotionHumanColliders.IPlaced {
-  return { ...humanArmMirrorFramed(placed), bone: humanArmMirrorOpposite(placed.bone) };
+  return {
+    ...humanArmMirrorFramed(placed),
+    bone: humanArmMirrorOpposite(placed.bone),
+  };
 }

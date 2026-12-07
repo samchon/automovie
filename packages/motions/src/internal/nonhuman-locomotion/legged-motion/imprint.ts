@@ -1,6 +1,7 @@
 import type { AutoMovieEngineGroundImprint } from "@automovie/engine";
-import { prepareLeggedImprint } from "../prepareLeggedImprint";
+
 import type { AutoMovieMotionLegged } from "../../../legged/AutoMovieMotionLegged";
+import { prepareLeggedImprint } from "../prepareLeggedImprint";
 
 /**
  * Prepare persistent marks from selected displayed foot plants.

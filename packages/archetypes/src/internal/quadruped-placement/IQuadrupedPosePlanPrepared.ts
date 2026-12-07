@@ -1,14 +1,17 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type { QuadrupedPosePlanGoals } from "./QuadrupedPosePlanGoals";
-import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
-import type { QuadrupedPosePlanLimbs } from "./QuadrupedPosePlanLimbs";
 import type { IQuadrupedPosePlanSample } from "./IQuadrupedPosePlanSample";
+import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
+import type { QuadrupedPosePlanGoals } from "./QuadrupedPosePlanGoals";
+import type { QuadrupedPosePlanLimbs } from "./QuadrupedPosePlanLimbs";
 
 /**
  * A source snapshot, admitted rig and reusable generic FK reader.
  */
-export interface IQuadrupedPosePlanPrepared<Id extends string, Dimension extends string> {
+export interface IQuadrupedPosePlanPrepared<
+  Id extends string,
+  Dimension extends string,
+> {
   /**
    * Preview current parent frames before limb IK; omitted inputs are neutral.
    */

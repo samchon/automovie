@@ -1,23 +1,31 @@
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanFormation, IAutoMovieMotionHumanRefusal, IAutoMovieMotionHumanEnsemblePreset, IAutoMovieMotionHumanAttribute, IAutoMovieProficiency, IAutoMovieMotionHumanEnsembleRolePick } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAttribute,
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanEnsemblePreset,
+  IAutoMovieMotionHumanEnsembleRolePick,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanRefusal,
+  IAutoMovieProficiency,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { LEVELS as HUMAN_SKILL_LEVELS } from "../../striking-timing/human-skill/LEVELS";
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../HUMAN_ATTRIBUTE_EFFECTS";
 import { HUMAN_ENSEMBLE_PRESETS } from "../HUMAN_ENSEMBLE_PRESETS";
-
-import { create as humanFormationCreate } from "../human-formation/create";
-import type { IPrepared as IHumanFormationPrepared } from "../human-formation/IPrepared";
-import { prepare as humanFormationPrepare } from "../human-formation/prepare";
-import { count as humanFormationCount } from "../human-formation/count";
-import type { Placement } from "./Placement";
-import { normalizePlaces } from "./normalizePlaces";
-import { LEVELS as HUMAN_SKILL_LEVELS } from "../../striking-timing/human-skill/LEVELS";
 import { NAMES as HUMAN_ATTRIBUTE_NAMES } from "../human-attribute/NAMES";
 import { draw as humanAttributeDraw } from "../human-attribute/draw";
 import { stream as humanAttributeStream } from "../human-attribute/stream";
+import type { IPrepared as IHumanFormationPrepared } from "../human-formation/IPrepared";
+import { count as humanFormationCount } from "../human-formation/count";
+import { create as humanFormationCreate } from "../human-formation/create";
 import { local as humanFormationLocal } from "../human-formation/local";
-import { placeOf } from "./placeOf";
-import { normalizePick } from "./normalizePick";
+import { prepare as humanFormationPrepare } from "../human-formation/prepare";
 import { rear as humanFormationRear } from "../human-formation/rear";
+import type { Placement } from "./Placement";
 import { flank } from "./flank";
+import { normalizePick } from "./normalizePick";
+import { normalizePlaces } from "./normalizePlaces";
+import { placeOf } from "./placeOf";
 
 /*
  * How an ensemble's members are resolved from its input (`HumanEnsemble`):

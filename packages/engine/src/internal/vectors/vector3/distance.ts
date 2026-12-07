@@ -1,5 +1,6 @@
-import { extremeScale } from "./extremeScale";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { extremeScale } from "./extremeScale";
 
 /**
  * Measure the Euclidean distance between two points.
@@ -12,10 +13,7 @@ export function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   const y: number = a.y - b.y;
   const z: number = a.z - b.z;
   const squared: number = x * x + y * y + z * z;
-  if (squared >= 2 ** -1000 && squared <= 2 ** 1000)
-    return Math.sqrt(squared);
+  if (squared >= 2 ** -1000 && squared <= 2 ** 1000) return Math.sqrt(squared);
   const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
-  return extremeScale(largest) === 0
-    ? Math.sqrt(squared)
-    : Math.hypot(x, y, z);
+  return extremeScale(largest) === 0 ? Math.sqrt(squared) : Math.hypot(x, y, z);
 }

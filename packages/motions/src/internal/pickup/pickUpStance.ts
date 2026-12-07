@@ -7,17 +7,18 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
-import { preparePickUpSearch } from "./preparePickUpSearch";
-import type { IChosen as IPickUpStanceChosen } from "./pick-up-stance/IChosen";
-import { prepareReaches as pickUpPosturePrepareReaches } from "./pick-up-posture/prepareReaches";
-import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
-import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
-import { entered as humanReachStanceEntered } from "../whole-body-reach/human-reach-stance/entered";
+
 import { choose as humanReachStanceChoose } from "../whole-body-reach/human-reach-stance/choose";
+import { entered as humanReachStanceEntered } from "../whole-body-reach/human-reach-stance/entered";
 import { ARM as PICK_UP_LIFT_ARM } from "./pick-up-lift/ARM";
 import type { IRaise as IPickUpLiftRaise } from "./pick-up-lift/IRaise";
 import { raise as pickUpLiftRaise } from "./pick-up-lift/raise";
+import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
+import { prepareReaches as pickUpPosturePrepareReaches } from "./pick-up-posture/prepareReaches";
+import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
+import type { IChosen as IPickUpStanceChosen } from "./pick-up-stance/IChosen";
+import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
+import { preparePickUpSearch } from "./preparePickUpSearch";
 
 /**
  * The body a pick up acts from.
@@ -65,18 +66,14 @@ export function pickUpStance(
     context.entry.posture,
   );
   const entered: IPickUpSearchSearched = seek(entry);
-  const chosen = humanReachStanceChoose<IPickUpSearchSearched>(
-    context,
-    side,
-    {
-      lower: authored.point,
-      nearer: [undefined],
-      entry: { stance: entry, result: entered },
-      probe: seek,
-      toward: (found): IAutoMovieVector3 => found.chosen.wrist.point,
-      reaches: (found): boolean => !missed(found),
-    },
-  );
+  const chosen = humanReachStanceChoose<IPickUpSearchSearched>(context, side, {
+    lower: authored.point,
+    nearer: [undefined],
+    entry: { stance: entry, result: entered },
+    probe: seek,
+    toward: (found): IAutoMovieVector3 => found.chosen.wrist.point,
+    reaches: (found): boolean => !missed(found),
+  });
   const lowered: IPickUpPostureStance | null = chosen.stance;
   const found: IPickUpSearchSearched = chosen.tested ?? seek(lowered!, chosen.before);
 

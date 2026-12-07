@@ -1,9 +1,19 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
-import type { AutoMovieVector2Tuple, IAutoMovieLoftRelief, IAutoMovieViewAxis, IAutoMovieViewOutline, IAutoMovieViewPart, IAutoMovieViewPartTop } from "@automovie/interface";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieLoftRelief,
+  IAutoMovieViewAxis,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+  IAutoMovieViewPartTop,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 import { humanNativeScaleProfileConstant } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
 import { humanNativeSourceLawVarying } from "./humanNativeSourceLawVarying";
-
 
 /** Build an actual native source under the requested directional scale. */
 export function humanNativeSourceLawCreate(
@@ -80,10 +90,7 @@ export function humanNativeSourceLawCreate(
     const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
     function transform(theta: number): number {
-      const raw: number = Math.atan2(
-        b * Math.sin(theta),
-        a * Math.cos(theta),
-      );
+      const raw: number = Math.atan2(b * Math.sin(theta), a * Math.cos(theta));
       return raw + 2 * Math.PI * Math.round((theta - raw) / (2 * Math.PI));
     }
     return {

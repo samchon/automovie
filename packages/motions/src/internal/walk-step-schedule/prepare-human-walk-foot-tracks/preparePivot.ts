@@ -1,8 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanWalkPrint } from "../../walk-footprints/IHumanWalkPrint";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { type IWalkFootEnd } from "../../walk-foot-contacts/IWalkFootEnd";
 import { prepareTurnedWalkFootRotation as prepareTurned } from "../../walk-foot-contacts/prepareTurnedWalkFootRotation";
+import type { IHumanWalkPrint } from "../../walk-footprints/IHumanWalkPrint";
 
 /** Rotate about a fixed sole socket, with counter-rotation at the toes. */
 export function preparePivot(

@@ -1,21 +1,31 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanVariation, IAutoMovieMotionFrameTargetSite, AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanPreparedInput } from "@automovie/interface";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
-import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
-import { prepareHumanKeptReach } from "../reach-placement/prepareHumanKeptReach";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
 
-import { goalAtEntry } from "./goalAtEntry";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
+import { prepareHumanKeptReach } from "../reach-placement/prepareHumanKeptReach";
+import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
 import type { IReachObservation } from "./IReachObservation";
-import { prepareReachObservation } from "./prepareReachObservation";
-import { movingReachSite } from "./movingReachSite";
-import { withParts } from "./withParts";
 import type { ITrajectory } from "./ITrajectory";
-import { stages as stagesInternal } from "./stages";
-import { recourse } from "./recourse";
 import { bareContact } from "./bareContact";
-import { shaped } from "./shaped";
+import { goalAtEntry } from "./goalAtEntry";
 import { keyedLimb } from "./keyedLimb";
+import { movingReachSite } from "./movingReachSite";
+import { prepareReachObservation } from "./prepareReachObservation";
+import { recourse } from "./recourse";
+import { shaped } from "./shaped";
+import { stages as stagesInternal } from "./stages";
+import { withParts } from "./withParts";
 
 /** Bind the body recourse and the arm separately for an acquiring caller. */
 export function reachPrepareArm<Instant extends string>(

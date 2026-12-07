@@ -17,8 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HumanArmClearance";
-import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IWardrobeFootHandEnvelope } from "./prepare-wardrobe-foot-hand-envelope/IWardrobeFootHandEnvelope";
 
 /** Bind the displayed hand and digits as fixed geometry on their wrist. */

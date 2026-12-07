@@ -3,11 +3,11 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { createHumanSectionWaveCues } from "../internal/performance-cues/createHumanSectionWaveCues";
-import { createHumanOrderCues } from "../internal/performance-cues/createHumanOrderCues";
-import { createHumanInstantCues } from "../internal/performance-cues/createHumanInstantCues";
 import { createHumanBeatCues } from "../internal/performance-cues/createHumanBeatCues";
 import { createHumanDialogueCues } from "../internal/performance-cues/createHumanDialogueCues";
+import { createHumanInstantCues } from "../internal/performance-cues/createHumanInstantCues";
+import { createHumanOrderCues } from "../internal/performance-cues/createHumanOrderCues";
+import { createHumanSectionWaveCues } from "../internal/performance-cues/createHumanSectionWaveCues";
 
 /**
  * Cue tracks: the named instants for speech, music and staged actions, to sync

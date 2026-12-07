@@ -1,7 +1,16 @@
 import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanCalibrationBone, IAutoMovieHumanFootBones, IAutoMovieHumanHandBones, IAutoMovieHumanLimbRest, IAutoMovieHumanSkeletonLaw } from "@automovie/interface";
-import { humanLimbRestCreate } from "../limb-rest/humanLimbRestCreate";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanFootBones,
+  IAutoMovieHumanHandBones,
+  IAutoMovieHumanLimbRest,
+  IAutoMovieHumanSkeletonLaw,
+} from "@automovie/interface";
+
 import { humanTrunkLandmarksAxisAt } from "../../trunk/trunk-landmarks/humanTrunkLandmarksAxisAt";
+import { humanLimbRestCreate } from "../limb-rest/humanLimbRestCreate";
 
 /**
  * Place only body-owned bones from public limb inputs and the common neck

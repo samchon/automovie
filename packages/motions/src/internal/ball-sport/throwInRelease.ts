@@ -5,15 +5,16 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
 import {
-  prepareAimed as throwObjectLaunchPrepareAimed,
-} from "../throwing/throw-object-launch/prepareAimed";
-import {
   launches as throwObjectLaunchLaunches,
 } from "../throwing/throw-object-launch/launches";
+import {
+  prepareAimed as throwObjectLaunchPrepareAimed,
+} from "../throwing/throw-object-launch/prepareAimed";
 import type {
   IThrowInReleaseResult,
 } from "./throw-in-release/IThrowInReleaseResult";

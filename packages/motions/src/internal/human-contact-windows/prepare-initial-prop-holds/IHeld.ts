@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, AutoMovieGripKind, IAutoMovieMotionHumanGrip, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieGripKind,
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * A prop held from the film's start: the prop, the hand, the closed digits

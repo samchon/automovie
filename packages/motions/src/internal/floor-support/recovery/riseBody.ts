@@ -3,36 +3,42 @@ import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { TrajectoryHumanLegsSeeded } from "../../rider-placement/mount-transfers/TrajectoryHumanLegsSeeded";
 import {
   prepareHumanArmChainContinued,
 } from "../../arm-trajectory/prepareHumanArmChainContinued";
-import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "../../trunk-pose/prepareHumanTrunkPosePelvisLimit";
-import { trajectoryHumanLegs } from "../../limb-swivel/trajectoryHumanLegs";
+import type { ISettling as IEaseHumanArmsSettling } from "../../body-kinematics/ease-human-arms/ISettling";
+import { on as easeHumanArmsOn } from "../../body-kinematics/ease-human-arms/on";
+import { prepareEased as easeHumanArmsPrepareEased } from "../../body-kinematics/ease-human-arms/prepareEased";
+import { prepareSettling } from "../../body-kinematics/ease-human-arms/prepareSettling";
 import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareRisePalmRoll } from "../../body-kinematics/prepareRisePalmRoll";
-import { prepareRiseRested } from "./prepareRiseRested";
-import { prepareSeatedPalms } from "../../rider-placement/mount-transfers/prepareSeatedPalms";
-import type { IScope as IRiseBodyScope } from "./rise-body/IScope";
-import type { IBody as IRiseBodyBody } from "./rise-body/IBody";
-import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
-import { prepareEntered as seatedPrepareEntered } from "../../seated-placement/seated/prepareEntered";
-import type { Slides as SeatedHandsThighsSlides } from "../../seated-placement/seated-hands-thighs/Slides";
-import type { PalmRests as SeatedHandsThighsPalmRests } from "../../seated-placement/seated-hands-thighs/PalmRests";
 import { prepareHands as seatedHandsPrepareHands } from "../../body-kinematics/seated-hands/prepareHands";
-import type { ISettling as IEaseHumanArmsSettling } from "../../body-kinematics/ease-human-arms/ISettling";
-import { prepareSettling } from "../../body-kinematics/ease-human-arms/prepareSettling";
-import { prepareEased as easeHumanArmsPrepareEased } from "../../body-kinematics/ease-human-arms/prepareEased";
-import { on as easeHumanArmsOn } from "../../body-kinematics/ease-human-arms/on";
+import { trajectoryHumanLegs } from "../../limb-swivel/trajectoryHumanLegs";
+import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
+import type { TrajectoryHumanLegsSeeded } from "../../rider-placement/mount-transfers/TrajectoryHumanLegsSeeded";
+import { prepareSeatedPalms } from "../../rider-placement/mount-transfers/prepareSeatedPalms";
+import type { PalmRests as SeatedHandsThighsPalmRests } from "../../seated-placement/seated-hands-thighs/PalmRests";
+import type { Slides as SeatedHandsThighsSlides } from "../../seated-placement/seated-hands-thighs/Slides";
+import { prepareEntered as seatedPrepareEntered } from "../../seated-placement/seated/prepareEntered";
+import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
+import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../trunk-pose/prepareHumanTrunkPosePelvisLimit";
+import { HANDOVER } from "./HANDOVER";
 import { SLIDE_RESOLUTION } from "./SLIDE_RESOLUTION";
 import { SOFTEN } from "./SOFTEN";
-import { HANDOVER } from "./HANDOVER";
-import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
+import { prepareRiseRested } from "./prepareRiseRested";
+import type { IBody as IRiseBodyBody } from "./rise-body/IBody";
+import type { IScope as IRiseBodyScope } from "./rise-body/IScope";
 
 /**
  * A rise's body at a second (`plan` in `rise/plan.ts`): the edging forward and the feet
@@ -365,10 +371,7 @@ export function riseBody(scope: IRiseBodyScope): IRiseBodyBody {
   // is read on the trajectory from the start, as before.
   const settling: IEaseHumanArmsSettling =
     prepared > 0
-      ? prepareSettling(body)(
-          bearing(0, bare(0)),
-          context.entry.pose,
-        )
+      ? prepareSettling(body)(bearing(0, bare(0)), context.entry.pose)
       : { sides: {}, joints: {} };
   const settles: Partial<Record<AutoMovieHumanSide, true>> = settling.sides;
   const settle: ReturnType<typeof easeHumanArmsPrepareEased> =

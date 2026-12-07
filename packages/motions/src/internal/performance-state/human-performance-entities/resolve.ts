@@ -1,17 +1,20 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceState,
+} from "@automovie/interface";
 
-import { ordered } from "./ordered";
-import { leading } from "./leading";
-import { pending } from "./pending";
-import { plan } from "./plan";
+import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 import type { IGiven } from "./IGiven";
-import { given } from "./given";
-import { track } from "./track";
 import { answer } from "./answer";
 import { dirtyAhead } from "./dirtyAhead";
+import { given } from "./given";
+import { leading } from "./leading";
+import { ordered } from "./ordered";
+import { pending } from "./pending";
 import { performers } from "./performers";
+import { plan } from "./plan";
 import { replan } from "./replan";
-import type { IHumanPerformanceState } from "../IHumanPerformanceState";
+import { track } from "./track";
 
 /*
  * Plans a performance's entities beside its people, the people leading.

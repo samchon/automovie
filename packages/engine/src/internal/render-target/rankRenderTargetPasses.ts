@@ -1,4 +1,9 @@
-import { AutoMovieRenderMetric, IAutoMovieRenderContributor, IAutoMovieRenderInventory } from "@automovie/interface";
+import {
+  AutoMovieRenderMetric,
+  IAutoMovieRenderContributor,
+  IAutoMovieRenderInventory,
+} from "@automovie/interface";
+
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IRankResult } from "./IRankResult";
 

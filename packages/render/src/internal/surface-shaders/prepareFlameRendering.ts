@@ -1,18 +1,22 @@
-import { AutoMovieEngineFlame, AutoMovieEngineRenderNode } from "@automovie/engine";
+import {
+  AutoMovieEngineFlame,
+  AutoMovieEngineRenderNode,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieFlameCue,
   IAutoMovieModel,
 } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IAutoMovieRenderFlamesObject } from "../../scene/IAutoMovieRenderFlamesObject";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/IAutoMovieRenderPrepareFlamesProps";
-import { createFlameMaterial } from "./createFlameMaterial";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
-import { boundFlameEmission } from "./boundFlameEmission";
-import { flameMeshGeometry } from "./flameMeshGeometry";
 import type { IFlameEmission } from "./IFlameEmission";
+import { boundFlameEmission } from "./boundFlameEmission";
+import { createFlameMaterial } from "./createFlameMaterial";
+import { flameMeshGeometry } from "./flameMeshGeometry";
 import { prepareFlameSampler } from "./prepareFlameSampler";
 
 /**

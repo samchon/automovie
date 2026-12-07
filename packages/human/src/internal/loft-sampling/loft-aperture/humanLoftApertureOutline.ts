@@ -1,5 +1,9 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLoftAperture, IAutoMovieHumanLoftApertureConstruction } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLoftAperture,
+  IAutoMovieHumanLoftApertureConstruction,
+} from "@automovie/interface";
 
 import { humanLoftApertureProject } from "./humanLoftApertureProject";
 
@@ -9,11 +13,17 @@ export function humanLoftApertureOutline(
   margin: readonly AutoMovieVector3Tuple[],
 ): IAutoMovieHumanLoftApertureConstruction.IOutline {
   const f: AutoMovieVector3Tuple = aperture.forward;
-  let lateral: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(f, [0, 1, 0]);
+  let lateral: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+    f,
+    [0, 1, 0],
+  );
   if (Math.hypot(...lateral) < 0.42) lateral = AutoMovieEngineSolidVector.cross(f, [1, 0, 0]);
   const length: number = Math.hypot(...lateral);
   lateral = [lateral[0] / length, lateral[1] / length, lateral[2] / length];
-  const up: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(lateral, f);
+  const up: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+    lateral,
+    f,
+  );
 
   let near: number = Infinity;
   let far: number = -Infinity;
@@ -70,10 +80,7 @@ function gridOf(
   );
   const bands: number[][] = Array.from({ length: rows }, (): number[] => []);
   function column(u: number): number {
-    return Math.min(
-      columns - 1,
-      Math.max(0, Math.floor((u - box[0]) / size)),
-    );
+    return Math.min(columns - 1, Math.max(0, Math.floor((u - box[0]) / size)));
   }
   function rowOf(v: number): number {
     return Math.min(rows - 1, Math.max(0, Math.floor((v - box[1]) / size)));

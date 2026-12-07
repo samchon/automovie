@@ -1,12 +1,12 @@
-import type { IAutoMovieVector3, IAutoMovieVehicle } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieVehicle,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { towingAxle } from "./towingAxle";
-
-import type { ICartAxleWheels } from "../wheeled-carriages/ICartAxleWheels";
-
 import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import type { ICartAxleWheels } from "../wheeled-carriages/ICartAxleWheels";
+import { towingAxle } from "./towingAxle";
 
 /**
  * The cart's towed sheet, which `AutoMovieMotionVehicle.tow` trails behind the

@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryEventRegionSource,
   IAutoMovieRecoveryEventRegionTopology,
 } from "@automovie/interface";
+
 import { createRecoveryEventRegionCells } from "./createRecoveryEventRegionCells";
 import { createRecoveryEventRegionPorts } from "./createRecoveryEventRegionPorts";
 import { createRecoveryEventRegionSource } from "./createRecoveryEventRegionSource";
@@ -35,17 +36,9 @@ export function createRecoveryEventRegion(
     query: IAutoMovieRecoveryEventRegion.IQuery,
   ): IAutoMovieRecoveryEventRegion.IResult => {
     const work: IAutoMovieRecoveryEventRegionCells.IResult =
-      createRecoveryEventRegionCells(
-        source,
-        prepared,
-        query,
-      );
+      createRecoveryEventRegionCells(source, prepared, query);
     const topology: IAutoMovieRecoveryEventRegionTopology.IResult =
-      createRecoveryEventRegionTopology(
-        source,
-        prepared,
-        work,
-      );
+      createRecoveryEventRegionTopology(source, prepared, work);
     return createRecoveryEventRegionPorts(
       source,
       prepared,

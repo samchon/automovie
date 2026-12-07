@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+} from "@automovie/interface";
+
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanGripBodyGoal } from "../reach-placement/prepareHumanGripBodyGoal";
-
 import type { IGrasp } from "./IGrasp";
 
 /**

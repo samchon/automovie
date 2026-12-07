@@ -1,8 +1,11 @@
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { project } from "./project";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { normalOf } from "./normalOf";
+import { project } from "./project";
 
 /** Place a frame at the closest point in its tangent disc. */
 export function prepareMotionFrameSurfaceNearest(

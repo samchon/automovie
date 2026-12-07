@@ -1,6 +1,6 @@
 import type { IEdge as ISteerAutoMovieCrowdGeometryEdge } from "./IEdge";
-import type { SignedDistance as SteerAutoMovieCrowdGeometrySignedDistance } from "./SignedDistance";
 import type { IFloorDirection as ISteerAutoMovieCrowdGeometryFloorDirection } from "./IFloorDirection";
+import type { SignedDistance as SteerAutoMovieCrowdGeometrySignedDistance } from "./SignedDistance";
 
 /**
  * A reader of the signed distance to a convex polygon, negative inside.

@@ -19,32 +19,32 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import type { HumanHandAxis } from "../hand-kinematics/HumanHandAxis";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import {
   prepareHumanHandAlignment,
 } from "../hand-kinematics/prepareHumanHandAlignment";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
+import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { ILongToolStroke } from "./ILongToolStroke";
 import type { ILongToolStrokePose } from "./ILongToolStrokePose";
-import { prepareLongToolStroke } from "./prepareLongToolStroke";
-import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
-import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { prepareClosed } from "./motion-human-long-tool/prepareClosed";
-import { prepareElbow } from "./motion-human-long-tool/prepareElbow";
+import { BOW } from "./motion-human-long-tool/BOW";
 import { REACH } from "./motion-human-long-tool/REACH";
 import { REACH_LIMIT } from "./motion-human-long-tool/REACH_LIMIT";
-import { BOW } from "./motion-human-long-tool/BOW";
 import { SINK } from "./motion-human-long-tool/SINK";
+import { prepareClosed } from "./motion-human-long-tool/prepareClosed";
+import { prepareElbow } from "./motion-human-long-tool/prepareElbow";
+import { prepareLongToolStroke } from "./prepareLongToolStroke";
+import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
 
 /** Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(

@@ -1,4 +1,8 @@
-import type { AutoMovieMatrix3Tuple, IAutoMovieHumanSegmentFrame, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  AutoMovieMatrix3Tuple,
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
 
 import { humanSegmentFrameColumns } from "./humanSegmentFrameColumns";
 import { humanSegmentFrameMatrix } from "./humanSegmentFrameMatrix";
@@ -20,7 +24,10 @@ export function humanSegmentFrameWorld(
     const rotation: AutoMovieMatrix3Tuple =
       pose(joint.name) ?? joint.rotation;
     if (joint.parent === null) {
-      out.set(joint.name, humanSegmentFrameColumns([...joint.offset], rotation));
+      out.set(
+        joint.name,
+        humanSegmentFrameColumns([...joint.offset], rotation),
+      );
       continue;
     }
     const parent: IAutoMovieHumanSegmentFrame | undefined = out.get(

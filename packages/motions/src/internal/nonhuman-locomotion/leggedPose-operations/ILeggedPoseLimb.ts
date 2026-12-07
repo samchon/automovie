@@ -6,8 +6,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { ILeggedSwingFoldBound } from "../leggedSwingFold-operations/ILeggedSwingFoldBound";
+
 import type { prepareAdvance } from "../leggedArticulation-operations/prepareAdvance";
+import type { ILeggedSwingFoldBound } from "../leggedSwingFold-operations/ILeggedSwingFoldBound";
 
 /** One limb, prepared once. */
 export interface ILeggedPoseLimb<Link extends string> {

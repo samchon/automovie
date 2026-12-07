@@ -1,9 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 
 /**

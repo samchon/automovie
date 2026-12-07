@@ -1,10 +1,13 @@
-import type { IAutoMovieMotionHumanForce, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanForce,
+} from "@automovie/interface";
 
 import type { IClock } from "./IClock";
 import type { IImpulseSite } from "./IImpulseSite";
+import type { IFrameDemands } from "./prepare-sites/IFrameDemands";
 import type { IPerformer } from "./prepare-sites/IPerformer";
 import type { ISites } from "./prepare-sites/ISites";
-import type { IFrameDemands } from "./prepare-sites/IFrameDemands";
 import { bindSite } from "./prepare-sites/bindSite";
 
 /** Bind impulse sites on the fixed grid and group their bone demand by sample. */

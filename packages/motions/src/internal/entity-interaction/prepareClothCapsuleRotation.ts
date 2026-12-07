@@ -1,9 +1,20 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3, type AutoMovieEngineViolationCollector } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieSoftBodyObserver, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  type AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieSoftBodyObserver,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
-import type { IRotationSetup } from "./prepareClothCapsuleRotation-operations/IRotationSetup";
-import type { IRotationResponse } from "./prepareClothCapsuleRotation-operations/IRotationResponse";
 import type { IClothCapsuleOrientation } from "./prepareClothCapsuleRotation-operations/IClothCapsuleOrientation";
+import type { IRotationResponse } from "./prepareClothCapsuleRotation-operations/IRotationResponse";
+import type { IRotationSetup } from "./prepareClothCapsuleRotation-operations/IRotationSetup";
 import { REVOLUTION } from "./prepareClothCapsuleRotation-operations/REVOLUTION";
 import { largestComponent } from "./prepareClothCapsuleRotation-operations/largestComponent";
 

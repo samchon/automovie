@@ -1,11 +1,12 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import { collectCollisionParts } from "./collectCollisionParts";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
-import { readCollisionInstances } from "./readCollisionInstances";
-import { STOCK_GET_MATRIX_AT } from "./STOCK_GET_MATRIX_AT";
 import type { ISettledCollisionInstances } from "./ISettledCollisionInstances";
+import { STOCK_GET_MATRIX_AT } from "./STOCK_GET_MATRIX_AT";
+import { collectCollisionParts } from "./collectCollisionParts";
+import { readCollisionInstances } from "./readCollisionInstances";
 
 /**
  * Shares rigid instance parts between readers of one settled stock placement.

@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmPlanned,
+} from "@automovie/interface";
 
-import type { IResults as IPreparePaceHumanMotionResults } from "./IResults";
-import type { IHandover as IPreparePaceHumanMotionHandover } from "./IHandover";
 import { handover as stationarySeatAdmissionHandover } from "../../locomotion/stationary-seat-admission/handover";
+import type { IHandover as IPreparePaceHumanMotionHandover } from "./IHandover";
+import type { IResults as IPreparePaceHumanMotionResults } from "./IResults";
 
 /** One preparation borrows the previous solutions and owns its writes. */
 export function handover(

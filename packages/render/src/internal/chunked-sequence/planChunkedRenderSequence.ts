@@ -1,10 +1,20 @@
-import type { AutoMovieGuidePass, IAutoMoviePlanChunkedSequenceRenderProps, IAutoMovieRenderChunk, IAutoMovieRenderChunkPlan, IAutoMovieRenderPassManifest, IAutoMovieRenderSpec, IAutoMovieSequenceRenderFrame, IAutoMovieSequenceRenderPlan } from "@automovie/interface";
+import type {
+  AutoMovieGuidePass,
+  IAutoMoviePlanChunkedSequenceRenderProps,
+  IAutoMovieRenderChunk,
+  IAutoMovieRenderChunkPlan,
+  IAutoMovieRenderPassManifest,
+  IAutoMovieRenderSpec,
+  IAutoMovieSequenceRenderFrame,
+  IAutoMovieSequenceRenderPlan,
+} from "@automovie/interface";
+
 import { frameName } from "../capture-guides/frameName";
-import { framePattern } from "../encoded-media/framePattern";
-import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
 import { normalizeGuidePasses } from "../capture-guides/normalizeGuidePasses";
 import { planGuidePassOutputs } from "../capture-guides/planGuidePassOutputs";
+import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
+import { framePattern } from "../encoded-media/framePattern";
 import { baseName } from "./baseName";
 import { escapeConcatEntry } from "./escapeConcatEntry";
 import { taggedOutput } from "./taggedOutput";
@@ -44,9 +54,7 @@ export function planChunkedRenderSequence(
       `chunkFrames must be a positive integer, but was ${chunkFrames}`,
     );
   const passes: AutoMovieGuidePass[] | undefined =
-    props.passes === undefined
-      ? undefined
-      : normalizeGuidePasses(props.passes);
+    props.passes === undefined ? undefined : normalizeGuidePasses(props.passes);
 
   const chunkCount: number = Math.ceil(plan.frames.length / chunkFrames);
   const pad: number = String(Math.max(chunkCount - 1, 0)).length;

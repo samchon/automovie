@@ -1,5 +1,12 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineLoftPoint } from "@automovie/engine";
-import type { IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import { humanLoftMeshPosition } from "../../loft-sampling/loft-mesh/humanLoftMeshPosition";
 
 /**

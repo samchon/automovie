@@ -10,9 +10,6 @@ export function readXpbdBodyTranslation(
 ): IAutoMovieVector3 {
   return subtractVector3(
     body.center,
-    rotateVectorQuaternion(
-      body.orientation,
-      body.centerOfMass,
-    ),
+    rotateVectorQuaternion(body.orientation, body.centerOfMass),
   );
 }

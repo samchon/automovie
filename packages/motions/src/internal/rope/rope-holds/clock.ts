@@ -1,8 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionManner, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanBase } from "@automovie/interface";
-import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionManner,
+} from "@automovie/interface";
 
-import type { IStep } from "./IStep";
+import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import type { IClock } from "./IClock";
+import type { IStep } from "./IStep";
 import { OPEN } from "./OPEN";
 
 /**
@@ -19,9 +24,7 @@ export function clock(
   steps: readonly IStep[],
   manner: IAutoMovieMotionManner | undefined,
 ): IClock {
-  const names: string[] = steps.map(
-    (step: IStep): string => step.stance.time,
-  );
+  const names: string[] = steps.map((step: IStep): string => step.stance.time);
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: steps.map(

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 
 /**
  * Whether a seat bears a performer at a film second: the action active then

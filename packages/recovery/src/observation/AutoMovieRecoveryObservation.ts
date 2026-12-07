@@ -79,6 +79,7 @@ import type {
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
+
 import {
   computeRecoveryAtlasObservationNormals,
 } from "../internal/atlas-observations/computeRecoveryAtlasObservationNormals";
@@ -293,7 +294,13 @@ export namespace AutoMovieRecoveryObservation {
     maximumComparisons: number,
     checkpoint: (phase: string, completed: number, total: number) => void,
   ): IAutoMovieRecoveryCameraSetObservation {
-    return observeRecoveryCameraSet(views, policy, budget, maximumComparisons, checkpoint);
+    return observeRecoveryCameraSet(
+      views,
+      policy,
+      budget,
+      maximumComparisons,
+      checkpoint,
+    );
   }
   /**
    * Observes three fixed calibrated RGB8 views.
@@ -959,7 +966,13 @@ export namespace AutoMovieRecoveryObservation {
     topology: IAutoMovieRecoveryEventRegionTopology.IResult,
     query: IAutoMovieRecoveryEventRegion.IQuery,
   ): IAutoMovieRecoveryEventRegion.IResult {
-    return createRecoveryEventRegionPorts(source, prepared, work, topology, query);
+    return createRecoveryEventRegionPorts(
+      source,
+      prepared,
+      work,
+      topology,
+      query,
+    );
   }
 
   /**
@@ -1111,7 +1124,13 @@ export namespace AutoMovieRecoveryObservation {
     sigma: number,
     derivative: "none" | "x" | "y" = undefined!,
   ): Float64Array {
-    return filterRecoveryImageGaussian(source, width, height, sigma, derivative);
+    return filterRecoveryImageGaussian(
+      source,
+      width,
+      height,
+      sigma,
+      derivative,
+    );
   }
 
   /**

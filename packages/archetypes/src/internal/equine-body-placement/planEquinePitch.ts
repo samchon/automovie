@@ -1,8 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
+import { EQUINE_PITCH_TURN } from "./EQUINE_PITCH_TURN";
 import type { IEquinePitchPivot } from "./IEquinePitchPivot";
 import type { IEquinePitchPlan } from "./IEquinePitchPlan";
-import { EQUINE_PITCH_TURN } from "./EQUINE_PITCH_TURN";
 
 /**
  * Plan the trunk through a jump.

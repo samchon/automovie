@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import type { QuadrupedAttachmentsParent } from "./QuadrupedAttachmentsParent";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedAttachmentsBarrel } from "./IQuadrupedAttachmentsBarrel";
+import type { QuadrupedAttachmentsParent } from "./QuadrupedAttachmentsParent";
 
 /**
  * The torso barrels that both construction and the body layout use; the

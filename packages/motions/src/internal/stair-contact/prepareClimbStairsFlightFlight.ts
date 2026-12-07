@@ -1,4 +1,10 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanClimbStairsFlight, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanClimbStairsFlight,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";

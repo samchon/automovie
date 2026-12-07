@@ -1,15 +1,28 @@
-import { IAutoMovieAnalysisMetric, IAutoMovieAnalysisMetricGap, IAutoMovieAnalysisSample, IAutoMovieAnalysisSolver, IAutoMovieAnalysisWarning, IAutoMovieEnvironmentInstant, type IAutoMovieAnalyzeEnvelope, type IAutoMovieEnvelopeAssembly, type IAutoMovieEnvelopeBridge, type IAutoMovieEnvelopeLayer, type IAutoMovieEnvelopeRequest } from "@automovie/interface";
+import {
+  IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisMetricGap,
+  IAutoMovieAnalysisSample,
+  IAutoMovieAnalysisSolver,
+  IAutoMovieAnalysisWarning,
+  IAutoMovieEnvironmentInstant,
+  type IAutoMovieAnalyzeEnvelope,
+  type IAutoMovieEnvelopeAssembly,
+  type IAutoMovieEnvelopeBridge,
+  type IAutoMovieEnvelopeLayer,
+  type IAutoMovieEnvelopeRequest,
+} from "@automovie/interface";
+
 import { sealAnalysisRun } from "../analysis-run/sealAnalysisRun";
 import { warnAnalysisTargetKeys } from "../analysis-run/warnAnalysisTargetKeys";
+import { magnusDewPoint } from "../psychrometrics/magnusDewPoint";
+import type { IAnalyzeEnvelopeMissing } from "./IAnalyzeEnvelopeMissing";
+import type { IAssemblyMargin } from "./IAssemblyMargin";
+import type { ISolvedAssembly } from "./ISolvedAssembly";
 import { areaMean } from "./areaMean";
 import { bridgeShare } from "./bridgeShare";
 import { envelopeMetric } from "./envelopeMetric";
 import { envelopeSettings } from "./envelopeSettings";
-import type { IAnalyzeEnvelopeMissing } from "./IAnalyzeEnvelopeMissing";
-import type { IAssemblyMargin } from "./IAssemblyMargin";
-import type { ISolvedAssembly } from "./ISolvedAssembly";
 import { resolveEnvelopeRequest } from "./resolveEnvelopeRequest";
-import { magnusDewPoint } from "../psychrometrics/magnusDewPoint";
 
 export function analyzeEnvelope(
   props: IAutoMovieAnalyzeEnvelope.IProps,
@@ -200,9 +213,7 @@ export function analyzeEnvelope(
 
   const humidity: number = request.indoor.relativeHumidity;
   const dewPoint: number | null =
-    humidity === 0
-      ? null
-      : magnusDewPoint(indoor, humidity);
+    humidity === 0 ? null : magnusDewPoint(indoor, humidity);
   const noDewPoint: IAutoMovieAnalysisMetricGap = {
     reason:
       "the indoor air declares 0 relative humidity, which has no dew point at any temperature",

@@ -1,20 +1,33 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionPropWear, IAutoMovieMotionPropWearLink, IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanPreparedPart, IAutoMovieResolvedBones, IAutoMoviePose, IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform, IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
-import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { prepareHumanPerformancePose } from "../prepareHumanPerformancePose";
-import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
-import type { IPreparedLimbGoal } from "../../prepared-track-sampling/IPreparedLimbGoal";
-import { prepareHumanBoundTarget } from "../../human-performance-aim/prepareHumanBoundTarget";
-import { prepareReadPosedLimb } from "../../prepared-track-sampling/prepareReadPosedLimb";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionPropWear,
+  IAutoMovieMotionPropWearLink,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareHumanBoundTarget } from "../../human-performance-aim/prepareHumanBoundTarget";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IPreparedLimbGoal } from "../../prepared-track-sampling/IPreparedLimbGoal";
+import { prepareReadPosedLimb } from "../../prepared-track-sampling/prepareReadPosedLimb";
+import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
+import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
+import { prepareHumanPerformancePose } from "../prepareHumanPerformancePose";
 import type { IBound } from "./IBound";
 import type { Limb } from "./Limb";
 import { bone } from "./bone";
 import { carrier } from "./carrier";
 import { prepareBound } from "./prepareBound";
 import { prepareDrawn } from "./prepareDrawn";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * A binding as a layer: each bound limb closed on one fixed place in a live

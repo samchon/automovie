@@ -1,4 +1,8 @@
-import type { IAutoMovieMesh, IAutoMovieMeshTopology } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshTopology,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMeshWeldGrid } from "../../constants/AutoMovieEngineMeshWeldGrid";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IWeldMeshCornersResult } from "../mesh-topology/IWeldMeshCornersResult";
@@ -71,9 +75,7 @@ export function inspectMeshTopology(
         p[a + 1]! * (p[b + 2]! * p[c]! - p[b]! * p[c + 2]!) +
         p[a + 2]! * (p[b]! * p[c + 1]! - p[b + 1]! * p[c]!);
     }
-  const volume: number = direct
-    ? sixVolume / 6
-    : exactSignedVolume(p, indices);
+  const volume: number = direct ? sixVolume / 6 : exactSignedVolume(p, indices);
   // Detects overflow of this code's own exact rounding, not an invalid input.
   if (overflowsBinary64(volume))
     throw new Error("mesh topology signed volume overflows");

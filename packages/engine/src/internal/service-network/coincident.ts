@@ -2,6 +2,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import { spatialDistance } from "../built-route/spatialDistance";
 import { ENDPOINT_EPSILON } from "./ENDPOINT_EPSILON";
 

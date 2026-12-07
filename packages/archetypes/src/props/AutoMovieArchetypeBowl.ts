@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
-
 import { createBowlArchetype } from "../internal/container-geometry/createBowlArchetype";
+import type { AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
 
 /** Constructs a ceramic model bowl with a supported interior and underside grip. */
 export namespace AutoMovieArchetypeBowl {

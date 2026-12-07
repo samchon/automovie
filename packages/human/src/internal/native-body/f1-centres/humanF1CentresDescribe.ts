@@ -1,11 +1,11 @@
-import type { AutoMovieHumanF1Centres } from "../../../generation/AutoMovieHumanF1Centres";
 import type { IAutoMovieHumanF1Placing } from "@automovie/interface";
-import { HUMAN_F1_CENTRES_ANCHORS } from "./HUMAN_F1_CENTRES_ANCHORS";
+
+import type { AutoMovieHumanF1Centres } from "../../../generation/AutoMovieHumanF1Centres";
 import { HUMAN_F1_PLACEMENT_ARTICULATED } from "../f1-placement/HUMAN_F1_PLACEMENT_ARTICULATED";
 import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
+import { HUMAN_F1_CENTRES_ANCHORS } from "./HUMAN_F1_CENTRES_ANCHORS";
 import { humanF1CentresJoint } from "./humanF1CentresJoint";
 import { humanF1CentresPlaced } from "./humanF1CentresPlaced";
-
 
 /**
  * One centre's inventory row: its kind by the placing table, and its generating rule.

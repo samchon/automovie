@@ -1,9 +1,13 @@
-import type { IAutoMovieMark, IAutoMovieMeshDefect } from "@automovie/interface";
+import type {
+  IAutoMovieMark,
+  IAutoMovieMeshDefect,
+} from "@automovie/interface";
 import * as THREE from "three";
+
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { IAutoMovieRenderInspectionMeasured } from "../../scene/IAutoMovieRenderInspectionMeasured";
 import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
 import { measureGeometryDefects } from "./measureGeometryDefects";
-import type { IAutoMovieRenderInspectionMeasured } from "../../scene/IAutoMovieRenderInspectionMeasured";
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 
 /** Measure engine defects on one mesh and return posed inspection marks. */
 export function measureInspectionDefects(

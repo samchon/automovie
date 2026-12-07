@@ -175,10 +175,7 @@ export function decodeWaveAudio(
   const declaredTag: number = view.getUint16(format.offset, true);
   const channels: number = view.getUint16(format.offset + 2, true);
   const sourceSampleRate: number = view.getUint32(format.offset + 4, true);
-  const averageBytesPerSecond: number = view.getUint32(
-    format.offset + 8,
-    true,
-  );
+  const averageBytesPerSecond: number = view.getUint32(format.offset + 8, true);
   const blockAlign: number = view.getUint16(format.offset + 12, true);
   const containerBits: number = view.getUint16(format.offset + 14, true);
   const extensible: boolean = declaredTag === WAVE_FORMAT_EXTENSIBLE;

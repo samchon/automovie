@@ -1,10 +1,19 @@
-import type { IAutoMovieVector3, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanSupport, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanClimbStairs } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanClimbStairs,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { terrainClimbStairs } from "../internal/terrain/terrainClimbStairs";
 import { terrainMediumWalk } from "../internal/terrain/terrainMediumWalk";
-import { terrainSupport } from "../internal/terrain/terrainSupport";
 import { terrainScramble } from "../internal/terrain/terrainScramble";
 import { terrainSlideOff } from "../internal/terrain/terrainSlideOff";
+import { terrainSupport } from "../internal/terrain/terrainSupport";
 import { terrainTraverse } from "../internal/terrain/terrainTraverse";
-import { terrainClimbStairs } from "../internal/terrain/terrainClimbStairs";
 
 /**
  * Action templates that move a person across terrain.

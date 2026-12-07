@@ -2,8 +2,9 @@ import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
-import type { IPhysicalSpanPosePlacedLimb } from "./IPhysicalSpanPosePlacedLimb";
+
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import type { IPhysicalSpanPosePlacedLimb } from "./IPhysicalSpanPosePlacedLimb";
 
 /** Prepare the limbs of a body's support pattern; none without one. */
 export function preparePhysicalSpanPoseLimbs(

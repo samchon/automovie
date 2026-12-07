@@ -1,7 +1,7 @@
 import { HUMAN_F1_ROOT_RAILS_ARM } from "../internal/shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_ARM";
-import { humanF1RootRailsForArm } from "../internal/shape-curves/f1-root-rails/humanF1RootRailsForArm";
 import { HUMAN_F1_ROOT_RAILS_LANDING } from "../internal/shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_LANDING";
 import { HUMAN_F1_ROOT_RAILS_NOSE } from "../internal/shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_NOSE";
+import { humanF1RootRailsForArm } from "../internal/shape-curves/f1-root-rails/humanF1RootRailsForArm";
 
 /** Actual accepted F1 periodic rail control values, mm; shared by declaration and full-domain native protection. */
 export namespace AutoMovieHumanF1RootRails {

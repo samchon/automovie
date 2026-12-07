@@ -1,6 +1,6 @@
 import {
-  type IAutoMovieTemplateScaffoldProps,
   AutoMovieTemplateScaffold,
+  type IAutoMovieTemplateScaffoldProps,
 } from "@automovie/template";
 import * as fs from "node:fs";
 import * as path from "node:path";

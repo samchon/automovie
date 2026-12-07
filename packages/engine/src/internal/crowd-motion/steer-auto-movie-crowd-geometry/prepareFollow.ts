@@ -1,5 +1,5 @@
-import type { IPath as ISteerAutoMovieCrowdGeometryPath } from "./IPath";
 import type { IFollowResult as ISteerAutoMovieCrowdGeometryFollowResult } from "./IFollowResult";
+import type { IPath as ISteerAutoMovieCrowdGeometryPath } from "./IPath";
 import type { IPathSegment as ISteerAutoMovieCrowdGeometryPathSegment } from "./IPathSegment";
 
 /**
@@ -36,7 +36,9 @@ export function prepareFollow(
     }
     const remaining: number = total - along + offset;
     const s: number = Math.min(total, along + ahead);
-    const segment: ISteerAutoMovieCrowdGeometryPathSegment = segments[locate(s)]!;
+    const segment: ISteerAutoMovieCrowdGeometryPathSegment = segments[locate(
+      s,
+    )]!;
     const span: number = segment.length;
     const w: number =
       span < 1e-12 ? 1 : Math.min(1, Math.max(0, (s - segment.start) / span));

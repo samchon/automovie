@@ -1,10 +1,13 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
-import type { Sample } from "./Sample";
-import type { IStep } from "./IStep";
-import { prepareSteps } from "./prepareSteps";
 import type { IHumanEvaluated } from "./IHumanEvaluated";
 import type { IRead } from "./IRead";
+import type { IStep } from "./IStep";
+import type { Sample } from "./Sample";
+import { prepareSteps } from "./prepareSteps";
 import { projectedSteps } from "./projectedSteps";
 
 /** Bind the tracks and the joint-frame dependencies they use before reading. */

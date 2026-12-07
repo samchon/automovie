@@ -8,11 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHeldBase } from "../../entry-support/prepareHeldBase";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHeldBase } from "../../entry-support/prepareHeldBase";
 import { HALF } from "./HALF";
 import { LOG } from "./LOG";
 import { admit } from "./admit";
@@ -100,21 +100,24 @@ export function prepareBaseLogRoll(
       },
     }),
   );
-  const part: IAutoMovieMotionHumanLogRoll.IPrepared["part"] = AutoMovieMotionHumanPose.keys(context, {
-    phases,
-    keys,
-    channels: [
-      "root",
-      "trunk",
-      "head",
-      "leftLeg",
-      "rightLeg",
-      "leftArm",
-      "rightArm",
-    ],
-    support: { type: "surface", under: entry.root },
-    pivot: "hips",
-  });
+  const part: IAutoMovieMotionHumanLogRoll.IPrepared["part"] = AutoMovieMotionHumanPose.keys(
+    context,
+    {
+      phases,
+      keys,
+      channels: [
+        "root",
+        "trunk",
+        "head",
+        "leftLeg",
+        "rightLeg",
+        "leftArm",
+        "rightArm",
+      ],
+      support: { type: "surface", under: entry.root },
+      pivot: "hips",
+    },
+  );
   const base: IAutoMovieMotionHumanLogRoll.IPrepared["base"] = {
     ...prepareHeldBase(context, { phases }, "lying"),
     // The rolling collider replaces the initial fixed body contact.

@@ -4,6 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { Endpoint } from "./Endpoint";
 import type { IRectangle } from "./IRectangle";
 

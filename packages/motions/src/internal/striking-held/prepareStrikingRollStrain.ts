@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
 } from "@automovie/interface";
+
 import { prepareStrikingHandStrain } from "../striking-blade/prepareStrikingHandStrain";
 import { prepareStrikingRollShoulder } from "./prepareStrikingRollShoulder";
 

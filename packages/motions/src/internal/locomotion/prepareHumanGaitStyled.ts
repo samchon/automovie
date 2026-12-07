@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { WALK_YIELDS } from "./WALK_YIELDS";
 import { planHumanGait } from "../gait-admission/planHumanGait";
+import { WALK_YIELDS } from "./WALK_YIELDS";
 import { walkCuts } from "./walkCuts";
 
 /**

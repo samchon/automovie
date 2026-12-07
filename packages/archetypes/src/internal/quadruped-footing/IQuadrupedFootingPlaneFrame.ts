@@ -1,4 +1,7 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** An authored footing plane's upward unit normal and the frame it is level in. */
 export interface IQuadrupedFootingPlaneFrame {

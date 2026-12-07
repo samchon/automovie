@@ -1,11 +1,15 @@
-import type { IAutoMovieBoxExcludedSwivels, IAutoMovieJointConstraint } from "@automovie/interface";
-import type { IChart } from "./IChart";
-import { prepareChart } from "./prepareChart";
-import type { IRefused } from "./IRefused";
-import type { IReading } from "./IReading";
-import { prepareSwivelJointReading } from "../kinematics/swivel-readings/prepareSwivelJointReading";
+import type {
+  IAutoMovieBoxExcludedSwivels,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
+
 import type { ISwivelReadingCone } from "../kinematics/swivel-readings/ISwivelReadingCone";
+import { prepareSwivelJointReading } from "../kinematics/swivel-readings/prepareSwivelJointReading";
 import { prepareSwivelReadingCone } from "../kinematics/swivel-readings/prepareSwivelReadingCone";
+import type { IChart } from "./IChart";
+import type { IReading } from "./IReading";
+import type { IRefused } from "./IRefused";
+import { prepareChart } from "./prepareChart";
 
 /**
  * Prepare the arcs of swivels a joint's three-angle box provably refuses in each of the

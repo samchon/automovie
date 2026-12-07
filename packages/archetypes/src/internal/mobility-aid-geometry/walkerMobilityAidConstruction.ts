@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
-
 import type { MobilityAidConstructionWalkerContact } from "./MobilityAidConstructionWalkerContact";
 import { drawMobilityAidConstruction } from "./drawMobilityAidConstruction";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
@@ -19,7 +19,11 @@ export function walkerMobilityAidConstruction(
   AutoMovieArchetypeMobilityAid.Dimension
 > {
   const { builder, d }: ReturnType<typeof drawMobilityAidConstruction<MobilityAidConstructionWalkerContact>> =
-    drawMobilityAidConstruction<MobilityAidConstructionWalkerContact>("walker", params, seed);
+    drawMobilityAidConstruction<MobilityAidConstructionWalkerContact>(
+      "walker",
+      params,
+      seed,
+    );
   const height: number = d.height!;
   const r: number = d.diameter! / 2;
   // Four legs, a rail along each side and a bar across the front, all at the handle height.

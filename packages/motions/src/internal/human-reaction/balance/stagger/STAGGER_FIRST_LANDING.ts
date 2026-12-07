@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanTiming } from "@automovie/interface";
+
 import { STAGGER_LANDING } from "../stagger-bounds/STAGGER_LANDING";
 
 /**

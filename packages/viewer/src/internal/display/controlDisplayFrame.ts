@@ -1,10 +1,7 @@
 import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
-import { createViewerCameraState } from "./createViewerCameraState";
-import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 
-interface ICreateViewerFrameControlFailure {
-  error: unknown;
-}
+import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
+import { createViewerCameraState } from "./createViewerCameraState";
 
 export function controlDisplayFrame(
   options: AutoMovieViewerDisplay.IFrameControlRequest,
@@ -92,4 +89,8 @@ export function controlDisplayFrame(
       release?.(false);
     }),
   };
+}
+
+interface ICreateViewerFrameControlFailure {
+  error: unknown;
 }

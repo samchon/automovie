@@ -1,4 +1,7 @@
-import type { IAutoMovieSwivelArcs, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSwivelArcs,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanArmClosedFormPose } from "./IHumanArmClosedFormPose";
 

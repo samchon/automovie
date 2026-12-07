@@ -3,8 +3,8 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { admitMotionTrajectoryInterval } from "./admitMotionTrajectoryInterval";
 import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./MOTION_TRAJECTORY_INTEGRATION_STEP";
+import { admitMotionTrajectoryInterval } from "./admitMotionTrajectoryInterval";
 import { integrateFixedMotionTrajectory } from "./integrateFixedMotionTrajectory";
 import { prepareDormandPrinceTrajectory } from "./prepareDormandPrinceTrajectory";
 

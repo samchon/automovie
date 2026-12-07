@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 
 /** Read the translating site's incoming velocity before custody changes. */
 export function readGripArrival(

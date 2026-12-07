@@ -10,14 +10,14 @@ import type {
 
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
+import { prepareHumanArmLinkShapes } from "../clearance/prepareHumanArmLinkShapes";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type {
   HumanArmTrajectoryLinksOwner,
 } from "./HumanArmTrajectoryLinksOwner";
 import type {
   IHumanArmTrajectoryLinksLink,
 } from "./IHumanArmTrajectoryLinksLink";
-import { prepareHumanArmLinkShapes } from "../clearance/prepareHumanArmLinkShapes";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * An arm's parts at a placement with its collider probes.

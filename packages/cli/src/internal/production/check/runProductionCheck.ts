@@ -1,6 +1,10 @@
-import type { IAutoMovieProductionCheck, IAutoMovieProductionCheckMeasurement } from "@automovie/interface";
+import type {
+  IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckMeasurement,
+} from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+
 import type { AutoMovieCliProduction } from "../../../production/AutoMovieCliProduction";
 import { runCaptureCommand } from "../../capture/runCaptureCommand";
 import { hashBytes } from "../../file/hashBytes";

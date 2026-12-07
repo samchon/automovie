@@ -12,10 +12,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import type { IWalkPoleFrameArm as IArm } from "./IWalkPoleFrameArm";
 import { walkPoleFrameArm as arm } from "./walkPoleFrameArm";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * A body's power-grip angle before it holds anything: the angle between the

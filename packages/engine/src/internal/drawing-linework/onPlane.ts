@@ -1,4 +1,7 @@
-import type { IAutoMovieDrawingFrame, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { DRAWING_EPSILON } from "../drawing-projection/DRAWING_EPSILON";
 import { drawingPlaneDistance } from "../drawing-projection/drawingPlaneDistance";

@@ -12,9 +12,14 @@ export function humanConicPoseHalves(
   given: number[],
   posed: readonly AutoMovieVector3Tuple[],
 ): number[] {
-  const [from, to]: number[][] = [humanConicPoseAngles(reference), humanConicPoseAngles(posed)];
+  const [from, to]: number[][] = [
+    humanConicPoseAngles(reference),
+    humanConicPoseAngles(posed),
+  ];
   const out: number[] = given.map((half: number, i: number): number =>
-    from![i] === to![i] ? half : (half * humanConicPoseShare(from![i]!)) / humanConicPoseShare(to![i]!),
+    from![i] === to![i]
+      ? half
+      : (half * humanConicPoseShare(from![i]!)) / humanConicPoseShare(to![i]!),
   );
   return out.every((half: number, i: number): boolean => half === given[i])
     ? given

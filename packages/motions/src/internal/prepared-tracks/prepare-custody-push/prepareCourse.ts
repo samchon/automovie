@@ -17,16 +17,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPropTrack } from "../prepareHumanPropTrack";
+import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { prepareCustodyFixtureFrame } from "../../prop-custody/prepareCustodyFixtureFrame";
-import type { IPushCourse } from "./IPushCourse";
-import type { ICourseSetup } from "./ICourseSetup";
+import { prepareHumanPropTrack } from "../prepareHumanPropTrack";
 import type { ICourseKey } from "./ICourseKey";
+import type { ICourseSetup } from "./ICourseSetup";
+import type { IPushCourse } from "./IPushCourse";
 
 /** Prepare the curves and the frame used to fit the grips at their keys. */
 export function prepareCourse<Instant extends string>(

@@ -37,7 +37,14 @@ export function validateSceneEnvironment(
     );
   if (value.background !== null)
     validateColor(value.background, "$input.background", out);
-  intervalRange(value.intensity, 0, false, "$input.intensity", "intensity", out);
+  intervalRange(
+    value.intensity,
+    0,
+    false,
+    "$input.intensity",
+    "intensity",
+    out,
+  );
   intervalRange(value.exposure, 0, true, "$input.exposure", "exposure", out);
   if (props.lights !== undefined) {
     const profile: IAutoMovieResolveShadowProfile.IResult =

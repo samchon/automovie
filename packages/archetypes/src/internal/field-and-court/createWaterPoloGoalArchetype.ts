@@ -45,21 +45,13 @@ export function createWaterPoloGoalArchetype(
     builder.box(
       `post-${side}`,
       AutoMovieEngineVector3.create(d.bar, d.height, d.bar),
-      AutoMovieEngineVector3.create(
-        sign * post,
-        d.height / 2,
-        -d.bar / 2,
-      ),
+      AutoMovieEngineVector3.create(sign * post, d.height / 2, -d.bar / 2),
       { color: WATER_POLO_GOAL_FRAME },
     );
     builder.box(
       `float-${side}`,
       AutoMovieEngineVector3.create(0.14, 0.13, d.depth + d.bar),
-      AutoMovieEngineVector3.create(
-        sign * (post + 0.08),
-        -0.03,
-        -d.depth / 2,
-      ),
+      AutoMovieEngineVector3.create(sign * (post + 0.08), -0.03, -d.depth / 2),
       { color: WATER_POLO_GOAL_FRAME },
     );
     builder.rod(

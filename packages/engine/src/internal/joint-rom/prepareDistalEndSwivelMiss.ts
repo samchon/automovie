@@ -1,11 +1,15 @@
-import type { IAutoMovieSwivelArcs, IAutoMovieVector3 } from "@automovie/interface";
-import { DEG2RAD } from "../rotation/quaternion";
-import { prepareSphericalBoxMiss } from "./prepareSphericalBoxMiss";
-import type { IDistalEndSwivelReadingsProps } from "../kinematics/distal-swivel/IDistalEndSwivelReadingsProps";
+import type {
+  IAutoMovieSwivelArcs,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IDistalEndSwivelReader } from "../kinematics/distal-swivel/IDistalEndSwivelReader";
-import { prepareDistalEndSwivelReadings } from "../kinematics/distal-swivel/prepareDistalEndSwivelReadings";
 import type { IDistalEndSwivelReadings } from "../kinematics/distal-swivel/IDistalEndSwivelReadings";
+import type { IDistalEndSwivelReadingsProps } from "../kinematics/distal-swivel/IDistalEndSwivelReadingsProps";
+import { prepareDistalEndSwivelReadings } from "../kinematics/distal-swivel/prepareDistalEndSwivelReadings";
+import { DEG2RAD } from "../rotation/quaternion";
 import { ROM_TOLERANCE } from "./ROM_TOLERANCE";
+import { prepareSphericalBoxMiss } from "./prepareSphericalBoxMiss";
 
 export function prepareDistalEndSwivelMiss(
   props: IDistalEndSwivelReadingsProps,
@@ -35,12 +39,8 @@ export function prepareDistalEndSwivelMiss(
   // The direction's distance from the box at one swivel, degrees
   // (`sphericalBoxMiss`).
     function at(swivel: number): number {
-      const cos: number = Math.cos(
-        swivel * DEG2RAD,
-      );
-      const sin: number = Math.sin(
-        swivel * DEG2RAD,
-      );
+      const cos: number = Math.cos(swivel * DEG2RAD);
+      const sin: number = Math.sin(swivel * DEG2RAD);
       function value(f: IAutoMovieSwivelArcs.ISinusoid): number {
         return f.a + f.b * cos + f.c * sin;
       }

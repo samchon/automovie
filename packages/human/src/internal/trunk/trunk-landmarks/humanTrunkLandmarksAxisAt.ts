@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanTrunkLandmarks } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanTrunkLandmarks,
+} from "@automovie/interface";
 
 /**
  * The column's axis at a height, interpolated between its samples and held

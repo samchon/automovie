@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBalance } from "@automovie/interface";
+
 import type { IShift as IHumanPhysicsShift } from "./human-physics/IShift";
 
 /**

@@ -1,9 +1,13 @@
-import type { ILieDownBearingPrepared } from "./ILieDownBearingPrepared";
-import { lieDownBearingLowest } from "./lieDownBearingLowest";
-import type { IAutoMovieResolvedBones, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import {
   prepareHumanFootSockets,
 } from "../../foot-support/prepareHumanFootSockets";
+import type { ILieDownBearingPrepared } from "./ILieDownBearingPrepared";
+import { lieDownBearingLowest } from "./lieDownBearingLowest";
 
 /**
  * The sole socket each foot bears on at the first phase's end: the lowest of

@@ -3,8 +3,8 @@ import type { IAutoMovieDrawnPass } from "@automovie/interface";
 
 import { guidePassFrameName } from "../capture-guides/guidePassFrameName";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
-import { admitControlChannelMask } from "./admitControlChannelMask";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
+import { admitControlChannelMask } from "./admitControlChannelMask";
 import { readSha256Hex } from "./readSha256Hex";
 
 /**

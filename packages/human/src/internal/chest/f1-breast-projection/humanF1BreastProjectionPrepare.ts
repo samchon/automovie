@@ -1,11 +1,22 @@
+import {
+  AutoMovieEngineConstructionPortCurve,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionPortLoop,
+  IAutoMovieHumanF1,
+  IAutoMovieLoftRelief,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1BreastProjection } from "../../../generation/AutoMovieHumanF1BreastProjection";
-import { AutoMovieEngineConstructionPortCurve, AutoMovieEngineLoftViewFullSource, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionPortLoop, IAutoMovieHumanF1, IAutoMovieLoftRelief, IAutoMovieLoftViewFullSource, IAutoMovieViewPart } from "@automovie/interface";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { humanF1BreastProjectionMirror } from "./humanF1BreastProjectionMirror";
 import { humanF1BreastProjectionNet } from "./humanF1BreastProjectionNet";
 import { humanF1BreastProjectionWindow } from "./humanF1BreastProjectionWindow";
-import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-
 
 /**
  * Read the chest wall's foot and the trunk's unit field once from f1's
@@ -55,15 +66,14 @@ export function humanF1BreastProjectionPrepare(
     throw new Error(
       "breast projection: f1's breast loop has no column shares",
     );
-  const { addresses } = AutoMovieEngineConstructionPortCurve.chart(
-    loop,
-    count,
-  );
-  const heights: number[] = addresses.map(
-    ([s, t]: [number, number]): number => height(s, t),
+  const { addresses } = AutoMovieEngineConstructionPortCurve.chart(loop, count);
+  const heights: number[] = addresses.map(([s, t]: [number, number]): number =>
+    height(s, t),
   );
   const origin: number = Math.min(...heights);
-  const weight: (s: number, t: number) => number = humanF1BreastProjectionWindow(loop);
+  const weight: (s: number, t: number) => number = humanF1BreastProjectionWindow(
+    loop,
+  );
   const left: IAutoMovieLoftRelief = humanF1BreastProjectionNet(
     "trunk.breast.projection",
     loop,

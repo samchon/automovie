@@ -1,4 +1,9 @@
-import type { IAutoMoviePolarSector, IAutoMovieViewConic, IAutoMovieViewSection } from "@automovie/interface";
+import type {
+  IAutoMoviePolarSector,
+  IAutoMovieViewConic,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
+
 import { read } from "../engineViewConic/read";
 
 /** Read a section's geometry fault, or `null`. */

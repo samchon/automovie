@@ -1,4 +1,7 @@
-import type { IAutoMovieProjectileContinue, IAutoMovieProjectileState } from "@automovie/interface";
+import type {
+  IAutoMovieProjectileContinue,
+  IAutoMovieProjectileState,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import { SCENE_REBOUND } from "./SCENE_REBOUND";

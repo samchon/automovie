@@ -1,4 +1,10 @@
-import type { AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaceRegions, IAutoMoviePhysicalProfile, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaceRegions,
+  IAutoMoviePhysicalProfile,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { rotateVector } from "../rotation/quaternion";
 import { add } from "../vectors/vector3";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
@@ -17,8 +23,5 @@ export function regionRayOrigin(
   if (ear === undefined || (region !== "earLeft" && region !== "earRight"))
     return rays.station(station);
   const head = rays.at("head");
-  return add(
-    head.worldPosition,
-    rotateVector(head.worldRotation, ear),
-  );
+  return add(head.worldPosition, rotateVector(head.worldRotation, ear));
 }

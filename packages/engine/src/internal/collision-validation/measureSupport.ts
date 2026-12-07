@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { inverse } from "../rotation/quaternion/inverse";
-import { subtract } from "../vectors/vector3/subtract";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import { subtract } from "../vectors/vector3/subtract";
 import { localPosition } from "./localPosition";
 import { validateFrame } from "./validateFrame";
 
@@ -39,10 +39,7 @@ export function measureSupport(
     sample.frame.position,
     inverse(sample.frame.rotation),
   );
-  const delta: IAutoMovieVector3 = subtract(
-    local,
-    sample.anchor,
-  );
+  const delta: IAutoMovieVector3 = subtract(local, sample.anchor);
   const gap: number = delta.y;
   const slip: number = Math.hypot(delta.x, delta.z);
   if (Math.abs(gap) === Infinity || Math.abs(slip) === Infinity) {

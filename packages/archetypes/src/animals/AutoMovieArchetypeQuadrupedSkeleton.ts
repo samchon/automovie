@@ -1,13 +1,16 @@
-import type { IAutoMovieArticulatedRig, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { emitApplyQuadrupedCarrierPose } from "../internal/quadruped-placement/emitApplyQuadrupedCarrierPose";
-import { prepareOfQuadrupedSkeletonArchetype } from "../internal/quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
 import { QUADRUPED_SKELETON_BONES } from "../internal/quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_SKELETON_INDEX } from "../internal/quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
-
-import { poseQuadrupedSkeletonArchetype } from "../internal/quadruped-anatomy/poseQuadrupedSkeletonArchetype";
 import type { QuadrupedSkeletonRotation } from "../internal/quadruped-anatomy/QuadrupedSkeletonRotation";
+import { poseQuadrupedSkeletonArchetype } from "../internal/quadruped-anatomy/poseQuadrupedSkeletonArchetype";
+import { prepareOfQuadrupedSkeletonArchetype } from "../internal/quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
+import { emitApplyQuadrupedCarrierPose } from "../internal/quadruped-placement/emitApplyQuadrupedCarrierPose";
+import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /** The animal's bars as an engine-readable named rigid skeleton. */
 export namespace AutoMovieArchetypeQuadrupedSkeleton {
@@ -66,7 +69,13 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
     root?: IAutoMovieTransform,
   ): AutoMovieArchetype<Id, Dimension> {
-    return poseQuadrupedSkeletonArchetype<Id, Dimension>(animal, joints, parts, contacts, root);
+    return poseQuadrupedSkeletonArchetype<Id, Dimension>(
+      animal,
+      joints,
+      parts,
+      contacts,
+      root,
+    );
   }
 
   /**

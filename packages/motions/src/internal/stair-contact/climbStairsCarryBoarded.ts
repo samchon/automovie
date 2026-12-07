@@ -1,5 +1,5 @@
-import type { IClimbStairsCarryBoarding } from "./climb-stairs-carry-boarded/IClimbStairsCarryBoarding";
 import { CLIMB_STAIRS_CARRY_FLOOR } from "./climb-stairs-carry-boarded/CLIMB_STAIRS_CARRY_FLOOR";
+import type { IClimbStairsCarryBoarding } from "./climb-stairs-carry-boarded/IClimbStairsCarryBoarding";
 
 /*
  * Companions of prepareClimbStairsCarry.

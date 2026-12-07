@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+} from "@automovie/interface";
 
 /**
  * Name a row of an action.

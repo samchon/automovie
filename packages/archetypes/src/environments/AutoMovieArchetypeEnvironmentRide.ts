@@ -4,10 +4,10 @@ import type {
   IAutoMovieTrackPath,
   IAutoMovieTrackedRide,
 } from "@automovie/interface";
-import { createTrackedPath } from "../internal/track-construction/createTrackedPath";
-import { createTrackedRide } from "../internal/track-construction/createTrackedRide";
 
 import { coasterCarEnvironmentRideArchetype } from "../internal/track-construction/coasterCarEnvironmentRideArchetype";
+import { createTrackedPath } from "../internal/track-construction/createTrackedPath";
+import { createTrackedRide } from "../internal/track-construction/createTrackedRide";
 
 /** Public operations for Auto Movie Environment Ride. */
 export namespace AutoMovieArchetypeEnvironmentRide {

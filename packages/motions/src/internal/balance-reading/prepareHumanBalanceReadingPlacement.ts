@@ -10,8 +10,8 @@ import type {
 
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 
 /**

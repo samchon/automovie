@@ -1,14 +1,15 @@
 import * as THREE from "three";
-import { prepareCollisionWindingRay } from "./prepareCollisionWindingRay";
+
 import type { ICollisionTopology } from "./ICollisionTopology";
-import type { IPosedSurface } from "./IPosedSurface";
 import type { IDrawnEdges } from "./IDrawnEdges";
+import type { IPosedSurface } from "./IPosedSurface";
 import type { ITriangleHierarchy } from "./ITriangleHierarchy";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { POSED_EDGES } from "./POSED_EDGES";
-import { buildDrawnEdges } from "./buildDrawnEdges";
 import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
 import { POSED_WINDING } from "./POSED_WINDING";
+import { buildDrawnEdges } from "./buildDrawnEdges";
+import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { prepareCollisionWindingRay } from "./prepareCollisionWindingRay";
 
 /**
  * Pose every vertex, keep nondegenerate drawn triangles and their vertices.

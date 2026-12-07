@@ -13,18 +13,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSupportHeldFramesHeld";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
 import type { PrepareSupportHeldFramesSocket } from "../locomotion/PrepareSupportHeldFramesSocket";
+import { prepareSupportLimbSeed } from "../locomotion/prepareSupportLimbSeed";
 import type { SupportContactForm } from "../support-contacts/SupportContactForm";
 import { prepareSupportContactForm } from "../support-contacts/prepareSupportContactForm";
-import { prepareSupportLimbSeed } from "../locomotion/prepareSupportLimbSeed";
-import type { SurfacePoint } from "./prepare-support-held-frames/SurfacePoint";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IHold } from "./prepare-support-held-frames/IHold";
+import type { SurfacePoint } from "./prepare-support-held-frames/SurfacePoint";
 import { prepareDatum } from "./prepare-support-held-frames/prepareDatum";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /**
  * Read the held joints and contact datums at the two solved support keys.

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionConveyor, IAutoMovieVehicleTracked } from "@automovie/interface";
+import type {
+  IAutoMovieMotionConveyor,
+  IAutoMovieVehicleTracked,
+} from "@automovie/interface";
+
 import type { ITrackedLink } from "./ITrackedLink";
 
 /** A belt to prepare on its prepared conveyor. */

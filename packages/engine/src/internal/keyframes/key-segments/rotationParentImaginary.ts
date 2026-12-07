@@ -1,8 +1,8 @@
 import {
-  type IMotionKeyFraction,
   addMotionKeyFractions,
   multiplyMotionKeyFractions,
   subtractMotionKeyFractions,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 
 /** The exact `Im(right · conj(left))`, along the turn axis in the parent frame. */

@@ -1,4 +1,8 @@
-import type { IAutoMovieRasterImage, IAutoMovieRasterPoint } from "@automovie/interface";
+import type {
+  IAutoMovieRasterImage,
+  IAutoMovieRasterPoint,
+} from "@automovie/interface";
+
 import type { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
 
 /**

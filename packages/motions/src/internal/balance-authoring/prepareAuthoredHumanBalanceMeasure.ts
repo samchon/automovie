@@ -1,15 +1,16 @@
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanBalanceReadingHeading } from "../balance-reading/prepareHumanBalanceReadingHeading";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+
 import { humanBalanceReadingProjected } from "../balance-reading/humanBalanceReadingProjected";
+import { prepareHumanBalanceReadingHeading } from "../balance-reading/prepareHumanBalanceReadingHeading";
 import type { IAuthoredHumanBalanceRead } from "./IAuthoredHumanBalanceRead";
+import { centreAuthoredHumanBalance } from "./centreAuthoredHumanBalance";
 import { prepareAuthoredHumanBalanceRead } from "./prepareAuthoredHumanBalanceRead";
 import { shiftHumanBalanceRead } from "./shiftHumanBalanceRead";
-import { centreAuthoredHumanBalance } from "./centreAuthoredHumanBalance";
 
 /**
  * Read centre, support and signed stability margin together.
@@ -27,7 +28,10 @@ export function prepareAuthoredHumanBalanceMeasure(
   return (
     props: IAutoMovieMotionHumanBalance.IMeasure,
   ): IAutoMovieMotionHumanBalance.IMeasured => {
-    const reading: IAuthoredHumanBalanceRead = shiftHumanBalanceRead(read(props.posture), props.shift);
+    const reading: IAuthoredHumanBalanceRead = shiftHumanBalanceRead(
+      read(props.posture),
+      props.shift,
+    );
     const weighed: IAutoMovieMotionHumanBalance.ICentred = centreAuthoredHumanBalance(
       reading,
       props.velocity,

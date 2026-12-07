@@ -28,12 +28,7 @@ export const CLEANING_BANDS: Readonly<
       0.012,
       `${CLEANING_CLOTH_SOURCE}: four layers`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.019,
-      0.019,
-      CLEANING_CLOTH_SOURCE,
-    ),
+    mass: AutoMovieArchetypeBand.of("kg", 0.019, 0.019, CLEANING_CLOTH_SOURCE),
   },
   sponge: {
     width: AutoMovieArchetypeBand.metres(

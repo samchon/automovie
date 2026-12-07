@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
 /**
  * A carried base's contact windows over the whole act: the seat, the seat and

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { determinantOfRows } from "../matrix/matrix3/determinantOfRows";
 import { transformPoint } from "../matrix/matrix4";
 import {
   cross as crossVector3,
@@ -14,7 +15,6 @@ import type { IModelRestFaces } from "./IModelRestFaces";
 import type { IModelRestPart } from "./IModelRestPart";
 import type { ITriangle } from "./ITriangle";
 import { STEEPNESS } from "./STEEPNESS";
-import { determinantOfRows } from "../matrix/matrix3/determinantOfRows";
 import { partFaces } from "./partFaces";
 
 /**

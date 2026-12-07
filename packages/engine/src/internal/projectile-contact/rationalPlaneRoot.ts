@@ -1,4 +1,8 @@
-import { compareMotionKeyFractions, roundMotionKeyFraction, type IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import {
+  compareMotionKeyFractions,
+  roundMotionKeyFraction,
+  type IMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { IFirstProjectilePlaneContactPlaneCrossing } from "./IFirstProjectilePlaneContactPlaneCrossing";
 
 /** A rational root can be rounded directly in both directions. */
@@ -18,6 +22,9 @@ export function rationalPlaneRoot(
     return undefined;
   return {
     type,
-    bracket: { start: roundMotionKeyFraction(root, -1), end: roundMotionKeyFraction(root, 1) },
+    bracket: {
+      start: roundMotionKeyFraction(root, -1),
+      end: roundMotionKeyFraction(root, 1),
+    },
   };
 }

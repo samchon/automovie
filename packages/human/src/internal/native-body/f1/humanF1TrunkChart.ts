@@ -1,12 +1,16 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
-import type { IHumanF1Chart } from "./IHumanF1Chart";
-import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
+
 import { humanSegmentFramePerpendicular } from "../../kinematics/segment-frame/humanSegmentFramePerpendicular";
 import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-
+import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";
+import type { IHumanF1Chart } from "./IHumanF1Chart";
 
 /**
  * The trunk's chart of a point of the figure's frame at a pose: its station
@@ -31,10 +35,7 @@ export function humanF1TrunkChart(
   );
   const t: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     AutoMovieEngineSolidVector.sub(
-      humanSegmentFrameToLocal(
-        pelvis,
-        placed.body.trunk.centres[1]!,
-      ),
+      humanSegmentFrameToLocal(pelvis, placed.body.trunk.centres[1]!),
       floor,
     ),
   );

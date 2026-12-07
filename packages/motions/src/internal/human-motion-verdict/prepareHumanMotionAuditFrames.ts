@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanAuditMotion, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 

@@ -1,36 +1,37 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBearing,
-  IAutoMovieMotionCoupling,
-  IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
-  IAutoMovieQuaternion,
-  IAutoMovieMotionHumanTurnHumanPosture,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionFrameTarget,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IWindow } from "./IWindow";
-import type { Posture } from "./Posture";
-import type { ILift } from "./ILift";
-import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
-import {
-  humanPostureHeadingAngles,
-} from "../../body-kinematics/humanPostureHeadingAngles";
+import type {
+  IAutoMovieMotionCoupling,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTurnHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../../authoring/AutoMovieMotionHumanDefaults";
-import { footloose } from "./footloose";
+import {
+  humanPostureHeadingAngles,
+} from "../../body-kinematics/humanPostureHeadingAngles";
+import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
 import {
   prepareHumanSettle,
 } from "../../posture-curves/quintic/prepareHumanSettle";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
+import type { ILift } from "./ILift";
+import type { IWindow } from "./IWindow";
+import type { Posture } from "./Posture";
+import { footloose } from "./footloose";
 
 /**
  * The lift: the body settles from its entry onto the ride it holds at `from`,

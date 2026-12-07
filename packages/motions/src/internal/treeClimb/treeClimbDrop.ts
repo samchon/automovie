@@ -1,12 +1,32 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineGravity, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareFreeze } from "../airborne-motion/gymnastics-flight/prepareFreeze";
-import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { SIDES } from "../reference-frames/SIDES";
 import { ABSORB } from "./tree-climb-drop/ABSORB";
 import { DIP } from "./tree-climb-drop/DIP";
 import type { IDrop } from "./tree-climb-drop/IDrop";
@@ -14,7 +34,6 @@ import type { IFoot } from "./tree-climb-drop/IFoot";
 import type { IJointBlend } from "./tree-climb-drop/IJointBlend";
 import { LEGS } from "./tree-climb-drop/LEGS";
 import { SECOND_FOOT } from "./tree-climb-drop/SECOND_FOOT";
-import { SIDES } from "../reference-frames/SIDES";
 
 /**
  * Append a hang's release and drop to a plan that ends hanging.

@@ -1,29 +1,45 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmAxis, IAutoMovieHumanArmBones, IAutoMovieHumanArmLaw, IAutoMovieHumanArmLawInputs, IAutoMovieHumanArmPiece, IAutoMovieHumanArmPrior, IAutoMovieHumanArmScye, IAutoMovieHumanHandForm, IAutoMovieHumanHandScales, IAutoMovieHumanLimbRootStrip } from "@automovie/interface";
-import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone-cubic/humanMonotoneCubicPrepareInterpolate";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmAxis,
+  IAutoMovieHumanArmBones,
+  IAutoMovieHumanArmLaw,
+  IAutoMovieHumanArmLawInputs,
+  IAutoMovieHumanArmPiece,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanArmScye,
+  IAutoMovieHumanHandForm,
+  IAutoMovieHumanHandScales,
+  IAutoMovieHumanLimbRootStrip,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanArmGirth } from "../../../generation/AutoMovieHumanArmGirth";
 import type { AutoMovieHumanArmTube } from "../../../generation/AutoMovieHumanArmTube";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import { humanLimbRootStrip } from "../../body-anatomy/limb-root-strip/humanLimbRootStrip";
+import { humanLimbRootStripPrepareJet } from "../../body-anatomy/limb-root-strip/humanLimbRootStripPrepareJet";
+import { humanLimbRootStripUnder } from "../../body-anatomy/limb-root-strip/humanLimbRootStripUnder";
+import { humanHandHeelPrepareHeel } from "../../hand/hand-heel/humanHandHeelPrepareHeel";
+import { humanHandMapHandPoint } from "../../hand/hand-map/humanHandMapHandPoint";
 import { HUMAN_HAND_VECTOR_TWO_PI } from "../../hand/hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
+import { humanHandVectorAcross } from "../../hand/hand-vector/humanHandVectorAcross";
+import { humanHandVectorHull } from "../../hand/hand-vector/humanHandVectorHull";
+import { humanHandVectorMean } from "../../hand/hand-vector/humanHandVectorMean";
+import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone-cubic/humanMonotoneCubicPrepareInterpolate";
 import { HUMAN_LOFT_STATIONS_BODY_PITCH_MM } from "../../loft-sampling/loft-stations/HUMAN_LOFT_STATIONS_BODY_PITCH_MM";
 import { humanArmAxisWalk } from "../arm-axis/humanArmAxisWalk";
 import { humanArmBonesPlace } from "../arm-bones/humanArmBonesPlace";
 import { humanArmGirthPrepareKnots } from "../arm-girth/humanArmGirthPrepareKnots";
 import { humanArmGuidesPrepareShape } from "../arm-guides/humanArmGuidesPrepareShape";
-import { humanArmLawCentreOf } from "./humanArmLawCentreOf";
-import { humanArmLawDirection } from "./humanArmLawDirection";
 import { humanArmPiecesBuild } from "../arm-pieces/humanArmPiecesBuild";
 import { humanArmPiecesInputs } from "../arm-pieces/humanArmPiecesInputs";
+import { HUMAN_ARM_PRIOR_PRIOR } from "../arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanArmTubePrepare } from "../arm-tube/humanArmTubePrepare";
-import { humanHandHeelPrepareHeel } from "../../hand/hand-heel/humanHandHeelPrepareHeel";
-import { humanHandMapHandPoint } from "../../hand/hand-map/humanHandMapHandPoint";
-import { humanHandVectorAcross } from "../../hand/hand-vector/humanHandVectorAcross";
-import { humanHandVectorHull } from "../../hand/hand-vector/humanHandVectorHull";
-import { humanHandVectorMean } from "../../hand/hand-vector/humanHandVectorMean";
-import { humanLimbRootStrip } from "../../body-anatomy/limb-root-strip/humanLimbRootStrip";
-import { humanLimbRootStripPrepareJet } from "../../body-anatomy/limb-root-strip/humanLimbRootStripPrepareJet";
-import { humanLimbRootStripUnder } from "../../body-anatomy/limb-root-strip/humanLimbRootStripUnder";
-
+import { humanArmLawCentreOf } from "./humanArmLawCentreOf";
+import { humanArmLawDirection } from "./humanArmLawDirection";
 
 /** Length of the walk past the wrist, world mm: beyond the heel's last cut. */
 const RUN_ON: number = 120;
@@ -37,24 +53,6 @@ const WRIST_TURN: number = 50;
  * arrives with the curvature the arm's own layers carry there.
  */
 const JET_READ: number = HUMAN_LOFT_STATIONS_BODY_PITCH_MM / 2;
-
-/** Phases averaged for the centre of the section at the wrist crease. */
-const CREASE_PHASES: number = 256;
-
-/** Phases of a tape's section across the forearm. */
-const GIRTH_PHASES: number = 256;
-
-/** Distance off its plane at which a cut is settled, world mm: far under the 0.05 mm step the layers' slopes are read over. */
-const CUT_TOLERANCE: number = 1e-6;
-
-/** Most secant steps of a cut before it bisects its bracket instead. */
-const CUT_STEPS: number = 12;
-
-/** Length of a cut's first secant step along the walk, world mm. */
-const CUT_PROBE: number = 1;
-
-/** Halvings of a bracket: the walk's 600 mm to under a micrometre. */
-const BISECTIONS: number = 40;
 
 /**
  * The law of one side, left frame.
@@ -99,10 +97,7 @@ export function humanArmLawPrepare(
   // The walk on the bones and the tube of the spans about it.
   const soft: number =
     (prior.softness * inputs.elbow) / HUMAN_HAND_VECTOR_TWO_PI;
-  const axis: IAutoMovieHumanArmAxis.IAxis = humanArmAxisWalk(
-    bones,
-    soft,
-  );
+  const axis: IAutoMovieHumanArmAxis.IAxis = humanArmAxisWalk(bones, soft);
   const pieceInputs: IAutoMovieHumanArmPiece.IInputs =
     humanArmPiecesInputs(bones, axis, {
       bicep: inputs.bicep,
@@ -143,6 +138,24 @@ export function humanArmLawPrepare(
       ),
     );
 }
+
+/** Phases averaged for the centre of the section at the wrist crease. */
+const CREASE_PHASES: number = 256;
+
+/** Phases of a tape's section across the forearm. */
+const GIRTH_PHASES: number = 256;
+
+/** Distance off its plane at which a cut is settled, world mm: far under the 0.05 mm step the layers' slopes are read over. */
+const CUT_TOLERANCE: number = 1e-6;
+
+/** Most secant steps of a cut before it bisects its bracket instead. */
+const CUT_STEPS: number = 12;
+
+/** Length of a cut's first secant step along the walk, world mm. */
+const CUT_PROBE: number = 1;
+
+/** Halvings of a bracket: the walk's 600 mm to under a micrometre. */
+const BISECTIONS: number = 40;
 
 interface IGeometry {
   prior: IAutoMovieHumanArmPrior.IArm;
@@ -380,8 +393,7 @@ function build(
     ]);
   }
   function prepareSection(q: number): IAutoMovieHumanArmLaw.ISection {
-    if (q <= join)
-      return q === join ? crease : { ...heel(-q), normal: square };
+    if (q <= join) return q === join ? crease : { ...heel(-q), normal: square };
     if (q > qOwn) {
       const w: number = wOf(q);
       const ring: AutoMovieVector3Tuple[] = strip.ring(w);
@@ -430,9 +442,7 @@ function build(
     layers.push(join + ((qOwn - join) * i) / steps);
   const rootSteps: number = Math.max(
     1,
-    Math.ceil(
-      chord / (HUMAN_LOFT_STATIONS_BODY_PITCH_MM * inputs.scale),
-    ),
+    Math.ceil(chord / (HUMAN_LOFT_STATIONS_BODY_PITCH_MM * inputs.scale)),
   );
   for (let i: number = 1; i <= rootSteps; i++)
     layers.push(qOwn + (chord * i) / rootSteps);
@@ -452,10 +462,7 @@ function build(
     at: AutoMovieVector3Tuple,
     n: AutoMovieVector3Tuple,
   ): number {
-    const u: AutoMovieVector3Tuple = humanHandVectorAcross(
-      [1, 0, 0],
-      n,
-    );
+    const u: AutoMovieVector3Tuple = humanHandVectorAcross([1, 0, 0], n);
     const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(n, u);
     const walk: number = crossing(at, n);
     return humanHandVectorHull(
@@ -463,12 +470,7 @@ function build(
         { length: GIRTH_PHASES },
         (_: unknown, i: number): [number, number] => {
           const p: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-            cut(
-              at,
-              n,
-              (HUMAN_HAND_VECTOR_TWO_PI * i) / GIRTH_PHASES,
-              walk,
-            ),
+            cut(at, n, (HUMAN_HAND_VECTOR_TWO_PI * i) / GIRTH_PHASES, walk),
             at,
           );
           return [

@@ -1,8 +1,8 @@
-import { findCollisionWitness } from "./findCollisionWitness";
+import type { CollisionHitResolution } from "./CollisionHitResolution";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import type { IResolveCollisionHitProps } from "./IResolveCollisionHitProps";
-import type { CollisionHitResolution } from "./CollisionHitResolution";
 import { allowanceLaw } from "./allowanceLaw";
+import { findCollisionWitness } from "./findCollisionWitness";
 
 /**
  * Resolve one candidate pair of the Engine layer search into evidence.

@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+
 import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/IAutoMovieRenderMaterialOverlayShading";
 import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/IAutoMovieRenderMaterialOverlayShape";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { getOverlayFlatNormal } from "./getOverlayFlatNormal";
 import { materialOverlayFragment } from "./materialOverlayFragment";
 import { materialOverlayVertex } from "./materialOverlayVertex";

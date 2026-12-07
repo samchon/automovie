@@ -1,7 +1,11 @@
-import type { IAutoMovieExpression, IAutoMovieHumanVisemeWeights } from "@automovie/interface";
+import type {
+  IAutoMovieExpression,
+  IAutoMovieHumanVisemeWeights,
+} from "@automovie/interface";
+
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
-import { applyExpressionMorphTargets } from "./applyExpressionMorphTargets";
 import { EXPRESSION_SINK_CHANNELS } from "./EXPRESSION_SINK_CHANNELS";
+import { applyExpressionMorphTargets } from "./applyExpressionMorphTargets";
 import { expressionChannelWeights } from "./expressionChannelWeights";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { layerVisemeWeights } from "./layerVisemeWeights";

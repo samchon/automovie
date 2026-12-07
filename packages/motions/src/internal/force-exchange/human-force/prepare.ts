@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanForce, IAutoMovieHumanForceSite } from "@automovie/interface";
+import type {
+  IAutoMovieHumanForceSite,
+  IAutoMovieMotionHumanForce,
+} from "@automovie/interface";
 
 import { prepareSite as humanForcePrepareSite } from "./prepareSite";
 import { prepareValue } from "./prepareValue";

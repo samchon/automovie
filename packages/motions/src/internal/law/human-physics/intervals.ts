@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBalance } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBalance,
+} from "@automovie/interface";
 
 import type { IJudgedInterval as IHumanPhysicsJudgedInterval } from "./IJudgedInterval";
 

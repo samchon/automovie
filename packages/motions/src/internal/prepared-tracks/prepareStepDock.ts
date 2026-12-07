@@ -18,34 +18,34 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { prepareHumanLegTrack } from "./prepareHumanLegTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
-import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
-import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
-import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
-import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { checkSupportTransferDock } from "../foot-support/checkSupportTransferDock";
-import { admit as prepareStepDockAdmit } from "./prepare-step-dock/admit";
-import { refuse } from "./prepare-step-dock/refuse";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { FROM_INPUT } from "./prepare-step-dock/FROM_INPUT";
 import type { IDockKey } from "./prepare-step-dock/IDockKey";
 import type { IPreparedDockLeg } from "./prepare-step-dock/IPreparedDockLeg";
-import { FROM_INPUT } from "./prepare-step-dock/FROM_INPUT";
-import { TO_INPUT } from "./prepare-step-dock/TO_INPUT";
 import type { ISurface } from "./prepare-step-dock/ISurface";
-import { surface } from "./prepare-step-dock/surface";
+import { TO_INPUT } from "./prepare-step-dock/TO_INPUT";
+import { admit as prepareStepDockAdmit } from "./prepare-step-dock/admit";
+import { prepareContains } from "./prepare-step-dock/prepareContains";
 import { preparePoint } from "./prepare-step-dock/preparePoint";
 import { projection } from "./prepare-step-dock/projection";
-import { prepareContains } from "./prepare-step-dock/prepareContains";
+import { refuse } from "./prepare-step-dock/refuse";
+import { surface } from "./prepare-step-dock/surface";
+import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { prepareHumanLegTrack } from "./prepareHumanLegTrack";
+import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 
 /**
  * Prepare two short steps while the named support rectangles are docked.

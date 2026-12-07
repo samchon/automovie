@@ -12,11 +12,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { formHumanLegGoal } from "../limb-chain-placement/formHumanLegGoal";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /**
  * Prepare the fixed foot heading, knee rest point and bearing offset. A

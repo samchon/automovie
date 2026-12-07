@@ -8,24 +8,25 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
+
 import type { IHumanGraspPlacement } from "../grasp/IHumanGraspPlacement";
 import { graspPlacement } from "../grasp/graspPlacement";
-import type { IQuery } from "./prepare-human-grasp-search/IQuery";
-import { prepareFit } from "./prepare-human-grasp-search/prepareFit";
-import type { ICandidate } from "./prepare-human-grasp-search/ICandidate";
-import type { IFitted } from "./prepare-human-grasp-search/IFitted";
-import type { IGoal } from "./prepare-human-grasp-search/IGoal";
-import type { IStroke } from "./prepare-human-grasp-search/IStroke";
-import type { IRequired } from "./prepare-human-grasp-search/IRequired";
-import type { IStages } from "./prepare-human-grasp-search/IStages";
+import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import type { GraspReach } from "./prepare-human-grasp-search/GraspReach";
-import type { IBest } from "./prepare-human-grasp-search/IBest";
 import type {
   GraspUseReader,
 } from "./prepare-human-grasp-search/GraspUseReader";
-import { reached } from "./prepare-human-grasp-search/reached";
+import type { IBest } from "./prepare-human-grasp-search/IBest";
+import type { ICandidate } from "./prepare-human-grasp-search/ICandidate";
+import type { IFitted } from "./prepare-human-grasp-search/IFitted";
+import type { IGoal } from "./prepare-human-grasp-search/IGoal";
 import type { IPair } from "./prepare-human-grasp-search/IPair";
+import type { IQuery } from "./prepare-human-grasp-search/IQuery";
+import type { IRequired } from "./prepare-human-grasp-search/IRequired";
+import type { IStages } from "./prepare-human-grasp-search/IStages";
+import type { IStroke } from "./prepare-human-grasp-search/IStroke";
+import { prepareFit } from "./prepare-human-grasp-search/prepareFit";
+import { reached } from "./prepare-human-grasp-search/reached";
 
 /**
  * The search of a symmetric grip's turns and tilts by the error the arm's fit

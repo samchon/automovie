@@ -1,14 +1,13 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { GOAL_BUILD_NAMES } from "../internal/field-and-court/GOAL_BUILD_NAMES";
+import { GOAL_BUILD_NETS } from "../internal/field-and-court/GOAL_BUILD_NETS";
+import { GOAL_BUILD_UNITS } from "../internal/field-and-court/GOAL_BUILD_UNITS";
+import { createGoalArchetype } from "../internal/seeded-parameters/createGoalArchetype";
+import { GOAL_BANDS } from "../internal/sport-implements/GOAL_BANDS";
 import { AutoMovieArchetypeBasketballHoop } from "./AutoMovieArchetypeBasketballHoop";
 import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
-import { GOAL_BANDS } from "../internal/sport-implements/GOAL_BANDS";
-import { GOAL_BUILD_NAMES } from "../internal/field-and-court/GOAL_BUILD_NAMES";
-import { GOAL_BUILD_NETS } from "../internal/field-and-court/GOAL_BUILD_NETS";
-import { GOAL_BUILD_UNITS } from "../internal/field-and-court/GOAL_BUILD_UNITS";
-
-import { createGoalArchetype } from "../internal/seeded-parameters/createGoalArchetype";
 
 /** Constructs the goal archetype from its recipe. */
 export namespace AutoMovieArchetypeGoal {

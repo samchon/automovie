@@ -1,4 +1,8 @@
-import type { IAutoMovieSurfaceGraphicLayerFeed, IAutoMovieViolationCollector } from "@automovie/interface";
+import type {
+  IAutoMovieSurfaceGraphicLayerFeed,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import type { IAppendFeedLayerContext } from "./IAppendFeedLayerContext";
 
 /**

@@ -7,6 +7,7 @@ import type {
   IAutoMovieRecoveryEpipolarErrorsMeasurement,
   IAutoMovieRecoveryEpipolarModelRefinement,
 } from "@automovie/interface";
+
 import {
   measureRecoveryEpipolarErrors,
 } from "../image-calibration/measureRecoveryEpipolarErrors";
@@ -78,11 +79,7 @@ export function refineRecoveryEpipolarModel(
     fits.push(fit);
     fittedMatrix = fit.fundamental;
     const errors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
-      measureRecoveryEpipolarErrors(
-        fittedMatrix,
-        firstPoints,
-        secondPoints,
-      );
+      measureRecoveryEpipolarErrors(fittedMatrix, firstPoints, secondPoints);
     const next: IAutoMovieRecoveryCameraResidualsScore.IResult =
       scoreRecoveryCameraResiduals(
         errors.map(

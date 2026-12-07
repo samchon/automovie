@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionChain,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { ILeggedSwingFoldBound } from "./ILeggedSwingFoldBound";
 
 /**

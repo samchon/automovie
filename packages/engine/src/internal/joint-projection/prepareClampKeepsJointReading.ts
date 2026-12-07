@@ -1,4 +1,7 @@
-import type { IAutoMovieJointPose, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 /**
  * A reader of whether the clamp left the asked reading as it is on every axis,

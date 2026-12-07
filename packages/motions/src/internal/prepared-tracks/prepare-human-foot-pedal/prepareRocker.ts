@@ -12,11 +12,11 @@ import type {
 
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../foot-support/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
-import { pedalReach } from "./pedalReach";
 import type { IPlacement } from "./IPlacement";
-import type { IPlateFrame } from "./IPlateFrame";
 import type { IPlate } from "./IPlate";
+import type { IPlateFrame } from "./IPlateFrame";
 import type { IRocker } from "./IRocker";
+import { pedalReach } from "./pedalReach";
 
 /**
  * Bind the ball's circle about the heel or ankle. The circle-plane equation is

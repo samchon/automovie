@@ -10,14 +10,14 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 
 /** Bring the free hand to the exact wrist of its prepared grip at the apex. */
 export function prepareHumanOverHeadBrace(

@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
-
 import { createStageTrailHandspikeArchetype } from "../internal/hand-tool-geometry/createStageTrailHandspikeArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Trail Handspike. */

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPreparedJoint, IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedLimb,
+} from "@automovie/interface";
 
 export interface ISwipeTracks {
   arm: IAutoMovieMotionHumanPreparedLimb;

@@ -1,4 +1,9 @@
-import type { IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointRotationFrame, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointRotationFrame,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 export interface ISwingTwistExcludedSwivelsProps {
   /**

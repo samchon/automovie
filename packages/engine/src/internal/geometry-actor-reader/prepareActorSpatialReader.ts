@@ -1,7 +1,7 @@
 import type { IAutoMovieGeometryActorReader } from "@automovie/interface";
 
-import type { IPreparedActorSample } from "./IPreparedActorSample";
 import type { IObjectRows } from "./IObjectRows";
+import type { IPreparedActorSample } from "./IPreparedActorSample";
 import { nodeTransformKeys } from "./nodeTransformKeys";
 import { prepareActorSpatial } from "./prepareActorSpatial";
 import { prepareObjectRows } from "./prepareObjectRows";

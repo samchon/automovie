@@ -17,7 +17,9 @@ export function readHumanLimits(
   > = {};
   for (const bone of context.body.skeleton.bones) {
     if (joints[bone.bone] !== undefined) continue;
-    const constraint: IAutoMovieJointConstraint | null = humanRangeConstraintOf(bone);
+    const constraint: IAutoMovieJointConstraint | null = humanRangeConstraintOf(
+      bone,
+    );
     if (constraint === null) continue;
     joints[bone.bone] = humanRangeConstraintAxes(constraint);
   }

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBase } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBase,
+} from "@automovie/interface";
 
 /** Each hand's grip effector on a ledge. */
 export const GRIP: Readonly<

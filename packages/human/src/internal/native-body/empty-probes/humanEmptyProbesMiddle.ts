@@ -1,8 +1,11 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanConicLoft,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanEmptyProbes } from "../../../generation/AutoMovieHumanEmptyProbes";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanConicLoft } from "@automovie/interface";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanEmptyProbesRound } from "./humanEmptyProbesRound";
-
 
 /**
  * A cutter's probe: the origin of its path at the middle of its fields'

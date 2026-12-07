@@ -1,13 +1,13 @@
 import type {
   IAutoMovieMotionClock,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IStretchHoldClockCompressed } from "./IStretchHoldClockCompressed";
 import { stretchHoldClockCompress } from "./stretchHoldClockCompress";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { stretchHoldInputs } from "./stretchHoldInputs";
 
 /**

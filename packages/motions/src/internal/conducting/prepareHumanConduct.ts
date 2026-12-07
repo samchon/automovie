@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanConduct,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,

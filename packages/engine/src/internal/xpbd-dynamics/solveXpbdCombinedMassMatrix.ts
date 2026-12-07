@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { addXpbdMatrix3 } from "./addXpbdMatrix3";
 import { solveXpbdMatrix3 } from "./solveXpbdMatrix3";
 

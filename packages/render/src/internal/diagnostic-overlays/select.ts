@@ -1,7 +1,8 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import { COLOR } from "./COLOR";
-import { POSSIBLE_COLOR } from "./POSSIBLE_COLOR";
 import type { ICreateInspectionDiagnosticOverlayWitness } from "./ICreateInspectionDiagnosticOverlayWitness";
+import { POSSIBLE_COLOR } from "./POSSIBLE_COLOR";
 
 /**
  * The located error witnesses of the sample's own time, in finding order, with

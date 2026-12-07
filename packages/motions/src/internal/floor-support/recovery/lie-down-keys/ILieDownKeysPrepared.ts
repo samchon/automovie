@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { IFloorEntryStart } from "../../IFloorEntryStart";
 
 /*

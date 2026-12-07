@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { normalize as normalizeQuaternion } from "../rotation/quaternion/normalize";
 
 const EXTREME_LOW: number = 2 ** -511;

@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieSkeleton, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieSkeleton,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import { skeletonRestFrames } from "./skeletonRestFrames";
 
 /** Measure the joint span in metres from rest frames. An empty skeleton spans zero. */

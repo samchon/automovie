@@ -1,16 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-
-import type { IEquineSaddleTreeProps } from "./IEquineSaddleTreeProps";
-import type { IEquineSaddleTreeBar } from "./IEquineSaddleTreeBar";
-import type { IEquineSaddleTreeSection } from "./IEquineSaddleTreeSection";
-
 import { EQUINE_SADDLE_TREE_CHANNEL } from "./EQUINE_SADDLE_TREE_CHANNEL";
 import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
 import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
+import type { IEquineSaddleTreeBar } from "./IEquineSaddleTreeBar";
+import type { IEquineSaddleTreeProps } from "./IEquineSaddleTreeProps";
+import type { IEquineSaddleTreeSection } from "./IEquineSaddleTreeSection";
 
 /**
  * Lay one coarse connected riding saddle on the actual trunk capsule. The
@@ -56,7 +55,11 @@ export function layEquineSaddleTree(
   const sittingBack: IEquineSaddleTreeSection = section(panBack, half, top);
   const sittingFront: IEquineSaddleTreeSection = section(panFront, half, top);
   const twist: IEquineSaddleTreeSection = section(bar, waist, top);
-  const pommelBase: IEquineSaddleTreeSection = section(front - rise, waist, top);
+  const pommelBase: IEquineSaddleTreeSection = section(
+    front - rise,
+    waist,
+    top,
+  );
   function points(station: IEquineSaddleTreeSection): IAutoMovieVector3[] {
     return [-station.half, station.half].flatMap(
       (x: number): IAutoMovieVector3[] => [
@@ -97,11 +100,19 @@ export function layEquineSaddleTree(
   join(
     "saddle-pommel",
     pommelBase,
-    section(front, props.trickGripHalf ?? waist, top + EQUINE_SADDLE_TREE_STOCK.gripRise),
+    section(
+      front,
+      props.trickGripHalf ?? waist,
+      top + EQUINE_SADDLE_TREE_STOCK.gripRise,
+    ),
   );
   join(
     "saddle-cantle",
-    section(rear, EQUINE_SADDLE_TREE_STOCK.gripHalf, top + EQUINE_SADDLE_TREE_STOCK.gripRise),
+    section(
+      rear,
+      EQUINE_SADDLE_TREE_STOCK.gripHalf,
+      top + EQUINE_SADDLE_TREE_STOCK.gripRise,
+    ),
     sittingBack,
   );
 

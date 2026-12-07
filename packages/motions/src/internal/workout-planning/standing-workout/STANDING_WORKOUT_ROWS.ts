@@ -1,25 +1,24 @@
 import type { AutoMovieMotionHumanWorkout } from "../../../exercise/AutoMovieMotionHumanWorkout";
-
 import type { IStandingWorkoutRow } from "./IStandingWorkoutRow";
+import { STANDING_WORKOUT_ARABESQUE } from "./STANDING_WORKOUT_ARABESQUE";
+import { STANDING_WORKOUT_BENT_ROW } from "./STANDING_WORKOUT_BENT_ROW";
+import { STANDING_WORKOUT_BLOCK_CHAMBER } from "./STANDING_WORKOUT_BLOCK_CHAMBER";
 import { STANDING_WORKOUT_BOTH_FEET } from "./STANDING_WORKOUT_BOTH_FEET";
-import { standingWorkoutArms } from "./standingWorkoutArms";
-import { standingWorkoutLegs } from "./standingWorkoutLegs";
-import { standingWorkoutUpright } from "./standingWorkoutUpright";
-import { standingWorkoutPitched } from "./standingWorkoutPitched";
-import { standingWorkoutPair } from "./standingWorkoutPair";
-import { STANDING_WORKOUT_REST } from "./STANDING_WORKOUT_REST";
-import { STANDING_WORKOUT_SQUAT_RACK } from "./STANDING_WORKOUT_SQUAT_RACK";
+import { STANDING_WORKOUT_CHEST_STRETCH } from "./STANDING_WORKOUT_CHEST_STRETCH";
+import { STANDING_WORKOUT_CLEAN_START } from "./STANDING_WORKOUT_CLEAN_START";
+import { STANDING_WORKOUT_CLOSED_HOLD } from "./STANDING_WORKOUT_CLOSED_HOLD";
 import { STANDING_WORKOUT_FRONT_RACK } from "./STANDING_WORKOUT_FRONT_RACK";
 import { STANDING_WORKOUT_GOBLET_RACK } from "./STANDING_WORKOUT_GOBLET_RACK";
 import { STANDING_WORKOUT_GOOD_MORNING_RACK } from "./STANDING_WORKOUT_GOOD_MORNING_RACK";
+import { STANDING_WORKOUT_REST } from "./STANDING_WORKOUT_REST";
 import { STANDING_WORKOUT_ROCK_ARMS } from "./STANDING_WORKOUT_ROCK_ARMS";
-import { STANDING_WORKOUT_CHEST_STRETCH } from "./STANDING_WORKOUT_CHEST_STRETCH";
-import { STANDING_WORKOUT_CLOSED_HOLD } from "./STANDING_WORKOUT_CLOSED_HOLD";
+import { STANDING_WORKOUT_SQUAT_RACK } from "./STANDING_WORKOUT_SQUAT_RACK";
 import { STANDING_WORKOUT_TRICEPS_STRETCH } from "./STANDING_WORKOUT_TRICEPS_STRETCH";
-import { STANDING_WORKOUT_ARABESQUE } from "./STANDING_WORKOUT_ARABESQUE";
-import { STANDING_WORKOUT_BLOCK_CHAMBER } from "./STANDING_WORKOUT_BLOCK_CHAMBER";
-import { STANDING_WORKOUT_BENT_ROW } from "./STANDING_WORKOUT_BENT_ROW";
-import { STANDING_WORKOUT_CLEAN_START } from "./STANDING_WORKOUT_CLEAN_START";
+import { standingWorkoutArms } from "./standingWorkoutArms";
+import { standingWorkoutLegs } from "./standingWorkoutLegs";
+import { standingWorkoutPair } from "./standingWorkoutPair";
+import { standingWorkoutPitched } from "./standingWorkoutPitched";
+import { standingWorkoutUpright } from "./standingWorkoutUpright";
 
 /** The standing rows' provisional clinical angles and cue seconds. */
 export const STANDING_WORKOUT_ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.Standing, IStandingWorkoutRow>> = {

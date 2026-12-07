@@ -1,9 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieCurveMath64 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieCurveMath64,
+} from "@automovie/interface";
 
-import { clone } from "./clone";
 import { add } from "./add";
-import { scale } from "./scale";
+import { clone } from "./clone";
 import { mix } from "./mix";
+import { scale } from "./scale";
 
 /**
  * Subdivide a cubic by de Casteljau at `t`.
@@ -26,10 +29,7 @@ export function split(
     blend(a[1]!, a[2]!),
     blend(a[2]!, a[3]!),
   ];
-  const c: AutoMovieVector3Tuple[] = [
-    blend(b[0]!, b[1]!),
-    blend(b[1]!, b[2]!),
-  ];
+  const c: AutoMovieVector3Tuple[] = [blend(b[0]!, b[1]!), blend(b[1]!, b[2]!)];
   const d: AutoMovieVector3Tuple = blend(c[0]!, c[1]!);
   return [
     [clone(a[0]!), b[0]!, c[0]!, d],

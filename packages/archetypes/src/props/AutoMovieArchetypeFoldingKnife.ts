@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createFoldingKnifeArchetype } from "../internal/hand-tool-geometry/createFoldingKnifeArchetype";
 
 /** Public operations for Auto Movie Archetype Folding Knife. */

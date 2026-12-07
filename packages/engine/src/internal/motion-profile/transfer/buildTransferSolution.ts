@@ -1,9 +1,9 @@
+import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
+import type { IMotionTransferKnot } from "./IMotionTransferKnot";
 import type { IMotionTransferSolution } from "./IMotionTransferSolution";
 import type { MotionTransferControl } from "./MotionTransferControl";
 import type { MotionTransferLimits } from "./MotionTransferLimits";
-import type { IMotionTransferKnot } from "./IMotionTransferKnot";
 import { advanceMotionTransferState } from "./advanceMotionTransferState";
-import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
 
 /** Certify a candidate over each polynomial's complete interval and bind it. */
 export function buildTransferSolution(
@@ -64,7 +64,11 @@ export function buildTransferSolution(
           ];
       for (const turning of extrema) {
         if (turning > 0 && turning < seconds) {
-          const value = advanceMotionTransferState(state, phaseJerk, turning).value;
+          const value = advanceMotionTransferState(
+            state,
+            phaseJerk,
+            turning,
+          ).value;
           minimum = Math.min(minimum, value);
           maximum = Math.max(maximum, value);
         }
@@ -110,7 +114,11 @@ export function buildTransferSolution(
       if (seconds >= arrival) return { ...to };
       const knot = knots.find((item) => seconds < item.end);
       if (!knot) return { ...to };
-      const result = advanceMotionTransferState(knot.state, knot.jerk, seconds - knot.start);
+      const result = advanceMotionTransferState(
+        knot.state,
+        knot.jerk,
+        seconds - knot.start,
+      );
       result.value += from.value;
       return result;
     },

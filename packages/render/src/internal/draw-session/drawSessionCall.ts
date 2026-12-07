@@ -6,9 +6,9 @@ import type {
 
 import type { IAutoMovieRenderDrawPageRequest } from "../../draw/IAutoMovieRenderDrawPageRequest";
 import { decodeDrawPixels } from "../raster-processing/decodeDrawPixels";
-import { boundDrawTask } from "./boundDrawTask";
 import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
 import type { IDrawSession } from "./IDrawSession";
+import { boundDrawTask } from "./boundDrawTask";
 import { observeDrawActivity } from "./observeDrawActivity";
 
 /**

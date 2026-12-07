@@ -1,8 +1,8 @@
 import type { AutoMovieMatrix3Tuple } from "@automovie/interface";
+
+import { HUMAN_SEGMENT_FRAME_IDENTITY } from "../../kinematics/segment-frame/HUMAN_SEGMENT_FRAME_IDENTITY";
 import { HUMAN_F1_PLACEMENT_ARTICULATED } from "./HUMAN_F1_PLACEMENT_ARTICULATED";
 import { HUMAN_F1_PLACEMENT_BOUND } from "./HUMAN_F1_PLACEMENT_BOUND";
-import { HUMAN_SEGMENT_FRAME_IDENTITY } from "../../kinematics/segment-frame/HUMAN_SEGMENT_FRAME_IDENTITY";
-
 
 /**
  * The pose the neutral skin is built at: every articulated joint (`ARTICULATED`) at the identity, its segment's axes parallel to its

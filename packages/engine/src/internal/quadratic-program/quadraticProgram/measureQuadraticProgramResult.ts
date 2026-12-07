@@ -3,6 +3,7 @@ import {
   type IAutoMovieSolveQuadraticKernel,
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
+
 import { addCompensatedProduct } from "../addCompensatedProduct";
 
 const SPLIT_FACTOR: number = 2 ** 27 + 1;

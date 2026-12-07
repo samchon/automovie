@@ -1,53 +1,56 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
-import type { IPrepareQuadrupedPosePrepared } from "./IPrepareQuadrupedPosePrepared";
-import { prepareQuadrupedPose } from "./prepareQuadrupedPose";
-import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
-import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IQuadrupedLimbRange } from "../quadruped-anatomy/IQuadrupedLimbRange";
 import type { IQuadrupedPelvisHip } from "../quadruped-anatomy/IQuadrupedPelvisHip";
+import type { IQuadrupedRootRangeConstraint } from "../quadruped-anatomy/IQuadrupedRootRangeConstraint";
+import type { IQuadrupedRootRangeRelaxed } from "../quadruped-anatomy/IQuadrupedRootRangeRelaxed";
+import type { IQuadrupedScapulaJoint } from "../quadruped-anatomy/IQuadrupedScapulaJoint";
 import { QUADRUPED_PELVIS_BONE } from "../quadruped-anatomy/QUADRUPED_PELVIS_BONE";
+import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
+import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
+import type { QuadrupedScapulaBone } from "../quadruped-anatomy/QuadrupedScapulaBone";
+import { glenoidQuadrupedScapula } from "../quadruped-anatomy/glenoidQuadrupedScapula";
+import { leastQuadrupedScapula } from "../quadruped-anatomy/leastQuadrupedScapula";
+import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
+import { relaxQuadrupedRootRange } from "../quadruped-anatomy/relaxQuadrupedRootRange";
 import { turnQuadrupedPelvis } from "../quadruped-anatomy/turnQuadrupedPelvis";
+import { prepareQuadrupedRestFloor as quadrupedRestFloorPrepare } from "../quadruped-footing/prepareQuadrupedRestFloor";
+import type { IPrepareQuadrupedPosePrepared } from "./IPrepareQuadrupedPosePrepared";
 import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
+import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
+import type { IQuadrupedRidePosePrepared } from "./IQuadrupedRidePosePrepared";
+import type { IQuadrupedRidePoseTypesCarried } from "./IQuadrupedRidePoseTypesCarried";
+import type { IQuadrupedRidePoseTypesSettled } from "./IQuadrupedRidePoseTypesSettled";
+import type { IQuadrupedRideTerminalEnd } from "./IQuadrupedRideTerminalEnd";
+import { QUADRUPED_RIDE_POSE_TYPES_HINDS } from "./QUADRUPED_RIDE_POSE_TYPES_HINDS";
 import type { QuadrupedPosePlanAxial } from "./QuadrupedPosePlanAxial";
 import type { QuadrupedPosePlanGoal } from "./QuadrupedPosePlanGoal";
 import type { QuadrupedPosePlanGoals } from "./QuadrupedPosePlanGoals";
 import type { QuadrupedPosePlanMutableGoals } from "./QuadrupedPosePlanMutableGoals";
-import { prepareQuadrupedRestFloor as quadrupedRestFloorPrepare } from "../quadruped-footing/prepareQuadrupedRestFloor";
-import type { IQuadrupedRidePoseTypesCarried } from "./IQuadrupedRidePoseTypesCarried";
-import type { IQuadrupedRidePoseTypesSettled } from "./IQuadrupedRidePoseTypesSettled";
-import { QUADRUPED_RIDE_POSE_TYPES_HINDS } from "./QUADRUPED_RIDE_POSE_TYPES_HINDS";
 import type { QuadrupedRidePoseTypesTarget } from "./QuadrupedRidePoseTypesTarget";
 import type { QuadrupedRidePoseTypesTargets } from "./QuadrupedRidePoseTypesTargets";
-import type { IQuadrupedRideTerminalEnd } from "./IQuadrupedRideTerminalEnd";
 import type { QuadrupedRideTerminalBinding } from "./QuadrupedRideTerminalBinding";
-import { ofQuadrupedRideTerminal } from "./ofQuadrupedRideTerminal";
-import { moveQuadrupedRigDelta } from "./moveQuadrupedRigDelta";
 import { betweenQuadrupedRigDelta } from "./betweenQuadrupedRigDelta";
-import type { IQuadrupedRootRangeConstraint } from "../quadruped-anatomy/IQuadrupedRootRangeConstraint";
-import type { IQuadrupedRootRangeRelaxed } from "../quadruped-anatomy/IQuadrupedRootRangeRelaxed";
-import { relaxQuadrupedRootRange } from "../quadruped-anatomy/relaxQuadrupedRootRange";
-import type { IQuadrupedScapulaJoint } from "../quadruped-anatomy/IQuadrupedScapulaJoint";
-import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
-import type { QuadrupedScapulaBone } from "../quadruped-anatomy/QuadrupedScapulaBone";
-import { glenoidQuadrupedScapula } from "../quadruped-anatomy/glenoidQuadrupedScapula";
-import { leastQuadrupedScapula } from "../quadruped-anatomy/leastQuadrupedScapula";
 import { chooseQuadrupedBodyRoot } from "./chooseQuadrupedBodyRoot";
-
-import type { IQuadrupedRidePosePrepared } from "./IQuadrupedRidePosePrepared";
-import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
+import { moveQuadrupedRigDelta } from "./moveQuadrupedRigDelta";
+import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
+import { ofQuadrupedRideTerminal } from "./ofQuadrupedRideTerminal";
+import { prepareQuadrupedPose } from "./prepareQuadrupedPose";
 
 /**
  * Prepare lengths, terminal solids, carrier policy and shared FK once.
@@ -488,8 +491,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       const joint: IQuadrupedScapulaJoint | undefined =
         target.constraint.scapula;
       const blade: QuadrupedScapulaBone | undefined = target.blade;
-      if (joint === undefined || blade === undefined)
-        return target.attachment;
+      if (joint === undefined || blade === undefined) return target.attachment;
       const angle: number = leastQuadrupedScapula(
         joint,
         target.constraint.goal,
@@ -523,10 +525,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     return moveQuadrupedRigDelta(
       contact.frame,
       contact.bone,
-      betweenQuadrupedRigDelta(
-        neutral.frames,
-        body(goals, nod, preferredRoot),
-      ),
+      betweenQuadrupedRigDelta(neutral.frames, body(goals, nod, preferredRoot)),
       id,
     );
   }

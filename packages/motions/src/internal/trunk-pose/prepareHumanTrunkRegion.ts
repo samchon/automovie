@@ -4,9 +4,9 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { prepareHumanTrunkBones } from "../body-kinematics/prepareHumanTrunkBones";
 import type { IHumanTrunkRegionInput } from "./IHumanTrunkRegionInput";
 import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
-import { prepareHumanTrunkBones } from "../body-kinematics/prepareHumanTrunkBones";
 import { prepareHumanTrunkSurfaceOf } from "./prepareHumanTrunkSurfaceOf";
 
 /**

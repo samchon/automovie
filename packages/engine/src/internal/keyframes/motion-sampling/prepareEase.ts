@@ -1,4 +1,5 @@
 import type { AutoMovieEasing } from "@automovie/interface";
+
 import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 
 /**

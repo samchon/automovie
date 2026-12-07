@@ -1,7 +1,7 @@
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
-import { decomposeFiniteBinary64 } from "./binary64Operations/decomposeFiniteBinary64";
 import type { IBinary64SumProductsSignProduct } from "./IBinary64SumProductsSignProduct";
+import { decomposeFiniteBinary64 } from "./binary64Operations/decomposeFiniteBinary64";
 
 /**
  * Return the exact sign of a sum of products of finite binary64 factors.

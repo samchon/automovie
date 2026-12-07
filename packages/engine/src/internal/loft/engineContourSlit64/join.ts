@@ -1,9 +1,9 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { add } from "../../curve/engineCurveMath64/add";
 import { scale } from "../../curve/engineCurveMath64/scale";
 import { sub } from "../../curve/engineCurveMath64/sub";
-import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { closest } from "./closest";
 
 /**

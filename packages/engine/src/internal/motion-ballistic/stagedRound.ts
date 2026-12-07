@@ -1,6 +1,11 @@
-import type { IAutoMovieSceneNode, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieSceneNode,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { IStagedRoundLookup } from "./IStagedRoundLookup";
 import type { IStagedRoundShape } from "./IStagedRoundShape";
 

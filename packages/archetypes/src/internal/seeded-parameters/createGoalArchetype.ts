@@ -1,16 +1,10 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { IArchetypeDispatch } from "./IArchetypeDispatch";
-
 import { AutoMovieArchetypeBasketballHoop } from "../../sport/AutoMovieArchetypeBasketballHoop";
-
 import { AutoMovieArchetypeFieldGoal } from "../../sport/AutoMovieArchetypeFieldGoal";
-
-import { AutoMovieArchetypeTennisNet } from "../../sport/AutoMovieArchetypeTennisNet";
-
-import { AutoMovieArchetypeVolleyballNet } from "../../sport/AutoMovieArchetypeVolleyballNet";
-
 import { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import { AutoMovieArchetypeTennisNet } from "../../sport/AutoMovieArchetypeTennisNet";
+import { AutoMovieArchetypeVolleyballNet } from "../../sport/AutoMovieArchetypeVolleyballNet";
+import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 
 /** Reads a saved goal recipe using its canonical producer. */
 export function createGoalArchetype(

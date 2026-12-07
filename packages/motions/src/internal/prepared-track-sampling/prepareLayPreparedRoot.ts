@@ -11,14 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { GIMBAL } from "../body-kinematics/human-posture-heading-angles/GIMBAL";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
-import { GIMBAL } from "../body-kinematics/human-posture-heading-angles/GIMBAL";
+import type { Heading } from "./prepare-lay-prepared-root/Heading";
 import { prepareCarryPreparedFrame } from "./prepareCarryPreparedFrame";
 import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
-import type { Heading } from "./prepare-lay-prepared-root/Heading";
 
 /**
  * Place the posture's root, or move and turn it about its own place.

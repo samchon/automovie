@@ -10,22 +10,22 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import type { CastRole } from "./motion-human-bearing-couple/CastRole";
+import type { ICast } from "./motion-human-bearing-couple/ICast";
+import type { ICoupled } from "./motion-human-bearing-couple/ICoupled";
+import type { IMember } from "./motion-human-bearing-couple/IMember";
+import type { IMembers } from "./motion-human-bearing-couple/IMembers";
+import type { IWindow } from "./motion-human-bearing-couple/IWindow";
+import { bearer } from "./motion-human-bearing-couple/bearer";
+import { borne } from "./motion-human-bearing-couple/borne";
 import { clasps } from "./motion-human-bearing-couple/clasps";
+import { kind } from "./motion-human-bearing-couple/kind";
+import { ordered } from "./motion-human-bearing-couple/ordered";
+import { prepareWeight } from "./motion-human-bearing-couple/prepareWeight";
+import { reader } from "./motion-human-bearing-couple/reader";
 import { rested } from "./motion-human-bearing-couple/rested";
 import { seated } from "./motion-human-bearing-couple/seated";
-import type { IWindow } from "./motion-human-bearing-couple/IWindow";
-import { ordered } from "./motion-human-bearing-couple/ordered";
-import type { ICast } from "./motion-human-bearing-couple/ICast";
-import type { CastRole } from "./motion-human-bearing-couple/CastRole";
-import type { IMember } from "./motion-human-bearing-couple/IMember";
-import { reader } from "./motion-human-bearing-couple/reader";
-import type { IMembers } from "./motion-human-bearing-couple/IMembers";
 import { solved } from "./motion-human-bearing-couple/solved";
-import { kind } from "./motion-human-bearing-couple/kind";
-import type { ICoupled } from "./motion-human-bearing-couple/ICoupled";
-import { borne } from "./motion-human-bearing-couple/borne";
-import { bearer } from "./motion-human-bearing-couple/bearer";
-import { prepareWeight } from "./motion-human-bearing-couple/prepareWeight";
 
 /**
  * One role of a body borne on others, the body of

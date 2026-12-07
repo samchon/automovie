@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionVehicle } from "@automovie/interface";
 
-import { shortRadiusReason } from "./shortRadiusReason";
 import { readAckermannSteer } from "./readAckermannSteer";
+import { shortRadiusReason } from "./shortRadiusReason";
 
 /**
  * Steer a four-wheeled vehicle's front wheels so its trajectory point follows a

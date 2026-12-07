@@ -2,9 +2,9 @@ import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanGloveMaterialKey } from "../../glove-fit/IHumanGloveMaterialKey";
-import { refuse } from "./refuse";
-import type { IGloveInterval } from "./IGloveInterval";
 import type { IBodyEnvelope } from "./IBodyEnvelope";
+import type { IGloveInterval } from "./IGloveInterval";
+import { refuse } from "./refuse";
 
 /** Each moving face stays in the box of its two endpoint triangles. */
 export function prepareGloveFaces(

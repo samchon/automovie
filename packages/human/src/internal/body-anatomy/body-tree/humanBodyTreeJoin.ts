@@ -1,4 +1,9 @@
-import type { IAutoMovieConstructionJoin, IAutoMovieConstructionNode, IAutoMovieHumanBodyTree } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionJoin,
+  IAutoMovieConstructionNode,
+  IAutoMovieHumanBodyTree,
+} from "@automovie/interface";
+
 import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../../construction/construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
 
 /**

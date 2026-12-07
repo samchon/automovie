@@ -7,12 +7,12 @@ import type {
 
 import type { IHumanBodyFitRowsReading } from "../IHumanBodyFitRowsReading";
 import type { IHumanBodyFitRowsStep } from "../IHumanBodyFitRowsStep";
+import { prepareHumanFitBalanceVelocities } from "../balance/prepareHumanFitBalanceVelocities";
 import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
 import { humanFitGoalsDirections } from "./humanFitGoalsDirections";
-import { prepareHumanFitBalanceVelocities } from "../balance/prepareHumanFitBalanceVelocities";
-import { prepareHumanFitGoalsSlopes } from "./prepareHumanFitGoalsSlopes";
 import type { Equal } from "./prepare-human-fit-goals-rows/Equal";
 import { hold } from "./prepare-human-fit-goals-rows/hold";
+import { prepareHumanFitGoalsSlopes } from "./prepareHumanFitGoalsSlopes";
 
 /**
  * The angle and centre equalities, appended using the row owner's builder.

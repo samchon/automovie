@@ -3,8 +3,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { ofConvexCellArchetype } from "../path-clearance/ofConvexCellArchetype";
-import { addArchetypeBuilderPart } from "./addArchetypeBuilderPart";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
+import { addArchetypeBuilderPart } from "./addArchetypeBuilderPart";
 
 /** Place an admitted convex cell and retain its geometry for later reads. */
 export function appendArchetypeConvexCell(
@@ -16,6 +16,13 @@ export function appendArchetypeConvexCell(
 ): void {
   const cell: AutoMovieArchetypeConvexCell.ICell =
     "geometry" in points ? points : ofConvexCellArchetype(points);
-  addArchetypeBuilderPart(inventory, id, cell.geometry, at, options?.rotation, options);
+  addArchetypeBuilderPart(
+    inventory,
+    id,
+    cell.geometry,
+    at,
+    options?.rotation,
+    options,
+  );
   inventory.cells.set(id, cell);
 }

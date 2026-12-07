@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeKerb } from "../../architecture/AutoMovieArchetypeKerb";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { KERB_HB2 } from "./KERB_HB2";
 import { KERB_IRC } from "./KERB_IRC";
 import { KERB_UPSTAND } from "./KERB_UPSTAND";
@@ -15,21 +15,9 @@ export const KERB_BANDS: Readonly<
   >
 > = {
   kerb: {
-    height: AutoMovieArchetypeBand.metres(
-      0.1,
-      0.15,
-      KERB_UPSTAND,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      0.125,
-      0.125,
-      KERB_HB2,
-    ),
-    length: AutoMovieArchetypeBand.metres(
-      0.915,
-      0.915,
-      KERB_HB2,
-    ),
+    height: AutoMovieArchetypeBand.metres(0.1, 0.15, KERB_UPSTAND),
+    depth: AutoMovieArchetypeBand.metres(0.125, 0.125, KERB_HB2),
+    length: AutoMovieArchetypeBand.metres(0.915, 0.915, KERB_HB2),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       72,

@@ -1,9 +1,13 @@
 import { AutoMovieEngineViewParallelAxis } from "@automovie/engine";
-import type { IAutoMovieHumanSourceDefinition, IAutoMovieHumanToePart, IAutoMovieViewPart } from "@automovie/interface";
-import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
-import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
-import { humanToePartSource } from "./humanToePartSource";
+import type {
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanToePart,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
+import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
+import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
+import { humanToePartSource } from "./humanToePartSource";
 
 /**
  * Prepare the actual original once, leaving realization to the caller.
@@ -19,7 +23,9 @@ import { humanToePartSource } from "./humanToePartSource";
 export function humanToePartDefine(
   input: IAutoMovieHumanToePart.IInput,
 ): IAutoMovieHumanToePart.IDefinition {
-  const declaration: IAutoMovieHumanToePart.ISourceResult = humanToePartSource(input);
+  const declaration: IAutoMovieHumanToePart.ISourceResult = humanToePartSource(
+    input,
+  );
   if (!declaration.success) {
     const { success: _success, ...failure } = declaration;
     return failure;

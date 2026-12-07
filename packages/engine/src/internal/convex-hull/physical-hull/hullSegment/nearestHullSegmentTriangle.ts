@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { combineHullSegmentSimplex } from "./combineHullSegmentSimplex";
-import { copyHullSegmentSimplex } from "./copyHullSegmentSimplex";
 import type { IHullSegmentSimplex } from "./IHullSegmentSimplex";
 import type { IHullSegmentVertex } from "./IHullSegmentVertex";
 import type { IHullSegmentWorkspace } from "./IHullSegmentWorkspace";
+import { combineHullSegmentSimplex } from "./combineHullSegmentSimplex";
+import { copyHullSegmentSimplex } from "./copyHullSegmentSimplex";
 import { isolateHullSegmentVertex } from "./isolateHullSegmentVertex";
 import { keepHullSegmentVertex } from "./keepHullSegmentVertex";
 import { nearestHullSegmentEdge } from "./nearestHullSegmentEdge";

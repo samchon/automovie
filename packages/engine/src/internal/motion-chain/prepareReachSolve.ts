@@ -2,10 +2,10 @@ import type { IAutoMovieMotionChain } from "@automovie/interface";
 
 import type { IReacher } from "./IReacher";
 import type { ISolve } from "./ISolve";
+import { prepareCcd } from "./prepareCcd";
+import { prepareFabrik } from "./prepareFabrik";
 import { prepareSingle } from "./prepareSingle";
 import { prepareTwoBone } from "./prepareTwoBone";
-import { prepareFabrik } from "./prepareFabrik";
-import { prepareCcd } from "./prepareCcd";
 
 /**
  * Prepare the point solved alone by the chain's solver; a one-link chain by its

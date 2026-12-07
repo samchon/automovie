@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedBone, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** Read the rigid world frame from a resolved bone. */
 export function readPosedBoneRigidFrame(bone: IAutoMovieResolvedBone): IAutoMovieRigidTransform {

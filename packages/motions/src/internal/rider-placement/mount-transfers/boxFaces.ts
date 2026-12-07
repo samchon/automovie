@@ -1,6 +1,10 @@
-import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
 import { PREPARE_MOUNT_SEAT_BOX_AXES } from "./PREPARE_MOUNT_SEAT_BOX_AXES";
 
 /**

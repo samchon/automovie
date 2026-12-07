@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanGrip } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanGrip,
+} from "@automovie/interface";
+
 import { HUMAN_GRIP_CLOSING } from "../../grasp/HUMAN_GRIP_CLOSING";
 import { prepareHumanGripBones } from "../../pickup/prepareHumanGripBones";
 

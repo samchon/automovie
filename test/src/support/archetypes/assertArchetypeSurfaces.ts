@@ -1,7 +1,6 @@
-import { assert } from "../unit";
-
 import type { AutoMovieArchetype } from "../../../../packages/archetypes/src/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFriction } from "../../../../packages/archetypes/src/core/AutoMovieArchetypeFriction";
+import { assert } from "../unit";
 
 /**
  * Assert each named part's declared surface material and the body's resting

@@ -1,7 +1,10 @@
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 
+import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 
 /**
  * Phase on the hand's star of the arm's phase zero. The tube's phase runs from

@@ -1,4 +1,10 @@
-import type { IAutoMovieFitSubdivisionDomain, IAutoMovieFitSubdivisionRegions, IAutoMovieSubdivisionCage, IAutoMovieSubdivisionLevel } from "@automovie/interface";
+import type {
+  IAutoMovieFitSubdivisionDomain,
+  IAutoMovieFitSubdivisionRegions,
+  IAutoMovieSubdivisionCage,
+  IAutoMovieSubdivisionLevel,
+} from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
 import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";

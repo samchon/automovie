@@ -1,28 +1,45 @@
-import type { IAutoMovieBuiltEnvironment, IAutoMovieBuiltSpace, IAutoMovieDeriveDrawing, IAutoMovieDrawing, IAutoMovieDrawingAnnotation, IAutoMovieDrawingAnnotationSpec, IAutoMovieDrawingDesignIndex, IAutoMovieDrawingDimension, IAutoMovieDrawingDimensionSpec, IAutoMovieDrawingFeatureResolution, IAutoMovieDrawingFrame, IAutoMovieDrawingGap, IAutoMovieDrawingOpeningMark, IAutoMovieDrawingRegion, IAutoMovieDrawingView, IAutoMovieValidation } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltSpace,
+  IAutoMovieDeriveDrawing,
+  IAutoMovieDrawing,
+  IAutoMovieDrawingAnnotation,
+  IAutoMovieDrawingAnnotationSpec,
+  IAutoMovieDrawingDesignIndex,
+  IAutoMovieDrawingDimension,
+  IAutoMovieDrawingDimensionSpec,
+  IAutoMovieDrawingFeatureResolution,
+  IAutoMovieDrawingFrame,
+  IAutoMovieDrawingGap,
+  IAutoMovieDrawingOpeningMark,
+  IAutoMovieDrawingRegion,
+  IAutoMovieDrawingView,
+  IAutoMovieValidation,
+} from "@automovie/interface";
 
-import type { IDeriveDrawingDrafted } from "./IDeriveDrawingDrafted";
-import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
-import { DRAWING_FIXED_GAPS } from "./DRAWING_FIXED_GAPS";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { dimensionOf } from "./dimensionOf";
+import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
+import { validateBuiltEnvironment } from "../built-environment-validation/validateBuiltEnvironment";
+import { drawingPartDemand } from "../drawing-design/drawingPartDemand";
+import { indexDrawingDesign } from "../drawing-design/indexDrawingDesign";
+import { openingFillElements } from "../drawing-design/openingFillElements";
+import { visibleOpenings } from "../drawing-design/visibleOpenings";
+import { resolveDrawingFeature } from "../drawing-feature/resolveDrawingFeature";
 import { draftDrawingLines } from "../drawing-linework/draftDrawingLines";
 import { drawingExtent } from "../drawing-projection/drawingExtent";
 import { drawingFrame } from "../drawing-projection/drawingFrame";
 import { drawingHasCut } from "../drawing-projection/drawingHasCut";
 import { drawingIncludedSpaces } from "../drawing-projection/drawingIncludedSpaces";
-import { drawingPartDemand } from "../drawing-design/drawingPartDemand";
-import { indexDrawingDesign } from "../drawing-design/indexDrawingDesign";
-import { markOpenings } from "./markOpenings";
-import { openingFillElements } from "../drawing-design/openingFillElements";
 import { projectDrawingPoint } from "../drawing-projection/projectDrawingPoint";
-import { requireUniqueIds } from "./requireUniqueIds";
-import { resolveDrawingFeature } from "../drawing-feature/resolveDrawingFeature";
 import { roundDrawingPoint } from "../drawing-rounding/roundDrawingPoint";
 import { roundDrawingVector } from "../drawing-rounding/roundDrawingVector";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { DRAWING_FIXED_GAPS } from "./DRAWING_FIXED_GAPS";
+import type { IDeriveDrawingDrafted } from "./IDeriveDrawingDrafted";
+import { dimensionOf } from "./dimensionOf";
+import { markOpenings } from "./markOpenings";
+import { requireUniqueIds } from "./requireUniqueIds";
 import { sectionRegions } from "./sectionRegions";
-import { visibleOpenings } from "../drawing-design/visibleOpenings";
-import { validateBuiltEnvironment } from "../built-environment-validation/validateBuiltEnvironment";
 
 export function deriveDrawing(
   props: IAutoMovieDeriveDrawing.IProps,
@@ -32,11 +49,9 @@ export function deriveDrawing(
     view,
   }: { environment: IAutoMovieBuiltEnvironment; view: IAutoMovieDrawingView } =
     props;
-  const validated: IAutoMovieValidation = validateBuiltEnvironment(
-    {
-      environment,
-    },
-  );
+  const validated: IAutoMovieValidation = validateBuiltEnvironment({
+    environment,
+  });
   if (validated.success === false) {
     const first: (typeof validated.violations)[number] =
       validated.violations[0]!;
@@ -48,10 +63,7 @@ export function deriveDrawing(
   requireUniqueIds(view, "annotation", view.annotations);
   const frame: IAutoMovieDrawingFrame = drawingFrame(view);
   const cut: boolean = drawingHasCut(view.projection);
-  const spaces: Set<string> | null = drawingIncludedSpaces(
-    environment,
-    view,
-  );
+  const spaces: Set<string> | null = drawingIncludedSpaces(environment, view);
   const drawn = (kind: string, space: string | null): boolean =>
     (view.elementKinds.length === 0 || view.elementKinds.includes(kind)) &&
     (spaces === null || (space !== null && spaces.has(space)));
@@ -160,12 +172,8 @@ export function deriveDrawing(
       remedy:
         "read the note's position as an anchor and measure the set text in whatever renders it; the drawing's extent holds every note's anchor and not necessarily its last letter",
     });
-  gaps.sort(
-    (left: IAutoMovieDrawingGap, right: IAutoMovieDrawingGap): number =>
-      compareCodeUnits(
-        left.subject,
-        right.subject,
-      ),
+  gaps.sort((left: IAutoMovieDrawingGap, right: IAutoMovieDrawingGap): number =>
+    compareCodeUnits(left.subject, right.subject),
   );
 
   const drawing: Omit<IAutoMovieDrawing, "digest"> = {

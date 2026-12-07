@@ -1,6 +1,6 @@
+import type { IHumanMinimumJerkSplineCyclicRow as IRow } from "./IHumanMinimumJerkSplineCyclicRow";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineCyclicBlocked as blocked } from "./humanMinimumJerkSplineCyclicBlocked";
-import type { IHumanMinimumJerkSplineCyclicRow as IRow } from "./IHumanMinimumJerkSplineCyclicRow";
 
 /**
  * Each via point's velocity and acceleration on the periodic minimum-jerk

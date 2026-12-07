@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { prepareMotionMannerSpanFactor } from "./prepareMotionMannerSpanFactor";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { motionClockStretch } from "./motionClockStretch";
+import { prepareMotionMannerSpanFactor } from "./prepareMotionMannerSpanFactor";
 
 /**
  * A clock performed in a manner: the holds stretched by the hold factor, the

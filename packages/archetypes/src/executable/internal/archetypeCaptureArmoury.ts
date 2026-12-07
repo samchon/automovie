@@ -26,8 +26,8 @@ import { AutoMovieArchetypeStageStockBowProp } from "../../weapons/AutoMovieArch
 import { AutoMovieArchetypeStageStoneProp } from "../../weapons/AutoMovieArchetypeStageStoneProp";
 import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
 /**
  * The capture catalog's armoury: the firearms, their holsters and magazines,

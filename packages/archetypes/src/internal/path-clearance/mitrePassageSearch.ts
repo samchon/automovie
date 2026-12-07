@@ -1,4 +1,8 @@
-import type { IAutoMovieProfilePoint, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieProfilePoint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { offsetPlanarMiter } from "./offsetPlanarMiter";
 
 /**
@@ -45,15 +49,13 @@ export function mitrePassageSearch(
       y: -(to.x - from.x) / length,
     };
   }
-  return hull.map(
-    (vertex: IAutoMovieVector3, k: number): IAutoMovieVector3 => {
-      const corner: IAutoMovieProfilePoint = offsetPlanarMiter(
-        { x: vertex.x, y: vertex.z },
-        normal((k + hull.length - 1) % hull.length),
-        normal(k),
-        distance,
-      );
-      return { x: corner.x, y: 0, z: corner.y };
-    },
-  );
+  return hull.map((vertex: IAutoMovieVector3, k: number): IAutoMovieVector3 => {
+    const corner: IAutoMovieProfilePoint = offsetPlanarMiter(
+      { x: vertex.x, y: vertex.z },
+      normal((k + hull.length - 1) % hull.length),
+      normal(k),
+      distance,
+    );
+    return { x: corner.x, y: 0, z: corner.y };
+  });
 }

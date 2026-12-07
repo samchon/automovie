@@ -1,11 +1,17 @@
 import { AutoMovieEngineFilmShading } from "@automovie/engine";
-import type { IAutoMovieIrradianceProbe, IAutoMovieIrradianceVolume, IAutoMovieProjectIrradianceProbe, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieIrradianceProbe,
+  IAutoMovieIrradianceVolume,
+  IAutoMovieProjectIrradianceProbe,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import * as THREE from "three";
-import type { IBakeFilmProbesImplementationProps } from "./IBakeFilmProbesImplementationProps";
+
 import { FACE } from "./FACE";
 import { FACES } from "./FACES";
-import type { IFace } from "./IFace";
 import type { IBakeFilmProbesImplementationPrior } from "./IBakeFilmProbesImplementationPrior";
+import type { IBakeFilmProbesImplementationProps } from "./IBakeFilmProbesImplementationProps";
+import type { IFace } from "./IFace";
 
 /**
  * Bake a film's irradiance probes: for each grid point of `probes`, draw the

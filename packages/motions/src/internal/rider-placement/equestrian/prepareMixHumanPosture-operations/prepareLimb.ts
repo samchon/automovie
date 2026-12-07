@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
+
 import { prepareMove } from "./prepareMove";
 
 /**

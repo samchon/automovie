@@ -2,8 +2,8 @@ import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
 import type { IStop } from "./IStop";
-import { prepareStop } from "./prepareStop";
 import { prepareRefine } from "./prepareRefine";
+import { prepareStop } from "./prepareStop";
 
 /**
  * The route's knots, halved between until the quarters lie on the chord

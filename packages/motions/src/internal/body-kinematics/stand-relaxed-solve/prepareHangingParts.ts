@@ -1,22 +1,23 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
-  AutoMovieHumanoidBone,
 } from "@automovie/interface";
-import type {
-  prepareHumanDigitColliders,
-} from "../../hand-kinematics/prepareHumanDigitColliders";
-import type { IHangingParts } from "./IHangingParts";
-import { below } from "./below";
-import type {
-  PlaceHumanDigitColliders,
-} from "../../hand-kinematics/PlaceHumanDigitColliders";
-import {
-  prepareHumanDigitHanging,
-} from "../../hand-kinematics/prepareHumanDigitHanging";
+
 import type {
   IHumanDigitColliderPlacement,
 } from "../../hand-kinematics/IHumanDigitColliderPlacement";
+import type {
+  PlaceHumanDigitColliders,
+} from "../../hand-kinematics/PlaceHumanDigitColliders";
+import type {
+  prepareHumanDigitColliders,
+} from "../../hand-kinematics/prepareHumanDigitColliders";
+import {
+  prepareHumanDigitHanging,
+} from "../../hand-kinematics/prepareHumanDigitHanging";
+import type { IHangingParts } from "./IHangingParts";
+import { below } from "./below";
 
 /**
  * The first candidate split into the bones the upper arms carry and the rest:

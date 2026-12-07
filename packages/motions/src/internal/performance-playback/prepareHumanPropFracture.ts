@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanObject, IAutoMovieMotionHumanPropFracture, IAutoMovieInteractionEvent, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieInteractionEvent,
+  IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanPropFracture,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IHumanPropFractureDetachedItem } from "./prepare-human-prop-fracture/IHumanPropFractureDetachedItem";
 import { prepareFlight } from "./prepare-human-prop-fracture/prepareFlight";

@@ -1,15 +1,16 @@
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanLimb,
+  AutoMovieHumanSide,
 } from "@automovie/interface";
-import type { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
+
 import type {
   prepareHumanFootSockets,
 } from "../../foot-support/prepareHumanFootSockets";
-import type { IHumanPoseBones } from "../IHumanPoseBones";
 import type {
   IPlan as IStepOverPathPlan,
 } from "../../foot-support/step-over-path/IPlan";
+import type { IHumanPoseBones } from "../IHumanPoseBones";
+import type { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
 
 /** A swinging leg's timing and sole observation. */
 export interface ILeg {

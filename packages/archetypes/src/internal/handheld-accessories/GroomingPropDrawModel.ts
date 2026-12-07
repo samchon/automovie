@@ -1,5 +1,5 @@
-import type { IGroomingPropDrawKindModels } from "./IGroomingPropDrawKindModels";
 import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
+import type { IGroomingPropDrawKindModels } from "./IGroomingPropDrawKindModels";
 
 /**
  * Recorded Alltub diameter identifiers and the Edwin Jagger and Gillette

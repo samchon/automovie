@@ -1,16 +1,17 @@
 import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
-import type { IDigitTaskDescentProps } from "./IDigitTaskDescentProps";
-import type { IDigitTaskDescentResult } from "./IDigitTaskDescentResult";
-import type { IDigitTaskDescentReading } from "./IDigitTaskDescentReading";
+
 import { prepareDenseSolver } from "../../dense-linear-algebra/prepareDenseSolver";
 import { solveDenseSystem } from "../../dense-linear-algebra/solveDenseSystem";
+import type { IDigitTaskDescentProps } from "./IDigitTaskDescentProps";
+import type { IDigitTaskDescentReading } from "./IDigitTaskDescentReading";
+import type { IDigitTaskDescentResult } from "./IDigitTaskDescentResult";
+import type { ILinearization } from "./ILinearization";
+import { TAU } from "./TAU";
+import { damped } from "./damped";
+import { gram } from "./gram";
 import { prepareJacobian } from "./prepareJacobian";
 import { squared } from "./squared";
-import { gram } from "./gram";
 import { times } from "./times";
-import { damped } from "./damped";
-import { TAU } from "./TAU";
-import type { ILinearization } from "./ILinearization";
 
 /**
  * Prepare the digit task-priority descent and retain the actual primary

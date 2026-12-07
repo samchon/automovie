@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidMesh,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { solidMeshWriteEmit } from "../internal/solid-mesh/solidMeshWriteEmit";
 import { solidMeshWriteFacing } from "../internal/solid-mesh/solidMeshWriteFacing";

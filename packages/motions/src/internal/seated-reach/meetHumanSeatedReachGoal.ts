@@ -1,5 +1,11 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanSeatedReach, IAutoMovieMotionMeetingRole, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanSeatedReach,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IGoal } from "./meet-human-seated-reach-goal/IGoal";
 import { readHumanSeatedReachJointRooms } from "./readHumanSeatedReachJointRooms";
 import { readHumanSeatedReachResolution } from "./readHumanSeatedReachResolution";
@@ -42,7 +48,10 @@ export function meetHumanSeatedReachGoal<Side extends IGoal, Result = IAutoMovie
   const chains: [
     IAutoMovieMotionHumanSeatedReach.IJoint[],
     IAutoMovieMotionHumanSeatedReach.IJoint[],
-  ] = [readHumanSeatedReachJointRooms(roles[0]), readHumanSeatedReachJointRooms(roles[1])];
+  ] = [
+    readHumanSeatedReachJointRooms(roles[0]),
+    readHumanSeatedReachJointRooms(roles[1]),
+  ];
   const first: (ratio: number) => IAutoMovieVector3 = readHumanSeatedReachShoulder(
     roles[0],
     chains[0],

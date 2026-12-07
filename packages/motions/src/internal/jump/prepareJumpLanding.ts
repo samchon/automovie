@@ -1,5 +1,11 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";

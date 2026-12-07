@@ -1,14 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypePuck } from "../../sport/AutoMovieArchetypePuck";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { contactsBallBuild } from "./contactsBallBuild";
 import { drawBallBuild } from "./drawBallBuild";
-
-import { AutoMovieArchetypePuck } from "../../sport/AutoMovieArchetypePuck";
 
 /** An ice hockey puck with a radial playing rim and upper surface. */
 export function createPuckArchetype(

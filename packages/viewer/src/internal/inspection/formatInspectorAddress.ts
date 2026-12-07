@@ -15,16 +15,6 @@ const READABLE: ReadonlyMap<string, string> = new Map<string, string>([
 ]);
 
 /**
- * `encodeURIComponent` with the readable separators put back.
- */
-function escape(text: string): string {
-  return encodeURIComponent(text).replace(
-    /%2C|%3A|%3B|%2F|%40|%3D/gu,
-    (code: string): string => READABLE.get(code)!,
-  );
-}
-
-/**
  * Format a capture plan request as query text that keeps the grammar's
  * separators readable.
  *
@@ -39,4 +29,14 @@ export function formatInspectorAddress(
       value === "" ? escape(key) : `${escape(key)}=${escape(value)}`,
     )
     .join("&");
+}
+
+/**
+ * `encodeURIComponent` with the readable separators put back.
+ */
+function escape(text: string): string {
+  return encodeURIComponent(text).replace(
+    /%2C|%3A|%3B|%2F|%40|%3D/gu,
+    (code: string): string => READABLE.get(code)!,
+  );
 }

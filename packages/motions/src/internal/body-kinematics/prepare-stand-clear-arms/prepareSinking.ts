@@ -1,17 +1,15 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieClampPose,
-  IAutoMoviePose,
   IAutoMovieJointPose,
-  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { ISinks } from "./ISinks";
-import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
-import { preparePoseBones } from "../preparePoseBones";
+
 import type {
   PlaceHumanDigitColliders,
 } from "../../hand-kinematics/PlaceHumanDigitColliders";
@@ -21,7 +19,10 @@ import {
 import {
   prepareReadHumanDigitDepth,
 } from "../../hand-kinematics/prepareReadHumanDigitDepth";
+import { preparePoseBones } from "../preparePoseBones";
+import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
 import { DIGIT } from "./DIGIT";
+import type { ISinks } from "./ISinks";
 
 /**
  * The digit-depth reader of a stance: resolved once, a candidate re-clamping

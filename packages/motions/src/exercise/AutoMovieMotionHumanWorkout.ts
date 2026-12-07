@@ -9,12 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { prepareWorkoutDance } from "../internal/dance-choreography/prepareWorkoutDance";
+import { prepareFloorWorkoutHold } from "../internal/workout-planning/prepareFloorWorkoutHold";
 import { prepareMountainPose } from "../internal/workout-planning/prepareMountainPose";
 import { prepareStandingWorkout } from "../internal/workout-planning/prepareStandingWorkout";
-import { prepareFloorWorkoutHold } from "../internal/workout-planning/prepareFloorWorkoutHold";
-import type { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
 import { workoutDeadHang } from "../internal/workout/workoutDeadHang";
 import { workoutHangRings } from "../internal/workout/workoutHangRings";
+import type { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
 
 /** Standing workouts, staged floor holds and fixed apparatus hangs. */
 export namespace AutoMovieMotionHumanWorkout {

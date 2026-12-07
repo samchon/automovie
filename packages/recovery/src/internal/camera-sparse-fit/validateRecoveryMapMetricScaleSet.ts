@@ -1,4 +1,5 @@
 import type { IAutoMovieRecoveryMapMetricScales } from "@automovie/interface";
+
 import {
   validateRecoveryMapMetricScales,
 } from "../camera-calibration/validateRecoveryMapMetricScales";

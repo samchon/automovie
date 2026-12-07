@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionMeetingRole,
   IAutoMovieResolveMutualGoal,
-  IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
 /**

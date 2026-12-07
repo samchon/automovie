@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanHandToFace, IAutoMovieMotionHumanHandToFaceHold } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHandToFace,
+  IAutoMovieMotionHumanHandToFaceHold,
+} from "@automovie/interface";
 
 /**
  * Tag the legacy shorthands. A bare number is a fixed hold and an untagged

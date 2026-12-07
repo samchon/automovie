@@ -28,7 +28,13 @@ export const SWITCH_BANDS: Readonly<
       true,
     ),
     travel: AutoMovieArchetypeBand.metres(0.002, 0.004, SWITCH_TRAVEL, true),
-    mass: AutoMovieArchetypeBand.of("kg", 0.05, 0.1, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.05,
+      0.1,
+      AutoMovieArchetypeBand.TYPICAL_MASS,
+      true,
+    ),
   },
   button: {
     height: AutoMovieArchetypeBand.metres(
@@ -42,8 +48,19 @@ export const SWITCH_BANDS: Readonly<
       "2010 ADA Standards 407.2.1.2, call buttons at least 3/4 in (19 mm) across (https://www.access-board.gov/ada/chapter/ch04/); the upper end is an estimate",
       true,
     ),
-    width: AutoMovieArchetypeBand.metres(0.019, 0.03, "2010 ADA Standards 407.2.1.2, as for the size", true),
+    width: AutoMovieArchetypeBand.metres(
+      0.019,
+      0.03,
+      "2010 ADA Standards 407.2.1.2, as for the size",
+      true,
+    ),
     travel: AutoMovieArchetypeBand.metres(0.001, 0.003, SWITCH_TRAVEL, true),
-    mass: AutoMovieArchetypeBand.of("kg", 0.05, 0.1, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.05,
+      0.1,
+      AutoMovieArchetypeBand.TYPICAL_MASS,
+      true,
+    ),
   },
 };

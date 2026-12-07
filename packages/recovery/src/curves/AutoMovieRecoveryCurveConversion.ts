@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryCurveBundle,
   IAutoMovieRecoveryHermiteCurve,
 } from "@automovie/interface";
+
 import { convertRecoveryCurve } from "../internal/curve-conversion/convertRecoveryCurve";
 import {
   convertRecoveryCurveBundle,

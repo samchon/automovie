@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordance, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { ContactWorld } from "./ContactWorld";
 

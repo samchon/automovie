@@ -1,5 +1,14 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieCurlChainUntilContact, IAutoMovieResolvedBones, AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import type { IPhalanx as IHumanClaspClearancePhalanx } from "./IPhalanx";
 import type { ISegment } from "./ISegment";

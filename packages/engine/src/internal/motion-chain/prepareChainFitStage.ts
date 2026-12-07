@@ -1,7 +1,7 @@
 import type {
   IAutoMovieFitChainToTargetProps,
-  IAutoMoviePreparedChainPlant,
   IAutoMoviePrepareChainRigConstants,
+  IAutoMoviePreparedChainPlant,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 

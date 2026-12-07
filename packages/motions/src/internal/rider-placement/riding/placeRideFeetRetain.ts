@@ -1,5 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3, type AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+  type AutoMovieEngineRigidCarrierSample,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IPlaceRideFeetRetain } from "./IPlaceRideFeetRetain";
 import type { IPlaceRideFeetRetained } from "./IPlaceRideFeetRetained";
 import { retainedSocket } from "./placeRideFeetRetain-operations/retainedSocket";
@@ -41,7 +55,9 @@ export function placeRideFeetRetain(input: IPlaceRideFeetRetain): IPlaceRideFeet
     );
   if (bearing === undefined) return undefined;
   const site = prepareSite.call(support, id);
-  const socket: IPlaceRideFeetRetained["socket"] = retainedSocket(bearing.socket)!;
+  const socket: IPlaceRideFeetRetained["socket"] = retainedSocket(
+    bearing.socket,
+  )!;
   const contact: IAutoMovieVector3 =
     socket === "ball" ? goal.contact : socket;
 

@@ -1,13 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { prepareStationeryDraw } from "./prepareStationeryDraw";
-import { addPanelContactsStationeryDraw } from "./addPanelContactsStationeryDraw";
-
 import { AutoMovieArchetypePaper } from "../../props/AutoMovieArchetypePaper";
+import { addPanelContactsStationeryDraw } from "./addPanelContactsStationeryDraw";
+import { prepareStationeryDraw } from "./prepareStationeryDraw";
 
 /** Build the selected paper format. */
 export function createPaperArchetype(

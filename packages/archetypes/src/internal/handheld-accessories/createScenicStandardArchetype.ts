@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeScenicStandard } from "../../props/AutoMovieArchetypeScenicStandard";
 import { SCENIC_STANDARD_BANDS } from "./SCENIC_STANDARD_BANDS";
 import { SCENIC_STANDARD_UNITS } from "./SCENIC_STANDARD_UNITS";

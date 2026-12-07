@@ -19,9 +19,9 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareRefitHumanPosture } from "../body-kinematics/prepareRefitHumanPosture";
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
 import { nearPrepared } from "./nearPrepared";
-import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
-import type { IPlanted } from "./prepare-plant-prepared-posture/IPlanted";
 import type { IJoint } from "./prepare-plant-prepared-posture/IJoint";
+import type { IPlanted } from "./prepare-plant-prepared-posture/IPlanted";
+import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 
 /**
  * Clamp a posture into the body's range and place its planted limbs again at

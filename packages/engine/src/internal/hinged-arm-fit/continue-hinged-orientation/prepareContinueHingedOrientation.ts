@@ -1,23 +1,35 @@
-import type { IAutoMovieVector3, IAutoMovieSwivelNear, IAutoMovieSeededChainFit, IAutoMovieJointAxes, IAutoMoviePrepareJointRotationProjection, IAutoMovieHingedArmSwivel, IAutoMovieRestFrame, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles, IAutoMovieJointPose, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+  IAutoMoviePrepareJointRotationProjection,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieRestFrame,
+  IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineDefaultJointAxes } from "../../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHingedArmSwivel } from "../../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineRomTolerance } from "../../../rom/AutoMovieEngineRomTolerance";
 import type { AutoMovieEngineMotionKinematics } from "../../../motion/AutoMovieEngineMotionKinematics";
 import { AutoMovieEnginePlantResidualEpsilon } from "../../../motion/AutoMovieEnginePlantResidualEpsilon";
 import type { IAutoMovieEngineChainContinuationObserver } from "../../../motion/IAutoMovieEngineChainContinuationObserver";
+import { AutoMovieEngineRomTolerance } from "../../../rom/AutoMovieEngineRomTolerance";
+import type { IWorkspace as IPrepareChainFitWorkspace } from "../../motion-chain/prepare-chain-fit/IWorkspace";
+import type { IFrames as IPrepareResolvePreparedChainFramesFrames } from "../../motion-chain/prepare-resolve-prepared-chain-frames/IFrames";
 import { prepareResolvePreparedChainFrames } from "../../motion-chain/prepareResolvePreparedChainFrames";
 import { readHingeRange } from "../readHingeRange";
-
-import type { IWorkspace as IPrepareChainFitWorkspace } from "../../motion-chain/prepare-chain-fit/IWorkspace";
 import type { IContinueHingedOrientationRange } from "./IContinueHingedOrientationRange";
-import type { IFrames as IPrepareResolvePreparedChainFramesFrames } from "../../motion-chain/prepare-resolve-prepared-chain-frames/IFrames";
-import { prepareSamePole } from "./prepareSamePole";
-import { conjugate } from "./conjugate";
 import type { IOriented } from "./IOriented";
+import { conjugate } from "./conjugate";
+import { prepareSamePole } from "./prepareSamePole";
 
 /**
  * Continue an explicit constrained curve through orientation-exact swivel
@@ -74,12 +86,7 @@ export function prepareContinueHingedOrientation(
     props.jointAxes?.[chain.lower] ?? AutoMovieEngineDefaultJointAxes;
   const range: IContinueHingedOrientationRange | null = rig.hingeRange(
     (): IContinueHingedOrientationRange | null =>
-      readHingeRange(
-        props,
-        prepared,
-        rawAxes,
-        lowerBasis,
-      ),
+      readHingeRange(props, prepared, rawAxes, lowerBasis),
   );
   const geometry: IAutoMovieHingedArmSwivel.IPrepared | null =
     rig.hingedGeometry();

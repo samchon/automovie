@@ -6,9 +6,9 @@ import type {
 
 import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
 import { HUMAN_VARIATION_STROKES as STROKES } from "./HUMAN_VARIATION_STROKES";
-import { humanSubmovement } from "./humanSubmovement";
 import type { IHumanSubmovementSpan } from "./IHumanSubmovementSpan";
 import type { IHumanVariationFitts as IFitts } from "./IHumanVariationFitts";
+import { humanSubmovement } from "./humanSubmovement";
 import { prepareHumanVariationInstance as prepareInstance } from "./prepareHumanVariationInstance";
 import { prepareHumanVariationLaw as prepareLaw } from "./prepareHumanVariationLaw";
 import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";

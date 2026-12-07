@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesBeats,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
 import { prepareAuthoredHumanPhaseSequence } from "../phase-clock/prepareAuthoredHumanPhaseSequence";
+import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
 
 /** Place a fixed lead-in before each beat and hold after the last one. */
 export function prepareHumanBeatSequence(

@@ -1,12 +1,12 @@
 import {
-  type IMotionKeyFraction,
-  addMotionKeyFractions,
   MOTION_KEY_ZERO,
+  addMotionKeyFractions,
   multiplyMotionKeyFractions,
   roundMotionKeyFraction,
   scaleMotionKeyFraction,
   subtractMotionKeyFractions,
   toMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 import type { ILane } from "./ILane";
 import type { ILaneSpan } from "./ILaneSpan";
@@ -31,10 +31,18 @@ export function prepareLaneSpan(
   const to: number = lane.values[i + 1]!;
   const slope: IMotionKeyFraction = lane.slopes[i]!;
   if (stop) {
-    const peak: number = roundMotionKeyFraction(scaleMotionKeyFraction(slope, 15n, 8n));
+    const peak: number = roundMotionKeyFraction(
+      scaleMotionKeyFraction(slope, 15n, 8n),
+    );
     return {
       position: [left, left, left, right, right, right],
-      rates: [MOTION_KEY_ZERO, MOTION_KEY_ZERO, scaleMotionKeyFraction(slope, 5n), MOTION_KEY_ZERO, MOTION_KEY_ZERO],
+      rates: [
+        MOTION_KEY_ZERO,
+        MOTION_KEY_ZERO,
+        scaleMotionKeyFraction(slope, 5n),
+        MOTION_KEY_ZERO,
+        MOTION_KEY_ZERO,
+      ],
       at: (share: number): number => lerpMotionKeyValue(from, to, share),
       speed: (scale: number): number => peak * scale,
     };
@@ -70,6 +78,10 @@ export function prepareLaneSpan(
       );
     },
     speed: (u: number): number =>
-      lerpMotionKeyValue(lerpMotionKeyValue(start, m, u), lerpMotionKeyValue(m, end, u), u),
+      lerpMotionKeyValue(
+        lerpMotionKeyValue(start, m, u),
+        lerpMotionKeyValue(m, end, u),
+        u,
+      ),
   };
 }

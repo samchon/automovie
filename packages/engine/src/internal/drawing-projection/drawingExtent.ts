@@ -1,4 +1,7 @@
-import type { IAutoMovieDrawing, IAutoMovieDrawingExtent } from "@automovie/interface";
+import type {
+  IAutoMovieDrawing,
+  IAutoMovieDrawingExtent,
+} from "@automovie/interface";
 
 import { placedPoints } from "./placedPoints";
 

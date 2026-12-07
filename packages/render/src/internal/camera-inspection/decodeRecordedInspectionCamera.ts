@@ -1,7 +1,11 @@
-import type { IAutoMovieInspectionCamera, IAutoMovieResult } from "@automovie/interface";
-import { refuseRecordedCamera } from "./refuseRecordedCamera";
-import { isVector } from "./isVector";
+import type {
+  IAutoMovieInspectionCamera,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { isIdentity } from "./isIdentity";
+import { isVector } from "./isVector";
+import { refuseRecordedCamera } from "./refuseRecordedCamera";
 
 /**
  * Decode the exact recorded camera grammar.

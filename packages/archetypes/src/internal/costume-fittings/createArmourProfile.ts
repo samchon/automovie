@@ -1,6 +1,9 @@
-import type { IAutoMovieBodyMeasure, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { COSTUME_ARMOUR_PIECES } from "./COSTUME_ARMOUR_PIECES";
 import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 import { armourMailWall } from "./armourMailWall";

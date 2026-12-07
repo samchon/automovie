@@ -1,18 +1,22 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanFormation, IAutoMovieMotionHumanActionContext, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareFormationTrajectoryFrame } from "../prepareFormationTrajectoryFrame";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IPrepared as IHumanFormationPrepared } from "./IPrepared";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ILaid as IHumanFormationPathLaid } from "../human-formation-path/ILaid";
 import { lay as humanFormationPathLay } from "../human-formation-path/lay";
+import { prepareFormationTrajectoryFrame } from "../prepareFormationTrajectoryFrame";
 import { ACCELERATION as HUMAN_FORMATION_ACCELERATION } from "./ACCELERATION";
+import type { AssignRule as HumanFormationAssignRule } from "./AssignRule";
+import type { IPrepared as IHumanFormationPrepared } from "./IPrepared";
+import { SAMPLE as HUMAN_FORMATION_SAMPLE } from "./SAMPLE";
 import { TURN as HUMAN_FORMATION_TURN } from "./TURN";
+import { count as humanFormationCount } from "./count";
 import { local as humanFormationLocal } from "./local";
 import { place as humanFormationPlace } from "./place";
-import { SAMPLE as HUMAN_FORMATION_SAMPLE } from "./SAMPLE";
-import type { AssignRule as HumanFormationAssignRule } from "./AssignRule";
-import { count as humanFormationCount } from "./count";
 
 /*
  * Formations: validating one, and reading where each member's slot stands at a

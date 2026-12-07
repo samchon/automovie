@@ -1,3 +1,5 @@
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
 import {
   HUMAN_ARM_TRAJECTORY_ACCELERATION,
 } from "../timing/HUMAN_ARM_TRAJECTORY_ACCELERATION";
@@ -5,8 +7,6 @@ import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 import type {
   IHumanArmTrajectorySmoothTerm,
 } from "./IHumanArmTrajectorySmoothTerm";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
 
 /**
  * A context's quadratic terms and their curvature.

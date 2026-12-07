@@ -1,10 +1,11 @@
 import type {
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieHumanoidSurfaces,
   AutoMovieHumanoidBone,
-  IAutoMovieResolvedBones,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import type {
   prepareHumanSupportPatch,
 } from "../../support-balance-audit/prepareHumanSupportPatch";

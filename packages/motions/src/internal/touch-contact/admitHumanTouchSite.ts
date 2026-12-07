@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanTouchSite, IAutoMovieMotionHumanTouchSiteSite } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanTouchSite,
+  IAutoMovieMotionHumanTouchSiteSite,
+} from "@automovie/interface";
 
 /**
  * The tagged mode of a site. Untagged sites predate the tag and declare no

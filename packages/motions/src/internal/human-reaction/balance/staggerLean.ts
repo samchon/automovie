@@ -1,22 +1,23 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { humanTimingSeconds } from "./humanTimingSeconds";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { WALK_REACH_EXTENSION } from "../../locomotion/WALK_REACH_EXTENSION";
 import {
   prepareHumanFramePoint,
 } from "../../reference-frames/prepareHumanFramePoint";
+import type { StaggerBendAxis } from "./StaggerBendAxis";
+import { humanTimingSeconds } from "./humanTimingSeconds";
+import { STAGGER_PENDULUM } from "./stagger-bounds/STAGGER_PENDULUM";
 import { STAGGER_REACTION } from "./stagger-bounds/STAGGER_REACTION";
 import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
-import { STAGGER_PENDULUM } from "./stagger-bounds/STAGGER_PENDULUM";
-import type { IStaggerLeanTrunk } from "./stagger-lean/IStaggerLeanTrunk";
 import type { IStaggerLeanReading } from "./stagger-lean/IStaggerLeanReading";
-import type { StaggerBendAxis } from "./StaggerBendAxis";
+import type { IStaggerLeanTrunk } from "./stagger-lean/IStaggerLeanTrunk";
 import type { IStaggerLeanWalk } from "./stagger-lean/IStaggerLeanWalk";
 
 /**

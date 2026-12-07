@@ -1,5 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLimbRootStrip } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLimbRootStrip,
+} from "@automovie/interface";
 
 import { humanLimbRootStripBasis } from "./humanLimbRootStripBasis";
 
@@ -79,7 +82,6 @@ function speed(chord: number, first: AutoMovieVector3Tuple): number {
 
   return f > 0 ? chord / f : chord;
 }
-
 
 interface IStripColumn {
   c: IAutoMovieHumanLimbRootStrip.IJet;

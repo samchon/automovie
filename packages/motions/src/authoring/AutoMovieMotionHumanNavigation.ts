@@ -1,5 +1,6 @@
 import type { AutoMovieEngineNavigationMesh } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { readHumanWalkPath } from "../internal/floor-navigation/readHumanWalkPath";
 
 /** Prepare routes for human locomotion on a navigation mesh. */

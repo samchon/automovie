@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanTrunkKey, IAutoMovieHumanTrunkShapes } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkKey,
+  IAutoMovieHumanTrunkShapes,
+} from "@automovie/interface";
 
 /**
  * A key from a shape.

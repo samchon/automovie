@@ -6,11 +6,11 @@ import type {
   IAutoMoviePropBox,
 } from "@automovie/interface";
 
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createSeat } from "../seat-geometry/createSeat";
+import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
-import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 
@@ -50,10 +50,7 @@ export function createLivingRoomKit(
       throw new Error(
         `${context.id} tableGap needs a nonnegative distance: ${gap}`,
       );
-    const sofa: IAutoMovieModel = createSeat(
-      { kind: "sofa" },
-      draw("sofa"),
-    );
+    const sofa: IAutoMovieModel = createSeat({ kind: "sofa" }, draw("sofa"));
     const coffee: IAutoMovieModel = createTableArchetype(
       { kind: "coffee" },
       draw("coffee"),

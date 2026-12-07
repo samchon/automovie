@@ -1,13 +1,20 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { PalmRests as SeatedHandsThighsPalmRests } from "../../seated-placement/seated-hands-thighs/PalmRests";
 import type { Slides as SeatedHandsThighsSlides } from "../../seated-placement/seated-hands-thighs/Slides";
-import { prepareArms as seatedHandsPrepareArms } from "./prepareArms";
-import { prepareTowardThighs } from "./prepareTowardThighs";
-import { prepareRestGoals } from "./prepareRestGoals";
-import { thighBones as seatedHandsThighBones } from "./thighBones";
-import { prepareResolved } from "./prepareResolved";
 import { legsOnly as seatedHandsLegsOnly } from "./legsOnly";
+import { prepareArms as seatedHandsPrepareArms } from "./prepareArms";
+import { prepareResolved } from "./prepareResolved";
+import { prepareRestGoals } from "./prepareRestGoals";
+import { prepareTowardThighs } from "./prepareTowardThighs";
+import { thighBones as seatedHandsThighBones } from "./thighBones";
 
 /*
  * Seated hand placements on the thighs and armrests. A placement invocation
@@ -44,7 +51,10 @@ export function prepareRested(
     rests === undefined ||
     (rests.left === undefined && rests.right === undefined)
   ) {
-    const arms: ReturnType<typeof seatedHandsPrepareArms> = seatedHandsPrepareArms(body, palms);
+    const arms: ReturnType<typeof seatedHandsPrepareArms> = seatedHandsPrepareArms(
+      body,
+      palms,
+    );
     return (
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,

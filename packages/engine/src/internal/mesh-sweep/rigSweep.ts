@@ -18,12 +18,12 @@ import { normalizeQuaternionRow } from "../quaternion-rows/normalizeQuaternionRo
 import { slerpQuaternionRows } from "../quaternion-rows/slerpQuaternionRows";
 import { quaternionFromBasis } from "../rotation/rotationOperations";
 import { preserveSweepVolume } from "../sweep-volume/preserveSweepVolume";
-import { compileSweep } from "./compileSweep";
 import type { ICompiledSweepSurface } from "./ICompiledSweepSurface";
 import type { IRigSweepBindBones } from "./IRigSweepBindBones";
 import type { IRigSweepProbe } from "./IRigSweepProbe";
 import type { IRigSweepScaleSlot } from "./IRigSweepScaleSlot";
 import type { ISweepSectionRow } from "./ISweepSectionRow";
+import { compileSweep } from "./compileSweep";
 import { orientSweep } from "./orientSweep";
 import { sampleParameterSweep } from "./sampleParameterSweep";
 import { transportSweepSpine } from "./transportSweepSpine";

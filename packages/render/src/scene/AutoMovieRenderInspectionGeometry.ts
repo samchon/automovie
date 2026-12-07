@@ -4,20 +4,21 @@ import type {
   IAutoMovieMeshDefect,
 } from "@automovie/interface";
 import type * as THREE from "three";
-import type { IAutoMovieRenderInspectionMeasured } from "./IAutoMovieRenderInspectionMeasured";
-import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
-import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
+
 import type { ICollectedCollisionParts } from "../internal/collision-inspection/ICollectedCollisionParts";
 import type { ICollisionPartLayer } from "../internal/collision-inspection/ICollisionPartLayer";
 import type { ICollisionPartSurface } from "../internal/collision-inspection/ICollisionPartSurface";
 import type { ICollisionSurface } from "../internal/collision-inspection/ICollisionSurface";
 import type { IMeasureInspectionEdgesProps } from "../internal/displayed-geometry/IMeasureInspectionEdgesProps";
-import { measureInspectionBounds } from "../internal/displayed-geometry/measureInspectionBounds";
-import { measureInspectionEdges } from "../internal/displayed-geometry/measureInspectionEdges";
 import { collectPlacedCollisionParts } from "../internal/displayed-geometry/collectPlacedCollisionParts";
-import { measureInspectionPaths } from "../internal/displayed-geometry/measureInspectionPaths";
+import { measureInspectionBounds } from "../internal/displayed-geometry/measureInspectionBounds";
 import { measureInspectionDefects } from "../internal/displayed-geometry/measureInspectionDefects";
+import { measureInspectionEdges } from "../internal/displayed-geometry/measureInspectionEdges";
 import { measureInspectionMeshes } from "../internal/displayed-geometry/measureInspectionMeshes";
+import { measureInspectionPaths } from "../internal/displayed-geometry/measureInspectionPaths";
+import type { IAutoMovieRenderInspectionMeasured } from "./IAutoMovieRenderInspectionMeasured";
+import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
+import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
 
 /** Public operations for Auto Movie Render Inspection Geometry. */
 export namespace AutoMovieRenderInspectionGeometry {

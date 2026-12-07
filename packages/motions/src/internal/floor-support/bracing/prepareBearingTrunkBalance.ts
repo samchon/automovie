@@ -7,11 +7,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareHumanTrunkBalance } from "../../body-kinematics/prepareHumanTrunkBalance";
+import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
+import { BEARING as HUMAN_CONTACT_WINDOW_BEARING } from "../../mobility-aids/crutches/human-contact-window/BEARING";
 import { humanSupportPatchFrame } from "../../seeded-variation/humanSupportPatchFrame";
 import { prepareHumanSupportPatch } from "../../support-balance-audit/prepareHumanSupportPatch";
-import { prepareHumanTrunkBalance } from "../../body-kinematics/prepareHumanTrunkBalance";
-import { BEARING as HUMAN_CONTACT_WINDOW_BEARING } from "../../mobility-aids/crutches/human-contact-window/BEARING";
-import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
 
 /**
  * Turn the lumbar subtree against the currently bearing contact patches without

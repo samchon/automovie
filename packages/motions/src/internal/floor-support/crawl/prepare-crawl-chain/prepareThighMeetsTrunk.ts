@@ -1,25 +1,26 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-  AutoMovieEnginePhysics,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import {
   prepareHumanColliderPlacement,
 } from "../../../collider-placement/prepareHumanColliderPlacement";
-import { TRUNK } from "./TRUNK";
 import { CRAWL_CHAIN_RESOLUTION } from "../CRAWL_CHAIN_RESOLUTION";
+import { TRUNK } from "./TRUNK";
 
 /**
  * The hip flexion, degrees from the upright posture, at which one thigh turned

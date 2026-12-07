@@ -1,4 +1,3 @@
-import { prepareAuthoredHumanPhase } from "../internal/phase-clock/prepareAuthoredHumanPhase";
 import type {
   AutoMovieMotionHumanTimingPause,
   IAutoMovieMotionHumanActionContext,
@@ -6,17 +5,19 @@ import type {
   IAutoMovieMotionHumanPhasesBeats,
   IAutoMovieMotionPhases,
 } from "@automovie/interface";
+
+import { prepareHumanBeatClock } from "../internal/beat-clock/prepareHumanBeatClock";
+import { prepareHumanBeatSequence } from "../internal/beat-clock/prepareHumanBeatSequence";
+import { fitHumanPhaseDuration } from "../internal/phase-clock/fitHumanPhaseDuration";
+import { partitionHumanPhaseDuration } from "../internal/phase-clock/partitionHumanPhaseDuration";
+import { prepareAuthoredHumanPhase } from "../internal/phase-clock/prepareAuthoredHumanPhase";
 import {
   prepareAuthoredHumanPhaseSequence,
 } from "../internal/phase-clock/prepareAuthoredHumanPhaseSequence";
-import { partitionHumanPhaseDuration } from "../internal/phase-clock/partitionHumanPhaseDuration";
-import { fitHumanPhaseDuration } from "../internal/phase-clock/fitHumanPhaseDuration";
+import { prepareHumanPhaseProgress } from "../internal/phase-clock/prepareHumanPhaseProgress";
+import { readHumanPhasePause } from "../internal/phase-clock/readHumanPhasePause";
 import { readHumanPhaseSpan } from "../internal/phase-clock/readHumanPhaseSpan";
 import { repeatHumanPhases } from "../internal/phase-clock/repeatHumanPhases";
-import { readHumanPhasePause } from "../internal/phase-clock/readHumanPhasePause";
-import { prepareHumanPhaseProgress } from "../internal/phase-clock/prepareHumanPhaseProgress";
-import { prepareHumanBeatClock } from "../internal/beat-clock/prepareHumanBeatClock";
-import { prepareHumanBeatSequence } from "../internal/beat-clock/prepareHumanBeatSequence";
 
 /**
  * Times a person's action: lays out its phases on one clock, so every part of

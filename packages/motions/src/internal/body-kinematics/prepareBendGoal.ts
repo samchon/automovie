@@ -17,16 +17,16 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import type { Bones } from "./prepare-bend-goal/Bones";
+import type { Goal } from "./prepare-bend-goal/Goal";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import type { Goal } from "./prepare-bend-goal/Goal";
-import type { Bones } from "./prepare-bend-goal/Bones";
 
 /**
  * Prepare a flat palm's contact frame and any carried target surface.

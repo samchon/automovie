@@ -1,7 +1,6 @@
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
 import { muleEquineEarProfiles } from "../equine-animation-data/muleEquineEarProfiles";
-
 import { HORSE_BODY } from "./HORSE_BODY";
 import { HORSE_PROFILE } from "./HORSE_PROFILE";
 import { MULE_RECIPE_ARCHETYPE } from "./MULE_RECIPE_ARCHETYPE";

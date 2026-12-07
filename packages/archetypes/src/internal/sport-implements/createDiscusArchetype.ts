@@ -1,17 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeDiscus } from "../../sport/AutoMovieArchetypeDiscus";
-
 import { DISCUS_BANDS } from "./DISCUS_BANDS";
-
 import { DISCUS_UNITS } from "./DISCUS_UNITS";
 
 /** A competition discus, the men's or the women's. */

@@ -1,4 +1,5 @@
 import { IAutoMovieNode, IAutoMovieTransform } from "@automovie/interface";
+
 import { prepareSceneComposition } from "./prepareSceneComposition";
 
 /**

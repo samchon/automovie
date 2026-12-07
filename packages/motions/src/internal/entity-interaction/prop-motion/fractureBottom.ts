@@ -1,4 +1,7 @@
-import { AutoMovieEngineConvexFracture, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineConvexFracture,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 /** Find the lowest vertex relative to the origin at the captured attitude. */

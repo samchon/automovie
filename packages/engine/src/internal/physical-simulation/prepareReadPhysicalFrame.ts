@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalFrame, IAutoMoviePhysicalSegmentState } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalSegmentState,
+} from "@automovie/interface";
+
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { readPhysicalFrame } from "./readPhysicalFrame";
 

@@ -3,18 +3,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { prepareSupportTrajectoryFootHeading } from "../body-kinematics/prepareSupportTrajectoryFootHeading";
 import type { ISupportTrajectoryBearings } from "../locomotion/ISupportTrajectoryBearings";
-import type { ISupportTrajectoryKey } from "./ISupportTrajectoryKey";
-import type { ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
 import type { SupportTrajectoryWrite } from "../locomotion/SupportTrajectoryWrite";
 import { isSupportTrajectoryFoot as foot } from "../locomotion/isSupportTrajectoryFoot";
 import { prepareSupportFootTrajectory } from "../locomotion/prepareSupportFootTrajectory";
-import { prepareSupportTrajectoryFootHeading } from "../body-kinematics/prepareSupportTrajectoryFootHeading";
-import { supportContactsByIdentity } from "./supportContactsByIdentity";
 import { supportTrajectorySide as side } from "../locomotion/supportTrajectorySide";
-import type { IPlacedBearing } from "./IPlacedBearing";
 import type { ILevel } from "./ILevel";
+import type { IPlacedBearing } from "./IPlacedBearing";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportTrajectoryKey } from "./ISupportTrajectoryKey";
+import type { ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
+import { supportContactsByIdentity } from "./supportContactsByIdentity";
 
 /**
  * The flat-foot writers of the trajectory's level feet at every key and over

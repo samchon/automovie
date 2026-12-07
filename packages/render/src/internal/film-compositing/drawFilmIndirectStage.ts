@@ -3,9 +3,9 @@ import type * as THREE from "three";
 
 import type { AutoMovieRenderFilmIndirectStage } from "../../scene/AutoMovieRenderFilmIndirectStage";
 import { isDrawn } from "../three-kinds/isDrawn";
-import { applyFilmIndirectPatch } from "./applyFilmIndirectPatch";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmIndirectStagePrior } from "./IFilmIndirectStagePrior";
+import { applyFilmIndirectPatch } from "./applyFilmIndirectPatch";
 import { occludeFilmIndirectStage } from "./occludeFilmIndirectStage";
 import { prepareFilmIndirectProbes } from "./prepareFilmIndirectProbes";
 

@@ -1,15 +1,18 @@
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { aboutEquinePitch } from "./aboutEquinePitch";
-import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
 import type { AutoMovieArchetypeQuadrupedLameness } from "../../animals/AutoMovieArchetypeQuadrupedLameness";
-
-import { pelvisQuadrupedLamenessArchetype } from "./pelvisQuadrupedLamenessArchetype";
-import { headQuadrupedLamenessArchetype } from "./headQuadrupedLamenessArchetype";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
+import { aboutEquinePitch } from "./aboutEquinePitch";
 import { centreQuadrupedLamenessArchetype } from "./centreQuadrupedLamenessArchetype";
+import { headQuadrupedLamenessArchetype } from "./headQuadrupedLamenessArchetype";
+import { pelvisQuadrupedLamenessArchetype } from "./pelvisQuadrupedLamenessArchetype";
 import { raiseQuadrupedLamenessArchetype } from "./raiseQuadrupedLamenessArchetype";
 import { shareQuadrupedLamenessArchetype } from "./shareQuadrupedLamenessArchetype";
 
@@ -49,20 +52,33 @@ export function prepareQuadrupedLamenessArchetype(
         : "rightFore"
       : undefined;
   const withers: number = (limbs.leftFore[0]!.z + limbs.rightFore[0]!.z) / 2;
-  const rear: IAutoMovieVector3 = centreQuadrupedLamenessArchetype(parts, "hindquarters");
+  const rear: IAutoMovieVector3 = centreQuadrupedLamenessArchetype(
+    parts,
+    "hindquarters",
+  );
   const pivot: number = (withers + 0.55 * rear.z) / 1.55;
   const tiltAngle: number = fore
     ? 0
-    : Math.asin(pelvisQuadrupedLamenessArchetype(lameness.grade) / (pivot - rear.z));
+    : Math.asin(
+        pelvisQuadrupedLamenessArchetype(lameness.grade) / (pivot - rear.z),
+      );
   // The hind's pitch already lowers the head during the lame hind's stance, the ipsilateral fore's half-stride away; a compensatory nod adds only what the measured head asymmetry wants beyond it.
-  const skull: IAutoMovieVector3 = centreQuadrupedLamenessArchetype(parts, "head");
+  const skull: IAutoMovieVector3 = centreQuadrupedLamenessArchetype(
+    parts,
+    "head",
+  );
   const passive: number =
     (skull.z - pivot) * Math.sin(tiltAngle) -
     skull.y * (Math.cos(tiltAngle) - 1);
   const nodAngle: number =
     nodder === undefined
       ? 0
-      : raiseQuadrupedLamenessArchetype(parts, fore ? headQuadrupedLamenessArchetype(lameness.grade) : headQuadrupedLamenessArchetype("subtle") - passive);
+      : raiseQuadrupedLamenessArchetype(
+          parts,
+          fore
+            ? headQuadrupedLamenessArchetype(lameness.grade)
+            : headQuadrupedLamenessArchetype("subtle") - passive,
+        );
   return (
     strides: Pick<IQuadrupedStridePlanPlan, "landing" | "latest">,
     phase: number,
@@ -74,10 +90,17 @@ export function prepareQuadrupedLamenessArchetype(
         : (timing.hindDuty ?? timing.duty);
     }
     const nodShare: number =
-      nodder === undefined ? 0 : shareQuadrupedLamenessArchetype(strides, phase, nodder, duty(nodder));
+      nodder === undefined
+        ? 0
+        : shareQuadrupedLamenessArchetype(strides, phase, nodder, duty(nodder));
     const tiltShare: number = fore
       ? 0
-      : shareQuadrupedLamenessArchetype(strides, phase, lameness.limb, duty(lameness.limb));
+      : shareQuadrupedLamenessArchetype(
+          strides,
+          phase,
+          lameness.limb,
+          duty(lameness.limb),
+        );
     return {
       nod: (-nodAngle * nodShare * 180) / Math.PI,
       tilt: aboutEquinePitch({ y: 0, z: pivot }, -tiltAngle * tiltShare),

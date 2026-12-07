@@ -4,4 +4,7 @@ import type {
 
 import { standingWorkoutArms } from "./standingWorkoutArms";
 
-export const STANDING_WORKOUT_GOBLET_RACK: IAutoMovieMotionHumanJoints.Angles = standingWorkoutArms([35, 5, 0], 135);
+export const STANDING_WORKOUT_GOBLET_RACK: IAutoMovieMotionHumanJoints.Angles = standingWorkoutArms(
+  [35, 5, 0],
+  135,
+);

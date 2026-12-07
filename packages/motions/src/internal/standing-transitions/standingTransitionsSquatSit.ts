@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLexiconPoseParams, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { HUMAN_STANCE_SQUAT_SIT } from "../ground-contact/posture-presets/HUMAN_STANCE_SQUAT_SIT";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanLexiconPoseParams,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { everydayCrouch } from "../everyday/everydayCrouch";
+import { HUMAN_STANCE_SQUAT_SIT } from "../ground-contact/posture-presets/HUMAN_STANCE_SQUAT_SIT";
 
 /**
  * Sink into a full squat on raised heels, hold for three seconds and rise.

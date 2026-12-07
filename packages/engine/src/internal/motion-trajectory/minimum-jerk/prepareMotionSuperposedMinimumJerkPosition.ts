@@ -1,4 +1,7 @@
-import type { IAutoMovieSuperposeMinimumJerk, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSuperposeMinimumJerk,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
 import { prepareMotionUnitRatio } from "./prepareMotionUnitRatio";

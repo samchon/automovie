@@ -1,5 +1,14 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineViewParameter } from "@automovie/engine";
-import type { IAutoMovieHumanFootConnection, IAutoMovieHumanToeVertical, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewParameter,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanFootConnection,
+  IAutoMovieHumanToeVertical,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Author root contact and retained distal depth together; unavailable parent jets are not invented.
@@ -150,9 +159,7 @@ export function humanToeVerticalCreate(
       ),
     );
     upperKnots.push(knot(rv.value, rv.parameterJet[0], rv.parameterJet[1]));
-    lowerKnots.push(
-      knot(-rv.value, -rv.parameterJet[0], -rv.parameterJet[1]),
-    );
+    lowerKnots.push(knot(-rv.value, -rv.parameterJet[0], -rv.parameterJet[1]));
     finalP.push(knot(pv.value, pv.parameterJet[0], pv.parameterJet[1]));
   }
   const height: IAutoMovieViewPart.IOutline = {

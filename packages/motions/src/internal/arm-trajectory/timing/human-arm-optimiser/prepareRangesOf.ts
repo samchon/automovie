@@ -1,11 +1,10 @@
+import type { IHolds as IHumanArmSeedHolds } from "../../clearance/human-arm-seed/IHolds";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
 import { HUMAN_ARM_COORDINATE_RATES } from "../HUMAN_ARM_COORDINATE_RATES";
 import { prepareHumanArmKnotSpan } from "../prepareHumanArmKnotSpan";
-
-import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
-import type { IHolds as IHumanArmSeedHolds } from "../../clearance/human-arm-seed/IHolds";
 import type { IIterate as IHumanArmOptimiserIterate } from "./IIterate";
 import type { IRange as IHumanArmOptimiserRange } from "./IRange";
-import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
 import type { IVariable as IHumanArmOptimiserVariable } from "./IVariable";
 
 /**
@@ -51,7 +50,11 @@ export function prepareRangesOf(
   return (it: IHumanArmOptimiserIterate, n: number): IHumanArmOptimiserRange[] => {
     const out: IHumanArmOptimiserRange[] = Array.from(
       { length: n },
-      (): IHumanArmOptimiserRange => ({ low: -Infinity, high: Infinity, scale: 1 }),
+      (): IHumanArmOptimiserRange => ({
+        low: -Infinity,
+        high: Infinity,
+        scale: 1,
+      }),
     );
     for (const variable of variables) {
       const { base, a, k, d, bound, fixed, rate }: IHumanArmOptimiserVariable = variable;

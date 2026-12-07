@@ -3,6 +3,7 @@ import type {
   AutoMovieRecoveryCurveFormat,
   IAutoMovieRecoveryCurveBundle,
 } from "@automovie/interface";
+
 import { convertRecoveryCurve } from "./convertRecoveryCurve";
 import { rebindRecoveryCurveAuthorities } from "./rebindRecoveryCurveAuthorities";
 
@@ -79,10 +80,7 @@ export function convertRecoveryCurveBundle(
           ),
         }),
   };
-  rebindRecoveryCurveAuthorities(
-    input,
-    result,
-  );
+  rebindRecoveryCurveAuthorities(input, result);
 
   // The result is the input's record with each declared curve place in the
   // requested basis, which is what the mapped type of the overload states.

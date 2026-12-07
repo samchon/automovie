@@ -1,8 +1,5 @@
 import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
 
-
-type IPlace = AutoMovieHumanPathRuns.IPlace;
-
 /**
  * A station's run and its normalized place in it: the run whose end it does not pass (the first run before the path, the last past
  * it) and `tau = (s - start) / (end - start)`.
@@ -20,3 +17,5 @@ export function humanPathRunsPlace(s: number, runs: AutoMovieHumanPathRuns.IRuns
   while (run < runs.length - 2 && s > runs[run + 1]!) ++run;
   return { run, tau: (s - runs[run]!) / (runs[run + 1]! - runs[run]!) };
 }
+
+type IPlace = AutoMovieHumanPathRuns.IPlace;

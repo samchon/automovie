@@ -1,68 +1,92 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSit, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanSeated, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanArmPlanned, IAutoMoviePose, IAutoMovieMotionHumanArmTrajectory, IAutoMovieMotionHumanPrimitive, IAutoMovieHumanLimbGoal, AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieResolvedBone, IAutoMovieMotionHumanArmAngles } from "@automovie/interface";
-import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
-import { humanArmCarryCarried } from "../../arm-trajectory/humanArmCarryCarried";
-import { motionManner } from "../../phase-clock/motionManner";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieMotionHumanSit,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
+import { sitCarried } from "../../action-preparation/sitCarried";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
+import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
+import { humanArmCarryCarried } from "../../arm-trajectory/humanArmCarryCarried";
+import { prepareHumanArmSwing } from "../../arm-trajectory/swing/prepareHumanArmSwing";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { prepareArmrest as seatedHandsPrepareArmrest } from "../../body-kinematics/seated-hands/prepareArmrest";
+import { prepareHands as seatedHandsPrepareHands } from "../../body-kinematics/seated-hands/prepareHands";
+import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { entered as humanSupportFrameEntered } from "../../carrier-support/human-support-frame/entered";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { prepend as prepareSitWorkingFeetPrepend } from "../../foot-support/prepare-sit-working-feet/prepend";
+import { prepareSitWorkingFeet } from "../../foot-support/prepareSitWorkingFeet";
 import { prepareStandFeet } from "../../foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
+import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
+import type { ISeat as IPrepareSeatedMaterialSeat } from "../../material-contact/geometry/prepare-seated-material/ISeat";
+import { refusal as prepareSeatedMaterialRefusal } from "../../material-contact/geometry/prepare-seated-material/refusal";
 import { prepareSeatedMaterial } from "../../material-contact/geometry/prepareSeatedMaterial";
+import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { motionManner } from "../../phase-clock/motionManner";
+import { HumanMountOnPlan as planMountOn } from "../../rider-placement/mount-transfers/HumanMountOnPlan";
 import { prepareSeatedPalms } from "../../rider-placement/mount-transfers/prepareSeatedPalms";
 import { prepareSitBalance } from "../../seated-placement/prepareSitBalance";
 import { prepareSitHandSpans } from "../../seated-placement/prepareSitHandSpans";
 import { prepareSitHands } from "../../seated-placement/prepareSitHands";
-import { prepareSitLowering } from "../../trunk-pose/prepareSitLowering";
-import { prepareSitWorkingFeet } from "../../foot-support/prepareSitWorkingFeet";
-import { sitCarried } from "../../action-preparation/sitCarried";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanMountOnPlan as planMountOn } from "../../rider-placement/mount-transfers/HumanMountOnPlan";
-import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
-import { prepareHumanArmSwing } from "../../arm-trajectory/swing/prepareHumanArmSwing";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
-import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
-
-import { take as stationarySeatAdmissionTake } from "../stationary-seat-admission/take";
-import { seatFloor as humanSeatingSeatFloor } from "./seatFloor";
-import { check as seatedCheck } from "../../seated-placement/seated/check";
-import { FACING as HUMAN_SEATING_FACING } from "./FACING";
-import { high as seatedHigh } from "../../seated-placement/seated/high";
-import { BACKS as SIT_PLACE_BACKS } from "../../vehicle-transfers/sit-place/BACKS";
-import { point as seatedPoint } from "../../seated-placement/seated/point";
-import { prepareReach as sitPlacePrepareReach } from "../../vehicle-transfers/sit-place/prepareReach";
 import { ratio as seatedRatio } from "../../seated-placement/seated-2/ratio";
 import { descent as seatedTrajectoryDescent } from "../../seated-placement/seated-trajectory/descent";
 import { flexion as seatedTrajectoryFlexion } from "../../seated-placement/seated-trajectory/flexion";
-import { CONTACT as HUMAN_SEATING_CONTACT } from "./CONTACT";
-import { admitCommit as humanSeatingAdmitCommit } from "./admitCommit";
-import { ACROSS as HUMAN_SEATING_ACROSS } from "./ACROSS";
+import { check as seatedCheck } from "../../seated-placement/seated/check";
+import { high as seatedHigh } from "../../seated-placement/seated/high";
+import { point as seatedPoint } from "../../seated-placement/seated/point";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
+import type { IHand as ISitHandSpansHand } from "../../seated-placement/sit-hand-spans/IHand";
+import type { ISpans as ISitHandSpansSpans } from "../../seated-placement/sit-hand-spans/ISpans";
+import { prepareProgress } from "../../seated-placement/sit-hand-spans/prepareProgress";
+import { prepareSitLowering } from "../../trunk-pose/prepareSitLowering";
+import { BACKS as SIT_PLACE_BACKS } from "../../vehicle-transfers/sit-place/BACKS";
+import { prepareReach as sitPlacePrepareReach } from "../../vehicle-transfers/sit-place/prepareReach";
+import type { IInputs as IStationarySeatAdmissionInputs } from "../stationary-seat-admission/IInputs";
+import type { IPath as IStationarySeatAdmissionPath } from "../stationary-seat-admission/IPath";
+import { take as stationarySeatAdmissionTake } from "../stationary-seat-admission/take";
+import { ACROSS as HUMAN_SEATING_ACROSS } from "./ACROSS";
+import type { ArmGoal as HumanSeatingArmGoal } from "./ArmGoal";
+import { CONTACT as HUMAN_SEATING_CONTACT } from "./CONTACT";
 import { CROSS as HUMAN_SEATING_CROSS } from "./CROSS";
 import { CROSSED as HUMAN_SEATING_CROSSED } from "./CROSSED";
 import { DOWN as HUMAN_SEATING_DOWN } from "./DOWN";
+import { FACING as HUMAN_SEATING_FACING } from "./FACING";
 import { FLEXED as HUMAN_SEATING_FLEXED } from "./FLEXED";
-import type { ISeat as IPrepareSeatedMaterialSeat } from "../../material-contact/geometry/prepare-seated-material/ISeat";
+import type { IBackFit as IHumanSeatingBackFit } from "./IBackFit";
+import type { IHangingBase as IHumanSeatingHangingBase } from "./IHangingBase";
 import type { IPlanFit as IHumanSeatingPlanFit } from "./IPlanFit";
 import type { IPlanTrialResult as IHumanSeatingPlanTrialResult } from "./IPlanTrialResult";
-import { refusal as prepareSeatedMaterialRefusal } from "../../material-contact/geometry/prepare-seated-material/refusal";
-import { fitHeight as humanSeatingFitHeight } from "./fitHeight";
-import type { IBackFit as IHumanSeatingBackFit } from "./IBackFit";
-import type { IInputs as IStationarySeatAdmissionInputs } from "../stationary-seat-admission/IInputs";
-import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
-import { entered as humanSupportFrameEntered } from "../../carrier-support/human-support-frame/entered";
-import { prepareHands as seatedHandsPrepareHands } from "../../body-kinematics/seated-hands/prepareHands";
 import type { IThighSample as IHumanSeatingThighSample } from "./IThighSample";
-import type { ArmGoal as HumanSeatingArmGoal } from "./ArmGoal";
-import { prepareArmrest as seatedHandsPrepareArmrest } from "../../body-kinematics/seated-hands/prepareArmrest";
-import type { IHand as ISitHandSpansHand } from "../../seated-placement/sit-hand-spans/IHand";
-import { prepareProgress } from "../../seated-placement/sit-hand-spans/prepareProgress";
-import type { ISpans as ISitHandSpansSpans } from "../../seated-placement/sit-hand-spans/ISpans";
 import { REACHING as HUMAN_SEATING_REACHING } from "./REACHING";
-import type { IPath as IStationarySeatAdmissionPath } from "../stationary-seat-admission/IPath";
-import type { IHangingBase as IHumanSeatingHangingBase } from "./IHangingBase";
-import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
-import { prepend as prepareSitWorkingFeetPrepend } from "../../foot-support/prepare-sit-working-feet/prepend";
+import { admitCommit as humanSeatingAdmitCommit } from "./admitCommit";
+import { fitHeight as humanSeatingFitHeight } from "./fitHeight";
+import { seatFloor as humanSeatingSeatFloor } from "./seatFloor";
 
 /*
  * Sitting down on a chair, bench or stool from standing in front of it: the
@@ -139,7 +163,9 @@ export function prepare(
       reason: `leaning back needs a seat with a backrest`,
       fix: "give the seat a back, or sit upright",
     });
-  const turn: number = AutoMovieEngineMath.shortestDegrees(seat.yaw - context.entry.posture.yaw);
+  const turn: number = AutoMovieEngineMath.shortestDegrees(
+    seat.yaw - context.entry.posture.yaw,
+  );
   if (Math.abs(turn) > HUMAN_SEATING_FACING)
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -468,9 +494,7 @@ export function prepare(
   function settled(t: number): boolean {
     return t >= descent && (!crossed || (t - descent) / HUMAN_SEATING_CROSS >= 1);
   }
-  const seatedKey: IAutoMovieMotionHumanPosture | undefined = settled(
-    duration,
-  )
+  const seatedKey: IAutoMovieMotionHumanPosture | undefined = settled(duration)
     ? lowered(duration, 1)
     : undefined;
   const base: NonNullable<IAutoMovieMotionHumanActionPlan["base"]> = {
@@ -647,8 +671,7 @@ export function prepare(
   const entryPose: IAutoMoviePose = context.entry.pose;
   const spans: ISitHandSpansSpans = prepareSitHandSpans({
     body,
-    lowered: (t: number): IAutoMovieMotionHumanPosture =>
-      lowered(t, travel(t)),
+    lowered: (t: number): IAutoMovieMotionHumanPosture => lowered(t, travel(t)),
     entry: entryPose,
     armrest: (side: AutoMovieHumanSide): boolean => !unbraced(side),
     contact,

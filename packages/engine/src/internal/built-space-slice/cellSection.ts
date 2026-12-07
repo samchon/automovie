@@ -1,4 +1,5 @@
 import type { IAutoMovieConvexSpaceCell } from "@automovie/interface";
+
 import type { ILine } from "./ILine";
 import type { ISection } from "./ISection";
 import { builtSpaceContainmentSlack } from "./builtSpaceContainmentSlack";

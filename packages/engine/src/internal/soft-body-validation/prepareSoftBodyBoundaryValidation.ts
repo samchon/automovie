@@ -131,9 +131,7 @@ export function prepareSoftBodyBoundaryValidation(
     if (skinBones.length === 0) return;
     const bones: readonly IAutoMovieResolvedBone[] = boundary.bones ?? [];
       // Whether the boundary has carried each bone, by bone index.
-    const posed: Uint8Array<ArrayBuffer> = new Uint8Array(
-      BONE_COUNT,
-    );
+    const posed: Uint8Array<ArrayBuffer> = new Uint8Array(BONE_COUNT);
     for (const bone of bones) {
       const place: number = BONE_INDEX[bone.bone];
       if (posed[place] === 1)

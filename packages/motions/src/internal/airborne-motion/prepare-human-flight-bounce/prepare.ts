@@ -1,7 +1,11 @@
-import { AutoMovieEngineGravity, AutoMovieEngineFilmTolerance, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type { IAutoMovieMotionHumanFlight } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFlightBounceSpan as IPrepareHumanFlightBounceHumanFlightBounceSpan } from "./IHumanFlightBounceSpan";
 
 /**

@@ -1,9 +1,24 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanRepeat, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanRepeat,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { BeneathFrame } from "./BeneathFrame";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
+import { prepareHumanReachTrajectoryBlend } from "../reach-placement/prepareHumanReachTrajectoryBlend";
+import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
+import type { BeneathFrame } from "./BeneathFrame";
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 import type { IHumanStrokeAt } from "./IHumanStrokeAt";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
@@ -24,11 +39,9 @@ import { prepareBeneathFrame } from "./prepareBeneathFrame";
 import { prepareCarried } from "./prepareCarried";
 import { prepareCentred } from "./prepareCentred";
 import { prepareElbow } from "./prepareElbow";
-import { prepareHumanReachTrajectoryBlend } from "../reach-placement/prepareHumanReachTrajectoryBlend";
 import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
-import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
 import { turned } from "./turned";
 
 /**

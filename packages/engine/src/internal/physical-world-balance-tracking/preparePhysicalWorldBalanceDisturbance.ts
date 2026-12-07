@@ -1,10 +1,10 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
+import { prepareFirstAtOrAfter } from "../keyframes/keyframeSearch/prepareFirstAtOrAfter";
+import { length, scale as scaleVector3 } from "../vectors/vector3";
 import type { IPhysicalWorldBalanceDisturbance } from "./IPhysicalWorldBalanceDisturbance";
 import type { IPhysicalWorldBalanceDisturbancePush } from "./IPhysicalWorldBalanceDisturbancePush";
-import { length, scale as scaleVector3 } from "../vectors/vector3";
-import { prepareFirstAtOrAfter } from "../keyframes/keyframeSearch/prepareFirstAtOrAfter";
 
 /** Prepare a body's stated pushes, each read on the substep after its cache interval's first (preparePhysicalDisturbanceSpan). */
 export function preparePhysicalWorldBalanceDisturbance(

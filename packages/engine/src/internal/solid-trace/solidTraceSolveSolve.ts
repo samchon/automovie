@@ -1,4 +1,10 @@
-import type { AutoMovieSolidChartVector4, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidSurface, IAutoMovieSolidTraceLaw } from "@automovie/interface";
+import type {
+  AutoMovieSolidChartVector4,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidSurface,
+  IAutoMovieSolidTraceLaw,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
 import type { ISolidTraceSolveSolveBudget } from "./ISolidTraceSolveSolveBudget";
@@ -18,13 +24,10 @@ export function solidTraceSolveSolve(
   observation?: AutoMovieEngineSolidTraceSolve.IObservation,
 ): IAutoMovieSolidIntersection.IPoint | null {
   let f: number = face;
-  let x: AutoMovieSolidChartVector4 = [
-    guess[0],
-    guess[1],
-    guess[2],
-    guess[3],
-  ];
-  const budget: ISolidTraceSolveSolveBudget = { left: SOLID_TRACE_SOLVE_SWITCHES };
+  let x: AutoMovieSolidChartVector4 = [guess[0], guess[1], guess[2], guess[3]];
+  const budget: ISolidTraceSolveSolveBudget = {
+    left: SOLID_TRACE_SOLVE_SWITCHES,
+  };
   for (let k: number = 0; k <= SOLID_TRACE_SOLVE_SWITCHES; k++) {
     const p: IAutoMovieSolidIntersection.IPoint | null = solidTraceSolveSolveOn(
       part,
@@ -61,13 +64,7 @@ export function solidTraceSolveSolve(
     f = next.face;
     x = [p.s, p.phi, next.u, next.v];
   }
-  return recordSolidTraceFailure(
-    observation,
-    "host-face-limit",
-    x,
-    f,
-    {
-      budget: budget.left,
-    },
-  );
+  return recordSolidTraceFailure(observation, "host-face-limit", x, f, {
+    budget: budget.left,
+  });
 }

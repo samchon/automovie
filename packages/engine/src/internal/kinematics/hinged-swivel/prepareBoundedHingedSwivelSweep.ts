@@ -1,16 +1,16 @@
-import type { IHingedSwivelScore } from "./IHingedSwivelScore";
+import { COUNT } from "./COUNT";
+import { GROUP_SIZE } from "./GROUP_SIZE";
+import { HINGED_SWIVEL_SWEEP_STEP } from "./HINGED_SWIVEL_SWEEP_STEP";
+import type { IHingedSwivelBoundedBranch } from "./IHingedSwivelBoundedBranch";
 import type { IHingedSwivelBoundedSweepFixed } from "./IHingedSwivelBoundedSweepFixed";
 import type { IHingedSwivelBoundedSweepProps } from "./IHingedSwivelBoundedSweepProps";
 import type { IHingedSwivelBoundedSweepResult } from "./IHingedSwivelBoundedSweepResult";
-import { prepareHingedSwivelRank } from "./prepareHingedSwivelRank";
-import { isHingedSwivelLegal } from "./isHingedSwivelLegal";
-import { readExactHingedSwivelDeviation } from "./readExactHingedSwivelDeviation";
-import type { IHingedSwivelBoundedBranch } from "./IHingedSwivelBoundedBranch";
-import { HINGED_SWIVEL_SWEEP_STEP } from "./HINGED_SWIVEL_SWEEP_STEP";
-import { COUNT } from "./COUNT";
-import { GROUP_SIZE } from "./GROUP_SIZE";
+import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import type { IRange } from "./IRange";
 import { compareGroups } from "./compareGroups";
+import { isHingedSwivelLegal } from "./isHingedSwivelLegal";
+import { prepareHingedSwivelRank } from "./prepareHingedSwivelRank";
+import { readExactHingedSwivelDeviation } from "./readExactHingedSwivelDeviation";
 
 /**
  * Prepare the sweep's choice over the branches, in their order.
@@ -225,7 +225,10 @@ export function prepareBoundedHingedSwivelSweep<T extends IHingedSwivelScore>(
     // (`incumbent`) stops the visit from the start, as one read here would.
     const incumbent: number | undefined =
       props.incumbent === undefined ? undefined : key(props.incumbent);
-    const result: IHingedSwivelBoundedSweepResult<T> = visit(props.branches, incumbent);
+    const result: IHingedSwivelBoundedSweepResult<T> = visit(
+      props.branches,
+      incumbent,
+    );
 
     // The incumbent is the caller's candidate, not necessarily one of the
     // sweep's: every bracket it left unvisited holds candidates strictly

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionEvent } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Reuse a named phase event only when it records this exact transfer. */

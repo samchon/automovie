@@ -1,10 +1,11 @@
-import type { ICrawlTrajectoryInput } from "./ICrawlTrajectoryInput";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
   AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { ICrawlTrajectoryInput } from "./ICrawlTrajectoryInput";
 import type { IInterval } from "./crawl-trajectory/IInterval";
 
 /**

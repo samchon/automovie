@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanForce } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanForce,
+} from "@automovie/interface";
+
 import type { IHumanForceExchangeAnswer } from "../force-exchange/IHumanForceExchangeAnswer";
-import { prepareHumanForceExchangeAnswer } from "../force-exchange/prepareHumanForceExchangeAnswer";
 import type { IHumanForceExchangeThrow } from "../force-exchange/IHumanForceExchangeThrow";
+import { prepareHumanForceExchangeAnswer } from "../force-exchange/prepareHumanForceExchangeAnswer";
 import { prepareHumanForceExchangeThrown } from "../force-exchange/prepareHumanForceExchangeThrown";
 
 /**

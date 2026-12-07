@@ -3,7 +3,6 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { SWORD_BANDS } from "../blade-geometry/SWORD_BANDS";
-
 import { HOLSTER_BLADE_FIT } from "./HOLSTER_BLADE_FIT";
 import { HOLSTER_WULFLUND_SOURCE } from "./HOLSTER_WULFLUND_SOURCE";
 

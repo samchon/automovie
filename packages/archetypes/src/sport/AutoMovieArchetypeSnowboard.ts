@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createSnowboardArchetype } from "../internal/sport-implements/createSnowboardArchetype";
 
 /** Public operations for Auto Movie Archetype Snowboard. */

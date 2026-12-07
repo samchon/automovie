@@ -1,7 +1,7 @@
 import type { IAutoMovieViewSection } from "@automovie/interface";
 
-import { diagonals } from "./diagonals";
 import type { Measured } from "./Measured";
+import { diagonals } from "./diagonals";
 import { observations } from "./observations";
 
 /** Decorate a selected public section, keeping its measured girth. */

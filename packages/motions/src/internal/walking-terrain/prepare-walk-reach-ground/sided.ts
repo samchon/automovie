@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanWalkFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanWalkFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { walkReachWeight } from "../../locomotion/walkReachWeight";
 import type { ISide } from "./ISide";
 

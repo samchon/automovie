@@ -13,8 +13,8 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { motionActionContext } from "../motionActionContext";
 import { wardrobeTemplatePlanFixtures } from "../dressing/wardrobeTemplatePlanFixtures";
+import { motionActionContext } from "../motionActionContext";
 
 /** Prepare a supported seated entry with a displayed grip on the shoe. */
 export function footwearEntryFixture(body: IAutoMovieMotionHumanBody): {

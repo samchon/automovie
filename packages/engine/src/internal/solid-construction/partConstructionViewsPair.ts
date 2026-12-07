@@ -9,5 +9,8 @@ import { partConstructionViewsLength } from "./partConstructionViewsLength";
 export function partConstructionViewsPair(
   p: IAutoMovieConstructionOutlinePair,
 ): IAutoMovieViewPart.IPair {
-  return { positive: partConstructionViewsLength(p.positive), negative: partConstructionViewsLength(p.negative) };
+  return {
+    positive: partConstructionViewsLength(p.positive),
+    negative: partConstructionViewsLength(p.negative),
+  };
 }

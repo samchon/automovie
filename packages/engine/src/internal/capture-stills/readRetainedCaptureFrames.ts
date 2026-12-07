@@ -1,12 +1,12 @@
 import type { AutoMovieEngineCaptureRecord } from "../../render/AutoMovieEngineCaptureRecord";
 import { readRetainedVideoClock } from "../capture-clock/readRetainedVideoClock";
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
-import { isCaptureFileName as isFileName } from "../capture-journal/isCaptureFileName";
 import type { IStoredCaptureRecord as IRecord } from "../capture-journal/IStoredCaptureRecord";
+import { isCaptureFileName as isFileName } from "../capture-journal/isCaptureFileName";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { readStoredCaptureRecord as readRecord } from "../capture-journal/readStoredCaptureRecord";
-import { hasCellAddress } from "./hasCellAddress";
 import { isRawSha256 } from "../picture-encoding/isRawSha256";
+import { hasCellAddress } from "./hasCellAddress";
 
 /**
  * Read the still addresses and source clock of a complete capture record.
@@ -27,8 +27,7 @@ export function readRetainedCaptureFrames(value: unknown): AutoMovieEngineCaptur
   const stills: AutoMovieEngineCaptureRecord.IRetainedStill[] = [];
   for (const value of rows) {
     const raw: IFields | null = fieldsOf(value);
-    if (raw === null || raw.success !== true || !hasCellAddress(raw))
-      continue;
+    if (raw === null || raw.success !== true || !hasCellAddress(raw)) continue;
     // An unusable file still occupies its address. A second row cannot
     // qualify that frame merely because the first row's file was malformed.
     stills.push({

@@ -1,15 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
-
-import { SANITARY_BANDS } from "../plumbing-fixtures/SANITARY_BANDS";
-
-import { installedFixtureDraw } from "./installedFixtureDraw";
-import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
-
-import { washbasinSanitaryConstruction } from "../plumbing-fixtures/washbasinSanitaryConstruction";
-
 import type { AutoMovieArchetypeWashbasin } from "../../architecture/AutoMovieArchetypeWashbasin";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { SANITARY_BANDS } from "../plumbing-fixtures/SANITARY_BANDS";
+import { washbasinSanitaryConstruction } from "../plumbing-fixtures/washbasinSanitaryConstruction";
+import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
+import { installedFixtureDraw } from "./installedFixtureDraw";
 
 /** A wall-backed washbasin with a rim, tap lever and spout contact. */
 export function createWashbasinArchetype(

@@ -1,4 +1,10 @@
-import { IAutoMovieConstraintViolation, IAutoMovieValidation, type IAutoMovieAnalysisSolid, type IAutoMovieViolationCollector } from "@automovie/interface";
+import {
+  IAutoMovieConstraintViolation,
+  IAutoMovieValidation,
+  type IAutoMovieAnalysisSolid,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { validateSolidPlanes } from "./validateSolidPlanes";
 

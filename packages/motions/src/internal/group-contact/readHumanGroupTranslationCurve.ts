@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedRoot } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
 import { isHumanGroupCurveConstant } from "./isHumanGroupCurveConstant";
 import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
 

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotion,
   IAutoMovieProfile,
 } from "@automovie/interface";
+
 import { assertUniqueProfileGaitNames } from "./assertUniqueProfileGaitNames";
 import { prepareGaitMotion } from "./prepareGaitMotion";
 

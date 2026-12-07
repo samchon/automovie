@@ -5,6 +5,7 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
 import { multiply, rotateVector } from "../rotation/quaternion";
@@ -65,10 +66,7 @@ export function preparePhysicalStanceLimbHip(
     return {
       pivot: add(
         parent.translation(),
-        rotateVector(
-          parent.rotation(),
-          joint.parentFrame.position,
-        ),
+        rotateVector(parent.rotation(), joint.parentFrame.position),
       ),
       axes: axes.map(
         (entry: IPhysicalStanceLimbHipAxis): IPhysicalStanceLimbHipAxis => ({

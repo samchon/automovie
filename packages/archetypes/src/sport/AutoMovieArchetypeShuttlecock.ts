@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SHUTTLECOCK_BANDS } from "../internal/racquet-geometry/SHUTTLECOCK_BANDS";
 import { SHUTTLECOCK_FEATHERS } from "../internal/racquet-geometry/SHUTTLECOCK_FEATHERS";
 import { SHUTTLECOCK_UNITS } from "../internal/racquet-geometry/SHUTTLECOCK_UNITS";

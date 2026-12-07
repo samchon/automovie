@@ -6,12 +6,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
-import { preparePlaceHumanBeneath } from "./preparePlaceHumanBeneath";
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "../reach-placement/IHumanLimbBeneathGoal";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
+import { preparePlaceHumanBeneath } from "./preparePlaceHumanBeneath";
 
 /**
  * The goal a part beneath holds a limb at: a limb track's curves read at the

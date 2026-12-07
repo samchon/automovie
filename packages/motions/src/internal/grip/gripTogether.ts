@@ -1,10 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPreparedPart, IAutoMovieAffordance } from "@automovie/interface";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
-import { propOf } from "./propOf";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { propOf } from "./propOf";
 
 /**
  * Closes both hands on distinct points of one prop handle, then releases them
@@ -43,20 +48,26 @@ export function gripTogether<Instant extends string>(
       reason: "both hands need one hand breadth between their grip centres",
       fix: "move the hands farther apart or use a longer handle",
     });
-  const left: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(context, {
-    ...props,
-    side: "left",
-    along: props.left,
-    take: false,
-    recourse: [],
-  });
-  const right: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(context, {
-    ...props,
-    side: "right",
-    along: props.right,
-    take: false,
-    recourse: [],
-  });
+  const left: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
+    context,
+    {
+      ...props,
+      side: "left",
+      along: props.left,
+      take: false,
+      recourse: [],
+    },
+  );
+  const right: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
+    context,
+    {
+      ...props,
+      side: "right",
+      along: props.right,
+      take: false,
+      recourse: [],
+    },
+  );
   // Both hands close and open together, so one hand's events name both, and
   // the performer as a whole holds the handle's slot over the grip.
   return {

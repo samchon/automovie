@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
-import { walkStepsTempo } from "../../walk-tempo/walkStepsTempo";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanWalkGait,
+} from "@automovie/interface";
+
 import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
+import { walkStepsTempo } from "../../walk-tempo/walkStepsTempo";
 
 /**
  * A step period drawn from the performer's own tempo; a called gait keeps it.

@@ -14,8 +14,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
 import { UP } from "../reference-frames/UP";
+import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
 import type { IHumanWalkGround } from "./IHumanWalkGround";
 import type { IHumanWalkGroundFoot } from "./IHumanWalkGroundFoot";
 

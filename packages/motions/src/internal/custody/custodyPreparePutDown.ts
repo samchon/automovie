@@ -1,8 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPutDown, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanActionPlan, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPutDown,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { preparePutDownPlan } from "../put-down/preparePutDownPlan";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 
 /**
  * Prepare a held prop's placement and release at its requested destination.

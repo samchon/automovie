@@ -1,5 +1,5 @@
-import type { IFollowPathSegment } from "./IFollowPathSegment";
 import type { IFollowPathCorner } from "./IFollowPathCorner";
+import type { IFollowPathSegment } from "./IFollowPathSegment";
 import { prepareFollowPathBlendYaw } from "./prepareFollowPathBlendYaw";
 
 /**
@@ -21,15 +21,17 @@ export function prepareFollowPathYaws(
       };
     },
   );
-  return segments.map((seg: IFollowPathSegment, k: number): ((s: number) => number) => {
-    const entry: IFollowPathCorner | undefined = corners[k];
-    const exit: IFollowPathCorner | undefined = corners[k + 1];
-    const end: number = seg.from + seg.length;
-    return (s: number): number =>
-      exit !== undefined && s >= end - exit.half
-        ? exit.blend((s - (end - exit.half)) / (2 * exit.half))
-        : entry !== undefined && s < seg.from + entry.half
-          ? entry.blend((s - (seg.from - entry.half)) / (2 * entry.half))
-          : seg.yawDeg;
-  });
+  return segments.map(
+    (seg: IFollowPathSegment, k: number): ((s: number) => number) => {
+      const entry: IFollowPathCorner | undefined = corners[k];
+      const exit: IFollowPathCorner | undefined = corners[k + 1];
+      const end: number = seg.from + seg.length;
+      return (s: number): number =>
+        exit !== undefined && s >= end - exit.half
+          ? exit.blend((s - (end - exit.half)) / (2 * exit.half))
+          : entry !== undefined && s < seg.from + entry.half
+            ? entry.blend((s - (seg.from - entry.half)) / (2 * entry.half))
+            : seg.yawDeg;
+    },
+  );
 }

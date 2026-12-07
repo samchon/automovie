@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieVector3, AutoMovieHumanoidRegion } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The record of `IPersonResult`'s site.

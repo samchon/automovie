@@ -1,4 +1,9 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame, IAutoMovieHumanFootHost } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootHost,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_PLACES_YAW } from "../foot-places/HUMAN_FOOT_PLACES_YAW";
 import { humanFootPlacesAnkle } from "../foot-places/humanFootPlacesAnkle";
 
@@ -20,11 +25,7 @@ export function humanFootHostPlace(
 ): IAutoMovieHumanFootHost.IFrame {
   const sign: number = name === "left" ? 1 : -1;
   const yaw: number = (HUMAN_FOOT_PLACES_YAW * Math.PI) / 180;
-  const along: AutoMovieVector3Tuple = [
-    Math.cos(yaw),
-    0,
-    sign * Math.sin(yaw),
-  ];
+  const along: AutoMovieVector3Tuple = [Math.cos(yaw), 0, sign * Math.sin(yaw)];
   const back: number =
     humanFootPlacesAnkle(d.length / scale) * scale;
   const heel: AutoMovieVector3Tuple = [

@@ -23,13 +23,13 @@ import {
   primitiveCentroid,
 } from "../physical-mass-properties/primitiveCentroid";
 import { primitiveVolume } from "../physical-mass-properties/primitiveVolume";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { length, subtract } from "../vectors/vector3";
 import type {
   IDerivePhysicalProfileValue,
 } from "./IDerivePhysicalProfileValue";
 import { derivePhysicalModelJoints } from "./derivePhysicalModelJoints";
 import { validatePhysicalProfile } from "./validatePhysicalProfile";
-import { inverse, multiply, rotateVector } from "../rotation/quaternion";
-import { length, subtract } from "../vectors/vector3";
 
 export function derivePhysicalProfile(
   model: IAutoMovieModel,
@@ -104,17 +104,12 @@ export function derivePhysicalProfile(
         throw new Error(
           `Physical provider requires a solid positive-volume part: ${part.id}`,
         );
-      const centroid: IAutoMovieVector3 = primitiveCentroid(
-        shape,
-      );
-      const center: IAutoMovieVector3 = rotateVector(
-        rotation,
-        {
-          x: centroid.x * scale.x,
-          y: centroid.y * scale.y,
-          z: centroid.z * scale.z,
-        },
-      );
+      const centroid: IAutoMovieVector3 = primitiveCentroid(shape);
+      const center: IAutoMovieVector3 = rotateVector(rotation, {
+        x: centroid.x * scale.x,
+        y: centroid.y * scale.y,
+        z: centroid.z * scale.z,
+      });
       center.x = position.x + center.x;
       center.y = position.y + center.y;
       center.z = position.z + center.z;
@@ -270,9 +265,7 @@ export function derivePhysicalProfile(
     materials: structuredClone(options.materials),
     provenance: options.provenance,
   };
-  const errors: string[] = validatePhysicalProfile(
-    profile,
-  );
+  const errors: string[] = validatePhysicalProfile(profile);
   if (errors.length)
     throw new Error(`Derived physical profile: ${errors.join(", ")}`);
   return profile;

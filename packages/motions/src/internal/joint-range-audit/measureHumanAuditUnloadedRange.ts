@@ -20,11 +20,7 @@ export function measureHumanAuditUnloadedRange(
     overshoot: { value: 0, time: 0, where: "none" },
     share: 0,
   };
-  const times: number[] = readHumanAuditSampleTimes(
-    0,
-    posed.end,
-    rate,
-  );
+  const times: number[] = readHumanAuditSampleTimes(0, posed.end, rate);
   const plants: IAutoMovieMotionHumanAuditMotion.IWindow[] =
     readHumanAuditContactWindows(motion, subject).filter(
       (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>

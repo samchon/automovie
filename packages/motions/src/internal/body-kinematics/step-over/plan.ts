@@ -1,42 +1,57 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineMotionSampling, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionParams, IAutoMovieVector3, IAutoMovieMotionHumanTrunk, IAutoMovieMotionHumanPosture, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, AutoMovieMotionHumanChannel } from "@automovie/interface";
-import { motionManner } from "../../phase-clock/motionManner";
-import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePivot } from "../../trunk-pose/prepareHumanTrunkPosePivot";
-import { STAND_DROP } from "../../locomotion/STAND_DROP";
-import { WALK_FOOT_STANCE_RISE } from "../../walk-foot-contacts/WALK_FOOT_STANCE_RISE";
-import { WALK_LEAN } from "../../locomotion/WALK_LEAN";
-import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
-import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepareReadPreparedScalar";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionParams,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTrunk,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 import { HUMAN_FOOT_SOCKETS } from "../../foot-support/HUMAN_FOOT_SOCKETS";
-import { HUMAN_POSTURE_KNEE } from "../HUMAN_POSTURE_KNEE";
-import type { IHumanPoseBones } from "../IHumanPoseBones";
 import { humanFootPitch } from "../../foot-support/humanFootPitch";
-import { humanPostureHeading } from "../humanPostureHeading";
-import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
+import type { IClock as IStepOverPathClock } from "../../foot-support/step-over-path/IClock";
+import type { IPlan as IStepOverPathPlan } from "../../foot-support/step-over-path/IPlan";
+import { measure as stepOverPathMeasure } from "../../foot-support/step-over-path/measure";
+import { stepOverPath } from "../../foot-support/stepOverPath";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanFrameFixedPoint } from "../../jump/prepareHumanFrameFixedPoint";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareHumanPostureShort } from "../../jump/prepareHumanPostureShort";
-import { preparePoseBones } from "../preparePoseBones";
+import { STAND_DROP } from "../../locomotion/STAND_DROP";
+import { WALK_LEAN } from "../../locomotion/WALK_LEAN";
+import type { IObstacle as IHumanObstacleObstacle } from "../../obstacle-clearance/human-obstacle/IObstacle";
 import { prepareHumanObstacle } from "../../obstacle-clearance/prepareHumanObstacle";
 import { stepOverLeadClearance } from "../../obstacle-clearance/stepOverLeadClearance";
-import { stepOverPath } from "../../foot-support/stepOverPath";
-import { stepOverSwing } from "../stepOverSwing";
-
-import type { IClock as IStepOverPathClock } from "../../foot-support/step-over-path/IClock";
-import { measure as stepOverPathMeasure } from "../../foot-support/step-over-path/measure";
-import type { IObstacle as IHumanObstacleObstacle } from "../../obstacle-clearance/human-obstacle/IObstacle";
-import type { IPrepared as IStepOverPrepared } from "./IPrepared";
-import type { IPlan as IStepOverPathPlan } from "../../foot-support/step-over-path/IPlan";
-import { PUSH as STEP_OVER_PUSH } from "./PUSH";
-import { TRANSFER as STEP_OVER_TRANSFER } from "./TRANSFER";
+import { motionManner } from "../../phase-clock/motionManner";
+import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepareReadPreparedScalar";
+import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
+import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePivot } from "../../trunk-pose/prepareHumanTrunkPosePivot";
+import { WALK_FOOT_STANCE_RISE } from "../../walk-foot-contacts/WALK_FOOT_STANCE_RISE";
+import { HUMAN_POSTURE_KNEE } from "../HUMAN_POSTURE_KNEE";
+import type { IHumanPoseBones } from "../IHumanPoseBones";
+import { humanPostureHeading } from "../humanPostureHeading";
+import { preparePoseBones } from "../preparePoseBones";
 import type { IPrepared as IStepOverSwingPrepared } from "../step-over-swing/IPrepared";
-import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
-import type { ITrackSource as IStepOverTrackSource } from "./ITrackSource";
 import { LeadClearanceRefusal } from "../step-over-swing/LeadClearanceRefusal";
 import type { Swing as StepOverSwingSwing } from "../step-over-swing/Swing";
+import { stepOverSwing } from "../stepOverSwing";
+import type { IPrepared as IStepOverPrepared } from "./IPrepared";
 import type { ISupportDemand } from "./ISupportDemand";
+import type { ITrackSource as IStepOverTrackSource } from "./ITrackSource";
+import { PUSH as STEP_OVER_PUSH } from "./PUSH";
+import { TRANSFER as STEP_OVER_TRANSFER } from "./TRANSFER";
 
 /*
  * Stepping over a low obstacle placed in the scene, a kerb or a hurdle
@@ -332,9 +347,7 @@ export function plan(
       windows[lead],
       (t: number): number => measuredLift(measured, t),
     );
-    const read = preparePosture(landed, (channels) =>
-      swing(channels, lift.at),
-    );
+    const read = preparePosture(landed, (channels) => swing(channels, lift.at));
     let stabilized: boolean = false;
     let repair = preparePosture(
       landed,
@@ -535,9 +548,7 @@ export function plan(
     ) => ISupportDemand {
       const { start, end: stop } = windows[side];
       const middle: number = (start + stop) / 2;
-      const departure: IAutoMovieVector3 = footAt[side](
-        start,
-      ).placement.ankle;
+      const departure: IAutoMovieVector3 = footAt[side](start).placement.ankle;
       const landing: IAutoMovieVector3 = end[side];
       const leaving = prepareSmooth(start, middle);
       const arriving = prepareSmooth(middle, stop);

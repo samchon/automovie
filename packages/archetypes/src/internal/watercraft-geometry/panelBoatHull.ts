@@ -1,11 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
-import { BOAT_RECIPE_ESTIMATES } from "./BOAT_RECIPE_ESTIMATES";
-
 import { BOAT_HULL_PAINT } from "./BOAT_HULL_PAINT";
+import { BOAT_RECIPE_ESTIMATES } from "./BOAT_RECIPE_ESTIMATES";
 
 /**
  * Add one flat side panel from one end's foot to another's, the gunwale's

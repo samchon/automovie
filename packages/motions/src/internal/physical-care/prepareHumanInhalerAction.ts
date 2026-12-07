@@ -4,9 +4,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanHousehold,
-} from "../../daily/AutoMovieMotionHumanHousehold";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -14,6 +12,9 @@ import {
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
+import type {
+  AutoMovieMotionHumanHousehold,
+} from "../../daily/AutoMovieMotionHumanHousehold";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
 
 /**

@@ -19,7 +19,10 @@ export function prepareSurfaceSwimKicks(
   const knee: number = prone ? 15 : 60;
   const ankle: number = prone ? -40 : 0;
   function prepareKick(offset: number): (t: number) => ISurfaceSwimKick {
-    const phase: (t: number) => number = prepareSurfaceSwimPhase(period, offset);
+    const phase: (t: number) => number = prepareSurfaceSwimPhase(
+      period,
+      offset,
+    );
     return (t: number): ISurfaceSwimKick => {
       const k: number = Math.sin(turn * phase(t));
       return {

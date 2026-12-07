@@ -1,5 +1,8 @@
 import { AutoMovieEngineViewAxis } from "@automovie/engine";
-import type { IAutoMovieHumanHeadDome, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadDome,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { HUMAN_HEAD_DOME_LAYERS } from "./HUMAN_HEAD_DOME_LAYERS";
 import { HUMAN_HEAD_DOME_ORDER } from "./HUMAN_HEAD_DOME_ORDER";

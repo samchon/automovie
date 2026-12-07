@@ -1,14 +1,18 @@
-import type { IAutoMovieHumanTrunkContext, IAutoMovieHumanTrunkNeckSeat, IAutoMovieHumanTrunkSolver } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkContext,
+  IAutoMovieHumanTrunkNeckSeat,
+  IAutoMovieHumanTrunkSolver,
+} from "@automovie/interface";
+
+import { humanShoulderDatumOverlapStation } from "../../arm/shoulder-datum/humanShoulderDatumOverlapStation";
+import { humanTrunkInguinalFoldSoftness } from "../trunk-inguinal-fold/humanTrunkInguinalFoldSoftness";
 import { HUMAN_TRUNK_LANDMARKS_BUTTOCK } from "../trunk-landmarks/HUMAN_TRUNK_LANDMARKS_BUTTOCK";
 import { HUMAN_TRUNK_LANDMARKS_ILIOCRISTALE } from "../trunk-landmarks/HUMAN_TRUNK_LANDMARKS_ILIOCRISTALE";
 import { HUMAN_TRUNK_LANDMARKS_OMPHALION } from "../trunk-landmarks/HUMAN_TRUNK_LANDMARKS_OMPHALION";
-import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
-import { humanShoulderDatumOverlapStation } from "../../arm/shoulder-datum/humanShoulderDatumOverlapStation";
-import { humanTrunkInguinalFoldSoftness } from "../trunk-inguinal-fold/humanTrunkInguinalFoldSoftness";
 import { humanTrunkLandmarksAt } from "../trunk-landmarks/humanTrunkLandmarksAt";
 import { humanTrunkNeckSeatRead } from "../trunk-neck-seat/humanTrunkNeckSeatRead";
+import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 import { humanTrunkSolverRingPitch } from "./humanTrunkSolverRingPitch";
-
 
 /**
  * The fixed landmarks of a solve.
@@ -30,7 +34,9 @@ export function humanTrunkSolverContext(
   function at(share: number): number {
     return humanTrunkLandmarksAt(fixed.crotch, cervicale[1], share);
   }
-  const pitch: number = humanTrunkSolverRingPitch(fixed.inputs.hip / (2 * Math.PI));
+  const pitch: number = humanTrunkSolverRingPitch(
+    fixed.inputs.hip / (2 * Math.PI),
+  );
 
   return {
     fixed,
@@ -41,13 +47,7 @@ export function humanTrunkSolverContext(
     iliocristale: at(HUMAN_TRUNK_LANDMARKS_ILIOCRISTALE),
     omphalion: at(HUMAN_TRUNK_LANDMARKS_OMPHALION),
     axilla: fixed.inputs.axilla,
-    shoulderY: humanShoulderDatumOverlapStation(
-      fixed.inputs.acromion,
-      seat.y,
-    ),
-    soft: humanTrunkInguinalFoldSoftness(
-      pitch,
-      HUMAN_TRUNK_ROWS_MAX_GAP,
-    ),
+    shoulderY: humanShoulderDatumOverlapStation(fixed.inputs.acromion, seat.y),
+    soft: humanTrunkInguinalFoldSoftness(pitch, HUMAN_TRUNK_ROWS_MAX_GAP),
   };
 }

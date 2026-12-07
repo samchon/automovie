@@ -1,7 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanHandSequencePose, AutoMovieHumanSide, IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHandSequencePose,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
+import { expressiveCoinVanishReveal } from "../internal/expressive/expressiveCoinVanishReveal";
 import { expressiveFingerspell } from "../internal/expressive/expressiveFingerspell";
 import { expressiveMimeWall } from "../internal/expressive/expressiveMimeWall";
-import { expressiveCoinVanishReveal } from "../internal/expressive/expressiveCoinVanishReveal";
 
 /** Action templates for fingerspelling, mime and stage magic. */
 export namespace AutoMovieMotionHumanExpressive {

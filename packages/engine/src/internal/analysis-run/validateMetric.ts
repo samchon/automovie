@@ -1,4 +1,8 @@
-import { IAutoMovieAnalysisMetric, type IAutoMovieViolationAppendTextSink } from "@automovie/interface";
+import {
+  IAutoMovieAnalysisMetric,
+  type IAutoMovieViolationAppendTextSink,
+} from "@automovie/interface";
+
 import { analysisTargetMet } from "./analysisTargetMet";
 
 /*

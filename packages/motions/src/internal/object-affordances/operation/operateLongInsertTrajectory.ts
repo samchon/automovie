@@ -2,15 +2,15 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import type { IProps as IOperateLongInsertTrajectoryProps } from "./operate-long-insert-trajectory/IProps";
-import type { IResult as IOperateLongInsertTrajectoryResult } from "./operate-long-insert-trajectory/IResult";
+import { EPSILON } from "./operate-long-insert-trajectory/EPSILON";
 import type { Hand as OperateLongInsertTrajectoryHand } from "./operate-long-insert-trajectory/Hand";
+import type { IProps as IOperateLongInsertTrajectoryProps } from "./operate-long-insert-trajectory/IProps";
 import type { IRange as IOperateLongInsertTrajectoryRange } from "./operate-long-insert-trajectory/IRange";
+import type { IResult as IOperateLongInsertTrajectoryResult } from "./operate-long-insert-trajectory/IResult";
 import type { ISegment as IOperateLongInsertTrajectorySegment } from "./operate-long-insert-trajectory/ISegment";
 import type { IState as IOperateLongInsertTrajectoryState } from "./operate-long-insert-trajectory/IState";
 import type { Kind as OperateLongInsertTrajectoryKind } from "./operate-long-insert-trajectory/Kind";
 import { MOST } from "./operate-long-insert-trajectory/MOST";
-import { EPSILON } from "./operate-long-insert-trajectory/EPSILON";
 import { clampToward } from "./operate-long-insert-trajectory/clampToward";
 
 /**

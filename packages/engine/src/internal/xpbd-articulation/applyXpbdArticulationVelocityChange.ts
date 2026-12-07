@@ -1,8 +1,8 @@
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { readXpbdArticulationPointChange } from "./readXpbdArticulationPointChange";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { readXpbdArticulationPointChange } from "./readXpbdArticulationPointChange";
 
 /**
  * Add a propagation's velocity changes to every dynamic body of its tree.

@@ -1,6 +1,6 @@
 import type {
-  IAutoMoviePhysicalShape,
   IAutoMovieCurlChainUntilContact,
+  IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
 /**

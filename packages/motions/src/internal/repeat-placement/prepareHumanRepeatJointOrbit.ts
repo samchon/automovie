@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanRepeatJoint,
 } from "@automovie/interface";
+
 import type { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";

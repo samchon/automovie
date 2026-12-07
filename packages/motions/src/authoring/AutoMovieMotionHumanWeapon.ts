@@ -1,10 +1,18 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanDefenceOutcome,
+  IAutoMovieMotionHumanLexiconBladeParams,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanWeapon,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanLexiconBladeParams, IAutoMovieMotionHumanWeapon, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanDefenceOutcome } from "@automovie/interface";
 import type { FeintInstant } from "../internal/weapon/FeintInstant";
-import { weaponStageBlade } from "../internal/weapon/weaponStageBlade";
-import { weaponOffer } from "../internal/weapon/weaponOffer";
-import { weaponFeint } from "../internal/weapon/weaponFeint";
 import { weaponDefend } from "../internal/weapon/weaponDefend";
+import { weaponFeint } from "../internal/weapon/weaponFeint";
+import { weaponOffer } from "../internal/weapon/weaponOffer";
+import { weaponStageBlade } from "../internal/weapon/weaponStageBlade";
 import { weaponStrike } from "../internal/weapon/weaponStrike";
 
 /**

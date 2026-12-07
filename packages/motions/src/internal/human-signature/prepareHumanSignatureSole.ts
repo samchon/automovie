@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
 
@@ -13,7 +14,9 @@ export function prepareHumanSignatureSole(
   reader: IAutoMovieMotionHumanSignature.IReader,
   side: AutoMovieHumanSide,
 ): (t: number) => IAutoMovieVector3 {
-  const bones: (t: number) => IAutoMovieResolvedBones = prepareHumanSignatureBones(reader);
+  const bones: (t: number) => IAutoMovieResolvedBones = prepareHumanSignatureBones(
+    reader,
+  );
   const sockets: ReturnType<typeof prepareHumanFootSockets> =
     prepareHumanFootSockets(reader.body, side);
   return (t: number): IAutoMovieVector3 =>

@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { planHumanHang } from "../suspension-exercise/planHumanHang";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { planHumanHang } from "../suspension-exercise/planHumanHang";
 
 /**
  * Hang the body on its hand and foot holds and carry it from stance to

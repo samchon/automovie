@@ -3,6 +3,7 @@ import type { AutoMovieEnginePhysicalDisturbanceResponse } from "../../physics/A
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
 import { PHYSICAL_ICP_PLANNER_DEFAULTS } from "../icp-planner/PHYSICAL_ICP_PLANNER_DEFAULTS";
 import { toPhysicalIcpPlannerStanding } from "../icp-planner/toPhysicalIcpPlannerStanding";
+import { physicalPushRecoveryReset } from "../physical-push-recovery/physicalPushRecoveryReset";
 import type { PhysicalDisturbanceBranchesFoot } from "./PhysicalDisturbanceBranchesFoot";
 import { preparePhysicalDisturbanceResponsePair } from "./preparePhysicalDisturbanceResponsePair";
 import { preparePhysicalDisturbanceResponseSupport } from "./preparePhysicalDisturbanceResponseSupport";
@@ -10,7 +11,6 @@ import { solesPhysicalDisturbanceResponse } from "./solesPhysicalDisturbanceResp
 import { testPhysicalDisturbanceResponse } from "./testPhysicalDisturbanceResponse";
 import { transferPhysicalDisturbanceForm } from "./transferPhysicalDisturbanceForm";
 import { withPhysicalDisturbanceResponseReference } from "./withPhysicalDisturbanceResponseReference";
-import { physicalPushRecoveryReset } from "../physical-push-recovery/physicalPushRecoveryReset";
 
 export function touchdownPhysicalDisturbanceBranches(
   scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
@@ -23,8 +23,12 @@ export function touchdownPhysicalDisturbanceBranches(
   };
   const last: AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
     scope.motion.at(t).position;
-  const left: PhysicalDisturbanceBranchesFoot = s.support.side === "left" ? s.support : landing;
-  const right: PhysicalDisturbanceBranchesFoot = s.support.side === "left" ? landing : s.support;
+  const left: PhysicalDisturbanceBranchesFoot = s.support.side === "left"
+    ? s.support
+    : landing;
+  const right: PhysicalDisturbanceBranchesFoot = s.support.side === "left"
+    ? landing
+    : s.support;
   const support = preparePhysicalDisturbanceResponseSupport(
     [...s.stance, landing],
     scope.omega,
@@ -32,7 +36,9 @@ export function touchdownPhysicalDisturbanceBranches(
   const landed: AutoMovieEnginePhysicalDisturbanceResponse.IResponse = {
     ...scope,
     placed: scope.placed.map(
-      (foot: PhysicalDisturbanceBranchesFoot, place: number): PhysicalDisturbanceBranchesFoot => (place === s.limb ? landing : foot),
+      (foot: PhysicalDisturbanceBranchesFoot, place: number): PhysicalDisturbanceBranchesFoot => (place === s.limb
+        ? landing
+        : foot),
     ),
     contacts: [
       ...scope.contacts,

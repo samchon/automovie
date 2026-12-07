@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
+
 import {
   AutoMovieRecoveryFeasibleCapacityError,
 } from "../../observation/AutoMovieRecoveryFeasibleCapacityError";
@@ -80,9 +81,7 @@ export function prepareRecoveryFeasibleMapWork(
     4 * budget.maxSingularSweeps * cameraWidth ** 3 +
     54 * budget.maxSingularSweeps * (observations + points) +
     512;
-  const identityGauge: boolean = isRecoveryMapIdentityGauge(
-    initialPoses[0]!,
-  );
+  const identityGauge: boolean = isRecoveryMapIdentityGauge(initialPoses[0]!);
   if (
     cameras < 2 ||
     intrinsics.length !== cameras ||

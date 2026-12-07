@@ -1,7 +1,14 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanArmPlanned, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanArmTrajectory, IAutoMovieMotionHumanPosture, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { humanArmPlannedPlanned } from "../../../arm-pose-planning/humanArmPlannedPlanned";
 import { prepareHumanArmTargetGoal } from "../../../arm-targeting/prepareHumanArmTargetGoal";
-
 import type { IMovingArm as IGestureHandsMovingArm } from "./IMovingArm";
 import type { IPrior as IGestureHandsPrior } from "./IPrior";
 

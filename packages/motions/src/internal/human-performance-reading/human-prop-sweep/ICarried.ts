@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+
 import { prepareHumanPerformanceProjectileRoot } from "../prepareHumanPerformanceProjectileRoot";
 
 /**

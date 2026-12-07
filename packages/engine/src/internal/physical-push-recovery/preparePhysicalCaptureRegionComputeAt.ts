@@ -15,9 +15,7 @@ export function preparePhysicalCaptureRegionComputeAt(
       prepared.footWidth,
       prepared.range,
     );
-  const intersect = preparePlanarPolygonIntersect(
-    reachable,
-  );
+  const intersect = preparePlanarPolygonIntersect(reachable);
   const prepareFoot = preparePhysicalCaptureRegionRawAt(prepared.range);
   return (foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[]) => {
     const at = prepareFoot(foot);

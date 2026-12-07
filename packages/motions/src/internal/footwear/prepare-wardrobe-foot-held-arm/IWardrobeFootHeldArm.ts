@@ -1,4 +1,10 @@
-import type { IAutoMoviePose, IAutoMovieMotionHumanArmClearance, IAutoMovieSwivelSeed, IAutoMovieMotionHumanHand, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanHand,
+  IAutoMoviePose,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface IWardrobeFootHeldArm {
   pose: IAutoMoviePose;

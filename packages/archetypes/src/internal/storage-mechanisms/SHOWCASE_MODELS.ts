@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchetypeShowcase";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchetypeShowcase";
 import type { IShowcaseModelFigures } from "./IShowcaseModelFigures";
 
 /**

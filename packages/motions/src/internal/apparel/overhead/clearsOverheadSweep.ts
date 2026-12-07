@@ -1,4 +1,3 @@
-
 import { SWEEP_RESOLUTION } from "./clears-overhead-sweep/SWEEP_RESOLUTION";
 
 /**

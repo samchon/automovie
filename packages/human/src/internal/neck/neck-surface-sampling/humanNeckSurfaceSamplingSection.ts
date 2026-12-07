@@ -1,8 +1,16 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineLoftParameter, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanNeckSurface, IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftParameter,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanNeckSurface,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
 
 import { HUMAN_NECK_SURFACE_SAMPLING_PHASES } from "./HUMAN_NECK_SURFACE_SAMPLING_PHASES";
-
 
 /**
  * Copy one source ring and its independent dense measurement in metres.
@@ -58,15 +66,17 @@ export function humanNeckSurfaceSamplingSection(
     chain: chain.name,
     stationMm: station,
     requestedHeight: requestedHeight * scale,
-    centre: AutoMovieEngineSolidVector.scale(AutoMovieEngineLoftChain.axis(chain, station), scale),
+    centre: AutoMovieEngineSolidVector.scale(
+      AutoMovieEngineLoftChain.axis(chain, station),
+      scale,
+    ),
     frame: {
       origin: AutoMovieEngineSolidVector.scale(frame.origin, scale),
       u: [...frame.u],
       v: [...frame.v],
     },
-    points: points.map(
-      (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-        AutoMovieEngineSolidVector.scale(point, scale),
+    points: points.map((point: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+      AutoMovieEngineSolidVector.scale(point, scale),
     ),
     sourcePhases: [...phases],
     displayCoordinates: AutoMovieEngineLoftParameter.phases(

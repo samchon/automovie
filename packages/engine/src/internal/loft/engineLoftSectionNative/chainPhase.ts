@@ -1,9 +1,12 @@
-import type { IAutoMovieLoftSectionPhase, IAutoMovieViewChain } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionPhase,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
 import type { Reader } from "./Reader";
 import { met } from "./met";
-import { towards } from "./towards";
 import { polarPhase } from "./polarPhase";
+import { towards } from "./towards";
 
 /** Read a chain's point and two phase derivatives along its rays. */
 export function chainPhase(read: Reader): (phi: number) => IAutoMovieLoftSectionPhase {

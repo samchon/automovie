@@ -2,6 +2,7 @@ import type {
   IAutoMoviePhysicalJoint,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { IPhysicalSwingReferenceCompose } from "./IPhysicalSwingReferenceCompose";
 import type { IPhysicalSwingReferenceComposeLink } from "./IPhysicalSwingReferenceComposeLink";
 import { preparePhysicalSwingReferenceCompute } from "./preparePhysicalSwingReferenceCompute";

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSex, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 
 /**
  * The sex whose statistics a person's omitted measures follow: the person's,

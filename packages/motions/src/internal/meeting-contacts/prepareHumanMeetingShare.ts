@@ -1,3 +1,4 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMeeting,
@@ -7,16 +8,16 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_MEETING_KINDS } from "./HUMAN_MEETING_KINDS";
-import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
 import {
   prepareHumanMeetingTabletop,
 } from "../material-contact/geometry/prepareHumanMeetingTabletop";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareHumanMeetingUpRotation } from "./prepareHumanMeetingUpRotation";
+import { HUMAN_MEETING_KINDS } from "./HUMAN_MEETING_KINDS";
+import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
 import { prepareHumanMeetingClaspRotation } from "./prepareHumanMeetingClaspRotation";
+import { prepareHumanMeetingUpRotation } from "./prepareHumanMeetingUpRotation";
 
 /** Resolve the shared meeting geometry independently of the asking role. */
 export function prepareHumanMeetingShare(

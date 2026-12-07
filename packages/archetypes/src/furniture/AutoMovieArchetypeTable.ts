@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { TABLE_BANDS } from "../internal/table-geometry/TABLE_BANDS";
 import { TABLE_ALTAR_PEDESTAL } from "../internal/table-geometry/TABLE_ALTAR_PEDESTAL";
+import { TABLE_BANDS } from "../internal/table-geometry/TABLE_BANDS";
 import { TABLE_COUNTER_OVERHANG } from "../internal/table-geometry/TABLE_COUNTER_OVERHANG";
 import { TABLE_KINDS } from "../internal/table-geometry/TABLE_KINDS";
 import { TABLE_LEG_INSET } from "../internal/table-geometry/TABLE_LEG_INSET";
@@ -10,7 +10,6 @@ import { TABLE_LEG_RADIUS } from "../internal/table-geometry/TABLE_LEG_RADIUS";
 import { TABLE_PUPIL_TOP } from "../internal/table-geometry/TABLE_PUPIL_TOP";
 import { TABLE_SIZES } from "../internal/table-geometry/TABLE_SIZES";
 import { TABLE_UNITS } from "../internal/table-geometry/TABLE_UNITS";
-
 import { createTableArchetype } from "../internal/table-geometry/createTableArchetype";
 
 /** Creates tables and counters with named work surfaces and edges. */

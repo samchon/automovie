@@ -1,4 +1,3 @@
-
 import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
 import type { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
 

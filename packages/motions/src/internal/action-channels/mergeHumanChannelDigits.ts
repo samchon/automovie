@@ -17,16 +17,36 @@ export function mergeHumanChannelDigits(
   written: IAutoMovieMotionHumanPosture["digits"],
 ): IAutoMovieMotionHumanPosture["digits"] {
   if (base === undefined && written === undefined) return undefined;
-  const leftThumb: IAutoMovieHumanDigitGoal | undefined = (left.thumb ? written : base)?.leftThumb;
-  const leftIndex: IAutoMovieHumanDigitGoal | undefined = (left.index ? written : base)?.leftIndex;
-  const leftMiddle: IAutoMovieHumanDigitGoal | undefined = (left.middle ? written : base)?.leftMiddle;
-  const leftRing: IAutoMovieHumanDigitGoal | undefined = (left.ring ? written : base)?.leftRing;
-  const leftLittle: IAutoMovieHumanDigitGoal | undefined = (left.little ? written : base)?.leftLittle;
-  const rightThumb: IAutoMovieHumanDigitGoal | undefined = (right.thumb ? written : base)?.rightThumb;
-  const rightIndex: IAutoMovieHumanDigitGoal | undefined = (right.index ? written : base)?.rightIndex;
-  const rightMiddle: IAutoMovieHumanDigitGoal | undefined = (right.middle ? written : base)?.rightMiddle;
-  const rightRing: IAutoMovieHumanDigitGoal | undefined = (right.ring ? written : base)?.rightRing;
-  const rightLittle: IAutoMovieHumanDigitGoal | undefined = (right.little ? written : base)?.rightLittle;
+  const leftThumb: IAutoMovieHumanDigitGoal | undefined = (left.thumb
+    ? written
+    : base)?.leftThumb;
+  const leftIndex: IAutoMovieHumanDigitGoal | undefined = (left.index
+    ? written
+    : base)?.leftIndex;
+  const leftMiddle: IAutoMovieHumanDigitGoal | undefined = (left.middle
+    ? written
+    : base)?.leftMiddle;
+  const leftRing: IAutoMovieHumanDigitGoal | undefined = (left.ring
+    ? written
+    : base)?.leftRing;
+  const leftLittle: IAutoMovieHumanDigitGoal | undefined = (left.little
+    ? written
+    : base)?.leftLittle;
+  const rightThumb: IAutoMovieHumanDigitGoal | undefined = (right.thumb
+    ? written
+    : base)?.rightThumb;
+  const rightIndex: IAutoMovieHumanDigitGoal | undefined = (right.index
+    ? written
+    : base)?.rightIndex;
+  const rightMiddle: IAutoMovieHumanDigitGoal | undefined = (right.middle
+    ? written
+    : base)?.rightMiddle;
+  const rightRing: IAutoMovieHumanDigitGoal | undefined = (right.ring
+    ? written
+    : base)?.rightRing;
+  const rightLittle: IAutoMovieHumanDigitGoal | undefined = (right.little
+    ? written
+    : base)?.rightLittle;
   if (
     leftThumb === undefined &&
     leftIndex === undefined &&

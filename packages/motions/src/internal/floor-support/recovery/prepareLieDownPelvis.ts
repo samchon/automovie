@@ -1,20 +1,21 @@
-import type { ILieDownPelvisPrepared } from "./ILieDownPelvisPrepared";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import {
   prepareHumanFootSockets,
 } from "../../foot-support/prepareHumanFootSockets";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import type { ILieDownPelvisPrepared } from "./ILieDownPelvisPrepared";
 
 /**
  * The pelvis's place that keeps a standing entry's bearing sockets where they

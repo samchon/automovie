@@ -1,5 +1,5 @@
-import type { IPosedSurface } from "./IPosedSurface";
 import type { IDrawnEdges } from "./IDrawnEdges";
+import type { IPosedSurface } from "./IPosedSurface";
 import { POSED_EDGES } from "./POSED_EDGES";
 import { buildDrawnEdges } from "./buildDrawnEdges";
 

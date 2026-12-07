@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
-import { prepareCarrier } from "./place-human-simulation-impulses/prepareCarrier";
 import type { IImpulseSite } from "./place-human-simulation-impulses/IImpulseSite";
+import { prepareCarrier } from "./place-human-simulation-impulses/prepareCarrier";
 
 /** Place each impulse on its sampled world site and its welded carrier. */
 export function placeHumanSimulationImpulses(

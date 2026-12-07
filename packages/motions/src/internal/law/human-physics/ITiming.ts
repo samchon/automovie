@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionEvent } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionPlan,
+} from "@automovie/interface";
 
 /**
  * An action's named events and duration are sufficient to resolve its own

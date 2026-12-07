@@ -1,5 +1,9 @@
 import { AutoMovieEngineProductionValidation } from "@automovie/engine";
-import type { IAutoMovieCameraInspection, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type {
+  IAutoMovieCameraInspection,
+  IAutoMovieInspectionDiagnostics,
+} from "@automovie/interface";
+
 import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 
 /**

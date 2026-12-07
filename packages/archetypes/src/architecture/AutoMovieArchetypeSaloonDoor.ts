@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SALOON_DOOR_BANDS } from "../internal/building-openings/SALOON_DOOR_BANDS";
 import { SALOON_DOOR_OPENINGS } from "../internal/building-openings/SALOON_DOOR_OPENINGS";
 import { SALOON_DOOR_UNITS } from "../internal/building-openings/SALOON_DOOR_UNITS";
-
 import { createSaloonDoorArchetype } from "../internal/building-openings/createSaloonDoorArchetype";
 
 /** Constructs paired swinging saloon door leaves in a fixed passage. */

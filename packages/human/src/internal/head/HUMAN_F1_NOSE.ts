@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
 import { humanConicReliefMirrored } from "../conic/conic-relief/humanConicReliefMirrored";
 import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
 import { humanF1JointsNoseRoot } from "../kinematics/f1-joints/humanF1JointsNoseRoot";
 import { humanF1JointsNoseTip } from "../kinematics/f1-joints/humanF1JointsNoseTip";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
 
 /**
  * f1's nose tape wall.

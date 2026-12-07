@@ -1,5 +1,17 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanJoints, IAutoMovieMotionHumanPreparedJoint, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanRepeat, IAutoMovieMotionHumanRepeatJoint } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanJoints,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanRepeatJoint,
+} from "@automovie/interface";
+
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import type { IJointStrokeKey } from "./IJointStrokeKey";
 import { JOINT_ORBIT_RATIOS } from "./JOINT_ORBIT_RATIOS";
@@ -9,8 +21,6 @@ import { ZERO_JOINT_ANGLES } from "./ZERO_JOINT_ANGLES";
 import { humanStrokeClock } from "./humanStrokeClock";
 import { humanStrokeDecisive } from "./humanStrokeDecisive";
 import { humanStrokeStops } from "./humanStrokeStops";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 
 /** Prepare a repeated swing or orbit as additive joint tracks. */
 export function prepareHumanRepeatedJoints<Instant extends string>(

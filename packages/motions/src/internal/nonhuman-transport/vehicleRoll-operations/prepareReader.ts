@@ -1,11 +1,12 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
+
 import type { IIntegral } from "./IIntegral";
 import type { IPreparedVehicleRoll } from "./IPreparedVehicleRoll";
 import type { IPreparedVehicleRollGrid } from "./IPreparedVehicleRollGrid";
 import type { IVehicleRollGridInput } from "./IVehicleRollGridInput";
 import type { IVehicleRollSample } from "./IVehicleRollSample";
-import { sign } from "./sign";
 import { integrate } from "./prepareReader-operations/integrate";
+import { sign } from "./sign";
 
 export function prepareReader(
   grid: IPreparedVehicleRollGrid,

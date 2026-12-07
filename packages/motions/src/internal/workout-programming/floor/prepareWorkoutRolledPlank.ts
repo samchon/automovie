@@ -34,9 +34,7 @@ export function prepareWorkoutRolledPlank(
   );
   const minima: ReturnType<typeof prepareHumanColliderMinima> =
     prepareHumanColliderMinima(body, [
-      colliders.filter((bone: AutoMovieHumanoidBone): boolean =>
-        on.test(bone),
-      ),
+      colliders.filter((bone: AutoMovieHumanoidBone): boolean => on.test(bone)),
       colliders.filter((bone: AutoMovieHumanoidBone): boolean =>
         /(Foot|Toes)$/.test(bone),
       ),

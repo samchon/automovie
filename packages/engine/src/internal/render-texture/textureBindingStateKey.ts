@@ -1,4 +1,8 @@
-import type { AutoMovieTextureBinding, IAutoMovieTextureReference } from "@automovie/interface";
+import type {
+  AutoMovieTextureBinding,
+  IAutoMovieTextureReference,
+} from "@automovie/interface";
+
 import type { ITextureBindingStateKeySampler } from "./ITextureBindingStateKeySampler";
 
 export function textureBindingStateKey(

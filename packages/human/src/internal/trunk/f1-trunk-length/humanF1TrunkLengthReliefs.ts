@@ -1,12 +1,15 @@
-import type { IAutoMovieHumanF1Placement, IAutoMovieLoftRelief } from "@automovie/interface";
-import type { IHumanF1TrunkLengthReading } from "./IHumanF1TrunkLengthReading";
+import type {
+  IAutoMovieHumanF1Placement,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { HUMAN_F1_PLACEMENT_REFERENCE } from "../../native-body/f1-placement/HUMAN_F1_PLACEMENT_REFERENCE";
 import { HUMAN_F1_TRUNK_LENGTH_NECK } from "./HUMAN_F1_TRUNK_LENGTH_NECK";
 import { HUMAN_F1_TRUNK_LENGTH_SUPRASTERNALE } from "./HUMAN_F1_TRUNK_LENGTH_SUPRASTERNALE";
 import { HUMAN_F1_TRUNK_LENGTH_TANGENT } from "./HUMAN_F1_TRUNK_LENGTH_TANGENT";
+import type { IHumanF1TrunkLengthReading } from "./IHumanF1TrunkLengthReading";
 import { humanF1TrunkLengthNeckMove } from "./humanF1TrunkLengthNeckMove";
 import { humanF1TrunkLengthReading } from "./humanF1TrunkLengthReading";
-
 
 /**
  * The neck's reliefs at a person: one in front and one behind, each a height
@@ -117,7 +120,11 @@ function unitNets(): IAutoMovieLoftRelief[] {
       name,
       stations,
       phases,
-      axis: [HUMAN_F1_TRUNK_LENGTH_TANGENT[0], HUMAN_F1_TRUNK_LENGTH_TANGENT[1], HUMAN_F1_TRUNK_LENGTH_TANGENT[2]],
+      axis: [
+        HUMAN_F1_TRUNK_LENGTH_TANGENT[0],
+        HUMAN_F1_TRUNK_LENGTH_TANGENT[1],
+        HUMAN_F1_TRUNK_LENGTH_TANGENT[2],
+      ],
       rows,
       columns,
       heights,

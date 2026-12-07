@@ -1,15 +1,16 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
+
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanForceExchangeSustained } from "../force-exchange/humanForceExchangeSustained";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { normalizeHumanHorizontalPull } from "./normalizeHumanHorizontalPull";
 
 /** A pull through grips on a partner, with the puller's lean that meets it. */
@@ -49,7 +50,9 @@ export function prepareAuthoredHumanPull<Instant extends string>(
       reason: "a pull draws its partner with a positive force",
       fix: "give the pull in newtons, above 0",
     });
-  const direction: IAutoMovieVector3 = normalizeHumanHorizontalPull(props.direction);
+  const direction: IAutoMovieVector3 = normalizeHumanHorizontalPull(
+    props.direction,
+  );
   return joinHumanParts([
     AutoMovieMotionHumanBalance.leanInto(context, {
       phases: props.phases,

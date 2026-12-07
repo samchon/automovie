@@ -1,11 +1,9 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMoviePose,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMoviePose } from "@automovie/interface";
+
+import { HUMAN_SWUNG_LEG_LEG_AT } from "./HUMAN_SWUNG_LEG_LEG_AT";
 import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
 import type { IHumanSwungLegLegBone } from "./IHumanSwungLegLegBone";
-import { HUMAN_SWUNG_LEG_LEG_AT } from "./HUMAN_SWUNG_LEG_LEG_AT";
 
 /**
  * Read the leg's fitted joints in the clinical angle order of the keys.

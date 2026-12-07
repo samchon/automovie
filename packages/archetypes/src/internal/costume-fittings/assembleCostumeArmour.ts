@@ -1,13 +1,16 @@
-import type { IAutoMovieAffordance, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
-
+import type { AssembleCostumeArmourModel } from "./AssembleCostumeArmourModel";
+import type { AssembleCostumeArmourSlot } from "./AssembleCostumeArmourSlot";
 import { COSTUME_ARMOUR_PIECES } from "./COSTUME_ARMOUR_PIECES";
 import { COSTUME_ARMOUR_SLOTS } from "./COSTUME_ARMOUR_SLOTS";
 import type { IAssembleCostumeArmourParams } from "./IAssembleCostumeArmourParams";
 import type { IAssembleCostumeArmourPiece } from "./IAssembleCostumeArmourPiece";
-import type { AssembleCostumeArmourModel } from "./AssembleCostumeArmourModel";
-import type { AssembleCostumeArmourSlot } from "./AssembleCostumeArmourSlot";
 import { invertCostumeArmour } from "./invertCostumeArmour";
 import { refuseCostumeArmour } from "./refuseCostumeArmour";
 import { restFrameCostumeArmour } from "./restFrameCostumeArmour";

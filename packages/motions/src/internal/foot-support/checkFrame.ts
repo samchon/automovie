@@ -1,5 +1,6 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { Endpoint } from "./Endpoint";
 

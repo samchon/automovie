@@ -1,8 +1,11 @@
-import type { IAutoMovieConvexSupportLoftSpan, IAutoMovieRealizeConvexSupportLoft } from "@automovie/interface";
+import type {
+  IAutoMovieConvexSupportLoftSpan,
+  IAutoMovieRealizeConvexSupportLoft,
+} from "@automovie/interface";
+
 import type { IAutoMovieSupportLoftPlan64 } from "../IAutoMovieSupportLoftPlan64";
 import { emitSupportLoft64 } from "../emitSupportLoft64";
 import { planSupportLoft64 } from "../planSupportLoft64";
-
 import { isValidControls } from "./isValidControls";
 
 /**

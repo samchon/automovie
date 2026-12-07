@@ -1,11 +1,17 @@
-import type { IAutoMovieSolveAirborneTakeoff, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieIntegrateAirborneRotation, IAutoMovieMotionTrajectoryPartition } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieMotionTrajectoryPartition,
+  IAutoMovieQuaternion,
+  IAutoMovieSolveAirborneTakeoff,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionAirborneRotation } from "../../../motion/AutoMovieEngineMotionAirborneRotation";
 import { AutoMovieEngineMotionAirborneTakeoff } from "../../../motion/AutoMovieEngineMotionAirborneTakeoff";
 import { prepareMotionTrajectoryPartition } from "../../motion-trajectory/partition/prepareMotionTrajectoryPartition";
 import { isNativeAirborneHistory } from "../isNativeAirborneHistory";
 import { prepareAirborneTakeoffJacobian } from "../prepareAirborneTakeoffJacobian";
-
 import type { IOperation as IAirborneTakeoffTrialOperation } from "./IOperation";
 import type { IPoint as IAirborneTakeoffTrialPoint } from "./IPoint";
 
@@ -27,10 +33,7 @@ export function prepareAirborneTakeoffTrial(
 ): IAirborneTakeoffTrialOperation {
   const partition: IAutoMovieMotionTrajectoryPartition.IPartition | undefined =
     props.integration !== undefined && isNativeAirborneHistory(props.history)
-      ? prepareMotionTrajectoryPartition(
-          props.start,
-          props.end,
-        )
+      ? prepareMotionTrajectoryPartition(props.start, props.end)
       : undefined;
   const readJacobian: (
     end: IAutoMovieSolveAirborneTakeoff.IAngles,

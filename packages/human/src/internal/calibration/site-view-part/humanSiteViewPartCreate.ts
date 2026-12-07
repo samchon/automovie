@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanSectionSource, IAutoMovieHumanSourceRealization } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSourceRealization,
+} from "@automovie/interface";
+
 import { humanSiteDefinitionOf } from "../site-definition/humanSiteDefinitionOf";
 import { humanSiteViewPartLoft } from "./humanSiteViewPartLoft";
-
 
 /**
  * Build and loft a part from its sites.

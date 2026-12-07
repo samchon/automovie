@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import {
   environmentSpacesContentBounds,
 } from "./environmentSpacesContentBounds";

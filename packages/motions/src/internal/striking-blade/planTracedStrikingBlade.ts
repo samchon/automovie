@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStrikingBlade,
 } from "@automovie/interface";
-import { prepareTracedStrikingBlade } from "./prepareTracedStrikingBlade";
+
 import { planStrikingBlade } from "./planStrikingBlade";
+import { prepareTracedStrikingBlade } from "./prepareTracedStrikingBlade";
 
 /**
  * Build the traced blade stroke with the supplied entry-to-guard arm travel in
@@ -17,7 +18,13 @@ export function planTracedStrikingBlade(
 ): IAutoMovieMotionHumanActionPlan {
   return prepareTracedStrikingBlade(
     (context, stroke, along) =>
-      planStrikingBlade(context, stroke, along, undefined, stroke.support === null),
+      planStrikingBlade(
+        context,
+        stroke,
+        along,
+        undefined,
+        stroke.support === null,
+      ),
     context,
     stroke,
     travel,

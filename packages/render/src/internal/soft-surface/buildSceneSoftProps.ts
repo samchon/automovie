@@ -1,17 +1,17 @@
 import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { bindCollisionCord } from "../collision-inspection/bindCollisionCord";
-import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
-import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
-import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
-import { buildSoftBodyObject } from "./buildSoftBodyObject";
+import { bindCollisionCord } from "../collision-inspection/bindCollisionCord";
+import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
-import { softPropCordSurface } from "./softPropCordSurface";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import type { IMountedSoftProp } from "./IMountedSoftProp";
 import type { IPreparedSoftProp } from "./IPreparedSoftProp";
+import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
+import { buildSoftBodyObject } from "./buildSoftBodyObject";
+import { softPropCordSurface } from "./softPropCordSurface";
 
 /**
  * Own a scene's soft props without retaining film samples. Each update supplies

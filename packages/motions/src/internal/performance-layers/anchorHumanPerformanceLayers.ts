@@ -1,11 +1,14 @@
-import type { IAutoMovieMotionHumanLayerSource, IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanLayerSource,
+  IAutoMovieMotionHumanPerformanceState,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { early } from "./anchor-human-performance-layers/early";
 import { createHumanLayerInstants } from "./createHumanLayerInstants";
 import { findHumanLayer } from "./findHumanLayer";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-
-import { early } from "./anchor-human-performance-layers/early";
 
 /**
  * Preplace anchors that use film seconds or declared cue tracks. Windows that

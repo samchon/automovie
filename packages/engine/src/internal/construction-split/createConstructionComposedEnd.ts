@@ -82,8 +82,10 @@ export function createConstructionComposedEnd(
 
   const polygons: CreateConstructionComposedEndV2[][] = sections.map(
     (s: IAutoMovieConstructionComposedEnd.ISection): CreateConstructionComposedEndV2[] =>
-      Array.from({ length: m }, (_: unknown, k: number): CreateConstructionComposedEndV2 =>
-        flat(s.at((turn * k) / m).point),
+      Array.from(
+        { length: m },
+        (_: unknown, k: number): CreateConstructionComposedEndV2 =>
+          flat(s.at((turn * k) / m).point),
       ),
   );
   const centres: CreateConstructionComposedEndV2[] = polygons.map(
@@ -152,7 +154,10 @@ export function createConstructionComposedEnd(
           const gap: CreateConstructionComposedEndV2 = lean(
             AutoMovieEngineSolidVector.sub(A.point, B.point),
           );
-          const [da, db]: [CreateConstructionComposedEndV2, CreateConstructionComposedEndV2] = [lean(A.first), lean(B.first)];
+          const [da, db]: [CreateConstructionComposedEndV2, CreateConstructionComposedEndV2] = [
+            lean(A.first),
+            lean(B.first),
+          ];
           const det: number = -da[0] * db[1] + da[1] * db[0];
           if (det === 0) break;
           const dx: number = (gap[0] * db[1] - gap[1] * db[0]) / det;
@@ -409,8 +414,10 @@ export function createConstructionComposedEnd(
   // Each piece at `samples + 1` equal shares, in the plane: where a distance to the outline starts from.
   const samples: CreateConstructionComposedEndV2[][] = pieces.map(
     (piece: IAutoMovieConstructionComposedEnd.IPiece): CreateConstructionComposedEndV2[] =>
-      Array.from({ length: m + 1 }, (_: unknown, k: number): CreateConstructionComposedEndV2 =>
-        flat(read(piece, k / m).point),
+      Array.from(
+        { length: m + 1 },
+        (_: unknown, k: number): CreateConstructionComposedEndV2 =>
+          flat(read(piece, k / m).point),
       ),
   );
   const composition: IAutoMovieConstructionComposedEnd.IComposition = {

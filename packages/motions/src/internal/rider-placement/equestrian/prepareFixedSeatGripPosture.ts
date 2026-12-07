@@ -1,19 +1,30 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { RADIANS } from "../../angle-units/RADIANS";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { HUMAN_MOUNT_RIDER_ARM } from "../mount-transfers/HUMAN_MOUNT_RIDER_ARM";
-import type { Points } from "./prepareFixedSeatGripPosture-operations/Points";
-import type { FixedSeatJoints } from "./FixedSeatJoints";
-import { RADIANS } from "../../angle-units/RADIANS";
 import { SIDES } from "../../reference-frames/SIDES";
-import type { OptionalWorking } from "./prepareFixedSeatGripPosture-operations/OptionalWorking";
-import type { OptionalClavicle } from "./prepareFixedSeatGripPosture-operations/OptionalClavicle";
+import { HUMAN_MOUNT_RIDER_ARM } from "../mount-transfers/HUMAN_MOUNT_RIDER_ARM";
+import type { FixedSeatJoints } from "./FixedSeatJoints";
 import type { IClavicle } from "./prepareFixedSeatGripPosture-operations/IClavicle";
 import type { ITarget } from "./prepareFixedSeatGripPosture-operations/ITarget";
+import type { OptionalClavicle } from "./prepareFixedSeatGripPosture-operations/OptionalClavicle";
+import type { OptionalWorking } from "./prepareFixedSeatGripPosture-operations/OptionalWorking";
+import type { Points } from "./prepareFixedSeatGripPosture-operations/Points";
+import { clavicle } from "./prepareFixedSeatGripPosture-operations/clavicle";
 import { maximum } from "./prepareFixedSeatGripPosture-operations/maximum";
 import { tip } from "./prepareFixedSeatGripPosture-operations/tip";
-import { clavicle } from "./prepareFixedSeatGripPosture-operations/clavicle";
 
 /**
  * Choose a common bearing station from both wrist spheres on the actual seat,

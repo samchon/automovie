@@ -1,7 +1,7 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPose } from "@automovie/interface";
-import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 
+import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import { TRAJECTORY_STEP } from "./TRAJECTORY_STEP";
 
 /**

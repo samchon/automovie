@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionProfile } from "../../motion/AutoMovieEngineMotionProfile";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-
 import type { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
-import { sailSteady } from "./sailSteady";
-import { refused } from "./refused";
-import { wrap } from "./wrap";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";
+import { refused } from "./refused";
+import { sailSteady } from "./sailSteady";
+import { wrap } from "./wrap";
 
 /**
  * Plans a tack or a jibe from one heading to another.

@@ -4,9 +4,9 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 import { AutoMovieEngineCameraFramings } from "../../film/AutoMovieEngineCameraFramings";
 import { AutoMovieEngineCameraMoves } from "../../film/AutoMovieEngineCameraMoves";
+import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 
 /**
  * Refuse a camera framing or move the framing grammar cannot compile, and say

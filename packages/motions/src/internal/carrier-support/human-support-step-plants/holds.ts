@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { BEARING as HUMAN_SUPPORT_STEP_PLANTS_BEARING } from "./BEARING";
 import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
 import { local as humanSupportStepPlantsLocal } from "./local";
-import { BEARING as HUMAN_SUPPORT_STEP_PLANTS_BEARING } from "./BEARING";
 
 /**
  * Whether a surface bears a point: within its extent and `BEARING` of it.

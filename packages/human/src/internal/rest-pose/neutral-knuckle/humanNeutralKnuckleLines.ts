@@ -1,10 +1,16 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanChainRings, IAutoMovieHumanNeutralBody, IAutoMovieHumanNeutralKnuckle } from "@automovie/interface";
-import { HUMAN_NEUTRAL_KNUCKLE_FINGERS } from "./HUMAN_NEUTRAL_KNUCKLE_FINGERS";
-import { humanNeutralTurnPerpendicular } from "../neutral-turn/humanNeutralTurnPerpendicular";
-import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanChainRings,
+  IAutoMovieHumanNeutralBody,
+  IAutoMovieHumanNeutralKnuckle,
+} from "@automovie/interface";
 
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
+import { humanNeutralTurnPerpendicular } from "../neutral-turn/humanNeutralTurnPerpendicular";
+import { HUMAN_NEUTRAL_KNUCKLE_FINGERS } from "./HUMAN_NEUTRAL_KNUCKLE_FINGERS";
 
 /**
  * Each finger's line at neutral.
@@ -25,11 +31,14 @@ export function humanNeutralKnuckleLines(
   down: AutoMovieVector3Tuple,
 ): Map<string, AutoMovieVector3Tuple> {
   const out: Map<string, AutoMovieVector3Tuple> = new Map(
-    HUMAN_NEUTRAL_KNUCKLE_FINGERS.map((f: string): [string, AutoMovieVector3Tuple] => [f, down]),
+    HUMAN_NEUTRAL_KNUCKLE_FINGERS.map(
+      (f: string): [string, AutoMovieVector3Tuple] => [f, down],
+    ),
   );
   const fingers: (IAutoMovieHumanNeutralKnuckle.IFinger | null)[] =
-    HUMAN_NEUTRAL_KNUCKLE_FINGERS.map((f: string): IAutoMovieHumanNeutralKnuckle.IFinger | null =>
-      read(body, rings, side, f),
+    HUMAN_NEUTRAL_KNUCKLE_FINGERS.map(
+      (f: string): IAutoMovieHumanNeutralKnuckle.IFinger | null =>
+        read(body, rings, side, f),
     );
   if (
     fingers.some(
@@ -83,10 +92,7 @@ export function humanNeutralKnuckleLines(
   // Each line in the palm's plane at neutral: the hand's across direction
   // carried by its turn, taken square to the arm's line.
   const side3: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    humanNeutralTurnPerpendicular(
-      humanSkeletonMathRotate(hand, across),
-      down,
-    ),
+    humanNeutralTurnPerpendicular(humanSkeletonMathRotate(hand, across), down),
   );
   HUMAN_NEUTRAL_KNUCKLE_FINGERS.forEach((f: string, i: number): void => {
     const a: number = angles[i]!;
@@ -112,8 +118,7 @@ function radiusAt(
 ): number {
   let best: number = 0;
   finger.depths.forEach((d: number, k: number): void => {
-    if (Math.abs(d - depth) < Math.abs(finger.depths[best]! - depth))
-      best = k;
+    if (Math.abs(d - depth) < Math.abs(finger.depths[best]! - depth)) best = k;
   });
   return finger.radii[best] ?? 0;
 }

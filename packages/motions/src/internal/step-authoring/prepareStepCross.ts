@@ -14,21 +14,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
+import type { ICross as ICurtsyCrossCross } from "../curtsy/curtsy-cross/ICross";
+import { curtsyCross } from "../curtsy/curtsyCross";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { prepareHumanFootSole } from "../foot-support/prepareHumanFootSole";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
+import { prepareMotionIntervalLinear } from "../phase-clock/prepareMotionIntervalLinear";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
-import { prepareMotionIntervalLinear } from "../phase-clock/prepareMotionIntervalLinear";
-import { curtsyCross } from "../curtsy/curtsyCross";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
-import { prepareHumanFootSole } from "../foot-support/prepareHumanFootSole";
+import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
+import { prepare as prepareStepFootworkPrepare } from "../prepared-tracks/prepare-step-footwork/prepare";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
-import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
-import type { ICross as ICurtsyCrossCross } from "../curtsy/curtsy-cross/ICross";
-import { prepare as prepareStepFootworkPrepare } from "../prepared-tracks/prepare-step-footwork/prepare";
 
 /**
  * Place the outgoing cross from curtsy.ts (e18bc0389) on its supporting floor.

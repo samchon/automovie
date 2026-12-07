@@ -1,7 +1,7 @@
 import { GAUSS_LEGENDRE_10 } from "./GAUSS_LEGENDRE_10";
-import { prepareMotionTrajectoryCurveAngle } from "./prepareMotionTrajectoryCurveAngle";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
 import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
+import { prepareMotionTrajectoryCurveAngle } from "./prepareMotionTrajectoryCurveAngle";
 
 /**
  * The place and travel angle at `ground` along a clothoid or Bloss row, from
@@ -18,7 +18,10 @@ export function prepareIntegrateMotionTrajectoryCurve(
 ): (
   piece: IMotionTrajectoryPathPiece,
 ) => (ground: number) => IMotionTrajectoryPathPiece {
-  const angleAt: (ground: number) => number = prepareMotionTrajectoryCurveAngle(shape, h);
+  const angleAt: (ground: number) => number = prepareMotionTrajectoryCurveAngle(
+    shape,
+    h,
+  );
   return (
     piece: IMotionTrajectoryPathPiece,
   ): ((ground: number) => IMotionTrajectoryPathPiece) =>

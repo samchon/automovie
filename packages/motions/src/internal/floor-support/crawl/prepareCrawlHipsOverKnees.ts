@@ -1,5 +1,9 @@
-import type { IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IOverResult } from "./prepare-crawl-hips-over-knees/IOverResult";
 
 /**

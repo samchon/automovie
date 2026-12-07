@@ -21,10 +21,10 @@ import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import {
   prepareSimulateSoftBodyWithBoundaries,
 } from "../soft-body-boundary/prepareSimulateSoftBodyWithBoundaries";
-import { admitSoftWearablePlace } from "./admitSoftWearablePlace";
-import { assertSoftWearableAdmission } from "./assertSoftWearableAdmission";
 import type { ISoftWearableActor } from "./ISoftWearableActor";
 import type { ISoftWearableFrame } from "./ISoftWearableFrame";
+import { admitSoftWearablePlace } from "./admitSoftWearablePlace";
+import { assertSoftWearableAdmission } from "./assertSoftWearableAdmission";
 import { prepareSoftWearableAnchor } from "./prepareSoftWearableAnchor";
 import { prepareSoftWearableCapsule } from "./prepareSoftWearableCapsule";
 import { prepareSoftWearableRecords } from "./prepareSoftWearableRecords";
@@ -66,27 +66,28 @@ export function prepareSimulateAutoMovieWearableSoftBody(
   const actors: string[] = [];
   const anchors: ReturnType<typeof prepareSoftWearableAnchor>[] = movingAnchors.map(
     (anchor: IAutoMovieSoftAnchor): ReturnType<typeof prepareSoftWearableAnchor> => {
-    const binding: IAutoMovieSoftAnchorBinding = anchor.binding!;
-    const place: number = binding.kind === "node"
-      ? admitSoftWearablePlace(nodes, binding.node)
-      : admitSoftWearablePlace(actors, binding.actor);
-    return prepareSoftWearableAnchor(anchor, place);
-  });
+      const binding: IAutoMovieSoftAnchorBinding = anchor.binding!;
+      const place: number = binding.kind === "node"
+        ? admitSoftWearablePlace(nodes, binding.node)
+        : admitSoftWearablePlace(actors, binding.actor);
+      return prepareSoftWearableAnchor(anchor, place);
+    },
+  );
   const capsules: ReturnType<typeof prepareSoftWearableCapsule>[] = bodyCapsules.map(
     (collider: IAutoMovieSoftColliderBodyCapsule): ReturnType<typeof prepareSoftWearableCapsule> =>
-    prepareSoftWearableCapsule(
-      collider,
-      admitSoftWearablePlace(actors, collider.actor),
-    ),
+      prepareSoftWearableCapsule(
+        collider,
+        admitSoftWearablePlace(actors, collider.actor),
+      ),
   );
   const skinPose: ReturnType<typeof prepareSoftWearableSkinPose> | null =
     skin === null
-    ? null
-    : prepareSoftWearableSkinPose(
-        skin.actor,
-        skinBones,
-        admitSoftWearablePlace(actors, skin.actor),
-      );
+      ? null
+      : prepareSoftWearableSkinPose(
+          skin.actor,
+          skinBones,
+          admitSoftWearablePlace(actors, skin.actor),
+        );
   const bindNodes: ReturnType<
     typeof prepareSoftWearableRecords<IAutoMovieSoftNodeTransform>
   > = prepareSoftWearableRecords(

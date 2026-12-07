@@ -1,5 +1,9 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieGaitTable, IAutoMovieMotionLeggedFailure } from "@automovie/interface";
+import type {
+  IAutoMovieGaitTable,
+  IAutoMovieMotionLeggedFailure,
+} from "@automovie/interface";
+
 import type { IDuties } from "./IDuties";
 import type { ILeggedTableDutyPoint } from "./ILeggedTableDutyPoint";
 import type { ILeggedTableReading } from "./ILeggedTableReading";
@@ -64,10 +68,7 @@ export function prepareLeggedTableDuties<Gait extends string, Effector extends s
     const ratio: number =
       high === low
         ? 0
-        : Math.min(
-            1,
-            Math.max(0, (at - low.speed) / (high.speed - low.speed)),
-          );
+        : Math.min(1, Math.max(0, (at - low.speed) / (high.speed - low.speed)));
     return low.duties.map(
       (duty: number, i: number): number =>
         (1 - ratio) * duty + ratio * high.duties[i]!,

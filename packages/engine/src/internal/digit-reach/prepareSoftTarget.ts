@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { add, length, scale, subtract } from "../vectors/vector3";
 import type { IDigitLink } from "./IDigitLink";
@@ -60,18 +64,12 @@ export function prepareSoftTarget(
     );
     const origin: IAutoMovieVector3 = points[0]!;
     return (target: IAutoMovieVector3): IAutoMovieVector3 => {
-      const delta: IAutoMovieVector3 = subtract(
-        target,
-        origin,
-      );
+      const delta: IAutoMovieVector3 = subtract(target, origin);
       const distance: number = length(delta);
       if (distance === 0 || distance <= reach - width) return target;
       const eased: number =
         reach - width * Math.exp(-(distance - (reach - width)) / width);
-      return add(
-        origin,
-        scale(delta, eased / distance),
-      );
+      return add(origin, scale(delta, eased / distance));
     };
   };
 }

@@ -1,5 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -31,7 +38,11 @@ export function createStartingBlockArchetype(
       seed,
       params,
     );
-  const model: IStartingBlockModel = draw.model("model", params.model, STARTING_BLOCK_MODELS);
+  const model: IStartingBlockModel = draw.model(
+    "model",
+    params.model,
+    STARTING_BLOCK_MODELS,
+  );
   const d: Record<AutoMovieArchetypeStartingBlock.Dimension, number> = {
     ...draw.dimensions(STARTING_BLOCK_BANDS),
     ...model.figures,

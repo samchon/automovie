@@ -7,15 +7,6 @@ import { LURE_LURE_SOURCE } from "../hand-tool-geometry/LURE_LURE_SOURCE";
 export const LURE_BANDS: Readonly<
   Record<AutoMovieArchetypeLure.Dimension, IAutoMovieArchetypeBand>
 > = {
-  length: AutoMovieArchetypeBand.metres(
-    0.02,
-    0.05,
-    LURE_LURE_SOURCE,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    0.0025,
-    0.013,
-    LURE_LURE_SOURCE,
-  ),
+  length: AutoMovieArchetypeBand.metres(0.02, 0.05, LURE_LURE_SOURCE),
+  mass: AutoMovieArchetypeBand.of("kg", 0.0025, 0.013, LURE_LURE_SOURCE),
 };

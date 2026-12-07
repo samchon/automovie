@@ -7,6 +7,7 @@ import type {
   IAutoMovieBuiltSpace,
   IAutoMovieConnectorSectionAt,
 } from "@automovie/interface";
+
 import { connectorStops } from "../built-connector/connectorStops";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IRouteNode } from "./IRouteNode";
@@ -45,9 +46,7 @@ export function unreachable(
    * Does the connector lead from a reached space to an unreached one?
    */
   function frontier(connector: IAutoMovieBuiltConnector): boolean {
-    const stops: string[] = connectorStops(
-      connector,
-    );
+    const stops: string[] = connectorStops(connector);
     return (
       stops.some((space: string): boolean => reached(space)) &&
       stops.some((space: string): boolean => !reached(space))
@@ -57,9 +56,7 @@ export function unreachable(
    * May the run be travelled from some reached stop to some unreached one?
    */
   function leadsOut(connector: IAutoMovieBuiltConnector): boolean {
-    const stops: string[] = connectorStops(
-      connector,
-    );
+    const stops: string[] = connectorStops(connector);
     return stops.some(
       (here: string, from: number): boolean =>
         reached(here) &&

@@ -1,9 +1,8 @@
 import type { AutoMovieHumanF1NativeSites } from "../../../generation/AutoMovieHumanF1NativeSites";
 import "../../../generation/AutoMovieHumanF1Placing";
 import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
-import { humanF1NativeSitesRuns } from "./humanF1NativeSitesRuns";
 import { humanPathRunsSmooth } from "../../kinematics/path-runs/humanPathRunsSmooth";
-
+import { humanF1NativeSitesRuns } from "./humanF1NativeSitesRuns";
 
 /**
  * The material station map of each path from the reference to a person: every knot, tip, window and site of a family is carried by
@@ -20,7 +19,9 @@ import { humanPathRunsSmooth } from "../../kinematics/path-runs/humanPathRunsSmo
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Each closure retains two run arrays.
  */
 export function humanF1NativeSitesMaps(reference: AutoMovieHumanF1NativeSites.ISites, person: AutoMovieHumanF1NativeSites.IInput): Record<keyof AutoMovieHumanF1NativeSites.ISites["runs"], AutoMovieHumanPathRuns.IMap> {
-  const own: AutoMovieHumanF1NativeSites.ISites["runs"] = humanF1NativeSitesRuns(person);
+  const own: AutoMovieHumanF1NativeSites.ISites["runs"] = humanF1NativeSitesRuns(
+    person,
+  );
   function map(path: keyof AutoMovieHumanF1NativeSites.ISites["runs"]): AutoMovieHumanPathRuns.IMap {
     return humanPathRunsSmooth(
       reference.runs[path],

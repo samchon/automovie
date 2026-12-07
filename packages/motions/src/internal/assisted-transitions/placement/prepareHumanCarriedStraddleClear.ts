@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { listResolvedBones } from "../../prop-interception/listResolvedBones";
 import { prepareHumanCollidersReading } from "../../collider-distance/prepareHumanCollidersReading";
+import { listResolvedBones } from "../../prop-interception/listResolvedBones";
 import { HUMAN_CARRIED_STRADDLE_KNEES } from "../HUMAN_CARRIED_STRADDLE_KNEES";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 

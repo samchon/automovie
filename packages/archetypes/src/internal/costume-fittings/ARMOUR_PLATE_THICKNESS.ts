@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
 import { ARMOUR_PLATE_SOURCE } from "./ARMOUR_PLATE_SOURCE";
 
 /**

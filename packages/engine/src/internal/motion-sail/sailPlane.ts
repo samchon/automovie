@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
-import { refused } from "./refused";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";
+import { refused } from "./refused";
 
 /**
  * Solves the trim, rise and resistance of a hard-chine hull at speed.
@@ -27,8 +27,7 @@ export function sailPlane(
     if (value <= 0) return refused("size", axis, value);
   if (deadrise < 0 || deadrise > 60)
     return refused("size", "deadrise", deadrise);
-  if (draft < 0)
-    return refused("size", "draft", draft);
+  if (draft < 0) return refused("size", "draft", draft);
   const scale = Math.sqrt(9.81 * beam);
   const froude = speed / scale;
   if (froude <= 0.6 || froude >= 13)

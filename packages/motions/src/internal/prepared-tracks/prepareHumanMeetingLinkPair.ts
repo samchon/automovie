@@ -17,27 +17,27 @@ import type {
   IAutoMovieMotionOscillator,
 } from "@automovie/interface";
 
-import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { placeHumanKeys } from "./placeHumanKeys";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanMeetingLink } from "../meeting-contacts/prepareHumanMeetingLink";
-import { prepareStepFollowWindow } from "../secondary-follow/prepareStepFollowWindow";
-import { admitStepGround } from "./prepare-step-footwork/admitStepGround";
-import { ZERO } from "../reference-frames/ZERO";
-import { prepareIndependentWalk } from "./prepare-human-meeting-link-pair/prepareIndependentWalk";
-import type { IPlacedWalk } from "./prepare-human-meeting-link-pair/IPlacedWalk";
-import { writesBearing } from "./prepare-human-meeting-link-pair/writesBearing";
-import { prepareReader } from "./prepare-human-meeting-link-pair/prepareReader";
-import { withReader } from "./prepare-human-meeting-link-pair/withReader";
-import { certifyLegs } from "./prepare-human-meeting-link-pair/certifyLegs";
-import { unsupported } from "./prepare-human-meeting-link-pair/unsupported";
-import type { IRootCorrection } from "./prepare-human-meeting-link-pair/IRootCorrection";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { SIDES } from "../reference-frames/SIDES";
+import { ZERO } from "../reference-frames/ZERO";
+import { prepareStepFollowWindow } from "../secondary-follow/prepareStepFollowWindow";
+import { placeHumanKeys } from "./placeHumanKeys";
+import type { IPlacedWalk } from "./prepare-human-meeting-link-pair/IPlacedWalk";
+import type { IRootCorrection } from "./prepare-human-meeting-link-pair/IRootCorrection";
+import { certifyLegs } from "./prepare-human-meeting-link-pair/certifyLegs";
+import { prepareIndependentWalk } from "./prepare-human-meeting-link-pair/prepareIndependentWalk";
+import { prepareReader } from "./prepare-human-meeting-link-pair/prepareReader";
+import { unsupported } from "./prepare-human-meeting-link-pair/unsupported";
+import { withReader } from "./prepare-human-meeting-link-pair/withReader";
+import { writesBearing } from "./prepare-human-meeting-link-pair/writesBearing";
+import { admitStepGround } from "./prepare-step-footwork/admitStepGround";
+import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 
 /** Prepare both gait roots, retaining their world-space foot tracks. */
 export function prepareHumanMeetingLinkPair<Instant extends string>(

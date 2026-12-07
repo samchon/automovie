@@ -1,4 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieBlendCrossJet, IAutoMovieLoftContract, IAutoMovieResult, IAutoMovieSolidFoot, IAutoMovieSolidSurface, IAutoMovieSolidTrim } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieBlendCrossJet,
+  IAutoMovieLoftContract,
+  IAutoMovieResult,
+  IAutoMovieSolidFoot,
+  IAutoMovieSolidSurface,
+  IAutoMovieSolidTrim,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineSolidTrim } from "../../geometry/AutoMovieEngineSolidTrim";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";

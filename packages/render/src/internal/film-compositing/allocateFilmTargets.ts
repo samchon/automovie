@@ -1,8 +1,9 @@
 import * as THREE from "three";
+
 import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/IAutoMovieRenderFilmGlareKernel";
-import { planFilmGlareImplementation } from "./planFilmGlareImplementation";
-import type { IFilmTargets } from "./IFilmTargets";
 import type { IFilmKernelTargets } from "./IFilmKernelTargets";
+import type { IFilmTargets } from "./IFilmTargets";
+import { planFilmGlareImplementation } from "./planFilmGlareImplementation";
 
 /**
  * Make the film response stage's targets of a raster: the linear half-float

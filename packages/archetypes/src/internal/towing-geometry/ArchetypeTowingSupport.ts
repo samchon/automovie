@@ -1,5 +1,5 @@
-import type { IArchetypeTowingSingleAxleSupport } from "./IArchetypeTowingSingleAxleSupport";
 import type { IArchetypeTowingFixedGroundSupport } from "./IArchetypeTowingFixedGroundSupport";
+import type { IArchetypeTowingSingleAxleSupport } from "./IArchetypeTowingSingleAxleSupport";
 
 /**
  * The wheel support a producer declares for its towed vehicle: one axle that

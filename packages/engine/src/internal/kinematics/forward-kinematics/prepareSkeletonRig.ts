@@ -15,16 +15,16 @@ import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
 import { copy as copyVector3 } from "../../vectors/vector3/copy";
 import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
 import { skeletonJointAxes } from "../joint-axes/skeletonJointAxes";
+import type { IPoseFrameNode } from "./IPoseFrameNode";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { copyJointAxes } from "./copyJointAxes";
 import { copyRestFrame } from "./copyRestFrame";
 import { definedConventionBones } from "./definedConventionBones";
-import type { IPoseFrameNode } from "./IPoseFrameNode";
-import { preparePoseFrameTables } from "./preparePoseFrameTables";
 import { prepareAdmitPreparedJointInto } from "./prepareAdmitPreparedJointInto";
 import { prepareJointConvention } from "./prepareJointConvention";
+import { preparePoseFrameTables } from "./preparePoseFrameTables";
 import { prepareWriteArticulation } from "./prepareWriteArticulation";
 
 /**
@@ -43,9 +43,7 @@ export function prepareSkeletonRig(
     | undefined,
   topology: IAutoMovieSkeletonTopology,
 ): IPreparedSkeletonRig {
-  const fallbackAxes: IAutoMovieJointAxes = copyJointAxes(
-    DEFAULT_JOINT_AXES,
-  );
+  const fallbackAxes: IAutoMovieJointAxes = copyJointAxes(DEFAULT_JOINT_AXES);
   const fallback: IPreparedJointConvention = prepareJointConvention(
     fallbackAxes,
     undefined,
@@ -103,9 +101,7 @@ export function prepareSkeletonRig(
     ({ name }: IPoseFrameNode): number =>
       BONE_INDEX[name],
   );
-  const rows: Int32Array = new Int32Array(BONE_COUNT).fill(
-    -1,
-  );
+  const rows: Int32Array = new Int32Array(BONE_COUNT).fill(-1);
   bones.forEach((bone: number, row: number): void => {
     rows[bone] = row;
   });

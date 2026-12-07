@@ -2,6 +2,7 @@ import type {
   AutoMovieLightProperty,
   IAutoMovieLightChannelProperty,
 } from "@automovie/interface";
+
 import { readLightQuaternionFault } from "./readLightQuaternionFault";
 
 export const animatedLightProperties: Readonly<

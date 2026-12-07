@@ -1,4 +1,7 @@
-import type { IAutoMovieBuiltBoundary, IAutoMovieDrawingDesignIndex } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltBoundary,
+  IAutoMovieDrawingDesignIndex,
+} from "@automovie/interface";
 
 export function boundaryOf(
   design: IAutoMovieDrawingDesignIndex,

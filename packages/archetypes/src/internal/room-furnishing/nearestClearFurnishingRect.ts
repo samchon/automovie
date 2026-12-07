@@ -1,8 +1,8 @@
-import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import type { IFurnishingRectOrigin } from "./IFurnishingRectOrigin";
+import type { IFurnishingRectRect } from "./IFurnishingRectRect";
+import { obstructionFurnishingRect } from "./obstructionFurnishingRect";
 import { shiftFurnishingRect } from "./shiftFurnishingRect";
 import { withinFurnishingRect } from "./withinFurnishingRect";
-import { obstructionFurnishingRect } from "./obstructionFurnishingRect";
 
 /**
  * The clear origin nearest a requested one for a box at a fixed heading, or

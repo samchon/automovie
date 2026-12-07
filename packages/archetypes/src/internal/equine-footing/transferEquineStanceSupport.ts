@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { pointEquineBodyPose } from "../equine-body-placement/pointEquineBodyPose";
-import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
-
-import { EQUINE_STANCE_MARGIN } from "./EQUINE_STANCE_MARGIN";
 import { ZERO } from "../world-axes/ZERO";
+import { EQUINE_STANCE_MARGIN } from "./EQUINE_STANCE_MARGIN";
+import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
 
 /**
  * The level shift carrying the proxy centre of mass `EQUINE_STANCE_MARGIN` inside the

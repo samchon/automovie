@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 
 /** Compare cubic states within binary64 evaluation error. */

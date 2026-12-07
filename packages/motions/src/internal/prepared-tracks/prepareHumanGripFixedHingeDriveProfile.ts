@@ -21,26 +21,26 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
-import type { IHumanLimbKey } from "./IHumanLimbKey";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanCurve } from "./prepareHumanCurve";
-import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
+import { admitHumanDrivenGripKeys } from "../object-articulation/admitHumanDrivenGripKeys";
 import {
   prepareHumanObjectAffordance,
 } from "../object-articulation/prepareHumanObjectAffordance";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
-import { admitHumanDrivenGripKeys } from "../object-articulation/admitHumanDrivenGripKeys";
-import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import type { IWindow } from "./prepare-human-grip-fixed-hinge-drive-profile/IWindow";
+import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IStation } from "./prepare-human-grip-fixed-hinge-drive-profile/IStation";
-import { readProp } from "./prepare-human-grip-fixed-hinge-drive-profile/readProp";
+import type { IWindow } from "./prepare-human-grip-fixed-hinge-drive-profile/IWindow";
 import { hingeTarget } from "./prepare-human-grip-fixed-hinge-drive-profile/hingeTarget";
+import { readProp } from "./prepare-human-grip-fixed-hinge-drive-profile/readProp";
+import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 
 /**
  * Stage a rest-to-rest swing on a fixed hinge and bind the grip to its live site.

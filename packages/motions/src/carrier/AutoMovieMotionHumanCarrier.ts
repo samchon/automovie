@@ -1,7 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSupportTransfer, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanCustody, IAutoMovieVector3, IAutoMovieRigidTransform } from "@automovie/interface";
-import { carrierSupportTransfer } from "../internal/carrier/carrierSupportTransfer";
-import { carrierPushCart } from "../internal/carrier/carrierPushCart";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSupportTransfer,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { carrierPush } from "../internal/carrier/carrierPush";
+import { carrierPushCart } from "../internal/carrier/carrierPushCart";
+import { carrierSupportTransfer } from "../internal/carrier/carrierSupportTransfer";
 
 /** Actions for a performer working with or crossing between carriers. */
 export namespace AutoMovieMotionHumanCarrier {

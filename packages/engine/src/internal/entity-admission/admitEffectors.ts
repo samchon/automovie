@@ -1,4 +1,5 @@
 import type { IAutoMovieEffector } from "@automovie/interface";
+
 import type { IArticulatedRigBinding } from "../articulated-rig/IArticulatedRigBinding";
 import type { IPreparedArticulation } from "../articulated-rig/IPreparedArticulation";
 

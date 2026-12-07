@@ -1,5 +1,6 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IEquineHeadClearanceSegment } from "./IEquineHeadClearanceSegment";
 

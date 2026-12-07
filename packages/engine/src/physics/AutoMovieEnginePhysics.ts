@@ -285,6 +285,9 @@ import {
   readShapePairContact as readShapePairContactInternal,
 } from "../internal/physical-pair-contact/readShapePairContact";
 import {
+  admitPhysicalPointBounds as admitPhysicalPointBoundsInternal,
+} from "../internal/physical-point-bounds/admitPhysicalPointBounds";
+import {
   preparePhysicalPointProjection as prepareAuthoredPhysicalPointProjection,
 } from "../internal/physical-point-bounds/preparePhysicalPointProjection";
 import {
@@ -353,9 +356,6 @@ import {
 import {
   readPhysicalShapeContactManifold as readPhysicalShapeContactManifoldInternal,
 } from "../internal/physical-shape-manifold/readPhysicalShapeContactManifold";
-import {
-  admitPhysicalPointBounds as admitPhysicalPointBoundsInternal,
-} from "../internal/physical-point-bounds/admitPhysicalPointBounds";
 import {
   physicalShapeCore as physicalShapeCoreInternal,
 } from "../internal/physical-shape-reads/physicalShapeCore";
@@ -597,10 +597,7 @@ export namespace AutoMovieEnginePhysics {
     poseB: IAutoMovieRigidTransform,
     best?: number,
   ) => number {
-    return bindPhysicalShapePairDistance(
-      shapeA,
-      shapeB,
-    );
+    return bindPhysicalShapePairDistance(shapeA, shapeB);
   }
 
   /**
@@ -621,9 +618,7 @@ export namespace AutoMovieEnginePhysics {
      * @param shape The shape.
      * @returns Its wire frame, shape-local metres.
      */
-    return readPhysicalShapeWires(
-      shape,
-    );
+    return readPhysicalShapeWires(shape);
   }
 
   /**
@@ -689,10 +684,7 @@ export namespace AutoMovieEnginePhysics {
     halfWidth: number,
     halfDepth: number,
   ): (point: IAutoMovieVector3) => number {
-    return bindFiniteFaceDistance(
-      halfWidth,
-      halfDepth,
-    );
+    return bindFiniteFaceDistance(halfWidth, halfDepth);
   }
   /**
    * Prepare segment distance against one admitted shape.
@@ -736,9 +728,7 @@ export namespace AutoMovieEnginePhysics {
   export function preparePhysicalShapeBoundsLowest(
     shape: IAutoMoviePhysicalShape,
   ): (pose: IAutoMovieRigidTransform) => number {
-    return bindShapeBoundsLowest(
-      shape,
-    );
+    return bindShapeBoundsLowest(shape);
   }
 
   /** Return the exact minimum world Y from the parent's Y and rotation. */
@@ -748,9 +738,7 @@ export namespace AutoMovieEnginePhysics {
     parentY: number,
     parentRotation: IAutoMovieRigidTransform["rotation"],
   ) => number {
-    return bindShapeBoundsLowestFromParent(
-      shape,
-    );
+    return bindShapeBoundsLowestFromParent(shape);
   }
 
   /** Read exact bounds from an already composed shape frame. */
@@ -761,9 +749,7 @@ export namespace AutoMovieEnginePhysics {
     rotation: IAutoMovieRigidTransform["rotation"],
     takeHullPoint?: (point: IAutoMovieVector3) => void,
   ) => IAutoMoviePhysicalShapeBounds.IResult {
-    return bindShapeBoundsFromFrame(
-      shape,
-    );
+    return bindShapeBoundsFromFrame(shape);
   }
 
   /**
@@ -810,11 +796,7 @@ export namespace AutoMovieEnginePhysics {
   ) => (
     pose: IAutoMovieRigidTransform,
   ) => AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined {
-    return bindPhysicalShapeFaceContact(
-      face,
-      outline,
-      column,
-    );
+    return bindPhysicalShapeFaceContact(face, outline, column);
   }
   /**
    * Build the touching patch between two convex colliders along a known normal.
@@ -857,7 +839,12 @@ export namespace AutoMovieEnginePhysics {
     second: readonly IAutoMovieVector3[],
     normal: IAutoMovieVector3,
   ): AutoMovieEnginePhysicsContactTypes.IPoint[] {
-    return readPhysicalShapeContactManifoldInternal(band, first, second, normal);
+    return readPhysicalShapeContactManifoldInternal(
+      band,
+      first,
+      second,
+      normal,
+    );
   }
 
   /**
@@ -1502,7 +1489,12 @@ export namespace AutoMovieEnginePhysics {
     frame: IAutoMoviePhysicalFrame,
     previous: IAutoMoviePhysicalFrame | undefined,
   ) => IBindPhysicalKinematicFrameResult {
-    return prepareBindPhysicalKinematicFrameInternal(input, geometry, profiles, coupling);
+    return prepareBindPhysicalKinematicFrameInternal(
+      input,
+      geometry,
+      profiles,
+      coupling,
+    );
   }
 
   /** One frame bound to its targets, with what the binding found. */
@@ -1665,7 +1657,12 @@ export namespace AutoMovieEnginePhysics {
   ): (
     segments: readonly AutoMovieEngineXpbdBody[],
   ) => IAutoMoviePhysicalGravityTorques.IResult {
-    return preparePhysicalGravityTorquesInternal(profile, order, links, gravity);
+    return preparePhysicalGravityTorquesInternal(
+      profile,
+      order,
+      links,
+      gravity,
+    );
   }
 
   /**
@@ -1826,7 +1823,12 @@ export namespace AutoMovieEnginePhysics {
     bindings: IAutoMoviePhysicalContactBinding[] | undefined,
     pointBounds?: IAutoMoviePhysicalPointBound[],
   ): void {
-    return admitPhysicalContactBindingsInternal(input, body, bindings, pointBounds);
+    return admitPhysicalContactBindingsInternal(
+      input,
+      body,
+      bindings,
+      pointBounds,
+    );
   }
 
   /**
@@ -1978,7 +1980,12 @@ export namespace AutoMovieEnginePhysics {
     step: number,
     state?: IAutoMoviePhysicalRecoveryState,
   ) => IAutoMoviePhysicalContactSupportRows.ISupport[] {
-    return preparePhysicalContactSupportGoalsInternal(body, floor, tolerance, rate);
+    return preparePhysicalContactSupportGoalsInternal(
+      body,
+      floor,
+      tolerance,
+      rate,
+    );
   }
 
   /**
@@ -2772,7 +2779,13 @@ export namespace AutoMovieEnginePhysics {
     state?: IAutoMoviePhysicalRecoveryState,
     peers?: AutoMovieEnginePhysicsTrackingTypes.IContactTargetsPeers,
   ) => ITrackPhysicalContactTargetsResult {
-    return prepareTrackPhysicalContactTargetsInternal(input, prepared, bound, readScene, trackCoupled);
+    return prepareTrackPhysicalContactTargetsInternal(
+      input,
+      prepared,
+      bound,
+      readScene,
+      trackCoupled,
+    );
   }
 
   /** The scene read, with the plan and goals when the body has contacts. */

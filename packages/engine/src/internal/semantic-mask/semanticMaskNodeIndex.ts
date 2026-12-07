@@ -1,4 +1,7 @@
-import { IAutoMovieSemanticMask, IAutoMovieSemanticMaskEntry } from "@automovie/interface";
+import {
+  IAutoMovieSemanticMask,
+  IAutoMovieSemanticMaskEntry,
+} from "@automovie/interface";
 
 export function semanticMaskNodeIndex(
   mask: IAutoMovieSemanticMask,

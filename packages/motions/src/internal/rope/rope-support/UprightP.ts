@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanRopeClimb, IAutoMovieMotionHumanRopeDescend } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanRopeClimb,
+  IAutoMovieMotionHumanRopeDescend,
+} from "@automovie/interface";
 
 /**
  * The climb or the descent `upright` takes.

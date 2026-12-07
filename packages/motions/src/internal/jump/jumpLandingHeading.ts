@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanJump } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { JUMP_LANDING_UPRIGHT } from "./JUMP_LANDING_UPRIGHT";
 

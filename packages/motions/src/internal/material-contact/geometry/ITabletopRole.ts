@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmWrestle } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmWrestle,
+} from "@automovie/interface";
 
 export interface ITabletopRole {
   subject: string;

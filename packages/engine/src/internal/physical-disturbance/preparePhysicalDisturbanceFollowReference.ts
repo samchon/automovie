@@ -3,20 +3,20 @@ import type { AutoMovieEnginePhysicalDisturbanceForm } from "../../physics/AutoM
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
-import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
-import { decomposePhysicalDisturbanceForm } from "./decomposePhysicalDisturbanceForm";
+import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
+import { toPhysicalSupportSpanContactsWorld } from "../physical-support/toPhysicalSupportSpanContactsWorld";
 import type { IPhysicalDisturbanceFollowForm } from "./IPhysicalDisturbanceFollowForm";
 import type { IPhysicalDisturbanceFollowHold } from "./IPhysicalDisturbanceFollowHold";
 import type { IPhysicalDisturbanceFollowSplitItem } from "./IPhysicalDisturbanceFollowSplitItem";
 import type { IPhysicalDisturbanceFollowState } from "./IPhysicalDisturbanceFollowState";
 import { PHYSICAL_DISTURBANCE_FORM_ZULU } from "./PHYSICAL_DISTURBANCE_FORM_ZULU";
+import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
+import { decomposePhysicalDisturbanceForm } from "./decomposePhysicalDisturbanceForm";
 import { preparePhysicalDisturbanceFollowPiece } from "./preparePhysicalDisturbanceFollowPiece";
 import { preparePhysicalDisturbanceFormShift } from "./preparePhysicalDisturbanceFormShift";
 import { preparePhysicalDisturbanceFormValue } from "./preparePhysicalDisturbanceFormValue";
 import { scaledPhysicalDisturbanceForm } from "./scaledPhysicalDisturbanceForm";
 import { statePhysicalDisturbanceFollowAfter } from "./statePhysicalDisturbanceFollowAfter";
-import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
-import { toPhysicalSupportSpanContactsWorld } from "../physical-support/toPhysicalSupportSpanContactsWorld";
 
 export function preparePhysicalDisturbanceFollowReference(
   reference: AutoMovieEnginePhysicalDisturbanceForm.IReference,
@@ -56,27 +56,16 @@ export function preparePhysicalDisturbanceFollowReference(
       const { form, value, shift, crossing }: IPhysicalDisturbanceFollowForm =
         forms[Math.max(0, following - 1)]!;
       const next: number | undefined = forms[following]?.form.start;
-      const end: number = Math.min(
-        input.end,
-        next ?? Number.POSITIVE_INFINITY,
-      );
+      const end: number = Math.min(input.end, next ?? Number.POSITIVE_INFINITY);
       const desired: AutoMovieEnginePhysicalIcpPlannerTools.IState = value(t);
       const split: IPhysicalDisturbanceFollowSplitItem[] = decomposePhysicalDisturbanceForm(
         desired.velocity,
-        addPhysicalDisturbanceForm(
-          state.xi,
-          desired.position,
-          -1,
-        ),
+        addPhysicalDisturbanceForm(state.xi, desired.position, -1),
         omega,
       );
       const unconstrained: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = split.reduce(
         (sum: AutoMovieEnginePhysicalIcpPlannerTools.IFloor, term): AutoMovieEnginePhysicalIcpPlannerTools.IFloor =>
-          addPhysicalDisturbanceForm(
-            sum,
-            term.b,
-            1 + term.gain,
-          ),
+          addPhysicalDisturbanceForm(sum, term.b, 1 + term.gain),
         addPhysicalDisturbanceForm(
           desired.position,
           desired.velocity,

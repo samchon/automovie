@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSexPair, IAutoMovieHumanBackProfile } from "@automovie/interface";
+import type {
+  AutoMovieHumanSexPair,
+  IAutoMovieHumanBackProfile,
+} from "@automovie/interface";
 
 /** Women and men, Ohlendorf et al. 2023, 21 to 60 years (means). */
 export const HUMAN_BACK_PROFILE_SHAPE: AutoMovieHumanSexPair<IAutoMovieHumanBackProfile.IShape> =

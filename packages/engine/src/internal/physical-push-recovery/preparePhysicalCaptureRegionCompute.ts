@@ -10,8 +10,6 @@ export function preparePhysicalCaptureRegionCompute(
   const prepareFoot = preparePhysicalCaptureRegionComputeAt(prepared);
   return (foot) => {
     const at = prepareFoot(foot);
-    return ({ capture, omega, remaining }) => at({ capture, omega })(
-      remaining,
-    );
+    return ({ capture, omega, remaining }) => at({ capture, omega })(remaining);
   };
 }

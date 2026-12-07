@@ -1,9 +1,10 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
+
 import type { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
+import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import { prepareReadJointProjectionClamp } from "./prepareReadJointProjectionClamp";
-import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 
 /**
  * A reader of one query's reference clamp and of what its later candidate

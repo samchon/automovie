@@ -1,9 +1,10 @@
 import { AutoMovieEngineSwivelJointReadings } from "@automovie/engine";
 import type { IAutoMovieAxisFrame } from "@automovie/interface";
+
 import type { IHumanBendEnclosureInterval } from "../bend-enclosure/IHumanBendEnclosureInterval";
-import { humanBendStrainShare } from "../bend-strain/humanBendStrainShare";
 import { prepareHumanBendEnclosureMiddle } from "../bend-enclosure/prepareHumanBendEnclosureMiddle";
 import { prepareHumanBendEnclosureOuter } from "../bend-enclosure/prepareHumanBendEnclosureOuter";
+import { humanBendStrainShare } from "../bend-strain/humanBendStrainShare";
 import type { IArc } from "./IArc";
 import type { ITerm } from "./ITerm";
 import { prepareDistance } from "./prepareDistance";

@@ -1,9 +1,10 @@
-import type { IFloorEntryStart } from "../IFloorEntryStart";
 import type {
-  IAutoMovieMotionHumanLieDown,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
+import type { IFloorEntryStart } from "../IFloorEntryStart";
 
 /**
  * What `lieDown.plan` prepared for a stage's posed reader.

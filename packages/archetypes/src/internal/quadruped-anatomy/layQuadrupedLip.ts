@@ -1,8 +1,7 @@
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
-import type { IQuadrupedLipProfile } from "./IQuadrupedLipProfile";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { IQuadrupedLipGeometry } from "./IQuadrupedLipGeometry";
+import type { IQuadrupedLipProfile } from "./IQuadrupedLipProfile";
 import { geometryQuadrupedLip } from "./geometryQuadrupedLip";
 
 /**

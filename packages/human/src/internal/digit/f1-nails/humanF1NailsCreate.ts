@@ -1,11 +1,18 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanConicLoft, IAutoMovieHumanF1Nails, IAutoMovieHumanNail, IAutoMovieHumanSegmentFrame, IAutoMovieViewLoft } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1Nails,
+  IAutoMovieHumanNail,
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieViewLoft,
+} from "@automovie/interface";
+
+import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
+import { humanNailCreate } from "../nail/humanNailCreate";
 import { HUMAN_F1_NAILS_CHORD_MM } from "./HUMAN_F1_NAILS_CHORD_MM";
 import { HUMAN_F1_NAILS_ROWS } from "./HUMAN_F1_NAILS_ROWS";
-import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
 import { humanF1NailsNames } from "./humanF1NailsNames";
-import { humanNailCreate } from "../nail/humanNailCreate";
-
 
 /**
  * One digit's nail from its placed family and the frames at the pose.
@@ -52,7 +59,9 @@ export function humanF1NailsCreate(family: IAutoMovieHumanConicLoft.IFamily, fra
   );
   if (loft.chain === null) throw new Error("f1's " + family.name + " does not loft for its nail");
   const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
-  const { plate, bed }: { plate: string; bed: string } = humanF1NailsNames(family.name);
+  const { plate, bed }: { plate: string; bed: string } = humanF1NailsNames(
+    family.name,
+  );
 
   const rows: number = Math.ceil((end - first) / SKIN.station) + 1;
   const pitch: number = (end - first) / (rows - 1);

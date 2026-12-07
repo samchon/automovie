@@ -4,14 +4,15 @@ import type {
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanCarriedCouplingKey } from "./humanCarriedCouplingKey";
 import { HUMAN_CARRIED_COUPLING_FIRST } from "./HUMAN_CARRIED_COUPLING_FIRST";
-import type { Rows } from "./Rows";
-import { paired } from "./paired";
 import type { Instant } from "./Instant";
+import type { Rows } from "./Rows";
+import { humanCarriedCouplingKey } from "./humanCarriedCouplingKey";
+import { paired } from "./paired";
 import { timed } from "./timed";
 import { window } from "./window";
 

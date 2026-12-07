@@ -1,22 +1,25 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { tailEquineBankArchetype } from "../equine-body-placement/tailEquineBankArchetype";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { tailEquineBankArchetype } from "../equine-body-placement/tailEquineBankArchetype";
+import { prepareCarryQuadrupedTail } from "../quadruped-anatomy/prepareCarryQuadrupedTail";
+import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
+import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
 import type { QuadrupedCornerClear } from "../quadruped-placement/QuadrupedCornerClear";
 import { ofQuadrupedCorner } from "../quadruped-placement/ofQuadrupedCorner";
-import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
-import { prepareCarryQuadrupedTail } from "../quadruped-anatomy/prepareCarryQuadrupedTail";
 import type { EquineFootworkLimbGoal } from "./EquineFootworkLimbGoal";
 import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
+import type { IEquineRideTerrainTerrain } from "./IEquineRideTerrainTerrain";
 import { prepareEquineFootwork } from "./prepareEquineFootwork";
 import { prepareLimbGoalEquineFootwork } from "./prepareLimbGoalEquineFootwork";
-
-import type { IEquineRideTerrainTerrain } from "./IEquineRideTerrainTerrain";
 
 /**
  * Prepare a ride's techniques and terrain.
@@ -66,9 +69,7 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
       footwork.slide !== undefined,
       animal,
     );
-  const corner: QuadrupedCornerClear = ofQuadrupedCorner(
-    trajectory.footing,
-  );
+  const corner: QuadrupedCornerClear = ofQuadrupedCorner(trajectory.footing);
   function mover(
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
   ): (point: IAutoMovieVector3) => IAutoMovieVector3 {

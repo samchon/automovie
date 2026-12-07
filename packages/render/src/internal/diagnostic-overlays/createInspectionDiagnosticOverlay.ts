@@ -1,17 +1,22 @@
-import type { IAutoMovieInspectionLegendEntry, IAutoMovieMark, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionLegendEntry,
+  IAutoMovieMark,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import * as THREE from "three";
-import { isMesh } from "../three-kinds/isMesh";
+
 import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "../../scene/IAutoMovieRenderInspectionDiagnosticOverlay";
 import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../scene/IAutoMovieRenderInspectionDiagnosticsProps";
 import type { IAutoMovieRenderInspectionOverlay } from "../../scene/IAutoMovieRenderInspectionOverlay";
-import { buildInspectionMarks } from "./buildInspectionMarks";
-import type { IKeptInspectionOverlay } from "./IKeptInspectionOverlay";
-import { select } from "./select";
-import { legendOf } from "./legendOf";
+import { isMesh } from "../three-kinds/isMesh";
 import type { ICreateInspectionDiagnosticOverlayWitness } from "./ICreateInspectionDiagnosticOverlayWitness";
-import { cube } from "./cube";
-import { placeInspectionCube } from "./placeInspectionCube";
 import type { IKeptInspectionMark } from "./IKeptInspectionMark";
+import type { IKeptInspectionOverlay } from "./IKeptInspectionOverlay";
+import { buildInspectionMarks } from "./buildInspectionMarks";
+import { cube } from "./cube";
+import { legendOf } from "./legendOf";
+import { placeInspectionCube } from "./placeInspectionCube";
+import { select } from "./select";
 
 /**
  * Create a witness-cube overlay that review pictures share.

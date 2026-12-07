@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanInterruptRow } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-import type { IEntered as IHumanSegmentCutEntered } from "./IEntered";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ICut } from "./ICut";
+import type { IEntered as IHumanSegmentCutEntered } from "./IEntered";
 import { find } from "./find";
 
 /**

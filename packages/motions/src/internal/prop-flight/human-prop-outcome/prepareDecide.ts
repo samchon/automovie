@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropFlight, IAutoMovieProjectileContinue, IAutoMovieBody, IAutoMovieBodyContact } from "@automovie/interface";
+import type {
+  IAutoMovieBody,
+  IAutoMovieBodyContact,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieProjectileContinue,
+} from "@automovie/interface";
 
 import { radius as humanPropOutcomeRadius } from "./radius";
 import { rebound as humanPropOutcomeRebound } from "./rebound";

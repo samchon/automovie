@@ -10,7 +10,9 @@ import { createConstructionPortBandHermite } from "./createConstructionPortBandH
  * Cross derivatives turn into the band's share `s` by `ds / dt = sign`.
  */
 export function createConstructionPortBandWeigh(E: IConstructionPortBandJet2, t: number, sign: 1 | -1): IConstructionPortBandJet2 {
-  const [W, W1, W2]: [number, number, number] = createConstructionPortBandHermite(t);
+  const [W, W1, W2]: [number, number, number] = createConstructionPortBandHermite(
+    t,
+  );
   const [, g1, g2]: [number, number, number] = constructionPortBandSigma(t);
   return {
     p: constructionPortBandScale(E.p, W),

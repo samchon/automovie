@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
+
 import { partOf } from "./partOf";
 
 /**

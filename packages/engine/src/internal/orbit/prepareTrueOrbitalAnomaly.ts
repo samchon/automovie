@@ -1,8 +1,7 @@
-import { prepareTrueAnomalyOfEccentric } from "./prepareTrueAnomalyOfEccentric";
-import { prepareTrueAnomalyOfHyperbolic } from "./prepareTrueAnomalyOfHyperbolic";
-
 import { prepareHyperbolic } from "./prepareHyperbolic";
 import { prepareMarkley } from "./prepareMarkley";
+import { prepareTrueAnomalyOfEccentric } from "./prepareTrueAnomalyOfEccentric";
+import { prepareTrueAnomalyOfHyperbolic } from "./prepareTrueAnomalyOfHyperbolic";
 
 /**
  * Invert mean anomaly on an ellipse or hyperbola.

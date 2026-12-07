@@ -1,10 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLexiconPoseParams, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanActionParams } from "@automovie/interface";
-import { standingTransitionsTakeAKnee } from "../internal/standing-transitions/standingTransitionsTakeAKnee";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionParams,
+  IAutoMovieMotionHumanLexiconPoseParams,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
+import { standingTransitionsBraceForImpact } from "../internal/standing-transitions/standingTransitionsBraceForImpact";
 import { standingTransitionsKneelBriefly } from "../internal/standing-transitions/standingTransitionsKneelBriefly";
 import { standingTransitionsKneelSit } from "../internal/standing-transitions/standingTransitionsKneelSit";
 import { standingTransitionsSquatSit } from "../internal/standing-transitions/standingTransitionsSquatSit";
-import { standingTransitionsBraceForImpact } from "../internal/standing-transitions/standingTransitionsBraceForImpact";
 import { standingTransitionsStepOver } from "../internal/standing-transitions/standingTransitionsStepOver";
+import { standingTransitionsTakeAKnee } from "../internal/standing-transitions/standingTransitionsTakeAKnee";
 
 /** Standing transitions that change the performer's supports. */
 export namespace AutoMovieMotionHumanStandingTransitions {

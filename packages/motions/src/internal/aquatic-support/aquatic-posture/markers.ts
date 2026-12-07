@@ -1,16 +1,20 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-
+import { CHAIN } from "./CHAIN";
 import type { Context as AquaticPostureContext } from "./Context";
-import type { Limb } from "./Limb";
-import { LIMBS } from "./LIMBS";
 import { DESCENDANTS } from "./DESCENDANTS";
 import { DIGIT } from "./DIGIT";
-import { CHAIN } from "./CHAIN";
+import { LIMBS } from "./LIMBS";
+import type { Limb } from "./Limb";
 
 /**
  * Prepare one observation of a fixed set of canonical bones for changing
@@ -36,9 +40,7 @@ export function markers(
   // include/ozz/animation/runtime/local_to_model_job.h).
   const needed: readonly Limb[] = LIMBS.filter((limb: Limb): boolean =>
     DESCENDANTS[limb].some((pattern: RegExp): boolean =>
-      bones.some((bone: AutoMovieHumanoidBone): boolean =>
-        pattern.test(bone),
-      ),
+      bones.some((bone: AutoMovieHumanoidBone): boolean => pattern.test(bone)),
     ),
   );
   const digits: boolean = bones.some((bone: AutoMovieHumanoidBone): boolean =>

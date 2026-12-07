@@ -9,8 +9,5 @@ export function blendContactPoints(
   second: number,
 ): IAutoMovieVector3 {
   const total: number = first + second;
-  return add(
-    scale(a, first / total),
-    scale(b, second / total),
-  );
+  return add(scale(a, first / total), scale(b, second / total));
 }

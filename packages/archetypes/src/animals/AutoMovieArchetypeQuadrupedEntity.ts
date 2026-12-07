@@ -1,6 +1,9 @@
-import type { AutoMovieQuadrupedLink, IAutoMovieEntity } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type {
+  AutoMovieQuadrupedLink,
+  IAutoMovieEntity,
+} from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { ofQuadrupedEntityArchetype } from "../internal/quadruped-placement/ofQuadrupedEntityArchetype";
 
 /**

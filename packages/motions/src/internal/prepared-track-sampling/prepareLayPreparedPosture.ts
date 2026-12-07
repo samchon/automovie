@@ -2,7 +2,12 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieBone, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
@@ -11,11 +16,11 @@ import {
   prepareAssembleSelectedHumanPosture,
 } from "../body-kinematics/prepareAssembleSelectedHumanPosture";
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
-import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
-import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
+import type { ILaid } from "./prepare-lay-prepared-posture/ILaid";
 import type { IOpenTrack as IPrepareLayPreparedPostureOpenTrack } from "./prepare-lay-prepared-posture/IOpenTrack";
 import type { IPostureWithSample as IPrepareLayPreparedPosturePostureWithSample } from "./prepare-lay-prepared-posture/IPostureWithSample";
-import type { ILaid } from "./prepare-lay-prepared-posture/ILaid";
+import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
+import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 
 /**
  * Write a motion's root and joints on the posture read, each joint clamped and

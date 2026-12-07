@@ -1,8 +1,11 @@
-import type { IAutoMovieConicArcField, IAutoMoviePolarSector } from "@automovie/interface";
+import type {
+  IAutoMovieConicArcField,
+  IAutoMoviePolarSector,
+} from "@automovie/interface";
+
 import { evaluate } from "../engineConicArcField/evaluate";
 import { weight } from "../engineConicArcField/weight";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
-
 import { interiorGuide } from "./interiorGuide";
 
 /**
@@ -20,10 +23,7 @@ export function guide(
   const scale: number = Math.max(a, b);
   const A: number = a / scale;
   const B: number = b / scale;
-  const w: number = weight(
-    NUMBER,
-    r,
-  );
+  const w: number = weight(NUMBER, r);
   if (t === 0)
     return {
       angle: start,
@@ -39,12 +39,6 @@ export function guide(
       curvature: (B - (B * B * B) / (2 * w * w * A * A)) * scale,
     };
   const geometry: IAutoMovieConicArcField.IGeometry<number> =
-    evaluate(
-      NUMBER,
-      A,
-      B,
-      w,
-      t,
-    );
+    evaluate(NUMBER, A, B, w, t);
   return interiorGuide(A, B, w, t, start, scale, geometry.point);
 }

@@ -1,13 +1,22 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSheath, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSheath,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareSockets } from "./sheatheProp-operations/prepareSockets";
-import { find } from "./sheatheProp-operations/find";
-import { SEAT } from "./sheatheProp-operations/SEAT";
-import { ENTRY } from "./sheatheProp-operations/ENTRY";
-import { SLIDER } from "./sheatheProp-operations/SLIDER";
-import { SLIDE } from "./sheatheProp-operations/SLIDE";
 import { AXIS } from "./sheatheProp-operations/AXIS";
+import { ENTRY } from "./sheatheProp-operations/ENTRY";
+import { SEAT } from "./sheatheProp-operations/SEAT";
+import { SLIDE } from "./sheatheProp-operations/SLIDE";
+import { SLIDER } from "./sheatheProp-operations/SLIDER";
+import { find } from "./sheatheProp-operations/find";
+import { prepareSockets } from "./sheatheProp-operations/prepareSockets";
 
 /**
  * Seat a blade in a carrier and derive, on the carrier's mouth axis, the seat

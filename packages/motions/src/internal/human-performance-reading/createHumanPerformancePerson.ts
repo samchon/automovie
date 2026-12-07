@@ -14,26 +14,26 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
+import { prepareInitialHoldingArm } from "../body-kinematics/prepareInitialHoldingArm";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import {
-  prepareHumanAimTarget,
-} from "../human-performance-aim/prepareHumanAimTarget";
+import { poseInitialHoldingArm } from "../human-contact-windows/poseInitialHoldingArm";
+import type { IHeld as IPrepareInitialPropHoldsHeld } from "../human-contact-windows/prepare-initial-prop-holds/IHeld";
+import { prepareInitialPropHolds } from "../human-contact-windows/prepareInitialPropHolds";
 import {
   prepareHumanAimPerformer,
 } from "../human-performance-aim/prepareHumanAimPerformer";
 import {
-  prepareHumanPerformancePosture,
-} from "./prepareHumanPerformancePosture";
-import { poseInitialHoldingArm } from "../human-contact-windows/poseInitialHoldingArm";
-import { prepareInitialHoldingArm } from "../body-kinematics/prepareInitialHoldingArm";
-import { prepareInitialPropHolds } from "../human-contact-windows/prepareInitialPropHolds";
-import type { IHeld as IPrepareInitialPropHoldsHeld } from "../human-contact-windows/prepare-initial-prop-holds/IHeld";
+  prepareHumanAimTarget,
+} from "../human-performance-aim/prepareHumanAimTarget";
+import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import {
+  prepareHumanPerformancePosture,
+} from "./prepareHumanPerformancePosture";
 
 /**
  * A performer's person as a performance starts resolving it

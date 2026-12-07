@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { CENTRE_AXES } from "./human-fit-goals-directions/CENTRE_AXES";
 
 /**

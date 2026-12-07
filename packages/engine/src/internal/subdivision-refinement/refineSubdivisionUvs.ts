@@ -1,4 +1,9 @@
-import type { IAutoMovieRefineSubdivisionUvs, IAutoMovieSubdivisionTopology, IAutoMovieSubdivisionVertexMask } from "@automovie/interface";
+import type {
+  IAutoMovieRefineSubdivisionUvs,
+  IAutoMovieSubdivisionTopology,
+  IAutoMovieSubdivisionVertexMask,
+} from "@automovie/interface";
+
 import { subdivisionEdgeSmoothness } from "./subdivisionEdgeSmoothness";
 
 export function refineSubdivisionUvs(
@@ -114,9 +119,7 @@ export function refineSubdivisionUvs(
     }
   }
 
-  const children: number[] = new Array<number>(
-    topology.cornerEdges.length * 4,
-  );
+  const children: number[] = new Array<number>(topology.cornerEdges.length * 4);
   for (let c: number = 0; c < topology.cornerEdges.length; ++c) {
     children[c * 4] = cornerUvs[c]!;
     children[c * 4 + 1] = edgeUvs[c]!;

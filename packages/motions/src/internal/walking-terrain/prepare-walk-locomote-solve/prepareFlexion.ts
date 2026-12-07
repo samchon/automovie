@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { prepareWalkReachSwingPrepareFlexion } from "../../locomotion/prepareWalkReachSwingPrepareFlexion";
 import type { IWalkLocomoteSolveContext } from "../IWalkLocomoteSolveContext";
 import type { IWalkLocomoteSwingsSwing } from "../IWalkLocomoteSwingsSwing";
 import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "../WALK_LOCOMOTE_LOWERING_TOLERANCE";
-import { prepareWalkReachSwingPrepareFlexion } from "../../locomotion/prepareWalkReachSwingPrepareFlexion";
 import type { ISwing } from "./ISwing";
 
 /**

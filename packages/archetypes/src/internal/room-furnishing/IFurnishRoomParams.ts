@@ -1,7 +1,7 @@
 import type { IAutoMovieFurnishingLayout } from "@automovie/interface";
-import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 
 import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
+import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 
 /**
  * The room, its related pieces and any repeated group.

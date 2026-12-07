@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { add, scale } from "../vectors/vector3";
@@ -18,9 +19,7 @@ export function preparePhysicalSupportSoleSide(
     const forward: IAutoMovieVector3 = rotateVector(
       multiply(
         sense.root.body.rotation(),
-        inverse(
-          sense.targets[sense.root.segment.bone]!.rotation,
-        ),
+        inverse(sense.targets[sense.root.segment.bone]!.rotation),
       ),
       { x: 0, y: 0, z: 1 },
     );

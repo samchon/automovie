@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import type { Lift as DiveLift } from "../../body-kinematics/dive/Lift";
 import type { Feet as DiveFeet } from "../../body-kinematics/dive/Feet";
+import type { Lift as DiveLift } from "../../body-kinematics/dive/Lift";
 
 /**
  * What `dive.plan` prepared for its `crouched`.

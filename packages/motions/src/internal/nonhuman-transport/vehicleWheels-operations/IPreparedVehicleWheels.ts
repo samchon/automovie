@@ -3,7 +3,8 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import type { IVehicleRollSample, IPreparedVehicleRoll } from "../vehicleRoll";
+
+import type { IPreparedVehicleRoll, IVehicleRollSample } from "../vehicleRoll";
 import type { ISpin } from "./ISpin";
 
 /** The prepared wheels. */

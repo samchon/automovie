@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanFlight, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ITrajectory as IRopeSwingTrajectoryTrajectory } from "../../rope/rope-swing-trajectory/ITrajectory";
 

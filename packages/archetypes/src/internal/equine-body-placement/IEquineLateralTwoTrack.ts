@@ -1,5 +1,5 @@
-import type { EquineLateralTwoTrackKind } from "./EquineLateralTwoTrackKind";
 import type { EquineLateralSide } from "./EquineLateralSide";
+import type { EquineLateralTwoTrackKind } from "./EquineLateralTwoTrackKind";
 
 /** Leg-yielding or half-pass on a straight leg at an authored angle. */
 export interface IEquineLateralTwoTrack {

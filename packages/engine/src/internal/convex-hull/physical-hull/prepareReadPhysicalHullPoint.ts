@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalHullNearest, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullNearest,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "./buildPhysicalHullFaces";
 import { prepareReadPhysicalHullFacesPoint } from "./prepareReadPhysicalHullFacesPoint";

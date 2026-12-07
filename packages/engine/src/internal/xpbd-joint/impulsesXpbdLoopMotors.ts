@@ -1,7 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
+
 import { add as addVector3 } from "../vectors/vector3/add";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
 import type { IXpbdLoopMotorsImpulse } from "./IXpbdLoopMotorsImpulse";
 
 /**

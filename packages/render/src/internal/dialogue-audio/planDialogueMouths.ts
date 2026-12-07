@@ -1,5 +1,12 @@
 import { AutoMovieEngineSound } from "@automovie/engine";
-import type { IAutoMovieDialogueMouthTrack, IAutoMovieDialogueSpeakerBinding, IAutoMovieDialogueVisemeCompilation, IAutoMovieProductionPhonemeChunk, IAutoMovieProductionSoundPlan } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueMouthTrack,
+  IAutoMovieDialogueSpeakerBinding,
+  IAutoMovieDialogueVisemeCompilation,
+  IAutoMovieProductionPhonemeChunk,
+  IAutoMovieProductionSoundPlan,
+} from "@automovie/interface";
+
 import type { IPlanDialogueMouthsProps } from "./IPlanDialogueMouthsProps";
 import { SAMPLE_RATE } from "./SAMPLE_RATE";
 

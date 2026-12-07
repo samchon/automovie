@@ -1,15 +1,20 @@
-import type { IAutoMovieMeasureMeshClearance, IAutoMovieMesh, IAutoMovieMeshClearanceWitness } from "@automovie/interface";
+import type {
+  IAutoMovieMeasureMeshClearance,
+  IAutoMovieMesh,
+  IAutoMovieMeshClearanceWitness,
+} from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import type { IMeasureMeshClearanceResultItem } from "./IMeasureMeshClearanceResultItem";
+import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
+import type { ITriangleTree } from "./ITriangleTree";
 import { barycentric } from "./barycentric";
 import { depth } from "./depth";
 import { depthAxes } from "./depthAxes";
-import type { IMeasureMeshClearanceResultItem } from "./IMeasureMeshClearanceResultItem";
-import type { ITriangleTree } from "./ITriangleTree";
-import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
 import { overlappingTriangles } from "./overlappingTriangles";
 import { prepareMeshClearanceClip } from "./prepareMeshClearanceClip";
-import { triangles } from "./triangles";
 import { triangleTree } from "./triangleTree";
+import { triangles } from "./triangles";
 
 export function measureMeshClearance(
   front: IAutoMovieMesh,
@@ -18,14 +23,8 @@ export function measureMeshClearance(
   visit?: (witness: IAutoMovieMeshClearanceWitness) => void,
 ): IAutoMovieMeasureMeshClearance.IResult {
   const axes: readonly number[] = depthAxes(axis);
-  const fronts: IProjectedClearanceTriangle[] = triangles(
-    front,
-    axes,
-  );
-  const backs: IProjectedClearanceTriangle[] = triangles(
-    back,
-    axes,
-  );
+  const fronts: IProjectedClearanceTriangle[] = triangles(front, axes);
+  const backs: IProjectedClearanceTriangle[] = triangles(back, axes);
   const clip: (ReturnType<typeof prepareMeshClearanceClip> | undefined)[] =
     backs.map((t: IProjectedClearanceTriangle) =>
       t.area === 0 ? undefined : prepareMeshClearanceClip(t),
@@ -33,9 +32,7 @@ export function measureMeshClearance(
   // A hierarchy rejects disjoint projected regions before polygon clipping.
   // Touching bounds survive: an edge or point can own the minimum depth.
   const tree: ITriangleTree | null = triangleTree(
-    backs.filter(
-      (t: IProjectedClearanceTriangle): boolean => t.area !== 0,
-    ),
+    backs.filter((t: IProjectedClearanceTriangle): boolean => t.area !== 0),
   );
   const result: IMeasureMeshClearanceResultItem[] = [];
   fronts.forEach(

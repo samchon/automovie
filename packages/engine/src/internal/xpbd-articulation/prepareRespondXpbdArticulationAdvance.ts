@@ -1,13 +1,13 @@
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import type { IXpbdJointRelation } from "../xpbd-joint/IXpbdJointRelation";
-import { readXpbdArticulationPointChange } from "./readXpbdArticulationPointChange";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { displaceXpbdBody } from "../xpbd-dynamics/displaceXpbdBody";
+import type { IXpbdJointRelation } from "../xpbd-joint/IXpbdJointRelation";
 import type { IRespondXpbdArticulationMove } from "./IRespondXpbdArticulationMove";
 import type { IRespondXpbdArticulationPrepared } from "./IRespondXpbdArticulationPrepared";
 import type { IRespondXpbdArticulationTouched } from "./IRespondXpbdArticulationTouched";
+import { readXpbdArticulationPointChange } from "./readXpbdArticulationPointChange";
 import { relateRespondXpbdArticulation } from "./relateRespondXpbdArticulation";
-import { displaceXpbdBody } from "../xpbd-dynamics/displaceXpbdBody";
 
 /**
  * Take each tree's move by a multiplier in joint space: the root by its own
@@ -25,8 +25,8 @@ export function prepareRespondXpbdArticulationAdvance(
       if (move === undefined) continue;
       const tree: IRespondXpbdArticulationPrepared = touched[at]!.prepared!;
       // The joints' present relations, read before any body moves.
-      const before: IXpbdJointRelation[] = tree.tree.edges.map(
-        (edge) => relateRespondXpbdArticulation(edge.joint),
+      const before: IXpbdJointRelation[] = tree.tree.edges.map((edge) =>
+        relateRespondXpbdArticulation(edge.joint),
       );
       const c: number[] = move.change[0]!;
       const top: AutoMovieEngineXpbdBody = tree.tree.states[0]!.body;

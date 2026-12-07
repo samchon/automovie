@@ -1,4 +1,10 @@
-import type { IAutoMovieHumanTrunkContext, IAutoMovieHumanTrunkKey, IAutoMovieHumanTrunkKeys, IAutoMovieHumanTrunkState } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkContext,
+  IAutoMovieHumanTrunkKey,
+  IAutoMovieHumanTrunkKeys,
+  IAutoMovieHumanTrunkState,
+} from "@automovie/interface";
+
 import { HUMAN_TRUNK_GUIDES_SHARE } from "../trunk-guides/HUMAN_TRUNK_GUIDES_SHARE";
 import { HUMAN_TRUNK_SHAPES_AXILLA } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_AXILLA";
 import { HUMAN_TRUNK_SHAPES_AXILLA_WIDTH } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_AXILLA_WIDTH";
@@ -9,9 +15,8 @@ import { HUMAN_TRUNK_SHAPES_FOLD } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_FOLD
 import { HUMAN_TRUNK_SHAPES_HIGH_HIP } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_HIGH_HIP";
 import { HUMAN_TRUNK_SHAPES_SHOULDER } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_SHOULDER";
 import { HUMAN_TRUNK_SHAPES_WAIST } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_WAIST";
-import { humanTrunkKeysHeights } from "./humanTrunkKeysHeights";
 import { humanTrunkShapesKey } from "../trunk-shapes/humanTrunkShapesKey";
-
+import { humanTrunkKeysHeights } from "./humanTrunkKeysHeights";
 
 /**
  * The column's keys at the landmark stations.

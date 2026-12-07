@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import type { HandToolDrawHandleContact } from "./HandToolDrawHandleContact";
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
-import type { IHandToolDrawHandleOptions } from "./IHandToolDrawHandleOptions";
 import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import type { HandToolDrawHandleContact } from "./HandToolDrawHandleContact";
+import type { IHandToolDrawHandleOptions } from "./IHandToolDrawHandleOptions";
 
 /**
  * Build a straight Y-axis handle and register its local grasp.

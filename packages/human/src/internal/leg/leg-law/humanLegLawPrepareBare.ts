@@ -1,12 +1,18 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanLegLaw, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineNaturalSpline,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLegLaw,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
+
+import { HUMAN_LEG_SAMPLING_ORDER } from "../leg-sampling/HUMAN_LEG_SAMPLING_ORDER";
 import { HUMAN_LEG_LAW_CONTACT } from "./HUMAN_LEG_LAW_CONTACT";
 import { HUMAN_LEG_LAW_LAST_INTERIOR } from "./HUMAN_LEG_LAW_LAST_INTERIOR";
 import { HUMAN_LEG_LAW_THIGH_FROM } from "./HUMAN_LEG_LAW_THIGH_FROM";
-import { HUMAN_LEG_SAMPLING_ORDER } from "../leg-sampling/HUMAN_LEG_SAMPLING_ORDER";
 import { humanLegLawLateral } from "./humanLegLawLateral";
 import { humanLegLawUnit } from "./humanLegLawUnit";
-
 
 /** The law's centre and radii at fraction u, canonical frame. */
 export function humanLegLawPrepareBare(

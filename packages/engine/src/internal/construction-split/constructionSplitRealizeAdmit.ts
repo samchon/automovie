@@ -11,9 +11,9 @@ import type {
 
 import { AutoMovieEngineLoftFrame } from "../../geometry/AutoMovieEngineLoftFrame";
 import { AutoMovieEngineSolidBody } from "../../geometry/AutoMovieEngineSolidBody";
+import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import { basisConstructionSplitCompose } from "./basisConstructionSplitCompose";
-import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 
 /*
  * Walk every child and admit its face: realized after the checkpoint and not

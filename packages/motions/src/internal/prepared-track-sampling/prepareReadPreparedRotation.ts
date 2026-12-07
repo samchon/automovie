@@ -60,37 +60,37 @@ export function prepareReadPreparedRotation(
 
   if (degree === 0)
     return (t: number): IAutoMovieQuaternion => {
-      const segment: number = find(t);
-      const base: number = segment * 3;
-      return applyExp(
-        segment,
-        coefficients[base]!,
-        coefficients[base + 1]!,
-        coefficients[base + 2]!,
-      );
-    };
+    const segment: number = find(t);
+    const base: number = segment * 3;
+    return applyExp(
+      segment,
+      coefficients[base]!,
+      coefficients[base + 1]!,
+      coefficients[base + 2]!,
+    );
+  };
   if (degree === 1)
     return (t: number): IAutoMovieQuaternion => {
-      const segment: number = find(t);
-      const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
-      const b0: number = segment * stride;
-      const b1: number = b0 + 2;
-      const b2: number = b0 + 4;
-      return applyExp(
-        segment,
-        coefficients[b0 + 1]! * local + coefficients[b0]!,
-        coefficients[b1 + 1]! * local + coefficients[b1]!,
-        coefficients[b2 + 1]! * local + coefficients[b2]!,
-      );
-    };
+    const segment: number = find(t);
+    const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
+    const b0: number = segment * stride;
+    const b1: number = b0 + 2;
+    const b2: number = b0 + 4;
+    return applyExp(
+      segment,
+      coefficients[b0 + 1]! * local + coefficients[b0]!,
+      coefficients[b1 + 1]! * local + coefficients[b1]!,
+      coefficients[b2 + 1]! * local + coefficients[b2]!,
+    );
+  };
   if (degree === 3)
     return (t: number): IAutoMovieQuaternion => {
-      const segment: number = find(t);
-      const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
-      const b0: number = segment * stride;
-      const b1: number = b0 + 4;
-      const b2: number = b0 + 8;
-      return applyExp(
+    const segment: number = find(t);
+    const local: number = Math.min(Math.max(t, start), end) - times[segment]!;
+    const b0: number = segment * stride;
+    const b1: number = b0 + 4;
+    const b2: number = b0 + 8;
+    return applyExp(
         segment,
         ((coefficients[b0 + 3]! * local + coefficients[b0 + 2]!) * local +
           coefficients[b0 + 1]!) *
@@ -105,7 +105,7 @@ export function prepareReadPreparedRotation(
           local +
           coefficients[b2]!,
       );
-    };
+  };
   return (t: number): IAutoMovieQuaternion => {
     const segment: number = find(t);
     const local: number = Math.min(Math.max(t, start), end) - times[segment]!;

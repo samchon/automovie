@@ -12,7 +12,9 @@ export function clearance(
   { transform, walls }: ITrouserPlacement,
   faces: readonly (IObservedFace | undefined)[],
 ): IWallGap {
-  const met: IObservedFace[] = walls.map((index): IObservedFace => faces[index]!);
+  const met: IObservedFace[] = walls.map(
+    (index): IObservedFace => faces[index]!,
+  );
   const readSegment: ReturnType<ITrouserProbe["segment"]> | undefined = met.some(
     ({ geometry }): boolean => geometry === undefined,
   )

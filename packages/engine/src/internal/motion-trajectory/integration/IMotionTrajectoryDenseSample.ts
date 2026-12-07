@@ -1,4 +1,7 @@
-import type { IAutoMovieIntegrateMotionTrajectory, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * One fresh RHS reading and its exact algebra derivative at a probe.

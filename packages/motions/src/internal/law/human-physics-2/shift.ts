@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanBalance } from "@automovie/interface";
+
 import { HumanPhysicsInvalid } from "../HumanPhysicsInvalid";
 import { HumanPhysicsMissing } from "../HumanPhysicsMissing";
-
 import type { IBalanced as IHumanPhysicsBalanced } from "../human-physics/IBalanced";
 import type { ILaw as IHumanPhysicsLaw } from "../human-physics/ILaw";
 import type { Shift as HumanPhysicsShift } from "../human-physics/Shift";

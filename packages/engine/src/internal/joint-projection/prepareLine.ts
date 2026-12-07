@@ -1,10 +1,11 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
-import type { ICoordinateSweepQuery } from "./ICoordinateSweepQuery";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import type { IComposed } from "./IComposed";
-import { prepareSpan } from "./prepareSpan";
+import type { ICoordinateSweepQuery } from "./ICoordinateSweepQuery";
 import { lined } from "./lined";
+import { prepareSpan } from "./prepareSpan";
 import { searched } from "./searched";
 
 /*

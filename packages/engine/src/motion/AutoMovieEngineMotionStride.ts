@@ -1,7 +1,11 @@
-import type { IAutoMovieGaitTable, IAutoMovieMotionStride } from "@automovie/interface";
+import type {
+  IAutoMovieGaitTable,
+  IAutoMovieMotionStride,
+} from "@automovie/interface";
+
 import { stridePrepareHeadPitch } from "../internal/motion-stride/stridePrepareHeadPitch";
-import { stridePreparePlan } from "../internal/motion-stride/stridePreparePlan";
 import { stridePreparePlace } from "../internal/motion-stride/stridePreparePlace";
+import { stridePreparePlan } from "../internal/motion-stride/stridePreparePlan";
 
 /**
  * Stride planning for any legged entity: when each foot is planted, where, and

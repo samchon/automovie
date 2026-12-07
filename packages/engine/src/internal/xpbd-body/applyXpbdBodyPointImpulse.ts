@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { readXpbdBodyPointMoment } from "./readXpbdBodyPointMoment";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { readXpbdBodyPointMoment } from "./readXpbdBodyPointMoment";
 
 /** Apply a world impulse and its moment to a dynamic body. */
 export function applyXpbdBodyPointImpulse(

@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
-import type { CannonPiecesBuilder } from "./CannonPiecesBuilder";
-import type { CannonPiecesDrawn } from "./CannonPiecesDrawn";
 import { CANNON_PIECES_ESTIMATES } from "./CANNON_PIECES_ESTIMATES";
 import { CANNON_PIECES_MORTAR_ELEVATION } from "./CANNON_PIECES_MORTAR_ELEVATION";
+import type { CannonPiecesBuilder } from "./CannonPiecesBuilder";
+import type { CannonPiecesDrawn } from "./CannonPiecesDrawn";
 
 /**
  * Lay a mortar on its bed, its tube fixed at 45 degrees.
@@ -65,7 +65,10 @@ export function mortarCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.add(
         breech,
-        AutoMovieEngineVector3.scale(along, length * CANNON_PIECES_ESTIMATES.vent),
+        AutoMovieEngineVector3.scale(
+          along,
+          length * CANNON_PIECES_ESTIMATES.vent,
+        ),
       ),
       AutoMovieEngineVector3.create(0, Math.cos(angle), -Math.sin(angle)),
       AutoMovieEngineVector3.create(1, 0, 0),

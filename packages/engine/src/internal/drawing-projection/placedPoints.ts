@@ -1,4 +1,7 @@
-import type { IAutoMovieDrawing, IAutoMovieDrawingPoint } from "@automovie/interface";
+import type {
+  IAutoMovieDrawing,
+  IAutoMovieDrawingPoint,
+} from "@automovie/interface";
 
 /*
  * Every page point the drawing places, without building an array.

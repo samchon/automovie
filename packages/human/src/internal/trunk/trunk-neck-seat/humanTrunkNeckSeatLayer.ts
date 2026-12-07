@@ -1,5 +1,13 @@
-import { AutoMovieEngineLoftFrameSource, AutoMovieEngineLoftSection, AutoMovieEngineLoftSectionConnect, AutoMovieEngineLoftSectionSource } from "@automovie/engine";
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftFrameSource,
+  AutoMovieEngineLoftSection,
+  AutoMovieEngineLoftSectionConnect,
+  AutoMovieEngineLoftSectionSource,
+} from "@automovie/engine";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
 
 /**
  * The neck's bottom layer as the shoulders' top layer (rule J3): its

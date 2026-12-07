@@ -1,8 +1,8 @@
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
-import { shrinkPlanarPolygon } from "../planar-polygon/shrinkPlanarPolygon";
 import { planarPolygonRows } from "../planar-polygon/planarPolygonRows";
+import { shrinkPlanarPolygon } from "../planar-polygon/shrinkPlanarPolygon";
 
 export function preparePhysicalBalanceCopRows(
   safeDistance: number,

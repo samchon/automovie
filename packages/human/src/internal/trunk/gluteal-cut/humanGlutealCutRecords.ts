@@ -1,5 +1,21 @@
-import { AutoMovieEngineConstruction, AutoMovieEngineIllinois, AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource, AutoMovieEngineSolidVector, AutoMovieEngineViewOutline } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanGlutealCut, IAutoMovieLoftViewSource, IAutoMovieResult, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineIllinois,
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanGlutealCut,
+  IAutoMovieLoftViewSource,
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanResultFailure } from "../../result/humanResultFailure";
 
 /**
@@ -25,10 +41,7 @@ export function humanGlutealCutRecords(
     if (prepared === null || prepared.source === null)
       return humanResultFailure(`${part.name}: level cut needs its admitted direct-fullness original: ${JSON.stringify(prepared?.diagnostics ?? [])}`);
     const source: IAutoMovieLoftViewSource.ISource = prepared.source;
-    const partitionResult: IAutoMovieResult<number[]> = stations(
-      part,
-      source,
-    );
+    const partitionResult: IAutoMovieResult<number[]> = stations(part, source);
     if (!partitionResult.success) return partitionResult;
     const partitions: number[] = partitionResult.value;
     const cache: Map<number, IAutoMovieResult<Station>> = new Map();
@@ -122,12 +135,7 @@ export function humanGlutealCutRecords(
       if (Math.abs(read.point[1] - y) > TOLERANCE)
         return humanResultFailure(`${part.name}: level cut has no admitted height residual.`);
       const result: ReturnType<typeof AutoMovieEngineConstruction.loftViewWorldJet> =
-        AutoMovieEngineConstruction.loftViewWorldJet(
-          source,
-          part.axis,
-          s,
-          phi,
-        );
+        AutoMovieEngineConstruction.loftViewWorldJet(source, part.axis, s, phi);
       if (!result.success)
         return humanResultFailure(`${part.name}: level cut transversality is unavailable: ${result.reason}`);
       const jet: typeof result.value = result.value;

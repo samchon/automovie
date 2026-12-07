@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
-import type { IQuadrupedRootRangeRange } from "./IQuadrupedRootRangeRange";
 import type { IQuadrupedRootRangeConstraint } from "./IQuadrupedRootRangeConstraint";
+import type { IQuadrupedRootRangeRange } from "./IQuadrupedRootRangeRange";
 
 /** The relaxed interval and the constraints it was found with. */
 export interface IQuadrupedRootRangeRelaxed {

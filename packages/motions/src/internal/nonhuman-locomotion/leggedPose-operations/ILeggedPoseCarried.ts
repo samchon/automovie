@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { ILeggedPoseCarriedBody } from "./ILeggedPoseCarriedBody";
 import type { ILeggedPoseGoal } from "./ILeggedPoseGoal";
 

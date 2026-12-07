@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
 import { CAR_BANDS_DATA_J1100 } from "./CAR_BANDS_DATA_J1100";
 
 /**
@@ -26,7 +25,7 @@ export const CAR_BANDS_DATA_CAR: Readonly<
   ),
   bootSwing: AutoMovieArchetypeBand.of(
     "degrees",
-85,
+    85,
     95,
     "a liftgate pivoting about 90 degrees about its horizontal hinge (US patents 6425205 and 6637157), seen in search results only; the band is that figure's neighbourhood",
     true,

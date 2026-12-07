@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
+
 import type { IGazeLayerStage } from "./IGazeLayerStage";
 
 /**

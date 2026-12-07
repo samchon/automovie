@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFriction";
 import type { IQuadrupedBarrelSection } from "../internal/quadruped-anatomy/IQuadrupedBarrelSection";
@@ -10,10 +11,9 @@ import type { IQuadrupedProportionsNeck } from "../internal/quadruped-anatomy/IQ
 import type { IQuadrupedProportionsStance } from "../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 import type { IQuadrupedProportionsTail } from "../internal/quadruped-anatomy/IQuadrupedProportionsTail";
 import type { QuadrupedScapulaBone } from "../internal/quadruped-anatomy/QuadrupedScapulaBone";
-
-import { rigQuadrupedBodyArchetype } from "../internal/quadruped-anatomy/rigQuadrupedBodyArchetype";
 import { barrelQuadrupedBodyArchetype } from "../internal/quadruped-anatomy/barrelQuadrupedBodyArchetype";
 import { layQuadrupedBodyArchetype } from "../internal/quadruped-anatomy/layQuadrupedBodyArchetype";
+import { rigQuadrupedBodyArchetype } from "../internal/quadruped-anatomy/rigQuadrupedBodyArchetype";
 
 /**
  * A four-legged animal's body as one bar per bone, built from its species'
@@ -377,6 +377,11 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     withers: number,
     rig: IRig,
   ): IBarrel {
-    return layQuadrupedBodyArchetype<Affordance, D>(body, builder, withers, rig);
+    return layQuadrupedBodyArchetype<Affordance, D>(
+      body,
+      builder,
+      withers,
+      rig,
+    );
   }
 }

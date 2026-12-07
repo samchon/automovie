@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVerdicts } from "../../audit/AutoMovieMotionHumanVerdicts";
-import { humanVerdictPathOf } from "./humanVerdictPathOf";
 import type { IHumanVerdictInspectionPacket as Packet } from "./IHumanVerdictInspectionPacket";
+import { humanVerdictPathOf } from "./humanVerdictPathOf";
 import { inspectHumanVerdictReport } from "./inspectHumanVerdictReport";
 
 /** Read only the displayed film window and preserve authored performer paths. */

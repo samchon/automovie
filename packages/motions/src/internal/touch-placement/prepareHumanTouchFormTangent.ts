@@ -1,5 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanTouchForm, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanTouchForm,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { across } from "./prepare-human-touch-form-tangent/across";
 

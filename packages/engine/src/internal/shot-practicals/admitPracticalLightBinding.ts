@@ -44,7 +44,9 @@ export function admitPracticalLightBinding(
 ): IPracticalLightPlan | IPracticalLightRefused {
   const path: string = `$input.practicalLights[${index}]`;
   const refusals: IPracticalLightRefusal[] = [];
-  const candidate: IAutoMovieLight | undefined = scene.lights.get(binding.light);
+  const candidate: IAutoMovieLight | undefined = scene.lights.get(
+    binding.light,
+  );
   const light: IAutoMoviePointLight | IAutoMovieSpotLight | undefined =
     candidate?.type === "point" || candidate?.type === "spot"
       ? candidate

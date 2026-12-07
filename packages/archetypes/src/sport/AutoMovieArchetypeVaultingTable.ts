@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { VAULTING_TABLE_BANDS } from "../internal/sport-implements/VAULTING_TABLE_BANDS";
 import { VAULTING_TABLE_BASE } from "../internal/sport-implements/VAULTING_TABLE_BASE";
 import { VAULTING_TABLE_COLUMN } from "../internal/sport-implements/VAULTING_TABLE_COLUMN";

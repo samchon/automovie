@@ -8,16 +8,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { HumanFootRotation } from "./HumanFootRotation";
+import type { IFoot } from "./IFoot";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 import { humanFootHeading } from "./humanFootHeading";
 import { humanFootPitch } from "./humanFootPitch";
 import { humanFootRoll } from "./humanFootRoll";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "./prepareHumanFootSockets";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import type { IFoot } from "./IFoot";
 
 export function prepareFoot(
   body: IAutoMovieMotionHumanBody,

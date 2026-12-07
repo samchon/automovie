@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import type { IHierarchy } from "./IHierarchy";
-import { hasDirectedCycle } from "./hasDirectedCycle";
 import { countCrossings } from "./countCrossings";
+import { hasDirectedCycle } from "./hasDirectedCycle";
 import { safeCoordinates } from "./safeCoordinates";
 
 /**

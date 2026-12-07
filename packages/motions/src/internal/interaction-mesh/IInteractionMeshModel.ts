@@ -1,5 +1,5 @@
-import type { IInteractionMeshEvaluation } from "./IInteractionMeshEvaluation";
 import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
+import type { IInteractionMeshEvaluation } from "./IInteractionMeshEvaluation";
 
 /**
  * A deformation's evaluation with its model's rows.

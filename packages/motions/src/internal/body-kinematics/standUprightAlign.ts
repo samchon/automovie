@@ -11,9 +11,6 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HUMAN_BONES_HEAD } from "./HUMAN_BONES_HEAD";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { preparePoseBones } from "./preparePoseBones";
 import { STAND_UPRIGHT_BASE } from "../locomotion/STAND_UPRIGHT_BASE";
 import { STAND_UPRIGHT_COLUMN } from "../locomotion/STAND_UPRIGHT_COLUMN";
 import { STAND_UPRIGHT_EARLY_HIP_AHEAD } from "../locomotion/STAND_UPRIGHT_EARLY_HIP_AHEAD";
@@ -21,9 +18,12 @@ import { STAND_UPRIGHT_HEAD_RANGE } from "../locomotion/STAND_UPRIGHT_HEAD_RANGE
 import { STAND_UPRIGHT_NECK } from "../locomotion/STAND_UPRIGHT_NECK";
 import { STAND_UPRIGHT_TRUNK } from "../locomotion/STAND_UPRIGHT_TRUNK";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
-import { middle } from "./stand-upright-align/middle";
+import { HUMAN_BONES_HEAD } from "./HUMAN_BONES_HEAD";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import { bisect } from "./stand-upright-align/bisect";
 import { ear } from "./stand-upright-align/ear";
+import { middle } from "./stand-upright-align/middle";
 import { minimum } from "./stand-upright-align/minimum";
 
 /**

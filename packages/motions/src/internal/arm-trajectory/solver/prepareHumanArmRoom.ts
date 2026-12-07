@@ -10,14 +10,15 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { prepareHumanArmObstacles } from "../../arm-clearance/HumanArmClearance";
-import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
-import { prepareHumanArmOvershoot } from "../kinematics/prepareHumanArmOvershoot";
+import { readHumanArmObstacleBones } from "../../arm-clearance/obstacles/readHumanArmObstacleBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { readHumanArmObstacleBones } from "../../arm-clearance/obstacles/readHumanArmObstacleBones";
-import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { prepareHumanArmOvershoot } from "../kinematics/prepareHumanArmOvershoot";
+import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 
 /**
  * One arm's room (`HumanArmClearance.room`) read for many joint angles of that
@@ -103,15 +104,21 @@ export function prepareHumanArmRoom(
     // in a fixed slot order so `preparePoseOverlay` binds its edit schedule once.
     const carriedBones: AutoMovieHumanoidBone[] = [];
     const carriedSlots: (0 | 1 | 2)[] = [];
-    if (pose.joints.some((j: IAutoMovieJointPose): boolean => j.bone === upper)) {
+    if (pose.joints.some(
+      (j: IAutoMovieJointPose): boolean => j.bone === upper,
+    )) {
       carriedBones.push(upper);
       carriedSlots.push(0);
     }
-    if (pose.joints.some((j: IAutoMovieJointPose): boolean => j.bone === lower)) {
+    if (pose.joints.some(
+      (j: IAutoMovieJointPose): boolean => j.bone === lower,
+    )) {
       carriedBones.push(lower);
       carriedSlots.push(1);
     }
-    if (pose.joints.some((j: IAutoMovieJointPose): boolean => j.bone === hand)) {
+    if (pose.joints.some(
+      (j: IAutoMovieJointPose): boolean => j.bone === hand,
+    )) {
       carriedBones.push(hand);
       carriedSlots.push(2);
     }

@@ -1,4 +1,8 @@
-import type { IAutoMovieMark, IAutoMovieMarkBalance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMark,
+  IAutoMovieMarkBalance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { prepareHullMargin } from "./prepareHullMargin";

@@ -1,9 +1,16 @@
-import type { IAutoMovieFootfallPattern, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieFootfallPattern,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import { preparePhysicalShapeBoundsLowest } from "../physical-bounds/preparePhysicalShapeBoundsLowest";
-import { collectPhysicalSupportColliders } from "./collectPhysicalSupportColliders";
 import { PHYSICAL_STANCE_BALANCE_LIFT } from "../physical-stance/PHYSICAL_STANCE_BALANCE_LIFT";
 import type { IPhysicalSegmentLowest } from "./IPhysicalSegmentLowest";
+import { collectPhysicalSupportColliders } from "./collectPhysicalSupportColliders";
 
 /**
  * Prepare whether a limb is grounded.

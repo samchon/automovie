@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanDuck } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanDuck,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * One key of a duck: its second, the entry posture ducked as that second's

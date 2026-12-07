@@ -1,4 +1,10 @@
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaceRegions, IAutoMovieHumanoidSurfaceRegionsLevel, IAutoMovieHumanoidSurfaceRegionsStation } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaceRegions,
+  IAutoMovieHumanoidSurfaceRegionsLevel,
+  IAutoMovieHumanoidSurfaceRegionsStation,
+} from "@automovie/interface";
 
 import { create } from "../../vectors/vector3";
 import { HUMANOID_COSTAL_MARGIN } from "./HUMANOID_COSTAL_MARGIN";

@@ -1,6 +1,7 @@
-import type { IHumanMeetingKindMet } from "./IHumanMeetingKindMet";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IHumanMeetingKindMet } from "./IHumanMeetingKindMet";
 
 /**
  * The outward normal of a role's contact, its partner's pivot giving the floor

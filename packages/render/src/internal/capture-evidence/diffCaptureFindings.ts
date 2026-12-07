@@ -4,8 +4,8 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 
-import { carriedCaptureFinding } from "./carriedCaptureFinding";
 import type { ICaptureFindingSummary } from "./ICaptureFindingSummary";
+import { carriedCaptureFinding } from "./carriedCaptureFinding";
 import { indexCaptureFindingCoverage } from "./indexCaptureFindingCoverage";
 import { loneCaptureFinding } from "./loneCaptureFinding";
 import { summarizeCaptureFindings } from "./summarizeCaptureFindings";

@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
 import { hashFile } from "../file/hashFile";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
-import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
 import type { ICandidateSource } from "./ICandidateSource";
 
 /**

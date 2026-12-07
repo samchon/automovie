@@ -1,11 +1,25 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionNode, IAutoMovieConstructionView, IAutoMovieHumanBodyLane, IAutoMovieHumanBodyTree, IAutoMovieHumanHandAttachment, IAutoMovieHumanNamedSource, IAutoMovieHumanSourceDefinition, IAutoMovieHumanSourceRealization, IAutoMovieHumanTrunkBuild, IAutoMovieLoftContract, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionNode,
+  IAutoMovieConstructionView,
+  IAutoMovieHumanBodyLane,
+  IAutoMovieHumanBodyTree,
+  IAutoMovieHumanHandAttachment,
+  IAutoMovieHumanNamedSource,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanSourceRealization,
+  IAutoMovieHumanTrunkBuild,
+  IAutoMovieLoftContract,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { humanTrunkBuildDefine } from "../../trunk/trunk-build/humanTrunkBuildDefine";
+import { humanTrunkBuildWithHead } from "../../trunk/trunk-build/humanTrunkBuildWithHead";
 import { humanBodyTreeContext } from "../body-tree/humanBodyTreeContext";
 import { humanBodyTreeJoin } from "../body-tree/humanBodyTreeJoin";
 import { humanBodyTreeMassFold } from "../body-tree/humanBodyTreeMassFold";
 import { humanBodyTreeSources } from "../body-tree/humanBodyTreeSources";
-import { humanTrunkBuildDefine } from "../../trunk/trunk-build/humanTrunkBuildDefine";
-import { humanTrunkBuildWithHead } from "../../trunk/trunk-build/humanTrunkBuildWithHead";
 
 /**
  * Build the production source parts and tree, without realizing joins or
@@ -255,7 +269,6 @@ const LIMITS: Omit<IAutoMovieHumanBodyTree.ILimits, "gap"> = {
   tolerance: 1e-6,
   grazing: Math.asin(0.01),
 };
-
 
 interface IDefineBranchesSourceOfResult {
   name: string;

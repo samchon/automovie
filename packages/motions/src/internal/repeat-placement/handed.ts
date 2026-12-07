@@ -1,5 +1,9 @@
+import type {
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanRepeat,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanRepeat } from "@automovie/interface";
 
 /**
  * The point a stroke turns or traces, refused for a foot: a pivot, a twist,

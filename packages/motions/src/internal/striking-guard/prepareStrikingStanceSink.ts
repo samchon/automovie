@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { measureStrikingReach } from "../striking-reach/measureStrikingReach";
 import { STRIKING_GUARD_KNEE_FLEXION } from "./STRIKING_GUARD_KNEE_FLEXION";

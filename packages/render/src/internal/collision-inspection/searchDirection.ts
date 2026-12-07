@@ -1,12 +1,13 @@
 import * as THREE from "three";
-import { readDrawnCollisionEdges } from "./readDrawnCollisionEdges";
+
 import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
-import { spendTriangles } from "./spendTriangles";
 import type { ICollisionDepth } from "./ICollisionDepth";
 import type { IEdgeQueryResult } from "./IEdgeQueryResult";
-import { witness } from "./witness";
-import { tolerance } from "./tolerance";
 import type { ISearchDirection } from "./ISearchDirection";
+import { readDrawnCollisionEdges } from "./readDrawnCollisionEdges";
+import { spendTriangles } from "./spendTriangles";
+import { tolerance } from "./tolerance";
+import { witness } from "./witness";
 
 /**
  * Test one part's drawn vertices, then its drawn edges, against the other's

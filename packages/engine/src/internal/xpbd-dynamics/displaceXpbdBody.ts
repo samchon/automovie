@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { turnXpbdBody } from "./turnXpbdBody";
 import { add as addVector3 } from "../vectors/vector3/add";
+import { turnXpbdBody } from "./turnXpbdBody";
 
 /** Move the centre and turn a dynamic body by a small displacement. */
 export function displaceXpbdBody(

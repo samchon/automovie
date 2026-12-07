@@ -1,4 +1,10 @@
-import type { AutoMovieHumanLimb, IAutoMovieHumanLimbReference, IAutoMoviePlantChain, IAutoMoviePose } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieHumanLimbReference,
+  IAutoMoviePlantChain,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
 import { humanLimbChain } from "../../limb-chain-placement/humanLimbChain";
 import { prepareRead } from "./prepareHumanLimbReference-operations/prepareRead";
 

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieProficiency,
 } from "@automovie/interface";
+
 import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 
 /**

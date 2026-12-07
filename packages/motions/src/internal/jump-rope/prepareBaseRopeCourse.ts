@@ -19,29 +19,30 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { planHumanHang } from "../suspension-exercise/planHumanHang";
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { FORWARD } from "../reference-frames/FORWARD";
+import { UP } from "../reference-frames/UP";
+import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
+import type { IClock } from "../rope/rope-holds/IClock";
+import type { IOn } from "../rope/rope-holds/IOn";
+import type { IStep } from "../rope/rope-holds/IStep";
+import { clock as ropeHoldsClock } from "../rope/rope-holds/clock";
+import { on as ropeHoldsOn } from "../rope/rope-holds/on";
+import { oneFootAtATime } from "../rope/rope-holds/oneFootAtATime";
+import { planHumanHang } from "../suspension-exercise/planHumanHang";
 import { prepareBaseRopeStations } from "./prepareBaseRopeStations";
 import { ropeCourseRefusal } from "./ropeCourseRefusal";
-import { UP } from "../reference-frames/UP";
-import { FORWARD } from "../reference-frames/FORWARD";
-import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
-import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
-import type { IOn } from "../rope/rope-holds/IOn";
-import { on as ropeHoldsOn } from "../rope/rope-holds/on";
-import type { IStep } from "../rope/rope-holds/IStep";
-import type { IClock } from "../rope/rope-holds/IClock";
-import { clock as ropeHoldsClock } from "../rope/rope-holds/clock";
-import { oneFootAtATime } from "../rope/rope-holds/oneFootAtATime";
 
 /** Fit a signed station change in the vertical line's opening frame. */
 export function prepareBaseRopeCourse(
@@ -359,4 +360,3 @@ export function prepareBaseRopeCourse(
     );
   }
 }
-

@@ -4,13 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { readMotionTrajectoryRotationVectorRate } from "../rotation/readMotionTrajectoryRotationVectorRate";
 import { scaleMotionTrajectoryRotationVector } from "../rotation/scaleMotionTrajectoryRotationVector";
 import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
 import type { IMotionTrajectoryFixed } from "../sampling/IMotionTrajectoryFixed";
 import { prepareFixedMotionTrajectoryRead } from "../sampling/prepareFixedMotionTrajectoryRead";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 
 /**
  * Integrate an admitted interval on the fixed grid of step `h`.

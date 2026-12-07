@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanTrunkQuadrant, IAutoMovieHumanTrunkSection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkQuadrant,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
 
 import { humanTrunkQuadrant } from "./humanTrunkQuadrant";
 import { humanTrunkQuadrantDepth } from "./humanTrunkQuadrantDepth";
@@ -17,8 +20,14 @@ export function humanTrunkQuadrantBase(
   side: IAutoMovieHumanTrunkQuadrant.Side,
   zeta: number,
 ): IAutoMovieHumanTrunkQuadrant.BaseResult {
-  const xi: number = humanTrunkQuadrant(zeta, humanTrunkQuadrantSquare(s, side))[0];
+  const xi: number = humanTrunkQuadrant(
+    zeta,
+    humanTrunkQuadrantSquare(s, side),
+  )[0];
   const sign: number = side === "front" ? 1 : -1;
 
-  return [s.middle + sign * humanTrunkQuadrantDepth(s, side) * xi, s.width * zeta];
+  return [
+    s.middle + sign * humanTrunkQuadrantDepth(s, side) * xi,
+    s.width * zeta,
+  ];
 }

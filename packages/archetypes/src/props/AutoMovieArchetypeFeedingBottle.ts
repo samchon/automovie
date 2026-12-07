@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { FEEDING_BOTTLE_BANDS } from "../internal/container-geometry/FEEDING_BOTTLE_BANDS";
 import { FEEDING_BOTTLE_UNITS } from "../internal/container-geometry/FEEDING_BOTTLE_UNITS";
 import { createFeedingBottleArchetype } from "../internal/container-geometry/createFeedingBottleArchetype";

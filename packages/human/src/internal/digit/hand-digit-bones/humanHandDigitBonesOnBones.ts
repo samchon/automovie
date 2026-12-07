@@ -1,8 +1,20 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanDigitLine, IAutoMovieHumanDigitProfile, IAutoMovieHumanDigitSection, IAutoMovieHumanHandDigit, IAutoMovieHumanHandDigitBones, IAutoMovieHumanHandFinger, IAutoMovieHumanHandScales } from "@automovie/interface";
-import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone-cubic/humanMonotoneCubicPrepareInterpolate";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanDigitLine,
+  IAutoMovieHumanDigitProfile,
+  IAutoMovieHumanDigitSection,
+  IAutoMovieHumanHandDigit,
+  IAutoMovieHumanHandDigitBones,
+  IAutoMovieHumanHandFinger,
+  IAutoMovieHumanHandScales,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import { humanHandVectorAcross } from "../../hand/hand-vector/humanHandVectorAcross";
 import { HUMAN_HAND_WEB_CREST_PALMAR_SHARE } from "../../hand/hand-web-crest/HUMAN_HAND_WEB_CREST_PALMAR_SHARE";
+import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone-cubic/humanMonotoneCubicPrepareInterpolate";
+import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
 import { humanDigitLineBuild } from "../digit-line/humanDigitLineBuild";
 import { humanDigitPalmarSharePrepareShare } from "../digit-palmar-share/humanDigitPalmarSharePrepareShare";
 import { humanDigitProfileNail } from "../digit-profile/humanDigitProfileNail";
@@ -14,8 +26,6 @@ import { humanDigitSectionKnots } from "../digit-section/humanDigitSectionKnots"
 import { humanDigitTipCapApex } from "../digit-tip-cap/humanDigitTipCapApex";
 import { humanDigitTipCapStart } from "../digit-tip-cap/humanDigitTipCapStart";
 import { humanHandDigitLawLinePoint } from "../hand-digit-law/humanHandDigitLawLinePoint";
-import { humanHandVectorAcross } from "../../hand/hand-vector/humanHandVectorAcross";
-import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
 import { sampleHumanDigitKnots } from "../sampleHumanDigitKnots";
 
 /**
@@ -152,17 +162,12 @@ export function humanHandDigitBonesOnBones(
     cap,
     length,
   );
-  const across_: AutoMovieVector3Tuple = [
-    ...HUMAN_ARM_PRIOR_PRIOR.hand.across,
-  ];
+  const across_: AutoMovieVector3Tuple = [...HUMAN_ARM_PRIOR_PRIOR.hand.across];
   const sense: number = d.angles.length > 1 && d.angles[1]! < 0 ? -1 : 1;
   function ring(s: number): AutoMovieVector3Tuple[] {
     const c: AutoMovieVector3Tuple = line.at(s);
     const t: AutoMovieVector3Tuple = line.tangent(Math.min(cap, s));
-    const b: AutoMovieVector3Tuple = humanHandVectorAcross(
-      across_,
-      t,
-    );
+    const b: AutoMovieVector3Tuple = humanHandVectorAcross(across_, t);
     const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(b, t);
     const count: number = d.angles.length;
     const knots: [number, number][] = sectionKnots(
@@ -256,9 +261,7 @@ function sectionKnots(
   if (count % 4 !== 0 || count < 16)
     return humanDigitSectionKnots(shape, count);
 
-  return sampleHumanDigitKnots(
-    humanDigitRingControls(shape, count),
-  );
+  return sampleHumanDigitKnots(humanDigitRingControls(shape, count));
 }
 
 interface IOnBonesPlate {

@@ -1,15 +1,21 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCrossingGap, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCrossingGap,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
-import { prepareRead as crossingSurfacePrepareRead } from "../crossing-surface/prepareRead";
+import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
 import type { IExtent as ICrossingSurfaceExtent } from "../crossing-surface/IExtent";
+import { prepareRead as crossingSurfacePrepareRead } from "../crossing-surface/prepareRead";
 import { refusal as crossingSurfaceRefusal } from "../crossing-surface/refusal";
-import { SOLE } from "./SOLE";
 import { GAP } from "./GAP";
-import { LANDING_ROOM } from "./LANDING_ROOM";
-import { LANDING_DEPTH } from "./LANDING_DEPTH";
-import { LANE_MARGIN } from "./LANE_MARGIN";
 import type { ILanding } from "./ILanding";
+import { LANDING_DEPTH } from "./LANDING_DEPTH";
+import { LANDING_ROOM } from "./LANDING_ROOM";
+import { LANE_MARGIN } from "./LANE_MARGIN";
+import { SOLE } from "./SOLE";
 
 /**
  * Land on the far deck of a gap after checking the departure stance.
@@ -19,7 +25,10 @@ export function prepareGapLanding(
   frame: IHumanFramePrepared,
 ): (request: IAutoMovieMotionHumanCrossingGap) => ILanding {
   const foot: number = context.body.measure.footLength;
-  const surface: ReturnType<typeof crossingSurfacePrepareRead> = crossingSurfacePrepareRead(context, frame);
+  const surface: ReturnType<typeof crossingSurfacePrepareRead> = crossingSurfacePrepareRead(
+    context,
+    frame,
+  );
   const sockets: Record<
     "left" | "right",
     ReturnType<typeof prepareHumanFootSockets>

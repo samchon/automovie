@@ -3,12 +3,13 @@ import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { ISeated as ISteerCrowdContactsSeated } from "./steer-crowd-contacts/ISeated";
-import type { DistanceAt as SteerCrowdContactsDistanceAt } from "./steer-crowd-contacts/DistanceAt";
-import type { IResult as ISteerCrowdContactsResult } from "./steer-crowd-contacts/IResult";
+
+import { prepareSweepAndPrune } from "../spatial-search/prepareSweepAndPrune";
 import { finalGoal as steerAutoMovieCrowdGeometryFinalGoal } from "./steer-auto-movie-crowd-geometry/finalGoal";
 import type { Distance as SteerCrowdContactsDistance } from "./steer-crowd-contacts/Distance";
-import { prepareSweepAndPrune } from "../spatial-search/prepareSweepAndPrune";
+import type { DistanceAt as SteerCrowdContactsDistanceAt } from "./steer-crowd-contacts/DistanceAt";
+import type { IResult as ISteerCrowdContactsResult } from "./steer-crowd-contacts/IResult";
+import type { ISeated as ISteerCrowdContactsSeated } from "./steer-crowd-contacts/ISeated";
 
 /**
  * The arrivals and the contacts of a steered crowd, read at the integration's

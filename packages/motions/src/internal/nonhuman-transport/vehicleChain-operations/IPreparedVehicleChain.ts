@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionEntityPlan,
+} from "@automovie/interface";
 
 /*
  * A pedalled chain drive as a rider works it: the crank's angle, its cycle,

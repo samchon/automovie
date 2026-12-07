@@ -3,9 +3,9 @@ import {
   type IAutoMovieCameraClearanceDeformationRadius,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { maximumRigReach } from "./maximumRigReach";
 import { originRadius } from "./originRadius";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
 /**
  * A pose-independent radius about a model's origin that contains its supplied

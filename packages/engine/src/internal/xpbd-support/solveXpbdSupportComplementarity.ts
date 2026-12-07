@@ -1,5 +1,5 @@
-import { solveDenseSystem } from "../dense-linear-algebra/solveDenseSystem";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
+import { solveDenseSystem } from "../dense-linear-algebra/solveDenseSystem";
 import type { IXpbdSupportComplementarityInput } from "./IXpbdSupportComplementarityInput";
 import type { IXpbdSupportComplementarityTangent } from "./IXpbdSupportComplementarityTangent";
 import { coneXpbdSupportComplementarity } from "./coneXpbdSupportComplementarity";
@@ -18,17 +18,19 @@ export function solveXpbdSupportComplementarity(
   );
   const tangents: IXpbdSupportComplementarityTangent[][] = set.patches.map(
     (patch: AutoMovieEngineXpbdArticulation.IPatch): IXpbdSupportComplementarityTangent[] =>
-      patch.tangents.map((r: number, which: number): IXpbdSupportComplementarityTangent => {
-        const weights: number[] = k[r]!.map((): number => 0);
-        for (const s of patch.normals) weights[s] = -patch.friction;
-        weights[r] = 0;
-        return {
-          row: r,
-          weights,
-          capacity: patch.friction * patch.normal,
-          prior: which === 0 ? patch.prior.first : patch.prior.second,
-        };
-      }),
+      patch.tangents.map(
+        (r: number, which: number): IXpbdSupportComplementarityTangent => {
+          const weights: number[] = k[r]!.map((): number => 0);
+          for (const s of patch.normals) weights[s] = -patch.friction;
+          weights[r] = 0;
+          return {
+            row: r,
+            weights,
+            capacity: patch.friction * patch.normal,
+            prior: which === 0 ? patch.prior.first : patch.prior.second,
+          };
+        },
+      ),
   );
   // The held value of each row and the slip of each patch, while it has one.
   const held: (number | undefined)[] = set.rows.map((): undefined => undefined);

@@ -13,14 +13,14 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "../../internal/device-touch/human-typing-passage/TRAVEL";
+import { key as humanTypingPassageKey } from "../../internal/device-touch/human-typing-passage/key";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
+import { popliteal as seatedPopliteal } from "../../internal/seated-placement/seated/popliteal";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayTypeCaseBoard } from "./internal/everydayTypeCaseBoard";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { popliteal as seatedPopliteal } from "../../internal/seated-placement/seated/popliteal";
-import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
-import { key as humanTypingPassageKey } from "../../internal/device-touch/human-typing-passage/key";
-import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "../../internal/device-touch/human-typing-passage/TRAVEL";
 
 /*
  * The typing cases of `everydayCases` (`everyday-type-seated` and

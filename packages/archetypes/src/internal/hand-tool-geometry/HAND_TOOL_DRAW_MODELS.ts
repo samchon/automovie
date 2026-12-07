@@ -1,6 +1,6 @@
+import type { HandToolDrawFigures } from "./HandToolDrawFigures";
 import type { HandToolDrawKind } from "./HandToolDrawKind";
 import type { IHandToolDrawKindModels } from "./IHandToolDrawKindModels";
-import type { HandToolDrawFigures } from "./HandToolDrawFigures";
 
 /**
  * Whole table-knife records. The first row provides the seedless Eichenlaub

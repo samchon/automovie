@@ -1,7 +1,11 @@
-import type { IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import type { IPosedBody } from "./IPosedBody";
 import { prepareResolveMomentumPose } from "./prepareResolveMomentumPose";
-import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 
 export function prepareResolveMomentumInertia(
   model: IAutoMovieResolveCenterOfMass.IModel,

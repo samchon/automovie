@@ -1,11 +1,16 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftChain, IAutoMovieLoftSurfaceJet, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSurfaceJet,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
-import { AutoMovieEngineLoftAdmissionError } from "../loft/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineLoftCapSource } from "../../geometry/AutoMovieEngineLoftCapSource";
 import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftJet } from "../../geometry/AutoMovieEngineLoftJet";
 import { AutoMovieEngineLoftPoint } from "../../geometry/AutoMovieEngineLoftPoint";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { AutoMovieEngineLoftAdmissionError } from "../loft/AutoMovieEngineLoftAdmissionError";
 
 export function solidChainSurface(
   chain: IAutoMovieLoftChain,

@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWorkoutKind } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWorkoutKind,
+} from "@automovie/interface";
 
 import { createWorkoutStep } from "../phase/createWorkoutStep";
-import { standingKind } from "../stance/standingKind";
-import { WORKOUT_STANDING_FEET } from "../stance/WORKOUT_STANDING_FEET";
 import { WORKOUT_STANDING_ANKLES } from "../stance/WORKOUT_STANDING_ANKLES";
+import { WORKOUT_STANDING_FEET } from "../stance/WORKOUT_STANDING_FEET";
+import { standingKind } from "../stance/standingKind";
 import type { WorkoutGymKeyFactory } from "./WorkoutGymKeyFactory";
 
 /**

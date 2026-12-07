@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
+
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../arm-trajectory/human-arm-trajectory-model/IEvaluation";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanPosture } from "../../body-kinematics/prepareFitHumanPosture";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../arm-trajectory/human-arm-trajectory-model/IEvaluation";
 import type { IFixedSeatWorkingPosturesFeedback } from "./IFixedSeatWorkingPosturesFeedback";
 import type { IWorkingSeatRidePlanWritten } from "./IWorkingSeatRidePlanWritten";
 import type { IWorkingSeatRideSample } from "./IWorkingSeatRideSample";

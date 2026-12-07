@@ -1,8 +1,13 @@
-import { IAutoMovieCompiledInstanceSet, IAutoMovieSubjectDescription, IAutoMovieSubjectDiffFanout } from "@automovie/interface";
+import {
+  IAutoMovieCompiledInstanceSet,
+  IAutoMovieSubjectDescription,
+  IAutoMovieSubjectDiffFanout,
+} from "@automovie/interface";
+
 import { memberSummary } from "../subject-description/memberSummary";
-import { changedPrototypeSelections } from "./changedPrototypeSelections";
 import type { IModelUsage } from "./IModelUsage";
 import type { IRevision } from "./IRevision";
+import { changedPrototypeSelections } from "./changedPrototypeSelections";
 import { usageOf } from "./usageOf";
 
 export function fanoutOf(

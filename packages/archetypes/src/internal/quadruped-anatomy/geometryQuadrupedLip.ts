@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { UP } from "../world-axes/UP";
-
-import type { IQuadrupedLipProfile } from "./IQuadrupedLipProfile";
 import type { IQuadrupedLipGeometry } from "./IQuadrupedLipGeometry";
+import type { IQuadrupedLipProfile } from "./IQuadrupedLipProfile";
 
 /**
  * The lip inside a head capsule.
@@ -53,11 +53,7 @@ export function geometryQuadrupedLip(
   );
   return {
     root: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.addScaled(
-        head.poll,
-        along,
-        profile.root * length,
-      ),
+      AutoMovieEngineVector3.addScaled(head.poll, along, profile.root * length),
       offset,
     ),
     tip: AutoMovieEngineVector3.add(head.nose, offset),

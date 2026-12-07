@@ -3,14 +3,14 @@ import type {
   IEvidenceMarkdownReference,
 } from "@wrtnlabs/evidence";
 
-import { PRODUCTION_CONTRACTS } from "../PRODUCTION_CONTRACTS";
 import type { AutoMovieEvidenceProductionStage } from "../../narrative/AutoMovieEvidenceProductionStage";
+import { PRODUCTION_CONTRACTS } from "../PRODUCTION_CONTRACTS";
 import type { AuthoredLayer } from "../manuscript/AuthoredLayer";
-import type { IPackagePopulationContractProps } from "./IPackagePopulationContractProps";
-import type { IWorkContractAddress } from "./IWorkContractAddress";
 import { BODY_ROOT } from "../manuscript/BODY_ROOT";
 import { createEvidenceFiles } from "../manuscript/createEvidenceFiles";
 import { createUnitFiles } from "../manuscript/createUnitFiles";
+import type { IPackagePopulationContractProps } from "./IPackagePopulationContractProps";
+import type { IWorkContractAddress } from "./IWorkContractAddress";
 import { workContractAddress } from "./workContractAddress";
 
 /**

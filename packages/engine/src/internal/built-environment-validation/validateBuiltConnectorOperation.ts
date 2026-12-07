@@ -8,10 +8,10 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { connectorStops } from "../built-connector/connectorStops";
+import { elementSubtree } from "../built-topology/elementSubtree";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
 import { validateBuiltTravelMotion } from "./validateBuiltTravelMotion";
-import { elementSubtree } from "../built-topology/elementSubtree";
-import { connectorStops } from "../built-connector/connectorStops";
 
 const CONNECTOR_DRIVES: readonly IAutoMovieConnectorState["drive"][] = [
   "forward",
@@ -62,10 +62,7 @@ export function validateBuiltConnectorOperation(
   const carriages: Map<string, IAutoMovieConnectorCarriage> = new Map();
   for (const carriage of operation.carriages)
     if (!carriages.has(carriage.id)) carriages.set(carriage.id, carriage);
-  const owned: string[] = elementSubtree(
-    props.elements,
-    connector.elements,
-  );
+  const owned: string[] = elementSubtree(props.elements, connector.elements);
   operation.carriages.forEach(
     (carriage: IAutoMovieConnectorCarriage, index: number): void => {
       const carriagePath: string = `${base}.carriages[${index}]`;
@@ -106,9 +103,7 @@ export function validateBuiltConnectorOperation(
       );
     },
   );
-  const stops: Set<string> = new Set(
-    connectorStops(connector),
-  );
+  const stops: Set<string> = new Set(connectorStops(connector));
   if (operation.states.length === 0)
     collector.push(
       "range",

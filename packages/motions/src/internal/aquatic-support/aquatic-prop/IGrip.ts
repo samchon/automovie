@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPosture, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import type { IContact as IAquaticPropContact } from "./IContact";
 

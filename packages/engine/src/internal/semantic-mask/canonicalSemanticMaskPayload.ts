@@ -1,4 +1,5 @@
 import { IAutoMovieSemanticMask } from "@automovie/interface";
+
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function canonicalSemanticMaskPayload(

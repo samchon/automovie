@@ -1,18 +1,35 @@
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieHingedArmSwivel, IAutoMovieHingedArticulation, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMovieJointRotationDomain, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedJointAngles, IAutoMovieRestFrame, IAutoMovieSkeleton, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedArticulation,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMovieJointRotationDomain,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieRestFrame,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHingedArmArticulation } from "../hinged-arm-articulation/prepareHingedArmArticulation";
 import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import { prepareJointRomOvershoot } from "../joint-rom/prepareJointRomOvershoot";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { prepareHingedArmSwivel } from "../kinematics/hinged-swivel/prepareHingedArmSwivel";
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { clinicalDeviation } from "../pose-resolution/clinicalDeviation";
 import { prepareJointReader } from "../pose-resolution/prepareJointReader";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
-import { armChainFault } from "./armChainFault";
 import type { IClinicalJoint } from "./IClinicalJoint";
 import type { IHingedArmSolve } from "./IHingedArmSolve";
 import type { IReachPoseScoreResult } from "./IReachPoseScoreResult";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
-import { prepareHingedArmSwivel } from "../kinematics/hinged-swivel/prepareHingedArmSwivel";
+import { armChainFault } from "./armChainFault";
 
 export function prepareReachPose(
   skeleton: IAutoMovieSkeleton,
@@ -53,14 +70,10 @@ export function prepareReachPose(
   // Refused HERE, at the point of use, never at authoring time: the humanoid
   // bone enum is the only vocabulary the surface has, so a retargeted
   // quadruped's front legs legitimately ride the arm chains.
-  if (armChainFault(skeleton, side) !== null)
-    return (): null => null;
+  if (armChainFault(skeleton, side) !== null) return (): null => null;
 
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    skeletonJointAxes(
-      skeleton,
-      HUMANOID_JOINT_AXES,
-    );
+    skeletonJointAxes(skeleton, HUMANOID_JOINT_AXES);
   const [upper]: IAutoMovieResolvedBone[] =
     prepareResolvePose(
       skeleton,
@@ -103,15 +116,9 @@ export function prepareReachPose(
     lowerDomain,
   );
   const upperOvershoot: (joint: IAutoMovieJointPose) => number =
-    prepareJointRomOvershoot(
-      upperName,
-      upperConstraint,
-    );
+    prepareJointRomOvershoot(upperName, upperConstraint);
   const lowerOvershoot: (joint: IAutoMovieJointPose) => number =
-    prepareJointRomOvershoot(
-      lowerName,
-      lowerConstraint,
-    );
+    prepareJointRomOvershoot(lowerName, lowerConstraint);
   function jointsOf(
     upperDelta: IAutoMovieQuaternion,
     lowerDelta: IAutoMovieQuaternion,

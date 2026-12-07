@@ -1,5 +1,13 @@
-import { AutoMovieEnginePlanarHull, AutoMovieEngineViewChain } from "@automovie/engine";
-import type { AutoMovieVector2Tuple, IAutoMovieHumanConicSection, IAutoMovieViewChain } from "@automovie/interface";
+import {
+  AutoMovieEnginePlanarHull,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanConicSection,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
+
 import { humanConicSectionChain } from "../../conic/conic-section/humanConicSectionChain";
 
 /**

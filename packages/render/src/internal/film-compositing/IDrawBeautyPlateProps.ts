@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 
 export interface IDrawBeautyPlateProps {

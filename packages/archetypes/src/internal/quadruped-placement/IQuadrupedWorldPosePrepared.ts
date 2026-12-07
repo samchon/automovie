@@ -1,12 +1,15 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IQuadrupedWorldPosePose } from "./IQuadrupedWorldPosePose";
 
 /**
  * The prepared operations over one source animal.
  */
-export interface IQuadrupedWorldPosePrepared<Id extends string, D extends string> {
+export interface IQuadrupedWorldPosePrepared<
+  Id extends string,
+  D extends string,
+> {
   /**
    * The source's neutral model-space bone frames, each at its bone's place in
    * AutoMovieArchetypeQuadrupedSkeleton.BONES.

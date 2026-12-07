@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IObservedReachFit } from "./IObservedReachFit";
 

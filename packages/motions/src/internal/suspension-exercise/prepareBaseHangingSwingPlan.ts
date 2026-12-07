@@ -15,10 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IBaseHangingSwingPlan } from "./IBaseHangingSwingPlan";
 
 /**
@@ -180,4 +180,3 @@ export function prepareBaseHangingSwingPlan(
     });
   }
 }
-

@@ -1,5 +1,8 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { IKey as IPrepareStepOverKey } from "./IKey";
 

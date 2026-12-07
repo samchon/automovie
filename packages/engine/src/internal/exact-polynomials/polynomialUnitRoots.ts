@@ -1,10 +1,10 @@
-import {
-  toMotionKeyFraction,
-  MOTION_KEY_ZERO,
-  MOTION_KEY_ONE,
-} from "./motionKeyFraction";
 import { distinctRoots } from "./distinctRoots";
 import { horner } from "./horner";
+import {
+  MOTION_KEY_ONE,
+  MOTION_KEY_ZERO,
+  toMotionKeyFraction,
+} from "./motionKeyFraction";
 import { encloseUnitPolynomialRoots } from "./solveUnitPolynomialRoots";
 import type { IGridRoots } from "./solveUnitPolynomialRoots/IGridRoots";
 
@@ -28,8 +28,7 @@ export function polynomialUnitRoots(input: readonly number[]): number[] {
   for (let i: number = 0; i <= degree; i++)
     scale = Math.max(scale, Math.abs(input[i]!));
   const coefficients: number[] = new Array<number>(degree + 1);
-  for (let i: number = 0; i <= degree; i++)
-    coefficients[i] = input[i]! / scale;
+  for (let i: number = 0; i <= degree; i++) coefficients[i] = input[i]! / scale;
   const derivative: number[] = new Array<number>(degree);
   for (let i: number = 0; i < degree; i++)
     derivative[i] = (i + 1) * coefficients[i + 1]!;

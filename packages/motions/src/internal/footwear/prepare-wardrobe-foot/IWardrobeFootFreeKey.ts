@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IWardrobeFootKeyPose } from "../IWardrobeFootKeyPose";
 
 export interface IWardrobeFootFreeKey extends IWardrobeFootKeyPose {

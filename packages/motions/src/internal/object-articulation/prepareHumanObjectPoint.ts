@@ -3,10 +3,11 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
+
 import type { IHumanObjectAffordanceReader } from "./IHumanObjectAffordanceReader";
-import { prepareHumanObjectAffordance } from "./prepareHumanObjectAffordance";
-import type { IHumanObjectPointResult } from "./prepare-human-object-point/IHumanObjectPointResult";
 import type { IHumanObjectPointReader } from "./prepare-human-object-point/IHumanObjectPointReader";
+import type { IHumanObjectPointResult } from "./prepare-human-object-point/IHumanObjectPointResult";
+import { prepareHumanObjectAffordance } from "./prepareHumanObjectAffordance";
 
 /** Read a named rest point and its current articulated location when supplied. */
 export function prepareHumanObjectPoint(
@@ -16,7 +17,10 @@ export function prepareHumanObjectPoint(
   const rest: IHumanObjectPointResult | undefined = prop.points[id];
   if (rest === undefined) return undefined;
   if (prop.articulate === undefined) return { rest, articulated: undefined };
-  const read: IHumanObjectAffordanceReader["articulated"] = prepareHumanObjectAffordance(prop, id).articulated;
+  const read: IHumanObjectAffordanceReader["articulated"] = prepareHumanObjectAffordance(
+    prop,
+    id,
+  ).articulated;
   const articulated: IHumanObjectPointReader["articulated"] =
     read === undefined
       ? undefined

@@ -1,7 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieArcLengthJet } from "@automovie/interface";
-import { HUMAN_WEB_CURVE_H } from "./HUMAN_WEB_CURVE_H";
-import { humanSeamPublish } from "../../seam/seam/humanSeamPublish";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieArcLengthJet,
+} from "@automovie/interface";
 
+import { humanSeamPublish } from "../../seam/seam/humanSeamPublish";
+import { HUMAN_WEB_CURVE_H } from "./HUMAN_WEB_CURVE_H";
 
 /**
  * A station curve's jet at a chain's end ring from three samples a step `H`

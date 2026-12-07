@@ -1,5 +1,4 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createCricketWicketArchetype } from "../internal/sport-implements/createCricketWicketArchetype";
 
 /** Constructs the adult cricket wicket from its recipe. */

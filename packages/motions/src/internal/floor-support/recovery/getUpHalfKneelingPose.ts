@@ -1,9 +1,10 @@
-import { GET_UP_POSES } from "./GET_UP_POSES";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
+
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
+import { GET_UP_POSES } from "./GET_UP_POSES";
 
 /**
  * The half-kneeling key with the given leading foot; the other knee bears.

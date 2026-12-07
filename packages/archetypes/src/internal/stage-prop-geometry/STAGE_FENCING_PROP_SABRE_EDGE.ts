@@ -6,4 +6,6 @@ import type { StageBladeConstructionSpan } from "./StageBladeConstructionSpan";
  * Technical Rules, the sabre's valid hit), taken from the guard's end at
  * 0.2.
  */
-export const STAGE_FENCING_PROP_SABRE_EDGE: StageBladeConstructionSpan = [0.2, 1];
+export const STAGE_FENCING_PROP_SABRE_EDGE: StageBladeConstructionSpan = [
+  0.2, 1,
+];

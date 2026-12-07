@@ -1,4 +1,7 @@
-import type { IAutoMoviePatternPlacement, IAutoMoviePatternZoneQuantities } from "@automovie/interface";
+import type {
+  IAutoMoviePatternPlacement,
+  IAutoMoviePatternZoneQuantities,
+} from "@automovie/interface";
 
 /*
  * One zone's take-off from its own placements and net region area.

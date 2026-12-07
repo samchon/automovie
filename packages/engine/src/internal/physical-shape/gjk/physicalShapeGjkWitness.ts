@@ -1,16 +1,16 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
-import { appendGjkSimplex } from "./appendGjkSimplex";
-import { createGjkSimplex } from "./createGjkSimplex";
-import type { IGjkSimplex } from "./IGjkSimplex";
-import { reduceGjkSimplex } from "./reduceGjkSimplex";
 import { add as addVector3 } from "../../vectors/vector3/add";
 import { cross as crossVector3 } from "../../vectors/vector3/cross";
 import { dot as dotVector3 } from "../../vectors/vector3/dot";
 import { length as lengthVector3 } from "../../vectors/vector3/length";
 import { scale as scaleVector3 } from "../../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
+import type { IGjkSimplex } from "./IGjkSimplex";
+import { appendGjkSimplex } from "./appendGjkSimplex";
+import { createGjkSimplex } from "./createGjkSimplex";
+import { reduceGjkSimplex } from "./reduceGjkSimplex";
 
 /**
  * Closest distance and a witness point on the second support-mapped solid.

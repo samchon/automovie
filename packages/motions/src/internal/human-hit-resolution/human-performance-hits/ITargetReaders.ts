@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, AutoMovieHumanoidRegion } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IPersonResult } from "./IPersonResult";
 

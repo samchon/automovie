@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionRide, IAutoMovieMotionFrameSample } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionRide,
+} from "@automovie/interface";
+
 import { ridePrepareBase } from "../internal/motion-ride/ridePrepareBase";
 
 /**

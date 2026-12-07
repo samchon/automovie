@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanKiss, IAutoMovieMotionHumanAuthoring } from "@automovie/interface";
-import { prepareHumanKissRegion } from "./prepareHumanKissRegion";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanKiss,
+} from "@automovie/interface";
+
 import { HUMAN_KISS_INTERRUPTS } from "./HUMAN_KISS_INTERRUPTS";
+import { prepareHumanKissRegion } from "./prepareHumanKissRegion";
 
 /**
  * Prepare the kiss's entered base, arm or head track, and phases.
@@ -28,5 +33,8 @@ import { HUMAN_KISS_INTERRUPTS } from "./HUMAN_KISS_INTERRUPTS";
 export function prepareHumanKissAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
 ): IAutoMovieMotionHumanAuthoring.IPrepare {
-  return { ...prepareHumanKissRegion(context), interrupts: HUMAN_KISS_INTERRUPTS };
+  return {
+    ...prepareHumanKissRegion(context),
+    interrupts: HUMAN_KISS_INTERRUPTS,
+  };
 }

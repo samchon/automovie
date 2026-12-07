@@ -5,11 +5,11 @@
 // zulu/.../ZuluICPControllerParameters.java l.33-41 and l.86-96, and
 // ihmc-robotics-toolkit IntegratorGains.java l.7-9; the stuck flag's
 // GlitchFilteredYoBoolean.set l.50-57 (ihmc-yovariables).
-import type { AutoMovieEnginePhysicalPlanarPolygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 import { ANGULAR_MOMENTUM_INTEGRATOR_ZULU } from "../internal/angular-momentum-integrator/ANGULAR_MOMENTUM_INTEGRATOR_ZULU";
 import { createAngularMomentumIntegrator } from "../internal/angular-momentum-integrator/createAngularMomentumIntegrator";
 import { prepareAdvanceAngularMomentumIntegrator } from "../internal/angular-momentum-integrator/prepareAdvanceAngularMomentumIntegrator";
 import { resetAngularMomentumIntegrator } from "../internal/angular-momentum-integrator/resetAngularMomentumIntegrator";
+import type { AutoMovieEnginePhysicalPlanarPolygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * IHMC's smart capture-point integrator.

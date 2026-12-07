@@ -1,5 +1,5 @@
-import { hasCaptureRecordFields as isObject } from "./hasCaptureRecordFields";
 import type { ICaptureRecordFields as IFields } from "./ICaptureRecordFields";
+import { hasCaptureRecordFields as isObject } from "./hasCaptureRecordFields";
 
 /**
  * Read an object without treating an array or primitive as an envelope.

@@ -1,5 +1,6 @@
 import { AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { EQUINE_HEAD_TRAJECTORY_ORIGIN } from "./EQUINE_HEAD_TRAJECTORY_ORIGIN";
 import type { IEquineHeadTrajectoryObstacle } from "./IEquineHeadTrajectoryObstacle";
 import type { IEquineHeadTrajectoryPreparedObstacle } from "./IEquineHeadTrajectoryPreparedObstacle";

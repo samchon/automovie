@@ -2,6 +2,7 @@ import type {
   IAutoMovieRecoveryEventCurveArc,
   IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
+
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";
 
 /** Restrict a path to an increasing interval within its normalized chart. */

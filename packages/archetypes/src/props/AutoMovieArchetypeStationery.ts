@@ -1,21 +1,20 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBook } from "./AutoMovieArchetypeBook";
-import { AutoMovieArchetypeClipboard } from "./AutoMovieArchetypeClipboard";
-import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
-import { AutoMovieArchetypePen } from "./AutoMovieArchetypePen";
-import { STATIONERY_PRODUCER_VARIANTS } from "../internal/handheld-accessories/STATIONERY_PRODUCER_VARIANTS";
 import type { IStationeryDrawParams } from "../internal/handheld-accessories/IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "../internal/handheld-accessories/STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_KINDS } from "../internal/handheld-accessories/STATIONERY_DRAW_KINDS";
 import { STATIONERY_DRAW_MODELS } from "../internal/handheld-accessories/STATIONERY_DRAW_MODELS";
 import { STATIONERY_DRAW_UNITS } from "../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
+import { STATIONERY_PRODUCER_VARIANTS } from "../internal/handheld-accessories/STATIONERY_PRODUCER_VARIANTS";
 import type { StationeryDrawAffordance } from "../internal/handheld-accessories/StationeryDrawAffordance";
 import type { StationeryDrawDimension } from "../internal/handheld-accessories/StationeryDrawDimension";
 import type { StationeryDrawFigures } from "../internal/handheld-accessories/StationeryDrawFigures";
 import type { StationeryDrawKind } from "../internal/handheld-accessories/StationeryDrawKind";
 import type { StationeryDrawModel } from "../internal/handheld-accessories/StationeryDrawModel";
-
 import { createStationeryArchetype } from "../internal/handheld-accessories/createStationeryArchetype";
+import { AutoMovieArchetypeBook } from "./AutoMovieArchetypeBook";
+import { AutoMovieArchetypeClipboard } from "./AutoMovieArchetypeClipboard";
+import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
+import { AutoMovieArchetypePen } from "./AutoMovieArchetypePen";
 
 /** Replays saved stationery recipes through their named producers. */
 export namespace AutoMovieArchetypeStationery {

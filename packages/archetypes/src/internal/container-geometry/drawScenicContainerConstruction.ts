@@ -1,15 +1,14 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
-
-import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
-import { SCENIC_CONTAINER_UNITS } from "./SCENIC_CONTAINER_UNITS";
-import type { ScenicContainerConstructionDrawContact } from "./ScenicContainerConstructionDrawContact";
+import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
 import type { IScenicContainerConstructionDrawResult } from "./IScenicContainerConstructionDrawResult";
-import type { ScenicContainerConstructionBuilder } from "./ScenicContainerConstructionBuilder";
+import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
 import { SCENIC_CONTAINER_CONSTRUCTION_NAMES } from "./SCENIC_CONTAINER_CONSTRUCTION_NAMES";
+import { SCENIC_CONTAINER_UNITS } from "./SCENIC_CONTAINER_UNITS";
+import type { ScenicContainerConstructionBuilder } from "./ScenicContainerConstructionBuilder";
+import type { ScenicContainerConstructionDrawContact } from "./ScenicContainerConstructionDrawContact";
 
 /**
  * Draw the four dimensions for the selected shape before building its solids.

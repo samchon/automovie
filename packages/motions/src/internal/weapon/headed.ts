@@ -1,16 +1,24 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWeapon, IAutoMovieMotionHumanEffectorHead, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionFrameTarget, IAutoMovieVector3, IAutoMovieMotionHumanEffectorGoal } from "@automovie/interface";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanEffectorHead,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanWeapon,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanWeaponStrikeTracking } from "../reference-frames/prepareHumanWeaponStrikeTracking";
-
-import { trackingRefusal } from "./trackingRefusal";
 import { STRAIGHT } from "./STRAIGHT";
 import { landing } from "./landing";
-import { IDENTITY } from "../reference-frames/IDENTITY";
+import { trackingRefusal } from "./trackingRefusal";
 
 /**
  * A head strike (`AutoMovieMotionHumanWeapon.strike` with a head effector): the

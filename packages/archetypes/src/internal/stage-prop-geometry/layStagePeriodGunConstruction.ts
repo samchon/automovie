@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { IStagePeriodGunConstructionProfile } from "./IStagePeriodGunConstructionProfile";
 import type { StagePeriodGunConstructionContact } from "./StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "./StagePeriodGunConstructionDimension";

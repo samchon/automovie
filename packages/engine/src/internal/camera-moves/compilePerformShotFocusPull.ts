@@ -1,9 +1,16 @@
-import type { IAutoMovieActionTarget, IAutoMovieCompilePerformShotCameras, IAutoMovieEnginePerformShotGateContext, IAutoMoviePerformShotFrameJob, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieActionTarget,
+  IAutoMovieCompilePerformShotCameras,
+  IAutoMovieEnginePerformShotGateContext,
+  IAutoMoviePerformShotFrameJob,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineShot } from "../../film/AutoMovieEngineShot";
+import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
 import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 import type { ICompilePerformShotFocusPullResult } from "./ICompilePerformShotFocusPullResult";
 import { prepareSampledPoint } from "./prepareSampledPoint";
-import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
 
 /**
  * Admit and resolve one frame action's two focus marks in world metres. The

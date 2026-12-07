@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { layFlintlockFirearm } from "./layFlintlockFirearm";
 
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
+import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 import type { HandgunActionsBuilder } from "./HandgunActionsBuilder";
 import type { HandgunActionsDrawn } from "./HandgunActionsDrawn";
-import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
-import { triggerHandgunActions } from "./triggerHandgunActions";
 import { contactsHandgunActions } from "./contactsHandgunActions";
-import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
+import { layFlintlockFirearm } from "./layFlintlockFirearm";
+import { triggerHandgunActions } from "./triggerHandgunActions";
 
 /**
  * Lay a flintlock pistol: a stock with its grip, the barrel and the musket's
@@ -41,8 +41,16 @@ export function flintlockHandgunActions(builder: HandgunActionsBuilder, d: Handg
   const fore: number = breech + HANDGUN_ACTIONS_ESTIMATES.fore * d.barrel!;
   builder.box(
     "stock",
-    AutoMovieEngineVector3.create(d.width!, HANDGUN_ACTIONS_ESTIMATES.stock, fore),
-    AutoMovieEngineVector3.create(0, bore - HANDGUN_ACTIONS_ESTIMATES.stock / 2, fore / 2),
+    AutoMovieEngineVector3.create(
+      d.width!,
+      HANDGUN_ACTIONS_ESTIMATES.stock,
+      fore,
+    ),
+    AutoMovieEngineVector3.create(
+      0,
+      bore - HANDGUN_ACTIONS_ESTIMATES.stock / 2,
+      fore / 2,
+    ),
     wood,
   );
   builder.rod(
@@ -55,15 +63,11 @@ export function flintlockHandgunActions(builder: HandgunActionsBuilder, d: Handg
     },
   );
   triggerHandgunActions(builder, d, bore - HANDGUN_ACTIONS_ESTIMATES.bore);
-  layFlintlockFirearm(
-    builder,
-    AutoMovieEngineVector3.create(0, bore, breech),
-    {
-      cock: "cock",
-      spur: "spur",
-      frizzen: "frizzen",
-      pan: "pan",
-    },
-  );
+  layFlintlockFirearm(builder, AutoMovieEngineVector3.create(0, bore, breech), {
+    cock: "cock",
+    spur: "spur",
+    frizzen: "frizzen",
+    pan: "pan",
+  });
   contactsHandgunActions(builder, d, bore, breech, muzzle, "socket");
 }

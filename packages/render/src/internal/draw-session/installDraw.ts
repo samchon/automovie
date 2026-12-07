@@ -1,5 +1,11 @@
-import type { IAutoMovieDialogueMouthTrack, IAutoMovieDrawCall, IAutoMovieDrawDescription, IAutoMovieDrawResult } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueMouthTrack,
+  IAutoMovieDrawCall,
+  IAutoMovieDrawDescription,
+  IAutoMovieDrawResult,
+} from "@automovie/interface";
 import * as THREE from "three";
+
 import type { AutoMovieRenderDrawSubjects } from "../../draw/AutoMovieRenderDrawSubjects";
 import type { IAutoMovieRenderDrawFunction } from "../../draw/IAutoMovieRenderDrawFunction";
 import type { IAutoMovieRenderDrawGlobal } from "../../draw/IAutoMovieRenderDrawGlobal";
@@ -8,25 +14,25 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import { prepareInspectionCameraViewResolver } from "../camera-inspection/prepareInspectionCameraViewResolver";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
+import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
 import { compositeBeautyLayers } from "../film-compositing/compositeBeautyLayers";
 import { createDrawBeauty } from "../film-compositing/createDrawBeauty";
 import { disposeDrawBeauty } from "../film-compositing/disposeDrawBeauty";
 import { drawBeautyLayer } from "../film-compositing/drawBeautyLayer";
 import { drawBeautyPlate } from "../film-compositing/drawBeautyPlate";
 import { holdBeautyLayer } from "../film-compositing/holdBeautyLayer";
-import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
 import { sampleDrawBeauty } from "../film-compositing/sampleDrawBeauty";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
+import type { IDrawPlacement } from "./IDrawPlacement";
+import type { ILoaded } from "./ILoaded";
 import { createDrawInspection } from "./createDrawInspection";
 import { createDrawPlacement } from "./createDrawPlacement";
-import type { IDrawPlacement } from "./IDrawPlacement";
 import { describeDrawScene } from "./describeDrawScene";
-import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
+import { drawCall } from "./drawCall";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { selectDrawSubject } from "./selectDrawSubject";
 import { speakDrawPlacement } from "./speakDrawPlacement";
-import type { ILoaded } from "./ILoaded";
-import { drawCall } from "./drawCall";
 
 /**
  * Install the draw-only function on a page: read the props the host injected,

@@ -17,8 +17,8 @@ import type {
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { WALK_STEPS_WIDTH } from "../locomotion/WALK_STEPS_WIDTH";
 import { walkWalking } from "../locomotion/walkWalking";
-import { humanVariationProfileRow } from "./humanVariationProfileRow";
 import type { IHumanVariationProfileRow } from "./IHumanVariationProfileRow";
+import { humanVariationProfileRow } from "./humanVariationProfileRow";
 
 /** Select a measured cohort and bind its comfortable gait to a canonical rig. */
 export function prepareHumanVariationProfile(

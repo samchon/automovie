@@ -1,7 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadDome, IAutoMovieHumanHeadDomeHost, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHeadDome,
+  IAutoMovieHumanHeadDomeHost,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanHeadDomeHostContact } from "../head-dome-host/humanHeadDomeHostContact";
 import { humanHeadDomeOf } from "./humanHeadDomeOf";
-
 
 /**
  * Attempt the actual caller once and optionally collect every sibling

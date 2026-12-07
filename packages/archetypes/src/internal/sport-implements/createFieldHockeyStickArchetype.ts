@@ -1,10 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { FIELD_HOCKEY_STICK_TOE } from "./FIELD_HOCKEY_STICK_TOE";
-import { drawStickBuild } from "./drawStickBuild";
-import { contactsStickBuild } from "./contactsStickBuild";
 import { AutoMovieArchetypeFieldHockeyStick } from "../../sport/AutoMovieArchetypeFieldHockeyStick";
+import { FIELD_HOCKEY_STICK_TOE } from "./FIELD_HOCKEY_STICK_TOE";
+import { contactsStickBuild } from "./contactsStickBuild";
+import { drawStickBuild } from "./drawStickBuild";
 
 /** A field hockey stick with a flat head face and round shaft grip. */
 export function createFieldHockeyStickArchetype(
@@ -37,7 +38,11 @@ export function createFieldHockeyStickArchetype(
   builder.box(
     "toe",
     AutoMovieEngineVector3.create(toeDepth, head / 2, width),
-    AutoMovieEngineVector3.create((3 * FIELD_HOCKEY_STICK_TOE) / 4 - toeDepth / 2, head / 4, 0),
+    AutoMovieEngineVector3.create(
+      (3 * FIELD_HOCKEY_STICK_TOE) / 4 - toeDepth / 2,
+      head / 4,
+      0,
+    ),
     {
       color,
     },
@@ -65,6 +70,14 @@ export function createFieldHockeyStickArchetype(
     toeDepth / 2,
     width / 2,
   );
-  contactsStickBuild(builder, length, head, face, FIELD_HOCKEY_STICK_TOE, "round", width);
+  contactsStickBuild(
+    builder,
+    length,
+    head,
+    face,
+    FIELD_HOCKEY_STICK_TOE,
+    "round",
+    width,
+  );
   return builder.build(d.mass!);
 }

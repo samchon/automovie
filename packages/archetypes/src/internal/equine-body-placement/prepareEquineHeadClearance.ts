@@ -1,7 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { EQUINE_HEAD_CLEARANCE_BEARING } from "./EQUINE_HEAD_CLEARANCE_BEARING";
 import type { IEquineHeadClearanceBar } from "./IEquineHeadClearanceBar";
 import type { IEquineHeadClearanceForelimbBar } from "./IEquineHeadClearanceForelimbBar";

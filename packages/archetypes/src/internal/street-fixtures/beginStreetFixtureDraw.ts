@@ -1,13 +1,13 @@
 import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+
+import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
-import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
+import { fixtureDrawStreetFixture } from "../mounted-fixtures/fixtureDrawStreetFixture";
+import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
 import { STREET_FIXTURE_BANDS } from "./STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "./STREET_FIXTURE_MODELS";
-import { fixtureDrawStreetFixture } from "../mounted-fixtures/fixtureDrawStreetFixture";
-
-import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
 
 /**
  * Pick a whole recorded model id where available and draw the fixture's other

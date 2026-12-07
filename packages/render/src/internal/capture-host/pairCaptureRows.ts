@@ -3,10 +3,10 @@ import type {
   IAutoMovieCaptureComparisonProps,
 } from "@automovie/interface";
 
-import { captureClockAddress } from "./captureClockAddress";
-import { groupCaptureRows } from "./groupCaptureRows";
 import type { ICaptureRowGroup } from "./ICaptureRowGroup";
 import type { ICaptureRowPair } from "./ICaptureRowPair";
+import { captureClockAddress } from "./captureClockAddress";
+import { groupCaptureRows } from "./groupCaptureRows";
 
 /**
  * Pair uniquely comparable rows and keep every other row in its plan order.

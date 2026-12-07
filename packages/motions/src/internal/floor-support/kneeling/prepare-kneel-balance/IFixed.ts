@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IKneelKey } from "../IKneelKey";
 import type { IPhaseReading } from "./IPhaseReading";
 

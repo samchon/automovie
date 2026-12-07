@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { prepareSegment } from "../../keyframes/keyframeSearch/prepareSegment";
 import type { IAgent as ISteerAutoMovieCrowdGeometryAgent } from "./IAgent";
 import type { IPath as ISteerAutoMovieCrowdGeometryPath } from "./IPath";
 import type { IPathSegment as ISteerAutoMovieCrowdGeometryPathSegment } from "./IPathSegment";
-import { prepareSegment } from "../../keyframes/keyframeSearch/prepareSegment";
 
 /**
  * Prepare the arc and directions from an agent's start through its goals.

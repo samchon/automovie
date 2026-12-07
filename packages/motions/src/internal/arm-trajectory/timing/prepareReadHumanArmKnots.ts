@@ -1,7 +1,7 @@
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
+import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
-import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
 
 /**
  * Prepare every arm's coordinates at the grid instants.

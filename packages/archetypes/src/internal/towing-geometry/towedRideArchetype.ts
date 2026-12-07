@@ -4,16 +4,17 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
-import type { ITowedRideModel } from "./ITowedRideModel";
 import type { IArchetypeTowingPrepared } from "./IArchetypeTowingPrepared";
+import type { ITowedRideModel } from "./ITowedRideModel";
 import { checkSteeringArchetypeTowing } from "./checkSteeringArchetypeTowing";
 import { prepareArchetypeTowing } from "./prepareArchetypeTowing";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
 /**
  * A trailer towed by a leader: the trailer's coupling held on the leader's
@@ -249,4 +250,3 @@ export function towedRideArchetype<
       read(t).frame(id),
   };
 }
-

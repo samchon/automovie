@@ -1,13 +1,20 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadPrior, IAutoMovieNaturalCubicSpline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadPrior,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
+import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
 import { HUMAN_HEAD_NOSE_PART_LAYERS } from "./HUMAN_HEAD_NOSE_PART_LAYERS";
 import { HUMAN_HEAD_NOSE_PART_ORDER } from "./HUMAN_HEAD_NOSE_PART_ORDER";
 import { HUMAN_HEAD_NOSE_PART_SAMPLES } from "./HUMAN_HEAD_NOSE_PART_SAMPLES";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
-import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
-import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
-
 
 /**
  * The nose's body as a view part.

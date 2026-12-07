@@ -11,9 +11,9 @@ import {
 
 import { AutoMovieEngineShot } from "../../film/AutoMovieEngineShot";
 import { AutoMovieEnginePositionalTargetShape } from "../../perform/AutoMovieEnginePositionalTargetShape";
+import { classifyMotionLocomoteGroundDisplacement } from "../motion-trajectory/root-motion/classifyMotionLocomoteGroundDisplacement";
 import { refuseUnbendableArm } from "../performance-gates/refuseUnbendableArm";
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
-import { classifyMotionLocomoteGroundDisplacement } from "../motion-trajectory/root-motion/classifyMotionLocomoteGroundDisplacement";
 
 export function gatePerformShotStageAction(
   context: IAutoMovieEnginePerformShotGateContext,
@@ -28,9 +28,7 @@ export function gatePerformShotStageAction(
     case "locomote": {
       if (context.gaits !== undefined)
         for (const actor of actors) {
-          const available: readonly string[] | undefined = context.gaits(
-            actor,
-          );
+          const available: readonly string[] | undefined = context.gaits(actor);
           if (available !== undefined && !available.includes(action.gait))
             out.push(
               "type",
@@ -129,9 +127,7 @@ export function gatePerformShotStageAction(
           `a launch's onHit recoils the id it strikes, but "${aimNode}" is a camera, and a camera performs nothing but frame; drop onHit to shoot at the lens, or aim at a staged scene node`,
           action.at,
         );
-      const stagedProjectile: boolean = context.nodeIds.has(
-        action.projectile,
-      );
+      const stagedProjectile: boolean = context.nodeIds.has(action.projectile);
       if (!stagedProjectile)
         out.push(
           "type",

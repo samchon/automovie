@@ -1,9 +1,5 @@
 import type { AutoMovieHumanKnotRule } from "../../../generation/AutoMovieHumanKnotRule";
 
-type IInput = AutoMovieHumanKnotRule.IInput;
-
-type IKnot = AutoMovieHumanKnotRule.IKnot;
-
 /**
  * The knots of a family: its run ends, its sites and its outlines' extrema, thinned so no two stand closer than the form's scale.
  *
@@ -19,10 +15,7 @@ type IKnot = AutoMovieHumanKnotRule.IKnot;
  */
 export function humanKnotRuleKnots(input: IInput): IKnot[] {
   if (input.runs.length < 2 || input.runs.some((s: number, k: number): boolean => k > 0 && s <= input.runs[k - 1]!)) throw new Error("knot rule: the run ends must be at least two, increasing");
-  const [first, last]: [number, number] = [
-    input.runs[0]!,
-    input.runs.at(-1)!,
-  ];
+  const [first, last]: [number, number] = [input.runs[0]!, input.runs.at(-1)!];
   if (input.share <= 0 || input.step <= 0) throw new Error("knot rule: the share and the step must be positive");
   if (input.sites.some((s: number): boolean => s < first || s > last)) throw new Error("knot rule: a site lies outside the runs");
 
@@ -62,6 +55,10 @@ export function humanKnotRuleKnots(input: IInput): IKnot[] {
   for (const s of extrema.sort((a: number, b: number): number => a - b)) offer(s, "extremum", false);
   return kept.sort((a: IKnot, b: IKnot): number => a.station - b.station);
 }
+
+type IInput = AutoMovieHumanKnotRule.IInput;
+
+type IKnot = AutoMovieHumanKnotRule.IKnot;
 
 /**
  * Thirds taken off an extremum's bracket: forty take a bracket of a few millimetres under 1e-6 mm. The search cannot place it finer

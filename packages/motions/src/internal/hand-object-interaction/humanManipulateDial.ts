@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { manipulateLaw } from "./manipulateLaw";
+
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
+import { manipulateLaw } from "./manipulateLaw";
 
 /**
  * Dialling: the right forefinger on each key in turn; one key every 0.5 s at

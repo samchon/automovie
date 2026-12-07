@@ -8,8 +8,8 @@ import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
 import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
 import type { IHumanForceExchangeSwingProps } from "./IHumanForceExchangeSwingProps";
 import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
-import { prepareHumanForceExchangeSwingRate as prepareRate } from "./prepareHumanForceExchangeSwingRate";
 import { prepareHumanForceExchangeSwingAt as prepareAt } from "./prepareHumanForceExchangeSwingAt";
+import { prepareHumanForceExchangeSwingRate as prepareRate } from "./prepareHumanForceExchangeSwingRate";
 
 /**
  * A throw's swing over the fulcrum, `I φ'' = M g r sin φ + τ` with `I = I_c

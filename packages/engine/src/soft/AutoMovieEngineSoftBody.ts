@@ -24,6 +24,7 @@ import {
   type IAutoMovieViolationAppendSink,
   type IAutoMovieWearableSoftResult,
 } from "@automovie/interface";
+
 import { prepareSimulateSoftBodyWithBoundaries as prepareSimulateSoftBodyWithBoundariesInternal } from "../internal/soft-body-boundary/prepareSimulateSoftBodyWithBoundaries";
 import { prepareSoftBodyBoundaryIntegration } from "../internal/soft-body-boundary/prepareSoftBodyBoundaryIntegration";
 import { prepareSoftBodyContactProjection } from "../internal/soft-body-colliders/prepareSoftBodyContactProjection";
@@ -47,6 +48,7 @@ import { prepareSolveSoftBodyCompliantSweep as prepareSolveSoftBodyCompliantSwee
 import { softBodyStateDigest as softBodyStateDigestInternal } from "../internal/soft-body-solver/softBodyStateDigest";
 import { softBodyTravelNumber as softBodyTravelNumberInternal } from "../internal/soft-body-solver/softBodyTravelNumber";
 import { prepareSoftBodySurfaceGeometry as prepareSoftBodySurfaceGeometryInternal } from "../internal/soft-body-surface/prepareSoftBodySurfaceGeometry";
+import { measureSoftDomainPieces as measureSoftDomainPiecesInternal } from "../internal/soft-body-topology/measureSoftDomainPieces";
 import { softBodyBudget as softBodyBudgetInternal } from "../internal/soft-body-validation/softBodyBudget";
 import { validateSoftBodyDomain as validateSoftBodyDomainInternal } from "../internal/soft-body-validation/validateSoftBodyDomain";
 import { validateSoftCompliance as validateSoftComplianceInternal } from "../internal/soft-body-validation/validateSoftCompliance";
@@ -60,7 +62,6 @@ import { prepareSimulateAutoMovieWearableSoftBody as prepareSimulateAutoMovieWea
 import { productionSoftBodyUsesMovingBoundary as productionSoftBodyUsesMovingBoundaryInternal } from "../internal/soft-body-wearable/productionSoftBodyUsesMovingBoundary";
 import { readProductionLiveWearableSoftBodies as readProductionLiveWearableSoftBodiesInternal } from "../internal/soft-body-wearable/readProductionLiveWearableSoftBodies";
 import { selectProductionLiveWearableSoftBodies as selectProductionLiveWearableSoftBodiesInternal } from "../internal/soft-body-wearable/selectProductionLiveWearableSoftBodies";
-import { measureSoftDomainPieces as measureSoftDomainPiecesInternal } from "../internal/soft-body-topology/measureSoftDomainPieces";
 
 /** Public operations for Auto Movie Engine Soft Body. */
 export namespace AutoMovieEngineSoftBody {
@@ -540,7 +541,15 @@ export namespace AutoMovieEngineSoftBody {
     exclusive: boolean,
     max: number,
   ): void {
-    return validateSoftNumericInternal(out, path, label, value, min, exclusive, max);
+    return validateSoftNumericInternal(
+      out,
+      path,
+      label,
+      value,
+      min,
+      exclusive,
+      max,
+    );
   }
 
   /** Report a structural rest edge whose squared displacement vanishes. */
@@ -765,7 +774,10 @@ export namespace AutoMovieEngineSoftBody {
     domains: readonly Domain[],
     selected: readonly string[],
   ): ILiveWearableSoftBodySelection<Domain>[] {
-    return selectProductionLiveWearableSoftBodiesInternal<Domain>(domains, selected);
+    return selectProductionLiveWearableSoftBodiesInternal<Domain>(
+      domains,
+      selected,
+    );
   }
 
   /** One element of the result of `selectProductionLiveWearableSoftBodies`. */

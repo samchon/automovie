@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionSuspension } from "@automovie/interface";
 
-import type { prepareBody } from "./prepareBody";
 import type { IAdvance } from "./IAdvance";
 import type { ISample as ISampleInternal } from "./ISample";
+import type { prepareBody } from "./prepareBody";
 
 /** Read an interval's chassis-local response at elapsed seconds. */
 export function prepareSample(

@@ -1,4 +1,9 @@
-import type { IAutoMovieFeatureEdgeDistance, IAutoMovieMeasureFeatureEdges, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFeatureEdgeDistance,
+  IAutoMovieMeasureFeatureEdges,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IFeatureEdgeReader } from "./IFeatureEdgeReader";
 import { prepareFeatureEdge } from "./prepareFeatureEdge";
 import { readFeatureEdgeDistance } from "./readFeatureEdgeDistance";

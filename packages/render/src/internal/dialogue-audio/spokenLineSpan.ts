@@ -1,4 +1,7 @@
-import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound } from "@automovie/interface";
+import type {
+  IAutoMovieFilmSound,
+  IAutoMovieMixFilmSound,
+} from "@automovie/interface";
 
 /**
  * The line as the sound plan places it, over its speech span.

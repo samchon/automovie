@@ -13,9 +13,9 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { createSkeleton } from "../archetypes/createSkeleton";
 import { GEOMETRY_SELECTOR_TEST_WORLD as WORLD } from "./GEOMETRY_SELECTOR_TEST_WORLD";
 import { createModel } from "./createModel";
-import { createSkeleton } from "../archetypes/createSkeleton";
 import { joint } from "./joint";
 import { keyframe } from "./keyframe";
 import { makeMotion } from "./makeMotion";

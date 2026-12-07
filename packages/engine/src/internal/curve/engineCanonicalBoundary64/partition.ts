@@ -1,8 +1,8 @@
 import type { IAutoMovieCanonicalBoundary64 } from "@automovie/interface";
 
 import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
-import { admitBoundaryInterval } from "./admitBoundaryInterval";
 import type { IPartitionEvent } from "./IPartitionEvent";
+import { admitBoundaryInterval } from "./admitBoundaryInterval";
 
 export function partition(
   uses: IAutoMovieCanonicalBoundary64.IPartitionUses,
@@ -45,8 +45,8 @@ export function partition(
       for (const id of event.remove) active.delete(id);
       for (const use of event.add) active.set(use.id, use.walk);
       const members: string[] = [...active.keys()].sort(
-          AutoMovieEngineText.compareCodeUnits,
-        ),
+        AutoMovieEngineText.compareCodeUnits,
+      ),
         walks: (1 | -1)[] = members.map(
           (id: string): 1 | -1 => active.get(id)!,
         );

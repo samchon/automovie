@@ -1,8 +1,8 @@
+import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { CAMEL_COHORTS_MEASURES } from "../quadruped-anatomy/CAMEL_COHORTS_MEASURES";
 import { CAMEL_COHORTS_DEFAULT } from "../quadruped-anatomy/CAMEL_COHORTS_DEFAULT";
+import { CAMEL_COHORTS_MEASURES } from "../quadruped-anatomy/CAMEL_COHORTS_MEASURES";
 import { CAMEL_WALK_FORE_DUTY } from "./CAMEL_WALK_FORE_DUTY";
 import { CAMEL_WALK_FORE_PHASE } from "./CAMEL_WALK_FORE_PHASE";
 import { CAMEL_WALK_HIND_DUTY } from "./CAMEL_WALK_HIND_DUTY";

@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareIsHumanArmAlone } from "../../arm-trajectory/kinematics/prepareIsHumanArmAlone";
+import { prepareHumanDrinkingArm } from "../../body-kinematics/prepareHumanDrinkingArm";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectReference";
 import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservation";
-import { prepareHumanDrinkingArm } from "../../body-kinematics/prepareHumanDrinkingArm";
 
 /**
  * Prepare actual arm observations for one synchronous unchanged-body search,

@@ -6,15 +6,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
 import { prepareFitHumanLimbKey } from "../prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../prepareHumanCurve";
 import { radiansHumanCurve } from "../radiansHumanCurve";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { pedalReach } from "./pedalReach";
-import type { ITimePlacement } from "./ITimePlacement";
 import type { IFittedKey } from "./IFittedKey";
+import type { ITimePlacement } from "./ITimePlacement";
+import { pedalReach } from "./pedalReach";
 
 /** Fit each distinct rocker placement once, then give its curves action seconds. */
 export function preparePedalLeg(

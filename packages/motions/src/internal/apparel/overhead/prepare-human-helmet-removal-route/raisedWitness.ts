@@ -1,4 +1,8 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Prepare a nearby support-plane witness for a cast that may touch the crown. */

@@ -4,16 +4,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { applyRigidContactMotionRigidContactFrames } from "../internal/articulated-placement/applyRigidContactMotionRigidContactFrames";
+import { chainRigidContactMotionsRigidContactFrames } from "../internal/articulated-placement/chainRigidContactMotionsRigidContactFrames";
+import { composeContactFramesRigidContactFrames } from "../internal/articulated-placement/composeContactFramesRigidContactFrames";
 import { copyContactFrameRigidContactFrames } from "../internal/articulated-placement/copyContactFrameRigidContactFrames";
 import { makeFacingContactFrameRigidContactFrames } from "../internal/articulated-placement/makeFacingContactFrameRigidContactFrames";
 import { makeUprightContactFrameRigidContactFrames } from "../internal/articulated-placement/makeUprightContactFrameRigidContactFrames";
-import { readContactFrameAxisRigidContactFrames } from "../internal/articulated-placement/readContactFrameAxisRigidContactFrames";
 import { placeContactPointRigidContactFrames } from "../internal/articulated-placement/placeContactPointRigidContactFrames";
-import { applyRigidContactMotionRigidContactFrames } from "../internal/articulated-placement/applyRigidContactMotionRigidContactFrames";
-import { composeContactFramesRigidContactFrames } from "../internal/articulated-placement/composeContactFramesRigidContactFrames";
-import { chainRigidContactMotionsRigidContactFrames } from "../internal/articulated-placement/chainRigidContactMotionsRigidContactFrames";
-import { turnAboutContactLineRigidContactFrames } from "../internal/articulated-placement/turnAboutContactLineRigidContactFrames";
 import { prepareContactLineTurnRigidContactFrames } from "../internal/articulated-placement/prepareContactLineTurnRigidContactFrames";
+import { readContactFrameAxisRigidContactFrames } from "../internal/articulated-placement/readContactFrameAxisRigidContactFrames";
+import { turnAboutContactLineRigidContactFrames } from "../internal/articulated-placement/turnAboutContactLineRigidContactFrames";
 
 /**
  * Builds contact frames and composes rigid transforms in archetype space.

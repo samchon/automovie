@@ -1,4 +1,8 @@
-import type { IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieFitChainToTargetProps } from "@automovie/interface";
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionChainTwist } from "../../motion/AutoMovieEngineMotionChainTwist";
 

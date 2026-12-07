@@ -1,5 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieBodyMeasure, IAutoMovieMotionHumanCustody } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieMotionHumanCustody,
+} from "@automovie/interface";
 
 import type { IHaulAngles } from "./IHaulAngles";
 import { PULL_ANGLES } from "./PULL_ANGLES";

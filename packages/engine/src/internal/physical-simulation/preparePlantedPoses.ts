@@ -1,4 +1,12 @@
-import type { IAutoMovieFootfallPattern, IAutoMoviePhysicalRecoveryState, IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform, IAutoMovieSamplePhysicalTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFootfallPattern,
+  IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieRigidTransform,
+  IAutoMovieSamplePhysicalTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { add as addVector3 } from "../vectors/vector3/add";
 import type { ITrackPhysicalWorldPlantedLimb } from "./ITrackPhysicalWorldPlantedLimb";
 

@@ -1,12 +1,13 @@
 import type {
-  IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
-import { FIT_CONTACT } from "./FIT_CONTACT";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
 import { FIT_CENTRE_PER_DEGREE } from "./FIT_CENTRE_PER_DEGREE";
+import { FIT_CONTACT } from "./FIT_CONTACT";
 
 /**
  * Refuse an infeasible nominal fit by the row it misses most: a hold the

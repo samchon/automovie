@@ -1,8 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSupportFrame, IAutoMovieMotionHumanEntryState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanSupportFrame,
+} from "@automovie/interface";
 
-import type { EntryContext } from "./EntryContext";
 import { prepareAt as humanSupportFramePrepareAt } from "../human-support-frame/prepareAt";
+import type { EntryContext } from "./EntryContext";
 
 /**
  * An action's entry as the prop it is planned on carries it: the pelvis's and

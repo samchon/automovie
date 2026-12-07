@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createStageBladeCarrierArchetype } from "../internal/costume-fittings/createStageBladeCarrierArchetype";
 import { STAGE_BLADE_CARRIER_KINDS } from "../internal/stage-prop-geometry/STAGE_BLADE_CARRIER_KINDS";
 import { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-
-import { createStageBladeCarrierArchetype } from "../internal/costume-fittings/createStageBladeCarrierArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Blade Carrier. */
 export namespace AutoMovieArchetypeStageBladeCarrier {

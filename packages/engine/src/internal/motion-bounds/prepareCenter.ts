@@ -1,23 +1,30 @@
-import type { IAutoMovieMotionInterval, IAutoMovieMotionPreparationSuccess, IAutoMovieRigidTransform } from "@automovie/interface";
-import { subtractMotionKeyFractions, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-import { vectorOverflows } from "../motion-validation/vectorOverflows";
-import { admitMotionSpeedSpans } from "./admitMotionSpeedSpans";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import { addScaled } from "./addScaled";
+import {
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
+import { vectorOverflows } from "../motion-validation/vectorOverflows";
 import type { AnalyticCenterPath } from "./AnalyticCenterPath";
 import type { AxisReader } from "./AxisReader";
-import { center } from "./center";
+import type { FractionVector } from "./FractionVector";
 import type { IAxis } from "./IAxis";
 import type { IRigidCenterPath } from "./IRigidCenterPath";
 import type { IRoundShape } from "./IRoundShape";
 import type { Path } from "./Path";
-import { pathRefusal } from "./pathRefusal";
 import type { RefusedPath } from "./RefusedPath";
+import type { Scalar } from "./Scalar";
+import { addScaled } from "./addScaled";
+import { admitMotionSpeedSpans } from "./admitMotionSpeedSpans";
+import { center } from "./center";
+import { pathRefusal } from "./pathRefusal";
 import { prepareHermiteCenter } from "./prepareHermiteCenter";
 import { prepareTranslatedAxis } from "./prepareTranslatedAxis";
-import type { Scalar } from "./Scalar";
 import { vector } from "./vector";
-import type { FractionVector } from "./FractionVector";
 
 export function prepareCenter(
   path: Path,
@@ -86,7 +93,11 @@ export function prepareCenter(
   const initial: FractionVector = origin;
   function at(t: number): FractionVector {
     if (!moving || t === start) return initial;
-    return addScaled(initial, velocity, subtractMotionKeyFractions(toMotionKeyFraction(t), epoch));
+    return addScaled(
+      initial,
+      velocity,
+      subtractMotionKeyFractions(toMotionKeyFraction(t), epoch),
+    );
   }
   const readAxis: AxisReader | undefined = prepareTranslatedAxis(
     shape,

@@ -1,5 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPreparedPart, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { measureHumanFlightFeetFirstImmersion } from "./measureHumanFlightFeetFirstImmersion";
 import { prepareHumanFlightMeasuredLineup } from "./prepare-human-flight-dive-lineup/prepareHumanFlightMeasuredLineup";

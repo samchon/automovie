@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanTiming,
   IAutoMovieMotionHumanTimingSpanSource,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
@@ -9,11 +10,11 @@ import {
   HUMAN_TIMING_PAUSES,
 } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
 import {
-  humanTimingTransport,
-} from "../../partner-contact/humanTimingTransport";
-import {
   prepareHumanTimingAimed,
 } from "../../authored-motion-timing/prepareHumanTimingAimed";
+import {
+  humanTimingTransport,
+} from "../../partner-contact/humanTimingTransport";
 import { admitSpan } from "./human-timing-seconds/admitSpan";
 
 /**

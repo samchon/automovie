@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalMaterial, IAutoMoviePhysicalProfile, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalMaterial,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
 
 export function allowancePhysicalContactBindingAdmission(
   profile: IAutoMoviePhysicalProfile,

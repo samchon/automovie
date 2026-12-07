@@ -1,12 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-
+import { AutoMovieArchetypeStageTrailHandspike } from "../../props/AutoMovieArchetypeStageTrailHandspike";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { buildTrailHandspikeFieldImplement } from "./buildTrailHandspikeFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
-
-import { AutoMovieArchetypeStageTrailHandspike } from "../../props/AutoMovieArchetypeStageTrailHandspike";
 
 /** Inert handspike display prop with a shaft hold and an end marker. */
 export function createStageTrailHandspikeArchetype(

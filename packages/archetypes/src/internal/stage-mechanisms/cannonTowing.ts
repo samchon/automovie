@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import type { ArchetypeTowingSupport } from "../towing-geometry/ArchetypeTowingSupport";
 import { towingAxle } from "../towing-geometry/towingAxle";
-import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 
 /**
  * Declare the field gun's transverse wheel support for limbered towing.

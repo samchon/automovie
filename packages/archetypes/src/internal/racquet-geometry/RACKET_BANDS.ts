@@ -74,15 +74,15 @@ export const RACKET_BANDS: Readonly<
       0.084 / Math.PI,
       "a Yonex G5 grip, 80 to 84 mm round (https://www.badmintonbay.com/yonex-astrox-10dg-navy-turquoise-4ug5-badminton-racket.html), as a diameter",
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 0.08, 0.0899, "Yonex weight grades 4U, 80 to 84.9 g, and 3U, 85 to 89.9 g (https://centralsports.co.uk/products/yonex-astrox-100-tour-kurenai)"),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.08,
+      0.0899,
+      "Yonex weight grades 4U, 80 to 84.9 g, and 3U, 85 to 89.9 g (https://centralsports.co.uk/products/yonex-astrox-100-tour-kurenai)",
+    ),
   },
   squash: {
-    length: AutoMovieArchetypeBand.metres(
-      0.67,
-      0.686,
-      RACKET_WSF_SOURCE,
-      true,
-    ),
+    length: AutoMovieArchetypeBand.metres(0.67, 0.686, RACKET_WSF_SOURCE, true),
     headWidth: AutoMovieArchetypeBand.metres(
       0.19,
       0.215,
@@ -135,7 +135,13 @@ export const RACKET_BANDS: Readonly<
       0.024,
       RACKET_BUTTERFLY_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 0.15, 0.2, `${RACKET_BUTTERFLY_SOURCE} for the blade alone; the two rubbers' mass ${MAKER_UNREAD_SOURCE}`, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.15,
+      0.2,
+      `${RACKET_BUTTERFLY_SOURCE} for the blade alone; the two rubbers' mass ${MAKER_UNREAD_SOURCE}`,
+      true,
+    ),
   },
   padel: {
     length: AutoMovieArchetypeBand.metres(

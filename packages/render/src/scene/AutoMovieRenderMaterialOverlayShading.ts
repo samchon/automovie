@@ -1,6 +1,7 @@
 import type * as THREE from "three";
-import type { IAutoMovieRenderMaterialOverlayShading } from "./IAutoMovieRenderMaterialOverlayShading";
+
 import { applyMaterialOverlayShading } from "../internal/surface-shaders/applyMaterialOverlayShading";
+import type { IAutoMovieRenderMaterialOverlayShading } from "./IAutoMovieRenderMaterialOverlayShading";
 
 /** Public operations for Auto Movie Render Material Overlay Shading. */
 export namespace AutoMovieRenderMaterialOverlayShading {

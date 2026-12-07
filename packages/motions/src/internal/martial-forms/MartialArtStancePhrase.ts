@@ -16,37 +16,37 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
-import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
-import { humanBaseStill } from "../stance-preparation/humanBaseStill";
-import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
-import { prepareHumanPlacedJoint } from "./prepareHumanPlacedJoint";
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
+import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
+import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
+import { oppositeHumanSide } from "../body-kinematics/oppositeHumanSide";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
+import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
-import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
-import { prepareStrikingLegGoal } from "../striking-legs/prepareStrikingLegGoal";
-import { readStrikingLegBend } from "../striking-legs/readStrikingLegBend";
-import { oppositeHumanSide } from "../body-kinematics/oppositeHumanSide";
-import { prepareStrikingStanceSink } from "../striking-guard/prepareStrikingStanceSink";
-import { readStrikingStanceFacing } from "../striking-guard/readStrikingStanceFacing";
-import { readStrikingEntryFeet } from "../striking-target/readStrikingEntryFeet";
+import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import {
   prepareStrikingFootPoint,
 } from "../striking-guard/prepareStrikingFootPoint";
+import { prepareStrikingStanceSink } from "../striking-guard/prepareStrikingStanceSink";
+import { readStrikingStanceFacing } from "../striking-guard/readStrikingStanceFacing";
+import { prepareStrikingLegGoal } from "../striking-legs/prepareStrikingLegGoal";
+import { readStrikingLegBend } from "../striking-legs/readStrikingLegBend";
+import { readStrikingEntryFeet } from "../striking-target/readStrikingEntryFeet";
+import { FORM } from "./martial-art-stance-forms/FORM";
+import { GUARDS } from "./martial-art-stance-forms/GUARDS";
+import type { IForm } from "./martial-art-stance-forms/IForm";
+import type { IGuard } from "./martial-art-stance-forms/IGuard";
+import type { Kind } from "./martial-art-stance-forms/Kind";
 import { martialArtGuardSite } from "./martialArtGuardSite";
 import { martialArtStanceClock } from "./martialArtStanceClock";
+import { prepareHumanPlacedJoint } from "./prepareHumanPlacedJoint";
 import { prepareMartialArtStanceTurn } from "./prepareMartialArtStanceTurn";
-import type { Kind } from "./martial-art-stance-forms/Kind";
-import type { IForm } from "./martial-art-stance-forms/IForm";
-import { FORM } from "./martial-art-stance-forms/FORM";
-import type { IGuard } from "./martial-art-stance-forms/IGuard";
-import { GUARDS } from "./martial-art-stance-forms/GUARDS";
 
 /**
  * A lead step into two linked planted weight shifts and a return to entry. The

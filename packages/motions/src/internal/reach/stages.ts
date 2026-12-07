@@ -1,29 +1,47 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieVector3, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanVariation, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanEffector, IAutoMovieRigidTransform, IAutoMovieHumanLimbGoal, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
-import { humanReachVariationScatter } from "../seeded-variation/reach/humanReachVariationScatter";
-import { humanStrokeArm } from "../repeat-placement/humanStrokeArm";
-import { humanTraceExtremes } from "../trace-placement/humanTraceExtremes";
-import { prepareHumanTraceSurfaceSpans } from "../trace-timing/prepareHumanTraceSurfaceSpans";
-import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
-import type { IHumanTracePathSpan } from "../trace-timing/IHumanTracePathSpan";
-import type { IHumanTraceTimed } from "../trace-timing/IHumanTraceTimed";
-import { prepareHumanReachVariationAimed } from "../seeded-variation/reach/prepareHumanReachVariationAimed";
-import { prepareHumanTraceContacts } from "../trace-placement/prepareHumanTraceContacts";
-import { prepareHumanTraceTimed } from "../trace-timing/prepareHumanTraceTimed";
-import { humanReachTrajectoryTracked } from "../reach-placement/humanReachTrajectoryTracked";
 import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
 import type { IHumanReachTrajectoryHold } from "../reach-placement/IHumanReachTrajectoryHold";
+import { humanReachTrajectoryTracked } from "../reach-placement/humanReachTrajectoryTracked";
 import { prepareHumanReachTrajectory } from "../reach-placement/prepareHumanReachTrajectory";
 import { readHumanReachEndBone as endBone } from "../reach-placement/readHumanReachEndBone";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-
-import type { ITrajectory } from "./ITrajectory";
+import { humanStrokeArm } from "../repeat-placement/humanStrokeArm";
+import { humanReachVariationScatter } from "../seeded-variation/reach/humanReachVariationScatter";
+import { prepareHumanReachVariationAimed } from "../seeded-variation/reach/prepareHumanReachVariationAimed";
+import { humanTraceExtremes } from "../trace-placement/humanTraceExtremes";
+import { prepareHumanTraceContacts } from "../trace-placement/prepareHumanTraceContacts";
+import type { IHumanTracePathSpan } from "../trace-timing/IHumanTracePathSpan";
+import type { IHumanTraceTimed } from "../trace-timing/IHumanTraceTimed";
+import { prepareHumanTraceSurfaceSpans } from "../trace-timing/prepareHumanTraceSurfaceSpans";
+import { prepareHumanTraceTimed } from "../trace-timing/prepareHumanTraceTimed";
+import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
 import type { IStageLeft } from "./IStageLeft";
-import { straight } from "./straight";
+import type { ITrajectory } from "./ITrajectory";
 import type { ITrajectoryKey } from "./ITrajectoryKey";
+import { straight } from "./straight";
 
 /**
  * The goal stages of an arm or a leg as one trajectory: validated in clock order,

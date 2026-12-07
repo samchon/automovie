@@ -1,10 +1,11 @@
 import type {
-  IAutoMovieMotionHumanBody,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IPads } from "./IPads";
+
 import { prepareHumanGripChain } from "../../grasp/prepareHumanGripChain";
+import type { IPads } from "./IPads";
 import { prepareOpposes } from "./prepareOpposes";
 
 /** The opposition at the wider pad of the two digits, a chain's refusal held

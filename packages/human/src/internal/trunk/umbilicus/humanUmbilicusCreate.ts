@@ -1,8 +1,12 @@
-import type { IAutoMovieHumanTrunkFeatureFrame, IAutoMovieHumanTrunkReliefNet, IAutoMovieLoftRelief } from "@automovie/interface";
-import { HUMAN_UMBILICAL_PROFILE_RADIUS } from "../umbilical-profile/HUMAN_UMBILICAL_PROFILE_RADIUS";
-import { humanTrunkReliefNetFromFeature } from "../trunk-relief-net/humanTrunkReliefNetFromFeature";
-import { humanUmbilicusFeature } from "./humanUmbilicusFeature";
+import type {
+  IAutoMovieHumanTrunkFeatureFrame,
+  IAutoMovieHumanTrunkReliefNet,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
+import { humanTrunkReliefNetFromFeature } from "../trunk-relief-net/humanTrunkReliefNetFromFeature";
+import { HUMAN_UMBILICAL_PROFILE_RADIUS } from "../umbilical-profile/HUMAN_UMBILICAL_PROFILE_RADIUS";
+import { humanUmbilicusFeature } from "./humanUmbilicusFeature";
 
 /**
  * The window.

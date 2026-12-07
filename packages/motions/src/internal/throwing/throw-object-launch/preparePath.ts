@@ -1,5 +1,8 @@
 import { AutoMovieEngineAir, AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionHumanThrowObjectLaunch, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanThrowObjectLaunch,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A launch's drag-free path.

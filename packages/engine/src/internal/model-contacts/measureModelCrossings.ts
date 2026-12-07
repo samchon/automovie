@@ -1,10 +1,18 @@
-import type { IAutoMovieMeasureModelCrossings, IAutoMovieMesh, IAutoMovieMeshCrossing, IAutoMovieModel, IAutoMovieModelCrossing, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieMeasureModelCrossings,
+  IAutoMovieMesh,
+  IAutoMovieMeshCrossing,
+  IAutoMovieModel,
+  IAutoMovieModelCrossing,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMeshCrossingQuery } from "../../geometry/AutoMovieEngineMeshCrossingQuery";
 import { AutoMovieEngineModel } from "../../model/AutoMovieEngineModel";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
-import { bounds } from "./bounds";
 import type { IPlacedPart } from "./IPlacedPart";
+import { bounds } from "./bounds";
 
 export function measureModelCrossings(
   model: IAutoMovieModel,

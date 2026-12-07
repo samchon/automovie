@@ -1,19 +1,23 @@
-import type { IAutoMovieHumanF1, IAutoMovieHumanF1NativeLaw, IAutoMovieHumanNativeProjectionPath, IAutoMovieHumanSegmentFrame, IAutoMovieViewPart } from "@automovie/interface";
-import "../../../generation/AutoMovieHumanF1NativeSites";
+import type {
+  IAutoMovieHumanF1,
+  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeProjectionPath,
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1NativeCalibration } from "../../../generation/AutoMovieHumanF1NativeCalibration";
+import "../../../generation/AutoMovieHumanF1NativeSites";
+import { humanNativeProjectionPathPrepare } from "../../attachment/native-projection-path/humanNativeProjectionPathPrepare";
+import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { HUMAN_F1_CALIBRATION_SITES } from "../f1-native-calibration-data/HUMAN_F1_CALIBRATION_SITES";
+import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "../f1-segment-lengths/HUMAN_F1_SEGMENT_LENGTHS_F1";
+import { humanNativeCalipersRead } from "../native-calipers/humanNativeCalipersRead";
 import { HUMAN_F1_NATIVE_CALIBRATION_ARM } from "./HUMAN_F1_NATIVE_CALIBRATION_ARM";
 import { HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES } from "./HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES";
 import { HUMAN_F1_NATIVE_CALIBRATION_LEG } from "./HUMAN_F1_NATIVE_CALIBRATION_LEG";
 import { HUMAN_F1_NATIVE_CALIBRATION_RAIL } from "./HUMAN_F1_NATIVE_CALIBRATION_RAIL";
 import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "./HUMAN_F1_NATIVE_CALIBRATION_WALL";
-import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "../f1-segment-lengths/HUMAN_F1_SEGMENT_LENGTHS_F1";
-import { humanNativeCalipersRead } from "../native-calipers/humanNativeCalipersRead";
-import { humanNativeProjectionPathPrepare } from "../../attachment/native-projection-path/humanNativeProjectionPathPrepare";
-import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
-
-
-type IReference = AutoMovieHumanF1NativeCalibration.IReference;
 
 /**
  * Prepare calipers and their source-bound projection owner; its endpoint
@@ -159,3 +163,5 @@ export function humanF1NativeCalibrationReadReference(
   };
   return { fields, projectionOwner };
 }
+
+type IReference = AutoMovieHumanF1NativeCalibration.IReference;

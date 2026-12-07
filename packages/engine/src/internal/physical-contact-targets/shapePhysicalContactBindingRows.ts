@@ -1,4 +1,9 @@
-import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
+
 import type { IPhysicalContactBindingRowsShapeSelector } from "./IPhysicalContactBindingRowsShapeSelector";
 
 /**

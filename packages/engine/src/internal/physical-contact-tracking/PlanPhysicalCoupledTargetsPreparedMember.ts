@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
+
 import type { IPlanPhysicalCoupledTargetsPreparedBody } from "./IPlanPhysicalCoupledTargetsPreparedBody";
 import type { PlanPhysicalCoupledTargetsPlan } from "./PlanPhysicalCoupledTargetsPlan";
 

@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanSkill, IAutoMovieRandom } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSkill,
+  IAutoMovieRandom,
+} from "@automovie/interface";
 
-import { quantity as humanSkillQuantity } from "./quantity";
 import { normal as humanSkillNormal } from "./normal";
+import { quantity as humanSkillQuantity } from "./quantity";
 
 /**
  * A duration with timing variability: a log-normal draw whose mean is the

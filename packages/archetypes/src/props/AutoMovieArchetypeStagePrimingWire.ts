@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
-
 import { createStagePrimingWireArchetype } from "../internal/hand-tool-geometry/createStagePrimingWireArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Priming Wire. */

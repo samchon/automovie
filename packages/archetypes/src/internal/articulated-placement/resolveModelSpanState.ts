@@ -1,13 +1,15 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
+
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
 /** Resolve an authored span against the model's current parts and affordances. */
 export function resolveModelSpanState(archetype: string, label: string, spans: readonly AutoMovieArchetypeSpan.ISpan[], parts: readonly IAutoMovieModelPart[], affordances: readonly IAutoMovieAffordance[], id: string): AutoMovieArchetypeSpan.IState {
   const found: AutoMovieArchetypeSpan.ISpan | undefined =
-    spans.find(
-      (s: AutoMovieArchetypeSpan.ISpan): boolean => s.id === id,
-    );
+    spans.find((s: AutoMovieArchetypeSpan.ISpan): boolean => s.id === id);
   if (found === undefined)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
@@ -23,10 +25,5 @@ export function resolveModelSpanState(archetype: string, label: string, spans: r
       reason: `${label} has no span "${id}"`,
       fix: "name one of the spans this archetype declares",
     });
-  return AutoMovieArchetypeSpan.state(
-    archetype,
-    found,
-    parts,
-    affordances,
-  );
+  return AutoMovieArchetypeSpan.state(archetype, found, parts, affordances);
 }

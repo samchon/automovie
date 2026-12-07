@@ -8,29 +8,29 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BODY_FIT_PRICE } from "../body-fit/HUMAN_BODY_FIT_PRICE";
-import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
-import { HumanFitPairs } from "../body-fit/pairs/HumanFitPairs";
 import type { IHumanBodyFitMeritEvaluation } from "../body-fit/IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
+import { HumanFitPairs } from "../body-fit/pairs/HumanFitPairs";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { prepareHumanBodyFitMerit } from "../body-fit/prepareHumanBodyFitMerit";
-import { prepareHumanFitVariablesVector } from "../body-fit/variables/prepareHumanFitVariablesVector";
-import { type ISupportContactForm } from "./ISupportContactForm";
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type ISupportKeyHeelsPlaced } from "../locomotion/ISupportKeyHeelsPlaced";
-import { SUPPORT_KEY_BRACED } from "../locomotion/SUPPORT_KEY_BRACED";
-import { type SupportContactForm } from "./SupportContactForm";
-import { type SupportContactPlace } from "./SupportContactPlace";
-import type { SupportKeyResidual } from "../locomotion/SupportKeyResidual";
-import type { SupportKeySolve } from "./SupportKeySolve";
-import { admittedSupportPosture } from "../locomotion/admittedSupportPosture";
-import { prepareBilateralSupport } from "./prepareBilateralSupport";
-import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
 import { prepareRaisedKneeSupport } from "../body-fit/prepareRaisedKneeSupport";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
+import { prepareHumanFitVariablesVector } from "../body-fit/variables/prepareHumanFitVariablesVector";
 import { prepareSupportKeyHeels } from "../body-kinematics/prepareSupportKeyHeels";
 import { prepareSupportSeed } from "../body-kinematics/prepareSupportSeed";
+import { type ISupportKeyHeelsPlaced } from "../locomotion/ISupportKeyHeelsPlaced";
+import { SUPPORT_KEY_BRACED } from "../locomotion/SUPPORT_KEY_BRACED";
+import type { SupportKeyResidual } from "../locomotion/SupportKeyResidual";
+import { admittedSupportPosture } from "../locomotion/admittedSupportPosture";
 import type { ContactPoint } from "./ContactPoint";
+import { type ISupportContactForm } from "./ISupportContactForm";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type SupportContactForm } from "./SupportContactForm";
+import { type SupportContactPlace } from "./SupportContactPlace";
+import type { SupportKeySolve } from "./SupportKeySolve";
+import { prepareBilateralSupport } from "./prepareBilateralSupport";
+import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
 /**
  * The key posture on a set of contacts, refused where a contact misses.

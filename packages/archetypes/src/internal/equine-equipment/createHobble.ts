@@ -1,15 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import type { AutoMovieArchetypeHobble } from "../../animals/AutoMovieArchetypeHobble";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeHobble } from "../../animals/AutoMovieArchetypeHobble";
-import { prepareAnnularFitting } from "./prepareAnnularFitting";
-import { emitAnnularFitting } from "./emitAnnularFitting";
 import { EQUINE_HOBBLE_CUFF } from "./EQUINE_HOBBLE_CUFF";
 import { EQUINE_HOBBLE_MASS } from "./EQUINE_HOBBLE_MASS";
 import { EQUINE_HOBBLE_STRAP } from "./EQUINE_HOBBLE_STRAP";
+import { emitAnnularFitting } from "./emitAnnularFitting";
+import { prepareAnnularFitting } from "./prepareAnnularFitting";
 
 /**
  * A fore hobble: a cuff round each foreleg's cannon and a strap between them.

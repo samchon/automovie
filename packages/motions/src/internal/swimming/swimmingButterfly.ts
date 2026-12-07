@@ -1,7 +1,18 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanBaseSwum, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanBase, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBaseSwum,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
+import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import type { AutoMovieMotionHumanSwimming } from "../../sport/AutoMovieMotionHumanSwimming";
 import { SURFACE_SWIM_CUTS } from "../surface-swim/SURFACE_SWIM_CUTS";
 
@@ -27,9 +38,7 @@ export function swimmingButterfly(
     );
   const phases: IAutoMovieMotionHumanPhases<"start" | "stroke" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "stroke", length: duration, fixed: true, event: false },
-      ],
+      phases: [{ name: "stroke", length: duration, fixed: true, event: false }],
     });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,

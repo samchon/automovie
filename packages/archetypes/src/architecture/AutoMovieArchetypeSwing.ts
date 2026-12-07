@@ -1,13 +1,13 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SWING_BANDS } from "../internal/mounted-fixtures/SWING_BANDS";
 import { SWING_UNITS } from "../internal/mounted-fixtures/SWING_UNITS";
-import { rideSwing } from "../internal/playground-mechanisms/rideSwing";
-
 import { createSwingArchetype } from "../internal/mounted-fixtures/createSwingArchetype";
 import { seatSwingArchetype } from "../internal/mounted-fixtures/seatSwingArchetype";
+import { rideSwing } from "../internal/playground-mechanisms/rideSwing";
 
 /** Constructs the swing archetype from its recipe. */
 export namespace AutoMovieArchetypeSwing {

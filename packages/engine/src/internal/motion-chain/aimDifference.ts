@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-import type { IAimRay } from "./IAimRay";
-import type { IAimDifference } from "./IAimDifference";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { ALIGNED } from "./ALIGNED";
+import type { IAimDifference } from "./IAimDifference";
+import type { IAimRay } from "./IAimRay";
 
 export function aimDifference(
   ray: IAimRay,

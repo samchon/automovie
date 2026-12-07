@@ -1,4 +1,8 @@
-import type { IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle } from "@automovie/interface";
+import type {
+  IAutoMovieSolidBody,
+  IAutoMovieSolidClip,
+  IAutoMovieSolidCycle,
+} from "@automovie/interface";
 
 import { solidCycleDivide } from "../solid-cycle/solidCycleDivide";
 import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";
@@ -73,11 +77,7 @@ export function solidClipPlace(
   cycle.vertices.splice(k, 0, p.vertex);
   cycle.chart.splice(k, 0, [
     c[0],
-    solidCycleShift(
-      c[1],
-      cycle.chart[foot.segment]![1],
-      period,
-    ),
+    solidCycleShift(c[1], cycle.chart[foot.segment]![1], period),
   ]);
   cycle.neighbours.splice(
     foot.segment,

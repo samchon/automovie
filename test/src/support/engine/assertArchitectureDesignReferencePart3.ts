@@ -2,8 +2,8 @@ import { AutoMovieEngineArchitecture } from "@automovie/engine";
 import type { IAutoMovieDesignReference } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../numeric/nclose";
 import { violationCount } from "../archetypes/violationCount";
+import { nclose } from "../numeric/nclose";
 
 /**
  * Execute the next ordered assertions of test_architecture_design_reference.

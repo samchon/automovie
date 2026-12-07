@@ -1,16 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
+import { MASS_AXES } from "./MASS_AXES";
+import type { MassAxis } from "./MassAxis";
+import { admitArchetypeMassRecord } from "./admitArchetypeMassRecord";
+import { contributionsMass } from "./contributionsMass";
+import { finishArchetypeMassRecord } from "./finishArchetypeMassRecord";
+import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
 import { productArchetypeMassArithmetic } from "./productArchetypeMassArithmetic";
 import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
 import { vectorMeanArchetypeMassArithmetic } from "./vectorMeanArchetypeMassArithmetic";
-import { admitArchetypeMassRecord } from "./admitArchetypeMassRecord";
-import { finishArchetypeMassRecord } from "./finishArchetypeMassRecord";
-import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
-import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
-
-import { contributionsMass } from "./contributionsMass";
-import type { MassAxis } from "./MassAxis";
-import { MASS_AXES } from "./MASS_AXES";
 
 /**
  * The mass properties of rigid bodies placed together, such as the members of
@@ -21,7 +24,9 @@ export function combineMassArchetype(bodies: readonly AutoMovieArchetypeMass.IPl
     throw new Error("Mass properties combine at least one body");
   for (const body of bodies) admitArchetypeMassRecord(body.properties);
   const mass: number = sumArchetypeMassArithmetic(
-    bodies.map((body: AutoMovieArchetypeMass.IPlaced): number => body.properties.mass),
+    bodies.map(
+      (body: AutoMovieArchetypeMass.IPlaced): number => body.properties.mass,
+    ),
   );
   const centres: IAutoMovieVector3[] = bodies.map(
     (body: AutoMovieArchetypeMass.IPlaced): IAutoMovieVector3 =>
@@ -39,7 +44,9 @@ export function combineMassArchetype(bodies: readonly AutoMovieArchetypeMass.IPl
   massArchetypeMassRecord(mass);
   const centre: IAutoMovieVector3 = vectorMeanArchetypeMassArithmetic(
     centres,
-    bodies.map((body: AutoMovieArchetypeMass.IPlaced): number => body.properties.mass),
+    bodies.map(
+      (body: AutoMovieArchetypeMass.IPlaced): number => body.properties.mass,
+    ),
   );
 
   // I = sum of R I_k R^T + m_k (|d|^2 E - d d^T), d from the common centre.

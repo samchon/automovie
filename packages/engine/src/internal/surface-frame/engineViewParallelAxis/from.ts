@@ -1,8 +1,12 @@
-import type { IAutoMovieConstructionParallelAxis, IAutoMovieResult, IAutoMovieViewAxis } from "@automovie/interface";
-import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineViewOutline";
+import type {
+  IAutoMovieConstructionParallelAxis,
+  IAutoMovieResult,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
 
-import { create } from "./create";
+import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineViewOutline";
 import { copy } from "./copy";
+import { create } from "./create";
 
 /**
  * Prepare the source axis from its metre declaration.

@@ -1,4 +1,5 @@
 import type { IAutoMoviePlanVideoFramesProps } from "@automovie/interface";
+
 import { videoStreamMap } from "../encoded-media/videoStreamMap";
 
 /**

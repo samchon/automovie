@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
-import type { IHumanFramePrepared } from "./IHumanFramePrepared";
 import type { IHumanClearancePath } from "../pose-clearance/IHumanClearancePath";
 import { prepareHumanClearancePath } from "../pose-clearance/prepareHumanClearancePath";
+import type { IHumanFramePrepared } from "./IHumanFramePrepared";
 import { prepareRelease } from "./prepare-climb-stairs-swing/prepareRelease";
 
 /**

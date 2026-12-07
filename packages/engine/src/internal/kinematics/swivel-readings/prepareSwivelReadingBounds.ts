@@ -2,10 +2,10 @@ import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
 import type { IOuterBounds } from "./IOuterBounds";
 import type { ISwivelJointRead } from "./ISwivelJointRead";
+import type { SwivelReadInput } from "./SwivelReadInput";
 import { prepareMiddleBounds } from "./prepareMiddleBounds";
 import { prepareOuterBounds } from "./prepareOuterBounds";
 import { readAngle } from "./readAngle";
-import type { SwivelReadInput } from "./SwivelReadInput";
 
 export function prepareSwivelReadingBounds(
   [lo, hi]: [number, number],

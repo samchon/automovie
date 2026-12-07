@@ -1,4 +1,8 @@
-import { IAutoMovieVector3, type IAutoMovieSunDirection } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieSunDirection,
+} from "@automovie/interface";
+
 import { add } from "../vectors/vector3/add";
 import { cross } from "../vectors/vector3/cross";
 import { dot } from "../vectors/vector3/dot";
@@ -11,9 +15,7 @@ import { PARALLEL } from "./PARALLEL";
 export function sunDirection(
   props: IAutoMovieSunDirection.IProps,
 ): IAutoMovieVector3 {
-  const up: IAutoMovieVector3 = normalize(
-    props.context.ground.up,
-  );
+  const up: IAutoMovieVector3 = normalize(props.context.ground.up);
   const north: IAutoMovieVector3 = props.context.north;
   const horizontal: IAutoMovieVector3 = subtract(
     north,

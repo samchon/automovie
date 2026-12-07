@@ -1,6 +1,7 @@
-import { readResidual } from "./readResidual";
-import { squaredLength } from "../squaredLength";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { squaredLength } from "../squaredLength";
+import { readResidual } from "./readResidual";
 
 /**
  * Sum the squared witness differences without constructing witness points or

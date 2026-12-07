@@ -1,5 +1,5 @@
-import type { IHumanArmTrajectoryClustersCluster } from "../solver/IHumanArmTrajectoryClustersCluster";
 import { prepareReachesHumanArmCluster } from "../kinematics/prepareReachesHumanArmCluster";
+import type { IHumanArmTrajectoryClustersCluster } from "../solver/IHumanArmTrajectoryClustersCluster";
 
 /**
  * Fixed body corners belong to the prepared waypoint. The moving arm's solids and every candidate certificate are still read live.

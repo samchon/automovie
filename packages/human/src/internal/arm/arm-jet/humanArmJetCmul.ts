@@ -1,4 +1,8 @@
-import type { AutoMovieScalarJet2, AutoMovieVector3Jet2, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieScalarJet2,
+  AutoMovieVector3Jet2,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 import { humanArmJetScale } from "./humanArmJetScale";
 
@@ -7,5 +11,9 @@ export function humanArmJetCmul(
   a: Readonly<AutoMovieVector3Tuple>,
   s: AutoMovieScalarJet2,
 ): AutoMovieVector3Jet2 {
-  return [humanArmJetScale(s, a[0]), humanArmJetScale(s, a[1]), humanArmJetScale(s, a[2])];
+  return [
+    humanArmJetScale(s, a[0]),
+    humanArmJetScale(s, a[1]),
+    humanArmJetScale(s, a[2]),
+  ];
 }

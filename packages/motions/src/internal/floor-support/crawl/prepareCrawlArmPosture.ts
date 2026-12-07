@@ -1,20 +1,21 @@
-import { FLAT } from "./FLAT";
 import type {
-  IAutoMovieMotionHumanBody,
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanArmAngles,
-  IAutoMovieMotionHumanPosture,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import {
   prepareBlendHumanJointBetween,
 } from "../../joint-interpolation/prepareBlendHumanJointBetween";
 import {
   prepareHumanShapeBlend,
 } from "../../pose-shape-blend/prepareHumanShapeBlend";
+import { FLAT } from "./FLAT";
 import type { IArmJoint } from "./prepare-crawl-arm-posture/IArmJoint";
-import type { IDigits } from "./prepare-crawl-arm-posture/IDigits";
 import type { IDigit } from "./prepare-crawl-arm-posture/IDigit";
+import type { IDigits } from "./prepare-crawl-arm-posture/IDigits";
 import { writeArms } from "./prepare-crawl-arm-posture/writeArms";
 
 /**

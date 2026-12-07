@@ -1,7 +1,7 @@
 import type { IAutoMovieMonotone } from "@automovie/interface";
 
-import { writeMonotoneSlopes } from "../internal/monotone-cubic/writeMonotoneSlopes";
 import { evaluateMonotoneCubic } from "../internal/monotone-cubic/evaluateMonotoneCubic";
+import { writeMonotoneSlopes } from "../internal/monotone-cubic/writeMonotoneSlopes";
 
 /**
  * The Fritsch-Carlson monotone cubic on caller-owned arrays: slopes computed in

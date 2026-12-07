@@ -1,28 +1,34 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPropReader, AutoMovieHumanSide, IAutoMovieAffordance } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { SIDES as MEASURE_HUMAN_HAND_VOICE_SIDES } from "../../../reference-frames/SIDES";
-import type { IHumanHandVoice as IMeasureHumanHandVoiceHumanHandVoice } from "./IHumanHandVoice";
-import { refuse as measureHumanHandVoiceRefuse } from "./refuse";
-import { instrumentProp as measureHumanHandVoiceInstrumentProp } from "./instrumentProp";
-import { isUprightPiano as measureHumanHandVoiceIsUprightPiano } from "./isUprightPiano";
-import { midi as measureHumanHandVoiceMidi } from "./midi";
-import { missing as measureHumanHandVoiceMissing } from "./missing";
-import type { Surface as MeasureHumanHandVoiceSurface } from "./Surface";
-import { instrumentDigits } from "./instrumentDigits";
-import { prepareApproach } from "./prepareApproach";
 import type { IHumanVoiceTiming as IPrepareHumanHandVoiceTimingHumanVoiceTiming } from "../prepare-human-hand-voice-timing/IHumanVoiceTiming";
 import { prepare as prepareHumanHandVoiceTimingPrepare } from "../prepare-human-hand-voice-timing/prepare";
+import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
+import type { IHumanHandVoice as IMeasureHumanHandVoiceHumanHandVoice } from "./IHumanHandVoice";
 import type { IState as IMeasureHumanHandVoiceState } from "./IState";
 import type { Note as MeasureHumanHandVoiceNote } from "./Note";
-import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
+import type { Surface as MeasureHumanHandVoiceSurface } from "./Surface";
+import type { Voiced as MeasureHumanHandVoiceVoiced } from "./Voiced";
 import { assignments as measureHumanHandVoiceAssignments } from "./assignments";
-import { joins as measureHumanHandVoiceJoins } from "./joins";
+import { cheaper as measureHumanHandVoiceCheaper } from "./cheaper";
 import { compatible as measureHumanHandVoiceCompatible } from "./compatible";
 import { fretSpan as measureHumanHandVoiceFretSpan } from "./fretSpan";
+import { instrumentDigits } from "./instrumentDigits";
+import { instrumentProp as measureHumanHandVoiceInstrumentProp } from "./instrumentProp";
+import { isUprightPiano as measureHumanHandVoiceIsUprightPiano } from "./isUprightPiano";
+import { joins as measureHumanHandVoiceJoins } from "./joins";
+import { midi as measureHumanHandVoiceMidi } from "./midi";
+import { missing as measureHumanHandVoiceMissing } from "./missing";
+import { prepareApproach } from "./prepareApproach";
+import { refuse as measureHumanHandVoiceRefuse } from "./refuse";
 import { transition as measureHumanHandVoiceTransition } from "./transition";
-import { cheaper as measureHumanHandVoiceCheaper } from "./cheaper";
-import type { Voiced as MeasureHumanHandVoiceVoiced } from "./Voiced";
 
 /**
  * Choose a path through simultaneous string/fret/finger states as in
@@ -110,8 +116,9 @@ export function measure(
       piano,
     );
     const onsetComplete: boolean = timing[order[position + 1]!]?.contact !== clock.contact;
-    const approaches: number[] = choices.map((choice: IMeasureHumanHandVoiceAssignment): number =>
-      choice.finger === 0 ? 0 : approach(choice.site, choice.side),
+    const approaches: number[] = choices.map(
+      (choice: IMeasureHumanHandVoiceAssignment): number =>
+        choice.finger === 0 ? 0 : approach(choice.site, choice.side),
     );
     const next = new Map<string, IMeasureHumanHandVoiceState>();
     for (const state of frontier) {
@@ -125,7 +132,10 @@ export function measure(
             ? measureHumanHandVoiceJoins(instrument, item, choice)
             : measureHumanHandVoiceCompatible(instrument, item, choice)),
         )) continue;
-        const held: readonly IMeasureHumanHandVoiceAssignment[] = [...active, choice];
+        const held: readonly IMeasureHumanHandVoiceAssignment[] = [
+          ...active,
+          choice,
+        ];
         const candidate: IMeasureHumanHandVoiceState = {
           active: held,
           previous: state,
@@ -149,8 +159,9 @@ export function measure(
     frontier = [...next.values()];
   }
   const voiced: MeasureHumanHandVoiceVoiced[] = [];
-  let best: IMeasureHumanHandVoiceState = frontier.reduce((a: IMeasureHumanHandVoiceState, b: IMeasureHumanHandVoiceState): IMeasureHumanHandVoiceState =>
-    measureHumanHandVoiceCheaper(b, a) ? b : a,
+  let best: IMeasureHumanHandVoiceState = frontier.reduce(
+    (a: IMeasureHumanHandVoiceState, b: IMeasureHumanHandVoiceState): IMeasureHumanHandVoiceState =>
+      measureHumanHandVoiceCheaper(b, a) ? b : a,
   );
   while (best.choice !== undefined) {
     const { index, side, digit, site, fret }: IMeasureHumanHandVoiceAssignment = best.choice;

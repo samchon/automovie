@@ -2,22 +2,26 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../locomotion/AutoMovieMotionHumanLocomotion";
 import type { HumanTravelClock } from "./HumanTravelClock";
-import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
-import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
 
 /** Plan the stepping turn and its final planted hold. */
 export function prepareHumanTurnInPlace(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLocomotion.ITurnInPlace>,
 ): IAutoMovieMotionHumanPrepared {
-  const phases: HumanTravelClock = prepareHumanTravelClock(context, context.params);
+  const phases: HumanTravelClock = prepareHumanTravelClock(
+    context,
+    context.params,
+  );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: TRAVEL_STAND_AT_END,
     phases,

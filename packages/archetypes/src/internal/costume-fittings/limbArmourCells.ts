@@ -7,11 +7,11 @@ import type {
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { UP } from "../world-axes/UP";
 import { ZERO } from "../world-axes/ZERO";
+import type { IArmourProfileCell } from "./IArmourProfileCell";
+import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 import { boxArmourCell } from "./boxArmourCell";
 import { minimumDistanceArmourCell } from "./minimumDistanceArmourCell";
 import { radialArmourCell } from "./radialArmourCell";
-import type { IArmourProfileProfile } from "./IArmourProfileProfile";
-import type { IArmourProfileCell } from "./IArmourProfileCell";
 
 /**
  * Hollow forearm/shank guards and a cuff with a coarse mitten/thumb defense.

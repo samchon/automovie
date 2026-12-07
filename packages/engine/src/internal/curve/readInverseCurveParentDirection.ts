@@ -1,4 +1,8 @@
-import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple, IAutoMovieCurveHierarchyFrame64 } from "@automovie/interface";
+import type {
+  AutoMovieMatrix3Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieCurveHierarchyFrame64,
+} from "@automovie/interface";
 
 /**
  * Rotate a world direction into a bone's frame.

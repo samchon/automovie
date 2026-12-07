@@ -6,8 +6,9 @@ import type {
   IAutoMovieRecoveryChartFitSolve,
   IAutoMovieRecoveryChartFitSystem,
 } from "@automovie/interface";
-import { streamRecoveryChartFitRows } from "./streamRecoveryChartFitRows";
+
 import { computeReachableRecoveryChartBox } from "../chart-constraints/computeReachableRecoveryChartBox";
+import { streamRecoveryChartFitRows } from "./streamRecoveryChartFitRows";
 
 /**
  * Measure a solved chart's original weighted errors in millimetres. Report

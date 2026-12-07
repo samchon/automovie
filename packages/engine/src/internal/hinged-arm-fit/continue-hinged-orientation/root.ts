@@ -1,4 +1,5 @@
 import type { IAutoMovieSeededChainFit } from "@automovie/interface";
+
 import type { AutoMovieEngineMotionKinematics } from "../../../motion/AutoMovieEngineMotionKinematics";
 
 /**

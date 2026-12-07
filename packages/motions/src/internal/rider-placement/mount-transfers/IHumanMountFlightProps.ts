@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanMountFoot } from "./IHumanMountFoot";
 import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
 import type { IHumanMountPlacePlace } from "./IHumanMountPlacePlace";

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { prepareHumanSupportPatch } from "./prepareHumanSupportPatch";
 
 /** A bearing contact with the time it holds and its prepared support. */

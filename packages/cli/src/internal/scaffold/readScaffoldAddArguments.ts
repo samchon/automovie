@@ -1,4 +1,5 @@
 import { AutoMovieTemplateScaffold } from "@automovie/template";
+
 import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
 import { readNameOption } from "./readNameOption";
 

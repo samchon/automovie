@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { APPLIANCE_CONSTRUCTION_DARK } from "./APPLIANCE_CONSTRUCTION_DARK";
+import { APPLIANCE_CONSTRUCTION_WHITE } from "./APPLIANCE_CONSTRUCTION_WHITE";
 import type { ApplianceConstructionBuilder } from "./ApplianceConstructionBuilder";
 import type { ApplianceConstructionDrawn } from "./ApplianceConstructionDrawn";
-import { APPLIANCE_CONSTRUCTION_WHITE } from "./APPLIANCE_CONSTRUCTION_WHITE";
-import { APPLIANCE_CONSTRUCTION_DARK } from "./APPLIANCE_CONSTRUCTION_DARK";
-import { sideHingeApplianceConstruction } from "./sideHingeApplianceConstruction";
 import { rectangleApplianceConstruction } from "./rectangleApplianceConstruction";
+import { sideHingeApplianceConstruction } from "./sideHingeApplianceConstruction";
 
 /**
  * A countertop microwave: walls round the maker's cavity, the cavity on the
@@ -62,11 +62,7 @@ export function microwaveApplianceConstruction(builder: ApplianceConstructionBui
   builder.box(
     "panel",
     AutoMovieEngineVector3.create(panel, height, depth),
-    AutoMovieEngineVector3.create(
-      width / 2 - panel / 2,
-      height / 2,
-      depth / 2,
-    ),
+    AutoMovieEngineVector3.create(width / 2 - panel / 2, height / 2, depth / 2),
     { color: APPLIANCE_CONSTRUCTION_DARK },
   );
   builder.box(

@@ -1,4 +1,7 @@
-import { IAutoMovieChannel, type IAutoMovieProfile } from "@automovie/interface";
+import {
+  IAutoMovieChannel,
+  type IAutoMovieProfile,
+} from "@automovie/interface";
 
 /**
  * List the semantic node keys required to bind a profile.

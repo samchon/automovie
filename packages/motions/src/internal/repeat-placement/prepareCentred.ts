@@ -1,6 +1,11 @@
-import type { BeneathFrame } from "./BeneathFrame";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
+
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type { BeneathFrame } from "./BeneathFrame";
 import { prepareAim } from "./prepareAim";
 import { prepareBeneathFrame } from "./prepareBeneathFrame";
 

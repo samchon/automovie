@@ -1,13 +1,12 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import type { WornPropDrawAffordance } from "./WornPropDrawAffordance";
-import type { WornPropDrawKind } from "./WornPropDrawKind";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import type { IWornPropDrawPrepareResult } from "./IWornPropDrawPrepareResult";
-import type { WornPropDrawDimension } from "./WornPropDrawDimension";
-import { WORN_PROP_DRAW_UNITS } from "./WORN_PROP_DRAW_UNITS";
 import { WORN_PROP_DRAW_BANDS } from "./WORN_PROP_DRAW_BANDS";
+import { WORN_PROP_DRAW_UNITS } from "./WORN_PROP_DRAW_UNITS";
+import type { WornPropDrawAffordance } from "./WornPropDrawAffordance";
+import type { WornPropDrawDimension } from "./WornPropDrawDimension";
+import type { WornPropDrawKind } from "./WornPropDrawKind";
 
 /**
  * Admit the dimensions for one saved wearable shape.
@@ -30,7 +29,9 @@ export function prepareWornPropDraw<Id extends WornPropDrawAffordance>(
       seed,
       params,
     );
-  const d: Record<WornPropDrawDimension, number> = draw.dimensions(WORN_PROP_DRAW_BANDS[kind]);
+  const d: Record<WornPropDrawDimension, number> = draw.dimensions(
+    WORN_PROP_DRAW_BANDS[kind],
+  );
   const builder: AutoMovieArchetypeBuilder<Id, WornPropDrawDimension> =
     new AutoMovieArchetypeBuilder({
       material: "composite",

@@ -2,10 +2,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { IFloorEntryStart } from "./IFloorEntryStart";
-import { readFloorEntryPosture } from "./readFloorEntryPosture";
 import { isStanding } from "./prepare-floor-entry-reference/isStanding";
 import { referenceFrom } from "./prepare-floor-entry-reference/referenceFrom";
+import { readFloorEntryPosture } from "./readFloorEntryPosture";
 
 /**
  * Where a floor law starts: entered standing, the stance it stands in;
@@ -25,8 +26,7 @@ export function prepareFloorEntryReference(
   over: "hips" | "feet",
   stood: () => IAutoMovieMotionHumanPosture,
 ): IFloorEntryStart {
-  if (isStanding(context, action))
-    return { standing: stood(), entered: null };
+  if (isStanding(context, action)) return { standing: stood(), entered: null };
   const entered: IAutoMovieMotionHumanPosture = readFloorEntryPosture(context);
   return { standing: referenceFrom(context, over, entered), entered };
 }

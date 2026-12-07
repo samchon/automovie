@@ -1,5 +1,14 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMoviePoseRig } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMoviePoseRig,
+} from "@automovie/interface";
+
 import type { IContinued as IPrepareContinueHumanFrameContinued } from "../../frame-composition/prepare-continue-human-frame/IContinued";
 import type { Samples as PrepareContinueHumanFrameSamples } from "../../frame-composition/prepare-continue-human-frame/Samples";
 

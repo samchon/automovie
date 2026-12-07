@@ -1,19 +1,19 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanGaze,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
 import type { IHumanGazeShares } from "./IHumanGazeShares";
+import type { IHumanGazeShift as IShift } from "./IHumanGazeShift";
 import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
 import { prepareHumanGazeSaccade } from "./prepareHumanGazeSaccade";
 import { prepareHumanGazeTurn } from "./prepareHumanGazeTurn";
 import { prepareSplitHumanGaze } from "./prepareSplitHumanGaze";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
-import type { IHumanGazeShift as IShift } from "./IHumanGazeShift";
 
 /**
  * A gaze shift's direction, split and turn times on a posture.

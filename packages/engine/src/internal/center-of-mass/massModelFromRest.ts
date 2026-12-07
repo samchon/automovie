@@ -1,7 +1,21 @@
-import type { AutoMovieHumanoidBone, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { indexResolvedBones } from "../kinematics/indexResolvedBones";
-import { inverse, multiply, normalize, rotateVector } from "../rotation/quaternion";
+import {
+  inverse,
+  multiply,
+  normalize,
+  rotateVector,
+} from "../rotation/quaternion";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import { subtract } from "../vectors/vector3";
 

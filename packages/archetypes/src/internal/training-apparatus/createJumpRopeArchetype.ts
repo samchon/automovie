@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -28,8 +29,16 @@ export function createJumpRopeArchetype(
       params,
     );
   // Each of Rogue's lists, given or picked whole.
-  const cable: IJumpRopeCable = draw.model("cable", params.cable, JUMP_ROPE_CABLES);
-  const handle: IJumpRopeHandle = draw.model("handle", params.handle, JUMP_ROPE_HANDLES);
+  const cable: IJumpRopeCable = draw.model(
+    "cable",
+    params.cable,
+    JUMP_ROPE_CABLES,
+  );
+  const handle: IJumpRopeHandle = draw.model(
+    "handle",
+    params.handle,
+    JUMP_ROPE_HANDLES,
+  );
   const d: Record<AutoMovieArchetypeJumpRope.Dimension, number> = {
     ...draw.dimensions(JUMP_ROPE_BANDS),
     length: cable.figures.length,

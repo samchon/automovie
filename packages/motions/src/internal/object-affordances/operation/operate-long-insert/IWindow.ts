@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * A step window of the base.

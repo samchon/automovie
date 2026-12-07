@@ -90,7 +90,9 @@ export async function auditAlphaSamples(
         sample.offset,
       );
       const observed: string = hashBytes(bytes.subarray(0, bytesRead));
-      const expected: string = hashBytes(await fs.readFile(props.frames[index]!));
+      const expected: string = hashBytes(
+        await fs.readFile(props.frames[index]!),
+      );
       if (observed !== expected) {
         findings.push({
           media: "video",
@@ -187,7 +189,6 @@ function sampleTable(movie: Buffer, track: IMp4Box): ISampleLocation[] {
     );
   return samples;
 }
-
 
 interface IAuditAlphaSamplesProps {
   /**

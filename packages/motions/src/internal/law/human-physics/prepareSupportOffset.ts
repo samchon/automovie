@@ -1,5 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBalance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { SupportOffset as HumanPhysicsSupportOffset } from "./SupportOffset";
 

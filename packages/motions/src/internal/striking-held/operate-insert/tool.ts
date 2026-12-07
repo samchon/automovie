@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanOperateInsert, AutoMovieHumanSide, IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanOperateInsert,
+  IAutoMovieMotionHumanStrikingHeld,
+} from "@automovie/interface";
+
 import { readStrikingHeldTool } from "../readStrikingHeldTool";
 
 /**

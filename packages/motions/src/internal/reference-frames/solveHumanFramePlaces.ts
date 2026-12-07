@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import { solveHumanBehindHeadTurn } from "../body-kinematics/solveHumanBehindHeadTurn";
 import { solveHumanCarryAbduction } from "../body-kinematics/solveHumanCarryAbduction";
+import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 
 /**
  * The solves a frame target's places need, each solved once, in the target's

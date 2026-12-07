@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 

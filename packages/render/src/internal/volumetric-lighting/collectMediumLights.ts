@@ -1,12 +1,13 @@
 import * as THREE from "three";
+
 import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
 import { isLight } from "../three-kinds/isLight";
 import { isPointLight } from "../three-kinds/isPointLight";
 import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
+import type { IMediumLight } from "./IMediumLight";
 import { cubeMediumLightShadow } from "./cubeMediumLightShadow";
 import { flatMediumLightShadow } from "./flatMediumLightShadow";
-import type { IMediumLight } from "./IMediumLight";
 
 /**
  * The scene's lights as the medium's march reads them, in world space, in scene

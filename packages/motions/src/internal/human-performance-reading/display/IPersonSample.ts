@@ -1,4 +1,8 @@
-import type { IAutoMoviePose, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import type { IHumanFrame } from "../IHumanFrame";
 
 /** The selected pose and demanded data sampled for one person. */

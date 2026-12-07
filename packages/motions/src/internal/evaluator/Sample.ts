@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanEvaluator, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanEvaluator,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import type { Near } from "./Near";
 import type { IHumanEvaluated } from "./IHumanEvaluated";
+import type { Near } from "./Near";
 
 export type Sample = (
   t: number,

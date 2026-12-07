@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanHand, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHand,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A straight digit in the hand's kept world rotation. */
 export interface IStraightDigit {

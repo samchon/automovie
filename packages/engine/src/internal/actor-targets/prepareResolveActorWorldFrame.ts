@@ -1,4 +1,11 @@
-import type { IAutoMovieActorContext, IAutoMovieActorWorldFrame, IAutoMovieMotion, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieActorContext,
+  IAutoMovieActorWorldFrame,
+  IAutoMovieMotion,
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { actorContextWorldFrame } from "../actor-synthesis/actorContextWorldFrame";
 import { prepareSampleRoot } from "../keyframes/motionSampling";
@@ -20,21 +27,15 @@ export function prepareResolveActorWorldFrame(
       staged.rotation,
       root.rotation,
     );
-    const forward: IAutoMovieVector3 = rotateVector(
-      rotation,
-      {
-        x: 0,
-        y: 0,
-        z: 1,
-      },
-    );
+    const forward: IAutoMovieVector3 = rotateVector(rotation, {
+      x: 0,
+      y: 0,
+      z: 1,
+    });
     return {
       position: add(
         staged.position,
-        rotateVector(
-          staged.rotation,
-          root.translation,
-        ),
+        rotateVector(staged.rotation, root.translation),
       ),
       rotation,
       facingDeg: (Math.atan2(forward.x, forward.z) * 180) / Math.PI,

@@ -8,7 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFingeredHumanArmClearance } from "../arm-clearance/HumanArmClearance";
-import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
+import { prepareHumanArmPlayed } from "../arm-contact-playback/prepareHumanArmPlayed";
+import { prepareHumanArmPlayedGrasp } from "../arm-contact-playback/prepareHumanArmPlayedGrasp";
+import type { IMotionHumanArmBaseArm } from "../arm-motion-phrases/IMotionHumanArmBaseArm";
+import { motionHumanArmBase } from "../arm-motion-phrases/motionHumanArmBase";
+import { prepareHumanArmObservationLongest } from "../arm-observation/prepareHumanArmObservationLongest";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareAimHumanArms } from "../arm-targeting/prepareAimHumanArms";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
@@ -16,14 +23,7 @@ import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
 import type { IHumanArmPlannedReadsScope } from "./IHumanArmPlannedReadsScope";
-import type { IMotionHumanArmBaseArm } from "../arm-motion-phrases/IMotionHumanArmBaseArm";
-import { motionHumanArmBase } from "../arm-motion-phrases/motionHumanArmBase";
-import { prepareAimHumanArms } from "../arm-targeting/prepareAimHumanArms";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanArmObservationLongest } from "../arm-observation/prepareHumanArmObservationLongest";
-import { prepareHumanArmPlayed } from "../arm-contact-playback/prepareHumanArmPlayed";
-import { prepareHumanArmPlayedGrasp } from "../arm-contact-playback/prepareHumanArmPlayedGrasp";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
+import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
 
 /**
  * The readings of an arms' plan (`AutoMovieMotionHumanArmPlanned.planned`),

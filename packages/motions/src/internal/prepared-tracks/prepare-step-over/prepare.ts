@@ -1,13 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
 
-import type { IClock as IStepOverPathClock } from "../../foot-support/step-over-path/IClock";
-import type { IObstacle as IHumanObstacleObstacle } from "../../obstacle-clearance/human-obstacle/IObstacle";
-import { readObstacle as prepareStepOverReadObstacle } from "./readObstacle";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IPrepared as IStepOverPrepared } from "../../body-kinematics/step-over/IPrepared";
 import { plan as stepOverPlan } from "../../body-kinematics/step-over/plan";
+import type { IClock as IStepOverPathClock } from "../../foot-support/step-over-path/IClock";
+import type { IObstacle as IHumanObstacleObstacle } from "../../obstacle-clearance/human-obstacle/IObstacle";
 import { prepareTracks as prepareStepOverPrepareTracks } from "./prepareTracks";
+import { readObstacle as prepareStepOverReadObstacle } from "./readObstacle";
 
 /** Prepare the authored crossing from the existing obstacle and swing laws. */
 export function prepare<Instant extends string>(
@@ -41,7 +45,10 @@ export function prepare<Instant extends string>(
     leading: { start, end: leadLand },
     trailing: { start: trailLift, end },
   };
-  const obstacle: IHumanObstacleObstacle = prepareStepOverReadObstacle(context, subject);
+  const obstacle: IHumanObstacleObstacle = prepareStepOverReadObstacle(
+    context,
+    subject,
+  );
   const plan: IStepOverPrepared = stepOverPlan(
     {
       ...context,

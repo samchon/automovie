@@ -5,10 +5,11 @@ import type {
   IAutoMovieMotionHumanSword,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareStrikingAdvanceStance } from "../../striking-travel/prepareStrikingAdvanceStance";
-import { readStrikingAdvanceTravel } from "../../striking-travel/readStrikingAdvanceTravel";
+
 import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
 import { readStrikingTargetLine } from "../../striking-target/readStrikingTargetLine";
+import { prepareStrikingAdvanceStance } from "../../striking-travel/prepareStrikingAdvanceStance";
+import { readStrikingAdvanceTravel } from "../../striking-travel/readStrikingAdvanceTravel";
 import { HUMAN_SWORD_REACH } from "./HUMAN_SWORD_REACH";
 
 /**

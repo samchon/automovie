@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { glenoidQuadrupedScapula } from "./glenoidQuadrupedScapula";
 
 import type { IQuadrupedPelvisHip } from "./IQuadrupedPelvisHip";
+import { glenoidQuadrupedScapula } from "./glenoidQuadrupedScapula";
 
 /**
  * The lowest of the hinds' highest root translations at a turn; an
@@ -18,10 +18,7 @@ export function lowestQuadrupedPelvis(
   for (const hip of hips) {
     const at: IAutoMovieVector3 = glenoidQuadrupedScapula(hip.joint, angle);
     const planar: number = Math.sqrt(
-      Math.max(
-        0,
-        (hip.reach.maximum - margin) ** 2 - (hip.goal.x - at.x) ** 2,
-      ),
+      Math.max(0, (hip.reach.maximum - margin) ** 2 - (hip.goal.x - at.x) ** 2),
     );
     const along: number = Math.abs(hip.goal.z - at.z);
     const bound: number =

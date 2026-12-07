@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import type { AutoMovieArchetypeBeerTap } from "../../architecture/AutoMovieArchetypeBeerTap";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeBeerTap } from "../../architecture/AutoMovieArchetypeBeerTap";
 import { BEER_TAP_BANDS } from "./BEER_TAP_BANDS";
 import { BEER_TAP_ESTIMATES as ESTIMATES } from "./BEER_TAP_ESTIMATES";
 import { BEER_TAP_FAUCET as FAUCET } from "./BEER_TAP_FAUCET";
@@ -146,4 +146,3 @@ export function createBeerTap(
   }
   return builder.build(d.mass);
 }
-

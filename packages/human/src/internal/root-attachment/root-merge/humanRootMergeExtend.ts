@@ -1,8 +1,10 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanConicSection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicSection,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanRootMerge } from "../../../generation/AutoMovieHumanRootMerge";
 import { humanConicSectionOffsets } from "../../conic/conic-section/humanConicSectionOffsets";
-
-type IRoot = AutoMovieHumanRootMerge.IRoot;
 
 /**
  * The child carried back along its own path into the parent and closed
@@ -43,6 +45,8 @@ export function humanRootMergeExtend(
     ],
   };
 }
+
+type IRoot = AutoMovieHumanRootMerge.IRoot;
 
 /** Rings a buried end is meshed in. */
 const RINGS: number = 40;

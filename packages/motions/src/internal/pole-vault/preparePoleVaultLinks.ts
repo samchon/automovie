@@ -1,10 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { readPoleVaultHingeFrame } from "./readPoleVaultHingeFrame";
 import type { IGrip } from "./prepare-pole-vault-links/IGrip";
+import { readPoleVaultHingeFrame } from "./readPoleVaultHingeFrame";
 
 /** Prepare the upper material hinge that carries each shaft grip, including unnamed grip positions. */
 export function preparePoleVaultLinks(

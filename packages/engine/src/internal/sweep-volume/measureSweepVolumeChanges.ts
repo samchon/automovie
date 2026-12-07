@@ -15,9 +15,7 @@ export function measureSweepVolumeChanges(
     12 * (2 * SWEEP_VOLUME_STEPS + 1),
   );
   for (let j: number = 0; j <= 2 * SWEEP_VOLUME_STEPS; ++j) {
-    const f: IAutoMovieSweepFrame = surface.frame(
-      j / (2 * SWEEP_VOLUME_STEPS),
-    );
+    const f: IAutoMovieSweepFrame = surface.frame(j / (2 * SWEEP_VOLUME_STEPS));
     frames.set(
       [f.origin, f.x, f.y, f.normal].flatMap(
         (v: IAutoMovieVector3): number[] => [v.x, v.y, v.z],

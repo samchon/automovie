@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanProp, IAutoMovieMotionHumanReach, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISockSample } from "./ISockSample";
 

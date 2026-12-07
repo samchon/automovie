@@ -13,10 +13,7 @@ export function productionFilmFrameForShotTime(
   const frameRate: IAutoMovieProductionFrameRate =
     productionFilmEffectTimelineFrameRate(props.timeline);
   if (props.time < 0) return null;
-  const sourceFrame: number | null = lastFrameAtOrBefore(
-    props.time,
-    frameRate,
-  );
+  const sourceFrame: number | null = lastFrameAtOrBefore(props.time, frameRate);
   if (sourceFrame === null) return null;
   const candidates: IAutoMovieFilmTimelineSegment[] =
     props.timeline.segments.filter(

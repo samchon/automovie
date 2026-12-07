@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
+
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
-import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
 import { prepareFoot } from "./prepareFoot";
+import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
 
 /**
  * A quiet stance's feet from the displayed entry, flattened by rolling about the

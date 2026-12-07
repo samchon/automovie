@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
-
 import { createLadleArchetype } from "../internal/hand-tool-geometry/createLadleArchetype";
 
 /** Constructs a steel ladle proxy with a pinch grip and a rounded bowl contact. */

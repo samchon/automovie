@@ -1,5 +1,8 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanContactWindow, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
 import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance";
 import type { IPlanted as IPickUpAdjustPlanted } from "./IPlanted";

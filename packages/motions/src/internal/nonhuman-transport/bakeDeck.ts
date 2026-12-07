@@ -1,7 +1,15 @@
-import { AutoMovieEngineGravity, AutoMovieEnginePhysicalSimulation } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPrecisionDeck, IAutoMoviePhysicalSimulation, IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
-import { RATE } from "./bakeDeck-operations/RATE";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEnginePhysicalSimulation,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPrecisionDeck,
+  IAutoMoviePhysicalSimulation,
+  IAutoMoviePhysicalSimulationInput,
+} from "@automovie/interface";
+
 import type { ContactSample } from "./bakeDeck-operations/ContactSample";
+import { RATE } from "./bakeDeck-operations/RATE";
 import { placed } from "./bakeDeck-operations/placed";
 
 /**

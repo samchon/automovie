@@ -1,4 +1,8 @@
-import { IAutoMovieVector3, type IAutoMovieReferenceGround } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieReferenceGround,
+} from "@automovie/interface";
+
 import { dot } from "../vectors/vector3/dot";
 import { normalize } from "../vectors/vector3/normalize";
 

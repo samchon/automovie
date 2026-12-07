@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
-import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieCliMotionTakeSource";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { assertMotionTakeDuration } from "./assertMotionTakeDuration";
 import { readMotionTakeHumanInput } from "./readMotionTakeHumanInput";
 import { selectMotionTakePerformance } from "./selectMotionTakePerformance";

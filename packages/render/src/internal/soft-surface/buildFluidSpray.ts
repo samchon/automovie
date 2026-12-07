@@ -1,9 +1,13 @@
-import type { IAutoMovieFluidSpraySample, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFluidSpraySample,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import * as THREE from "three";
-import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+
 import type { IAutoMovieRenderFluidSprayObject } from "../../scene/IAutoMovieRenderFluidSprayObject";
-import { prepareFluidSurfaceAttribute } from "./prepareFluidSurfaceAttribute";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IBuildFluidSprayObjectProps } from "./IBuildFluidSprayObjectProps";
+import { prepareFluidSurfaceAttribute } from "./prepareFluidSurfaceAttribute";
 
 /**
  * Project one engine-derived spray sample into a point cloud.

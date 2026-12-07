@@ -1,8 +1,12 @@
+import type {
+  IAutoMovieCaptureRecord,
+  IAutoMovieRetainedWorldRootComparison,
+} from "@automovie/interface";
+
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { readCaptureComparison as comparison } from "./readCaptureComparison";
 import { readStoredWorldRoot } from "./readStoredWorldRoot";
-import type { IAutoMovieCaptureRecord, IAutoMovieRetainedWorldRootComparison } from "@automovie/interface";
 
 /**
  * Read a complete capture record for a retained world-root comparison.

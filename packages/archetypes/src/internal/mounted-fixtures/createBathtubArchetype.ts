@@ -1,15 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
-
-import { SANITARY_BANDS } from "../plumbing-fixtures/SANITARY_BANDS";
-
-import { installedFixtureDraw } from "./installedFixtureDraw";
-import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
-
-import { bathtubSanitaryConstruction } from "../plumbing-fixtures/bathtubSanitaryConstruction";
-
 import type { AutoMovieArchetypeBathtub } from "../../architecture/AutoMovieArchetypeBathtub";
+import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { SANITARY_BANDS } from "../plumbing-fixtures/SANITARY_BANDS";
+import { bathtubSanitaryConstruction } from "../plumbing-fixtures/bathtubSanitaryConstruction";
+import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
+import { installedFixtureDraw } from "./installedFixtureDraw";
 
 /** A wall-backed bathtub with a front rim and a well floor. */
 export function createBathtubArchetype(

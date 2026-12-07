@@ -1,4 +1,7 @@
-import type { IAutoMovieScript, IAutoMovieScriptNode } from "@automovie/interface";
+import type {
+  IAutoMovieScript,
+  IAutoMovieScriptNode,
+} from "@automovie/interface";
 
 import { screenplayDialogueLines } from "./screenplayDialogueLines";
 import { screenplaySceneSlug } from "./screenplaySceneSlug";

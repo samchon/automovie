@@ -1,6 +1,9 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
-import "../../../generation/AutoMovieHumanF1NativeSites";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanF1NativeLaw,
+} from "@automovie/interface";
 
+import "../../../generation/AutoMovieHumanF1NativeSites";
 
 /**
  * Independent dimensionless depth/breadth ratios; the caller owns positive

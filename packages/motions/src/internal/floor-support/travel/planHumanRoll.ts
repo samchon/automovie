@@ -10,18 +10,18 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
-import {
-  prepareHumanFramePoint,
-} from "../../reference-frames/prepareHumanFramePoint";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import {
   prepareHumanShapeBlend,
 } from "../../pose-shape-blend/prepareHumanShapeBlend";
-import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
+import {
+  prepareHumanFramePoint,
+} from "../../reference-frames/prepareHumanFramePoint";
+import { prepareFloorEntryFeetCheck } from "../prepareFloorEntryFeetCheck";
 import { HUMAN_ROLL_SAMPLES } from "./HUMAN_ROLL_SAMPLES";
 import { HUMAN_ROLL_TUCK } from "./HUMAN_ROLL_TUCK";
-import { prepareFloorEntryFeetCheck } from "../prepareFloorEntryFeetCheck";
-import { prepareHeight } from "./prepareHeight";
 import { prepareAnkleMid } from "./prepareAnkleMid";
+import { prepareHeight } from "./prepareHeight";
 
 /**
  * Plan a roll.

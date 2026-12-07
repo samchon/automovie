@@ -1,4 +1,5 @@
 import type { IAutoMovieSubdivisionVertexMask } from "@automovie/interface";
+
 import { subdivisionEdgeSmoothness } from "../subdivision-refinement/subdivisionEdgeSmoothness";
 import { subdivisionVertexMask } from "../subdivision-refinement/subdivisionVertexMask";
 import type { SubdivisionRingPoints } from "./SubdivisionRingPoints";

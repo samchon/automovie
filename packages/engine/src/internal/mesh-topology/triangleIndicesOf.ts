@@ -1,4 +1,5 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
+
 import { validateTriangleIndices } from "./validateTriangleIndices";
 
 /**

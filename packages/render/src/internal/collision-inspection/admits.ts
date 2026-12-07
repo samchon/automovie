@@ -1,7 +1,8 @@
 import * as THREE from "three";
+
+import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
 import { isFormationCycleMaterial } from "../formation-instancing/isFormationCycleMaterial";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
-import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
 
 /**
  * Admit stock surfaces drawn by the default program, or by the formation cycle

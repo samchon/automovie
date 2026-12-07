@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import type { IAutoMovieRenderViewerSnapshot } from "../../scene/IAutoMovieRenderViewerSnapshot";
 import type { IAutoMovieRenderViewerSnapshotOptions } from "../../scene/IAutoMovieRenderViewerSnapshotOptions";
 import type { IAutoMovieRenderViewerSnapshotRenderer } from "../../scene/IAutoMovieRenderViewerSnapshotRenderer";

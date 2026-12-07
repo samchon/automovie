@@ -4,8 +4,8 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { validateSurfaceHeightRule } from "./validateSurfaceHeightRule";
 import { MIN_RAMP_AXIS } from "./MIN_RAMP_AXIS";
+import { validateSurfaceHeightRule } from "./validateSurfaceHeightRule";
 
 /**
  * Require exactly one height rule or anchor/rampTo statement and check a nondegenerate
@@ -41,11 +41,7 @@ export function validateSurfaceGround(
         "a surface states its ground once: carry either a height rule or the anchor/rampTo pair, not both",
         surface.height,
       );
-    validateSurfaceHeightRule(
-      surface.height,
-      `${path}.height`,
-      collector,
-    );
+    validateSurfaceHeightRule(surface.height, `${path}.height`, collector);
     return;
   }
   if (surface.anchor === undefined) {

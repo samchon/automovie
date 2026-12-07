@@ -1,4 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyRoots, IAutoMovieHumanLoftApertureConstruction, IAutoMovieHumanLoftMesh, IAutoMovieHumanSurfaceAppendage, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyRoots,
+  IAutoMovieHumanLoftApertureConstruction,
+  IAutoMovieHumanLoftMesh,
+  IAutoMovieHumanSurfaceAppendage,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 import { humanBodyRootsBeyond } from "../internal/root-attachment/body-roots/humanBodyRootsBeyond";
 import { humanBodyRootsInside } from "../internal/root-attachment/body-roots/humanBodyRootsInside";

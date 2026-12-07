@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanMeeting, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * One partner's hand in the clasp.

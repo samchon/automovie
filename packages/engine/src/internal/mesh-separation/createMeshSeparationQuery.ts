@@ -2,6 +2,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshSeparationQuery,
 } from "@automovie/interface";
+
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { buildMeshSeparationQuery } from "./buildMeshSeparationQuery";
 

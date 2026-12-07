@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicalProp } from "../physics/AutoMovieEnginePhysicalProp";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { footholdFind } from "../internal/motion-foothold/footholdFind";
 import { footholdPrepareSlide } from "../internal/motion-foothold/footholdPrepareSlide";
+import { AutoMovieEnginePhysicalProp } from "../physics/AutoMovieEnginePhysicalProp";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * Admit a sole against a terrain patch and prepare its slip.

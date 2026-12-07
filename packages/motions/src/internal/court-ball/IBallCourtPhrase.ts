@@ -1,5 +1,3 @@
-
-
 /** The preparation and attack lengths in seconds. */
 export interface IBallCourtPhrase {
   /**

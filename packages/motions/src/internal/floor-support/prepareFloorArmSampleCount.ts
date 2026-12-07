@@ -1,9 +1,10 @@
-import { prepareSamples } from "./prepareSamples";
-import { reaches } from "./reaches";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
+import { prepareSamples } from "./prepareSamples";
+import { reaches } from "./reaches";
 
 /**
  * The evenly spaced shares of a blend between two postures a reading keeps

@@ -1,11 +1,10 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
-import { BOAT_RECIPE_LOCK } from "./BOAT_RECIPE_LOCK";
-
-import type { IBoatOarsGeometry } from "./IBoatOarsGeometry";
+import { BOAT_OARS_CLEAR } from "./BOAT_OARS_CLEAR";
 import { BOAT_OARS_INBOARD } from "./BOAT_OARS_INBOARD";
 import { BOAT_OARS_RATIO } from "./BOAT_OARS_RATIO";
-import { BOAT_OARS_CLEAR } from "./BOAT_OARS_CLEAR";
+import { BOAT_RECIPE_LOCK } from "./BOAT_RECIPE_LOCK";
+import type { IBoatOarsGeometry } from "./IBoatOarsGeometry";
 
 /**
  * An oar's measures and its lift's angles for a rowboat's dimensions.

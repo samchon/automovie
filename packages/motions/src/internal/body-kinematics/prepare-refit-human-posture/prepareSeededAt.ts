@@ -7,11 +7,12 @@ import type {
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { SeededAt } from "./SeededAt";
+
 import { humanLimbChain } from "../../limb-chain-placement/humanLimbChain";
 import { prepareFitHumanLimbContact } from "../../limb-chain-placement/prepareFitHumanLimbContact";
 import { prepareHumanLimbAt } from "../../limb-chain-placement/prepareHumanLimbAt";
 import { prepareHumanLimbFit } from "../../limb-chain-placement/prepareHumanLimbFit";
+import type { SeededAt } from "./SeededAt";
 
 /**
  * A seeded limb placed in closed form at its goal (`prepareHumanLimbAt`). A goal

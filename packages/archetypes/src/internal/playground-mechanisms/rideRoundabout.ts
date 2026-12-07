@@ -1,12 +1,12 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
+import type { AutoMovieArchetypeRoundaboutRide } from "../../architecture/AutoMovieArchetypeRoundaboutRide";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeRoundaboutRide } from "../../architecture/AutoMovieArchetypeRoundaboutRide";
+import { UP } from "../world-axes/UP";
 import { ROUNDABOUT_RATE } from "./ROUNDABOUT_RATE";
 import { UNIT_SCALE } from "./UNIT_SCALE";
-import { UP } from "../world-axes/UP";
 
 /**
  * A roundabout turned by a pusher on the ride's clock: the disc model

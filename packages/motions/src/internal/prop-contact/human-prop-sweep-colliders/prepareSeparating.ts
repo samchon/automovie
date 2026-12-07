@@ -1,4 +1,8 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieResolveContactEvents } from "@automovie/interface";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieResolveContactEvents,
+} from "@automovie/interface";
 
 import type { Surface as HumanPropSweepCollidersSurface } from "./Surface";
 import { departed as humanPropSweepCollidersDeparted } from "./departed";

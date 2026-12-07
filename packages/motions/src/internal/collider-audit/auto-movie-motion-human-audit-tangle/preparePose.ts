@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieMotionHumanAuditTangle } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditTangle,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import type { IAutoMovieMotionHumanAuditExemption } from "../../human-motion-verdict/IAutoMovieMotionHumanAuditExemption";
-
-import { prepareWithin as autoMovieMotionHumanAuditTangleMarginPrepareWithin } from "../auto-movie-motion-human-audit-tangle-margin/prepareWithin";
 import type { IReading as IAutoMovieMotionHumanAuditTangleMarginReading } from "../auto-movie-motion-human-audit-tangle-margin/IReading";
+import { prepareWithin as autoMovieMotionHumanAuditTangleMarginPrepareWithin } from "../auto-movie-motion-human-audit-tangle-margin/prepareWithin";
 
 /**
  * Prepare every pair of segments that pass into each other in one pose.
@@ -22,10 +26,7 @@ export function preparePose(
 ) => IAutoMovieMotionHumanAuditTangle.IPair[] {
   const within: ReturnType<
     typeof autoMovieMotionHumanAuditTangleMarginPrepareWithin
-  > = autoMovieMotionHumanAuditTangleMarginPrepareWithin(
-    body.tangle,
-    exempt,
-  );
+  > = autoMovieMotionHumanAuditTangleMarginPrepareWithin(body.tangle, exempt);
   const holds: readonly boolean[] = exempt.map((): boolean => true);
   const place: ReturnType<typeof prepareHumanColliderPlacement> =
     prepareHumanColliderPlacement(body);

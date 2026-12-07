@@ -1,8 +1,8 @@
+import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
+import "../../architecture/AutoMovieArchetypeTap";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
-import "../../architecture/AutoMovieArchetypeTap";
 import { SANITARY_ADA } from "./SANITARY_ADA";
 import { SANITARY_BATH } from "./SANITARY_BATH";
 import { SANITARY_HIGHLINE } from "./SANITARY_HIGHLINE";
@@ -31,21 +31,9 @@ export const SANITARY_BANDS: Readonly<
     ),
     width: AutoMovieArchetypeBand.metres(0.54, 0.54, SANITARY_KINGSTON),
     depth: AutoMovieArchetypeBand.metres(0.46, 0.46, SANITARY_KINGSTON),
-    bowlWidth: AutoMovieArchetypeBand.metres(
-      0.406,
-      0.406,
-      SANITARY_KINGSTON,
-    ),
-    bowlDepth: AutoMovieArchetypeBand.metres(
-      0.254,
-      0.254,
-      SANITARY_KINGSTON,
-    ),
-    basinDepth: AutoMovieArchetypeBand.metres(
-      0.257,
-      0.257,
-      SANITARY_KINGSTON,
-    ),
+    bowlWidth: AutoMovieArchetypeBand.metres(0.406, 0.406, SANITARY_KINGSTON),
+    bowlDepth: AutoMovieArchetypeBand.metres(0.254, 0.254, SANITARY_KINGSTON),
+    basinDepth: AutoMovieArchetypeBand.metres(0.257, 0.257, SANITARY_KINGSTON),
     ...SANITARY_TAP,
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -61,37 +49,17 @@ export const SANITARY_BANDS: Readonly<
       0.485,
       `${SANITARY_ADA} 604.4, the seat 17 to 19 in (430 to 485 mm) above the floor`,
     ),
-    length: AutoMovieArchetypeBand.metres(
-      0.756,
-      0.756,
-      SANITARY_HIGHLINE,
-    ),
-    seatDepth: AutoMovieArchetypeBand.metres(
-      0.422,
-      0.422,
-      SANITARY_HIGHLINE,
-    ),
+    length: AutoMovieArchetypeBand.metres(0.756, 0.756, SANITARY_HIGHLINE),
+    seatDepth: AutoMovieArchetypeBand.metres(0.422, 0.422, SANITARY_HIGHLINE),
     width: AutoMovieArchetypeBand.metres(
       0.432,
       0.432,
       "American Standard Cadet 3 elongated, nominal 724 x 432 x 768 mm, as a search result gives it; not read",
       true,
     ),
-    tankWidth: AutoMovieArchetypeBand.metres(
-      0.46,
-      0.46,
-      SANITARY_HIGHLINE,
-    ),
-    tankDepth: AutoMovieArchetypeBand.metres(
-      0.219,
-      0.219,
-      SANITARY_HIGHLINE,
-    ),
-    tankTop: AutoMovieArchetypeBand.metres(
-      0.794,
-      0.794,
-      SANITARY_HIGHLINE,
-    ),
+    tankWidth: AutoMovieArchetypeBand.metres(0.46, 0.46, SANITARY_HIGHLINE),
+    tankDepth: AutoMovieArchetypeBand.metres(0.219, 0.219, SANITARY_HIGHLINE),
+    tankTop: AutoMovieArchetypeBand.metres(0.794, 0.794, SANITARY_HIGHLINE),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       30,
@@ -117,21 +85,9 @@ export const SANITARY_BANDS: Readonly<
       `${SANITARY_PRINCETON} (30 in), to ${SANITARY_BATH} (30-1/4 in)`,
       true,
     ),
-    wellLength: AutoMovieArchetypeBand.metres(
-      1.238,
-      1.238,
-      SANITARY_BATH,
-    ),
-    wellWidth: AutoMovieArchetypeBand.metres(
-      0.491,
-      0.491,
-      SANITARY_BATH,
-    ),
-    waterDepth: AutoMovieArchetypeBand.metres(
-      0.229,
-      0.229,
-      SANITARY_BATH,
-    ),
+    wellLength: AutoMovieArchetypeBand.metres(1.238, 1.238, SANITARY_BATH),
+    wellWidth: AutoMovieArchetypeBand.metres(0.491, 0.491, SANITARY_BATH),
+    waterDepth: AutoMovieArchetypeBand.metres(0.229, 0.229, SANITARY_BATH),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       50,

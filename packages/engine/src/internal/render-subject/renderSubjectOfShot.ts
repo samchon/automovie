@@ -1,4 +1,7 @@
-import type { IAutoMovieRenderSubject, IAutoMovieRenderSubjectOfShot } from "@automovie/interface";
+import type {
+  IAutoMovieRenderSubject,
+  IAutoMovieRenderSubjectOfShot,
+} from "@automovie/interface";
 
 export function renderSubjectOfShot(
   props: IAutoMovieRenderSubjectOfShot.IProps,

@@ -1,7 +1,7 @@
 import { AutoMovieEngineHandAnthropometry } from "@automovie/engine";
 import type { IAutoMovieHandAnthropometry } from "@automovie/interface";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IDrinkwareFingerLoop } from "./IDrinkwareFingerLoop";
 import { fingerLoopDepth } from "./fingerLoopDepth";
 

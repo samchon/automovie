@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createChopsticksArchetype } from "../internal/handheld-accessories/createChopsticksArchetype";
 
 /** Constructs a fixed lower chopstick and one hinged upper chopstick. */

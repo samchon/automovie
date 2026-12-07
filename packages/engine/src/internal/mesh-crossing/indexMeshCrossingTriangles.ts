@@ -10,9 +10,6 @@ export function indexMeshCrossingTriangles(
 ): IMeshCrossingTriangle[] {
   return readMeshCrossingTriangles(
     mesh.positions,
-    triangleIndicesOf(
-      mesh,
-      "Mesh crossings (complete triangle buffers)",
-    ),
+    triangleIndicesOf(mesh, "Mesh crossings (complete triangle buffers)"),
   );
 }

@@ -1,13 +1,17 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1SegmentLengths, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
-import { HUMAN_F1_CENTRES_ANCHORS } from "./HUMAN_F1_CENTRES_ANCHORS";
-import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
+
 import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "../../calibration/f1-segment-lengths/HUMAN_F1_SEGMENT_LENGTHS_F1";
-import { humanF1CentresJoint } from "./humanF1CentresJoint";
-import { humanF1CentresPlaced } from "./humanF1CentresPlaced";
 import { humanF1SegmentLengthsLocal } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsLocal";
 import { humanF1TrunkLengthLocal } from "../../trunk/f1-trunk-length/humanF1TrunkLengthLocal";
-
+import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
+import { HUMAN_F1_CENTRES_ANCHORS } from "./HUMAN_F1_CENTRES_ANCHORS";
+import { humanF1CentresJoint } from "./humanF1CentresJoint";
+import { humanF1CentresPlaced } from "./humanF1CentresPlaced";
 
 /**
  * A stored point's local coordinates at a person: spread or scaled with its segment (`AutoMovieHumanF1SegmentLengths.local`), then, for
@@ -22,10 +26,7 @@ import { humanF1TrunkLengthLocal } from "../../trunk/f1-trunk-length/humanF1Trun
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the stored triple or one new triple.
  */
 export function humanF1CentresLocal(name: string, fields: IAutoMovieHumanF1SegmentLengths.IFields = HUMAN_F1_SEGMENT_LENGTHS_F1, chain: readonly IAutoMovieHumanSegmentJoint[] = HUMAN_F1_PLACING_CHAIN): AutoMovieVector3Tuple {
-  const base: AutoMovieVector3Tuple = humanF1SegmentLengthsLocal(
-    fields,
-    name,
-  );
+  const base: AutoMovieVector3Tuple = humanF1SegmentLengthsLocal(fields, name);
   const anchor: string | undefined = HUMAN_F1_CENTRES_ANCHORS[name];
   if (anchor === undefined) return humanF1CentresPlaced(name).frame === "thorax" ? humanF1TrunkLengthLocal(name, base, chain) : base;
   const [own, stored]: IAutoMovieHumanSegmentJoint[] = [

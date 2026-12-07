@@ -49,7 +49,9 @@ export function readGroupContactMargin(
     : ranges.map(({ start, end, bounds }) => ({
         start,
         end,
-        bounds: bounds === undefined ? undefined : finiteHumanGroupBounds(translateHumanGroupBounds(bounds, offset)),
+        bounds: bounds === undefined
+          ? undefined
+          : finiteHumanGroupBounds(translateHumanGroupBounds(bounds, offset)),
       }));
   const separation: number = edges.length === 0 ? 0 : site;
   for (const x of left.shapes) {

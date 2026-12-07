@@ -1,5 +1,11 @@
 import { AutoMovieEngineViewAxisJet } from "@automovie/engine";
-import type { IAutoMovieConstructionOutlineParameter, IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
 import { humanPathRunsIdentity } from "../path-runs/humanPathRunsIdentity";
 

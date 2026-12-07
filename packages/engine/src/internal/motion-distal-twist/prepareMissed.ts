@@ -1,10 +1,14 @@
-import type { IAutoMovieQuaternion, IAutoMoviePrepareJointRotationProjection, IAutoMovieJointPose } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMoviePrepareJointRotationProjection,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { IAutoMovieEngineMotionJointProjectionReader } from "../../motion/IAutoMovieEngineMotionJointProjectionReader";
-
-import type { PairReader } from "./PairReader";
 import type { IMiss } from "./IMiss";
+import type { PairReader } from "./PairReader";
 
 /**
  * Prepare how far the effector, clamped to its range, shows a local demand, and

@@ -6,12 +6,12 @@ import {
   type IAutoMoviePassageBlockage,
 } from "@automovie/interface";
 
-import { resolveBuiltElementRestMatrices } from "../built-element-transforms/resolveBuiltElementRestMatrices";
-import { unionSubjectBoxes } from "../shot-framing/unionSubjectBoxes";
 import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
+import { resolveBuiltElementRestMatrices } from "../built-element-transforms/resolveBuiltElementRestMatrices";
+import { placedPartBoxes } from "../built-placement/placedPartBoxes";
+import { unionSubjectBoxes } from "../shot-framing/unionSubjectBoxes";
 import type { IPropPassage } from "./IPropPassage";
 import { connectorCorridors } from "./connectorCorridors";
-import { placedPartBoxes } from "../built-placement/placedPartBoxes";
 
 /**
  * Prepare world passage bounds once and return a read-only intrusion query.

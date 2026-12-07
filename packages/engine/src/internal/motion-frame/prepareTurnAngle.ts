@@ -1,5 +1,4 @@
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-
 import type { IPreparedTurn } from "./IPreparedTurn";
 
 /** Prepare the angle independently of the axis through the timed endpoints. */

@@ -4,12 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { boxCorners } from "../vectors/vector3";
 import { BOX_EDGES } from "./BOX_EDGES";
 import { frustumCorners } from "./frustumCorners";
 import { localSegmentMeetsPerspectiveFrustum } from "./localSegmentMeetsPerspectiveFrustum";
 import { prepareCameraLocal } from "./prepareCameraLocal";
 import { segmentMeetsBox } from "./segmentMeetsBox";
-import { boxCorners } from "../vectors/vector3";
 
 /**
  * Clip both sets of edges, visiting the box's viewing depths before clipping

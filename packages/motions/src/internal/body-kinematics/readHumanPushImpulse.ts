@@ -15,13 +15,14 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
+import { prepareWithin as humanForcePrepareWithin } from "../force-exchange/human-force/prepareWithin";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import {
   prepareAssembleHumanPosture,
 } from "./prepareAssembleHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
-import { prepareWithin as humanForcePrepareWithin } from "../force-exchange/human-force/prepareWithin";
 
 /** Integrate the admitted pushes once while preparing a reaction. */
 export function readHumanPushImpulse(

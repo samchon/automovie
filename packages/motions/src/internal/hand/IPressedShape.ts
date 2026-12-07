@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /** A hand shape and the angles it holds. */
 export interface IPressedShape {

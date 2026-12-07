@@ -3,6 +3,7 @@ import type {
   IAutoMovieTravelMotion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { compose } from "../matrix/matrix4/compose";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { normalize } from "../vectors/vector3/normalize";
@@ -31,10 +32,7 @@ export function travelDelta(motion: IAutoMovieTravelMotion, value: number): numb
   // Turning about a pivot is a turn about the origin plus the offset that puts
   // the pivot back where it was.
   return compose(
-    subtract(
-      motion.pivot,
-      rotateVector(rotation, motion.pivot),
-    ),
+    subtract(motion.pivot, rotateVector(rotation, motion.pivot)),
     rotation,
     unit,
   );

@@ -1,6 +1,7 @@
 import type { IAutoMovieMark, IAutoMovieVector3 } from "@automovie/interface";
-import { HALF_SIDE_METRES } from "./HALF_SIDE_METRES";
+
 import { EDGES } from "./EDGES";
+import { HALF_SIDE_METRES } from "./HALF_SIDE_METRES";
 
 /**
  * Rewrite a cube's segment coordinates in place around a new centre.

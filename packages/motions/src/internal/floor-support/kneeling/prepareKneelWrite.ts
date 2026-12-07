@@ -16,25 +16,25 @@ import {
 import {
   prepareLowerHumanPosture,
 } from "../../body-kinematics/prepareLowerHumanPosture";
-import { prepareHumanTrunkPoseTip } from "../../trunk-pose/prepareHumanTrunkPoseTip";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../pool-transitions/prepareLiveHumanLegGoal";
-import { prepareKneelLean } from "./prepareKneelLean";
+import { prepareHumanTrunkPoseTip } from "../../trunk-pose/prepareHumanTrunkPoseTip";
 import type { IKneelFootKey } from "./IKneelFootKey";
-import { isKneelFootStill } from "./isKneelFootStill";
+import type { IKneelLanding } from "./IKneelLanding";
 import type { IKneelLiftedFoot } from "./IKneelLiftedFoot";
 import type { IKneelPhase } from "./IKneelPhase";
 import type { IKneelWriteScope } from "./IKneelWriteScope";
-import type { IKneelLanding } from "./IKneelLanding";
 import type { KneelFootTrajectory } from "./KneelFootTrajectory";
 import type { KneelWriter } from "./KneelWriter";
-import { kneelFootDeparture } from "./kneelFootDeparture";
+import { isKneelFootStill } from "./isKneelFootStill";
 import { kneelFootArrival } from "./kneelFootArrival";
+import { kneelFootDeparture } from "./kneelFootDeparture";
+import type { IKneelWriteFrame } from "./prepare-kneel-write/IKneelWriteFrame";
+import type { ITransition } from "./prepare-kneel-write/ITransition";
+import { prepareKneelLean } from "./prepareKneelLean";
 import { prepareKneelLiftedFoot } from "./prepareKneelLiftedFoot";
 import type { prepareKneelPhases } from "./prepareKneelPhases";
-import type { ITransition } from "./prepare-kneel-write/ITransition";
-import type { IKneelWriteFrame } from "./prepare-kneel-write/IKneelWriteFrame";
 
 /**
  * A kneel's body at a second (`kneel.plan`): while it stands on its feet the

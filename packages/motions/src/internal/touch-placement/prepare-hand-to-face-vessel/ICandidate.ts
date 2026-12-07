@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanTouchEffector } from "@automovie/interface";
+
 import { prepareHumanTouchDrinkDrinking } from "../drinking/prepareHumanTouchDrinkDrinking";
 
 /**

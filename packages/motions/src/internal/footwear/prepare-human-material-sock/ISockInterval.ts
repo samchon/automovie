@@ -1,4 +1,3 @@
-
 import type { ISockSample } from "./ISockSample";
 
 /** One cloth interval and the displayed seconds it reads. */

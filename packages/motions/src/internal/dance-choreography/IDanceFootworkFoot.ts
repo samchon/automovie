@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
 /**

@@ -1,16 +1,14 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../equestrian/prepareHipJoints";
 import type { IAnkleRidePedalFootTurn } from "../../bicycle-transfers/IAnkleRidePedalFootTurn";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { prepareHipJoints } from "../equestrian/prepareHipJoints";
 import type { IPlaceRideFeetReach } from "./IPlaceRideFeetReach";
 import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";
 

@@ -1,16 +1,21 @@
-import type { IAutoMovieFootfallPattern, IAutoMoviePhysicalSupportPatch, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFootfallPattern,
+  IAutoMoviePhysicalSupportPatch,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
+import { prepareConvexHull2D } from "../convex-hull/hullQueries";
+import { add, dot, scale as scaleVector3 } from "../vectors/vector3";
+import type { IPhysicalBalanceStepCandidate } from "./IPhysicalBalanceStepCandidate";
 import { PHYSICAL_BALANCE_MAXIMUM_PASSES } from "./PHYSICAL_BALANCE_MAXIMUM_PASSES";
 import { PHYSICAL_BALANCE_SETTLED_DISTANCE } from "./PHYSICAL_BALANCE_SETTLED_DISTANCE";
-import type { IPhysicalBalanceStepCandidate } from "./IPhysicalBalanceStepCandidate";
-import { searchPhysicalBalanceStep } from "./searchPhysicalBalanceStep";
-import { add, dot, scale as scaleVector3 } from "../vectors/vector3";
-import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { preparePhysicalBalanceDiverge } from "./preparePhysicalBalanceDiverge";
 import { preparePhysicalBalanceExcess } from "./preparePhysicalBalanceExcess";
 import { preparePhysicalBalanceHeld } from "./preparePhysicalBalanceHeld";
 import { preparePhysicalBalanceSwing } from "./preparePhysicalBalanceSwing";
 import { preparePhysicalBalanceUntil } from "./preparePhysicalBalanceUntil";
+import { searchPhysicalBalanceStep } from "./searchPhysicalBalanceStep";
 
 /** Prepare a limb's constrained landing and check whether the new support can capture. */
 
@@ -51,9 +56,7 @@ export function preparePhysicalBalanceStepCandidate(
       z: support.position.z - centroid.z,
     };
     const along: number =
-      denominator > 0
-        ? dot(offset, direction) / denominator
-        : 0;
+      denominator > 0 ? dot(offset, direction) / denominator : 0;
     // The remaining supports hold the centre of pressure on their
     // shrunken outline, at its point nearest the capture point, while this
     // limb swings; the capture point diverges from it by e^(omega t) (Hof
@@ -104,13 +107,8 @@ export function preparePhysicalBalanceStepCandidate(
         ]),
       );
     }
-    const stillExcess = preparePhysicalBalanceExcess(
-      after(support.position),
-    );
-    const diverge = preparePhysicalBalanceDiverge(
-      capturePoint,
-      holding,
-    );
+    const stillExcess = preparePhysicalBalanceExcess(after(support.position));
+    const diverge = preparePhysicalBalanceDiverge(capturePoint, holding);
     // The step puts the foot's middle on the capture point at landing,
     // the limb kept on its own side so it never crosses over: stopping
     // puts the centre of pressure on the capture point (Koolen et al.,

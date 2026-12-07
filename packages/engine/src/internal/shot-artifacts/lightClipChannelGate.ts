@@ -8,8 +8,8 @@ import type {
 
 import { animatedLightProperties } from "../animation-channels/animatedLightProperties";
 import { parseAnimationLightPointer } from "../animation-channels/light-pointers/parseAnimationLightPointer";
-import { pushViolation } from "../validation-shared/pushViolation";
 import { withArticle } from "../text-phrasing/withArticle";
+import { pushViolation } from "../validation-shared/pushViolation";
 
 /**
  * Create a gate for canonical light pointers and shared property value types,

@@ -1,4 +1,8 @@
-import { IAutoMovieProfileBinding, AutoMovieHumanoidBone, type IAutoMovieViolationCollector } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieProfileBinding,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
 
 export function validateBinding(
   label: "sourceBinding" | "targetBinding",

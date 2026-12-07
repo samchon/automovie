@@ -1,24 +1,27 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
+import type { IMassLocal } from "./IMassLocal";
+import { MASS_AXES } from "./MASS_AXES";
+import type { MassAxis } from "./MassAxis";
+import { contributionsMass } from "./contributionsMass";
+import { finishArchetypeMassRecord } from "./finishArchetypeMassRecord";
+import { localMassArchetype } from "./localMassArchetype";
+import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
 import { normalizationArchetypeMassArithmetic } from "./normalizationArchetypeMassArithmetic";
 import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
 import { vectorMeanArchetypeMassArithmetic } from "./vectorMeanArchetypeMassArithmetic";
-import { weightedProductArchetypeMassArithmetic } from "./weightedProductArchetypeMassArithmetic";
-import { localMassArchetype } from "./localMassArchetype";
-import { finishArchetypeMassRecord } from "./finishArchetypeMassRecord";
-import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
-import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
-
-import type { IMassLocal } from "./IMassLocal";
 import { weightOfMass } from "./weightOfMass";
-import { contributionsMass } from "./contributionsMass";
-import type { MassAxis } from "./MassAxis";
-import { MASS_AXES } from "./MASS_AXES";
+import { weightedProductArchetypeMassArithmetic } from "./weightedProductArchetypeMassArithmetic";
 
 /** The mass properties of parts under a total mass. */
 export function ofMassArchetype(
@@ -76,9 +79,7 @@ export function ofMassArchetype(
       unit: solid.unit,
     });
   }
-  const weights: number[] = solids.map(
-    (solid: ISolid): number => solid.share,
-  );
+  const weights: number[] = solids.map((solid: ISolid): number => solid.share);
   const normalized: IOfNormalized =
     normalizationArchetypeMassArithmetic(weights);
   const centre: IAutoMovieVector3 = vectorMeanArchetypeMassArithmetic(

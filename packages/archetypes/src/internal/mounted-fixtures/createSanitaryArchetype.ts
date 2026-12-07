@@ -1,6 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { SANITARY_PRODUCERS } from "./SANITARY_PRODUCERS";
 
 /** Read a saved sanitary recipe and call the corresponding fixed producer. */

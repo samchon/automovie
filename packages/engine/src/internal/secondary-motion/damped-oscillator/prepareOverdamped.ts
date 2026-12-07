@@ -1,8 +1,8 @@
-import type { IPrepare } from "./IPrepare";
-import { prepareOverdampedDrive } from "./prepareOverdampedDrive";
 import type { IOverdampedResponse } from "./IOverdampedResponse";
+import type { IPrepare } from "./IPrepare";
 import type { IState as IDampedOscillatorState } from "./IState";
 import { assemble } from "./assemble";
+import { prepareOverdampedDrive } from "./prepareOverdampedDrive";
 
 /**
  * Bind the two real decay rates and the impulse response and its integrals.

@@ -1,16 +1,24 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieHit, IAutoMovieProjectileFlight, IAutoMovieVector3, IAutoMovieResolveContactEvents } from "@automovie/interface";
+import type {
+  IAutoMovieHit,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFlight,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareResolveContactEvents } from "../continuous-contact/prepareResolveContactEvents";
 import type { IBallisticProjectileKinematics } from "../projectile-flight/IBallisticProjectileKinematics";
 import type { IProjectileDragSearch } from "../projectile-flight/IProjectileDragSearch";
 import { prepareBallisticProjectileKinematics } from "../projectile-flight/prepareBallisticProjectileKinematics";
 import { prepareProjectileDragFlight } from "../projectile-flight/prepareProjectileDragFlight";
 import { prepareProjectileDragSearch } from "../projectile-flight/prepareProjectileDragSearch";
-import { prepareProjectileContactSpeed } from "./prepareProjectileContactSpeed";
-import { readProjectileContactStep } from "./readProjectileContactStep";
-import { prepareResolveContactEvents } from "../continuous-contact/prepareResolveContactEvents";
 import type { IFirstProjectileContactPlaneCollider } from "./IFirstProjectileContactPlaneCollider";
 import { firstFixedRoundContact } from "./firstFixedRoundContact";
 import { preparePlaneFirstContact } from "./preparePlaneFirstContact";
 import { prepareProjectileContactFrame } from "./prepareProjectileContactFrame";
+import { prepareProjectileContactSpeed } from "./prepareProjectileContactSpeed";
+import { readProjectileContactStep } from "./readProjectileContactStep";
 
 /** Resolve the first contact on the flight and retain its prepared prefix when requested. */
 export function findFirstProjectileContact(

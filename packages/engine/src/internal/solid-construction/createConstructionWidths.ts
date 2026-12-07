@@ -20,7 +20,12 @@ export function createConstructionWidths(
     return createConstructionWidthsFailure("a station width is the part's only, never the host's");
   if (part.type === "station" && !phase)
     return createConstructionWidthsFailure("a station width needs the phase parameter");
-  const hostLaw: IAutoMovieResult<CreateConstructionWidthsWidthLaw> = createConstructionWidthsLaw(host, "host", true, curve);
+  const hostLaw: IAutoMovieResult<CreateConstructionWidthsWidthLaw> = createConstructionWidthsLaw(
+    host,
+    "host",
+    true,
+    curve,
+  );
   if (!hostLaw.success) return hostLaw;
   if (part.type === "station")
     return {

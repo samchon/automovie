@@ -1,8 +1,8 @@
-import type { IHumanArmKnotReading } from "./IHumanArmKnotReading";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../posture-curves/IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "../../posture-curves/humanMinimumJerkSplineDerivatives";
 import { prepareHumanLastAtOrBelow } from "../../posture-curves/prepareHumanLastAtOrBelow";
 import { prepareHumanMinimumJerkSplineQuintic } from "../../posture-curves/prepareHumanMinimumJerkSplineQuintic";
+import type { IHumanArmKnotReading } from "./IHumanArmKnotReading";
 
 /**
  * Bind a solved trajectory's waypoint seconds and coordinate rows: the

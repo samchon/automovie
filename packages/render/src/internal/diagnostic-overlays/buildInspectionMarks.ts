@@ -1,15 +1,16 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
-import { createInspectionDots } from "./createInspectionDots";
+
 import type { IAutoMovieRenderInspectionMarkSet } from "../../scene/IAutoMovieRenderInspectionMarkSet";
 import type { IAutoMovieRenderInspectionOverlay } from "../../scene/IAutoMovieRenderInspectionOverlay";
-import { createInspectionStrokes } from "./createInspectionStrokes";
+import type { IBuildInspectionMarksCount } from "./IBuildInspectionMarksCount";
+import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
 import type { IBuiltAnalysisOverlay } from "./IBuiltAnalysisOverlay";
 import { admitInspectionMark } from "./admitInspectionMark";
-import { writeAnalysisOverlay } from "./writeAnalysisOverlay";
+import { createInspectionDots } from "./createInspectionDots";
+import { createInspectionStrokes } from "./createInspectionStrokes";
 import { placeInspectionObject } from "./placeInspectionObject";
-import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
-import type { IBuildInspectionMarksCount } from "./IBuildInspectionMarksCount";
+import { writeAnalysisOverlay } from "./writeAnalysisOverlay";
 
 /**
  * Build marks into drawable lines and points, one line object and one points

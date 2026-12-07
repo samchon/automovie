@@ -1,4 +1,3 @@
-
 import type { ISockSight } from "./ISockSight";
 
 /** The displayed foot at one action second. */

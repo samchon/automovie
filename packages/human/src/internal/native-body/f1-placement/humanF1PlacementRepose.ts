@@ -1,13 +1,18 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanConicLoft, IAutoMovieHumanConicPose, IAutoMovieHumanF1Placement } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicPose,
+  IAutoMovieHumanF1Placement,
+} from "@automovie/interface";
+
 import { humanConicPoseRepose } from "../../conic/conic-pose/humanConicPoseRepose";
+import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
+import { humanSegmentFrameToWorldDirection } from "../../kinematics/segment-frame/humanSegmentFrameToWorldDirection";
 import { HUMAN_F1_PLACEMENT_REFERENCE } from "./HUMAN_F1_PLACEMENT_REFERENCE";
 import { humanF1PlacementDirection } from "./humanF1PlacementDirection";
 import { humanF1PlacementFrame } from "./humanF1PlacementFrame";
 import { humanF1PlacementPath } from "./humanF1PlacementPath";
 import { humanF1PlacementRuns } from "./humanF1PlacementRuns";
-import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
-import { humanSegmentFrameToWorldDirection } from "../../kinematics/segment-frame/humanSegmentFrameToWorldDirection";
-
 
 /**
  * `place` with the map of the family's stations from the reference pose to the pose, null where it is the identity: a station
@@ -21,7 +26,11 @@ export function humanF1PlacementRepose(
   at: IAutoMovieHumanF1Placement.IFrames = HUMAN_F1_PLACEMENT_REFERENCE,
   locals?: IAutoMovieHumanF1Placement.ILocals,
 ): IAutoMovieHumanConicPose.IReposeResult {
-  const centres: AutoMovieVector3Tuple[] = humanF1PlacementPath(family.name, at, locals);
+  const centres: AutoMovieVector3Tuple[] = humanF1PlacementPath(
+    family.name,
+    at,
+    locals,
+  );
   if (centres.length !== family.centres.length)
     throw new Error(
       "f1's table names " +
@@ -35,7 +44,10 @@ export function humanF1PlacementRepose(
   function carried(run: number, d: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     return humanSegmentFrameToWorldDirection(
       humanF1PlacementFrame(segments[run]!, at),
-      humanSegmentFrameToLocalDirection(humanF1PlacementFrame(segments[run]!), d),
+      humanSegmentFrameToLocalDirection(
+        humanF1PlacementFrame(segments[run]!),
+        d,
+      ),
     );
   }
   const posed: IReposePosed = humanConicPoseRepose(

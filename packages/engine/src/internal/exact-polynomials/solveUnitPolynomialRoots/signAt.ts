@@ -1,6 +1,6 @@
-import { evaluate } from "./evaluate";
-import { derivative } from "./derivative";
 import { type IMotionKeyFraction } from "../motionKeyFraction";
+import { derivative } from "./derivative";
+import { evaluate } from "./evaluate";
 
 /**
  * Return the sign of a polynomial at a fraction.

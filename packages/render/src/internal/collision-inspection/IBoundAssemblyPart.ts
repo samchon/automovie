@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import type { IAssemblyPart } from "./IAssemblyPart";
 
 export interface IBoundAssemblyPart {

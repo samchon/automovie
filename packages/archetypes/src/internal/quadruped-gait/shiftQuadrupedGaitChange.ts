@@ -54,9 +54,7 @@ export function shiftQuadrupedGaitChange(
     const dutyWas: number = hind
       ? (before.hindDuty ?? before.duty)
       : before.duty;
-    const dutyWill: number = hind
-      ? (after.hindDuty ?? after.duty)
-      : after.duty;
+    const dutyWill: number = hind ? (after.hindDuty ?? after.duty) : after.duty;
     const natural: number =
       1 +
       phaseQuadrupedGaitArchetype(species, will, limb) -

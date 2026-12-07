@@ -1,8 +1,9 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { humanF1PlacementFrame } from "../../native-body/f1-placement/humanF1PlacementFrame";
 import { humanF1PlacementPoint } from "../../native-body/f1-placement/humanF1PlacementPoint";
-import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 
 /**
  * The elbow's centre at a person's upper arm, in the humerus's frame: on the line from the arm path's shoulder turn (`armTurn`, a datum

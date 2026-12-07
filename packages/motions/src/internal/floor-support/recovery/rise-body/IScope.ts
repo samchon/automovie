@@ -1,8 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanRise, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSeated, IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanRise,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { prepareStandingLegs } from "../../../foot-support/prepareStandingLegs";
-import type { prepareRiseFeet } from "../prepareRiseFeet";
 import type { prepareSeatedRoot } from "../../../seated-placement/prepareSeatedRoot";
+import type { prepareRiseFeet } from "../prepareRiseFeet";
 
 /**
  * What a rise plan reads its body from.

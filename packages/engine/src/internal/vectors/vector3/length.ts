@@ -1,6 +1,7 @@
-import { normalizationScale } from "./normalizationScale";
-import { dot } from "./dot";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { dot } from "./dot";
+import { normalizationScale } from "./normalizationScale";
 
 /**
  * Measure a vector's Euclidean length.

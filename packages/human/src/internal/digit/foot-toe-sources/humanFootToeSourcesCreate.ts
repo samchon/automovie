@@ -1,13 +1,23 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanDigitWalk, IAutoMovieHumanFootConnection, IAutoMovieHumanFootPart, IAutoMovieHumanFootSource, IAutoMovieHumanFootToeSources, IAutoMovieHumanSiteControls, IAutoMovieHumanToeVertical, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanDigitWalk,
+  IAutoMovieHumanFootConnection,
+  IAutoMovieHumanFootPart,
+  IAutoMovieHumanFootSource,
+  IAutoMovieHumanFootToeSources,
+  IAutoMovieHumanSiteControls,
+  IAutoMovieHumanToeVertical,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanFootConnectionChord } from "../../foot/foot-connection/humanFootConnectionChord";
 import { HUMAN_FOOT_PLACES_TOES } from "../../foot/foot-places/HUMAN_FOOT_PLACES_TOES";
 import { HUMAN_FOOT_PRIOR_CASCADE_FOOT } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_CASCADE_FOOT";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
-import { humanDigitInterimWalk } from "../digit-interim/humanDigitInterimWalk";
 import { humanFootSourceFromControls } from "../../foot/foot-source/humanFootSourceFromControls";
-import { humanFootToeSourcesNames } from "./humanFootToeSourcesNames";
+import { humanDigitInterimWalk } from "../digit-interim/humanDigitInterimWalk";
 import { humanToeVerticalCreate } from "../toe-vertical/humanToeVerticalCreate";
-
+import { humanFootToeSourcesNames } from "./humanFootToeSourcesNames";
 
 /**
  * Generate skin attachments from the identical actual foot input, without a

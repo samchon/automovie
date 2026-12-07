@@ -9,11 +9,12 @@ import type {
   IAutoMovieMotionHumanStageBladeFootwork,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { motionClock } from "../../phase-clock/motionClock";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { motionClock } from "../../phase-clock/motionClock";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-import type { IStageBladeFootworkScheduleSchedule } from "./IStageBladeFootworkScheduleSchedule";
 import type { IStageBladeFootworkScheduleProfile } from "./IStageBladeFootworkScheduleProfile";
+import type { IStageBladeFootworkScheduleSchedule } from "./IStageBladeFootworkScheduleSchedule";
 import type { Window } from "./Window";
 
 /**
@@ -242,5 +243,4 @@ function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
 }
 
 export type { IStageBladeFootworkScheduleProfile } from "./IStageBladeFootworkScheduleProfile";
-
 export type { IStageBladeFootworkScheduleSchedule } from "./IStageBladeFootworkScheduleSchedule";

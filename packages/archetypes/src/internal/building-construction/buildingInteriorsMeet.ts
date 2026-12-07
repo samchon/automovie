@@ -1,7 +1,7 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { buildingTriangle } from "./buildingTriangle";
 import type { IBuildingPlansRegion } from "./IBuildingPlansRegion";
+import { buildingTriangle } from "./buildingTriangle";
 import { separatedBuildingTriangles } from "./separatedBuildingTriangles";
 
 /**

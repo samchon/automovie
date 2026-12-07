@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A limb goal moved by a step. Its contact is an offset in the end bone.

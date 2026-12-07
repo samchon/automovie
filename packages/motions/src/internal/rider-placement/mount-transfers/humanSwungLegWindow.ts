@@ -1,22 +1,33 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieSwivelNear, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_PLANNED_STEP } from "../../arm-pose-planning/HUMAN_ARM_PLANNED_STEP";
-import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
-import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareWrittenHumanSeeds } from "../../body-kinematics/prepareWrittenHumanSeeds";
-import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
-import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import type { Fitted } from "./Fitted";
-import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
-import { humanSwungLegAngles } from "./humanSwungLegAngles";
-import type { IHumanSwungLegLegBone } from "./IHumanSwungLegLegBone";
 import { HUMAN_SWUNG_LEG_LEGS } from "./HUMAN_SWUNG_LEG_LEGS";
-import { humanSwungLegBounds } from "./humanSwungLegBounds";
+import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
+import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
+import type { IHumanSwungLegLegBone } from "./IHumanSwungLegLegBone";
 import type { IHumanSwungLegLegField } from "./IHumanSwungLegLegField";
-import { prepareHumanSwungLegLegField } from "./prepareHumanSwungLegLegField";
+import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
+import { humanSwungLegAngles } from "./humanSwungLegAngles";
+import { humanSwungLegBounds } from "./humanSwungLegBounds";
 import { HUMAN_SWUNG_LEG_EDGE } from "./humanSwungLegWindow-operations/HUMAN_SWUNG_LEG_EDGE";
+import { prepareHumanSwungLegLegField } from "./prepareHumanSwungLegLegField";
 
 /**
  * The keys of a swing whose world trajectory leaves the leg's range. The swing is

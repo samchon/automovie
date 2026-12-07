@@ -5,10 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { EMBED_SPEED } from "./EMBED_SPEED";
-import { THROUGH_SPEED } from "./THROUGH_SPEED";
-import { THROUGH_TRANSFER } from "./THROUGH_TRANSFER";
-import { assertImpactBody } from "./assertImpactBody";
 import {
   add,
   create,
@@ -17,6 +13,10 @@ import {
   scale,
   subtract,
 } from "../vectors/vector3";
+import { EMBED_SPEED } from "./EMBED_SPEED";
+import { THROUGH_SPEED } from "./THROUGH_SPEED";
+import { THROUGH_TRANSFER } from "./THROUGH_TRANSFER";
+import { assertImpactBody } from "./assertImpactBody";
 
 export function resolveImpact(
   a: IAutoMovieImpactBodyState,
@@ -43,10 +43,7 @@ export function resolveImpact(
     throw new RangeError("impact normal must be non-zero");
 
   const n: IAutoMovieVector3 = normalize(normal);
-  const vRel: IAutoMovieVector3 = subtract(
-    b.velocity,
-    a.velocity,
-  ); // b relative to a
+  const vRel: IAutoMovieVector3 = subtract(b.velocity, a.velocity); // b relative to a
   const vRelN: number = dot(vRel, n);
   const closing: number = -vRelN; // > 0 when approaching
 
@@ -80,14 +77,8 @@ export function resolveImpact(
     normal: n,
     speed: closing,
     impulse,
-    velocityA: subtract(
-      a.velocity,
-      scale(n, jn / a.mass),
-    ),
-    velocityB: add(
-      b.velocity,
-      scale(n, jn / b.mass),
-    ),
+    velocityA: subtract(a.velocity, scale(n, jn / a.mass)),
+    velocityB: add(b.velocity, scale(n, jn / b.mass)),
     kind,
   };
 }

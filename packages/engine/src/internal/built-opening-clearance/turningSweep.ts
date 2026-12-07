@@ -4,6 +4,8 @@ import type {
   IAutoMovieTravelMotionRevolute,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { determinantOfRows } from "../matrix/matrix3/determinantOfRows";
 import { transformDirection } from "../matrix/matrix4/transformDirection";
 import { transformPoint } from "../matrix/matrix4/transformPoint";
 import { normalize } from "../vectors/vector3/normalize";
@@ -12,7 +14,6 @@ import type { ILeaf } from "./ILeaf";
 import type { IPiece } from "./IPiece";
 import type { Sweep } from "./Sweep";
 import { circleCrossings } from "./circleCrossings";
-import { determinantOfRows } from "../matrix/matrix3/determinantOfRows";
 import { leafAtRest } from "./leafAtRest";
 import { nearestRest } from "./nearestRest";
 import { planMinus } from "./planMinus";

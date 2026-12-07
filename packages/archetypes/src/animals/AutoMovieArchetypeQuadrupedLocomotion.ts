@@ -1,8 +1,7 @@
-import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-
+import { admitQuadrupedLocomotionArchetype } from "../internal/quadruped-gait/admitQuadrupedLocomotionArchetype";
 import { camelQuadrupedLocomotionArchetype } from "../internal/quadruped-gait/camelQuadrupedLocomotionArchetype";
 import { deerQuadrupedLocomotionArchetype } from "../internal/quadruped-gait/deerQuadrupedLocomotionArchetype";
-import { admitQuadrupedLocomotionArchetype } from "../internal/quadruped-gait/admitQuadrupedLocomotionArchetype";
+import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
 /**
  * Builds camel and sika speed tables from authored periods and contact times

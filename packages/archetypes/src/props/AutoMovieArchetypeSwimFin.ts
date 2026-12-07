@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SWIM_FIN_BANDS } from "../internal/wearable-geometry/SWIM_FIN_BANDS";
 import { SWIM_FIN_UNITS } from "../internal/wearable-geometry/SWIM_FIN_UNITS";
 import { createSwimFinArchetype } from "../internal/wearable-geometry/createSwimFinArchetype";

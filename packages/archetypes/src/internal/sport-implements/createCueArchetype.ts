@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -26,7 +27,11 @@ export function createCueArchetype(
       seed,
       params,
     );
-  const buttModel: ICueButtModel = draw.model("buttSize", params.buttSize, CUE_BUTTS);
+  const buttModel: ICueButtModel = draw.model(
+    "buttSize",
+    params.buttSize,
+    CUE_BUTTS,
+  );
   const shaft: ICueShaft = draw.model("shaft", params.shaft, CUE_SHAFTS);
   const d: Record<AutoMovieArchetypeCue.Dimension, number> = {
     ...draw.dimensions(CUE_BANDS),

@@ -1,7 +1,7 @@
-import type { AutoMovieHumanF1FaceCentres } from "../../../generation/AutoMovieHumanF1FaceCentres";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 
+import type { AutoMovieHumanF1FaceCentres } from "../../../generation/AutoMovieHumanF1FaceCentres";
+import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 
 /**
  * The lips' dividing surface: the wedge about the mouth's line between the half plane through sublabiale and the one through subnasale,
@@ -10,10 +10,7 @@ import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSe
  */
 export function humanF1FaceCentresWedge(mouth: AutoMovieHumanF1FaceCentres.IMuzzle, sublabiale: AutoMovieVector3Tuple, subnasale: AutoMovieVector3Tuple): (p: AutoMovieVector3Tuple) => number {
   function phase(p: AutoMovieVector3Tuple): [number, number, number] {
-    const q: AutoMovieVector3Tuple = humanSegmentFrameToLocal(
-      mouth.frame,
-      p,
-    );
+    const q: AutoMovieVector3Tuple = humanSegmentFrameToLocal(mouth.frame, p);
     return [Math.atan2(q[1], q[0]), Math.hypot(q[0], q[1]), q[2]];
   }
   const low: number = phase(sublabiale)[0];

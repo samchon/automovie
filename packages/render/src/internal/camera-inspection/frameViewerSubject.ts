@@ -1,10 +1,11 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
 import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/IAutoMovieRenderViewerSubjectLens";
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
 import { DEGENERATE_RADIUS } from "./DEGENERATE_RADIUS";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * Frame a finite ordered world-space box using its half-diagonal sphere,

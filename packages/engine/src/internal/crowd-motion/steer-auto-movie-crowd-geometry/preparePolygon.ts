@@ -1,5 +1,5 @@
-import type { IEdge as ISteerAutoMovieCrowdGeometryEdge } from "./IEdge";
 import type { IDiscs as ISteerAutoMovieCrowdGeometryDiscs } from "./IDiscs";
+import type { IEdge as ISteerAutoMovieCrowdGeometryEdge } from "./IEdge";
 import type { IHit as ISteerAutoMovieCrowdGeometryHit } from "./IHit";
 import { earlier as steerAutoMovieCrowdGeometryEarlier } from "./earlier";
 

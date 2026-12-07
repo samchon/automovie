@@ -1,8 +1,8 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
-import type { IGloveInterval } from "./IGloveInterval";
-import type { IGloveGap } from "./IGloveGap";
 import type { IBodyEnvelope } from "./IBodyEnvelope";
+import type { IGloveGap } from "./IGloveGap";
+import type { IGloveInterval } from "./IGloveInterval";
 
 /** Find the solid and face with the least separation for this wrist roll. */
 export function measureChamberGap(

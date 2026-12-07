@@ -1,5 +1,6 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import type { AutoMovieHumanSkinDatum } from "../../../generation/AutoMovieHumanSkinDatum";
 
 /**

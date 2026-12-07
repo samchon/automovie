@@ -1,4 +1,3 @@
-
 /**
  * Step to the exact adjacent binary64 number, including at binade boundaries.
  *

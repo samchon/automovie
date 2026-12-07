@@ -1,13 +1,17 @@
-import type { AutoMovieGuidePass, IAutoMovieSceneEnvironment } from "@automovie/interface";
+import type {
+  AutoMovieGuidePass,
+  IAutoMovieSceneEnvironment,
+} from "@automovie/interface";
 import * as THREE from "three";
+
+import type { IAutoMovieRenderScenePassRenderer } from "../../scene/IAutoMovieRenderScenePassRenderer";
+import { applyRendererEnvironment } from "../environment-lighting/applyRendererEnvironment";
 import { assertSceneShadowProfile } from "../environment-lighting/assertSceneShadowProfile";
 import { guardShadowRetirement } from "../environment-lighting/guardShadowRetirement";
 import { invalidateShadowPrograms } from "../environment-lighting/invalidateShadowPrograms";
 import { resetSceneShadowTargets } from "../environment-lighting/resetSceneShadowTargets";
-import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
-import type { IAutoMovieRenderScenePassRenderer } from "../../scene/IAutoMovieRenderScenePassRenderer";
 import { applyRenderMode } from "../render-modes/applyRenderMode";
-import { applyRendererEnvironment } from "../environment-lighting/applyRendererEnvironment";
+import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
 import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";

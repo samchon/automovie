@@ -1,8 +1,8 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 
-import { prepareShareEquineBankArchetype } from "./prepareShareEquineBankArchetype";
+import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 import type { IEquineBankPitchSpan } from "./IEquineBankPitchSpan";
+import { prepareShareEquineBankArchetype } from "./prepareShareEquineBankArchetype";
 
 /**
  * The trunk's pitch the slides add at a film second, degrees, positive

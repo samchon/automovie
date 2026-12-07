@@ -1,17 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
+import type { ArchetypeTowingGround } from "./ArchetypeTowingGround";
+import type { ArchetypeTowingSupport } from "./ArchetypeTowingSupport";
+import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
+import type { IArchetypeTowingOptions } from "./IArchetypeTowingOptions";
+import type { IArchetypeTowingPlane } from "./IArchetypeTowingPlane";
+import type { IArchetypeTowingPrepared } from "./IArchetypeTowingPrepared";
 import type { IArchetypeTowingPreparedHeightResult } from "./IArchetypeTowingPreparedHeightResult";
 import type { IArchetypeTowingPreparedPoseResult } from "./IArchetypeTowingPreparedPoseResult";
-import type { IArchetypeTowingOptions } from "./IArchetypeTowingOptions";
-import type { IArchetypeTowingPrepared } from "./IArchetypeTowingPrepared";
-import type { ArchetypeTowingSupport } from "./ArchetypeTowingSupport";
-import type { ArchetypeTowingGround } from "./ArchetypeTowingGround";
-import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
-import type { IArchetypeTowingPlane } from "./IArchetypeTowingPlane";
 import { refuseTowingArchetypeTowing } from "./refuseTowingArchetypeTowing";
 
 /**
@@ -201,7 +207,10 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
     const sin: number = Math.sin(theta);
     const cos: number = Math.cos(theta);
     let reach: number = Math.abs(qz);
-    let plane: IArchetypeTowingPlane = terrain(hitch.x - sin * reach, hitch.z - cos * reach);
+    let plane: IArchetypeTowingPlane = terrain(
+      hitch.x - sin * reach,
+      hitch.z - cos * reach,
+    );
     for (let attempt: number = 0; attempt < 4; attempt++) {
       const { point, normal } = plane;
       if (normal.y <= 0)
@@ -332,7 +341,11 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
    * A missing declared freedom is an actionable model/support refusal.
    */
   function refuse(axis: string, reason: string): never {
-    return refuseTowingArchetypeTowing(trailer.archetype, coupling, axis, reason);
+    return refuseTowingArchetypeTowing(
+      trailer.archetype,
+      coupling,
+      axis,
+      reason,
+    );
   }
 }
-

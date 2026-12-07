@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanFormation, IAutoMovieMotionHumanEnsemble } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanFormation,
+} from "@automovie/interface";
 
 /**
  * A slot as a starting place.

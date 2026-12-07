@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolveContactEvents } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolveContactEvents,
+} from "@automovie/interface";
 
 import type { Result } from "./Result";
 

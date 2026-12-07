@@ -1,8 +1,8 @@
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
+import { RAD2DEG } from "../quaternion/RAD2DEG";
 import type { IBilinearFamilyReader } from "./IBilinearFamilyReader";
 import type { IBilinearPoint } from "./IBilinearPoint";
-import { RAD2DEG } from "../quaternion/RAD2DEG";
 
 /**
  * Prepare one limiting family of the box, read for each reference and phase.

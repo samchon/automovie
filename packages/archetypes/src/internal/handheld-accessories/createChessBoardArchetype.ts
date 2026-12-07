@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -52,23 +53,24 @@ export function createChessBoardArchetype(
     width: side,
     depth: side,
   });
-  CHESS_BOARD_FILES.forEach((file: AutoMovieArchetypeChessBoard.File, i: number): void =>
-    CHESS_BOARD_RANKS.forEach(
-      (rank: AutoMovieArchetypeChessBoard.Rank, j: number): void => {
-        builder.affordance({
-          id: `${file}${rank}`,
-          kind: "socket",
-          frame: AutoMovieArchetypeFrame.upright(
-            AutoMovieEngineVector3.create(
-              (i - 3.5) * CHESS_BOARD.square,
-              CHESS_BOARD.thickness,
-              (j - 3.5) * CHESS_BOARD.square,
+  CHESS_BOARD_FILES.forEach(
+    (file: AutoMovieArchetypeChessBoard.File, i: number): void =>
+      CHESS_BOARD_RANKS.forEach(
+        (rank: AutoMovieArchetypeChessBoard.Rank, j: number): void => {
+          builder.affordance({
+            id: `${file}${rank}`,
+            kind: "socket",
+            frame: AutoMovieArchetypeFrame.upright(
+              AutoMovieEngineVector3.create(
+                (i - 3.5) * CHESS_BOARD.square,
+                CHESS_BOARD.thickness,
+                (j - 3.5) * CHESS_BOARD.square,
+              ),
             ),
-          ),
-          extent: null,
-        });
-      },
-    ),
+            extent: null,
+          });
+        },
+      ),
   );
   return builder.build(CHESS_BOARD.mass);
 }

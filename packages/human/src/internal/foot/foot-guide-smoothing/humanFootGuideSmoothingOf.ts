@@ -89,10 +89,7 @@ function solve(h: readonly number[], y: readonly (readonly number[])[], alpha: n
       A[j]![j + 1]! += h[j + 1]! / 6;
       A[j + 1]![j]! += h[j + 1]! / 6;
     }
-    for (let k: number = Math.max(
-      0,
-      j - 2,
-    ); k <= Math.min(m - 1, j + 2); k++) {
+    for (let k: number = Math.max(0, j - 2); k <= Math.min(m - 1, j + 2); k++) {
       let s: number = 0;
       for (let i: number = Math.max(j, k); i <= Math.min(j, k) + 2; i++) s += free(i) * q(i, j) * q(i, k);
       A[j]![k]! += alpha * s;

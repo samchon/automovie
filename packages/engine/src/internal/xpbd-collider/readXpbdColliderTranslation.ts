@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { add as addVector3 } from "../vectors/vector3/add";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { add as addVector3 } from "../vectors/vector3/add";
 
 /** Carry the shape's local origin through the body's current pose. */
 export function readXpbdColliderTranslation(

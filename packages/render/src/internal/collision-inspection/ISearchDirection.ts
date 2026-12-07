@@ -1,6 +1,6 @@
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import type { ICollisionSolid } from "./ICollisionSolid";
+import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 
 /**
  * One direction of a collision witness search: the moving part, the holding

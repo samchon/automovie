@@ -1,8 +1,14 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanFollow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanFollow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPosture,
+} from "@automovie/interface";
+
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
-import type { IFollowDemand } from "./IFollowDemand";
 import type { IClosedLimbWindow } from "./IClosedLimbWindow";
+import type { IFollowDemand } from "./IFollowDemand";
 
 /**
  * Read the plan without its live follower channels while seeding the other

@@ -1,4 +1,5 @@
 import type { IAutoMoviePoses } from "@automovie/interface";
+
 import type { PlanPhysicalCoupledTargetsRefusal } from "./PlanPhysicalCoupledTargetsRefusal";
 import type { PlanPhysicalCoupledTargetsReport } from "./PlanPhysicalCoupledTargetsReport";
 

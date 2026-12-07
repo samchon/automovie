@@ -1,4 +1,7 @@
-import type { IAutoMovieResolveHumanoidRingModules, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * A section before its points: centre, the two half dimensions and, for a

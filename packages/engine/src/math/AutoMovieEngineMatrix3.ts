@@ -1,9 +1,9 @@
 import {
-  determinantOfRows as determinantOfRowsMatrix3,
-  skew as skewMatrix3,
-  multiply as multiplyMatrix3,
-  transpose as transposeMatrix3,
   apply as applyMatrix3,
+  determinantOfRows as determinantOfRowsMatrix3,
+  multiply as multiplyMatrix3,
+  skew as skewMatrix3,
+  transpose as transposeMatrix3,
 } from "../internal/matrix/matrix3";
 
 /**

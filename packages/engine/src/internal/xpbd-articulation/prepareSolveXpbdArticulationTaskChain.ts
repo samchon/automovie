@@ -1,10 +1,10 @@
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import { prepareXpbdJointMotorCap } from "../xpbd-joint/prepareXpbdJointMotorCap";
 import type { ISolveXpbdArticulationTaskActuator } from "./ISolveXpbdArticulationTaskActuator";
 import type { ISolveXpbdArticulationTaskRow } from "./ISolveXpbdArticulationTaskRow";
 import type { ISolveXpbdArticulationTaskSet } from "./ISolveXpbdArticulationTaskSet";
-import { prepareXpbdJointMotorCap } from "../xpbd-joint/prepareXpbdJointMotorCap";
 
 /**
  * The actuated axes on the chains from the pressed supports, and from the

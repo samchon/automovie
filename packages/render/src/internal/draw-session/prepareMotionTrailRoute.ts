@@ -1,4 +1,5 @@
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
+
 import type { IRouteAdmission } from "./IRouteAdmission";
 import { ROUTE_ADMISSION } from "./ROUTE_ADMISSION";
 import { admitsRoute } from "./admitsRoute";

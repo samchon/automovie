@@ -8,21 +8,21 @@ import {
   type IAutoMovieSwivelArcs,
 } from "@automovie/interface";
 
-import type { SwivelReadingAxis } from "../internal/kinematics/swivel-readings/SwivelReadingAxis";
-import type { ISwivelJointRead } from "../internal/kinematics/swivel-readings/ISwivelJointRead";
-import type { SwivelReadInput } from "../internal/kinematics/swivel-readings/SwivelReadInput";
-import type { IMiddleSwivelRead } from "../internal/kinematics/swivel-readings/IMiddleSwivelRead";
-import type { IOuterSwivelRead } from "../internal/kinematics/swivel-readings/IOuterSwivelRead";
 import type { ILegacyMiddleSwivelRead } from "../internal/kinematics/swivel-readings/ILegacyMiddleSwivelRead";
 import type { ILegacyOuterSwivelRead } from "../internal/kinematics/swivel-readings/ILegacyOuterSwivelRead";
+import type { IMiddleSwivelRead } from "../internal/kinematics/swivel-readings/IMiddleSwivelRead";
+import type { IOuterSwivelRead } from "../internal/kinematics/swivel-readings/IOuterSwivelRead";
+import type { ISwivelJointRead } from "../internal/kinematics/swivel-readings/ISwivelJointRead";
+import type { ISwivelReadingCone } from "../internal/kinematics/swivel-readings/ISwivelReadingCone";
 import { SWIVEL_READING_AXES } from "../internal/kinematics/swivel-readings/SWIVEL_READING_AXES";
-import { prepareSwivelJointReading } from "../internal/kinematics/swivel-readings/prepareSwivelJointReading";
-import { prepareSwivelReadingCone } from "../internal/kinematics/swivel-readings/prepareSwivelReadingCone";
+import type { SwivelReadInput } from "../internal/kinematics/swivel-readings/SwivelReadInput";
+import type { SwivelReadingAxis } from "../internal/kinematics/swivel-readings/SwivelReadingAxis";
 import { prepareSwivelConeExceeded } from "../internal/kinematics/swivel-readings/prepareSwivelConeExceeded";
 import { prepareSwivelConeWithin } from "../internal/kinematics/swivel-readings/prepareSwivelConeWithin";
-import type { ISwivelReadingCone } from "../internal/kinematics/swivel-readings/ISwivelReadingCone";
-import { swivelReadingInterval } from "../internal/kinematics/swivel-readings/swivelReadingInterval";
+import { prepareSwivelJointReading } from "../internal/kinematics/swivel-readings/prepareSwivelJointReading";
 import { prepareSwivelReadingBounds } from "../internal/kinematics/swivel-readings/prepareSwivelReadingBounds";
+import { prepareSwivelReadingCone } from "../internal/kinematics/swivel-readings/prepareSwivelReadingCone";
+import { swivelReadingInterval } from "../internal/kinematics/swivel-readings/swivelReadingInterval";
 import { swivelReadingRig } from "../internal/kinematics/swivel-readings/swivelReadingRig";
 
 /**

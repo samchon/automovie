@@ -12,9 +12,6 @@ export function readXpbdBodyPointVelocity(
 ): IAutoMovieVector3 {
   return addVector3(
     body.velocity,
-    crossVector3(
-      body.angularVelocity,
-      subtractVector3(point, body.center),
-    ),
+    crossVector3(body.angularVelocity, subtractVector3(point, body.center)),
   );
 }

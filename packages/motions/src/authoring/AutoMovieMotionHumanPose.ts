@@ -1,27 +1,38 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGetUp,
+  IAutoMovieMotionHumanJoints,
+  IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanActionContext, IAutoMoviePose, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieRigidTransform, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanGetUp, IAutoMovieMotionHumanJoints, IAutoMovieMotionHumanPose, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-
+import { fitAuthoredHumanPose } from "../internal/body-fit/fitAuthoredHumanPose";
+import { humanPostureHeading } from "../internal/body-kinematics/humanPostureHeading";
+import { GET_UP_POSES } from "../internal/floor-support/recovery/GET_UP_POSES";
+import { LIE_DOWN_POSES } from "../internal/floor-support/recovery/LIE_DOWN_POSES";
 import {
   readLyingOrientation,
 } from "../internal/floor-support/recovery/readLyingOrientation";
 import {
   writeLyingOrientation,
 } from "../internal/floor-support/recovery/writeLyingOrientation";
-import { GET_UP_POSES } from "../internal/floor-support/recovery/GET_UP_POSES";
-import { LIE_DOWN_POSES } from "../internal/floor-support/recovery/LIE_DOWN_POSES";
-import { humanPostureHeading } from "../internal/body-kinematics/humanPostureHeading";
-import { fitAuthoredHumanPose } from "../internal/body-fit/fitAuthoredHumanPose";
-import { posePrepareResolve } from "../internal/pose/posePrepareResolve";
+import { poseAdd } from "../internal/pose/poseAdd";
 import { poseAngles } from "../internal/pose/poseAngles";
-import { posePrepareLower } from "../internal/pose/posePrepareLower";
+import { poseExercise } from "../internal/pose/poseExercise";
+import { poseKeys } from "../internal/pose/poseKeys";
 import { posePrepareCarry } from "../internal/pose/posePrepareCarry";
 import { posePrepareHips } from "../internal/pose/posePrepareHips";
-import { poseTrajectory } from "../internal/pose/poseTrajectory";
-import { poseKeys } from "../internal/pose/poseKeys";
-import { poseExercise } from "../internal/pose/poseExercise";
+import { posePrepareLower } from "../internal/pose/posePrepareLower";
+import { posePrepareResolve } from "../internal/pose/posePrepareResolve";
 import { posePrepareRest } from "../internal/pose/posePrepareRest";
-import { poseAdd } from "../internal/pose/poseAdd";
 import { poseRoot } from "../internal/pose/poseRoot";
+import { poseTrajectory } from "../internal/pose/poseTrajectory";
 
 /**
  * Poses the whole body: key postures on the act's clock, angles added over

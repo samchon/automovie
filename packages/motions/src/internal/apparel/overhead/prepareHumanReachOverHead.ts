@@ -5,17 +5,17 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import type { IOverHeadRoute } from "./IOverHeadRoute";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
+import type { IOverHeadRoute } from "./IOverHeadRoute";
+import { removeHelmet } from "./prepare-human-reach-over-head/removeHelmet";
 import { prepareHumanOverHeadRoute as prepareRoute } from "./prepareHumanOverHeadRoute";
 import { prepareHumanReachNeckLoop } from "./prepareHumanReachNeckLoop";
-import { ORIGIN } from "../../reference-frames/ORIGIN";
-import { removeHelmet } from "./prepare-human-reach-over-head/removeHelmet";
 
 /** Prepare shell removal or the appropriate overhead placement. */
 export function prepareHumanReachOverHead<Instant extends string>(

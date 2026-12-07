@@ -1,8 +1,7 @@
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
-import type { IQuadrupedNostrilsProfile } from "./IQuadrupedNostrilsProfile";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { IQuadrupedNostrilsGeometry } from "./IQuadrupedNostrilsGeometry";
+import type { IQuadrupedNostrilsProfile } from "./IQuadrupedNostrilsProfile";
 import { geometryQuadrupedNostrils } from "./geometryQuadrupedNostrils";
 
 /**
@@ -22,7 +21,10 @@ export function layQuadrupedNostrils<Id extends string, Dimension extends string
   profile: IQuadrupedNostrilsProfile,
   color: string,
 ): void {
-  const pair: IQuadrupedNostrilsGeometry = geometryQuadrupedNostrils(head, profile);
+  const pair: IQuadrupedNostrilsGeometry = geometryQuadrupedNostrils(
+    head,
+    profile,
+  );
   builder.ball("leftNostril", pair.radius, pair.left, { color, share: 0 });
   builder.ball("rightNostril", pair.radius, pair.right, { color, share: 0 });
 }

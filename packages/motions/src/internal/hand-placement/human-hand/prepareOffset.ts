@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieHumanoidSurfaces } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
+
 import { prepareHumanHandTip } from "../../collider-placement/prepareHumanHandTip";
 
 /**

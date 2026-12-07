@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidFoot, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidFoot,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { SOLID_FOOT_STEPS } from "../internal/solid-join/SOLID_FOOT_STEPS";
 import { solidFootOf } from "../internal/solid-join/solidFootOf";

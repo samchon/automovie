@@ -16,16 +16,18 @@ import {
   type IAutoMovieFormationReform,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
-import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
-import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
-import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
-import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
-import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
-import { prepareApplyFormationCycleCadence } from "./prepareApplyFormationCycleCadence";
+
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationViewerObject } from "../../scene/IAutoMovieRenderFormationViewerObject";
 import type { IAutoMovieRenderFormationViewerStats } from "../../scene/IAutoMovieRenderFormationViewerStats";
+import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
+import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
+import { objectTransform } from "../scene-assembly/objectTransform";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import { toThreeVector } from "../scene-assembly/toThreeVector";
 import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import type { IChunkObject } from "./IChunkObject";
 import type { IFormationChunkSlot } from "./IFormationChunkSlot";
@@ -36,10 +38,9 @@ import { boundsRadius } from "./boundsRadius";
 import { createFormationRepresentations } from "./createFormationRepresentations";
 import { describeFormationTextureSources } from "./describeFormationTextureSources";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
-import { objectTransform } from "../scene-assembly/objectTransform";
+import { prepareApplyFormationCycleCadence } from "./prepareApplyFormationCycleCadence";
 import { prepareFormationSpacingOffset } from "./prepareFormationSpacingOffset";
 import { prepareSlotMatrix } from "./prepareSlotMatrix";
-import { toThreeVector } from "../scene-assembly/toThreeVector";
 
 /** Build one compact formation as chunked instance batches. */
 export function buildInstancedFormation(

@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanGroup, IAutoMovieMotionHumanCrowd, IAutoMovieMotionHumanEnsemble, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanCrowd,
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanGroup,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { steer as humanCrowdSteer } from "../gait-admission/human-crowd/steer";
 

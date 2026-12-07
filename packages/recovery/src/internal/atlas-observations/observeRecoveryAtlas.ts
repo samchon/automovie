@@ -10,6 +10,7 @@ import type {
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryPendingChartObservation,
 } from "@automovie/interface";
+
 import {
   createRecoveryChartBoundary,
 } from "../chart-boundaries/createRecoveryChartBoundary";
@@ -259,10 +260,7 @@ export function observeRecoveryAtlas(
             ),
           ];
           const slots: Map<string, number> = new Map(
-            vertexIds.map((id: string, i: number): [string, number] => [
-              id,
-              i,
-            ]),
+            vertexIds.map((id: string, i: number): [string, number] => [id, i]),
           );
           const positions: Readonly<AutoMovieVector3Tuple>[] = vertexIds.map(
             (id: string): Readonly<AutoMovieVector3Tuple> => {

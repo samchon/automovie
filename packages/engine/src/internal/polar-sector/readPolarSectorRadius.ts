@@ -40,7 +40,6 @@ export function readPolarSectorRadius(
   const b: IAutoMoviePolarSector.IGuide = guides[(j + 1) % n]!;
   const width: number =
     j + 1 < n ? b.angle - a.angle : b.angle + 2 * Math.PI - a.angle;
-  if (width <= 0)
-    throw new Error("Polar guides must increase within one turn");
+  if (width <= 0) throw new Error("Polar guides must increase within one turn");
   return readPolarSectorJet(a, b, width, fullness[j]!, (at - a.angle) / width);
 }

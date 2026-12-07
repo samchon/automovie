@@ -1,5 +1,4 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { SQUASH_COURT_BACK } from "../internal/sport-implements/SQUASH_COURT_BACK";
 import { SQUASH_COURT_FRONT } from "../internal/sport-implements/SQUASH_COURT_FRONT";
 import { SQUASH_COURT_LENGTH } from "../internal/sport-implements/SQUASH_COURT_LENGTH";

@@ -5,5 +5,7 @@ export function preparePhysicalDisturbanceFollow(
   prepared: Pick<AutoMovieEnginePhysicalDisturbanceFollow.IFollowInput, "reference" | "support" | "omega">,
 ): AutoMovieEnginePhysicalDisturbanceFollow.IPreparedFollow {
   const { omega, support, reference } = prepared;
-  return preparePhysicalDisturbanceFollowSupportFollow(support, omega)(reference);
+  return preparePhysicalDisturbanceFollowSupportFollow(support, omega)(
+    reference,
+  );
 }

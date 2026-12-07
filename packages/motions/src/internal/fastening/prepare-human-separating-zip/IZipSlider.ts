@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** One independently movable positive-travel part. */
 export interface IZipSlider {

@@ -6,6 +6,7 @@ import type {
   IAutoMovieServiceSystem,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import { DISCIPLINES } from "./DISCIPLINES";
 import { DISCIPLINE_MEDIA } from "./DISCIPLINE_MEDIA";
 import { FLOWS } from "./FLOWS";

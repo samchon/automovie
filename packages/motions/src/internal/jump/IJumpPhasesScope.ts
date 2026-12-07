@@ -1,4 +1,14 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanJump, IAutoMovieMotionHumanStandUpright, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanJump,
+  IAutoMovieMotionHumanStandUpright,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
 import type { IJumpFlightFlight } from "./IJumpFlightFlight";
 import type { IJumpLandingLanding } from "./IJumpLandingLanding";

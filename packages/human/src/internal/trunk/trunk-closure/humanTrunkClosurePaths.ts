@@ -1,14 +1,21 @@
-import type { IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkContext, IAutoMovieHumanTrunkInputs, IAutoMovieHumanTrunkSection, IAutoMovieHumanTrunkState, IAutoMovieLoftRelief } from "@automovie/interface";
-import { humanTrunkPathsPoint } from "../trunk-paths/humanTrunkPathsPoint";
-import { humanTrunkClosureOptional } from "./humanTrunkClosureOptional";
+import type {
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkContext,
+  IAutoMovieHumanTrunkInputs,
+  IAutoMovieHumanTrunkSection,
+  IAutoMovieHumanTrunkState,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { humanTrunkFeaturesBreasts } from "../trunk-features/humanTrunkFeaturesBreasts";
 import { humanTrunkKeysColumn } from "../trunk-keys/humanTrunkKeysColumn";
 import { humanTrunkKeysHeights } from "../trunk-keys/humanTrunkKeysHeights";
 import { humanTrunkKeysSites } from "../trunk-keys/humanTrunkKeysSites";
 import { humanTrunkPathsBackNeckToWaist } from "../trunk-paths/humanTrunkPathsBackNeckToWaist";
+import { humanTrunkPathsPoint } from "../trunk-paths/humanTrunkPathsPoint";
 import { humanTrunkPathsSideNeckToBust } from "../trunk-paths/humanTrunkPathsSideNeckToBust";
 import { humanTrunkSolveBisect } from "../trunk-solve/humanTrunkSolveBisect";
-
+import { humanTrunkClosureOptional } from "./humanTrunkClosureOptional";
 
 /**
  * Move each landmark a path owns until the path reads its input.
@@ -27,11 +34,10 @@ export function humanTrunkClosurePaths(
   function breasts(
     col: IAutoMovieHumanTrunkColumn.IColumn,
   ): IAutoMovieLoftRelief[] {
-    return humanTrunkClosureOptional("trunk.breast", (): IAutoMovieLoftRelief[] =>
-      humanTrunkFeaturesBreasts(
-        col,
-        humanTrunkKeysSites(ctx, st, col),
-      ),
+    return humanTrunkClosureOptional(
+      "trunk.breast",
+      (): IAutoMovieLoftRelief[] =>
+        humanTrunkFeaturesBreasts(col, humanTrunkKeysSites(ctx, st, col)),
     );
   }
 

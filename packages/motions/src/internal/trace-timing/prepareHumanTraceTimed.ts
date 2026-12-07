@@ -1,9 +1,16 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanTrace, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanTrace,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
 import type { IHumanTraceLimits } from "../trace-placement/IHumanTraceLimits";
 import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
 import { humanTraceLimits } from "../trace-placement/humanTraceLimits";
-import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
 import { prepareHumanTraceScaled } from "../trace-placement/prepareHumanTraceScaled";
 import type { IHumanTraceKeyedResult } from "./IHumanTraceKeyedResult";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";

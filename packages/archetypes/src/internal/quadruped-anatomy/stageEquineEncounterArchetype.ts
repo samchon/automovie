@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
+import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
+import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
 import { layerEquineExpressionArchetype } from "../equine-body-placement/layerEquineExpressionArchetype";
-import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
 import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
-import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
-
 import { EQUINE_ENCOUNTER_RESPONSE } from "./EQUINE_ENCOUNTER_RESPONSE";
 import type { EquineEncounterPair } from "./EquineEncounterPair";
 import { bittenEquineEncounter } from "./bittenEquineEncounter";
@@ -54,11 +54,7 @@ export function stageEquineEncounterArchetype<Id extends string, D extends strin
           },
         });
     }
-    return afterEquineStanceArchetype(
-      animals[horse],
-      horses[horse].ride,
-      rows,
-    );
+    return afterEquineStanceArchetype(animals[horse], horses[horse].ride, rows);
   }
   const stances: EquineEncounterPair<AutoMovieArchetypeRide.IRide<Id, D>> = [
     stanceOf(0),
@@ -111,8 +107,7 @@ export function stageEquineEncounterArchetype<Id extends string, D extends strin
               bittenEquineEncounter(biter, other.at(t), act.region),
           },
           around: {
-            at: (t: number): AutoMovieArchetypeRide.IPose<Id, D> =>
-              other.at(t),
+            at: (t: number): AutoMovieArchetypeRide.IPose<Id, D> => other.at(t),
           },
         });
       } else if (act.horse !== horse) {
@@ -130,11 +125,7 @@ export function stageEquineEncounterArchetype<Id extends string, D extends strin
       }
     }
     const expressed: AutoMovieArchetypeRide.IRide<Id, D> =
-      layerEquineExpressionArchetype(
-        animals[horse],
-        stances[horse],
-        cues,
-      );
+      layerEquineExpressionArchetype(animals[horse], stances[horse], cues);
     return retreatedEquineEncounter(expressed, horses[horse].retreat);
   }
   return [stagedOf(0), stagedOf(1)];

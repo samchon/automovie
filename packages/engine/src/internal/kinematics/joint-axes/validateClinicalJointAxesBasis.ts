@@ -1,12 +1,17 @@
-import type { IAutoMovieJointAxes, IAutoMovieJointAxesIssue, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointAxesIssue,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { dot as dotVector3 } from "../../vectors/vector3/dot";
 import { length as lengthVector3 } from "../../vectors/vector3/length";
 import { normalize as normalizeVector3 } from "../../vectors/vector3/normalize";
 import { CLINICAL_AXES } from "./CLINICAL_AXES";
-import { MIN_AXIS_LENGTH } from "./MIN_AXIS_LENGTH";
-import { MAX_AXIS_DOT } from "./MAX_AXIS_DOT";
 import { CLINICAL_AXIS_PAIRS } from "./CLINICAL_AXIS_PAIRS";
 import type { ClinicalAxisName } from "./ClinicalAxisName";
+import { MAX_AXIS_DOT } from "./MAX_AXIS_DOT";
+import { MIN_AXIS_LENGTH } from "./MIN_AXIS_LENGTH";
 
 /**
  * Report clinical axis basis issues in diagnostic order.

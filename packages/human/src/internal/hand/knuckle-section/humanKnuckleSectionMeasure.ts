@@ -1,5 +1,11 @@
-import { AutoMovieEnginePlanarHull, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanKnuckleSection } from "@automovie/interface";
+import {
+  AutoMovieEnginePlanarHull,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanKnuckleSection,
+} from "@automovie/interface";
 
 /**
  * Measure a mesh's knuckle section.
@@ -16,13 +22,29 @@ export function humanKnuckleSectionMeasure(
   centre: AutoMovieVector3Tuple,
 ): IAutoMovieHumanKnuckleSection.IMeasure {
   const [two, three, five] = mcps;
-  const middle: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.add(two, five), 0.5);
-  const axis: AutoMovieVector3Tuple = unit(AutoMovieEngineSolidVector.sub(three, centre));
-  const line: AutoMovieVector3Tuple = unit(AutoMovieEngineSolidVector.sub(five, two));
-  const normal: AutoMovieVector3Tuple = unit(
-    AutoMovieEngineSolidVector.sub(axis, AutoMovieEngineSolidVector.scale(line, AutoMovieEngineSolidVector.dot(axis, line))),
+  const middle: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+    AutoMovieEngineSolidVector.add(two, five),
+    0.5,
   );
-  const other: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(normal, line);
+  const axis: AutoMovieVector3Tuple = unit(
+    AutoMovieEngineSolidVector.sub(three, centre),
+  );
+  const line: AutoMovieVector3Tuple = unit(
+    AutoMovieEngineSolidVector.sub(five, two),
+  );
+  const normal: AutoMovieVector3Tuple = unit(
+    AutoMovieEngineSolidVector.sub(
+      axis,
+      AutoMovieEngineSolidVector.scale(
+        line,
+        AutoMovieEngineSolidVector.dot(axis, line),
+      ),
+    ),
+  );
+  const other: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+    normal,
+    line,
+  );
   function point(v: number): AutoMovieVector3Tuple {
     return [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
   }
@@ -34,14 +56,29 @@ export function humanKnuckleSectionMeasure(
     for (let e: number = 0; e < 3; e++) {
       const p: AutoMovieVector3Tuple = point(indices[3 * t + e]!);
       const q: AutoMovieVector3Tuple = point(indices[3 * t + ((e + 1) % 3)]!);
-      const fp: number = AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, middle), normal);
-      const fq: number = AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(q, middle), normal);
+      const fp: number = AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(p, middle),
+        normal,
+      );
+      const fq: number = AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(q, middle),
+        normal,
+      );
       if (fp === fq || fp * fq > 0) continue;
       const x: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-        AutoMovieEngineSolidVector.add(p, AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.sub(q, p), fp / (fp - fq))),
+        AutoMovieEngineSolidVector.add(
+          p,
+          AutoMovieEngineSolidVector.scale(
+            AutoMovieEngineSolidVector.sub(q, p),
+            fp / (fp - fq),
+          ),
+        ),
         middle,
       );
-      points.push([AutoMovieEngineSolidVector.dot(x, line), AutoMovieEngineSolidVector.dot(x, other)]);
+      points.push([
+        AutoMovieEngineSolidVector.dot(x, line),
+        AutoMovieEngineSolidVector.dot(x, other),
+      ]);
     }
   if (points.length < 3)
     throw new Error("The knuckles' plane misses the hand's skin");
@@ -51,11 +88,6 @@ export function humanKnuckleSectionMeasure(
     girth: AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points),
   };
 }
-
-
-
-
-
 
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   // A zero vector stays zero.

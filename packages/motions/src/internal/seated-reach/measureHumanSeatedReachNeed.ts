@@ -1,5 +1,11 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanSeatedReach, IAutoMovieMotionMeetingRole, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanSeatedReach,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { nearest } from "./measure-human-seated-reach-need/nearest";
 import { readHumanSeatedReachJointRooms } from "./readHumanSeatedReachJointRooms";
 import { readHumanSeatedReachResolution } from "./readHumanSeatedReachResolution";
@@ -24,7 +30,9 @@ export function measureHumanSeatedReachNeed(
   limit: number,
   joint?: AutoMovieHumanoidBone,
 ): IAutoMovieMotionHumanSeatedReach.INeedResult {
-  const joints: IAutoMovieMotionHumanSeatedReach.IJoint[] = readHumanSeatedReachJointRooms(role);
+  const joints: IAutoMovieMotionHumanSeatedReach.IJoint[] = readHumanSeatedReachJointRooms(
+    role,
+  );
   const read: (ratio: number) => IAutoMovieVector3 = readHumanSeatedReachShoulder(
     role,
     joints,
@@ -34,9 +42,10 @@ export function measureHumanSeatedReachNeed(
   function distance(ratio: number): number {
     return AutoMovieEngineVector3.distance(read(ratio), point);
   }
-  if (joints.length === 0 || distance(0) <= limit)
-    return { share: 0, joints };
-  const width: number = readHumanSeatedReachResolution([[role, joints, shoulder]]);
+  if (joints.length === 0 || distance(0) <= limit) return { share: 0, joints };
+  const width: number = readHumanSeatedReachResolution([
+    [role, joints, shoulder],
+  ]);
   let high: number = 1;
   if (distance(high) > limit) {
     // The shoulder follows an arc. A deep bend may carry it below and

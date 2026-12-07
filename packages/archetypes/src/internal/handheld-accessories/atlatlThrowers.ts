@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AtlatlThrowersDrawn } from "./AtlatlThrowersDrawn";
-import type { ThrowersBuilder } from "./ThrowersBuilder";
 import { THROWERS_ESTIMATES } from "./THROWERS_ESTIMATES";
+import type { ThrowersBuilder } from "./ThrowersBuilder";
 
 /**
  * Lay an atlatl: a flat shaft from its butt to its spur end, the handle at

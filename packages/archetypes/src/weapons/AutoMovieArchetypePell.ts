@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { PELL_BANDS } from "../internal/stage-prop-geometry/PELL_BANDS";
 import { PELL_UNITS } from "../internal/stage-prop-geometry/PELL_UNITS";
 import { createPellArchetype } from "../internal/stage-prop-geometry/createPellArchetype";

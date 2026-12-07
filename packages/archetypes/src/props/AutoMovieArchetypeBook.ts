@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IStationeryDrawParams } from "../internal/handheld-accessories/IStationeryDrawParams";
-
 import { createBookArchetype } from "../internal/handheld-accessories/createBookArchetype";
 
 /** Constructs a closed book with independently moving cover and leaf. */

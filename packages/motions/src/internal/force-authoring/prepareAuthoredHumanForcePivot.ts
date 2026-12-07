@@ -1,3 +1,4 @@
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -6,19 +7,19 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { IHumanForceExchangeAnswer } from "../force-exchange/IHumanForceExchangeAnswer";
-import { prepareHumanForceExchangeAnswer } from "../force-exchange/prepareHumanForceExchangeAnswer";
-import type { IHumanForceExchangeThrow } from "../force-exchange/IHumanForceExchangeThrow";
-import { prepareHumanForceExchangeThrown } from "../force-exchange/prepareHumanForceExchangeThrown";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
-import { prepareKeyHumanPath } from "../prepared-tracks/prepareKeyHumanPath";
-import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
-import { prepareHumanPathError } from "../action-preparation/prepareHumanPathError";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { prepareHumanPathError } from "../action-preparation/prepareHumanPathError";
+import type { IHumanForceExchangeAnswer } from "../force-exchange/IHumanForceExchangeAnswer";
+import type { IHumanForceExchangeThrow } from "../force-exchange/IHumanForceExchangeThrow";
+import { prepareHumanForceExchangeAnswer } from "../force-exchange/prepareHumanForceExchangeAnswer";
+import { prepareHumanForceExchangeThrown } from "../force-exchange/prepareHumanForceExchangeThrown";
+import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
+import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
+import { prepareKeyHumanPath } from "../prepared-tracks/prepareKeyHumanPath";
 import { prepareAuthoredHumanForcePath } from "./prepareAuthoredHumanForcePath";
 
 /**

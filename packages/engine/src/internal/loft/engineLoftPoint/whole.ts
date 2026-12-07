@@ -44,7 +44,11 @@ export function whole(
       source === null ? readLoftChainSection(chain, c!, t) : source(t).p;
     const q: [number, number, number] = place(f, p[0]!, p[1]!);
     if (lifted !== null) {
-      const h: number = AutoMovieEngineSplineCurve.evaluate(lifted, chain.order, t)[0];
+      const h: number = AutoMovieEngineSplineCurve.evaluate(
+        lifted,
+        chain.order,
+        t,
+      )[0];
       for (let k: number = 0; k < 3; k++) q[k]! += h * n[k]!;
     }
     reliefPoint(q, chain.reliefs ?? [], s, t);

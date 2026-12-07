@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 
 /** The captured shard frame and its scope on the film clock. */

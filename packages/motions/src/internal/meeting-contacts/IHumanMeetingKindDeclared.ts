@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionMeetingRole, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanMeetingKindPivot } from "./IHumanMeetingKindPivot";
 
 /**

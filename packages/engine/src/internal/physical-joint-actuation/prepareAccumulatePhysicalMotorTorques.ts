@@ -14,11 +14,11 @@ import type {
 import {
   physicalSegmentIndex,
 } from "../physical-geometry/physicalSegmentIndex";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { add, cross, scale, subtract } from "../vectors/vector3";
 import type {
   IAccumulatePhysicalMotorTorquesLink,
 } from "./IAccumulatePhysicalMotorTorquesLink";
-import { add, cross, scale, subtract } from "../vectors/vector3";
-import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 
 export function prepareAccumulatePhysicalMotorTorques(
   fixed: Pick<
@@ -67,22 +67,13 @@ export function prepareAccumulatePhysicalMotorTorques(
       const parent: AutoMovieEngineXpbdBody = input.segments[at]!;
       const rotation: IAutoMovieQuaternion = parent.rotation();
       const frame: IAutoMovieRigidTransform["rotation"] =
-      multiply(
-        rotation,
-        joint.parentFrame.rotation,
-      );
+      multiply(rotation, joint.parentFrame.rotation);
       const pivot: IAutoMovieVector3 = add(
         parent.translation(),
-        rotateVector(
-          rotation,
-          joint.parentFrame.position,
-        ),
+        rotateVector(rotation, joint.parentFrame.position),
       );
       const moment: IAutoMovieVector3 = add(
-        cross(
-          subtract(input.point, pivot),
-          input.force,
-        ),
+        cross(subtract(input.point, pivot), input.force),
         input.torque,
       );
       const local: IAutoMovieVector3 = rotateVector(

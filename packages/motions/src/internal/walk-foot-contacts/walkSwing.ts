@@ -1,10 +1,15 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
-import { type IWalkFootEnd } from "./IWalkFootEnd";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWalkGait,
+} from "@automovie/interface";
+
 import type { IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
+import { type IWalkFootEnd } from "./IWalkFootEnd";
 import type { IScheduled } from "./walk-swing/IScheduled";
-import type { Swing } from "./walk-swing/Swing";
 import type { ReadSwing } from "./walk-swing/ReadSwing";
+import type { Swing } from "./walk-swing/Swing";
 import { prepareSide } from "./walk-swing/prepareSide";
 
 /**

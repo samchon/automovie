@@ -34,10 +34,11 @@ export function preparePhysicalIcpPlannerCmpsPivots(foot: AutoMovieEnginePhysica
       const vertex = world(hull[0]!);
       return () => ({ ...vertex });
     }
-    const local = preparePlanarPolygonLocal(
-      foot.frame,
+    const local = preparePlanarPolygonLocal(foot.frame);
+    const offset = insidePhysicalIcpPlannerCmps(
+      foot.side,
+      parameters.exitOffset,
     );
-    const offset = insidePhysicalIcpPlannerCmps(foot.side, parameters.exitOffset);
     const bounds = parameters.exitBounds;
     return (upcoming) => world(constrain(local(upcoming), offset, bounds));
   }

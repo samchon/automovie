@@ -1,5 +1,14 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieFitHumanPhysicalStandingPose, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieFitHumanPhysicalStandingPose,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { humanPhysicalSoleAnchor } from "./humanPhysicalSoleAnchor";
 
@@ -24,7 +33,11 @@ export function swingHumanPhysicalShank(
   const toes: string = `${side}Toes`;
   const hip: IAutoMovieVector3 = humanPhysicalSoleAnchor(profile, poses, upper);
   let knee: IAutoMovieVector3 = humanPhysicalSoleAnchor(profile, poses, lower);
-  let ankle: IAutoMovieVector3 = humanPhysicalSoleAnchor(profile, poses, ankleBone);
+  let ankle: IAutoMovieVector3 = humanPhysicalSoleAnchor(
+    profile,
+    poses,
+    ankleBone,
+  );
   const target: IAutoMovieVector3 = humanPhysicalSoleAnchor(
     profile,
     { ...poses, [ankleBone]: foot },
@@ -53,10 +66,7 @@ export function swingHumanPhysicalShank(
       reach,
       1 / distance,
     );
-    const bend: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      knee,
-      hip,
-    );
+    const bend: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(knee, hip);
     const across = (v: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieEngineVector3.subtract(
         v,

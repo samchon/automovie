@@ -1,20 +1,25 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionFrameSample } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionOrbit } from "../../motion/AutoMovieEngineMotionOrbit";
 import type { IAutoMovieEngineMotionPlan } from "../../motion/IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { holdOrbitalFrame as hold } from "../orbit/holdOrbitalFrame";
-import { copyOrbitalFrame as copyFrame } from "../orbit/copyOrbitalFrame";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-
-import type { AutoMovieEngineMotionOrbit } from "../../motion/AutoMovieEngineMotionOrbit";
+import { copyOrbitalFrame as copyFrame } from "../orbit/copyOrbitalFrame";
+import { holdOrbitalFrame as hold } from "../orbit/holdOrbitalFrame";
 import type { IClohessyWiltshire } from "./IClohessyWiltshire";
+import type { IDockingAttitude } from "./IDockingAttitude";
+import { coastAcceleration } from "./coastAcceleration";
 import { prepareClohessyWiltshire } from "./prepareClohessyWiltshire";
 import { prepareCoastPosition } from "./prepareCoastPosition";
-import type { IDockingAttitude } from "./IDockingAttitude";
 import { prepareDockingAttitude } from "./prepareDockingAttitude";
-import { coastAcceleration } from "./coastAcceleration";
 import { zero } from "./zero";
 
 /**

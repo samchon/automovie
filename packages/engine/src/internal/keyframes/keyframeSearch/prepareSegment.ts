@@ -1,7 +1,5 @@
 import type { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 
-type Tie = AutoMovieEngineKeyframeSearch.Tie;
-
 /**
  * Prepare the search for the lower index of the segment around a time on an
  * ordered clock.
@@ -50,3 +48,5 @@ export function prepareSegment(
     return low;
   };
 }
+
+type Tie = AutoMovieEngineKeyframeSearch.Tie;

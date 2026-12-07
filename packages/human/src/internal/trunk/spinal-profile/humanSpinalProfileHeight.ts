@@ -1,8 +1,7 @@
+import { humanTrunkFeatureProfileBump } from "../trunk-feature-profile/humanTrunkFeatureProfileBump";
 import { HUMAN_SPINAL_PROFILE_DEPTH } from "./HUMAN_SPINAL_PROFILE_DEPTH";
 import { HUMAN_SPINAL_PROFILE_PLATEAU } from "./HUMAN_SPINAL_PROFILE_PLATEAU";
 import { HUMAN_SPINAL_PROFILE_RADIUS } from "./HUMAN_SPINAL_PROFILE_RADIUS";
-import { humanTrunkFeatureProfileBump } from "../trunk-feature-profile/humanTrunkFeatureProfileBump";
-
 
 /**
  * The profile's height at a place of the furrow's plane.

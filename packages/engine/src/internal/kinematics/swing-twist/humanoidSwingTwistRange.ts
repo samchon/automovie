@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint, IAutoMovieJointRotationFrame, IAutoMoviePreparedJointRotationFrame } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+} from "@automovie/interface";
 
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { HUMANOID_SWING_TWIST } from "./HUMANOID_SWING_TWIST";
@@ -12,6 +17,10 @@ export function humanoidSwingTwistRange(
   const shared =
     HUMANOID_SWING_TWIST[BONE_INDEX[bone]];
   if (shared?.constraint === constraint) return shared;
-  const frame: IAutoMovieJointRotationFrame | undefined = swingTwistRangeOf(bone);
-  return frame === undefined ? undefined : prepareSwingTwistRange(bone, frame, constraint);
+  const frame: IAutoMovieJointRotationFrame | undefined = swingTwistRangeOf(
+    bone,
+  );
+  return frame === undefined
+    ? undefined
+    : prepareSwingTwistRange(bone, frame, constraint);
 }

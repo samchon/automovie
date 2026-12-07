@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanHand, AutoMovieHumanoidBone } from "@automovie/interface";
-import { humanHandFrameBones } from "../../hand-frame/humanHandFrameBones";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
+import { humanHandFrameBones } from "../../hand-frame/humanHandFrameBones";
 import { digital as humanHandDigital } from "./digital";
 
 /**

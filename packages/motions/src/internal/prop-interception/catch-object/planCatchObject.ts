@@ -1,50 +1,77 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieHumanLimbGoalAxisRange, IAutoMovieMotionClock, IAutoMovieMotionContactFreedomSphere, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanArmPlanned, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanCatchObject, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanEvaluation, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanLimbGoalAxisRange,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionContactFreedomSphere,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCatchObject,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanEvaluation,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { ICatchGrip } from "./ICatchGrip";
-import type { ICatchObjectInterception } from "../ICatchObjectInterception";
-import type { ICatchPreferredPalm } from "./ICatchPreferredPalm";
-import type { ICatchReceivePalm } from "./ICatchReceivePalm";
-import type { IHumanPalmOnSphereAxes } from "../IHumanPalmOnSphereAxes";
-import type { IHumanPalmOnSpherePlace } from "../IHumanPalmOnSpherePlace";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { CATCH_GIVE } from "./CATCH_GIVE";
-import { CATCH_ROLLS } from "./CATCH_ROLLS";
-import { LEFT } from "../../reference-frames/LEFT";
 import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../../action-placement/human-segment-clock/STEP";
-import { ZERO } from "../../reference-frames/ZERO";
-import { catchObjectApproach } from "../catchObjectApproach";
-import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { prepareHumanArmMoveMove } from "../../arm-motion-phrases/prepareHumanArmMoveMove";
+import { prepareHumanArmTargetOrigin } from "../../arm-targeting/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
+import { trajectoryArmAtPace } from "../../arm-trajectory/trajectoryArmAtPace";
+import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";
+import { prepareHumanBall } from "../../ballStrike/prepareHumanBall";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
+import { prepareHumanContactFreedomCone } from "../../contact-freedom/prepareHumanContactFreedomCone";
+import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionClock";
+import { prepareHumanHandTarget } from "../../hand-kinematics/prepareHumanHandTarget";
 import { halfBreadth as humanHandHalfBreadth } from "../../hand-placement/human-hand/halfBreadth";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { LEFT } from "../../reference-frames/LEFT";
+import { ZERO } from "../../reference-frames/ZERO";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import type { ICatchObjectInterception } from "../ICatchObjectInterception";
+import type { IHumanPalmOnSphereAxes } from "../IHumanPalmOnSphereAxes";
+import type { IHumanPalmOnSpherePlace } from "../IHumanPalmOnSpherePlace";
+import { catchObjectApproach } from "../catchObjectApproach";
 import { humanPalmOnSphereAxes } from "../humanPalmOnSphereAxes";
 import { humanPalmOnSphereResolutionOf } from "../humanPalmOnSphereResolutionOf";
+import { prepareCatchGlovePocket } from "../prepareCatchGlovePocket";
+import { prepareCatchObjectFingers } from "../prepareCatchObjectFingers";
+import { prepareCatchSphereHandSupport } from "../prepareCatchSphereHandSupport";
+import { prepareCatchSphereHandSupportIn } from "../prepareCatchSphereHandSupportIn";
+import { prepareHumanPalmOnSpherePlace } from "../prepareHumanPalmOnSpherePlace";
+import { CATCH_GIVE } from "./CATCH_GIVE";
+import { CATCH_ROLLS } from "./CATCH_ROLLS";
+import type { ICatchGrip } from "./ICatchGrip";
+import type { ICatchPreferredPalm } from "./ICatchPreferredPalm";
+import type { ICatchReceivePalm } from "./ICatchReceivePalm";
 import { prepareCatchBall } from "./prepareCatchBall";
 import { prepareCatchCarried } from "./prepareCatchCarried";
 import { prepareCatchChestward } from "./prepareCatchChestward";
 import { prepareCatchClock } from "./prepareCatchClock";
 import { prepareCatchGave } from "./prepareCatchGave";
-import { prepareCatchGlovePocket } from "../prepareCatchGlovePocket";
-import { prepareCatchObjectFingers } from "../prepareCatchObjectFingers";
 import { prepareCatchPocketPoint } from "./prepareCatchPocketPoint";
-import { prepareCatchSphereHandSupport } from "../prepareCatchSphereHandSupport";
-import { prepareCatchSphereHandSupportIn } from "../prepareCatchSphereHandSupportIn";
-import { prepareHumanArmMoveMove } from "../../arm-motion-phrases/prepareHumanArmMoveMove";
-import { prepareHumanArmTargetOrigin } from "../../arm-targeting/prepareHumanArmTargetOrigin";
-import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
-import { prepareHumanBall } from "../../ballStrike/prepareHumanBall";
-import { prepareHumanContactFreedomCone } from "../../contact-freedom/prepareHumanContactFreedomCone";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-import { prepareHumanHandTarget } from "../../hand-kinematics/prepareHumanHandTarget";
-import { prepareHumanPalmOnSpherePlace } from "../prepareHumanPalmOnSpherePlace";
-import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";
-import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionClock";
-import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { readHumanBone } from "../../body-kinematics/readHumanBone";
-import { trajectoryArmAtPace } from "../../arm-trajectory/trajectoryArmAtPace";
 
 /**
  * Prepare a fitted reception and carry the ball into the hold.
@@ -512,9 +539,7 @@ export function planCatchObject(
   // about the palm's normal, its outward direction, the target it is placed
   // by, a pocketed catch's correction, and the attitude it meets the ball
   // in.
-  const shape: IAutoMovieMotionHumanHand.Shape = spherical
-    ? "flat"
-    : "relaxed";
+  const shape: IAutoMovieMotionHumanHand.Shape = spherical ? "flat" : "relaxed";
   function prepareGrip(
     side: AutoMovieHumanSide,
     at: IHumanPalmOnSpherePlace,
@@ -793,7 +818,9 @@ export function planCatchObject(
         },
       };
     }
-    const arm: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
+    const arm: "leftArm" | "rightArm" = side === "left"
+      ? "leftArm"
+      : "rightArm";
     const key: string = `catchObject:${side}`;
     const owner: object = {};
     const first: readonly number[] = axes.map(
@@ -815,13 +842,13 @@ export function planCatchObject(
           limbs: {
             ...written.limbs,
             [arm]: {
-            ...goal,
-            clearExternal: [
-              ...(goal.clearExternal ?? []),
-              ball(object(t, posture)),
-            ],
-            ...(spherical && t === contact ? { touch: true as const } : {}),
-            ...(goal.rotation === undefined ? {} : { freedom: freedomAt(t) }),
+              ...goal,
+              clearExternal: [
+                ...(goal.clearExternal ?? []),
+                ball(object(t, posture)),
+              ],
+              ...(spherical && t === contact ? { touch: true as const } : {}),
+              ...(goal.rotation === undefined ? {} : { freedom: freedomAt(t) }),
             },
           },
         };

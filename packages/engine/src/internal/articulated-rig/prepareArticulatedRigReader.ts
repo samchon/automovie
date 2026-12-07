@@ -4,6 +4,9 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { multiply, rotateVector } from "../rotation/quaternion";
+import { add } from "../vectors/vector3";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { IArticulatedJoint } from "./IArticulatedJoint";
 import type { IArticulatedMotion } from "./IArticulatedMotion";
@@ -16,8 +19,6 @@ import { couplingOrder } from "./couplingOrder";
 import { isScalarJoint } from "./isScalarJoint";
 import { prepareArticulatedMotion } from "./prepareArticulatedMotion";
 import { prepareResolveTravels } from "./prepareResolveTravels";
-import { add } from "../vectors/vector3";
-import { multiply, rotateVector } from "../rotation/quaternion";
 
 /**
  * Prepare generic rigid FK over an admitted rig binding.
@@ -73,10 +74,7 @@ export function prepareArticulatedRigReader<Bone extends string>(
     const motion: IArticulatedMotion = motions[k]!(angles, travel);
     const offset: IAutoMovieVector3 = add(
       node.rest.translation,
-      rotateVector(
-        node.rest.rotation,
-        motion.translation,
-      ),
+      rotateVector(node.rest.rotation, motion.translation),
     );
     const local: IAutoMovieQuaternion = multiply(
       node.rest.rotation,

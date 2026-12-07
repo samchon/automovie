@@ -4,6 +4,7 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieWallOpening,
 } from "@automovie/interface";
+
 import { outlineHull } from "../planar-outline/outlineHull";
 import { polygonBounds } from "../planar-outline/polygonBounds";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -30,9 +31,7 @@ export function boundaryWallCut(
     throw new Error(
       `boundary "${boundaryId}" of built environment "${environment.id}" declares no face to cut`,
     );
-  const bounds: IBuiltBoundaryWallCutBounds = polygonBounds(
-    face.outline,
-  );
+  const bounds: IBuiltBoundaryWallCutBounds = polygonBounds(face.outline);
   const openings: IAutoMovieWallOpening[] = [];
   for (const opening of environment.openings) {
     if (opening.boundary !== boundaryId || opening.profile === undefined)

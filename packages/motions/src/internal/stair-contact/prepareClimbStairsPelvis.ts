@@ -4,11 +4,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import type { IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
+import type { IStep } from "./prepare-climb-stairs-pelvis/IStep";
 import { prepareHeight } from "./prepare-climb-stairs-pelvis/prepareHeight";
 import { preparePlace } from "./prepare-climb-stairs-pelvis/preparePlace";
-import type { IStep } from "./prepare-climb-stairs-pelvis/IStep";
 
 /**
  * The pelvis's path.

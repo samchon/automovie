@@ -1,20 +1,20 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import { CAR_BANDS } from "./CAR_BANDS";
 import { CAR_MODELS } from "./CAR_MODELS";
+import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import type { ICreateCarFitted } from "./ICreateCarFitted";
 import type { ICreateCarModel } from "./ICreateCarModel";
-import { layoutCarBody } from "./layoutCarBody";
-import { shellCarBody } from "./shellCarBody";
-import { wheelsCarBody } from "./wheelsCarBody";
+import { buildCarRear } from "./buildCarRear";
 import { controlsCarCabin } from "./controlsCarCabin";
 import { doorsCarCabin } from "./doorsCarCabin";
+import { layoutCarBody } from "./layoutCarBody";
 import { seatsCarCabin } from "./seatsCarCabin";
-import { buildCarRear } from "./buildCarRear";
-import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import { shellCarBody } from "./shellCarBody";
+import { wheelsCarBody } from "./wheelsCarBody";
 
 /**
  * Builds a car: a sedan, hatchback, panel van or crew-cab pickup, with doors,

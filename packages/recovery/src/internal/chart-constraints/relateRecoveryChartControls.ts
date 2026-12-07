@@ -59,9 +59,7 @@ export function relateRecoveryChartControls(
     if (states[id] === 2) continue;
     if (input.maxDepth === 0)
       throw new Error("An affine relation exceeds maxDepth");
-    const stack: IRecoveryChartControlRelationsStackItem[] = [
-      { id, next: 0 },
-    ];
+    const stack: IRecoveryChartControlRelationsStackItem[] = [{ id, next: 0 }];
     states[id] = 1;
     while (stack.length) {
       const frame: IRecoveryChartControlRelationsFrame = stack.at(-1)!;

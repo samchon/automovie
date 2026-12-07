@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+} from "@automovie/interface";
 
 import type { IOfContext as IHumanSupportFrameOfContext } from "./IOfContext";
 

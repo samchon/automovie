@@ -1,14 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeBar } from "../../architecture/AutoMovieArchetypeBar";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BAR_BANDS } from "./BAR_BANDS";
 import { BAR_GAP } from "./BAR_GAP";
 import { BAR_UNITS } from "./BAR_UNITS";
@@ -75,11 +71,7 @@ export function createBarArchetype(
       kind === "grab" ? radius : 0.025,
       AutoMovieEngineVector3.create(x, y, 0),
       kind === "grab"
-        ? AutoMovieEngineVector3.create(
-            x,
-            y,
-            -BAR_GAP - radius,
-          )
+        ? AutoMovieEngineVector3.create(x, y, -BAR_GAP - radius)
         : AutoMovieEngineVector3.create(x, 0, 0),
       { color: "#55595f" },
     );

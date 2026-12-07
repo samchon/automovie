@@ -22,25 +22,26 @@ import type {
   IAutoMovieVector3,
   IAutoMovieWind,
 } from "@automovie/interface";
+
+import { articulate as articulateImplementation } from "../internal/entity-interaction/prop-motion/articulate";
+import { bake as bakeImplementation } from "../internal/entity-interaction/prop-motion/bake";
+import { flutter as flutterImplementation } from "../internal/entity-interaction/prop-motion/flutter";
+import { flutterInWind as flutterInWindImplementation } from "../internal/entity-interaction/prop-motion/flutterInWind";
 import { fracture as fractureImplementation } from "../internal/entity-interaction/prop-motion/fracture";
 import { fractureFall as fractureFallImplementation } from "../internal/entity-interaction/prop-motion/fractureFall";
 import { fractureSeparate as fractureSeparateImplementation } from "../internal/entity-interaction/prop-motion/fractureSeparate";
 import { fractureSettle as fractureSettleImplementation } from "../internal/entity-interaction/prop-motion/fractureSettle";
+import { goals as goalsImplementation } from "../internal/entity-interaction/prop-motion/goals";
+import { hang as hangImplementation } from "../internal/entity-interaction/prop-motion/hang";
+import { pocketed as pocketedImplementation } from "../internal/entity-interaction/prop-motion/pocketed";
 import { roll as rollImplementation } from "../internal/entity-interaction/prop-motion/roll";
+import { sheathe as sheatheImplementation } from "../internal/entity-interaction/prop-motion/sheathe";
 import { slide as slideImplementation } from "../internal/entity-interaction/prop-motion/slide";
 import { spinDown as spinDownImplementation } from "../internal/entity-interaction/prop-motion/spinDown";
-import { flutter as flutterImplementation } from "../internal/entity-interaction/prop-motion/flutter";
-import { flutterInWind as flutterInWindImplementation } from "../internal/entity-interaction/prop-motion/flutterInWind";
+import { toppled as toppledImplementation } from "../internal/entity-interaction/prop-motion/toppled";
 import { vegetation as vegetationImplementation } from "../internal/entity-interaction/prop-motion/vegetation";
 import { vegetationPose as vegetationPoseImplementation } from "../internal/entity-interaction/prop-motion/vegetationPose";
 import { vegetationSiblingPose as vegetationSiblingPoseImplementation } from "../internal/entity-interaction/prop-motion/vegetationSiblingPose";
-import { articulate as articulateImplementation } from "../internal/entity-interaction/prop-motion/articulate";
-import { bake as bakeImplementation } from "../internal/entity-interaction/prop-motion/bake";
-import { toppled as toppledImplementation } from "../internal/entity-interaction/prop-motion/toppled";
-import { pocketed as pocketedImplementation } from "../internal/entity-interaction/prop-motion/pocketed";
-import { goals as goalsImplementation } from "../internal/entity-interaction/prop-motion/goals";
-import { sheathe as sheatheImplementation } from "../internal/entity-interaction/prop-motion/sheathe";
-import { hang as hangImplementation } from "../internal/entity-interaction/prop-motion/hang";
 
 /**
  * Prop laws: an entity's own joint movements, such as a door on its closer or

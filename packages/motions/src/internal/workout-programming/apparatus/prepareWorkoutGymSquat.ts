@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 
 import { exerciseKeyStood } from "../../exercise-keys/exerciseKeyStood";
-import { prepareWorkoutGymKey } from "./prepareWorkoutGymKey";
 import type { WorkoutGymKeyFactory } from "./WorkoutGymKeyFactory";
+import { prepareWorkoutGymKey } from "./prepareWorkoutGymKey";
 
 /**
  * A squat's bottom: the trunk pitched, the knees bent over shanks that lean,

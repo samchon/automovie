@@ -9,6 +9,14 @@ import type {
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
+import { prepareAdmitHumanLimbPose } from "../body-kinematics/prepareAdmitHumanLimbPose";
+import { mirrorHumanJoint } from "../bone-symmetry/mirrorHumanJoint";
+import { mirrorHumanLimb } from "../bone-symmetry/mirrorHumanLimb";
+import { mirrorHumanLimbGoal } from "../bone-symmetry/mirrorHumanLimbGoal";
+import { mirrorHumanPose } from "../bone-symmetry/mirrorHumanPose";
+import { mirrorHumanSide } from "../bone-symmetry/mirrorHumanSide";
 import { HumanLimbFitFrame } from "./HumanLimbFitFrame";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import type { IHumanLimbView } from "./IHumanLimbView";
@@ -16,16 +24,9 @@ import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
 import { frameHumanLimbGoal } from "./frameHumanLimbGoal";
 import { frameHumanLimbPoint } from "./frameHumanLimbPoint";
 import { frameHumanLimbPose } from "./frameHumanLimbPose";
-import { mirrorHumanJoint } from "../bone-symmetry/mirrorHumanJoint";
-import { mirrorHumanLimb } from "../bone-symmetry/mirrorHumanLimb";
-import { mirrorHumanLimbGoal } from "../bone-symmetry/mirrorHumanLimbGoal";
-import { mirrorHumanPose } from "../bone-symmetry/mirrorHumanPose";
-import { mirrorHumanSide } from "../bone-symmetry/mirrorHumanSide";
-import { prepareAdmitHumanLimbPose } from "../body-kinematics/prepareAdmitHumanLimbPose";
 import { prepareHumanLimbView } from "./prepareHumanLimbView";
 import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
 import { prepareSolveHumanLimbChain } from "./prepareSolveHumanLimbChain";
-import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
 
 /**
  * Solve one limb fit directly, every time, with no memory of earlier fits.

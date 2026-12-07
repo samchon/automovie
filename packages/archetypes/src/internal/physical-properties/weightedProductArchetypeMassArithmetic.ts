@@ -1,12 +1,12 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
-import { ratioArchetypeMassArithmetic } from "./ratioArchetypeMassArithmetic";
-import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
 import { ARCHETYPE_MASS_ARITHMETIC_HIGH } from "./ARCHETYPE_MASS_ARITHMETIC_HIGH";
-import { productArchetypeMassArithmetic } from "./productArchetypeMassArithmetic";
+import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
 import type { IArchetypeMassArithmeticDyadic } from "./IArchetypeMassArithmeticDyadic";
 import { multiplyArchetypeMassArithmetic } from "./multiplyArchetypeMassArithmetic";
+import { productArchetypeMassArithmetic } from "./productArchetypeMassArithmetic";
 import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmetic";
+import { ratioArchetypeMassArithmetic } from "./ratioArchetypeMassArithmetic";
 
 /**
  * Factor one allocated mass into every signed geometric contribution.
@@ -26,7 +26,12 @@ export function weightedProductArchetypeMassArithmetic(
   scale: number,
   total: number,
 ): (a: number, b?: number, c?: number) => number {
-  const allocated: number = ratioArchetypeMassArithmetic(mass, weight, scale, total);
+  const allocated: number = ratioArchetypeMassArithmetic(
+    mass,
+    weight,
+    scale,
+    total,
+  );
   if (allocated >= ARCHETYPE_MASS_ARITHMETIC_NORMAL && allocated < ARCHETYPE_MASS_ARITHMETIC_HIGH)
     return (a: number, b: number = 1, c: number = 1): number =>
       productArchetypeMassArithmetic(allocated, a, b, c);

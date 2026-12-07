@@ -6,8 +6,9 @@ import type {
   IAutoMoviePose,
   IAutoMoviePoseJointCodec,
 } from "@automovie/interface";
-import type { IContinued as IPrepareContinueHumanFrameContinued } from "./prepare-continue-human-frame/IContinued";
+
 import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../action-placement/human-segment-clock/STEP";
+import type { IContinued as IPrepareContinueHumanFrameContinued } from "./prepare-continue-human-frame/IContinued";
 import type { Samples as PrepareContinueHumanFrameSamples } from "./prepare-continue-human-frame/Samples";
 
 /** Continue a frame with the joint codec already prepared for its rig. */
@@ -23,7 +24,11 @@ export function prepareContinueHumanFrameWithCodec(
   const far: number = way * 2 * step;
   const sampled: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity
-  > = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(codec, step, side);
+  > = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
+    codec,
+    step,
+    side,
+  );
   return (
     t: number,
     duration: number,

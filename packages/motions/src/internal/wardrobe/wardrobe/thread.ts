@@ -1,22 +1,35 @@
-import { AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWardrobe, AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieRigidTransform, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
-import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
-import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
-import { wardrobeCollar } from "../wardrobeCollar";
+import {
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanWardrobe,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { WARDROBE_GRIP_MISS } from "../../apparel/hands/WARDROBE_GRIP_MISS";
-import { wardrobeTransferDuration } from "../../apparel/hands/wardrobeTransferDuration";
-import { wardrobeAffordanceFrame } from "../../apparel/hands/wardrobeAffordanceFrame";
+import { createWardrobeRefusal } from "../../apparel/hands/createWardrobeRefusal";
+import { prepareVerifyWardrobeGrip } from "../../apparel/hands/prepareVerifyWardrobeGrip";
 import { prepareWardrobeArmGrip } from "../../apparel/hands/prepareWardrobeArmGrip";
 import { prepareWardrobeGrip } from "../../apparel/hands/prepareWardrobeGrip";
 import { prepareWardrobeHandPath } from "../../apparel/hands/prepareWardrobeHandPath";
-import { prepareVerifyWardrobeGrip } from "../../apparel/hands/prepareVerifyWardrobeGrip";
-import { createWardrobeRefusal } from "../../apparel/hands/createWardrobeRefusal";
 import { readWardrobeAffordance } from "../../apparel/hands/readWardrobeAffordance";
 import { requireWardrobeSleeveMount } from "../../apparel/hands/requireWardrobeSleeveMount";
-import { wardrobeSleeve } from "../wardrobeSleeve";
+import { wardrobeAffordanceFrame } from "../../apparel/hands/wardrobeAffordanceFrame";
+import { wardrobeTransferDuration } from "../../apparel/hands/wardrobeTransferDuration";
+import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
+import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import type { IWardrobeSleeve } from "../IWardrobeSleeve";
-
+import { wardrobeCollar } from "../wardrobeCollar";
+import { wardrobeSleeve } from "../wardrobeSleeve";
 import type { Path } from "./Path";
 import { heldIn } from "./heldIn";
 import { prepareCrossing } from "./prepareCrossing";

@@ -3,8 +3,9 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltPopulation,
 } from "@automovie/interface";
-import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
+
 import { builtSpaceSubtree } from "../built-space-volume/builtSpaceSubtree";
+import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
 
 export function environmentSpaceNodes(
   environment: IAutoMovieBuiltEnvironment,

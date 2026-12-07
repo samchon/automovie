@@ -1,10 +1,15 @@
-import type { IAutoMovieMotionHumanPropFlight, IAutoMovieRigidTransform, IAutoMovieMotionHumanPropOutcome, IAutoMovieProjectileState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanPropOutcome,
+  IAutoMovieProjectileState,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import { prepareOriginFrame } from "./prepareOriginFrame";
-import type { ILeg as ILegType } from "./ILeg";
-import { prepareRested as humanPropFlightFramePrepareRested } from "./prepareRested";
-import type { IRested } from "./IRested";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { ILeg as ILegType } from "./ILeg";
+import type { IRested } from "./IRested";
+import { prepareOriginFrame } from "./prepareOriginFrame";
+import { prepareRested as humanPropFlightFramePrepareRested } from "./prepareRested";
 
 /**
  * Read the displayed world frame of a flight at film seconds.

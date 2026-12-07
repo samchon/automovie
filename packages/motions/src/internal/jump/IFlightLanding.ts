@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import type { IFlightLandingFoot } from "./IFlightLandingFoot";
 
 export interface IFlightLanding {

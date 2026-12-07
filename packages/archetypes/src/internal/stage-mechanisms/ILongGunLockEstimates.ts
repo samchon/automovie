@@ -1,6 +1,6 @@
-import type { ILongGunLockEstimatesRod } from "./ILongGunLockEstimatesRod";
 import type { ILongGunLockEstimatesBolt } from "./ILongGunLockEstimatesBolt";
 import type { ILongGunLockEstimatesLever } from "./ILongGunLockEstimatesLever";
+import type { ILongGunLockEstimatesRod } from "./ILongGunLockEstimatesRod";
 
 /** The `ESTIMATES`. */
 export interface ILongGunLockEstimates {

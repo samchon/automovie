@@ -9,7 +9,6 @@ import { BARBELL_SHOULDER } from "../internal/load-models/BARBELL_SHOULDER";
 import { BARBELL_SLEEVE } from "../internal/load-models/BARBELL_SLEEVE";
 import { BARBELL_THICK } from "../internal/load-models/BARBELL_THICK";
 import { BARBELL_UNITS } from "../internal/load-models/BARBELL_UNITS";
-
 import { createBarbellArchetype } from "../internal/load-models/createBarbellArchetype";
 
 /** Constructs the barbell archetype from its recipe. */

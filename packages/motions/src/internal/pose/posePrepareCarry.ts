@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
 
 /**

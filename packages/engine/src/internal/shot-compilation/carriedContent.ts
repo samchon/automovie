@@ -15,9 +15,7 @@ export function carriedContent(
   region: AutoMovieBodyRegion,
   layered: boolean,
 ): ICarriedContent {
-  const allowed: AutoMovieHumanoidBone[] = [
-    ...bodyRegionBones(region),
-  ];
+  const allowed: AutoMovieHumanoidBone[] = [...bodyRegionBones(region)];
   const content: ICarriedContent = {
     bones: new Set(),
     expression: false,

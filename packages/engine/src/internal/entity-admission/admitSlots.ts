@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionSlot, IAutoMovieSite } from "@automovie/interface";
+import type {
+  IAutoMovieMotionSlot,
+  IAutoMovieSite,
+} from "@automovie/interface";
 
 export function admitSlots<Site extends string>(
   slots: readonly IAutoMovieMotionSlot.ISlot<Site>[],

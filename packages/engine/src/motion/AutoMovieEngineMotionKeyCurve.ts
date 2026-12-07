@@ -4,12 +4,13 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+
 import {
   prepare as prepareImplementation,
-  prepareVector as prepareVectorImplementation,
   prepareRotation as prepareRotationImplementation,
+  prepareVector as prepareVectorImplementation,
 } from "../internal/keyframes/prepareMotionKeyCurve";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * Prepare monotone scalar and vector key curves and spherical rotation curves.

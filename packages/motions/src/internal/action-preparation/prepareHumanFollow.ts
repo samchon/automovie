@@ -13,12 +13,12 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
+import type { IHumanFollowKey } from "../prepared-tracks/IHumanFollowKey";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanFollow } from "./IHumanFollow";
-import type { IHumanFollowKey } from "../prepared-tracks/IHumanFollowKey";
 import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
 import { prepareHumanFollowChain } from "./prepareHumanFollowChain";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { preparePlaceHumanBeneath } from "./preparePlaceHumanBeneath";
 import { prepareSwingHumanChain } from "./prepareSwingHumanChain";
 

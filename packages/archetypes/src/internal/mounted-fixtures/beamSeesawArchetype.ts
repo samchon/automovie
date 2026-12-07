@@ -1,15 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
 import { SEESAW_HANDLE as HANDLE } from "./SEESAW_HANDLE";
 import { SEESAW_RISE as RISE } from "./SEESAW_RISE";
 import { SEESAW_SEAT as SEAT } from "./SEESAW_SEAT";
 import type { SeesawBeamEnd } from "./SeesawBeamEnd";
-import { seesawHandleId as handleId } from "./seesawHandleId";
 import type { SeesawHandSide } from "./SeesawHandSide";
+import { seesawHandleId as handleId } from "./seesawHandleId";
 
 /**
  * The beam with its seats and handles as one rigid model whose origin is the

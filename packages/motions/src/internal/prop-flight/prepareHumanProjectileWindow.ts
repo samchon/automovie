@@ -48,8 +48,7 @@ export function prepareHumanProjectileWindow(
   );
   if (!admitted(x) || !admitted(y) || !admitted(z)) return undefined;
   return (root: IAutoMovieVector3, reach: number): boolean => {
-    if (reach <= 0)
-      return false;
+    if (reach <= 0) return false;
     const separation: number = Math.max(
       x.low - root.x,
       root.x - x.high,

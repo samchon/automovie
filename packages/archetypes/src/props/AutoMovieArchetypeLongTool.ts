@@ -1,14 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBroom } from "./AutoMovieArchetypeBroom";
-import { AutoMovieArchetypeFishingRod } from "./AutoMovieArchetypeFishingRod";
-import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
-import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
-import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
-import { AutoMovieArchetypeStageAtlatl } from "./AutoMovieArchetypeStageAtlatl";
-import { AutoMovieArchetypeStageSling } from "./AutoMovieArchetypeStageSling";
-import { AutoMovieArchetypeStageSpongeRammer } from "./AutoMovieArchetypeStageSpongeRammer";
-import { AutoMovieArchetypeStageTrailHandspike } from "./AutoMovieArchetypeStageTrailHandspike";
-import { AutoMovieArchetypeStageWorm } from "./AutoMovieArchetypeStageWorm";
 import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_BANDS";
 import { LONG_IMPLEMENT_DRAW_BLADE_WIDTH } from "../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_BLADE_WIDTH";
@@ -23,8 +13,17 @@ import type { LongImplementDrawDimension } from "../internal/hand-tool-geometry/
 import type { LongImplementDrawFigures } from "../internal/hand-tool-geometry/LongImplementDrawFigures";
 import type { LongImplementDrawKind } from "../internal/hand-tool-geometry/LongImplementDrawKind";
 import type { LongImplementDrawModel } from "../internal/hand-tool-geometry/LongImplementDrawModel";
-
 import { createLongToolArchetype } from "../internal/hand-tool-geometry/createLongToolArchetype";
+import { AutoMovieArchetypeBroom } from "./AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeFishingRod } from "./AutoMovieArchetypeFishingRod";
+import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
+import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
+import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
+import { AutoMovieArchetypeStageAtlatl } from "./AutoMovieArchetypeStageAtlatl";
+import { AutoMovieArchetypeStageSling } from "./AutoMovieArchetypeStageSling";
+import { AutoMovieArchetypeStageSpongeRammer } from "./AutoMovieArchetypeStageSpongeRammer";
+import { AutoMovieArchetypeStageTrailHandspike } from "./AutoMovieArchetypeStageTrailHandspike";
+import { AutoMovieArchetypeStageWorm } from "./AutoMovieArchetypeStageWorm";
 
 /** Constructs the long tool archetype from its recipe. */
 export namespace AutoMovieArchetypeLongTool {

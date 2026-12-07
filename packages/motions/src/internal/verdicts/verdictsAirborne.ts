@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanVerdicts } from "@automovie/interface";
+
 import { isHumanVerdictAirborne } from "../human-motion-verdict/isHumanVerdictAirborne";
 
 /**

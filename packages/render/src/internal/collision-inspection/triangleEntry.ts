@@ -1,5 +1,6 @@
 import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IPosedSurface } from "./IPosedSurface";
 import { queryEntry } from "./queryEntry";
 

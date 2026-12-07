@@ -1,21 +1,25 @@
-import type { IAutoMovieMotionTrajectory, IAutoMovieSpeedProfile } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieSpeedProfile,
+} from "@automovie/interface";
+
+import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
+import { prepareMotionSpeedProfile } from "../../motion-trajectory/speed-profile/prepareMotionSpeedProfile";
 import type { IMotionTrajectoryPath } from "../geometry/IMotionTrajectoryPath";
 import type { IMotionTrajectoryPathJoin } from "../geometry/IMotionTrajectoryPathJoin";
 import type { IMotionTrajectoryPathLeg } from "../geometry/IMotionTrajectoryPathLeg";
 import type { IMotionTrajectoryPathRow } from "../geometry/IMotionTrajectoryPathRow";
 import { prepareMotionTrajectoryPath } from "../geometry/prepareMotionTrajectoryPath";
 import { readMotionTrajectorySteepestRate } from "../geometry/readMotionTrajectorySteepestRate";
-import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
-import type { ISmoothedMotionTrajectory } from "./ISmoothedMotionTrajectory";
-import { refuseTrajectory } from "./refuseTrajectory";
-import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
-import { prepareMotionSpeedProfile } from "../../motion-trajectory/speed-profile/prepareMotionSpeedProfile";
 import type { IMotionTrajectoryInstant } from "./IMotionTrajectoryInstant";
-import type { IMotionTrajectoryWalkedLeg } from "./IMotionTrajectoryWalkedLeg";
+import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
 import type { IMotionTrajectoryRowState } from "./IMotionTrajectoryRowState";
-import { readMotionTrajectoryLegCurvatures } from "./readMotionTrajectoryLegCurvatures";
-import { prepareMotionTrajectoryRowState } from "./prepareMotionTrajectoryRowState";
+import type { IMotionTrajectoryWalkedLeg } from "./IMotionTrajectoryWalkedLeg";
+import type { ISmoothedMotionTrajectory } from "./ISmoothedMotionTrajectory";
 import { prepareJerkedMotionTrajectory } from "./prepareJerkedMotionTrajectory";
+import { prepareMotionTrajectoryRowState } from "./prepareMotionTrajectoryRowState";
+import { readMotionTrajectoryLegCurvatures } from "./readMotionTrajectoryLegCurvatures";
+import { refuseTrajectory } from "./refuseTrajectory";
 
 /**
  * A trajectory of legs made ready to sample, as
@@ -32,13 +36,7 @@ export function buildMotionTrajectoryLegs(
     feasible: IAutoMovieMotionTrajectory.IRange | null = null,
     fix: string = "give the trajectory a start, positive lengths, radii, speeds and rates, and nonzero turns",
   ): never {
-    return refuseTrajectory(
-      `trajectory.${axis}`,
-      value,
-      reason,
-      fix,
-      feasible,
-    );
+    return refuseTrajectory(`trajectory.${axis}`, value, reason, fix, feasible);
   }
   if (trajectory.legs.length === 0)
     refuse("legs", 0, "a trajectory needs a leg");
@@ -105,10 +103,7 @@ export function buildMotionTrajectoryLegs(
     const minimum: number =
       trajectory.deceleration !== undefined || falls
         ? Math.sqrt(
-            Math.max(
-              0,
-              from * from - 2 * decelerationFor(from, value) * span,
-            ),
+            Math.max(0, from * from - 2 * decelerationFor(from, value) * span),
           )
         : from;
     const reachable: number =
@@ -243,7 +238,10 @@ export function buildMotionTrajectoryLegs(
   }
 
   // Leg by leg, so instants that fall on one second read in the order they happen: a leg's start, its turn, its stop.
-  const curvatures: readonly number[] = readMotionTrajectoryLegCurvatures(rows, legs.length);
+  const curvatures: readonly number[] = readMotionTrajectoryLegCurvatures(
+    rows,
+    legs.length,
+  );
   // Each leg with its speed mark, its stretch of the profile and its
   // greatest curvature, joined once where all three are known.
   const walked: readonly IMotionTrajectoryWalkedLeg[] = legs.map(
@@ -346,7 +344,9 @@ export function buildMotionTrajectoryLegs(
       fastest: fastest(row.from, row.span),
     }),
   );
-  instants.sort((p: IMotionTrajectoryInstant, q: IMotionTrajectoryInstant): number => p.time - q.time);
+  instants.sort(
+    (p: IMotionTrajectoryInstant, q: IMotionTrajectoryInstant): number => p.time - q.time,
+  );
   const steps: IAutoMovieMotionTrajectory.IStep[] = laid.joins.map(
     (join: IMotionTrajectoryPathJoin): IAutoMovieMotionTrajectory.IStep => {
       const time: number = profile.when(join.distance);
@@ -378,8 +378,7 @@ export function buildMotionTrajectoryLegs(
   // The seconds between which the state is smooth: phase changes and row joins, merged in order without repeats.
   const edges: number[] = [profile.start, profile.end];
   for (const phase of profile.phases) edges.push(phase.start, phase.end);
-  for (const row of rows)
-    if (row.from > 0) edges.push(profile.when(row.from));
+  for (const row of rows) if (row.from > 0) edges.push(profile.when(row.from));
   edges.sort((p: number, q: number): number => p - q);
   const knots: number[] = edges.filter(
     (value: number, k: number): boolean => k === 0 || value > edges[k - 1]!,
@@ -393,9 +392,7 @@ export function buildMotionTrajectoryLegs(
       : prepareJerkedMotionTrajectory(trajectory, profile, marks, legs);
   if (smoothed !== null) {
     for (const instant of instants) {
-      const reached: number = smoothed.when(
-        profile.at(instant.time).distance,
-      );
+      const reached: number = smoothed.when(profile.at(instant.time).distance);
       // A departure from rest leaves when the trapezoid does, unless the
       // averaged motion has not yet arrived there.
       instant.time = instant.departs

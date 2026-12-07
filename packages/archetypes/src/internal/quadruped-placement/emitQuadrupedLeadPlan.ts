@@ -10,7 +10,14 @@ export function emitQuadrupedLeadPlan<Id extends string, Dimension extends strin
   builder: AutoMovieArchetypeBuilder<Id, Dimension>,
   id: Id,
 ): void {
-  emitAnnularFitting(builder, "collar", plan.collar, plan.from, plan.to, "#645139");
+  emitAnnularFitting(
+    builder,
+    "collar",
+    plan.collar,
+    plan.from,
+    plan.to,
+    "#645139",
+  );
   builder.rod("lead", plan.radius, plan.attached, plan.end, {
     color: "#645139",
   });

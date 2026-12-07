@@ -1,14 +1,17 @@
-import type { IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
+import type {
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+} from "@automovie/interface";
 
-import { valueAt } from "./valueAt";
+import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { derivative as derivativeViewHermite } from "../engineViewHermite/derivative";
 import { read as readViewHermite } from "../engineViewHermite/read";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { contains as containsViewParameter } from "../engineViewParameter/contains";
 import { jet as jetViewParameter } from "../engineViewParameter/jet";
 import { jetRepresentable as jetRepresentableViewParameter } from "../engineViewParameter/jetRepresentable";
+import { valueAt } from "./valueAt";
 
 /** Read the value, parameter jets and any physical station jets. */
 export function at(
@@ -21,10 +24,7 @@ export function at(
       success: false,
       reason: `station ${station} overflows inside the source parameter domain`,
     };
-  const x: number = atViewParameter(
-    outline.parameter,
-    station,
-  );
+  const x: number = atViewParameter(outline.parameter, station);
   const pole: boolean = station === bottom || station === top;
   const polynomial: [number, number, number] | null = pole
     ? null

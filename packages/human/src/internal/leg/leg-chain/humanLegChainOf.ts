@@ -1,37 +1,57 @@
-import { AutoMovieEngineCurveMath64, AutoMovieEngineLoftChain, AutoMovieEngineLoftContract, AutoMovieEngineSeamStation, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanCalibrationBone, IAutoMovieHumanLegAxis, IAutoMovieHumanLegConstruction, IAutoMovieHumanLegCrotchRoot, IAutoMovieHumanLegMassPrior, IAutoMovieHumanLegSection, IAutoMovieHumanLegSectionLaw, IAutoMovieHumanLegStations, IAutoMovieHumanLimbRootStrip, IAutoMovieLoftChain, IAutoMovieLoftContract } from "@automovie/interface";
-import { humanLegSectionLawOf } from "../leg-section-law/humanLegSectionLawOf";
-import { HUMAN_LEG_CHAIN_ANKLE_STEP } from "./HUMAN_LEG_CHAIN_ANKLE_STEP";
-import { HUMAN_LEG_CHAIN_CURVE_STEP } from "./HUMAN_LEG_CHAIN_CURVE_STEP";
-import { HUMAN_LEG_CHAIN_STEP } from "./HUMAN_LEG_CHAIN_STEP";
-import { HUMAN_LEG_MASS_PRIOR_SHANK } from "../leg-mass-prior/HUMAN_LEG_MASS_PRIOR_SHANK";
-import { HUMAN_LEG_MASS_PRIOR_THIGH } from "../leg-mass-prior/HUMAN_LEG_MASS_PRIOR_THIGH";
-import { HUMAN_LEG_SAMPLING_ORDER } from "../leg-sampling/HUMAN_LEG_SAMPLING_ORDER";
-import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
-import { HUMAN_LEG_SAMPLING_SAMPLES } from "../leg-sampling/HUMAN_LEG_SAMPLING_SAMPLES";
-import { HUMAN_LEG_STATIONS_BEND } from "../leg-stations/HUMAN_LEG_STATIONS_BEND";
-import { HUMAN_LEG_STATIONS_COARSEST } from "../leg-stations/HUMAN_LEG_STATIONS_COARSEST";
-import { humanLegAxisFrameAt } from "../leg-axis/humanLegAxisFrameAt";
-import { humanLegAxisFrameRate } from "../leg-axis/humanLegAxisFrameRate";
-import { humanLegAxisOf } from "../leg-axis/humanLegAxisOf";
-import { humanLegCentreLineOf } from "../leg-centre-line/humanLegCentreLineOf";
-import { humanLegChainJoints } from "./humanLegChainJoints";
-import { humanLegChainKept } from "./humanLegChainKept";
-import { humanLegChainNeighboured } from "./humanLegChainNeighboured";
-import { humanLegCrotchRootStart } from "../leg-crotch-root/humanLegCrotchRootStart";
-import { humanLegMassPriorOffset } from "../leg-mass-prior/humanLegMassPriorOffset";
-import { humanLegReflectionPlaced } from "../leg-reflection/humanLegReflectionPlaced";
-import { humanLegReflectionSided } from "../leg-reflection/humanLegReflectionSided";
-import { humanLegSectionLawPoints } from "../leg-section-law/humanLegSectionLawPoints";
-import { humanLegSectionLawRadii } from "../leg-section-law/humanLegSectionLawRadii";
-import { humanLegSectionOf } from "../leg-section/humanLegSectionOf";
-import { humanLegStationsLayers } from "../leg-stations/humanLegStationsLayers";
-import { humanLegStationsRange } from "../leg-stations/humanLegStationsRange";
+import {
+  AutoMovieEngineCurveMath64,
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftContract,
+  AutoMovieEngineSeamStation,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanLegAxis,
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieHumanLegCrotchRoot,
+  IAutoMovieHumanLegMassPrior,
+  IAutoMovieHumanLegSection,
+  IAutoMovieHumanLegSectionLaw,
+  IAutoMovieHumanLegStations,
+  IAutoMovieHumanLimbRootStrip,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
+
 import { humanLimbRootStrip } from "../../body-anatomy/limb-root-strip/humanLimbRootStrip";
 import { humanLimbRootStripEdge } from "../../body-anatomy/limb-root-strip/humanLimbRootStripEdge";
 import { humanLimbRootStripJet } from "../../body-anatomy/limb-root-strip/humanLimbRootStripJet";
 import { humanLimbRootStripUnder } from "../../body-anatomy/limb-root-strip/humanLimbRootStripUnder";
-
+import { humanLegAxisFrameAt } from "../leg-axis/humanLegAxisFrameAt";
+import { humanLegAxisFrameRate } from "../leg-axis/humanLegAxisFrameRate";
+import { humanLegAxisOf } from "../leg-axis/humanLegAxisOf";
+import { humanLegCentreLineOf } from "../leg-centre-line/humanLegCentreLineOf";
+import { humanLegCrotchRootStart } from "../leg-crotch-root/humanLegCrotchRootStart";
+import { HUMAN_LEG_MASS_PRIOR_SHANK } from "../leg-mass-prior/HUMAN_LEG_MASS_PRIOR_SHANK";
+import { HUMAN_LEG_MASS_PRIOR_THIGH } from "../leg-mass-prior/HUMAN_LEG_MASS_PRIOR_THIGH";
+import { humanLegMassPriorOffset } from "../leg-mass-prior/humanLegMassPriorOffset";
+import { humanLegReflectionPlaced } from "../leg-reflection/humanLegReflectionPlaced";
+import { humanLegReflectionSided } from "../leg-reflection/humanLegReflectionSided";
+import { HUMAN_LEG_SAMPLING_ORDER } from "../leg-sampling/HUMAN_LEG_SAMPLING_ORDER";
+import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
+import { HUMAN_LEG_SAMPLING_SAMPLES } from "../leg-sampling/HUMAN_LEG_SAMPLING_SAMPLES";
+import { humanLegSectionLawOf } from "../leg-section-law/humanLegSectionLawOf";
+import { humanLegSectionLawPoints } from "../leg-section-law/humanLegSectionLawPoints";
+import { humanLegSectionLawRadii } from "../leg-section-law/humanLegSectionLawRadii";
+import { humanLegSectionOf } from "../leg-section/humanLegSectionOf";
+import { HUMAN_LEG_STATIONS_BEND } from "../leg-stations/HUMAN_LEG_STATIONS_BEND";
+import { HUMAN_LEG_STATIONS_COARSEST } from "../leg-stations/HUMAN_LEG_STATIONS_COARSEST";
+import { humanLegStationsLayers } from "../leg-stations/humanLegStationsLayers";
+import { humanLegStationsRange } from "../leg-stations/humanLegStationsRange";
+import { HUMAN_LEG_CHAIN_ANKLE_STEP } from "./HUMAN_LEG_CHAIN_ANKLE_STEP";
+import { HUMAN_LEG_CHAIN_CURVE_STEP } from "./HUMAN_LEG_CHAIN_CURVE_STEP";
+import { HUMAN_LEG_CHAIN_STEP } from "./HUMAN_LEG_CHAIN_STEP";
+import { humanLegChainJoints } from "./humanLegChainJoints";
+import { humanLegChainKept } from "./humanLegChainKept";
+import { humanLegChainNeighboured } from "./humanLegChainNeighboured";
 
 /**
  * One leg's chain.
@@ -52,21 +72,18 @@ export function humanLegChainOf(
   diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [],
 ): IAutoMovieLoftChain {
   const sign: 1 | -1 = side === "left" ? 1 : -1;
-  const bones: IAutoMovieHumanLegAxis.IJoints = humanLegChainJoints(skeleton, side, sign);
+  const bones: IAutoMovieHumanLegAxis.IJoints = humanLegChainJoints(
+    skeleton,
+    side,
+    sign,
+  );
   const heights: IAutoMovieHumanLegStations.IBones = {
     hip: bones.hip[1],
     knee: bones.knee[1],
     ankle: bones.ankle[1],
   };
   const law: IAutoMovieHumanLegSectionLaw.ILaw =
-    humanLegSectionLawOf(
-      calibration,
-      side,
-      sign,
-      inputs,
-      heights,
-      diagnostics,
-    );
+    humanLegSectionLawOf(calibration, side, sign, inputs, heights, diagnostics);
   const root: IAutoMovieHumanLegCrotchRoot.IRoot = law.root;
   const s0: number = law.bottom;
   const s1: number = law.top;
@@ -204,7 +221,11 @@ export function humanLegChainOf(
   // neighbours: rising by at least the least layer gap, so a
   // spline over them never divides by a vanishing gap. A row that breaks it
   // is left out and recorded; its neighbours carry the leg there.
-  const stations: number[] = humanLegChainKept(`leg.${side}`, placed, diagnostics);
+  const stations: number[] = humanLegChainKept(
+    `leg.${side}`,
+    placed,
+    diagnostics,
+  );
 
   // The root strip from the trunk's crotch ring, with the trunk's jet, to the
   // law's own section at the crotch reach, with the law's own jet there.
@@ -301,14 +322,7 @@ export function humanLegChainOf(
       end: ankleEnds,
     });
   function section(s: number): IAutoMovieHumanLegSection.ISection {
-    return humanLegSectionOf(
-      law,
-      frames,
-      centre,
-      strip.ring,
-      ankle.ring,
-      s,
-    );
+    return humanLegSectionOf(law, frames, centre, strip.ring, ankle.ring, s);
   }
   const last: number = stations.length - 1;
   const built: (IAutoMovieLoftChain.ILayer | null)[] = stations.map(
@@ -404,7 +418,10 @@ export function humanLegChainOf(
       };
     },
   );
-  const layers: IAutoMovieLoftChain.ILayer[] = humanLegChainNeighboured(built, stations);
+  const layers: IAutoMovieLoftChain.ILayer[] = humanLegChainNeighboured(
+    built,
+    stations,
+  );
 
   // The two rings' layers carry their own second derivatives, one-sided
   // into the leg (second order over CURVE_STEP), so the chain can be made
@@ -413,7 +430,9 @@ export function humanLegChainOf(
   // curvature at every layer, a band of shading at each row.
   function curvature(k: 0 | 1): number[] {
     const s: number = stations[k === 0 ? 0 : last]!;
-    const d: number = k === 0 ? HUMAN_LEG_CHAIN_CURVE_STEP : -HUMAN_LEG_CHAIN_CURVE_STEP;
+    const d: number = k === 0
+      ? HUMAN_LEG_CHAIN_CURVE_STEP
+      : -HUMAN_LEG_CHAIN_CURVE_STEP;
     const [p, a, b, c]: IAutoMovieHumanLegSection.ISection[] = [
       0, 1, 2, 3,
     ].map(

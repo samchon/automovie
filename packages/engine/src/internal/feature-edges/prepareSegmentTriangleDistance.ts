@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
+
 import type { IPreparedClosestSegment } from "../segment-geometry/IPreparedClosestSegment";
+import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
 import { preparePointSegmentLength } from "../segment-geometry/pointSegmentParameter/preparePointSegmentLength";
 import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
 import { add } from "../vectors/vector3/add";
@@ -23,10 +24,7 @@ export function prepareSegmentTriangleDistance(
   const pq: IAutoMovieVector3 = edgePQ.span;
   const qr: IAutoMovieVector3 = edgeQR.span;
   const rp: IAutoMovieVector3 = edgeRP.span;
-  const n: IAutoMovieVector3 = cross(
-    pq,
-    subtract(r, p),
-  );
+  const n: IAutoMovieVector3 = cross(pq, subtract(r, p));
   const area: number = dot(n, n);
   const normalLength: number = Math.sqrt(area);
   const distancePQ: (point: IAutoMovieVector3) => number =
@@ -55,24 +53,15 @@ export function prepareSegmentTriangleDistance(
     if (area > 0) {
       const height: number =
         dot(subtract(x, p), n) / area;
-      const foot: IAutoMovieVector3 = subtract(
-        x,
-        scale(n, height),
-      );
+      const foot: IAutoMovieVector3 = subtract(x, scale(n, height));
       if (inside(foot)) return Math.abs(height) * normalLength;
     }
     return Math.min(distancePQ(x), distanceQR(x), distanceRP(x));
   }
   return (segment: IPreparedClosestSegment, b: IAutoMovieVector3): number => {
     const a: IAutoMovieVector3 = segment.start;
-    const da: number = dot(
-      subtract(a, p),
-      n,
-    );
-    const db: number = dot(
-      subtract(b, p),
-      n,
-    );
+    const da: number = dot(subtract(a, p), n);
+    const db: number = dot(subtract(b, p), n);
     // The segment pierces the triangle's plane inside the triangle.
     if (area > 0 && da * db <= 0 && da !== db) {
       const hit: IAutoMovieVector3 = add(

@@ -1,11 +1,17 @@
-import type { IAutoMovieBone, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieSkeletonTopology, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBone,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonTopology,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineKinematicsTypes } from "../../kinematics/AutoMovieEngineKinematicsTypes";
 import { rotateVector } from "../rotation/quaternion";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import { add, cross, subtract } from "../vectors/vector3";
-import { countDefined } from "./countDefined";
 import type { IRateLink } from "./IRateLink";
+import { countDefined } from "./countDefined";
 
 export function prepareResolveBoneRates(
   topology: IAutoMovieSkeletonTopology,

@@ -52,15 +52,17 @@ export function prepareAdmitPreparedJointInto(
         ? 1
         : 2;
   const axis1: IAutoMovieVector3 =
-    order === 0
-      ? basis.flexion
-      : order === 1
-        ? basis.abduction
-        : basis.twist;
-  const axis2: IAutoMovieVector3 = order === 1 ? basis.flexion : basis.abduction;
+    order === 0 ? basis.flexion : order === 1 ? basis.abduction : basis.twist;
+  const axis2: IAutoMovieVector3 = order === 1
+    ? basis.flexion
+    : basis.abduction;
   const axis3: IAutoMovieVector3 = order === 2 ? basis.flexion : basis.twist;
 
-  const div1: number = quaternionNormalizationDivisor(axis1.x, axis1.y, axis1.z);
+  const div1: number = quaternionNormalizationDivisor(
+    axis1.x,
+    axis1.y,
+    axis1.z,
+  );
   const d1x: number = axis1.x / div1;
   const d1y: number = axis1.y / div1;
   const d1z: number = axis1.z / div1;
@@ -71,7 +73,11 @@ export function prepareAdmitPreparedJointInto(
   const z1y: number = a1 ? d1y * 0 : 0;
   const z1z: number = a1 ? d1z * 0 : 0;
 
-  const div2: number = quaternionNormalizationDivisor(axis2.x, axis2.y, axis2.z);
+  const div2: number = quaternionNormalizationDivisor(
+    axis2.x,
+    axis2.y,
+    axis2.z,
+  );
   const d2x: number = axis2.x / div2;
   const d2y: number = axis2.y / div2;
   const d2z: number = axis2.z / div2;
@@ -82,7 +88,11 @@ export function prepareAdmitPreparedJointInto(
   const z2y: number = a2 ? d2y * 0 : 0;
   const z2z: number = a2 ? d2z * 0 : 0;
 
-  const div3: number = quaternionNormalizationDivisor(axis3.x, axis3.y, axis3.z);
+  const div3: number = quaternionNormalizationDivisor(
+    axis3.x,
+    axis3.y,
+    axis3.z,
+  );
   const d3x: number = axis3.x / div3;
   const d3y: number = axis3.y / div3;
   const d3z: number = axis3.z / div3;
@@ -122,11 +132,7 @@ export function prepareAdmitPreparedJointInto(
   ): void => {
     if (at < 0) return;
     const rF: number =
-      flexion === null
-        ? 0
-        : hasFFrame
-          ? (flexion - fNeutral) / fSign
-          : flexion;
+      flexion === null ? 0 : hasFFrame ? (flexion - fNeutral) / fSign : flexion;
     const rA: number =
       abduction === null
         ? 0

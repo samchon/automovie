@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanConicSection } from "@automovie/interface";
-import type { IHumanF1CentresSectionResult } from "./IHumanF1CentresSectionResult";
-import { humanConicSectionResolve } from "../../conic/conic-section/humanConicSectionResolve";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicSection,
+} from "@automovie/interface";
 
+import { humanConicSectionResolve } from "../../conic/conic-section/humanConicSectionResolve";
+import type { IHumanF1CentresSectionResult } from "./IHumanF1CentresSectionResult";
 
 /**
  * The mean reach of a section's four guides and their mean point in the chart, from the family's fields at one station.

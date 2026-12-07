@@ -1,10 +1,23 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { IAutoMovieHumanHeadCompiled, IAutoMovieHumanHeadCorrections, IAutoMovieHumanHeadEyeOpening, IAutoMovieHumanHeadIdentity, IAutoMovieHumanHeadInputs, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadNeck, IAutoMovieHumanHeadPrior, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
-import { humanHeadMathCrownShare } from "../head-math/humanHeadMathCrownShare";
-import { HUMAN_HEAD_LANDMARKS_NONE } from "./HUMAN_HEAD_LANDMARKS_NONE";
-import { HUMAN_HEAD_NOSE_NOSE } from "../head-nose/HUMAN_HEAD_NOSE_NOSE";
-import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadCompiled,
+  IAutoMovieHumanHeadCorrections,
+  IAutoMovieHumanHeadEyeOpening,
+  IAutoMovieHumanHeadIdentity,
+  IAutoMovieHumanHeadInputs,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadNeck,
+  IAutoMovieHumanHeadPrior,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
 
+import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
+import { humanHeadMathCrownShare } from "../head-math/humanHeadMathCrownShare";
+import { HUMAN_HEAD_NOSE_NOSE } from "../head-nose/HUMAN_HEAD_NOSE_NOSE";
+import { HUMAN_HEAD_LANDMARKS_NONE } from "./HUMAN_HEAD_LANDMARKS_NONE";
 
 /**
  * The person's landmarks, stations and sizes from the neck ring and the

@@ -29,10 +29,7 @@ export function shiftLeggedStride(
   }
   // Each gait's steady swing, seconds: its stride less its stance.
   function steady(e: number): [number, number] {
-    return [
-      (1 - from[e]!.duty) * periods.from,
-      (1 - to[e]!.duty) * periods.to,
-    ];
+    return [(1 - from[e]!.duty) * periods.from, (1 - to[e]!.duty) * periods.to];
   }
   function stray(e: number, sigma: number, touchdown: number): number {
     const [a, b]: [number, number] = steady(e);

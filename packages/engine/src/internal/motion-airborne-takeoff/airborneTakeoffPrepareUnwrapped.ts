@@ -1,7 +1,12 @@
-import type { IAutoMovieQuaternion, IAutoMovieMotionInterval, IAutoMovieIntegrateAirborneRotation, IAutoMovieSolveAirborneTakeoff } from "@automovie/interface";
-import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieMotionInterval,
+  IAutoMovieQuaternion,
+  IAutoMovieSolveAirborneTakeoff,
+} from "@automovie/interface";
 
 import { AutoMovieEngineMotionAirborneTakeoff } from "../../motion/AutoMovieEngineMotionAirborneTakeoff";
+import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 
 /**
  * Prepare the measurement of whole turns over a flight.
@@ -14,7 +19,9 @@ export function airborneTakeoffPrepareUnwrapped(
 ) => IAutoMovieSolveAirborneTakeoff.IAngles {
   const angles: (
     q: IAutoMovieQuaternion,
-  ) => IAutoMovieSolveAirborneTakeoff.IAngles = AutoMovieEngineMotionAirborneTakeoff.prepareAngles(frame);
+  ) => IAutoMovieSolveAirborneTakeoff.IAngles = AutoMovieEngineMotionAirborneTakeoff.prepareAngles(
+    frame,
+  );
   const step: number =
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
   const { start, end }: IAutoMovieMotionInterval = interval;

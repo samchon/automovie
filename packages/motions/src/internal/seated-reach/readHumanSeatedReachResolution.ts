@@ -1,7 +1,10 @@
-import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieMotionMeetingRole,
   IAutoMovieMotionHumanSeatedReach,
+  IAutoMovieMotionMeetingRole,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

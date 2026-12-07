@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanSkill,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import type { IHumanVariationFitts as IFitts } from "./IHumanVariationFitts";
 import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
-import { readHumanVariationRange as read } from "./readHumanVariationRange";
 import { HUMAN_VARIATION_POINT as POINT } from "./HUMAN_VARIATION_POINT";
+import type { IHumanVariationFitts as IFitts } from "./IHumanVariationFitts";
+import { readHumanVariationRange as read } from "./readHumanVariationRange";
 
 /**
  * The performer's Fitts law in its Shannon form, the goal at least `POINT`

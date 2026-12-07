@@ -1,7 +1,7 @@
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
 import type { IHolsterBlades } from "./IHolsterBlades";
-import { fitHolsterToSword } from "./fitHolsterToSword";
 import { fitHolsterToBladeKind } from "./fitHolsterToBladeKind";
+import { fitHolsterToSword } from "./fitHolsterToSword";
 
 /**
  * The blades of `createHolster` by kind, the default first, each made with

@@ -1,11 +1,17 @@
-import type { IAutoMovieJointPose, IAutoMovieJointAxes, IAutoMovieRestFrame, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles } from "@automovie/interface";
-import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
-import { alternateRigJointAngles } from "../pose-resolution/alternateRigJointAngles";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
-import type { IHingeCharts } from "./IHingeCharts";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
+import { alternateRigJointAngles } from "../pose-resolution/alternateRigJointAngles";
+import type { IHingeCharts } from "./IHingeCharts";
 
 /**
  * Prepare a joint rotation's two Euler readings, clinical degrees: the principal

@@ -56,10 +56,7 @@ export function prepareProjectSecondaryCollider(
   const { radius: colliderRadius, centre } = collider;
   return (radius, base, length, tip) => {
     const reach: number = colliderRadius + radius;
-    const toward: IAutoMovieVector3 = subtract(
-      centre,
-      base,
-    );
+    const toward: IAutoMovieVector3 = subtract(centre, base);
     const gap: number = magnitude(toward);
     // A base at the centre lies at one depth in every direction.
     if (gap === 0) return tip;

@@ -1,12 +1,23 @@
-import type { AutoMovieHumanSide, AutoMovieVector3Tuple, IAutoMovieHumanArmBones, IAutoMovieHumanArmPrior, IAutoMovieHumanFootBones, IAutoMovieHumanHandBones, IAutoMovieHumanLegBones, IAutoMovieHumanLegConstruction, IAutoMovieHumanLimbRest } from "@automovie/interface";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmBones,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanFootBones,
+  IAutoMovieHumanHandBones,
+  IAutoMovieHumanLegBones,
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieHumanLimbRest,
+} from "@automovie/interface";
+
 import { humanArmBonesPlace } from "../../arm/arm-bones/humanArmBonesPlace";
-import { humanBodyFrameSkeletalAnkleForward } from "../body-frame/humanBodyFrameSkeletalAnkleForward";
+import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanFootBonesOf } from "../../foot/foot-bones/humanFootBonesOf";
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { humanHandBonesOf } from "../../hand/hand-bones/humanHandBonesOf";
 import { humanHandBonesSided } from "../../hand/hand-bones/humanHandBonesSided";
 import { humanLegBonesOf } from "../../leg/leg-bones/humanLegBonesOf";
+import { humanBodyFrameSkeletalAnkleForward } from "../body-frame/humanBodyFrameSkeletalAnkleForward";
 
 /**
  * Own one invocation's actual sided numerical rest records, without a whole

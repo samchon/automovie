@@ -1,9 +1,10 @@
 import { BufferAttribute, Mesh, Vector3 } from "three";
+
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import { hasStockPositions } from "./hasStockPositions";
 import type { ReadWorldVertex } from "./ReadWorldVertex";
 import { STOCK_ATTRIBUTE_X } from "./STOCK_ATTRIBUTE_X";
+import { hasStockPositions } from "./hasStockPositions";
 
 /**
  * Read only touched indices of an admitted stock mesh.

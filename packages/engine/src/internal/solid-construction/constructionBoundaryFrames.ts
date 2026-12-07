@@ -35,7 +35,11 @@ export function constructionBoundaryFrames(layer: IAutoMovieLoftChain.ILayer): I
         success: false,
         reason: "A shared native end has unavailable actual axis2.",
       };
-    const original: ConstructionBoundaryFrameJets = [actual.value, actual.first, actual.second];
+    const original: ConstructionBoundaryFrameJets = [
+      actual.value,
+      actual.first,
+      actual.second,
+    ];
     for (let derivative: number = 0; derivative < 3; derivative++)
       for (const key of ["origin", "u", "v"] as const)
         for (let k: number = 0; k < 3; k++)

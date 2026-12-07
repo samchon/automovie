@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import type { ISeatedAnkleCrossShape } from "./ISeatedAnkleCrossShape";
 

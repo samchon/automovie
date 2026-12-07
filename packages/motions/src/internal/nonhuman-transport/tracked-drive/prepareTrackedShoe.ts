@@ -1,10 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineSwingTwistBasis } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSwingTwistBasis,
+} from "@automovie/engine";
 import type {
   IAutoMovieJoint,
   IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { refuseVehicleDrive } from "../refuseVehicleDrive";
 import { VEHICLE_FORWARD } from "../vehicleRide";
 import { prepareVehicleWheelTravel } from "../vehicleWheels";
@@ -35,8 +39,14 @@ export function prepareTrackedShoe<Link extends string>({
   driven,
 }: ITrackedShoeInput<Link>): ITrackedShoe<Link> | IAutoMovieMotionVehicleDriveFailure {
   const shoeLink: ITrackedLink<Link> | undefined = links.get(shoe);
-  const first: ITrackedLink<Link> | undefined = readTrackedParent(shoeLink, links);
-  const second: ITrackedLink<Link> | undefined = readTrackedParent(first, links);
+  const first: ITrackedLink<Link> | undefined = readTrackedParent(
+    shoeLink,
+    links,
+  );
+  const second: ITrackedLink<Link> | undefined = readTrackedParent(
+    first,
+    links,
+  );
   const hinge: IAutoMovieJoint | undefined = shoeLink?.bone.joint;
   const a: IAutoMovieJoint | undefined = first?.bone.joint;
   const b: IAutoMovieJoint | undefined = second?.bone.joint;

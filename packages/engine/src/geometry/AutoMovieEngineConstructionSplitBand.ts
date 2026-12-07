@@ -154,7 +154,18 @@ export namespace AutoMovieEngineConstructionSplitBand {
     profiles?: readonly IAutoMovieConstructionBandProfile64[],
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
   ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip> {
-    return stripConstructionSplitBand(name, loop, near, outward, child, crease, correspondence, ribbons, profiles, trace);
+    return stripConstructionSplitBand(
+      name,
+      loop,
+      near,
+      outward,
+      child,
+      crease,
+      correspondence,
+      ribbons,
+      profiles,
+      trace,
+    );
   }
 
   /**

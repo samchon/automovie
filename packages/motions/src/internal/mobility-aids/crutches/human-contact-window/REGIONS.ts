@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanContactWindow, AutoMovieHumanoidRegion } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
 /**
  * The surface region each part touches with when a window names no `region`:

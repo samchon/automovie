@@ -4,13 +4,13 @@ import type {
   IAutoMovieRealizeConvexSupportLoft,
 } from "@automovie/interface";
 
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../geometry/AutoMovieEngineBernsteinAlgebra64";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type {
-  IAutoMovieSupportLoftPlan64,
-  IAutoMovieSupportLoftSpanPlan64,
   IAutoMovieSupportLoftCurve64,
   IAutoMovieSupportLoftInterval64,
+  IAutoMovieSupportLoftPlan64,
+  IAutoMovieSupportLoftSpanPlan64,
 } from "./IAutoMovieSupportLoftPlan64";
 import type { IEmittedSupportLoftVertex } from "./IEmittedSupportLoftVertex";
 import { incidenceRepresentative } from "./incidenceRepresentative";

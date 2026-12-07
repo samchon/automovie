@@ -1,7 +1,8 @@
 import * as THREE from "three";
+
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
-import { createDetailNormalShaderPatch } from "./createDetailNormalShaderPatch";
 import type { IDetailNormalShaderPatch } from "./IDetailNormalShaderPatch";
+import { createDetailNormalShaderPatch } from "./createDetailNormalShaderPatch";
 
 /**
  * Blend a second tangent-space normal map over a material's normal map: the

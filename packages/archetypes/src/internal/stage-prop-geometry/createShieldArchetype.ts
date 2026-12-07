@@ -1,17 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
-import { SHIELD_GRIP } from "./SHIELD_GRIP";
-import { SHIELD_BOSS } from "./SHIELD_BOSS";
+import type { IShieldModel } from "./IShieldModel";
+import { SHIELD_BANDS } from "./SHIELD_BANDS";
 import { SHIELD_BOARD } from "./SHIELD_BOARD";
+import { SHIELD_BOSS } from "./SHIELD_BOSS";
+import { SHIELD_GRIP } from "./SHIELD_GRIP";
 import { SHIELD_MODELS } from "./SHIELD_MODELS";
 import { SHIELD_UNITS } from "./SHIELD_UNITS";
-import { SHIELD_BANDS } from "./SHIELD_BANDS";
-import type { IShieldModel } from "./IShieldModel";
 
 /** A buckler, round shield or strapped digital stage shield. */
 export function createShieldArchetype(
@@ -70,14 +71,9 @@ export function createShieldArchetype(
       color: kind === "buckler" ? "#8a8d91" : "#a9825a",
     },
   );
-  builder.ball(
-    "boss",
-    SHIELD_BOSS,
-    AutoMovieEngineVector3.create(0, 0, half),
-    {
-      color: "#6c7076",
-    },
-  );
+  builder.ball("boss", SHIELD_BOSS, AutoMovieEngineVector3.create(0, 0, half), {
+    color: "#6c7076",
+  });
   const grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     strapped ? radius * 0.45 : 0,
     0,
@@ -131,11 +127,7 @@ export function createShieldArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        0,
-        0,
-        half + SHIELD_BOSS,
-      ),
+      AutoMovieEngineVector3.create(0, 0, half + SHIELD_BOSS),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),

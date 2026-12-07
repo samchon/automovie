@@ -1,7 +1,11 @@
-import type { IAutoMovieLoftPhaseSource, IAutoMovieResult, IAutoMovieViewConic } from "@automovie/interface";
+import type {
+  IAutoMovieLoftPhaseSource,
+  IAutoMovieResult,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
+
 import { readLoftSeamCurvatures } from "../loftSeamSpline/readLoftSeamCurvatures";
 import { readLoftSeamSlopes } from "../loftSeamSpline/readLoftSeamSlopes";
-
 import { finiteWeights } from "./finiteWeights";
 
 /**
@@ -58,15 +62,8 @@ export function prepare(
       i === j ? 1 : 0,
     ),
   );
-  const curvatures: number[][] = readLoftSeamCurvatures(
-    knots,
-    identity,
-  );
-  const slopes: number[][] = readLoftSeamSlopes(
-    knots,
-    identity,
-    curvatures,
-  );
+  const curvatures: number[][] = readLoftSeamCurvatures(knots, identity);
+  const slopes: number[][] = readLoftSeamSlopes(knots, identity, curvatures);
   if (!slopes.every(finiteWeights) || !curvatures.every(finiteWeights))
     return {
       success: false,

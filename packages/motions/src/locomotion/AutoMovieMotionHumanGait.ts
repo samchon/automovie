@@ -6,25 +6,26 @@ import type {
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
-import { prepareHumanStroll } from "../internal/gait-actions/prepareHumanStroll";
-import { prepareHumanHurry } from "../internal/gait-actions/prepareHumanHurry";
-import { prepareHumanTrudge } from "../internal/gait-actions/prepareHumanTrudge";
-import { prepareHumanSwagger } from "../internal/gait-actions/prepareHumanSwagger";
-import { prepareHumanJog } from "../internal/gait-actions/prepareHumanJog";
-import { prepareHumanSprint } from "../internal/gait-actions/prepareHumanSprint";
-import { prepareHumanRunAction } from "../internal/gait-actions/prepareHumanRunAction";
+
 import {
   prepareHumanApproachAction,
 } from "../internal/gait-actions/prepareHumanApproachAction";
 import {
-  prepareHumanFollowAction,
-} from "../internal/gait-actions/prepareHumanFollowAction";
+  prepareHumanConfrontAction,
+} from "../internal/gait-actions/prepareHumanConfrontAction";
 import {
   prepareHumanEscortAction,
 } from "../internal/gait-actions/prepareHumanEscortAction";
 import {
-  prepareHumanConfrontAction,
-} from "../internal/gait-actions/prepareHumanConfrontAction";
+  prepareHumanFollowAction,
+} from "../internal/gait-actions/prepareHumanFollowAction";
+import { prepareHumanHurry } from "../internal/gait-actions/prepareHumanHurry";
+import { prepareHumanJog } from "../internal/gait-actions/prepareHumanJog";
+import { prepareHumanRunAction } from "../internal/gait-actions/prepareHumanRunAction";
+import { prepareHumanSprint } from "../internal/gait-actions/prepareHumanSprint";
+import { prepareHumanStroll } from "../internal/gait-actions/prepareHumanStroll";
+import { prepareHumanSwagger } from "../internal/gait-actions/prepareHumanSwagger";
+import { prepareHumanTrudge } from "../internal/gait-actions/prepareHumanTrudge";
 import {
   prepareHumanWalkAction,
 } from "../internal/gait-actions/prepareHumanWalkAction";

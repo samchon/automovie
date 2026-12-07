@@ -1,5 +1,17 @@
-import { AutoMovieEngineAir, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanWaterPolo, IAutoMovieMotionPropLaunch, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanWaterPolo,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { LEVEL } from "./readGoals-operations/LEVEL";
 import { invalidGoal } from "./readGoals-operations/invalidGoal";
 

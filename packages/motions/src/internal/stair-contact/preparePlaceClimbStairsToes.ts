@@ -4,6 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import {
+  prepareHumanFootPoint,
+} from "../dance-choreography/prepareHumanFootPoint";
 import type {
   IHumanFootHeadingPitch,
 } from "../foot-support/IHumanFootHeadingPitch";
@@ -16,9 +19,6 @@ import {
 import {
   prepareHumanFootPivotPlacement,
 } from "../foot-support/prepareHumanFootPivotPlacement";
-import {
-  prepareHumanFootPoint,
-} from "../dance-choreography/prepareHumanFootPoint";
 
 /**
  * A scheduled foot with its heel risen about its ball by a toe extension, the

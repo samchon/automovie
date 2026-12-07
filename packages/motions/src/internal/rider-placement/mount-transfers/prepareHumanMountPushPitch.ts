@@ -1,11 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanMountPushPitch } from "./IHumanMountPushPitch";
-import { HumanMountPushSquare } from "./HumanMountPushSquare";
-import type { IPoint } from "./prepareHumanMountPushPitch-operations/IPoint";
-import type { IKneeTurn } from "./prepareHumanMountPushPitch-operations/IKneeTurn";
-import { UP } from "../../reference-frames/UP";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { FORWARD } from "../../reference-frames/FORWARD";
+import { UP } from "../../reference-frames/UP";
+import { HumanMountPushSquare } from "./HumanMountPushSquare";
+import type { IHumanMountPushPitch } from "./IHumanMountPushPitch";
+import type { IKneeTurn } from "./prepareHumanMountPushPitch-operations/IKneeTurn";
+import type { IPoint } from "./prepareHumanMountPushPitch-operations/IPoint";
 
 /**
  * The turn of a foot about a point of its own (its ball), in the knee's plane,
@@ -73,14 +81,10 @@ export function prepareHumanMountPushPitch(
       );
     }
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      flat(
-        AutoMovieEngineQuaternion.rotateVector(rotation, UP),
-      ),
+      flat(AutoMovieEngineQuaternion.rotateVector(rotation, UP)),
     );
     const toes: IAutoMovieVector3 | null = HumanMountPushSquare(
-      flat(
-        AutoMovieEngineQuaternion.rotateVector(rotation, FORWARD),
-      ),
+      flat(AutoMovieEngineQuaternion.rotateVector(rotation, FORWARD)),
       normal,
     );
     if (toes === null) return null;

@@ -1,4 +1,11 @@
-import { IAutoMovieRenderTarget, IAutoMovieRenderTargetAsset, IAutoMovieRenderTargetRenderer, IAutoMovieRenderTargetSettings, type IAutoMovieSealRenderTarget } from "@automovie/interface";
+import {
+  IAutoMovieRenderTarget,
+  IAutoMovieRenderTargetAsset,
+  IAutoMovieRenderTargetRenderer,
+  IAutoMovieRenderTargetSettings,
+  type IAutoMovieSealRenderTarget,
+} from "@automovie/interface";
+
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { digestRenderText } from "../render-id-encoding/digestRenderText";
 import { normalizeShadowFilter } from "../shadow-admission/normalizeShadowFilter";

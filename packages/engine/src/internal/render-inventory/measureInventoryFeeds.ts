@@ -1,10 +1,19 @@
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModel,
+  IAutoMovieRenderSubject,
+  IAutoMovieSceneNode,
+  IAutoMovieSurfaceGraphicLayer,
+  IAutoMovieSurfaceGraphicLayerFeed,
+  IAutoMovieSurfaceGraphicTrack,
+} from "@automovie/interface";
+
+import type { AutoMovieEngineRenderMeasureTypes } from "../../render/AutoMovieEngineRenderMeasureTypes";
+import { surfaceFeedWidth } from "../render-texture/surfaceFeedWidth";
 import { FEED_BYTES_PER_PIXEL } from "./FEED_BYTES_PER_PIXEL";
 import type { IRenderTargetAllocation } from "./IRenderTargetAllocation";
-import type { AutoMovieEngineRenderMeasureTypes } from "../../render/AutoMovieEngineRenderMeasureTypes";
 import { measureFilmResponseTargets } from "./measureFilmResponseTargets";
 import { renderHalfFloatTexelBytes } from "./renderHalfFloatTexelBytes";
-import type { IAutoMovieAffordance, IAutoMovieModel, IAutoMovieRenderSubject, IAutoMovieSceneNode, IAutoMovieSurfaceGraphicLayer, IAutoMovieSurfaceGraphicLayerFeed, IAutoMovieSurfaceGraphicTrack } from "@automovie/interface";
-import { surfaceFeedWidth } from "../render-texture/surfaceFeedWidth";
 
 /**
  * Measure the render targets and passes a subject's surface-graphic feed
@@ -42,9 +51,10 @@ export function measureInventoryFeeds(
     ),
   );
   const models: Map<string, IAutoMovieModel> = new Map(
-    subject.models.map(
-      (model: IAutoMovieModel): [string, IAutoMovieModel] => [model.id, model],
-    ),
+    subject.models.map((model: IAutoMovieModel): [string, IAutoMovieModel] => [
+      model.id,
+      model,
+    ]),
   );
   const tracks: AutoMovieEngineRenderMeasureTypes.IFeedTrack[] = [];
   for (const track of subject.surfaceGraphics ?? []) {
@@ -88,11 +98,7 @@ export function measureInventoryFeeds(
     let bytes: number = 0;
     let targets: number = 0;
     for (const layer of feeds.flat()) {
-      const width: number = surfaceFeedWidth(
-        layer,
-        faceWidth,
-        faceDepth,
-      );
+      const width: number = surfaceFeedWidth(layer, faceWidth, faceDepth);
       bytes += width * layer.pixels * FEED_BYTES_PER_PIXEL;
       targets += 1;
       if (subject.film === undefined) continue;

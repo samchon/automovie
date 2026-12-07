@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanMountRider } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanMountRider,
+} from "@automovie/interface";
 
 /**
  * One riding hand and where it holds the support as the ride starts.

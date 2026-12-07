@@ -7,6 +7,7 @@ import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
 
 /**

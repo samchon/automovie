@@ -1,12 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { prepareSmokingPropDraw } from "./prepareSmokingPropDraw";
-
 import { AutoMovieArchetypeLighter } from "../../props/AutoMovieArchetypeLighter";
+import { prepareSmokingPropDraw } from "./prepareSmokingPropDraw";
 
 /** Digital pocket lighter with a grip, wheel, button and effect locator. */
 export function createLighterArchetype(

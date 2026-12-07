@@ -19,10 +19,6 @@ export function prepareNearest(
         subtract(point, from),
         axis,
       ) / span;
-    return addScaled(
-      from,
-      axis,
-      Math.min(1, Math.max(0, ratio)),
-    );
+    return addScaled(from, axis, Math.min(1, Math.max(0, ratio)));
   };
 }

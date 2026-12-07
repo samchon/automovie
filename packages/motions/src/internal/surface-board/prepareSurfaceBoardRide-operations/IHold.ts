@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+} from "@automovie/interface";
+
 import type { IFinger } from "./IFinger";
 
 /**

@@ -1,12 +1,13 @@
-import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { Target } from "./Target";
+import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
+
 import type { IEffector } from "./IEffector";
 import type { ILimb } from "./ILimb";
 import { LEFT_ARM } from "./LEFT_ARM";
-import { RIGHT_ARM } from "./RIGHT_ARM";
 import { LEFT_LEG } from "./LEFT_LEG";
+import { RIGHT_ARM } from "./RIGHT_ARM";
 import { RIGHT_LEG } from "./RIGHT_LEG";
+import type { Target } from "./Target";
 
 /**
  * A contact's effector; a target without axes constrains all world coordinates.

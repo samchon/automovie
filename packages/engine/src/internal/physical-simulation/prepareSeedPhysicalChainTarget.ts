@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalJoint, IAutoMovieSeedPhysicalChainTarget } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMovieSeedPhysicalChainTarget,
+} from "@automovie/interface";
+
 import { preparePhysicalJointPoint } from "../physical-shape-reads/preparePhysicalJointPoint";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import type { ISeedPhysicalChainTargetCarrier } from "./ISeedPhysicalChainTargetCarrier";
@@ -49,13 +53,16 @@ export function prepareSeedPhysicalChainTarget(
   const anchors = fixed.chain.map((bone) =>
     preparePhysicalJointPoint(fixed.profile, bone),
   );
-  const endpoint = preparePhysicalSupportPoint(
-    fixed.localPoint,
-  );
+  const endpoint = preparePhysicalSupportPoint(fixed.localPoint);
   return (
     moment: Omit<
       IAutoMovieSeedPhysicalChainTarget.IInput,
       "profile" | "chain" | "localPoint" | "tolerance"
     >,
-  ): void => seedPhysicalChainTarget({ ...fixed, ...moment }, carriers, anchors, endpoint);
+  ): void => seedPhysicalChainTarget(
+    { ...fixed, ...moment },
+    carriers,
+    anchors,
+    endpoint,
+  );
 }

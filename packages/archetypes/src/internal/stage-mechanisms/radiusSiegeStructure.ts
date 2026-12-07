@@ -1,12 +1,11 @@
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
 import type { SIEGE_ARM_ESTIMATES } from "./SIEGE_ARM_ESTIMATES";
+import { SIEGE_STRUCTURE_CORD_RADIUS } from "./SIEGE_STRUCTURE_CORD_RADIUS";
 import { boxSiegeClearance } from "./boxSiegeClearance";
+import { cradleSiegeStructure } from "./cradleSiegeStructure";
 import { cylinderSiegeClearance } from "./cylinderSiegeClearance";
 import { minimumSiegeClearance } from "./minimumSiegeClearance";
 import { radiusSiegeClearance } from "./radiusSiegeClearance";
-
-import { cradleSiegeStructure } from "./cradleSiegeStructure";
-import { SIEGE_STRUCTURE_CORD_RADIUS } from "./SIEGE_STRUCTURE_CORD_RADIUS";
 
 /**
  * Design a representable moving section at the complete support boundary.

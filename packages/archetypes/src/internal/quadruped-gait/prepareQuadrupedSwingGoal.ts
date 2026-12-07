@@ -1,12 +1,13 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadrupedMotion } from "../../animals/AutoMovieArchetypeQuadrupedMotion";
-import { prepareSwingQuadrupedMotionArchetype } from "../quadruped-anatomy/prepareSwingQuadrupedMotionArchetype";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { carriesEquineFlightClock } from "../equine-flight/carriesEquineFlightClock";
 import { prepareSwingEquineFlightClock } from "../equine-flight/prepareSwingEquineFlightClock";
+import { prepareSwingQuadrupedMotionArchetype } from "../quadruped-anatomy/prepareSwingQuadrupedMotionArchetype";
 import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
 import type { IQuadrupedHoofTrackStance } from "./IQuadrupedHoofTrackStance";
 import type { IQuadrupedSwingGoalLimb } from "./IQuadrupedSwingGoalLimb";
@@ -48,7 +49,9 @@ export function prepareQuadrupedSwingGoal(
     departure !== undefined && phase <= 0 ? departure : undefined;
   let anchor: QuadrupedHoofTrackAnchor = prepareAnchorQuadrupedHoofTrack(
     rest[4]!,
-    standing === undefined ? current : { ...current, landed: standing, travel: 0 },
+    standing === undefined
+      ? current
+      : { ...current, landed: standing, travel: 0 },
     under,
     worldAnchors,
     footing,
@@ -129,9 +132,7 @@ export function prepareQuadrupedSwingGoal(
     const { along, rise }: AutoMovieArchetypeQuadrupedMotion.ISwingResult =
       swingAt((local - stance.liftOff) / swing.span);
     const going: number = Math.min(1, state.speed / swing.speed);
-    const share: number = swing.carried
-      ? 0
-      : weightQuadrupedSwingChord(along);
+    const share: number = swing.carried ? 0 : weightQuadrupedSwingChord(along);
     const target: QuadrupedHoofTrackAim = swing.target(state, along, share);
     const obstacleLift: number = typeof swing.obstacleLift === "number"
       ? swing.obstacleLift
@@ -189,11 +190,7 @@ export function prepareQuadrupedSwingGoal(
     let target: QuadrupedHoofTrackTarget = aim;
     if (carried && covered) {
       const prepareCarried = (): QuadrupedHoofTrackTarget =>
-        prepareSwingEquineFlightClock(
-          aim,
-          track.shown(off),
-          track.shown(on),
-        );
+        prepareSwingEquineFlightClock(aim, track.shown(off), track.shown(on));
       target = track.liveLean
         ? (state: AutoMovieArchetypeTrajectory.IState, amount: number): QuadrupedHoofTrackAim =>
             prepareCarried()(state, amount)

@@ -1,4 +1,7 @@
-import { IAutoMovieEnvironmentInstant, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  IAutoMovieEnvironmentInstant,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface IAnalyzeDaylightResolved {
   instant: IAutoMovieEnvironmentInstant | null;

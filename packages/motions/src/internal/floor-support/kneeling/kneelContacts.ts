@@ -4,17 +4,18 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
+
+import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 import type { IKneelKey } from "./IKneelKey";
 import { isKneelFootStill } from "./isKneelFootStill";
-import { kneelFootArrival } from "./kneelFootArrival";
-import { kneelFootDeparture } from "./kneelFootDeparture";
-import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
-import type {
-  IKneelContactsSpanPhase,
-} from "./kneel-contacts/IKneelContactsSpanPhase";
 import type {
   IKneelContactsPhase4,
 } from "./kneel-contacts/IKneelContactsPhase4";
+import type {
+  IKneelContactsSpanPhase,
+} from "./kneel-contacts/IKneelContactsSpanPhase";
+import { kneelFootArrival } from "./kneelFootArrival";
+import { kneelFootDeparture } from "./kneelFootDeparture";
 
 /**
  * A kneel's contact windows: each foot plants while it keeps its floor point

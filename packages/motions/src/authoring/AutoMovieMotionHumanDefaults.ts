@@ -5,9 +5,10 @@ import type {
   IAutoMovieMotionHumanDefaultProvisional,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-import { defaultsValue } from "../internal/defaults/defaultsValue";
+
 import { defaultsNumber } from "../internal/defaults/defaultsNumber";
 import { defaultsOverride } from "../internal/defaults/defaultsOverride";
+import { defaultsValue } from "../internal/defaults/defaultsValue";
 
 /**
  * The numbers a motion uses when its law states none, such as how long fingers

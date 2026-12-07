@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
+
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** The first writer, with fixed prop tracks selected before a live read. */

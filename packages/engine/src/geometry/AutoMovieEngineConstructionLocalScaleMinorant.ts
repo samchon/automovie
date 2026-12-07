@@ -35,6 +35,10 @@ export namespace AutoMovieEngineConstructionLocalScaleMinorant {
     forwardCaps: readonly IAutoMovieConstructionLocalScaleMinorant.ICap[],
     certifyColumn: IAutoMovieConstructionLocalScaleMinorant.Certify,
   ): IAutoMovieConstructionLocalScaleMinorant.IResult {
-    return createConstructionLocalScaleMinorant(lastField, forwardCaps, certifyColumn);
+    return createConstructionLocalScaleMinorant(
+      lastField,
+      forwardCaps,
+      certifyColumn,
+    );
   }
 }

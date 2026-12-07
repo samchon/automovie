@@ -1,2 +1,2 @@
-export { srgbHexToLinearColor } from "./srgbHexToLinearColor";
 export { linearColorToSrgbHex } from "./linearColorToSrgbHex";
+export { srgbHexToLinearColor } from "./srgbHexToLinearColor";

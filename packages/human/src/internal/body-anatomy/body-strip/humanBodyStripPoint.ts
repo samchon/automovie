@@ -1,7 +1,6 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-
 /** Point of a strip column at w from its control rows. */
 export function humanBodyStripPoint(
   rows: readonly AutoMovieVector3Tuple[],

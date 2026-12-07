@@ -6,10 +6,11 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
-import { prepareHumanArmShapeBox } from "./prepareHumanArmShapeBox";
+
 import type { IPlacedHumanArmColliders } from "./IPlacedHumanArmColliders";
-import { prepareHumanArmColliderReaders } from "./prepareHumanArmColliderReaders";
 import { prepareBoundedHumanArmShape } from "./prepareBoundedHumanArmShape";
+import { prepareHumanArmColliderReaders } from "./prepareHumanArmColliderReaders";
+import { prepareHumanArmShapeBox } from "./prepareHumanArmShapeBox";
 
 /**
  * The arm's collider shapes and solids at a placement (`IPlacedColliders`).

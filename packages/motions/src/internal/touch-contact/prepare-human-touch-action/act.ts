@@ -1,4 +1,25 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmCarry, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanRepeat, IAutoMovieMotionHumanTouch, IAutoMovieMotionHumanTouchEffector, IAutoMovieMotionHumanTouchForm, IAutoMovieMotionHumanTouchSiteSite, IAutoMovieMotionTarget, IAutoMovieMotionTargetProp, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmCarry,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanTouch,
+  IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieMotionHumanTouchForm,
+  IAutoMovieMotionHumanTouchSiteSite,
+  IAutoMovieMotionTarget,
+  IAutoMovieMotionTargetProp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBalance } from "../../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
@@ -6,12 +27,12 @@ import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../../authoring/AutoMovieMotionHumanRepeat";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { IDENTITY } from "../../reference-frames/IDENTITY";
 import { HUMAN_TOUCH_EFFECTORS } from "../HUMAN_TOUCH_EFFECTORS";
 import { HUMAN_TOUCH_REACH_SHARE } from "../HUMAN_TOUCH_REACH_SHARE";
 import { admitHumanTouchSite } from "../admitHumanTouchSite";
 import { FORMS } from "./FORMS";
 import type { ICarried } from "./ICarried";
-import { IDENTITY } from "../../reference-frames/IDENTITY";
 import type { IForm } from "./IForm";
 import type { TouchInstant } from "./TouchInstant";
 import { gripped } from "./gripped";
@@ -183,7 +204,10 @@ export function act(
       effector,
       target: on,
       align: "contact",
-      margin: { type: "share", share: p.arms === "straight" ? 1 : HUMAN_TOUCH_REACH_SHARE },
+      margin: {
+        type: "share",
+        share: p.arms === "straight" ? 1 : HUMAN_TOUCH_REACH_SHARE,
+      },
     };
     if (p.tracking === "observed") {
       goal.track = "live";

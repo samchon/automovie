@@ -1,13 +1,14 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import type { IWalkLocomoteGroundContext } from "../IWalkLocomoteGroundContext";
-import type { IWalkStepFootFlight } from "../../walk-step-schedule/IWalkStepFootFlight";
-import type { IWalkStepFootScheduled } from "../../walk-step-schedule/IWalkStepFootScheduled";
-import { WALK_DESCENT_START } from "../WALK_DESCENT_START";
+
 import { WALK_REACH_CLAIM } from "../../locomotion/WALK_REACH_CLAIM";
 import { walkReachWeight } from "../../locomotion/walkReachWeight";
-import type { IReachAt } from "./IReachAt";
+import type { IWalkStepFootFlight } from "../../walk-step-schedule/IWalkStepFootFlight";
+import type { IWalkStepFootScheduled } from "../../walk-step-schedule/IWalkStepFootScheduled";
+import type { IWalkLocomoteGroundContext } from "../IWalkLocomoteGroundContext";
+import { WALK_DESCENT_START } from "../WALK_DESCENT_START";
 import type { IClaim } from "./IClaim";
 import type { IClaimOf } from "./IClaimOf";
+import type { IReachAt } from "./IReachAt";
 import { prepared } from "./prepared";
 
 /**

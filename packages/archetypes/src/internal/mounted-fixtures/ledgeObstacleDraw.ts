@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IFixtureDrawContactWriter } from "./IFixtureDrawContactWriter";
-
 import type { ObstacleDrawLedgeContact } from "./ObstacleDrawLedgeContact";
 
 /**

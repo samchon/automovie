@@ -5,22 +5,23 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
-import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
 import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../../motion/AutoMovieEngineMotionRotorcraft";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { prepareRotorcraftArcAttitude } from "./prepareRotorcraftArcAttitude";
-import { prepareRotorcraftArcPhase } from "./prepareRotorcraftArcPhase";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
 import type { IRotorcraftAllocationRow } from "./IRotorcraftAllocationRow";
 import type { IRotorcraftBlade } from "./IRotorcraftBlade";
 import { ROTORCRAFT_ALLOCATION_MAX_DEPTH } from "./ROTORCRAFT_ALLOCATION_MAX_DEPTH";
 import { allocateRotorcraftMoments } from "./allocateRotorcraftMoments";
-import { matchesRotorcraftVector } from "./matchesRotorcraftVector";
-import { rotorcraftThrustTilt } from "./rotorcraftThrustTilt";
-import { refuseRotorcraftSpeed } from "./refuseRotorcraftSpeed";
 import { holdRotorcraftFrame } from "./holdRotorcraftFrame";
+import { matchesRotorcraftVector } from "./matchesRotorcraftVector";
+import { prepareRotorcraftArcAttitude } from "./prepareRotorcraftArcAttitude";
+import { prepareRotorcraftArcPhase } from "./prepareRotorcraftArcPhase";
+import { refuseRotorcraftSpeed } from "./refuseRotorcraftSpeed";
+import { rotorcraftThrustTilt } from "./rotorcraftThrustTilt";
 
 /**
  * Prepare a cubic flat-output arc between its authored endpoint states.
@@ -105,12 +106,12 @@ export function prepareRotorcraftVariableArc(
     }
   }
 
-  const lift: IAutoMovieVector3 = V.subtract(
-    initialAcceleration,
-    GRAVITY_DOWN,
-  );
+  const lift: IAutoMovieVector3 = V.subtract(initialAcceleration, GRAVITY_DOWN);
   const finalLift: IAutoMovieVector3 = V.addScaled(lift, jerk, end);
-  const tilt: number = Math.max(rotorcraftThrustTilt(lift), rotorcraftThrustTilt(finalLift));
+  const tilt: number = Math.max(
+    rotorcraftThrustTilt(lift),
+    rotorcraftThrustTilt(finalLift),
+  );
   // The allowable thrust directions form a convex cone. On an affine
   // segment the maximum tilt is therefore attained at an endpoint.
   if (lift.y <= 0 || finalLift.y <= 0 || tilt > props.tilt)
@@ -126,7 +127,9 @@ export function prepareRotorcraftVariableArc(
     prepareRotorcraftArcAttitude(lift, jerk, heading);
   const collectiveScale: number = (mass / 4) / thrust;
   const fixedAxis: boolean = V.length(V.cross(lift, jerk)) === 0;
-  const rows: readonly IRotorcraftAllocationRow[] = fixedAxis ? [] : allocateRotorcraftMoments(rotors);
+  const rows: readonly IRotorcraftAllocationRow[] = fixedAxis
+    ? []
+    : allocateRotorcraftMoments(rotors);
   const blades: readonly IRotorcraftBlade[] = rotors.map(
     ({ spin, speed }: Rotorcraft.IRotor): IRotorcraftBlade => ({
       sign: spin === "clockwise" ? -1 : 1,

@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
-
 import { createBroomArchetype } from "../internal/hand-tool-geometry/createBroomArchetype";
 
 /** Public operations for Auto Movie Archetype Broom. */

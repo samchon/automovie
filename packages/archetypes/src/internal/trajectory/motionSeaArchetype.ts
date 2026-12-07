@@ -1,4 +1,8 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
 
@@ -18,10 +22,7 @@ export function motionSeaArchetype(
     placement,
     "z",
   );
-  const left: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
-    placement,
-    "x",
-  );
+  const left: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(placement, "x");
   const fore: number = slope.x * forward.x + slope.z * forward.z;
   const across: number = slope.x * left.x + slope.z * left.z;
   return {

@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanDanceTrajectory,
-  IAutoMovieMotionHumanContactWindow,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDanceTrajectory,
 } from "@automovie/interface";
 
 import type { IDanceFootworkFoot } from "./IDanceFootworkFoot";
@@ -18,7 +18,19 @@ export function prepareDanceFootworkFeet(
   support: IAutoMovieMotionHumanContactWindow["support"],
 ): Readonly<Record<AutoMovieHumanSide, IDanceFootworkFoot>> {
   return {
-    left: danceFootworkFoot(body, "left", trajectory.left, trajectory.end, support),
-    right: danceFootworkFoot(body, "right", trajectory.right, trajectory.end, support),
+    left: danceFootworkFoot(
+      body,
+      "left",
+      trajectory.left,
+      trajectory.end,
+      support,
+    ),
+    right: danceFootworkFoot(
+      body,
+      "right",
+      trajectory.right,
+      trajectory.end,
+      support,
+    ),
   };
 }

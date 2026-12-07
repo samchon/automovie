@@ -4,6 +4,7 @@ import type {
   IAutoMovieInspectionLabelPlacement,
 } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
 import { readRasterLabelBox } from "../raster-processing/readRasterLabelBox";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 
 /**

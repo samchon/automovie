@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-
 import { layerEquineSpanishWalkArchetype } from "../internal/equine-body-placement/layerEquineSpanishWalkArchetype";
 
 /**

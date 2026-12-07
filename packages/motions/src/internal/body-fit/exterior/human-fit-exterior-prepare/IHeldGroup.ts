@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanBodyFitTypes,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBodyFitTypes,
 } from "@automovie/interface";
 
 /**

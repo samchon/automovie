@@ -1,4 +1,8 @@
-import type { IAutoMovieWorldGroundSample, IAutoMovieWorldSurface } from "@automovie/interface";
+import type {
+  IAutoMovieWorldGroundSample,
+  IAutoMovieWorldSurface,
+} from "@automovie/interface";
+
 import { prepareGroundRule } from "./prepareGroundRule";
 
 /**

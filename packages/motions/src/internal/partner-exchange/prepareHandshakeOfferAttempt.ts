@@ -1,16 +1,25 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
-import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";
-import { readHandshakeForearm } from "./readHandshakeForearm";
-import { readHandshakeReach } from "./readHandshakeReach";
-import { AutoMovieEngineCompositionPose, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
-import type { IHandshakeReachMiss } from "./IHandshakeReachMiss";
-import type { HandshakeOfferIndex } from "./HandshakeOfferIndex";
-import type { IHandshakeOfferReach } from "./IHandshakeOfferReach";
+import {
+  AutoMovieEngineCompositionPose,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HANDSHAKE_OFFER_EXTENDED } from "./HANDSHAKE_OFFER_EXTENDED";
-import { HANDSHAKE_OFFER_SHOULDER } from "./HANDSHAKE_OFFER_SHOULDER";
 import { HANDSHAKE_OFFER_RESOLUTION } from "./HANDSHAKE_OFFER_RESOLUTION";
 import { HANDSHAKE_OFFER_RETRACT } from "./HANDSHAKE_OFFER_RETRACT";
+import { HANDSHAKE_OFFER_SHOULDER } from "./HANDSHAKE_OFFER_SHOULDER";
+import type { HandshakeOfferIndex } from "./HandshakeOfferIndex";
+import type { IHandshakeOfferReach } from "./IHandshakeOfferReach";
+import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
+import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";
+import type { IHandshakeReachMiss } from "./IHandshakeReachMiss";
+import { readHandshakeForearm } from "./readHandshakeForearm";
+import { readHandshakeReach } from "./readHandshakeReach";
 
 /**
  * The meeting, or the bound it missed: `point` without the refusal, which the

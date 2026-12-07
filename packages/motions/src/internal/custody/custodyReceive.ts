@@ -1,15 +1,22 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPreparedPart, IAutoMovieRigidTransform, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanProp } from "@automovie/interface";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { handoverContact } from "../partner-exchange/handoverContact";
-
-import { frameOf } from "./frameOf";
-import { defaulted } from "./defaulted";
 import { IDENTITY } from "./IDENTITY";
+import { defaulted } from "./defaulted";
+import { frameOf } from "./frameOf";
 
 /**
  * Takes a prop a partner hands over at a shared meeting, the receiver's half
@@ -28,9 +35,7 @@ export function custodyReceive<Instant extends string>(
   if (outcome === "decline") return prepareHumanPart({});
   if (outcome === "withdraw" || props.prop === undefined) {
     const short: IAutoMovieMotionHumanDefault.INumbered | undefined =
-      outcome === "withdraw"
-        ? defaulted(context, "place.setback")
-        : undefined;
+      outcome === "withdraw" ? defaulted(context, "place.setback") : undefined;
     return joinHumanParts([
       AutoMovieMotionHumanReach.arm(context, {
         phases: props.phases,

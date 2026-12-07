@@ -5,12 +5,13 @@ import type {
   IAutoMovieMotionHumanStagger,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_TARGET_DEFAULTS } from "../../reference-frames/HUMAN_TARGET_DEFAULTS";
-import { humanTimingSeconds } from "./humanTimingSeconds";
 import { motionManner } from "../../phase-clock/motionManner";
+import { HUMAN_TARGET_DEFAULTS } from "../../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { STRIKING_TARGET_LOOK_BACK } from "../../striking-target/STRIKING_TARGET_LOOK_BACK";
+import { humanTimingSeconds } from "./humanTimingSeconds";
 import { prepareReactionSourceAt } from "./reaction-source/prepareReactionSourceAt";
 import { STAGGER_RIGHTING } from "./stagger-bounds/STAGGER_RIGHTING";
 import {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 
 export function createInspectorCanvasHost(

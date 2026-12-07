@@ -15,7 +15,13 @@ export function extendKeptSideConstructionPortBand(
   share: number,
 ): IConstructionPortBandJet2 {
   const [f, f1, f2] = constructionPortBandSigma(share);
-  const j: IConstructionPortBandJet2 = constructionPortBandSide(surface, edge, direction, f, CONSTRUCTION_PORT_BAND_REFLECTED);
+  const j: IConstructionPortBandJet2 = constructionPortBandSide(
+    surface,
+    edge,
+    direction,
+    f,
+    CONSTRUCTION_PORT_BAND_REFLECTED,
+  );
   return {
     p: j.p,
     s: constructionPortBandScale(j.s, f1),

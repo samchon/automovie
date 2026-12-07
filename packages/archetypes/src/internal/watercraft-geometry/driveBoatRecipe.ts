@@ -9,6 +9,9 @@ import { BOAT_RECIPE_RHYTHM } from "./BOAT_RECIPE_RHYTHM";
  * @returns The share, 0 to 1.
  */
 export function driveBoatRecipe(strokes: number): number {
-  const r: number = Math.min(Math.max(strokes, BOAT_RECIPE_RATES[0]), BOAT_RECIPE_RATES[1]);
+  const r: number = Math.min(
+    Math.max(strokes, BOAT_RECIPE_RATES[0]),
+    BOAT_RECIPE_RATES[1],
+  );
   return BOAT_RECIPE_RHYTHM.slope * r + BOAT_RECIPE_RHYTHM.intercept;
 }

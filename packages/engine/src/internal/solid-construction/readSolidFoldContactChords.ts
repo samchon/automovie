@@ -145,12 +145,10 @@ export function readSolidFoldContactChords(
       [Math.cos(x), w.n],
       [-Math.sin(x), w.e],
     ]);
-    const tangent: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine(
-      [
-        [Math.cos(x), w.e],
-        [Math.sin(x), w.n],
-      ],
-    );
+    const tangent: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
+      [Math.cos(x), w.e],
+      [Math.sin(x), w.n],
+    ]);
     return {
       point,
       centre: AutoMovieEngineSolidVector.combine([

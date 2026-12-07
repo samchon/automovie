@@ -1,12 +1,13 @@
 import * as THREE from "three";
+
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
+import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isLine } from "../three-kinds/isLine";
 import { isLineSegments2 } from "../three-kinds/isLineSegments2";
 import { isMesh } from "../three-kinds/isMesh";
 import { isPoints } from "../three-kinds/isPoints";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
-import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 
 /**
  * Measure the posed world bounds of drawn geometry.

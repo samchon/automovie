@@ -16,9 +16,7 @@ export function readCaptureVideoProbe(
     );
   if (stream === undefined)
     throw new Error("FFmpeg reported no video stream in the file");
-  const streamIndex: number = Number(
-    /^\s*Stream #0:(\d+)/u.exec(stream)?.[1],
-  );
+  const streamIndex: number = Number(/^\s*Stream #0:(\d+)/u.exec(stream)?.[1]);
   const size: RegExpMatchArray | null = stream.match(
     /[ ,](\d{2,5})x(\d{2,5})[ ,[]/u,
   );

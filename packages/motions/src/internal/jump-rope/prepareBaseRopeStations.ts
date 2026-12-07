@@ -50,4 +50,3 @@ export function prepareBaseRopeStations(
     );
   return stations;
 }
-

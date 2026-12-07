@@ -1,24 +1,33 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieMotionTrajectoryInterval, IAutoMovieResolveContactEventsPolynomialPath } from "@automovie/interface";
-import { makeMotionKeyFraction, MOTION_KEY_ONE, subtractMotionKeyFractions, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTrajectoryInterval,
+  IAutoMovieResolveContactEventsPolynomialPath,
+} from "@automovie/interface";
 
+import {
+  MOTION_KEY_ONE,
+  makeMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
+import type { AxisReader } from "./AxisReader";
+import type { FractionVector } from "./FractionVector";
+import type { IHermiteCell } from "./IHermiteCell";
+import type { IHermiteCenterPath } from "./IHermiteCenterPath";
+import type { IRoundShape } from "./IRoundShape";
+import type { RefusedPath } from "./RefusedPath";
+import type { Scalar } from "./Scalar";
 import { addScaled } from "./addScaled";
 import { asVector } from "./asVector";
-import type { AxisReader } from "./AxisReader";
 import { cellFraction } from "./cellFraction";
 import { center } from "./center";
 import { difference } from "./difference";
 import { evaluateCubic } from "./evaluateCubic";
 import { firstEndingAfter } from "./firstEndingAfter";
-import type { IHermiteCell } from "./IHermiteCell";
-import type { IHermiteCenterPath } from "./IHermiteCenterPath";
-import type { IRoundShape } from "./IRoundShape";
 import { pathRefusal } from "./pathRefusal";
-import type { RefusedPath } from "./RefusedPath";
 import { prepareTranslatedAxis } from "./prepareTranslatedAxis";
-import type { Scalar } from "./Scalar";
 import { scaleVector } from "./scaleVector";
 import { vector } from "./vector";
-import type { FractionVector } from "./FractionVector";
 
 /** Binds the exact power form of the glTF cubic Hermite translation. */
 export function prepareHermiteCenter(
@@ -84,7 +93,10 @@ export function prepareHermiteCenter(
     const p: FractionVector = vector(asVector(startState));
     const q: FractionVector = vector(asVector(endState));
     const epoch: Scalar = toMotionKeyFraction(start);
-    const duration: Scalar = subtractMotionKeyFractions(toMotionKeyFraction(end), epoch);
+    const duration: Scalar = subtractMotionKeyFractions(
+      toMotionKeyFraction(end),
+      epoch,
+    );
     const v: FractionVector = scaleVector(vector(asVector(first)), duration);
     const w: FractionVector = scaleVector(vector(asVector(last)), duration);
     const displacement: FractionVector = difference(q, p);
@@ -100,7 +112,11 @@ export function prepareHermiteCenter(
           scaleVector(displacement, makeMotionKeyFraction(3n)),
           addScaled(w, v, makeMotionKeyFraction(2n)),
         ),
-        addScaled(addScaled(v, w, MOTION_KEY_ONE), displacement, makeMotionKeyFraction(-2n)),
+        addScaled(
+          addScaled(v, w, MOTION_KEY_ONE),
+          displacement,
+          makeMotionKeyFraction(-2n),
+        ),
       ],
     });
   }
@@ -110,7 +126,10 @@ export function prepareHermiteCenter(
       firstEndingAfter(cells, t),
     );
     const cell: IHermiteCell = cells[index]!;
-    return evaluateCubic(cell.coefficients, cellFraction(cell, toMotionKeyFraction(t)));
+    return evaluateCubic(
+      cell.coefficients,
+      cellFraction(cell, toMotionKeyFraction(t)),
+    );
   }
   const readAxis: AxisReader | undefined = prepareTranslatedAxis(
     shape,

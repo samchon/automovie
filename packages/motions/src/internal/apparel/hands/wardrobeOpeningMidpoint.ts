@@ -4,8 +4,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { wardrobeAffordanceFrame } from "./wardrobeAffordanceFrame";
 import { createWardrobeRefusal } from "./createWardrobeRefusal";
+import { wardrobeAffordanceFrame } from "./wardrobeAffordanceFrame";
 
 /**
  * A true aperture's middle rather than its lower-edge origin.

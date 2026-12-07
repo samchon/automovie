@@ -1,4 +1,8 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 import { prepareToClinicalAngle } from "../../joint-rom/prepareToClinicalAngle";
 import { swingConeAngle } from "../../joint-rom/swingConeAngle";

@@ -1,9 +1,10 @@
 import { BufferGeometry, Mesh } from "three";
-import { STOCK_VERTEX_POSITION } from "./STOCK_VERTEX_POSITION";
+
 import { STOCK_ATTRIBUTE } from "./STOCK_ATTRIBUTE";
 import { STOCK_ATTRIBUTE_X } from "./STOCK_ATTRIBUTE_X";
 import { STOCK_ATTRIBUTE_Y } from "./STOCK_ATTRIBUTE_Y";
 import { STOCK_ATTRIBUTE_Z } from "./STOCK_ATTRIBUTE_Z";
+import { STOCK_VERTEX_POSITION } from "./STOCK_VERTEX_POSITION";
 
 /** A custom vertex or position reader still runs at each submitted corner. */
 export function hasStockPositions(mesh: Mesh): boolean {

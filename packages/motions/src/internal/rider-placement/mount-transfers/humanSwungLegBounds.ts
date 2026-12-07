@@ -5,6 +5,7 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { HUMAN_SWUNG_LEG_AXES } from "./HUMAN_SWUNG_LEG_AXES";
 

@@ -1,15 +1,20 @@
 import { AutoMovieEngineText } from "@automovie/engine";
-import type { IAutoMovieInspectionPick, IAutoMovieInspectionPickHit, IAutoMovieMeshRayHit } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionPickHit,
+  IAutoMovieMeshRayHit,
+} from "@automovie/interface";
 import * as THREE from "three";
-import { frameInspectionRay } from "./frameInspectionRay";
-import type { IInspectionFrameRay } from "./IInspectionFrameRay";
-import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
+
 import type { InspectionSurfacesResult } from "../collision-inspection/InspectionSurfacesResult";
-import { isInspectionTriangleDrawn } from "../collision-inspection/isInspectionTriangleDrawn";
 import { drawsOpaque } from "../collision-inspection/drawsOpaque";
+import { isInspectionTriangleDrawn } from "../collision-inspection/isInspectionTriangleDrawn";
+import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
+import type { IInspectionFrameRay } from "./IInspectionFrameRay";
+import type { IPickInspectionOrdered } from "./IPickInspectionOrdered";
 import type { IPickInspectionProps } from "./IPickInspectionProps";
 import { boneAt } from "./boneAt";
-import type { IPickInspectionOrdered } from "./IPickInspectionOrdered";
+import { frameInspectionRay } from "./frameInspectionRay";
 
 /**
  * Report every drawn surface under one point of a camera's frame, nearest

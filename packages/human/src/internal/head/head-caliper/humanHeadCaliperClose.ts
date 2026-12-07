@@ -1,5 +1,17 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
-import type { IAutoMovieConstructionOutline, IAutoMovieConstructionOutlineParameter, IAutoMovieConstructionView, IAutoMovieHumanHeadLayout, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  IAutoMovieConstructionOutline,
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieConstructionView,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanHeadMassPartOf } from "../head-mass-part/humanHeadMassPartOf";
 import { humanHeadTreeSource } from "../head-tree/humanHeadTreeSource";
 import { humanHeadVaultClosing } from "../head-vault/humanHeadVaultClosing";
@@ -135,10 +147,7 @@ export function humanHeadCaliperClose(
     const candidates = candidatesResult.value;
     let longest: number = 0;
     for (const station of candidates) {
-      const valueResult = AutoMovieEngineViewOutlineRead.value(
-        curve,
-        station,
-      );
+      const valueResult = AutoMovieEngineViewOutlineRead.value(curve, station);
       if (!valueResult.success)
         throw new Error(`Cranial caliper reading: ${valueResult.reason}`);
       const value = valueResult.value;

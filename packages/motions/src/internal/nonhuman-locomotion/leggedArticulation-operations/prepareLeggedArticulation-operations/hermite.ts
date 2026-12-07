@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { ISegment } from "./ISegment";
 
 /** towr's CubicHermitePolynomial::UpdateCoeff for a segment of duration `T`. */

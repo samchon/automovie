@@ -13,19 +13,19 @@ import type {
 } from "@automovie/interface";
 
 import { BEND_LOWER_REACH } from "../arm-placement/BEND_LOWER_REACH";
-import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { prepareWalkReachShort } from "../locomotion/prepareWalkReachShort";
 import { walkWalking } from "../locomotion/walkWalking";
+import { preparePickUpAdjustShoulder } from "../prop-handling/preparePickUpAdjustShoulder";
+import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import type { IPickUpStepReach } from "./IPickUpStepReach";
 import type { PickUpStepDistance } from "./PickUpStepDistance";
-import { readPickUpStepReach } from "./readPickUpStepReach";
-import { preparePickUpAdjustShoulder } from "../prop-handling/preparePickUpAdjustShoulder";
-import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
-import { STEP as PICK_UP_ADJUST_STEP } from "./pick-up-adjust/STEP";
-import { STATURE as PICK_UP_ADJUST_STATURE } from "./pick-up-adjust/STATURE";
 import { LATERAL as PICK_UP_ADJUST_LATERAL } from "./pick-up-adjust/LATERAL";
+import { STATURE as PICK_UP_ADJUST_STATURE } from "./pick-up-adjust/STATURE";
+import { STEP as PICK_UP_ADJUST_STEP } from "./pick-up-adjust/STEP";
 import { STEPPING as PICK_UP_ADJUST_STEPPING } from "./pick-up-adjust/STEPPING";
+import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
+import { readPickUpStepReach } from "./readPickUpStepReach";
 
 /**
  * A stance that takes one adjustment step toward a grip its arm still misses, a

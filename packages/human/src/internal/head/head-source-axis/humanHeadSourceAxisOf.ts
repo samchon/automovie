@@ -1,5 +1,13 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewParallelAxis } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionParallelAxis, IAutoMovieViewAxis, IAutoMovieViewParallelAxis } from "@automovie/interface";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewParallelAxis,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionParallelAxis,
+  IAutoMovieViewAxis,
+  IAutoMovieViewParallelAxis,
+} from "@automovie/interface";
 
 /**
  * Prepare authored world-mm origin curves and fixed unit chart directions.

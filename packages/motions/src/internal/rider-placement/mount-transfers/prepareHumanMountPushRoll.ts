@@ -6,16 +6,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
-import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import { HUMAN_MOUNT_PUSH_DORSAL } from "./HUMAN_MOUNT_PUSH_DORSAL";
 import { HumanMountPushPitched } from "./HumanMountPushPitched";
-import { prepareHumanMountPushPitch } from "./prepareHumanMountPushPitch";
-import type { IHumanMountPushRoll } from "./IHumanMountPushRoll";
-import { prepareHumanMountPushBend } from "./prepareHumanMountPushBend";
 import type { IHumanMountPushBend } from "./IHumanMountPushBend";
 import type { IHumanMountPushPitch } from "./IHumanMountPushPitch";
-import { HUMAN_MOUNT_PUSH_DORSAL } from "./HUMAN_MOUNT_PUSH_DORSAL";
+import type { IHumanMountPushRoll } from "./IHumanMountPushRoll";
+import { prepareHumanMountPushBend } from "./prepareHumanMountPushBend";
+import { prepareHumanMountPushPitch } from "./prepareHumanMountPushPitch";
 
 /**
  * The pushing foot as the pelvis rises over it: where the shank, in the
@@ -36,7 +37,9 @@ export function prepareHumanMountPushRoll(
   hip: IAutoMovieVector3,
   heading: number,
 ) => IHumanMountPushRoll {
-  const bend: ReturnType<typeof prepareHumanMountPushBend> = prepareHumanMountPushBend(body);
+  const bend: ReturnType<typeof prepareHumanMountPushBend> = prepareHumanMountPushBend(
+    body,
+  );
   const pitch: ReturnType<typeof prepareHumanMountPushPitch> =
     prepareHumanMountPushPitch(body);
   const mtp: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
@@ -57,15 +60,25 @@ export function prepareHumanMountPushRoll(
       ankle: planted.point,
       rotation: flat,
     });
-    const bent: IHumanMountPushBend | null = bend(hip, planted.point, planted.bend, flat);
+    const bent: IHumanMountPushBend | null = bend(
+      hip,
+      planted.point,
+      planted.bend,
+      flat,
+    );
     const turn: IHumanMountPushPitch | null =
     bent === null || bent.dorsiflexion <= HUMAN_MOUNT_PUSH_DORSAL
       ? null
-      : pitch(hip, planted.point, planted.bend, flat, ball, HUMAN_MOUNT_PUSH_DORSAL);
+      : pitch(
+          hip,
+          planted.point,
+          planted.bend,
+          flat,
+          ball,
+          HUMAN_MOUNT_PUSH_DORSAL,
+        );
     const rolled: IAutoMovieHumanLimbGoal =
-    turn === null
-      ? planted
-      : HumanMountPushPitched(planted, flat, ball, turn);
+    turn === null ? planted : HumanMountPushPitched(planted, flat, ball, turn);
     return {
       goal: {
         ...rolled,

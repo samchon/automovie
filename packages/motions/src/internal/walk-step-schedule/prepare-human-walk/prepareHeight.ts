@@ -1,10 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { IHumanWalkFootKey } from "../../walk-foot-contacts/IHumanWalkFootKey";
 import type { IRootKey } from "./IRootKey";
-import { prepareBefore } from "./prepareBefore";
 import { LEAST } from "./LEAST";
+import { prepareBefore } from "./prepareBefore";
 
 /**
  * The root's height at a key: the highest from which both legs, bent the least

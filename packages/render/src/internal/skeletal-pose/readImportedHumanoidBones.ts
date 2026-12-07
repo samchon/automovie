@@ -1,7 +1,8 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import * as THREE from "three";
-import { mapImportedHumanoidBones } from "./mapImportedHumanoidBones";
+
 import type { AutoMovieRenderImportedModel } from "../../scene/AutoMovieRenderImportedModel";
+import { mapImportedHumanoidBones } from "./mapImportedHumanoidBones";
 
 /**
  * Map loaded glTF/VRM nodes onto the normalized bones a compiled proxy owns.

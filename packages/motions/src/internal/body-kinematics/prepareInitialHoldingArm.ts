@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineSwingTwistBasis,
   AutoMovieEngineBoneIndex,
   AutoMovieEngineBoneNames,
   AutoMovieEnginePhysics,
+  AutoMovieEngineSwingTwistBasis,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -16,17 +16,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
-import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { poseInitialHoldingArm } from "../human-contact-windows/poseInitialHoldingArm";
-import { STEPS } from "./prepare-initial-holding-arm/STEPS";
+import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { DOWN } from "../reference-frames/DOWN";
 import { CLEAR } from "./prepare-initial-holding-arm/CLEAR";
 import type { IPair } from "./prepare-initial-holding-arm/IPair";
 import type { IReading } from "./prepare-initial-holding-arm/IReading";
-import { DOWN } from "../reference-frames/DOWN";
+import { STEPS } from "./prepare-initial-holding-arm/STEPS";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /**
  * The upper arm of an arm that holds a prop from the film's start, its elbow

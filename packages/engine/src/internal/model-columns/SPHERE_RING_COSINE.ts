@@ -1,4 +1,3 @@
-
 import { PRIMITIVE_SPHERE_RINGS } from "../primitive-tessellation/PRIMITIVE_SPHERE_RINGS";
 
 /**

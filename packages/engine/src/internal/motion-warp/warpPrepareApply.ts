@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionWarp, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionWarp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Bind a world translation to apply by weight to a live world point.

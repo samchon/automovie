@@ -1,7 +1,7 @@
 import type { IHingedSwivelScore } from "./IHingedSwivelScore";
-import { prepareTiedHingedSwivelComparison } from "./prepareTiedHingedSwivelComparison";
-import { isHingedSwivelLegal } from "./isHingedSwivelLegal";
 import { OVERSHOOT_ROUNDING } from "./OVERSHOOT_ROUNDING";
+import { isHingedSwivelLegal } from "./isHingedSwivelLegal";
+import { prepareTiedHingedSwivelComparison } from "./prepareTiedHingedSwivelComparison";
 
 /**
  * Prepare the comparison of actual hinged swivel candidates under the articulation's existing

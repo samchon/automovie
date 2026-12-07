@@ -53,7 +53,13 @@ export function buildTennisCourtNet(builder: TennisNetBuilder, d: TennisNetDrawn
       { color: "#1d1d1d", density: 0.05, opacity: 0 },
     );
   }
-  const net: ITennisNet = buildTennisNet(x, centre, post, TENNIS_NET_CORD, TENNIS_NET_STRAP);
+  const net: ITennisNet = buildTennisNet(
+    x,
+    centre,
+    post,
+    TENNIS_NET_CORD,
+    TENNIS_NET_STRAP,
+  );
   const origin: ReturnType<typeof AutoMovieEngineVector3.create> =
     AutoMovieEngineVector3.create(0, 0, 0);
   builder.visualMesh("net-twine", net.twine, origin, { color: "#1d1d1d" });

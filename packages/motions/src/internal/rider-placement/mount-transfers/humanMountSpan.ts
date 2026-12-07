@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+
 import { band as sitPlaceBand } from "../../vehicle-transfers/sit-place/band";
 
 /**

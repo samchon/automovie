@@ -1,5 +1,6 @@
-import type { IKneelPlacementBody } from "./IKneelPlacementBody";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IKneelPlacementBody } from "./IKneelPlacementBody";
 
 /*
  * Inputs of kneelPlace.

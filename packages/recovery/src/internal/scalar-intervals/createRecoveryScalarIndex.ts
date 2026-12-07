@@ -41,8 +41,7 @@ export function createRecoveryScalarIndex(
     high: number,
     strict: boolean,
   ): readonly number[] {
-    if (strict && low >= high)
-      throw new Error("Ordered scalar query required");
+    if (strict && low >= high) throw new Error("Ordered scalar query required");
     const result: number[] = [],
       stack: number[] = [1];
     while (stack.length) {

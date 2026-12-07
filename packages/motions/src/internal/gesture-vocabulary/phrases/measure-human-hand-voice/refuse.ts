@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 
 /** Throw a hand voice refusal. */

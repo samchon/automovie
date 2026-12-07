@@ -1,9 +1,9 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
-import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
 import { ARCHETYPE_MASS_ARITHMETIC_HIGH } from "./ARCHETYPE_MASS_ARITHMETIC_HIGH";
-import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmetic";
+import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
 import { multiplyArchetypeMassArithmetic } from "./multiplyArchetypeMassArithmetic";
+import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmetic";
 
 /*
  * Scalar arithmetic shared by archetype mass allocation and weighted centres.
@@ -39,7 +39,13 @@ export function ratioArchetypeMassArithmetic(a: number, b: number, c: number, d:
   )
     return ordinary;
   return quotientArchetypeMassArithmetic(
-    multiplyArchetypeMassArithmetic([a, b], AutoMovieEngineMath.decomposeFiniteBinary64),
-    multiplyArchetypeMassArithmetic([c, d], AutoMovieEngineMath.decomposeFiniteBinary64),
+    multiplyArchetypeMassArithmetic(
+      [a, b],
+      AutoMovieEngineMath.decomposeFiniteBinary64,
+    ),
+    multiplyArchetypeMassArithmetic(
+      [c, d],
+      AutoMovieEngineMath.decomposeFiniteBinary64,
+    ),
   );
 }

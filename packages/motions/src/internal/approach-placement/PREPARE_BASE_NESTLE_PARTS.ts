@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
 export const PREPARE_BASE_NESTLE_PARTS: Partial<Record<AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedPart["contacts"][number]["part"]>> = {
   head: "head",

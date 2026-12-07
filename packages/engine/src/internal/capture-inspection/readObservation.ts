@@ -1,3 +1,5 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import { readInterval } from "../capture-clock/readInterval";
 import { readTime } from "../capture-clock/readTime";
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
@@ -5,7 +7,6 @@ import { isStrings } from "../capture-journal/isStrings";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { isMeasurement } from "./isMeasurement";
 import { isPoint } from "./isPoint";
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 /**
  * Read the finding payload carried by a round comparison.

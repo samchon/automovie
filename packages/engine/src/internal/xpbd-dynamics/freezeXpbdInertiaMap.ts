@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-
 /** Capture a world inertia map as a row-major matrix. */
 export function freezeXpbdInertiaMap(
   map: (v: IAutoMovieVector3) => IAutoMovieVector3,

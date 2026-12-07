@@ -1,16 +1,16 @@
 import * as THREE from "three";
 
-import { POSE_OVERLAY_NAME } from "./POSE_OVERLAY_NAME";
-import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
-import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
+import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { isBone } from "../three-kinds/isBone";
 import { isLine } from "../three-kinds/isLine";
-import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import type { IBoneLink } from "./IBoneLink";
 import type { IHiddenMesh } from "./IHiddenMesh";
+import { POSE_OVERLAY_NAME } from "./POSE_OVERLAY_NAME";
 import type { RenderModeMesh } from "./RenderModeMesh";
-import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
+import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { restoreRenderModeState } from "./restoreRenderModeState";
+import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
 /**
  * Hide meshes and draw actual bone-to-child-bone segments over black.
@@ -93,8 +93,7 @@ export function applyPoseMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
             ...overlay.children.map(
               (child: THREE.Object3D): (() => void) =>
                 (): void => {
-                  if (isLine(child))
-                    child.geometry.dispose();
+                  if (isLine(child)) child.geometry.dispose();
                 },
             ),
             (): void => {

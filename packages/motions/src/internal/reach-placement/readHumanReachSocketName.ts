@@ -1,6 +1,6 @@
 import type {
-  AutoMovieHumanoidSocket,
   AutoMovieHumanSide,
+  AutoMovieHumanoidSocket,
   IAutoMovieMotionHumanEffectorFoot,
 } from "@automovie/interface";
 

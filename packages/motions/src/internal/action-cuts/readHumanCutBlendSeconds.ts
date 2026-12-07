@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanCut,
   IAutoMovieMotionHumanDefault,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";

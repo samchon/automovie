@@ -10,7 +10,8 @@ export function advanceInspectorPlayhead(
   const now: AutoMovieViewerInspectorPlayhead.ISnapshot = state.snapshot;
   if (!now.playing || wallSeconds <= 0) return;
   const seconds: number = now.seconds + wallSeconds * now.rate;
-  changeInspectorPlayhead(state,
+  changeInspectorPlayhead(
+    state,
     seconds >= now.durationSeconds
       ? { seconds: now.durationSeconds, playing: false }
       : { seconds },

@@ -1,8 +1,9 @@
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
-import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
-import type { ISmoothedMotionTrajectory } from "./ISmoothedMotionTrajectory";
+
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import type { IMotionTrajectoryJerkArea } from "./IMotionTrajectoryJerkArea";
+import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
+import type { ISmoothedMotionTrajectory } from "./ISmoothedMotionTrajectory";
 import { prepareMotionTrajectoryJerkArea } from "./prepareMotionTrajectoryJerkArea";
 
 /**

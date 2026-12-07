@@ -1,11 +1,17 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { prepareHumanMountedPathsWithout } from "../equestrian/prepareHumanMountedPathsWithout";
-import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
+import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
+import type { IHumanSwungLegSwinging } from "./humanSwungLegPlan-operations/IHumanSwungLegSwinging";
 import { humanSwungLegWindow } from "./humanSwungLegWindow";
 import { prepareHumanSwungLegAt } from "./prepareHumanSwungLegAt";
-import type { IHumanSwungLegSwinging } from "./humanSwungLegPlan-operations/IHumanSwungLegSwinging";
 
 /**
  * A plan whose swinging legs are keyed in joint space where their world

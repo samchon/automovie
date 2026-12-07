@@ -1,6 +1,8 @@
-import type { IAutoMovieVector3, IAutoMovieVehicle } from "@automovie/interface";
-import { EQUINE_HARNESS_ESTIMATES } from "../internal/equine-equipment/EQUINE_HARNESS_ESTIMATES";
-import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieVehicle,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
@@ -8,7 +10,19 @@ import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFrict
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
+import { EQUINE_HARNESS_ESTIMATES } from "../internal/equine-equipment/EQUINE_HARNESS_ESTIMATES";
+import { linesCartArchetype } from "../internal/equine-equipment/linesCartArchetype";
+import { createCartArchetype } from "../internal/seeded-parameters/createCartArchetype";
 import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
+import { towedCartArchetype } from "../internal/towing-geometry/towedCartArchetype";
+import { towingCartArchetype } from "../internal/towing-geometry/towingCartArchetype";
+import type { ICartCarriage } from "../internal/wheeled-carriages/ICartCarriage";
+import type { ICartLimber } from "../internal/wheeled-carriages/ICartLimber";
+import type { ICartModels } from "../internal/wheeled-carriages/ICartModels";
+import type { ICartRest } from "../internal/wheeled-carriages/ICartRest";
+import type { ICartWagon } from "../internal/wheeled-carriages/ICartWagon";
+import { spreadCartFigures } from "../internal/wheeled-carriages/spreadCartFigures";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
@@ -17,17 +31,6 @@ import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
 import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
-import type { ICartCarriage } from "../internal/wheeled-carriages/ICartCarriage";
-import type { ICartLimber } from "../internal/wheeled-carriages/ICartLimber";
-import type { ICartModels } from "../internal/wheeled-carriages/ICartModels";
-import type { ICartRest } from "../internal/wheeled-carriages/ICartRest";
-import type { ICartWagon } from "../internal/wheeled-carriages/ICartWagon";
-import { spreadCartFigures } from "../internal/wheeled-carriages/spreadCartFigures";
-
-import { createCartArchetype } from "../internal/seeded-parameters/createCartArchetype";
-import { towingCartArchetype } from "../internal/towing-geometry/towingCartArchetype";
-import { towedCartArchetype } from "../internal/towing-geometry/towedCartArchetype";
-import { linesCartArchetype } from "../internal/equine-equipment/linesCartArchetype";
 
 /** Constructs the cart archetype from its recipe. */
 export namespace AutoMovieArchetypeCart {

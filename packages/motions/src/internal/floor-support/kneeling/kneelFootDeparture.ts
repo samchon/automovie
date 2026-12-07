@@ -1,5 +1,5 @@
-import { KNEEL_TOE_STRIKE_SHARE } from "./KNEEL_TOE_STRIKE_SHARE";
 import type { IKneelFootKey } from "./IKneelFootKey";
+import { KNEEL_TOE_STRIKE_SHARE } from "./KNEEL_TOE_STRIKE_SHARE";
 import { isKneelFootStill } from "./isKneelFootStill";
 
 /**
@@ -14,5 +14,7 @@ export function kneelFootDeparture(
   from: IKneelFootKey,
   to: IKneelFootKey,
 ): number {
-  return !isKneelFootStill(from, to) && from.pitch < 0 ? 1 - KNEEL_TOE_STRIKE_SHARE : 0;
+  return !isKneelFootStill(from, to) && from.pitch < 0
+    ? 1 - KNEEL_TOE_STRIKE_SHARE
+    : 0;
 }

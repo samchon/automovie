@@ -62,8 +62,7 @@ export function prepareWardrobeFootArmRoom(
       const arm = frames.get(pair.arm);
       const other = frames.get(pair.other);
       if (arm === undefined || other === undefined) continue;
-      for (const distance of pair.distance)
-        room = distance(arm, other, room);
+      for (const distance of pair.distance) room = distance(arm, other, room);
     }
     return room;
   };

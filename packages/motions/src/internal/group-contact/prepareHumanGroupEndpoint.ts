@@ -1,7 +1,14 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanPerformance } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
 import type { IHumanGroupEndpoint as IEndpoint } from "./IHumanGroupEndpoint";
 import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
 
 export function prepareHumanGroupEndpoint(
   axis: string,

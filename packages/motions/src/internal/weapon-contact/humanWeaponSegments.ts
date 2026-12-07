@@ -6,11 +6,12 @@ import type {
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { HumanWeaponGirthGirthRadii } from "./HumanWeaponGirthGirthRadii";
+import { fist } from "./human-weapon-segments/fist";
+import { rest } from "./human-weapon-segments/rest";
 import { humanWeaponGirthArmRadii } from "./humanWeaponGirthArmRadii";
 import { humanWeaponGirthLegRadii } from "./humanWeaponGirthLegRadii";
-import { rest } from "./human-weapon-segments/rest";
-import { fist } from "./human-weapon-segments/fist";
 
 /**
  * A striking limb's three tapered capsules as prepared weapons, each on its own

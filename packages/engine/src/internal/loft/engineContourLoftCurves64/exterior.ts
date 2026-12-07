@@ -1,9 +1,9 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 
+import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+import { centroid } from "./centroid";
 import { curve } from "./curve";
 import { sample } from "./sample";
-import { centroid } from "./centroid";
 
 /**
  * Rotate a closed point list to start at its point farthest from the centroid.

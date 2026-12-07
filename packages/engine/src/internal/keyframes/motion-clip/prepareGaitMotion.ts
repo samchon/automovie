@@ -6,6 +6,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
 import { addPositiveModulo } from "../../scalar-arithmetic/scalarArithmetic/addPositiveModulo";
 import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { assertUniqueGaitAxes } from "./assertUniqueGaitAxes";

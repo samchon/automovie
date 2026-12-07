@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IJumpPushPhase } from "./IJumpPushPhase";
 
 /**

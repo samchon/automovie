@@ -1,13 +1,20 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFormation, IAutoMovieMotionHumanWalkGait, IAutoMovieMotionHumanWalkPace, IAutoMovieMotionHumanWalkStation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanWalkGait,
+  IAutoMovieMotionHumanWalkPace,
+  IAutoMovieMotionHumanWalkStation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IWalkPath } from "../walk-footprints/IWalkPath";
+import { prepareWalkPath } from "../walk-footprints/prepareWalkPath";
 import { WALK_STATION_FASTEST } from "./WALK_STATION_FASTEST";
 import { WALK_STATION_TICK } from "./WALK_STATION_TICK";
 import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
-import { prepareWalkPath } from "../walk-footprints/prepareWalkPath";
-import type { IWalkPath } from "../walk-footprints/IWalkPath";
 import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
-import { walkStationRests } from "./walkStationRests";
 import { walkStationCadencedTravel as prepareTravel } from "./walkStationCadencedTravel";
+import { walkStationRests } from "./walkStationRests";
 
 /**
  * A cadenced walk's way on its station: the share of its way its pelvis has

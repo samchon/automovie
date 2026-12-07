@@ -1,4 +1,7 @@
-import type { AutoMovieAffordanceKind, IAutoMovieMotionHumanDefault } from "@automovie/interface";
+import type {
+  AutoMovieAffordanceKind,
+  IAutoMovieMotionHumanDefault,
+} from "@automovie/interface";
 
 /**
  * The defaults key of the width a mechanism's affordance is grasped across, by

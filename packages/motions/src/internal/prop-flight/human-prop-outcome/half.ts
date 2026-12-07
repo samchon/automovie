@@ -7,10 +7,6 @@ export function half(shape: IAutoMoviePhysicalShape): number {
   return shape.kind === "sphere" || shape.kind === "capsule"
     ? shape.radius
     : shape.kind === "box"
-      ? Math.min(
-          shape.halfExtents.x,
-          shape.halfExtents.y,
-          shape.halfExtents.z,
-        )
+      ? Math.min(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z)
       : Infinity;
 }

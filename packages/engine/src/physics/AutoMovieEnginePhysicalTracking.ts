@@ -9,10 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import {
-  type IAutoMovieEnginePhysicalBinding,
-} from "./IAutoMovieEnginePhysicalBinding";
 import { prepareSamplePhysicalContactRelease } from "../internal/physical-contact-release/prepareSamplePhysicalContactRelease";
 import { admitPhysicalTrackingReleasePolicy } from "../internal/physical-tracking/admitPhysicalTrackingReleasePolicy";
 import { physicalTrackingWithdrawn } from "../internal/physical-tracking/physicalTrackingWithdrawn";
@@ -20,6 +16,10 @@ import { preparePhysicalTrackingForce } from "../internal/physical-tracking/prep
 import { preparePhysicalTrackingRelease } from "../internal/physical-tracking/preparePhysicalTrackingRelease";
 import { preparePhysicalTrackingSample } from "../internal/physical-tracking/preparePhysicalTrackingSample";
 import { preparePhysicalTrackingTorque } from "../internal/physical-tracking/preparePhysicalTrackingTorque";
+import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
+import {
+  type IAutoMovieEnginePhysicalBinding,
+} from "./IAutoMovieEnginePhysicalBinding";
 
 /**
  * Bounded implicit PD in a joint frame. Tan, Liu & Turk (2011), stable PD,
@@ -142,4 +142,3 @@ export namespace AutoMovieEnginePhysicalTracking {
     admitPhysicalTrackingReleasePolicy(input, body);
   }
 }
-

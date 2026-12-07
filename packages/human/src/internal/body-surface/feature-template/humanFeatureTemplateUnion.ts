@@ -1,9 +1,9 @@
-import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
+import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 import { humanFeatureTemplateHeight } from "./humanFeatureTemplateHeight";
 import { humanFeatureTemplateRead } from "./humanFeatureTemplateRead";
-import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 
 /**
  * The height of several templates at one point of their segment's frame. A ridge that joins another (`IJoin`) is blended onto the

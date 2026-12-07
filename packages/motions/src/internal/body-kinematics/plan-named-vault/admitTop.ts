@@ -1,5 +1,5 @@
-import type { ITop as IPlanNamedVaultTop } from "./ITop";
 import { refusal as crossingSurfaceRefusal } from "../../terrain/crossing-surface/refusal";
+import type { ITop as IPlanNamedVaultTop } from "./ITop";
 
 /**
  * Require a top ahead within a leg length and below half the hip height.

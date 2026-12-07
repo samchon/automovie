@@ -1,5 +1,21 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -16,10 +32,6 @@ import type { ISprintSetFit } from "./ISprintSetFit";
 import type { ISprintSetPosedAtTilt } from "./ISprintSetPosedAtTilt";
 import type { ISprintSetSolved } from "./ISprintSetSolved";
 import type { ISprintSetStance } from "./ISprintSetStance";
-import { prepareReadSprintSetFit } from "./prepareReadSprintSetFit";
-import { prepareScaledSprintBlockFoot } from "./prepareScaledSprintBlockFoot";
-import { prepareSprintSetFrame } from "./prepareSprintSetFrame";
-import { readSprintRearAnkle } from "./readSprintRearAnkle";
 import { SPRINT_ARM_REACH_SHARE } from "./SPRINT_ARM_REACH_SHARE";
 import { SPRINT_FRONT_BLOCK_ANGLE } from "./SPRINT_FRONT_BLOCK_ANGLE";
 import { SPRINT_FRONT_BLOCK_DISTANCE } from "./SPRINT_FRONT_BLOCK_DISTANCE";
@@ -31,6 +43,10 @@ import { SPRINT_REAR_KNEE_RANGE } from "./SPRINT_REAR_KNEE_RANGE";
 import { SPRINT_START_CENTRE_OF_MASS_OFFSET } from "./SPRINT_START_CENTRE_OF_MASS_OFFSET";
 import type { SprintSetContext } from "./SprintSetContext";
 import type { SprintSetSex } from "./SprintSetSex";
+import { prepareReadSprintSetFit } from "./prepareReadSprintSetFit";
+import { prepareScaledSprintBlockFoot } from "./prepareScaledSprintBlockFoot";
+import { prepareSprintSetFrame } from "./prepareSprintSetFrame";
+import { readSprintRearAnkle } from "./readSprintRearAnkle";
 import { sprintStartSetChain } from "./sprintStartSetChain";
 import { sprintStartSetFit } from "./sprintStartSetFit";
 import { sprintStartSetHands } from "./sprintStartSetHands";
@@ -81,7 +97,9 @@ export function sprintStartSet(
     origin: { x: 0, y: 0, z: 0 },
     yaw: entry.yaw,
   })({ x: 0, y: 0, z: 1 });
-  const world: ReturnType<typeof prepareHumanFramePoint> = prepareHumanFramePoint(frame);
+  const world: ReturnType<typeof prepareHumanFramePoint> = prepareHumanFramePoint(
+    frame,
+  );
   // The hands on the bridge of the thumb and index finger at the line
   // (`sprintStartSetHands`); the shoulders stand the arms' reach from the
   // seed's wrists.
@@ -197,9 +215,16 @@ export function sprintStartSet(
   // and the spine the rest (`humanTrunkPoseIncline`), its root placed so the
   // shoulders stand at `shoulders`.
   const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> = prepareHumanTrunkPoseIncline();
-  const pelvisLimit: ReturnType<typeof prepareHumanTrunkPosePelvisLimit> = prepareHumanTrunkPosePelvisLimit(body);
-  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body, trunkBones);
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body);
+  const pelvisLimit: ReturnType<typeof prepareHumanTrunkPosePelvisLimit> = prepareHumanTrunkPosePelvisLimit(
+    body,
+  );
+  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    trunkBones,
+  );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
+    body,
+  );
   function posed(
     q: number,
     shoulders: IAutoMovieVector3,

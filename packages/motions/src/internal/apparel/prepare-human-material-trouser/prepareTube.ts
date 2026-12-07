@@ -1,5 +1,13 @@
-import { AutoMovieEnginePlanarGeometry, AutoMovieEngineMath, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMoviePlanarPoint, IAutoMoviePropBox, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEnginePlanarGeometry,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePlanarPoint,
+  IAutoMoviePropBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ITrouserTube } from "./ITrouserTube";
 import type { Projection } from "./Projection";

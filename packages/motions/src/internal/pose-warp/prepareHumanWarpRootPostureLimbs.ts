@@ -1,4 +1,8 @@
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPosture,
+} from "@automovie/interface";
 
 import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 import type { IPrepareHumanWarpRootHeldLimb as IHeldLimb } from "./IPrepareHumanWarpRootHeldLimb";

@@ -1,26 +1,26 @@
 import type {
   IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-  IAutoMoviePhysicalShapeHull,
-  IAutoMovieVector3,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePhysicalShapeHull,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineRigidTransform } from "../../../math/AutoMovieEngineRigidTransform";
 import type { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../../../physics/AutoMovieEnginePhysicsPairDistanceTypes";
-import { preparePhysicalShapeBoundsFromFrame } from "../../physical-bounds/preparePhysicalShapeBoundsFromFrame";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import { preparePhysicalShapeBoundsFromFrame } from "../../physical-bounds/preparePhysicalShapeBoundsFromFrame";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { distance as distanceVector3 } from "../../vectors/vector3/distance";
+import { scale as scaleVector3 } from "../../vectors/vector3/scale";
 import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
 import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
 import { preparePhysicalShapeDistanceFromFrame } from "../query/preparePhysicalShapeDistanceFromFrame";
 import { physicalBoxEdges } from "./physicalBoxEdges";
 import { readPhysicalBoxCorner } from "./readPhysicalBoxCorner";
 import { readPhysicalShapeWires } from "./readPhysicalShapeWires";
-import { add as addVector3 } from "../../vectors/vector3/add";
-import { distance as distanceVector3 } from "../../vectors/vector3/distance";
-import { scale as scaleVector3 } from "../../vectors/vector3/scale";
 
 /**
  * Prepare the signed distance of two placed shapes.
@@ -105,13 +105,7 @@ function readShapePairDistance(
 ): number {
   const frameA: IPhysicalShapeFrame = a.frame(poseA);
   const frameB: IPhysicalShapeFrame = b.frame(poseB);
-  return readSide(
-    b,
-    a,
-    frameB,
-    frameA,
-    readSide(a, b, frameA, frameB, best),
-  );
+  return readSide(b, a, frameB, frameA, readSide(a, b, frameA, frameB, best));
 }
 
 /** Read one shape's wires against the other shape, in their original order. */
@@ -143,8 +137,7 @@ function readSide(
     other.distance(otherFrame);
   if ("corners" in wires) {
     const corners: IAutoMovieVector3[] = wires.corners.map(world);
-    for (const [a, b] of physicalBoxEdges)
-      read(corners[a]!, corners[b]!);
+    for (const [a, b] of physicalBoxEdges) read(corners[a]!, corners[b]!);
   } else {
     for (const [a, b] of wires.segments) {
       const from: IAutoMovieVector3 = world(a);

@@ -1,5 +1,10 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1NativeRoot, IAutoMovieLoftViewFullSource, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1NativeRoot,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import type { IHumanF1NativeRootLevelField } from "./IHumanF1NativeRootLevelField";
 import { humanF1NativeRootLevelRadius } from "./humanF1NativeRootLevelRadius";
@@ -23,7 +28,11 @@ export function readOriginalHumanF1RootLevels(
     throw new Error(
       "root elliptic level requires its explicit material-site calipers",
     );
-  const field: IHumanF1NativeRootLevelField = humanF1NativeRootLevelRadius(input.basis, metric.depth, metric.breadth);
+  const field: IHumanF1NativeRootLevelField = humanF1NativeRootLevelRadius(
+    input.basis,
+    metric.depth,
+    metric.breadth,
+  );
   const levels: number[] = points.map(field.value);
   const derivatives: (number | null)[] = [];
   const unavailable: (string | null)[] = [];

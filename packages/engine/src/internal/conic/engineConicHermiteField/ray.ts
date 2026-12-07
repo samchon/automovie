@@ -1,8 +1,13 @@
-import type { IAutoMovieConicArc, IAutoMovieConicHermite, IAutoMovieConicHermiteField, IAutoMoviePolarSector } from "@automovie/interface";
-import { NUMBER } from "../engineConicFieldJet/NUMBER";
+import type {
+  IAutoMovieConicArc,
+  IAutoMovieConicHermite,
+  IAutoMovieConicHermiteField,
+  IAutoMoviePolarSector,
+} from "@automovie/interface";
 
-import { logSum } from "./logSum";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { direction } from "./direction";
+import { logSum } from "./logSum";
 import { polarGeometry } from "./polarGeometry";
 
 /**
@@ -79,4 +84,3 @@ export function ray(
     reverse: false,
   };
 }
-

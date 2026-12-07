@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSideDrumStrike,
 } from "@automovie/interface";
+
 import { prepareHumanCymbalStrike } from "../internal/percussion-strokes/prepareHumanCymbalStrike";
 import { prepareHumanSideDrumStrike } from "../internal/percussion-strokes/prepareHumanSideDrumStrike";
 

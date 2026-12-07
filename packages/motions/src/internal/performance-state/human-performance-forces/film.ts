@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanForceSustainedInput, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanSustainedForce, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanSustainedForceValue, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceSustainedInput,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieMotionHumanSustainedForceValue,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepare as humanForcePrepare } from "../../force-exchange/human-force/prepare";
 

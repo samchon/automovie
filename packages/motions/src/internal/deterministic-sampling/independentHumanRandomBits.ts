@@ -1,7 +1,7 @@
-import { drawHumanRandomBelow } from "./drawHumanRandomBelow";
 import { HUMAN_RANDOM_TWO24 } from "./HUMAN_RANDOM_TWO24";
 import type { IHumanRandomDrawn } from "./IHumanRandomDrawn";
 import type { IHumanRandomSeedsState } from "./IHumanRandomSeedsState";
+import { drawHumanRandomBelow } from "./drawHumanRandomBelow";
 
 /**
  * Libc++'s `__independent_bits_engine` over the engine (its range 2^24) for a

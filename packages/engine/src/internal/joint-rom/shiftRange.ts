@@ -1,4 +1,8 @@
-import type { IAutoMovieAngleRange, IAutoMovieAxisFrame } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieAxisFrame,
+} from "@automovie/interface";
+
 import { clinicalToRig } from "./clinicalToRig";
 
 /* Keep unframed ranges by reference and order any mirrored endpoints. */
@@ -9,15 +13,7 @@ export function shiftRange(
   if (range === null) return null;
   if (frame === undefined) return range;
   // r = (clinical − neutral) / sign; a sign of −1 flips the interval, so sort.
-  const a: number = clinicalToRig(
-    range.min,
-    frame.neutral,
-    frame.sign,
-  );
-  const b: number = clinicalToRig(
-    range.max,
-    frame.neutral,
-    frame.sign,
-  );
+  const a: number = clinicalToRig(range.min, frame.neutral, frame.sign);
+  const b: number = clinicalToRig(range.max, frame.neutral, frame.sign);
   return { min: Math.min(a, b), max: Math.max(a, b) };
 }

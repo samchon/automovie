@@ -1,7 +1,8 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
-import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
+
 import type { IAutoMovieRenderInspectionMeasured } from "../../scene/IAutoMovieRenderInspectionMeasured";
+import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
 import type { IMeasureInspectionEdgesProps } from "./IMeasureInspectionEdgesProps";
 
 /**

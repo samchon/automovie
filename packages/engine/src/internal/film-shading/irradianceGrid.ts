@@ -1,4 +1,8 @@
-import type { IAutoMovieFilmShading, IAutoMovieIrradianceVolume } from "@automovie/interface";
+import type {
+  IAutoMovieFilmShading,
+  IAutoMovieIrradianceVolume,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineFilmShading } from "../../render/AutoMovieEngineFilmShading";
 
 export function irradianceGrid(

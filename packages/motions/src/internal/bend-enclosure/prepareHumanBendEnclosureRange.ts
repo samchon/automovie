@@ -1,5 +1,6 @@
-import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 import { AutoMovieEngineSwingTwistBasis } from "@automovie/engine";
+import type { IAutoMovieSwivelArcs } from "@automovie/interface";
+
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
 import { prepareWithin } from "./prepareWithin";

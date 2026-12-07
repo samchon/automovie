@@ -1,20 +1,29 @@
-import type { IAutoMovieCollectPhysicalSupports, IAutoMoviePhysicalRecoveryState, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMoviePhysicalSupportPatch, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCollectPhysicalSupports,
+  IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalSupportPatch,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalStanceSeat } from "../../physics/AutoMovieEnginePhysicalStanceSeat";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { preparePhysicalSwingReferenceHang } from "../physical-span/preparePhysicalSwingReferenceHang";
+import { PHYSICAL_STANCE_BALANCE_LIFT } from "../physical-stance/PHYSICAL_STANCE_BALANCE_LIFT";
 import { rotateVector } from "../rotation/quaternion";
 import { add, scale, subtract } from "../vectors/vector3";
+import type { IPhysicalBalanceSenseLimb } from "./IPhysicalBalanceSenseLimb";
 import { collectPhysicalSupportColliders } from "./collectPhysicalSupportColliders";
 import { preparePhysicalSupportFootprint } from "./preparePhysicalSupportFootprint";
 import { preparePhysicalSupportGrounded } from "./preparePhysicalSupportGrounded";
 import { readNativePhysicalSupportPose } from "./readNativePhysicalSupportPose";
 import { readPhysicalColliderCorners } from "./readPhysicalColliderCorners";
-import { PHYSICAL_STANCE_BALANCE_LIFT } from "../physical-stance/PHYSICAL_STANCE_BALANCE_LIFT";
-import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
-import { preparePhysicalSwingReferenceHang } from "../physical-span/preparePhysicalSwingReferenceHang";
-import type { IPhysicalBalanceSenseLimb } from "./IPhysicalBalanceSenseLimb";
 
 export function preparePhysicalBalanceSense(
   fixed: Pick<
@@ -134,10 +143,7 @@ export function preparePhysicalBalanceSense(
       const rigid: AutoMovieEngineXpbdBody = segments[index]!;
       const point: IAutoMovieVector3 = add(
         rigid.translation(),
-        rotateVector(
-          rigid.rotation(),
-          segment.centerOfMass,
-        ),
+        rotateVector(rigid.rotation(), segment.centerOfMass),
       );
       const share: number = shares[index]!;
       center = add(

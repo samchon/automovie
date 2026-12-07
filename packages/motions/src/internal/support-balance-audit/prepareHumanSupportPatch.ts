@@ -7,12 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
+import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import {
   prepareHumanGroundClearance,
 } from "../law/prepareHumanGroundClearance";
-import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
 import { prepareHumanSupportPatchPoint } from "../seeded-variation/prepareHumanSupportPatchPoint";
-import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 
 /**
  * A planted sole contributes its bearing outline, and a named region

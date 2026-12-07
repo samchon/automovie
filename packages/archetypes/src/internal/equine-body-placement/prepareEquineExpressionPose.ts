@@ -3,12 +3,12 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
-
-import type { IEquineExpressionPosePrepared } from "./IEquineExpressionPosePrepared";
 import type { IEquineExpressionPosePart } from "./IEquineExpressionPosePart";
+import type { IEquineExpressionPosePrepared } from "./IEquineExpressionPosePrepared";
 
 /**
  * Resolve the source's rest frames and the carrier of each part and contact

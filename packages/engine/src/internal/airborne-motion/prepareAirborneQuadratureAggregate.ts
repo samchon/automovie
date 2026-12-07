@@ -1,14 +1,14 @@
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import type { IPanel as IAirborneQuadratureAggregateTypesPanel } from "./airborne-quadrature-aggregate-types/IPanel";
 import type { IAggregate as IAirborneQuadratureAggregateTypesAggregate } from "./airborne-quadrature-aggregate-types/IAggregate";
-import type { ILeaf as IAirborneQuadratureAggregateTypesLeaf } from "./airborne-quadrature-aggregate-types/ILeaf";
 import type { IBranch as IAirborneQuadratureAggregateTypesBranch } from "./airborne-quadrature-aggregate-types/IBranch";
+import type { ILeaf as IAirborneQuadratureAggregateTypesLeaf } from "./airborne-quadrature-aggregate-types/ILeaf";
 import type { INode as IAirborneQuadratureAggregateTypesNode } from "./airborne-quadrature-aggregate-types/INode";
+import type { IPanel as IAirborneQuadratureAggregateTypesPanel } from "./airborne-quadrature-aggregate-types/IPanel";
 import type { IPlace as IAirborneQuadratureAggregateTypesPlace } from "./airborne-quadrature-aggregate-types/IPlace";
 import type { IRead as IAirborneQuadratureAggregateTypesRead } from "./airborne-quadrature-aggregate-types/IRead";
 import type { IWeighed as IAirborneQuadratureAggregateTypesWeighed } from "./airborne-quadrature-aggregate-types/IWeighed";
-import { weightAirborneQuadrature } from "./weightAirborneQuadrature";
 import { upperAirborneQuadratureSum } from "./upperAirborneQuadratureSum";
+import { weightAirborneQuadrature } from "./weightAirborneQuadrature";
 
 /**
  * Maintain adaptive quadrature sums and a changing nonnegative error measure.

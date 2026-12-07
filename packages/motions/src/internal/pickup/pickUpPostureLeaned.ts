@@ -16,18 +16,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
-import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
-import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
-import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
 import { prepareRested as seatedHandsPrepareRested } from "../body-kinematics/seated-hands/prepareRested";
-import { SEATED_REACH as PICK_UP_POSTURE_SEATED_REACH } from "./pick-up-posture/SEATED_REACH";
-import { SEATED_LEAN as PICK_UP_POSTURE_SEATED_LEAN } from "./pick-up-posture/SEATED_LEAN";
+import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
 import { ZERO_TUPLE as ZERO } from "../reference-frames/ZERO_TUPLE";
+import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
+import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
+import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
+import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
+import { SEATED_LEAN as PICK_UP_POSTURE_SEATED_LEAN } from "./pick-up-posture/SEATED_LEAN";
+import { SEATED_REACH as PICK_UP_POSTURE_SEATED_REACH } from "./pick-up-posture/SEATED_REACH";
 
 /**
  * A seated body leaned forward until the arm reaches a grip: the trunk inclines
@@ -277,4 +277,3 @@ type ILeanedLeanBodyTilt = {
  * A free arm may have no reachable thigh contact.
  */
 type FreeGoal = IAutoMovieHumanLimbGoal | undefined;
-

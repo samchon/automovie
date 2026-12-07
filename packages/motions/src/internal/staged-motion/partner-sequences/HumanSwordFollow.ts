@@ -13,6 +13,7 @@ import type {
   IAutoMovieSuperposeMinimumJerk,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanSwordFollowFollower } from "./IHumanSwordFollowFollower";
 
 /**

@@ -13,9 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
-import { plateRefusal } from "./plateRefusal";
-import type { IPlateFrame } from "./IPlateFrame";
 import type { IPlate } from "./IPlate";
+import type { IPlateFrame } from "./IPlateFrame";
+import { plateRefusal } from "./plateRefusal";
 
 /** Bind the stock plate's own articulation projection and its fixed placement. */
 export function preparePlate(

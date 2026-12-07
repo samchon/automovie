@@ -6,10 +6,10 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
-import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanTrunkBonesInput } from "../trunk-pose/IHumanTrunkBonesInput";
+import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import { preparePoseBones } from "./preparePoseBones";
 
 /**
  * The trunk and head of a posture placed in the world without solving its

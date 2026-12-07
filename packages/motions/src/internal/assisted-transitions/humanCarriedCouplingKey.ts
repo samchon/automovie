@@ -2,10 +2,11 @@ import type {
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanCarried,
 } from "@automovie/interface";
-import type { Taken } from "./Taken";
-import { HUMAN_CARRIED_COUPLING_HOLDS } from "./HUMAN_CARRIED_COUPLING_HOLDS";
+
 import type { Grip } from "./Grip";
+import { HUMAN_CARRIED_COUPLING_HOLDS } from "./HUMAN_CARRIED_COUPLING_HOLDS";
 import { HUMAN_CARRIED_COUPLING_NEARER } from "./HUMAN_CARRIED_COUPLING_NEARER";
+import type { Taken } from "./Taken";
 import { locks } from "./human-carried-coupling-key/locks";
 
 /**

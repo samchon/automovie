@@ -4,8 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 
-import { clearsOverheadSweep } from "../clearsOverheadSweep";
 import type { IOverheadSweep } from "../IOverheadSweep";
+import { clearsOverheadSweep } from "../clearsOverheadSweep";
 import type { IKey } from "./IKey";
 import { prepareBetween } from "./prepareBetween";
 import { preparePivot } from "./preparePivot";

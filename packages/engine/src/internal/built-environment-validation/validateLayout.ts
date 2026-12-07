@@ -4,9 +4,9 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { VALIDATE_BUILT_POPULATION_AXES } from "./VALIDATE_BUILT_POPULATION_AXES";
 import { positiveInteger } from "./positiveInteger";
 import { unitQuaternion } from "./unitQuaternion";
-import { VALIDATE_BUILT_POPULATION_AXES } from "./VALIDATE_BUILT_POPULATION_AXES";
 import { validateBuiltPopulationPositive } from "./validateBuiltPopulationPositive";
 
 export function validateLayout(

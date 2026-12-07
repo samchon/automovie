@@ -3,8 +3,8 @@ import type {
   IAutoMovieSolvePhysicalTargetStep,
 } from "@automovie/interface";
 
-import { PHYSICAL_SINGULAR_BUDGET } from "../physical-singular-budget/PHYSICAL_SINGULAR_BUDGET";
 import { decomposeSingularMatrix } from "../dense-linear-algebra/matrixReduction";
+import { PHYSICAL_SINGULAR_BUDGET } from "../physical-singular-budget/PHYSICAL_SINGULAR_BUDGET";
 
 export function solvePhysicalTargetStep(
   input: IAutoMovieSolvePhysicalTargetStep.IInput,
@@ -62,10 +62,7 @@ export function solvePhysicalTargetStep(
       free.map((index: number): number => input.columns[index]![row]!),
     );
     const decomposition: IAutoMovieSingularDecomposition =
-      decomposeSingularMatrix(
-        design,
-        PHYSICAL_SINGULAR_BUDGET,
-      );
+      decomposeSingularMatrix(design, PHYSICAL_SINGULAR_BUDGET);
     for (let column: number = 0; column < free.length; column++) {
       const singular: number = decomposition.singularValues[column]!;
       const projection: number = decomposition.leftColumns[column]!.reduce(

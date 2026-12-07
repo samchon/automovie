@@ -1,4 +1,5 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
+
 import type { IFlightMatArrival } from "./IFlightMatArrival";
 
 export const FLIGHT_MAT_LAND_BONES: Readonly<Record<IFlightMatArrival["land"], readonly AutoMovieHumanoidBone[]>> = {

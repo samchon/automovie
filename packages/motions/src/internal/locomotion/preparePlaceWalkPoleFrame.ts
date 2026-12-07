@@ -1,10 +1,18 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IWalkPoleFrameGoal } from "./IWalkPoleFrameGoal";
 import type { IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
 import type { IWalkPoleFramePole } from "../pole-vault/IWalkPoleFramePole";
 import type { IPreparePlaceWalkPoleFrameHolding as IHolding } from "./IPreparePlaceWalkPoleFrameHolding";
+import type { IWalkPoleFrameGoal } from "./IWalkPoleFrameGoal";
 
 /**
  * Each holding hand's goal for the prop placed by its line.

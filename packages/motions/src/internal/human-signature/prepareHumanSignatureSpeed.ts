@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanSignature,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanSignatureJoint } from "./prepareHumanSignatureJoint";
 import { prepareHumanSignatureTimes } from "./prepareHumanSignatureTimes";
 
@@ -21,7 +22,10 @@ export function prepareHumanSignatureSpeed(
 ): (start: number, end: number) => number {
   const rate: number = 240;
   const { motion }: IAutoMovieMotionHumanSignature.IBones = reader;
-  const joint: (t: number) => IAutoMovieVector3 = prepareHumanSignatureJoint(reader, bone);
+  const joint: (t: number) => IAutoMovieVector3 = prepareHumanSignatureJoint(
+    reader,
+    bone,
+  );
   return (start: number, end: number): number => {
     const first: number = Math.max(1 / rate, start);
     const count: number = prepareHumanSignatureTimes(

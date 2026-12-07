@@ -1,5 +1,15 @@
-import type { IAutoMovieDrawCall, IAutoMovieDrawResult, IAutoMovieInspectionDiagnostics, IAutoMovieInspectionLegendEntry, IAutoMovieInspectionPick, IAutoMovieInspectionPickPoint, IAutoMovieInspectionTrail, IAutoMovieInspectionView } from "@automovie/interface";
+import type {
+  IAutoMovieDrawCall,
+  IAutoMovieDrawResult,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionPickPoint,
+  IAutoMovieInspectionTrail,
+  IAutoMovieInspectionView,
+} from "@automovie/interface";
 import * as THREE from "three";
+
 import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
@@ -9,10 +19,12 @@ import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWi
 import { drawBeautyOverlay } from "../film-compositing/drawBeautyOverlay";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import { pickRenderInspection } from "../inspection-identity/pickRenderInspection";
+import type { IDrawFilm } from "./IDrawFilm";
+import type { ILoaded } from "./ILoaded";
+import { SUPERSAMPLE } from "./SUPERSAMPLE";
 import { configureDrawRaster } from "./configureDrawRaster";
 import { createDrawFilm } from "./createDrawFilm";
 import { frameDrawPlacement } from "./frameDrawPlacement";
-import type { IDrawFilm } from "./IDrawFilm";
 import { inspectDrawPlacement } from "./inspectDrawPlacement";
 import { isPlainBeautyRequest } from "./isPlainBeautyRequest";
 import { prepareDrawFilm } from "./prepareDrawFilm";
@@ -20,8 +32,6 @@ import { readDrawPlacementMouths } from "./readDrawPlacementMouths";
 import { readDrawResult } from "./readDrawResult";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
-import { SUPERSAMPLE } from "./SUPERSAMPLE";
-import type { ILoaded } from "./ILoaded";
 
 /**
  * Draw one call on the loaded page, as `installDraw` states.

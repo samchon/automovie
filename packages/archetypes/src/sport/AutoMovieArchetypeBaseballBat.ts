@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeClub } from "../weapons/AutoMovieArchetypeClub";
-
 import { createBaseballBatArchetype } from "../internal/stage-prop-geometry/createBaseballBatArchetype";
+import type { AutoMovieArchetypeClub } from "../weapons/AutoMovieArchetypeClub";
 
 /** Canonical producer and authoring contract for BaseballBat. */
 export namespace AutoMovieArchetypeBaseballBat {

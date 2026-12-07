@@ -1,5 +1,5 @@
-import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
 import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
+import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
 import type { IGroomingPropDrawKindModels } from "./IGroomingPropDrawKindModels";
 
 /** One kind's parameters, offering only the models that kind reads. */

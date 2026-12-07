@@ -1,11 +1,11 @@
 import { AutoMovieEngineText } from "@automovie/engine";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import type { IHumanoidSlot } from "./IHumanoidSlot";
 import { object } from "../properties/object";
 import { optionalObject } from "../properties/optionalObject";
 import { requiredArray } from "../properties/requiredArray";
 import { validNodeIndex } from "../properties/validNodeIndex";
+import type { IHumanoidSlot } from "./IHumanoidSlot";
 
 /**
  * Reads versioned VRM humanoid slots with thumb migration.

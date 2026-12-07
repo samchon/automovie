@@ -1,17 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypePlyoBox } from "../../gym/AutoMovieArchetypePlyoBox";
-
 import { PLYO_BOX_BANDS } from "./PLYO_BOX_BANDS";
-
 import { PLYO_BOX_UNITS } from "./PLYO_BOX_UNITS";
 
 /** A plyometric box: a closed wooden box stepped or jumped onto. */

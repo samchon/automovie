@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanGroup, IAutoMovieMotionHumanEnsemble, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanGroup,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanQueueMarks } from "../ensemble/humanQueueMarks";
 import { prepareDesired as humanCrowdPrepareDesired } from "../gait-admission/human-crowd/prepareDesired";
 

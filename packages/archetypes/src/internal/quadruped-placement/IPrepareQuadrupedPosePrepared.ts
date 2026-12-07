@@ -1,9 +1,12 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { IPrepareQuadrupedPosePosition } from "./IPrepareQuadrupedPosePosition";
 import type { IQuadrupedPosePlanPrepared } from "./IQuadrupedPosePlanPrepared";
 import type { QuadrupedPosePlanGoals } from "./QuadrupedPosePlanGoals";
-
-import type { IPrepareQuadrupedPosePosition } from "./IPrepareQuadrupedPosePosition";
 
 /**
  * The internal ride reader adds achieved geometry to ordinary public

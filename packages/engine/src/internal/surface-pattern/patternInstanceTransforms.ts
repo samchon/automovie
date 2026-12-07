@@ -47,14 +47,8 @@ export function patternInstanceTransforms(
       translation: add(
         panel.origin,
         add(
-          scale(
-            panel.u,
-            placement.center.u - panel.anchor.u,
-          ),
-          scale(
-            panel.v,
-            placement.center.v - panel.anchor.v,
-          ),
+          scale(panel.u, placement.center.u - panel.anchor.u),
+          scale(panel.v, placement.center.v - panel.anchor.v),
         ),
       ),
       rotation: quaternionFromBasis(

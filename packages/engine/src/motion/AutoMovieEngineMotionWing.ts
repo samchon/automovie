@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+
 import { wingPrepare } from "../internal/motion-wing/wingPrepare";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * A mirrored pair of wing poses by local seconds.

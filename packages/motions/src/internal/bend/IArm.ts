@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHand,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * One arm's fixed geometry on the quiet stance, world metres.

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
+
 import { REGIONS as HUMAN_CONTACT_WINDOW_REGIONS } from "../mobility-aids/crutches/human-contact-window/REGIONS";
 
 /**

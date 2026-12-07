@@ -1,19 +1,30 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEntryState, AutoMovieMotionHumanActionKey, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanSkill, IAutoMovieMotionMeetingRole, IAutoMovieMotionMeetingKind, IAutoMovieMotionMeeting } from "@automovie/interface";
-import { prepareMotionMeeting } from "../../meeting-timing/prepareMotionMeeting";
-import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
-import type { IHumanFrame } from "../IHumanFrame";
-import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
+import type {
+  AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanSkill,
+  IAutoMovieMotionMeeting,
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+} from "@automovie/interface";
 
-import { skill as humanPerformanceStyleSkill } from "../human-performance-style/skill";
-import type { ReaderPartner } from "./ReaderPartner";
-import type { IReaderContext } from "./IReaderContext";
-import type { IPartner as IPartnerType } from "./IPartner";
-import { cast as humanPerformanceMeetingCast } from "./cast";
-import type { HumanMeetingIndex } from "./HumanMeetingIndex";
-import { place as humanPerformanceMeetingPlace } from "./place";
-import { prepareSetsOut as humanPerformanceMeetingPrepareSetsOut } from "./prepareSetsOut";
-import { prepareSeated as humanPerformanceMeetingPrepareSeated } from "./prepareSeated";
+import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
+import { prepareMotionMeeting } from "../../meeting-timing/prepareMotionMeeting";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IHumanFrame } from "../IHumanFrame";
+import { skill as humanPerformanceStyleSkill } from "../human-performance-style/skill";
+import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
+import type { HumanMeetingIndex } from "./HumanMeetingIndex";
+import type { IPartner as IPartnerType } from "./IPartner";
+import type { IReaderContext } from "./IReaderContext";
+import type { ReaderPartner } from "./ReaderPartner";
+import { cast as humanPerformanceMeetingCast } from "./cast";
+import { place as humanPerformanceMeetingPlace } from "./place";
+import { prepareSeated as humanPerformanceMeetingPrepareSeated } from "./prepareSeated";
+import { prepareSetsOut as humanPerformanceMeetingPrepareSetsOut } from "./prepareSetsOut";
 
 /*
  * The action context's meeting reader (`IHumanActionContext.meeting`): one
@@ -52,11 +63,7 @@ export function reader(
   function skill(
     person: IAutoMovieMotionHumanSegment.IPerson,
   ): IAutoMovieMotionHumanSkill {
-    return humanPerformanceStyleSkill(
-      person.performer,
-      family,
-      person.skill,
-    );
+    return humanPerformanceStyleSkill(person.performer, family, person.skill);
   }
   function own(role: string): IAutoMovieMotionMeetingRole {
     return {

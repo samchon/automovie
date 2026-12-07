@@ -1,5 +1,11 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export function isLevelFlightSupport(frame: IAutoMovieRigidTransform): boolean {
   const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

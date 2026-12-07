@@ -1,8 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSupport, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedPart, AutoMovieMotionHumanChannelClaim } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanChannelClaim,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSupport,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-
 import { SUPPORT_CUTS } from "./SUPPORT_CUTS";
 
 /**

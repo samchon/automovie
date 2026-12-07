@@ -1,5 +1,8 @@
 import { AutoMovieEngineRenderSemanticMask } from "@automovie/engine";
-import type { IAutoMovieScene, IAutoMovieSemanticMaskEntry } from "@automovie/interface";
+import type {
+  IAutoMovieScene,
+  IAutoMovieSemanticMaskEntry,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";

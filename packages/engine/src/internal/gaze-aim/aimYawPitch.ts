@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieYawPitch } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieYawPitch,
+} from "@automovie/interface";
 
 export function aimYawPitch(
   from: IAutoMovieVector3,
@@ -24,11 +27,7 @@ export function aimYawPitch(
     dy = to.y / extent - from.y / extent;
     dz = to.z / extent - from.z / extent;
   }
-  const magnitude: number = Math.max(
-    Math.abs(dx),
-    Math.abs(dy),
-    Math.abs(dz),
-  );
+  const magnitude: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
   if (magnitude > Number.MAX_VALUE / 4 || magnitude < 2 ** -511) {
     dx /= magnitude;
     dy /= magnitude;

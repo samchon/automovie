@@ -1,15 +1,26 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTarget, IAutoMovieVector3, IAutoMovieMotionHumanFrame } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-
-import type { OfContext } from "./OfContext";
-import type { ISight } from "./ISight";
-import type { OfResult } from "./OfResult";
-import { UPPER_ARM } from "./UPPER_ARM";
-import { WALK_SIGHT as HAND_TO_FACE_SHEET_DATA_WALK_SIGHT } from "../hand-to-face-sheet-data/WALK_SIGHT";
 import { WALK_DISTANCE as HAND_TO_FACE_SHEET_DATA_WALK_DISTANCE } from "../hand-to-face-sheet-data/WALK_DISTANCE";
+import { WALK_SIGHT as HAND_TO_FACE_SHEET_DATA_WALK_SIGHT } from "../hand-to-face-sheet-data/WALK_SIGHT";
+import type { ISight } from "./ISight";
+import type { OfContext } from "./OfContext";
+import type { OfResult } from "./OfResult";
 import { READING as HAND_TO_FACE_SHEET_READING } from "./READING";
+import { UPPER_ARM } from "./UPPER_ARM";
 
 /**
  * Where a held sheet is read: where the holding hand, its upper arm hanging
@@ -50,7 +61,10 @@ export function prepareLay(
       );
       const viewed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         eyes,
-        AutoMovieEngineVector3.scale(sight, HAND_TO_FACE_SHEET_DATA_WALK_DISTANCE),
+        AutoMovieEngineVector3.scale(
+          sight,
+          HAND_TO_FACE_SHEET_DATA_WALK_DISTANCE,
+        ),
       );
       const upper: IAutoMovieVector3 = bones[upperArm]!.worldPosition;
       const heading: IAutoMovieVector3 = prepareHumanFrameLocal({

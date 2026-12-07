@@ -10,8 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { WALK_FOOT_STANCE_STRIKE } from "../walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import type { IRunStancePlanProps } from "./IRunStancePlanProps";
 import type { IRunStancePlane } from "./IRunStancePlane";
 import type { IRunStanceStance } from "./IRunStanceStance";
@@ -20,12 +21,11 @@ import { RUN_STANCE_BRACKET } from "./RUN_STANCE_BRACKET";
 import { RUN_STANCE_CONTACT } from "./RUN_STANCE_CONTACT";
 import { RUN_STANCE_COSINE_ROUNDING } from "./RUN_STANCE_COSINE_ROUNDING";
 import { RUN_STANCE_MIDDLE } from "./RUN_STANCE_MIDDLE";
-import { pointDistance } from "./pointDistance";
-import { solveRunToeOffCrossing } from "./solveRunToeOffCrossing";
-import { WALK_FOOT_STANCE_STRIKE } from "../walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
 import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
+import { pointDistance } from "./pointDistance";
 import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";
+import { solveRunToeOffCrossing } from "./solveRunToeOffCrossing";
 
 /**
  * A cruising stance of a gait with a flight.
@@ -201,11 +201,7 @@ export function preparePlanRunStance(
       );
     }
     const push: number =
-      reach(high) >= contact
-        ? high
-        : reach(low) > contact
-          ? bisected()
-          : low;
+      reach(high) >= contact ? high : reach(low) > contact ? bisected() : low;
     return {
       bob: { mean: mean / l, amplitude: amplitude / l },
       push,

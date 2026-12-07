@@ -1,4 +1,8 @@
-import type { IAutoMovieInspectionKindStyle, IAutoMovieResolveInspectionColorsProps } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionKindStyle,
+  IAutoMovieResolveInspectionColorsProps,
+} from "@automovie/interface";
+
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import { hex } from "./hex";
 

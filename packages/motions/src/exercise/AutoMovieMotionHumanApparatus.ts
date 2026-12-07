@@ -1,10 +1,21 @@
-import type { IAutoMovieMotionFrameTargetSite, IAutoMovieMotionFrameTargetOffset, IAutoMovieMotionHumanLieDown, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanBaseClimbHands, IAutoMovieMotionHumanRopeTraverseRope, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { prepareAuthoredTrampolineBounce } from "../internal/trampoline/prepareAuthoredTrampolineBounce";
+import type {
+  IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBaseClimbHands,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanRopeTraverseRope,
+} from "@automovie/interface";
+
 import { apparatusHold } from "../internal/apparatus/apparatusHold";
-import { apparatusSwing } from "../internal/apparatus/apparatusSwing";
+import { apparatusMonkeyTraverse } from "../internal/apparatus/apparatusMonkeyTraverse";
 import { apparatusRopeSwing } from "../internal/apparatus/apparatusRopeSwing";
 import { apparatusRopeTraverse } from "../internal/apparatus/apparatusRopeTraverse";
-import { apparatusMonkeyTraverse } from "../internal/apparatus/apparatusMonkeyTraverse";
+import { apparatusSwing } from "../internal/apparatus/apparatusSwing";
+import { prepareAuthoredTrampolineBounce } from "../internal/trampoline/prepareAuthoredTrampolineBounce";
 
 /** Gymnastics actions on staged apparatus. */
 export namespace AutoMovieMotionHumanApparatus {

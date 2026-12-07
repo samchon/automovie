@@ -1,9 +1,12 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import type { IWalkPostureReached } from "./IWalkPostureReached";
 import type { IWalkReachGround } from "../walking-terrain/IWalkReachGround";
+import type { IWalkPostureReached } from "./IWalkPostureReached";
 import type { PrepareWalkPostureLegGoal as ILeg } from "./PrepareWalkPostureLegGoal";
 
 /**

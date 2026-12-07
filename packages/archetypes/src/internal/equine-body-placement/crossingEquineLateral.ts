@@ -1,14 +1,17 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { QuadrupedHoofTrackCrossing } from "../quadruped-gait/QuadrupedHoofTrackCrossing";
-import type { IQuadrupedHoofTrackCross } from "../quadruped-gait/IQuadrupedHoofTrackCross";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IEquineLateralWindow } from "./IEquineLateralWindow";
-import type { IEquineLateralSpan } from "./IEquineLateralSpan";
-import { spansOfEquineLateral } from "./spansOfEquineLateral";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { IQuadrupedHoofTrackCross } from "../quadruped-gait/IQuadrupedHoofTrackCross";
+import type { QuadrupedHoofTrackCrossing } from "../quadruped-gait/QuadrupedHoofTrackCrossing";
 import { DEGREES_PER_RADIAN } from "./DEGREES_PER_RADIAN";
 import type { IEquineLateralPair } from "./IEquineLateralPair";
+import type { IEquineLateralSpan } from "./IEquineLateralSpan";
+import type { IEquineLateralWindow } from "./IEquineLateralWindow";
+import { spansOfEquineLateral } from "./spansOfEquineLateral";
 
 /**
  * The crossover of leg-yielding and half-pass: the stances of the legs away
@@ -53,7 +56,9 @@ export function crossingEquineLateral(
   );
   if (crossed.length === 0) return undefined;
   const holding: (t: number) => IEquineLateralSpan | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(spansOfEquineLateral(crossed));
+    AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+      spansOfEquineLateral(crossed),
+    );
 
   /**
    * The pastern radius, metres, of one limb.

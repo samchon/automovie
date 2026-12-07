@@ -1,15 +1,30 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionFrameTargetSite, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieResolvedBone, IAutoMovieMotionHumanPropReader, IAutoMoviePhysicalShape, AutoMovieGripKind, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieCurlChainUntilContact, IAutoMovieMotionHumanPerformerReader } from "@automovie/interface";
+import type {
+  AutoMovieGripKind,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
-import { prepareHumanPostureBones } from "../reference-frames/prepareHumanPostureBones";
+import { readProp } from "../grip/readProp";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-
+import { prepareHumanPostureBones } from "../reference-frames/prepareHumanPostureBones";
 import type { ISolids } from "./ISolids";
 import { digitBones } from "./digitBones";
 import { placed } from "./placed";
-import { readProp } from "../grip/readProp";
 
 export function prepareSolidsAt(
   context: IAutoMovieMotionHumanActionContext,

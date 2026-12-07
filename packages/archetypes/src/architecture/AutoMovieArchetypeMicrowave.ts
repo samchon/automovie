@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createMicrowaveArchetype } from "../internal/cabinet-and-appliance/createMicrowaveArchetype";
 
 /** Public operations for Auto Movie Archetype Microwave. */

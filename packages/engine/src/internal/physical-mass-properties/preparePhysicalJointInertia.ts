@@ -7,8 +7,8 @@ import type {
   AutoMovieEngineXpbdBody,
 } from "../../physics/AutoMovieEngineXpbdBody";
 import { AXES } from "../physical-shape-reads/AXES";
-import { dot } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
+import { dot } from "../vectors/vector3";
 
 export function preparePhysicalJointInertia(
   child: AutoMovieEngineXpbdBody,
@@ -23,10 +23,7 @@ export function preparePhysicalJointInertia(
     : [child];
   return (frame: IAutoMovieQuaternion): IAutoMovieVector3 => {
     function inertia(axis: IAutoMovieVector3): number {
-      const v: IAutoMovieVector3 = rotateVector(
-        frame,
-        axis,
-      );
+      const v: IAutoMovieVector3 = rotateVector(frame, axis);
       const inverse: number = bodies.reduce(
         (sum: number, body: AutoMovieEngineXpbdBody): number =>
           sum + dot(v, body.inverseInertia(v)),

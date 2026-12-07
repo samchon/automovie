@@ -1,5 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanJointTransition } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanJointTransition,
+} from "@automovie/interface";
 
 import { humanJointTransitionEvaluate } from "./humanJointTransitionEvaluate";
 
@@ -14,7 +17,10 @@ export function humanJointTransitionHalf(
   sectors: IAutoMovieHumanJointTransition.ISectors,
   r: AutoMovieVector3Tuple,
 ): number {
-  const phi: number = Math.atan2(AutoMovieEngineSolidVector.dot(r, sectors.v), AutoMovieEngineSolidVector.dot(r, sectors.u));
+  const phi: number = Math.atan2(
+    AutoMovieEngineSolidVector.dot(r, sectors.v),
+    AutoMovieEngineSolidVector.dot(r, sectors.u),
+  );
   return Math.min(
     sectors.most,
     Math.max(sectors.least, humanJointTransitionEvaluate(sectors.terms, phi)),

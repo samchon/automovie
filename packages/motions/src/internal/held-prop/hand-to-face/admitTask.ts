@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanHandToFace, IAutoMovieMotionHumanHandToFaceTask } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHandToFace,
+  IAutoMovieMotionHumanHandToFaceTask,
+} from "@automovie/interface";
 
 /**
  * Tag the legacy shorthands. A bare name and an untagged row carry no tag.

@@ -2,6 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { PROJECTILE_BANDS } from "../internal/projectile-geometry/PROJECTILE_BANDS";
+import { createProjectileArchetype } from "../internal/seeded-parameters/createProjectileArchetype";
 import { PROJECTILE_ASH } from "../internal/stage-prop-geometry/PROJECTILE_ASH";
 import { PROJECTILE_FLIGHT } from "../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_FUZE } from "../internal/stage-prop-geometry/PROJECTILE_FUZE";
@@ -9,15 +10,13 @@ import { PROJECTILE_MODELS } from "../internal/stage-prop-geometry/PROJECTILE_MO
 import { PROJECTILE_OUTCOME } from "../internal/stage-prop-geometry/PROJECTILE_OUTCOME";
 import { PROJECTILE_STEEL_OVER_ASH } from "../internal/stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
 import { PROJECTILE_UNITS } from "../internal/stage-prop-geometry/PROJECTILE_UNITS";
+import { projectileFlight } from "../internal/stage-prop-geometry/projectileFlight";
 import { AutoMovieArchetypeStageBallProp } from "./AutoMovieArchetypeStageBallProp";
 import { AutoMovieArchetypeStageCartridgeProp } from "./AutoMovieArchetypeStageCartridgeProp";
 import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGrenadeProp";
 import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRoundProp";
 import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
 import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
-import { projectileFlight } from "../internal/stage-prop-geometry/projectileFlight";
-
-import { createProjectileArchetype } from "../internal/seeded-parameters/createProjectileArchetype";
 
 /** Constructs the projectile archetype from its recipe. */
 export namespace AutoMovieArchetypeProjectile {

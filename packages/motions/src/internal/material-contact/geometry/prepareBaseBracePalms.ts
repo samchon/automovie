@@ -1,25 +1,46 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPropReader, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { joinHumanParts } from "../../part-composition/joinHumanParts";
-import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
-import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../arm-clearance/HumanArmClearance";
-import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
-import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBearing } from "../../../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../../../authoring/AutoMovieMotionHumanHandFrame";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../arm-clearance/HumanArmClearance";
+import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { admitBasePhaseSupport } from "../../phase-clock/admitBasePhaseSupport";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
-import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { BRACE_PALM_OPPOSITION } from "./BRACE_PALM_OPPOSITION";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IBracePalm } from "./IBracePalm";
+import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
+import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
 
 /** Bind the two stationary pads, then fit the palms on the lowered stance. */
 export function prepareBaseBracePalms<Instant extends string>(

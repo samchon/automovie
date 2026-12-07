@@ -1,4 +1,8 @@
-import type { IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion, IAutoMovieSwingTwistChartPosition } from "@automovie/interface";
+import type {
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieSwingTwistChartPosition,
+} from "@automovie/interface";
 
 import { prepareSwingTwistChartPlacement } from "./prepareSwingTwistChartPlacement";
 import { prepareSwingTwistRadius } from "./prepareSwingTwistRadius";

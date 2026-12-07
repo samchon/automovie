@@ -1,5 +1,11 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandDigitLaw } from "@automovie/interface";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandDigitLaw,
+} from "@automovie/interface";
 
 /** Axes across a digit's line: toward the thumb's side and through the hand. */
 export function humanHandDigitLawDigitAxes(

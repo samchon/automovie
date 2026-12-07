@@ -1,9 +1,13 @@
-import type { IAutoMovieHumanDigitCrease, IAutoMovieHumanDigitProfile, IAutoMovieHumanNailPlate } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDigitCrease,
+  IAutoMovieHumanDigitProfile,
+  IAutoMovieHumanNailPlate,
+} from "@automovie/interface";
+
 import { HUMAN_DIGIT_CREASE_WIDTH_SHARE } from "../digit-crease/HUMAN_DIGIT_CREASE_WIDTH_SHARE";
 import { HUMAN_NAIL_FOLD_BAND } from "../nail-fold/HUMAN_NAIL_FOLD_BAND";
 import { humanDigitProfileCreasesOf } from "./humanDigitProfileCreasesOf";
 import { humanDigitProfilePlateOf } from "./humanDigitProfilePlateOf";
-
 
 /**
  * The windows of the profile's reliefs narrower than a joint's turn, which

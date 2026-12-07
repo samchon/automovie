@@ -6,10 +6,10 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
+import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import { GIMBAL_COSINE_EPSILON } from "./GIMBAL_COSINE_EPSILON";
 import type { IJointBasisHandedness } from "./IJointBasisHandedness";
 import type { IJointRotationScore } from "./IJointRotationScore";
-import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import { jointColumnDot } from "./jointColumnDot";
 import { prepareLiftJointAngles } from "./prepareLiftJointAngles";
 import { readJointBasisHandedness } from "./readJointBasisHandedness";

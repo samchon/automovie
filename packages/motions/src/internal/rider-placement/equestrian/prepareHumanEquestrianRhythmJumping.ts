@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+
 import type { IHumanEquestrianRhythmJump } from "./IHumanEquestrianRhythmJump";
 
 /**

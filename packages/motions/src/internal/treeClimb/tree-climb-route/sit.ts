@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import type { ITree } from "../tree-limbs/ITree";
-import type { IStance } from "./IStance";
-import type { IBranch } from "../tree-limbs/IBranch";
-import type { IHold } from "./IHold";
 import { ASTRIDE } from "../tree-climb-route-forms/ASTRIDE";
+import type { IBranch } from "../tree-limbs/IBranch";
+import type { ITree } from "../tree-limbs/ITree";
+import type { IHold } from "./IHold";
+import type { IStance } from "./IStance";
 
 /**
  * Sit astride a branch from standing on it.

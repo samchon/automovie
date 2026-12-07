@@ -1,5 +1,13 @@
 import { AutoMovieEngineViewLoft } from "@automovie/engine";
-import type { IAutoMovieHumanEar, IAutoMovieHumanHeadCanonical, IAutoMovieHumanHeadComposer, IAutoMovieHumanHeadLayout, IAutoMovieHumanPair, IAutoMovieViewLoft } from "@automovie/interface";
+import type {
+  IAutoMovieHumanEar,
+  IAutoMovieHumanHeadCanonical,
+  IAutoMovieHumanHeadComposer,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanPair,
+  IAutoMovieViewLoft,
+} from "@automovie/interface";
+
 import { humanHeadCanonicalPrepare } from "../head-canonical/humanHeadCanonicalPrepare";
 
 /**

@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -54,14 +55,9 @@ export function createSpinningRodArchetype(
     SPINNING_ROD_GRIP + 0.05,
     -0.07,
   );
-  builder.box(
-    "reel",
-    AutoMovieEngineVector3.create(0.045, 0.05, 0.06),
-    axis,
-    {
-      color: "#7d8288",
-    },
-  );
+  builder.box("reel", AutoMovieEngineVector3.create(0.045, 0.05, 0.06), axis, {
+    color: "#7d8288",
+  });
   const hub: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     -0.03,
     axis.y,

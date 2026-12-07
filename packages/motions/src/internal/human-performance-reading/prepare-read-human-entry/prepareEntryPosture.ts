@@ -1,10 +1,18 @@
-import type { IAutoMovieMotionFrameSample, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedInput, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../part-composition/orderHumanTracks";
-import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareReadHumanEntryPosture } from "../../part-composition/prepareReadHumanEntryPosture";
-
+import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import { BREATH } from "./BREATH";
 
 /**

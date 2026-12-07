@@ -1,6 +1,6 @@
 import type {
-  IAutoMoviePose,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 /**

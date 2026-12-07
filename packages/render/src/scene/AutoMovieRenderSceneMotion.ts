@@ -10,19 +10,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type * as THREE from "three";
-import type { IAutoMovieRenderExpressionReadiness } from "./IAutoMovieRenderExpressionReadiness";
-import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
-import { invalidateSkinnedPose as invalidateSkinnedPoseInternal } from "../internal/skeletal-pose/invalidateSkinnedPose";
+
+import { applySceneExpression } from "../internal/skeletal-pose/applySceneExpression";
+import { applySceneLightMotion } from "../internal/skeletal-pose/applySceneLightMotion";
+import { applySceneObjectTransform } from "../internal/skeletal-pose/applySceneObjectTransform";
 import { applySceneRigLocals } from "../internal/skeletal-pose/applySceneRigLocals";
 import { createScenePhysicalPoseAdapter } from "../internal/skeletal-pose/createScenePhysicalPoseAdapter";
-import { applySceneObjectTransform } from "../internal/skeletal-pose/applySceneObjectTransform";
-import { applySceneExpression } from "../internal/skeletal-pose/applySceneExpression";
-import { readSceneExpressionChannels } from "../internal/skeletal-pose/readSceneExpressionChannels";
+import { invalidateSkinnedPose as invalidateSkinnedPoseInternal } from "../internal/skeletal-pose/invalidateSkinnedPose";
 import { isObjectInSceneFrame } from "../internal/skeletal-pose/isObjectInSceneFrame";
 import { occluded as occludedInternal } from "../internal/skeletal-pose/occluded";
 import { prepareSceneObjectMotion } from "../internal/skeletal-pose/prepareSceneObjectMotion";
 import { prepareSceneObjectMotions } from "../internal/skeletal-pose/prepareSceneObjectMotions";
-import { applySceneLightMotion } from "../internal/skeletal-pose/applySceneLightMotion";
+import { readSceneExpressionChannels } from "../internal/skeletal-pose/readSceneExpressionChannels";
+import type { IAutoMovieRenderExpressionReadiness } from "./IAutoMovieRenderExpressionReadiness";
+import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 
 /** Public operations for Auto Movie Render Scene Motion. */
 export namespace AutoMovieRenderSceneMotion {

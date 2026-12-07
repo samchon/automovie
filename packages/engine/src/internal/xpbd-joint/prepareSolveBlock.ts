@@ -1,7 +1,7 @@
+import { solveDenseSystem } from "../dense-linear-algebra/solveDenseSystem";
 import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
 import type { IXpbdLoopMotorsPair } from "./IXpbdLoopMotorsPair";
 import { respondXpbdLoopMotors } from "./respondXpbdLoopMotors";
-import { solveDenseSystem } from "../dense-linear-algebra/solveDenseSystem";
 
 /**
  * Prepare the joint's block: attachment rows `du = -u`, free motor rows `dv_i +

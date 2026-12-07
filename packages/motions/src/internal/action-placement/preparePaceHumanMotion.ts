@@ -1,12 +1,13 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
-import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pace-human-motion/IHandover";
-import type { IPaced as IPreparePaceHumanMotionPaced } from "./prepare-pace-human-motion/IPaced";
-import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IRefusedGroup } from "./IRefusedGroup";
 import type { ISource } from "./ISource";
 import type { ISpan } from "./ISpan";
 import { REPLANS } from "./REPLANS";
+import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pace-human-motion/IHandover";
+import type { IPaced as IPreparePaceHumanMotionPaced } from "./prepare-pace-human-motion/IPaced";
+import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
 import { handover as preparePaceHumanMotionHandover } from "./prepare-pace-human-motion/handover";
 import { results as preparePaceHumanMotionResults } from "./prepare-pace-human-motion/results";
 import { span } from "./span";

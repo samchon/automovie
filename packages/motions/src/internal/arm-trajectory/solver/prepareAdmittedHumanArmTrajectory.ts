@@ -1,15 +1,16 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
+
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 import { mirrorHumanArmTrajectory } from "../mirrorHumanArmTrajectory";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../prepareHumanArmTrajectoryContext";
-import type { IHumanArmTrajectoryHeldWaypoints } from "./IHumanArmTrajectoryHeldWaypoints";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
+import type { IHumanArmTrajectoryHeldWaypoints } from "./IHumanArmTrajectoryHeldWaypoints";
+import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
 import { prepareLaidHumanArmTrajectory } from "./prepareLaidHumanArmTrajectory";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
 
 /**
  * A trajectory laid without optimisation, admitted when it meets what a solved

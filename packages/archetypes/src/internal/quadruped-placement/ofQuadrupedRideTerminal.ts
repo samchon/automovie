@@ -1,15 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedLimbPrepared } from "../quadruped-anatomy/IQuadrupedLimbPrepared";
 import { prepareQuadrupedLimb } from "../quadruped-anatomy/prepareQuadrupedLimb";
-
-import type { QuadrupedRideTerminalBinding } from "./QuadrupedRideTerminalBinding";
 import type { IQuadrupedRideTerminalEnd } from "./IQuadrupedRideTerminalEnd";
+import type { QuadrupedRideTerminalBinding } from "./QuadrupedRideTerminalBinding";
 
 /**
  * Read one foot primitive and prepare its binding.

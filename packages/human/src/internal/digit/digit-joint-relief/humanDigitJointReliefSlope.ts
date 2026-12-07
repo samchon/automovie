@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanDigitJointRelief } from "@automovie/interface";
-import { HUMAN_DIGIT_JOINT_RELIEF_SHARE } from "./HUMAN_DIGIT_JOINT_RELIEF_SHARE";
-import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
 
+import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
+import { HUMAN_DIGIT_JOINT_RELIEF_SHARE } from "./HUMAN_DIGIT_JOINT_RELIEF_SHARE";
 
 /**
  * Its slope along the line, mm per mm.

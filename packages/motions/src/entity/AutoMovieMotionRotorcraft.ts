@@ -1,13 +1,17 @@
-import { AutoMovieEngineMotionRotorcraft, type IAutoMovieEngineRefusal } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionRotorcraft,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectoryFailure,
 } from "@automovie/interface";
+
 import {
-  flight as flightImplementation,
   autorotate as autorotateImplementation,
+  flight as flightImplementation,
 } from "../internal/nonhuman-transport/rotorcraft";
 
 /** Rotorcraft actions with articulated blades. */

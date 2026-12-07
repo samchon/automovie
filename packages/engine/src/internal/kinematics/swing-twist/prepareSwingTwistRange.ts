@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint, IAutoMovieJointRotationFrame, IAutoMoviePreparedJointRotationFrame } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointRotationFrame,
+  IAutoMoviePreparedJointRotationFrame,
+} from "@automovie/interface";
 
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { prepareSwingTwistRegion } from "../swing-twist-region/prepareSwingTwistRegion";

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
+
 import type { IHumanTrunkPoseSpinal } from "../trunk-pose/IHumanTrunkPoseSpinal";
 
 /**

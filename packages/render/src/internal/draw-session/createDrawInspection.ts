@@ -1,6 +1,6 @@
+import type { IDrawInspection } from "./IDrawInspection";
 import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 import { observePlacedInspection } from "./observePlacedInspection";
-import type { IDrawInspection } from "./IDrawInspection";
 
 /** Keep one packet across adjacent completed calls on a single draw page. */
 export function createDrawInspection(): {

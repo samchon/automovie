@@ -1,6 +1,9 @@
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders } from "@automovie/interface";
-import { prepareHumanPartContacts } from "../../arm-trajectory/clearance/prepareHumanPartContacts";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 
+import { prepareHumanPartContacts } from "../../arm-trajectory/clearance/prepareHumanPartContacts";
 import type { IOwnResult } from "./IOwnResult";
 
 /**

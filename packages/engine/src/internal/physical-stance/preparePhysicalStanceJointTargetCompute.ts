@@ -2,6 +2,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalStanceJointTarget } from "../../physics/AutoMovieEnginePhysicalStanceJointTarget";
 import {
   inverse as inverseQuaternion,
@@ -65,27 +66,15 @@ export function preparePhysicalStanceJointTargetCompute(
       : input.role === "hip"
         ? input.actual.child
         : input.goal.child;
-    const frame: IAutoMovieQuaternion = multiply(
-      parent,
-      parentFrame,
-    );
+    const frame: IAutoMovieQuaternion = multiply(parent, parentFrame);
     const spin: IAutoMovieVector3 =
     input.role === "hip"
-      ? subtract(
-          input.actual.childSpin,
-          intended!.spin,
-        )
-      : subtract(
-          input.goal.childSpin,
-          input.goal.parentSpin,
-        );
+      ? subtract(input.actual.childSpin, intended!.spin)
+      : subtract(input.goal.childSpin, input.goal.parentSpin);
     const inverse: IAutoMovieQuaternion =
     inverseQuaternion(frame);
     return {
-      target: multiply(
-        inverse,
-        multiply(child, childFrame),
-      ),
+      target: multiply(inverse, multiply(child, childFrame)),
       velocity: rotateVector(inverse, spin),
     };
   };

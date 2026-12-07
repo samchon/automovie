@@ -8,7 +8,9 @@ import {
 } from "@automovie/interface";
 
 import { DEFAULT_ASPECT } from "../film-shared/DEFAULT_ASPECT";
+import { prepareWindowSampleTimes } from "../keyframes/motionSampling";
 import { DEFAULT_FRAME_RATE } from "../production-clock/DEFAULT_FRAME_RATE";
+import { length, subtract } from "../vectors/vector3";
 import { DEFAULT_CONTACT_RADIUS } from "./DEFAULT_CONTACT_RADIUS";
 import { DEFAULT_SILHOUETTE_RADIUS } from "./DEFAULT_SILHOUETTE_RADIUS";
 import type { IPerformer } from "./IPerformer";
@@ -16,8 +18,6 @@ import { cameraNotes } from "./cameraNotes";
 import { grammarDiagnosticsToReviewNotes } from "./grammarDiagnosticsToReviewNotes";
 import { missNote } from "./missNote";
 import { prepareWorldRootAt } from "./prepareWorldRootAt";
-import { length, subtract } from "../vectors/vector3";
-import { prepareWindowSampleTimes } from "../keyframes/motionSampling";
 
 export function reviewVisualRead(
   props: IAutoMovieReviewVisualRead.IProps,
@@ -98,10 +98,7 @@ export function reviewVisualRead(
       performance === undefined ? null : performerOf(performance);
     if (performer === null) continue;
     const distance: number = length(
-      subtract(
-        prepareWorldRootAt(performer)(event.time),
-        event.point,
-      ),
+      subtract(prepareWorldRootAt(performer)(event.time), event.point),
     );
     if (distance > contactRadius)
       notes.push(missNote(props.beat, event, distance, contactRadius));

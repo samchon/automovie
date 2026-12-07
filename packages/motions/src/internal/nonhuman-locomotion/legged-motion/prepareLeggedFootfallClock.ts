@@ -1,5 +1,6 @@
 import { AutoMovieEngineMotionCycle } from "@automovie/engine";
 import type { IAutoMovieMotionCycle } from "@automovie/interface";
+
 import type { ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
 
 /**

@@ -1,13 +1,14 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanConicRecentre } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicRecentre,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1TrunkCentre } from "../../../generation/AutoMovieHumanF1TrunkCentre";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicRecentreAxis } from "../../conic/conic-recentre/humanConicRecentreAxis";
 import { humanConicRecentreShift } from "../../conic/conic-recentre/humanConicRecentreShift";
-import { humanF1TrunkCentreLine } from "./humanF1TrunkCentreLine";
 import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
-
-
-type IRecentred = AutoMovieHumanF1TrunkCentre.IRecentred;
+import { humanF1TrunkCentreLine } from "./humanF1TrunkCentreLine";
 
 /**
  * A family re-expressed about a centre line: its knot values by `AutoMovieHumanConicRecentre.shift`, which admits both sections at
@@ -38,3 +39,5 @@ export function humanF1TrunkCentreRecentre(family: IAutoMovieHumanConicLoft.IFam
     ),
   };
 }
+
+type IRecentred = AutoMovieHumanF1TrunkCentre.IRecentred;

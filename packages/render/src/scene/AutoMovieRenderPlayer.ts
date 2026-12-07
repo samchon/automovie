@@ -7,8 +7,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { createPlayer } from "../internal/skeletal-pose/createPlayer";
 import type { IPlayer } from "../internal/skeletal-pose/IPlayer";
+import { createPlayer } from "../internal/skeletal-pose/createPlayer";
 import { readPlayerExpression } from "../internal/skeletal-pose/readPlayerExpression";
 import { setPlayerMotion } from "../internal/skeletal-pose/setPlayerMotion";
 import { updatePlayer } from "../internal/skeletal-pose/updatePlayer";

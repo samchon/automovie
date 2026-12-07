@@ -1,13 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
+import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
 import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
 import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
-
-import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 
 /** Derive the step band from an escalator's recorded dimensions. */
 export function profileEscalatorArchetype(

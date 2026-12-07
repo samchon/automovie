@@ -3,28 +3,29 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IMotionTrajectoryDenseBuilder } from "./IMotionTrajectoryDenseBuilder";
-import type { IMotionTrajectoryDenseResult } from "./IMotionTrajectoryDenseResult";
-import { prepareMotionTrajectoryDense } from "./prepareMotionTrajectoryDense";
+
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineMotionTrajectoryFailure } from "../../../motion/AutoMovieEngineMotionTrajectoryFailure";
 import { prepareMotionTrajectoryPartitionEnd } from "../partition/prepareMotionTrajectoryPartitionEnd";
 import { prepareMotionTrajectoryPartitionSplit } from "../partition/prepareMotionTrajectoryPartitionSplit";
 import { readMotionTrajectoryRotationVectorRate } from "../rotation/readMotionTrajectoryRotationVectorRate";
 import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
 import type { IMotionTrajectoryDenseStep } from "../sampling/IMotionTrajectoryDenseStep";
 import { prepareDenseMotionTrajectoryRead } from "../sampling/prepareDenseMotionTrajectoryRead";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionTrajectoryFailure } from "../../../motion/AutoMovieEngineMotionTrajectoryFailure";
-import { DORMAND_PRINCE_NODES } from "./DORMAND_PRINCE_NODES";
+import { DORMAND_PRINCE_ATTEMPTS } from "./DORMAND_PRINCE_ATTEMPTS";
 import { DORMAND_PRINCE_COUPLING } from "./DORMAND_PRINCE_COUPLING";
 import { DORMAND_PRINCE_ERROR_WEIGHTS } from "./DORMAND_PRINCE_ERROR_WEIGHTS";
+import { DORMAND_PRINCE_NODES } from "./DORMAND_PRINCE_NODES";
 import { DORMAND_PRINCE_STEP_CONTROL } from "./DORMAND_PRINCE_STEP_CONTROL";
-import { DORMAND_PRINCE_ATTEMPTS } from "./DORMAND_PRINCE_ATTEMPTS";
-import { prepareDormandPrinceSum } from "./prepareDormandPrinceSum";
-import { dormandPrinceErrorRatio } from "./dormandPrinceErrorRatio";
-import type { IDormandPrinceSum } from "./IDormandPrinceSum";
-import type { IDormandPrinceStage } from "./IDormandPrinceStage";
 import type { IDormandPrinceMesh } from "./IDormandPrinceMesh";
+import type { IDormandPrinceStage } from "./IDormandPrinceStage";
+import type { IDormandPrinceSum } from "./IDormandPrinceSum";
+import type { IMotionTrajectoryDenseBuilder } from "./IMotionTrajectoryDenseBuilder";
+import type { IMotionTrajectoryDenseResult } from "./IMotionTrajectoryDenseResult";
+import { dormandPrinceErrorRatio } from "./dormandPrinceErrorRatio";
+import { prepareDormandPrinceSum } from "./prepareDormandPrinceSum";
+import { prepareMotionTrajectoryDense } from "./prepareMotionTrajectoryDense";
 
 /**
  * A trajectory by the Dormand-Prince 5(4) pair under error control: each
@@ -110,7 +111,10 @@ export function prepareDormandPrinceTrajectory(
       sum: prepareDormandPrinceSum(row, DORMAND_PRINCE_NODES[i]!),
     }),
   );
-  const errorSum: IDormandPrinceSum = prepareDormandPrinceSum(DORMAND_PRINCE_ERROR_WEIGHTS, 0);
+  const errorSum: IDormandPrinceSum = prepareDormandPrinceSum(
+    DORMAND_PRINCE_ERROR_WEIGHTS,
+    0,
+  );
   let attempts: number = 0;
   while (t < t1) {
     if (attempts > DORMAND_PRINCE_ATTEMPTS)
@@ -157,8 +161,7 @@ export function prepareDormandPrinceTrajectory(
               const base: number = ks[0]!.dx[c]!;
               let increment: number = node * base;
               for (let j: number = 1; j < row.length; j++)
-                if (row[j] !== 0)
-                  increment += row[j]! * (ks[j]!.dx[c]! - base);
+                if (row[j] !== 0) increment += row[j]! * (ks[j]!.dx[c]! - base);
               return v + h * increment;
             });
       const vi: IAutoMovieVector3 | undefined = oriented

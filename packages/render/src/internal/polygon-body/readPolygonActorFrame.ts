@@ -2,8 +2,8 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import { Quaternion, Vector3 } from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
-import { admitPolygonRotation } from "./admitPolygonRotation";
 import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
+import { admitPolygonRotation } from "./admitPolygonRotation";
 
 /**
  * Read the actor parent frame in shot world or use the fixed identity frame.

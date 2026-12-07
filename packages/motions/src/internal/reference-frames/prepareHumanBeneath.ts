@@ -10,8 +10,8 @@ import type {
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { orderHumanTracks } from "../part-composition/orderHumanTracks";
-import { humanBeneathPosed } from "./humanBeneathPosed";
 import type { IHumanBeneathInput } from "./IHumanBeneathInput";
+import { humanBeneathPosed } from "./humanBeneathPosed";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /**

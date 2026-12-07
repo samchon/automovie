@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
-import "../../../generation/AutoMovieHumanF1NativeSites";
 
+import "../../../generation/AutoMovieHumanF1NativeSites";
 
 /**
  * Exact zero-edit identity, preserving the native law's unchanged-control

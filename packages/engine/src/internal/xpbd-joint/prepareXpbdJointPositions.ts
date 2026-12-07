@@ -40,7 +40,9 @@ export function prepareXpbdJointPositions(
         node.children.length !== 0,
     )
     .map(prepareProjectXpbdJointTree);
-  const loops: (() => void)[] = kept.loops.map(prepareXpbdJointPositionsPosition);
+  const loops: (() => void)[] = kept.loops.map(
+    prepareXpbdJointPositionsPosition,
+  );
   return (acceleration): void => {
     for (const project of trees) project(acceleration);
     for (const position of loops) position();

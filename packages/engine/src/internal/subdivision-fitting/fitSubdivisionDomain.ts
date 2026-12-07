@@ -1,4 +1,11 @@
-import type { IAutoMovieFitSubdivisionDomain, IAutoMovieQuadraticRow, IAutoMovieSolveQuadraticProgram, IAutoMovieSubdivisionLevel, IAutoMovieSubdivisionStencil } from "@automovie/interface";
+import type {
+  IAutoMovieFitSubdivisionDomain,
+  IAutoMovieQuadraticRow,
+  IAutoMovieSolveQuadraticProgram,
+  IAutoMovieSubdivisionLevel,
+  IAutoMovieSubdivisionStencil,
+} from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { prepareEqualityQuadraticProgram } from "../quadratic-program/quadraticProgram/prepareEqualityQuadraticProgram";
 import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";

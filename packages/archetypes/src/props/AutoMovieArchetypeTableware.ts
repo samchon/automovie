@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { TABLEWARE_BANDS } from "../internal/tableware-geometry/TABLEWARE_BANDS";
 import { TABLEWARE_MODELS } from "../internal/tableware-geometry/TABLEWARE_MODELS";
 import { TABLEWARE_OUTLINE } from "../internal/tableware-geometry/TABLEWARE_OUTLINE";

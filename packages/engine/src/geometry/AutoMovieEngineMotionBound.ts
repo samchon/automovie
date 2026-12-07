@@ -6,7 +6,6 @@ import type {
   IAutoMovieResolveContactEvents,
 } from "@automovie/interface";
 
-import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { prepareMotionTravel } from "../internal/motion-bounds/prepareMotionTravel";
 import { bezierSpeedBound } from "../internal/motion-speed-bounds/bezierSpeedBound";
 import { chainSpeedBound } from "../internal/motion-speed-bounds/chainSpeedBound";
@@ -14,6 +13,7 @@ import { cubicHermiteSpeedBound } from "../internal/motion-speed-bounds/cubicHer
 import { nextMotionBoundGrid } from "../internal/motion-speed-bounds/nextMotionBoundGrid";
 import { prepareTimeOfImpact } from "../internal/motion-speed-bounds/prepareTimeOfImpact";
 import { quinticHermiteSpeedBound } from "../internal/motion-speed-bounds/quinticHermiteSpeedBound";
+import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
 /**
  * Travel bounds for motion curves and continuous sphere and capsule contact.

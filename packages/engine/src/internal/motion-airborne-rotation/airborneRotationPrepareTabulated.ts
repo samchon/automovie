@@ -1,22 +1,25 @@
-import type { IAutoMovieVector3, IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
-import type { IPosedBody } from "../body-momentum/IPosedBody";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import { preparePhysicalInertiaFactor } from "../physical-inertia/preparePhysicalInertiaFactor";
+import type { AutoMovieEngineMotionAirborneRotation } from "../../motion/AutoMovieEngineMotionAirborneRotation";
 import type { IAirborneOwnedInstant } from "../airborne-motion/IAirborneOwnedInstant";
-import { tabulateAirborneShapeKnots } from "../airborne-motion/tabulateAirborneShapeKnots";
 import type { IReduction as IAirborneShapeReductionReduction } from "../airborne-motion/airborne-shape-reduction/IReduction";
 import { prepareAirborneShapeReduction } from "../airborne-motion/airborne-shape-reduction/prepareAirborneShapeReduction";
 import type { IKnots as ITabulateAirborneShapeKnotsKnots } from "../airborne-motion/tabulate-airborne-shape-knots/IKnots";
-
-import type { AutoMovieEngineMotionAirborneRotation } from "../../motion/AutoMovieEngineMotionAirborneRotation";
+import { tabulateAirborneShapeKnots } from "../airborne-motion/tabulateAirborneShapeKnots";
+import type { IPosedBody } from "../body-momentum/IPosedBody";
+import { preparePhysicalInertiaFactor } from "../physical-inertia/preparePhysicalInertiaFactor";
+import type { IStencil } from "./IStencil";
 import { TABLE_KNOTS } from "./TABLE_KNOTS";
 import { TABLE_WIDTH } from "./TABLE_WIDTH";
-import type { IStencil } from "./IStencil";
 import { prepareDerivativeWeights } from "./prepareDerivativeWeights";
 import { prepareMeanMomentum } from "./prepareMeanMomentum";
 import { preparePointMomentum } from "./preparePointMomentum";
-import { symmetricTensor } from "./symmetricTensor";
 import { prepareTableSegment } from "./prepareTableSegment";
+import { symmetricTensor } from "./symmetricTensor";
 
 /**
  * A shape history tabulated once on uniform knots and interpolated: the
@@ -41,10 +44,7 @@ export function airborneRotationPrepareTabulated(
   // The fewest equal intervals no longer than the step; the subtraction
   // keeps a span that is a whole number of steps, up to the rounding of the
   // division, at that number.
-  const intervals: number = Math.max(
-    1,
-    Math.ceil((end - start) / step - 1e-9),
-  );
+  const intervals: number = Math.max(1, Math.ceil((end - start) / step - 1e-9));
   if (intervals >= TABLE_KNOTS)
     throw new Error("A tabulated shape history step needs too many knots");
   const turn: number = span.turn ?? Infinity;

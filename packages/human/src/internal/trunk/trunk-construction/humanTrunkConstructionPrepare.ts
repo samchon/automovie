@@ -1,4 +1,12 @@
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanBranchEvent, IAutoMovieHumanTrunkConstruction, IAutoMovieHumanTrunkInputs, IAutoMovieHumanTrunkSolution, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanBranchEvent,
+  IAutoMovieHumanTrunkConstruction,
+  IAutoMovieHumanTrunkInputs,
+  IAutoMovieHumanTrunkSolution,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import { humanTrunkSolverSolve } from "../trunk-solver/humanTrunkSolverSolve";
 
 /**

@@ -24,49 +24,49 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
-import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { motionManner } from "../phase-clock/motionManner";
-import { prepareMotionHumanTiming } from "../authored-motion-timing/prepareMotionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { HumanHandAxis } from "../hand-kinematics/HumanHandAxis";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import {
-  prepareHumanHandAlignment,
-} from "../hand-kinematics/prepareHumanHandAlignment";
-import {
-  preparePlaceHumanHandSurface,
-} from "../hand-placement/preparePlaceHumanHandSurface";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { humanHeldGrip } from "../held-prop/humanHeldGrip";
-import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { prepareHumanArmMoveMove } from "../arm-motion-phrases/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../arm-targeting/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
+import { prepareMotionHumanTiming } from "../authored-motion-timing/prepareMotionHumanTiming";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
-import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import type { HumanHandAxis } from "../hand-kinematics/HumanHandAxis";
+import {
+  prepareHumanHandAlignment,
+} from "../hand-kinematics/prepareHumanHandAlignment";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import {
+  preparePlaceHumanHandSurface,
+} from "../hand-placement/preparePlaceHumanHandSurface";
+import { humanHeldGrip } from "../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
-import { prepareHumanToolTurn } from "./prepareHumanToolTurn";
+import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
+import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { motionManner } from "../phase-clock/motionManner";
+import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
+import { DOWN as PALM } from "../reference-frames/DOWN";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 import type { IHumanToolWork } from "./IHumanToolWork";
-import { prepareHumanToolWork } from "./prepareHumanToolWork";
+import type { IToolGripPose } from "./IToolGripPose";
 import type { IToolWork } from "./IToolWork";
 import { TOOL_AMPLITUDE_ELITE } from "./TOOL_AMPLITUDE_ELITE";
 import { TOOL_AMPLITUDE_NOVICE } from "./TOOL_AMPLITUDE_NOVICE";
+import type { IPlanFace } from "./motion-human-tool-cycles/IPlanFace";
+import { prepareHumanToolTurn } from "./prepareHumanToolTurn";
+import { prepareHumanToolWork } from "./prepareHumanToolWork";
 import { prepareToolKnotBend } from "./prepareToolKnotBend";
 import { prepareToolPlayback } from "./prepareToolPlayback";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
 import { prepareUseToolCycle } from "./prepareUseToolCycle";
 import { prepareUseToolTarget } from "./prepareUseToolTarget";
 import { useToolClock } from "./useToolClock";
-import type { IToolGripPose } from "./IToolGripPose";
-import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 import { useToolPose } from "./useToolPose";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
-import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
-import { DOWN as PALM } from "../reference-frames/DOWN";
-import type { IPlanFace } from "./motion-human-tool-cycles/IPlanFace";
 
 /** Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -312,9 +312,7 @@ export function motionHumanToolCycles(
   const edges: number[] = Array.from(
     { length: cycles + 1 },
     (_: unknown, k: number): number =>
-      k === 0 || k === cycles
-        ? 1
-        : 1 + spread * humanSkillNormal(draws, 2 * k),
+      k === 0 || k === cycles ? 1 : 1 + spread * humanSkillNormal(draws, 2 * k),
   );
   function amplitude(t: number): number {
     const strokes: number = Math.min(

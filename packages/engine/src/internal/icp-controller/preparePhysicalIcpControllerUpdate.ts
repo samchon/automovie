@@ -2,15 +2,15 @@ import type { AutoMovieEnginePhysicalAngularMomentumIntegrator } from "../../phy
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalIcpController } from "../../physics/AutoMovieEnginePhysicalIcpController";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
-import { fromPhysicalIcpControllerMotion } from "./fromPhysicalIcpControllerMotion";
-import type { IPhysicalIcpControllerMotionAxesResult } from "./IPhysicalIcpControllerMotionAxesResult";
-import { motionPhysicalIcpControllerAxes } from "./motionPhysicalIcpControllerAxes";
-import { PHYSICAL_ICP_CONTROLLER_IDENTITY } from "./PHYSICAL_ICP_CONTROLLER_IDENTITY";
-import { PHYSICAL_ICP_CONTROLLER_ZULU } from "./PHYSICAL_ICP_CONTROLLER_ZULU";
-import { stationaryPhysicalIcpController } from "./stationaryPhysicalIcpController";
-import { toPhysicalIcpControllerMotion } from "./toPhysicalIcpControllerMotion";
 import { prepareAdvanceAngularMomentumIntegrator } from "../angular-momentum-integrator/prepareAdvanceAngularMomentumIntegrator";
 import { preparePhysicalBalanceIcpControllerQp } from "../physical-balance/preparePhysicalBalanceIcpControllerQp";
+import type { IPhysicalIcpControllerMotionAxesResult } from "./IPhysicalIcpControllerMotionAxesResult";
+import { PHYSICAL_ICP_CONTROLLER_IDENTITY } from "./PHYSICAL_ICP_CONTROLLER_IDENTITY";
+import { PHYSICAL_ICP_CONTROLLER_ZULU } from "./PHYSICAL_ICP_CONTROLLER_ZULU";
+import { fromPhysicalIcpControllerMotion } from "./fromPhysicalIcpControllerMotion";
+import { motionPhysicalIcpControllerAxes } from "./motionPhysicalIcpControllerAxes";
+import { stationaryPhysicalIcpController } from "./stationaryPhysicalIcpController";
+import { toPhysicalIcpControllerMotion } from "./toPhysicalIcpControllerMotion";
 
 export function preparePhysicalIcpControllerUpdate(
   prepared: AutoMovieEnginePhysicalIcpController.IPrepareInput,
@@ -121,7 +121,11 @@ export function preparePhysicalIcpControllerUpdate(
             x: atRest ? p.maxFeedbackOrthogonal : p.maxFeedbackParallel,
             y: p.maxFeedbackOrthogonal,
           }
-        : { transform: PHYSICAL_ICP_CONTROLLER_IDENTITY, x: Infinity, y: Infinity },
+        : {
+            transform: PHYSICAL_ICP_CONTROLLER_IDENTITY,
+            x: Infinity,
+            y: Infinity,
+          },
       rateLimit: limited ? p.maxFeedbackRate : Infinity,
     });
 

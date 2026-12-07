@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanPoseChannels } from "@automovie/interface";
+
 import { HUMAN_POSE_AXIAL_CHANNELS } from "../pose-channels-data/HUMAN_POSE_AXIAL_CHANNELS";
 import { HUMAN_POSE_FINGER_CHANNELS } from "../pose-channels-data/HUMAN_POSE_FINGER_CHANNELS";
 import { HUMAN_POSE_INITIAL_CHANNELS } from "../pose-channels-data/HUMAN_POSE_INITIAL_CHANNELS";

@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryMapJointPreparation,
   IAutoMovieRecoveryMapJointStep,
 } from "@automovie/interface";
+
 import { createRecoveryMapMetric } from "./createRecoveryMapMetric";
 import { prepareRecoveryMapJointBlocks } from "./prepareRecoveryMapJointBlocks";
 import { solveRecoveryMapDesign } from "./solveRecoveryMapDesign";
@@ -23,12 +24,7 @@ export function solveRecoveryMapJointStep(
 ): IAutoMovieRecoveryMapJointStep {
   if (damping < 0) throw new Error("camera-map: bounded joint blocks required");
   const prepared: IAutoMovieRecoveryMapJointPreparation =
-    prepareRecoveryMapJointBlocks(
-      blocks,
-      minimumRatio,
-      budget,
-      true,
-    );
+    prepareRecoveryMapJointBlocks(blocks, minimumRatio, budget, true);
   const cameraWidth: number = prepared.cameraWidth;
   const cameraScales: number[] = prepared.cameraScales;
   const pointScales: number[][] = prepared.pointScales;
@@ -48,13 +44,7 @@ export function solveRecoveryMapJointStep(
     damping > 0 ? eliminate(damping) : original;
   const solution: IAutoMovieRecoveryMapDesignFit =
     damping > 0
-      ? solveRecoveryMapDesign(
-          damped.rows,
-          damped.right,
-          0,
-          0,
-          budget,
-        )
+      ? solveRecoveryMapDesign(damped.rows, damped.right, 0, 0, budget)
       : qualified;
   const cameraStep: number[] = solution.step.map(
     (value: number, at: number): number => value / cameraScales[at]!,

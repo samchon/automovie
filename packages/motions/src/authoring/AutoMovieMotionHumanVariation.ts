@@ -5,21 +5,22 @@ import type {
   IAutoMovieMotionHumanVariationProfile,
   IAutoMovieMotionHumanVariationProfiled,
 } from "@automovie/interface";
+
+import { HUMAN_VARIATION_FREE } from "../internal/seeded-variation/HUMAN_VARIATION_FREE";
 import { HUMAN_VARIATION_MECHANISMS } from "../internal/seeded-variation/HUMAN_VARIATION_MECHANISMS";
 import { HUMAN_VARIATION_POINT } from "../internal/seeded-variation/HUMAN_VARIATION_POINT";
-import { HUMAN_VARIATION_FREE } from "../internal/seeded-variation/HUMAN_VARIATION_FREE";
-import { HUMAN_VARIATION_STYLE } from "../internal/seeded-variation/HUMAN_VARIATION_STYLE";
 import { HUMAN_VARIATION_STROKES } from "../internal/seeded-variation/HUMAN_VARIATION_STROKES";
-import { varyHumanQuantity } from "../internal/seeded-variation/varyHumanQuantity";
+import { HUMAN_VARIATION_STYLE } from "../internal/seeded-variation/HUMAN_VARIATION_STYLE";
 import { chooseHumanVariation } from "../internal/seeded-variation/chooseHumanVariation";
-import { varyHumanOffset } from "../internal/seeded-variation/varyHumanOffset";
-import { varyHumanFault } from "../internal/seeded-variation/varyHumanFault";
-import { varyHumanSubmovements } from "../internal/seeded-variation/varyHumanSubmovements";
-import { varyHumanCoordination } from "../internal/seeded-variation/varyHumanCoordination";
 import { varyHumanAccuracy } from "../internal/seeded-variation/varyHumanAccuracy";
-import { varyHumanTransport } from "../internal/seeded-variation/varyHumanTransport";
 import { varyHumanAnticipation } from "../internal/seeded-variation/varyHumanAnticipation";
+import { varyHumanCoordination } from "../internal/seeded-variation/varyHumanCoordination";
+import { varyHumanFault } from "../internal/seeded-variation/varyHumanFault";
+import { varyHumanOffset } from "../internal/seeded-variation/varyHumanOffset";
+import { varyHumanQuantity } from "../internal/seeded-variation/varyHumanQuantity";
 import { varyHumanReaction } from "../internal/seeded-variation/varyHumanReaction";
+import { varyHumanSubmovements } from "../internal/seeded-variation/varyHumanSubmovements";
+import { varyHumanTransport } from "../internal/seeded-variation/varyHumanTransport";
 import { variationProfile } from "../internal/variation/variationProfile";
 
 /**

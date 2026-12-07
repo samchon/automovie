@@ -23,24 +23,24 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
-import { standQuietKey } from "../locomotion/standQuietKey";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { standQuietKey } from "../locomotion/standQuietKey";
+import { IDENTITY } from "../reference-frames/IDENTITY";
+import { SIDES } from "../reference-frames/SIDES";
+import { EVENTS } from "./prepare-assisted-transfer-role/EVENTS";
+import type { ISeat } from "./prepare-assisted-transfer-role/ISeat";
 import { PHASE } from "./prepare-assisted-transfer-role/PHASE";
+import { STEPS } from "./prepare-assisted-transfer-role/STEPS";
+import type { Step } from "./prepare-assisted-transfer-role/Step";
 import type {
   TransferInstant,
 } from "./prepare-assisted-transfer-role/TransferInstant";
-import { STEPS } from "./prepare-assisted-transfer-role/STEPS";
-import type { Step } from "./prepare-assisted-transfer-role/Step";
-import { EVENTS } from "./prepare-assisted-transfer-role/EVENTS";
-import type { ISeat } from "./prepare-assisted-transfer-role/ISeat";
-import { seated } from "./prepare-assisted-transfer-role/seated";
-import { refuse } from "./prepare-assisted-transfer-role/refuse";
 import { at } from "./prepare-assisted-transfer-role/at";
-import { SIDES } from "../reference-frames/SIDES";
-import { offset } from "./prepare-assisted-transfer-role/offset";
 import { local } from "./prepare-assisted-transfer-role/local";
-import { IDENTITY } from "../reference-frames/IDENTITY";
+import { offset } from "./prepare-assisted-transfer-role/offset";
+import { refuse } from "./prepare-assisted-transfer-role/refuse";
+import { seated } from "./prepare-assisted-transfer-role/seated";
 
 /**
  * One role of a helped transfer from one seat to another, a chair to a care

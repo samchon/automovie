@@ -1,4 +1,8 @@
-import type { IAutoMovieDrawingScheduleBox, IAutoMovieHalfSpacePlane, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingScheduleBox,
+  IAutoMovieHalfSpacePlane,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { BOX_AXES } from "./BOX_AXES";
 import { alignedAxis } from "./alignedAxis";
@@ -20,7 +24,9 @@ export function axisAlignedCellBox(
     else min[axis] = Math.max(min[axis], value);
   }
   // An axis no plane bounds keeps its unbounded maximum.
-  return BOX_AXES.every((axis: "x" | "y" | "z"): boolean => max[axis] !== Infinity)
+  return BOX_AXES.every(
+    (axis: "x" | "y" | "z"): boolean => max[axis] !== Infinity,
+  )
     ? { min, max }
     : null;
 }

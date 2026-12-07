@@ -8,10 +8,30 @@ import { EXERCISE_BIKE_UNREAD_SOURCE } from "./EXERCISE_BIKE_UNREAD_SOURCE";
 export const EXERCISE_BIKE_BANDS: Readonly<
   Record<AutoMovieArchetypeExerciseBike.Dimension, IAutoMovieArchetypeBand>
 > = {
-  saddleHeight: AutoMovieArchetypeBand.metres(0.8, 1.05, EXERCISE_BIKE_UNREAD_SOURCE, true),
-  handlebarHeight: AutoMovieArchetypeBand.metres(0.95, 1.2, EXERCISE_BIKE_UNREAD_SOURCE, true),
-  handlebarWidth: AutoMovieArchetypeBand.metres(0.45, 0.55, EXERCISE_BIKE_UNREAD_SOURCE, true),
-  saddleWidth: AutoMovieArchetypeBand.metres(0.14, 0.18, EXERCISE_BIKE_UNREAD_SOURCE, true),
+  saddleHeight: AutoMovieArchetypeBand.metres(
+    0.8,
+    1.05,
+    EXERCISE_BIKE_UNREAD_SOURCE,
+    true,
+  ),
+  handlebarHeight: AutoMovieArchetypeBand.metres(
+    0.95,
+    1.2,
+    EXERCISE_BIKE_UNREAD_SOURCE,
+    true,
+  ),
+  handlebarWidth: AutoMovieArchetypeBand.metres(
+    0.45,
+    0.55,
+    EXERCISE_BIKE_UNREAD_SOURCE,
+    true,
+  ),
+  saddleWidth: AutoMovieArchetypeBand.metres(
+    0.14,
+    0.18,
+    EXERCISE_BIKE_UNREAD_SOURCE,
+    true,
+  ),
   crank: AutoMovieArchetypeBand.metres(
     0.165,
     0.175,

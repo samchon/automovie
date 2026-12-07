@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanFormation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A place in the formation's own frame moved into the world by a frame's

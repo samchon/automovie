@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 // Synchronous leaf scratch shared across deepest-segment solves; grows on demand.
 let sharedLevel: Float64Array = new Float64Array(64);

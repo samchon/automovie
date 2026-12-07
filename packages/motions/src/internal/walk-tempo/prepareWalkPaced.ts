@@ -2,12 +2,13 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
+
+import type { WalkStationHorizontalRoot } from "../locomotion/WalkStationHorizontalRoot";
 import type { IWalkStationPlan } from "./IWalkStationPlan";
 import type { WalkStationHorizontalPoint } from "./WalkStationHorizontalPoint";
-import type { WalkStationHorizontalRoot } from "../locomotion/WalkStationHorizontalRoot";
-import { prepareWalkClockPosture } from "./prepareWalkClockPosture";
-import { prepareToPlan } from "./prepare-walk-paced/prepareToPlan";
 import { prepareToFilm } from "./prepare-walk-paced/prepareToFilm";
+import { prepareToPlan } from "./prepare-walk-paced/prepareToPlan";
+import { prepareWalkClockPosture } from "./prepareWalkClockPosture";
 
 /**
  * A stepping plan played on a tabulated clock.

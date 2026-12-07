@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import { planHandToFace } from "../internal/human-gesture/planHandToFace";
 
 /** Everyday action templates for bringing a hand or held prop to the face. */

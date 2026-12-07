@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodySurfaceNormals, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodySurfaceNormals,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 /** World point of a phase on a sampled station. */
 export function humanBodySurfaceNormalsPlace(

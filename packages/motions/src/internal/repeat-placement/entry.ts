@@ -1,7 +1,14 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
-import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 
 /**
  * The hand's goal on the entry pose: its end joint, turn and middle joint.

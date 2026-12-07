@@ -1,17 +1,25 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStand, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanStand,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
+import { prepareOf as humanSupportCarryPrepareOf } from "../carrier-support/human-support-carry/prepareOf";
 import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
-import { STAND_NO_SWAY as NO_SWAY } from "./STAND_NO_SWAY";
-import { SIDES } from "../reference-frames/SIDES";
 import { preparePoseStand } from "../foot-support/preparePoseStand";
-import { prepareStandCarry } from "./prepareStandCarry";
 import { prepareStandClock } from "../foot-support/prepareStandClock";
 import { settleStand } from "../foot-support/settleStand";
-import { prepareOf as humanSupportCarryPrepareOf } from "../carrier-support/human-support-carry/prepareOf";
-import { prepareStandDisplacement } from "./prepareStandDisplacement";
+import { SIDES } from "../reference-frames/SIDES";
 import type { IPrepareStandReading as IStandReading } from "./IPrepareStandReading";
+import { STAND_NO_SWAY as NO_SWAY } from "./STAND_NO_SWAY";
+import { prepareStandCarry } from "./prepareStandCarry";
+import { prepareStandDisplacement } from "./prepareStandDisplacement";
 
 /** Standing geometry and the posture reader bound to its action clock. */
 export function prepareStandReading(

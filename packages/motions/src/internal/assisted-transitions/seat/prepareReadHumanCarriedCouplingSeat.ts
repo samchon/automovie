@@ -8,14 +8,14 @@ import type {
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { IDENTITY } from "../../reference-frames/IDENTITY";
 import type { IHumanCarriedCouplingFitRead } from "../placement/IHumanCarriedCouplingFitRead";
-import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
-import { humanCarriedCouplingSeatMean } from "./humanCarriedCouplingSeatMean";
 import { prepareHumanCarriedCouplingPoseKey } from "../placement/prepareHumanCarriedCouplingPoseKey";
 import { prepareHumanCarriedCouplingPoseRegion } from "../placement/prepareHumanCarriedCouplingPoseRegion";
 import { prepareHumanCarriedCouplingPoseStood } from "../placement/prepareHumanCarriedCouplingPoseStood";
+import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
+import { humanCarriedCouplingSeatMean } from "./humanCarriedCouplingSeatMean";
 import { prepareHumanCarriedCouplingSeatReach } from "./prepareHumanCarriedCouplingSeatReach";
-import { IDENTITY } from "../../reference-frames/IDENTITY";
 
 /**
  * The key pose placed on the first bearer's locked hands.

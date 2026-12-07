@@ -1,4 +1,9 @@
-import type { IAutoMovieSkeletonTopology, AutoMovieHumanoidBone, IAutoMovieBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieSkeletonTopology,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
 
 /**

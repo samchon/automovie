@@ -4,8 +4,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
-import type { ICartWheelPair } from "./ICartWheelPair";
 import { UP } from "../world-axes/UP";
+import type { ICartWheelPair } from "./ICartWheelPair";
 
 /**
  * Adds a pair of road wheels on one axle, each a spoked disc spinning on a

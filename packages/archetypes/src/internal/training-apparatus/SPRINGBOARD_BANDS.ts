@@ -10,5 +10,11 @@ export const SPRINGBOARD_BANDS: Readonly<
   length: AutoMovieArchetypeBand.metres(1.2, 1.2, SPRINGBOARD_FIG_SOURCE),
   width: AutoMovieArchetypeBand.metres(0.6, 0.6, SPRINGBOARD_FIG_SOURCE),
   height: AutoMovieArchetypeBand.metres(0.2, 0.2, SPRINGBOARD_FIG_SOURCE),
-  mass: AutoMovieArchetypeBand.of("kg", 15, 25, "an estimate of a wooden board with springs", true),
+  mass: AutoMovieArchetypeBand.of(
+    "kg",
+    15,
+    25,
+    "an estimate of a wooden board with springs",
+    true,
+  ),
 };

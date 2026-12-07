@@ -24,6 +24,13 @@ import { AutoMovieEngineLoftFrame } from "../../geometry/AutoMovieEngineLoftFram
 import { AutoMovieEngineSolidBody } from "../../geometry/AutoMovieEngineSolidBody";
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
+import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
+import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
+import { readSplitBandCycle } from "../solid-construction/readSplitBandCycle";
+import { readSplitParentCycle } from "../solid-construction/readSplitParentCycle";
+import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
+import { snapConstructionState } from "../solid-construction/snapConstructionState";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import type { IConstructionSplitRealizeFanChildrenItem } from "./IConstructionSplitRealizeFanChildrenItem";
 import type { IConstructionSplitRealizeFanOrderedItem } from "./IConstructionSplitRealizeFanOrderedItem";
@@ -42,13 +49,6 @@ import { fanConstructionSplitBand } from "./fanConstructionSplitBand";
 import { profileKnotFromValley } from "./profileKnotFromValley";
 import { publishChildRail } from "./publishChildRail";
 import { straightConstructionSplitSeam } from "./straightConstructionSplitSeam";
-import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
-import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
-import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
-import { readSplitBandCycle } from "../solid-construction/readSplitBandCycle";
-import { readSplitParentCycle } from "../solid-construction/readSplitParentCycle";
-import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
-import { snapConstructionState } from "../solid-construction/snapConstructionState";
 
 /*
  * Realize a split into more than two (`IAutoMovieConstructionSplit.outer`): the
@@ -163,7 +163,13 @@ export function constructionSplitRealizeFan(
     let admitted: IConstructionSplitRealizeFace[] | undefined;
     let derived: IAutoMovieConstructionSplitCompose.IDerived | undefined;
     if (node.compose !== undefined) {
-      const made = constructionSplitRealizeAdmit(node, body, state, snapshot, walk);
+      const made = constructionSplitRealizeAdmit(
+        node,
+        body,
+        state,
+        snapshot,
+        walk,
+      );
       if (!made.success) return fail(made.reason);
       admitted = made.value;
       const composed = constructionSplitRealizeCompose(
@@ -324,14 +330,26 @@ export function constructionSplitRealizeFan(
 
     // The children, once the host's end and seams are admitted.
     if (admitted === undefined) {
-      const made = constructionSplitRealizeAdmit(node, body, state, snapshot, walk);
+      const made = constructionSplitRealizeAdmit(
+        node,
+        body,
+        state,
+        snapshot,
+        walk,
+      );
       if (!made.success) return fail(made.reason);
       admitted = made.value;
     }
     const children: IConstructionSplitRealizeFanChildrenItem[] = [];
     for (const [c, child] of node.children.entries()) {
       const { index, surface, into, kind }: IConstructionSplitRealizeFace = admitted[c]!;
-      const read = constructionSplitRealizeRailOf(child, admitted[c]!, derived?.cuts[c], hostBasis, n);
+      const read = constructionSplitRealizeRailOf(
+        child,
+        admitted[c]!,
+        derived?.cuts[c],
+        hostBasis,
+        n,
+      );
       if (!read.success) return fail(read.reason);
       const rail: IConstructionSplitRealizeRail = read.value;
       const bandResult = fanConstructionSplitBand(
@@ -615,9 +633,7 @@ export function constructionSplitRealizeFan(
       ),
     };
     hostFace.cycles.push(
-      cut === undefined
-        ? parentCycle
-        : readSplitParentCycle(parentCycle, cut),
+      cut === undefined ? parentCycle : readSplitParentCycle(parentCycle, cut),
     );
 
     children.forEach((child: (typeof children)[number], c: number): void => {

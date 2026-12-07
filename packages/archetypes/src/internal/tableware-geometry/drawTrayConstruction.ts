@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
-
-import type { ITrayConstructionDrawResult } from "./ITrayConstructionDrawResult";
 import type { ITrayConstructionDrawModel } from "./ITrayConstructionDrawModel";
+import type { ITrayConstructionDrawResult } from "./ITrayConstructionDrawResult";
 import { TRAY_BANDS } from "./TRAY_BANDS";
 import { TRAY_MODELS } from "./TRAY_MODELS";
 import { TRAY_UNITS } from "./TRAY_UNITS";
@@ -45,13 +45,15 @@ export function drawTrayConstruction<Id extends AutoMovieArchetypeTray.Affordanc
     height: read.height!,
     mass: read.mass!,
   };
-  const builder: TrayConstructionBuilder<Id | "inside"> = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "plastic",
-    id: params.id,
-    name: kind,
-    draw: session,
-  });
+  const builder: TrayConstructionBuilder<Id | "inside"> = new AutoMovieArchetypeBuilder(
+    {
+      material: "composite",
+      acoustic: "plastic",
+      id: params.id,
+      name: kind,
+      draw: session,
+    },
+  );
   const color: string = kind === "tray" ? "#6b4a2f" : "#b08d57";
   const hx: number = d.width / 2;
   const hz: number = d.depth / 2;

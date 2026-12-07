@@ -1,4 +1,9 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieContourLoftCurves64, type IAutoMovieSplitContourLeaf64 } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieContourLoftCurves64,
+  type IAutoMovieSplitContourLeaf64,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
 import { clone as clone64 } from "../engineCurveMath64/clone";

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
-
-import type { IPassageSearchPair } from "./IPassageSearchPair";
 import type { IPassageSearchMinimum } from "./IPassageSearchMinimum";
+import type { IPassageSearchPair } from "./IPassageSearchPair";
 
 /**
  * A conflict record of a pair over an interval.

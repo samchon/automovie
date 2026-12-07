@@ -3,12 +3,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
+
+import { prepareHumanArmSwing } from "../../arm-trajectory/swing/prepareHumanArmSwing";
 import { prepareHumanBalanceCentre } from "../../balance-reading/prepareHumanBalanceCentre";
 import {
   prepareAssembleHumanPosture,
 } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanPosture } from "../../body-kinematics/prepareFitHumanPosture";
-import { prepareHumanArmSwing } from "../../arm-trajectory/swing/prepareHumanArmSwing";
 import type { IStaggerResolvedCarriage } from "./IStaggerResolvedCarriage";
 import type { IStaggerResolvedSeeds } from "./IStaggerResolvedSeeds";
 import type { IStaggerResolvedReader } from "./stagger-resolved/IStaggerResolvedReader";

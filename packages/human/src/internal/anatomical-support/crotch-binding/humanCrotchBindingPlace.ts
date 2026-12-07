@@ -1,7 +1,11 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { IAutoMovieHumanBindingLimb, IAutoMovieHumanBindingPlane, IAutoMovieHumanCrotchBinding } from "@automovie/interface";
-import { humanCrotchBindingRelease } from "./humanCrotchBindingRelease";
+import type {
+  IAutoMovieHumanBindingLimb,
+  IAutoMovieHumanBindingPlane,
+  IAutoMovieHumanCrotchBinding,
+} from "@automovie/interface";
 
+import { humanCrotchBindingRelease } from "./humanCrotchBindingRelease";
 
 /**
  * Place a thigh limb's release below the crotch, from its hip's ramp and its

@@ -1,18 +1,24 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieQuaternion, IAutoMovieSwivelArcs } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelArcs,
+} from "@automovie/interface";
+
+import type { ISwivelReadingCone } from "../kinematics/swivel-readings/ISwivelReadingCone";
+import { SWIVEL_READING_AXES } from "../kinematics/swivel-readings/SWIVEL_READING_AXES";
+import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
+import { prepareSwivelJointReading } from "../kinematics/swivel-readings/prepareSwivelJointReading";
+import { prepareSwivelReadingBounds } from "../kinematics/swivel-readings/prepareSwivelReadingBounds";
+import { prepareSwivelReadingCone } from "../kinematics/swivel-readings/prepareSwivelReadingCone";
+import { swivelReadingInterval } from "../kinematics/swivel-readings/swivelReadingInterval";
+import { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
+import { leastSinusoidSwivel } from "../swivel-arcs/leastSinusoidSwivel";
+import { scaledSinusoid } from "../swivel-arcs/scaledSinusoid";
 import type { ISwivelJoint } from "./ISwivelJoint";
 import type { ISwivelRange } from "./ISwivelRange";
 import type { ISwivelReading } from "./ISwivelReading";
 import { swivelViolated } from "./swivelViolated";
-import { SWIVEL_READING_AXES } from "../kinematics/swivel-readings/SWIVEL_READING_AXES";
-import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
-import { swivelReadingInterval } from "../kinematics/swivel-readings/swivelReadingInterval";
-import { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
-import { prepareSwivelJointReading } from "../kinematics/swivel-readings/prepareSwivelJointReading";
-import type { ISwivelReadingCone } from "../kinematics/swivel-readings/ISwivelReadingCone";
-import { prepareSwivelReadingCone } from "../kinematics/swivel-readings/prepareSwivelReadingCone";
-import { prepareSwivelReadingBounds } from "../kinematics/swivel-readings/prepareSwivelReadingBounds";
-import { leastSinusoidSwivel } from "../swivel-arcs/leastSinusoidSwivel";
-import { scaledSinusoid } from "../swivel-arcs/scaledSinusoid";
 
 export function prepareBoxLeastSwivels(
   props: ISwivelJoint,
@@ -45,9 +51,7 @@ export function prepareBoxLeastSwivels(
     );
   const readOf: (
     rotation: (swivel: number) => IAutoMovieQuaternion,
-  ) => ISwivelReading = prepareSwivelJointReading(
-    props.basis,
-  );
+  ) => ISwivelReading = prepareSwivelJointReading(props.basis);
   const coneOf: (
     reading: ISwivelReading,
   ) => ISwivelReadingCone | null =
@@ -60,10 +64,7 @@ export function prepareBoxLeastSwivels(
   }[] = [false, true].flatMap((alternate: boolean) =>
     ranges.map(({ axis, rig }: ISwivelRange) => ({
       axis,
-      bounds: prepareSwivelReadingBounds(
-        rig,
-        alternate,
-      ),
+      bounds: prepareSwivelReadingBounds(rig, alternate),
     })),
   );
   return (

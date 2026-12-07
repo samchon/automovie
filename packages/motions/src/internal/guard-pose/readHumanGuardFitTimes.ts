@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 
 /** Collect the ordered instants at which active tracks affect the guard fit. */

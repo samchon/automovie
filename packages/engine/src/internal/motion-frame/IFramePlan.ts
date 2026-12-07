@@ -1,5 +1,5 @@
-import type { FrameTarget } from "./FrameTarget";
 import type { FrameMode } from "./FrameMode";
+import type { FrameTarget } from "./FrameTarget";
 import type { IFrameBinding } from "./IFrameBinding";
 
 export interface IFramePlan<Input> {

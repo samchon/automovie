@@ -1,11 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTrace, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanTracePathTimed } from "../trace-timing/IHumanTracePathTimed";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanTrace,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
 import { humanTraceLimits } from "../trace-placement/humanTraceLimits";
+import type { IHumanTracePathTimed } from "../trace-timing/IHumanTracePathTimed";
 import { humanTracePathLayout } from "../trace-timing/humanTracePathLayout";
 import { humanTracePathLength } from "../trace-timing/humanTracePathLength";
 import { humanTracePathTime } from "../trace-timing/humanTracePathTime";
-import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * How many seconds a path takes, for sizing the phase {@link along} or a

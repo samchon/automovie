@@ -1,4 +1,9 @@
-import type { IAutoMovieContourLoft64, IAutoMoviePlanContourSlabs64Group, IAutoMoviePlanContourSlabs64Ring, IAutoMoviePreparedContourEvent64 } from "@automovie/interface";
+import type {
+  IAutoMovieContourLoft64,
+  IAutoMoviePlanContourSlabs64Group,
+  IAutoMoviePlanContourSlabs64Ring,
+  IAutoMoviePreparedContourEvent64,
+} from "@automovie/interface";
 
 export function explicitContourGroups64(
   interval: IAutoMovieContourLoft64.IInterval,

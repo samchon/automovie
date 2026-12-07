@@ -5,8 +5,8 @@ import type {
 
 import { readSurfaceFaceCoordinates } from "../mesh-sweep/readSurfaceFaceCoordinates";
 import type { IFacePoint } from "./IFacePoint";
-import { invertBilinearFace } from "./invertBilinearFace";
 import { SURFACE_CHART_NORMALIZE_BELOW } from "./SURFACE_CHART_NORMALIZE_BELOW";
+import { invertBilinearFace } from "./invertBilinearFace";
 import { withinFaceSlack } from "./withinFaceSlack";
 
 /** Map a patch-local point to its subdivision parameter in the cage. */
@@ -28,11 +28,11 @@ export function locateCagePatchParameter(
         `surface coordinate face ${face} belongs to another patch`,
       );
     const minS: number = Math.min(
-        corners[0].s,
-        corners[1].s,
-        corners[2].s,
-        corners[3].s,
-      ),
+      corners[0].s,
+      corners[1].s,
+      corners[2].s,
+      corners[3].s,
+    ),
       maxS: number = Math.max(
         corners[0].s,
         corners[1].s,

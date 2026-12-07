@@ -1,27 +1,28 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import { isHumanArmMirrorLeftFirst } from "../solver/isHumanArmMirrorLeftFirst";
+
 import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
+import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajectory/ISolved";
 import { mirrorHumanArmTrajectory } from "../mirrorHumanArmTrajectory";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../prepareHumanArmTrajectoryContext";
 import { readHumanArmFrameGrid } from "../readHumanArmFrameGrid";
-import type { IReadHumanArmTrajectoryStretch } from "./IReadHumanArmTrajectoryStretch";
+import { isHumanArmMirrorLeftFirst } from "../solver/isHumanArmMirrorLeftFirst";
 import type { IHumanArmTrajectoryStretchContext } from "./IHumanArmTrajectoryStretchContext";
 import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
 import type { IHumanArmTrajectoryStretchKnots } from "./IHumanArmTrajectoryStretchKnots";
+import type { IHumanArmTrajectoryStretchRefusal } from "./IHumanArmTrajectoryStretchRefusal";
+import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
+import type { IReadHumanArmTrajectoryStretch } from "./IReadHumanArmTrajectoryStretch";
+import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStretchAdmitted";
+import { optimiseHumanArmTrajectoryStretch } from "./optimiseHumanArmTrajectoryStretch";
 import { placeHumanArmTrajectoryKnots } from "./placeHumanArmTrajectoryKnots";
 import { prepareSnapHumanArmTrajectory } from "./prepareSnapHumanArmTrajectory";
-import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
-import { optimiseHumanArmTrajectoryStretch } from "./optimiseHumanArmTrajectoryStretch";
-import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStretchAdmitted";
 import { readHumanArmTrajectoryStretchPlayback } from "./readHumanArmTrajectoryStretchPlayback";
-import type { IHumanArmTrajectoryStretchRefusal } from "./IHumanArmTrajectoryStretchRefusal";
 import { readHumanArmTrajectoryStretchRefusal } from "./readHumanArmTrajectoryStretchRefusal";
-import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajectory/ISolved";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
-import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * One stretch of an arm trajectory solved by trajectory optimisation alone:
@@ -83,7 +84,10 @@ export function planHumanArmTrajectoryStretch(
     grid: frames,
     fine: contextOf(problem),
   };
-  const from: IHumanArmTrajectoryStretchKnots = placeHumanArmTrajectoryKnots(grid, prepareSnapHumanArmTrajectory(frames)(times));
+  const from: IHumanArmTrajectoryStretchKnots = placeHumanArmTrajectoryKnots(
+    grid,
+    prepareSnapHumanArmTrajectory(frames)(times),
+  );
   const c: IHumanArmTrajectoryModelContext = from.context;
   const span: number = c.times[c.n - 1]! - c.times[0]!;
   const seed: number[][][] = c.rest.map(
@@ -95,8 +99,15 @@ export function planHumanArmTrajectoryStretch(
         );
       }),
   );
-  const solved: IHumanArmTrajectoryStretchSolution = optimiseHumanArmTrajectoryStretch(grid, from, seed);
+  const solved: IHumanArmTrajectoryStretchSolution = optimiseHumanArmTrajectoryStretch(
+    grid,
+    from,
+    seed,
+  );
   if (isHumanArmTrajectoryStretchAdmitted(solved)) return readHumanArmTrajectoryStretchPlayback(solved);
-  const { refusal }: IHumanArmTrajectoryStretchRefusal = readHumanArmTrajectoryStretchRefusal(grid, solved);
+  const { refusal }: IHumanArmTrajectoryStretchRefusal = readHumanArmTrajectoryStretchRefusal(
+    grid,
+    solved,
+  );
   throw flip ? mirrorHumanArmRefusal(refusal) : refusal;
 }

@@ -1,9 +1,10 @@
 import * as THREE from "three";
+
+import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
-import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
 
 /**

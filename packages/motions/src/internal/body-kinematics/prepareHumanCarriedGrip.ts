@@ -23,17 +23,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
+import { humanCarriedWristCircle } from "../assisted-transitions/humanCarriedWristCircle";
 import { prepareHumanHandGoal } from "../hand-kinematics/prepareHumanHandGoal";
 import {
   prepareHumanHandMovingTarget,
 } from "../hand-kinematics/prepareHumanHandMovingTarget";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import type { ITried } from "./prepare-human-carried-grip/ITried";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { humanCarriedWristCircle } from "../assisted-transitions/humanCarriedWristCircle";
-import type { ITried } from "./prepare-human-carried-grip/ITried";
 
 /**
  * Choose a supporting hand's tangent at its held point in the bearer's anchor.

@@ -1,17 +1,16 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
+import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
+import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
+import { HAND_TOOL_DRAW_UNITS } from "./HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawAffordance } from "./HandToolDrawAffordance";
 import type { HandToolDrawBands } from "./HandToolDrawBands";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { HandToolDrawKind } from "./HandToolDrawKind";
+import type { HandToolDrawModel } from "./HandToolDrawModel";
 import type { IHandToolDrawModel } from "./IHandToolDrawModel";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
-import { HAND_TOOL_DRAW_UNITS } from "./HAND_TOOL_DRAW_UNITS";
-import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
-import type { HandToolDrawModel } from "./HandToolDrawModel";
-import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
 
 /**
  * Admit the selected tool's settings and prepare its geometry.
@@ -32,7 +31,12 @@ export function prepareHandToolDraw<
   seed?: number,
 ): IHandToolDrawPrepareResult<Kind, Id> {
   const draw: AutoMovieArchetypeDrawSession<HandToolDrawDimension> =
-    new AutoMovieArchetypeDrawSession<HandToolDrawDimension>("tool", HAND_TOOL_DRAW_UNITS, seed, params);
+    new AutoMovieArchetypeDrawSession<HandToolDrawDimension>(
+      "tool",
+      HAND_TOOL_DRAW_UNITS,
+      seed,
+      params,
+    );
   const drawn: AutoMovieArchetypeDrawSession.Dimensions<HandToolDrawBands[Kind]> = draw.dimensions(
     HAND_TOOL_DRAW_BANDS[kind],
     HAND_TOOL_DRAW_BANDS,

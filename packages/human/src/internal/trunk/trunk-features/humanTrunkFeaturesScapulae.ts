@@ -1,15 +1,20 @@
 import { AutoMovieEngineSplineCurve } from "@automovie/engine";
-import type { IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkFeatures, IAutoMovieHumanTrunkSection, IAutoMovieLoftRelief } from "@automovie/interface";
-import { humanTrunkPathsPoint } from "../trunk-paths/humanTrunkPathsPoint";
+import type {
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkFeatures,
+  IAutoMovieHumanTrunkSection,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { HUMAN_SCAPULAR_MASS_MEDIAL } from "../../chest/scapular-mass/HUMAN_SCAPULAR_MASS_MEDIAL";
 import { HUMAN_SCAPULAR_MASS_OUTER } from "../../chest/scapular-mass/HUMAN_SCAPULAR_MASS_OUTER";
-import { HUMAN_STERNAL_NOTCH_CLEARANCE } from "../../chest/sternal-notch/HUMAN_STERNAL_NOTCH_CLEARANCE";
-import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
 import { humanScapularMassCreate } from "../../chest/scapular-mass/humanScapularMassCreate";
+import { HUMAN_STERNAL_NOTCH_CLEARANCE } from "../../chest/sternal-notch/HUMAN_STERNAL_NOTCH_CLEARANCE";
+import { humanTrunkPathsPoint } from "../trunk-paths/humanTrunkPathsPoint";
+import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
+import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
 import { humanTrunkFeaturesBaseSurface } from "./humanTrunkFeaturesBaseSurface";
 import { humanTrunkFeaturesPhaseAt } from "./humanTrunkFeaturesPhaseAt";
-import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
-
 
 /**
  * The scapular masses standing on the back's envelope at the axilla's height.
@@ -50,7 +55,11 @@ export function humanTrunkFeaturesScapulae(
     width: s.width,
     span: sites.span,
     phaseOf: (z: number): number =>
-      humanTrunkFeaturesPhaseAt(controls, "back", Math.min(0.97 * s.width, Math.max(0, z))),
+      humanTrunkFeaturesPhaseAt(
+        controls,
+        "back",
+        Math.min(0.97 * s.width, Math.max(0, z)),
+      ),
     base: humanTrunkFeaturesBaseSurface(col),
     ceiling: sites.neck - HUMAN_STERNAL_NOTCH_CLEARANCE,
   });

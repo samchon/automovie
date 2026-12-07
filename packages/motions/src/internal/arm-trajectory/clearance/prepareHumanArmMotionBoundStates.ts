@@ -1,19 +1,20 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+
+import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 import type { IHumanArmViolation } from "../solver/IHumanArmViolation";
 import { createHumanArmExcess } from "../solver/createHumanArmExcess";
 import { prepareHumanArmCoordinateExcess } from "../solver/prepareHumanArmCoordinateExcess";
-import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
-import type { IHumanArmMotionBoundWaypoint } from "./IHumanArmMotionBoundWaypoint";
-import type { IHumanArmMotionBoundState } from "./IHumanArmMotionBoundState";
-import type { IHumanArmMotionBoundRead } from "./IHumanArmMotionBoundRead";
-import type { IHumanArmMotionBoundComparison } from "./IHumanArmMotionBoundComparison";
 import type { IHumanArmMotionBoundChain } from "./IHumanArmMotionBoundChain";
+import type { IHumanArmMotionBoundComparison } from "./IHumanArmMotionBoundComparison";
+import type { IHumanArmMotionBoundRead } from "./IHumanArmMotionBoundRead";
+import type { IHumanArmMotionBoundState } from "./IHumanArmMotionBoundState";
+import type { IHumanArmMotionBoundWaypoint } from "./IHumanArmMotionBoundWaypoint";
 import { readHumanArmMotionBoundMargins } from "./readHumanArmMotionBoundMargins";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * Read a configuration's validity as `prepareHumanArmTrajectoryInvalid` does,

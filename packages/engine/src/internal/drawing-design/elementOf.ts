@@ -1,4 +1,7 @@
-import type { IAutoMovieBuiltElement, IAutoMovieDrawingDesignIndex } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltElement,
+  IAutoMovieDrawingDesignIndex,
+} from "@automovie/interface";
 
 export function elementOf(
   design: IAutoMovieDrawingDesignIndex,

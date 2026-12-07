@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFitPairsPair } from "./pairs/IHumanFitPairsPair";
 import type { Props } from "./i-human-body-fit-merit-props/Props";
+import type { IHumanFitPairsPair } from "./pairs/IHumanFitPairsPair";
 
 /**
  * The merit's inputs.

@@ -23,13 +23,9 @@ export function completeBasis(
     const missing: number = 3 - present[0]! - present[1]!;
     const next: IAutoMovieVector3 = columns[(missing + 1) % 3]!;
     const after: IAutoMovieVector3 = columns[(missing + 2) % 3]!;
-    const normal: IAutoMovieVector3 = cross(
-      next,
-      after,
-    );
+    const normal: IAutoMovieVector3 = cross(next, after);
     // Parallel survivors span one direction only, like a single survivor.
-    if (length(normal) === 0)
-      return alignedBasis((missing + 1) % 3, next);
+    if (length(normal) === 0) return alignedBasis((missing + 1) % 3, next);
     const completed: IAutoMovieVector3[] =
       columns.slice() as IAutoMovieVector3[];
     completed[missing] = normalize(normal);

@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IProjectileContinuePlacedWind } from "./IProjectileContinuePlacedWind";
 import type { IProjectileContinueWindClock } from "./IProjectileContinueWindClock";
 import { PROJECTILE_CONTINUE_WIND_CLOCK } from "./PROJECTILE_CONTINUE_WIND_CLOCK";
@@ -11,5 +12,7 @@ export function placeProjectileContinueWind(wind: IProjectileContinuePlacedWind,
   const start: number = (clock?.start ?? 0) + offset;
   const read: ProjectileContinueWind = (point: IAutoMovieVector3, t: number): IAutoMovieVector3 =>
     field(point, start + t);
-  return Object.assign(read, { [PROJECTILE_CONTINUE_WIND_CLOCK]: { field, start } });
+  return Object.assign(read, {
+    [PROJECTILE_CONTINUE_WIND_CLOCK]: { field, start },
+  });
 }

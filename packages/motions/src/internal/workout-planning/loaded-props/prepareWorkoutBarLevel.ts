@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import type { IWorkoutBarLevel } from "./IWorkoutBarLevel";

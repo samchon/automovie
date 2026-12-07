@@ -1,13 +1,20 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanPerformanceAim, IAutoMovieMotionTarget } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionTarget,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { findHumanPersonSlot } from "../../action-placement/findHumanPersonSlot";
 import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";
 import { prepareHumanPerformanceWhen } from "../../human-performance-reading/prepareHumanPerformanceWhen";
-import type { HumanAimReader } from "../HumanAimReader";
 import { REACTION as HUMAN_PERCEPTION_REACTION } from "../../law/human-perception/REACTION";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
-
+import type { HumanAimReader } from "../HumanAimReader";
 import { prepareSelfAim } from "./prepareSelfAim";
 
 /**

@@ -1,7 +1,7 @@
 import type { IAutoMoviePlacedContinuity } from "@automovie/interface";
 
-import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { measureStep } from "./measureStep";
 
 /**

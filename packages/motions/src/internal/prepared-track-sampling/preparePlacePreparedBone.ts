@@ -208,7 +208,11 @@ export function preparePlacePreparedBone(
         };
       }
       const recovered: IAutoMovieVector3 =
-        AutoMovieEngineQuaternion.rotateVector(heading, { x: px, y: py, z: pz });
+        AutoMovieEngineQuaternion.rotateVector(heading, {
+          x: px,
+          y: py,
+          z: pz,
+        });
       return {
         position: {
           x: recovered.x + posture.root.x,

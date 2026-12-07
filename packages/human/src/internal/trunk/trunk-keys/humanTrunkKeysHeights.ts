@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanTrunkContext, IAutoMovieHumanTrunkKeys, IAutoMovieHumanTrunkState } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkContext,
+  IAutoMovieHumanTrunkKeys,
+  IAutoMovieHumanTrunkState,
+} from "@automovie/interface";
+
 import { HUMAN_TRUNK_LANDMARKS_FOLD_DROP } from "../trunk-landmarks/HUMAN_TRUNK_LANDMARKS_FOLD_DROP";
 
 /**

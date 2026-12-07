@@ -1,8 +1,13 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPosture, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
-import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
-import { humanArmTrajectoryGrid } from "../../arm-trajectory/humanArmTrajectoryGrid";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+} from "@automovie/interface";
 
+import { humanArmTrajectoryGrid } from "../../arm-trajectory/humanArmTrajectoryGrid";
+import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
 import type { ITypingJointKey } from "./ITypingJointKey";
 
 /**

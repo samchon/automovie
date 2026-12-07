@@ -1,10 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeCellFront } from "../../architecture/AutoMovieArchetypeCellFront";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeCellFront } from "../../architecture/AutoMovieArchetypeCellFront";
 import { CELL_FRONT_BANDS } from "./CELL_FRONT_BANDS";
 import { CELL_FRONT_ESTIMATES as ESTIMATES } from "./CELL_FRONT_ESTIMATES";
 import { CELL_FRONT_UNITS } from "./CELL_FRONT_UNITS";

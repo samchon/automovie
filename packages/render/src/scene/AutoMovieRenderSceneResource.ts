@@ -1,10 +1,11 @@
 import type * as THREE from "three";
+
 import type { IPrimaryFailure as IPrimaryFailureInternal } from "../internal/render-modes/IPrimaryFailure";
-import { releaseSceneRenderer } from "../internal/scene-assembly/releaseSceneRenderer";
 import { collectOwnedResources as collectOwnedResourcesInternal } from "../internal/scene-assembly/collectOwnedResources";
-import { createSceneSubtreeRetirement } from "../internal/scene-assembly/createSceneSubtreeRetirement";
 import { constructOwnedSceneResources } from "../internal/scene-assembly/constructOwnedSceneResources";
 import { createResourceRetirement } from "../internal/scene-assembly/createResourceRetirement";
+import { createSceneSubtreeRetirement } from "../internal/scene-assembly/createSceneSubtreeRetirement";
+import { releaseSceneRenderer } from "../internal/scene-assembly/releaseSceneRenderer";
 import { reportSceneRetirement } from "../internal/scene-assembly/reportSceneRetirement";
 
 /** Public operations for Auto Movie Scene Resource. */

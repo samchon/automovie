@@ -7,11 +7,11 @@ import type {
   IAutoMovieSolidBody,
 } from "@automovie/interface";
 
+import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
+import { snapConstructionState } from "../solid-construction/snapConstructionState";
 import { appendConstructionProfileBody } from "./appendConstructionProfileBody";
 import { constructionProfileRealizeEqual } from "./constructionProfileRealizeEqual";
 import { createConstructionProfile } from "./createConstructionProfile";
-import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
-import { snapConstructionState } from "../solid-construction/snapConstructionState";
 
 export function constructionProfileRealize(
   node: IAutoMovieConstructionProfileRealize.INode,
@@ -33,11 +33,7 @@ export function constructionProfileRealize(
     const prepared: IAutoMoviePreparedConstructionProfile.IPrepared =
       createConstructionProfile(source);
     const ends: IAutoMovieConstructionProfileBody.IEnd[] =
-      appendConstructionProfileBody(
-        body,
-        prepared,
-        tolerance,
-      );
+      appendConstructionProfileBody(body, prepared, tolerance);
     for (let index: number = snapshot.faces; index < body.faces.length; index++)
       state.faces.set(body.faces[index]!.surface.name, index);
     (state.profiles ??= []).push(prepared);

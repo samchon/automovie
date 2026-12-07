@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 
 /** Enclose the norm of a nonzero scaled direction from above. */

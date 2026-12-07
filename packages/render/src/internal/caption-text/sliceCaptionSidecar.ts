@@ -1,4 +1,7 @@
-import type { IAutoMovieCaptionEntry, IAutoMovieCaptionSidecar } from "@automovie/interface";
+import type {
+  IAutoMovieCaptionEntry,
+  IAutoMovieCaptionSidecar,
+} from "@automovie/interface";
 
 import { firstCaptionSpanEndingAfter } from "./firstCaptionSpanEndingAfter";
 
@@ -29,7 +32,10 @@ export function sliceCaptionSidecar(
   const end: number = Math.min(frameEnd, sidecar.frameCount);
   const entries: IAutoMovieCaptionEntry[] = [];
   for (
-    let index: number = firstCaptionSpanEndingAfter(sidecar.entries, frameStart);
+    let index: number = firstCaptionSpanEndingAfter(
+      sidecar.entries,
+      frameStart,
+    );
     index < sidecar.entries.length && sidecar.entries[index]!.frameStart < end;
     ++index
   ) {

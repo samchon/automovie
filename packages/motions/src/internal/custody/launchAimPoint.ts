@@ -1,5 +1,13 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieMotionPropLaunch, IAutoMovieMotionHumanCustody, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Aim spheres by their centres while keeping their prop origin in the launch record. */
 export function launchAimPoint(

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanMountOnFrameFinal } from "./IHumanMountOnFrameFinal";
 
 /**

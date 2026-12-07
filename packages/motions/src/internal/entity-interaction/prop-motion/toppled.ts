@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBowling } from "@automovie/interface";
+
 import { readToppled } from "../readToppled";
 
 /**

@@ -14,6 +14,10 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { captureHumanArmFitInput } from "../arm-targeting/captureHumanArmFitInput";
+import { sameHumanArmFitInput } from "../arm-targeting/sameHumanArmFitInput";
+import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
 import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 import {
   prepareAssembleHumanPosture,
@@ -21,24 +25,20 @@ import {
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareRefitHumanPosture } from "../body-kinematics/prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import type { TrajectoryHumanElbowPathLimb } from "../walk-tempo/TrajectoryHumanElbowPathLimb";
+import { prepareTrajectoryHumanElbowPathSeed } from "../walk-tempo/prepareTrajectoryHumanElbowPathSeed";
+import { trajectoryHumanElbowPathLaid } from "../walk-tempo/trajectoryHumanElbowPathLaid";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { ITrajectoryLimbSwivelsPrepare } from "./ITrajectoryLimbSwivelsPrepare";
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "./TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
-import type { TrajectoryHumanElbowPathLimb } from "../walk-tempo/TrajectoryHumanElbowPathLimb";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
-import { captureHumanArmFitInput } from "../arm-targeting/captureHumanArmFitInput";
-import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareTrajectoryHumanElbowPathSeed } from "../walk-tempo/prepareTrajectoryHumanElbowPathSeed";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
 } from "./prepareTrajectoryLimbSwivelKnotsBetween";
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
 } from "./prepareTrajectoryLimbSwivelKnotsRates";
-import { sameHumanArmFitInput } from "../arm-targeting/sameHumanArmFitInput";
-import { trajectoryHumanElbowPathLaid } from "../walk-tempo/trajectoryHumanElbowPathLaid";
 import { trajectorySwivelStridesAfter } from "./trajectorySwivelStridesAfter";
 
 /*

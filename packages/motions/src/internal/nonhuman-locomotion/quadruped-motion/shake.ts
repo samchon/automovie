@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
+
 import { AutoMovieMotionLegged } from "../../../legged/AutoMovieMotionLegged";
 import type { AutoMovieMotionQuadruped } from "../../../legged/AutoMovieMotionQuadruped";
 

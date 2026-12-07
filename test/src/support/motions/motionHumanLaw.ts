@@ -214,11 +214,7 @@ export namespace motionHumanLaw {
     bone: AutoMovieHumanoidBone,
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditMeasure {
-    const times: number[] = readHumanAuditSampleTimes(
-      0,
-      film.end,
-      rate,
-    );
+    const times: number[] = readHumanAuditSampleTimes(0, film.end, rate);
     const read = film.bones(subject);
     const slot: number = AutoMovieEngineBoneIndex[bone];
     function at(t: number): IAutoMovieVector3 {

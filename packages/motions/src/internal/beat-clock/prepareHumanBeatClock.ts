@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesBeats,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanBeatTimes } from "./readHumanBeatTimes";
 

@@ -1,8 +1,19 @@
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { StaggerDirection } from "../StaggerDirection";
+import type { StaggerPendulum } from "../StaggerPendulum";
+import {
+  prepareStaggerPendulumTrajectories,
+} from "../prepareStaggerPendulumTrajectories";
+import { prepareStaggerTransfer } from "../prepareStaggerTransfer";
+import {
+  prepareNearestStaggerBearing,
+} from "../stagger-nearest/prepareNearestStaggerBearing";
 import type {
   IStaggerPendulumEntry,
 } from "../stagger-pendulum-entry/IStaggerPendulumEntry";
@@ -18,19 +29,9 @@ import type {
 import type {
   IStaggerRecoveryTrajectories,
 } from "../stagger-recover/IStaggerRecoveryTrajectories";
-import type { StaggerDirection } from "../StaggerDirection";
-import type { StaggerPendulum } from "../StaggerPendulum";
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import {
-  prepareStaggerPendulumTrajectories,
-} from "../prepareStaggerPendulumTrajectories";
-import { prepareStaggerTransfer } from "../prepareStaggerTransfer";
-import {
-  prepareNearestStaggerBearing,
-} from "../stagger-nearest/prepareNearestStaggerBearing";
-import { projectStaggerVectorToFloor } from "./projectStaggerVectorToFloor";
 import { FIXED } from "./prepare-stagger-pendulum/FIXED";
 import { PASSES } from "./prepare-stagger-pendulum/PASSES";
+import { projectStaggerVectorToFloor } from "./projectStaggerVectorToFloor";
 
 /**
  * Prepare one push's pendulum on its entry's fixed geometry.
@@ -80,7 +81,9 @@ export function prepareStaggerPendulum(
       sides.flatMap((side: AutoMovieHumanSide): IAutoMovieVector3[] =>
         soles[side](state.feet[side]).map(
           (q: IAutoMovieVector3): IAutoMovieVector3 =>
-            projectStaggerVectorToFloor(AutoMovieEngineVector3.subtract(q, centre)),
+            projectStaggerVectorToFloor(
+              AutoMovieEngineVector3.subtract(q, centre),
+            ),
         ),
       ),
     );
@@ -94,7 +97,9 @@ export function prepareStaggerPendulum(
   function pressure(state: IStaggerRecoveryState): IAutoMovieVector3 {
     const last: IStaggerRecoveryPhase | undefined = state.phases.at(-1);
     return last === undefined
-      ? prepareNearestStaggerBearing(bearing(state, ["left", "right"]))(xi(state))
+      ? prepareNearestStaggerBearing(bearing(state, ["left", "right"]))(
+          xi(state),
+        )
       : last.p;
   }
   function prepareHeld({ p, s, v }: IStaggerRecoveryPhaseState): IStaggerRecoveryPhase["read"] {

@@ -1,4 +1,10 @@
-import type { IAutoMovieBuiltElement, IAutoMovieDrawingDesignIndex, IAutoMovieDrawingTriangle, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltElement,
+  IAutoMovieDrawingDesignIndex,
+  IAutoMovieDrawingTriangle,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import { transformDrawingTriangles } from "./transformDrawingTriangles";
 

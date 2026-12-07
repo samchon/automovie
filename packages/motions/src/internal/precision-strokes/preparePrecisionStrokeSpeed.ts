@@ -1,5 +1,6 @@
-import type { PrecisionStrokePoint } from "./PrecisionStrokePoint";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { PrecisionStrokePoint } from "./PrecisionStrokePoint";
 import { STEP } from "./prepare-precision-stroke-speed/STEP";
 
 /**

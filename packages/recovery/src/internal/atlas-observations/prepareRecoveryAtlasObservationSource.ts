@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoveryScalarIntervalsSelection,
 } from "@automovie/interface";
+
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
 import {
   selectRecoveryScalarIntervals,
@@ -53,11 +54,7 @@ export function prepareRecoveryAtlasObservationSource(
       (_: unknown, i: number): number => i,
     );
   const selection: IAutoMovieRecoveryScalarIntervalsSelection.IResult =
-    selectRecoveryScalarIntervals(
-      input.levelsMm,
-      order,
-      input.scalarWindowMm,
-    );
+    selectRecoveryScalarIntervals(input.levelsMm, order, input.scalarWindowMm);
   const norm: number = Math.hypot(...input.axis);
   if (norm <= 0) throw new Error("A sweep direction is required");
   const heights: number[] = input.verticesMm.map(
@@ -83,15 +80,13 @@ export function prepareRecoveryAtlasObservationSource(
     );
   const region: (
     query: IAutoMovieRecoveryEventRegion.IQuery,
-  ) => IAutoMovieRecoveryEventRegion.IResult = createRecoveryEventRegion(
-    {
-      verticesMm: input.verticesMm,
-      triangles: input.triangles,
-      canon,
-      heights,
-      incidence: input.exactCoordinateAliases ? "canonical" : "raw",
-    },
-  );
+  ) => IAutoMovieRecoveryEventRegion.IResult = createRecoveryEventRegion({
+    verticesMm: input.verticesMm,
+    triangles: input.triangles,
+    canon,
+    heights,
+    incidence: input.exactCoordinateAliases ? "canonical" : "raw",
+  });
   const index: IAutoMovieRecoveryScalarIndex.ICreateResult = createRecoveryScalarIndex(
     input.triangles,
     heights,

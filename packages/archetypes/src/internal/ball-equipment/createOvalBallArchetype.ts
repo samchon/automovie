@@ -1,12 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
+import { AutoMovieArchetypeOvalBall } from "../../sport/AutoMovieArchetypeOvalBall";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { contactsBallBuild } from "./contactsBallBuild";
 import { drawBallBuild } from "./drawBallBuild";
-
-import { AutoMovieArchetypeOvalBall } from "../../sport/AutoMovieArchetypeOvalBall";
 
 /** A rugby or American football with a longitudinal axis and centre grip. */
 export function createOvalBallArchetype(

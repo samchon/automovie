@@ -4,15 +4,15 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { TrajectoryHumanLegsSeeded } from "../rider-placement/mount-transfers/TrajectoryHumanLegsSeeded";
-import { trajectoryHumanLegs } from "../limb-swivel/trajectoryHumanLegs";
 import { prepareSitHandMeet } from "../body-kinematics/prepareSitHandMeet";
+import { trajectoryHumanLegs } from "../limb-swivel/trajectoryHumanLegs";
+import { SIDES } from "../reference-frames/SIDES";
+import type { TrajectoryHumanLegsSeeded } from "../rider-placement/mount-transfers/TrajectoryHumanLegsSeeded";
+import type { IBraced } from "./prepare-sit-hand-spans/IBraced";
+import type { IHand as ISitHandSpansHand } from "./sit-hand-spans/IHand";
 import type { IProps as ISitHandSpansProps } from "./sit-hand-spans/IProps";
 import type { ISpans as ISitHandSpansSpans } from "./sit-hand-spans/ISpans";
-import type { IHand as ISitHandSpansHand } from "./sit-hand-spans/IHand";
 import { prepareProgress } from "./sit-hand-spans/prepareProgress";
-import type { IBraced } from "./prepare-sit-hand-spans/IBraced";
-import { SIDES } from "../reference-frames/SIDES";
 
 /**
  * Prepare a sit's legs, planned once over it (`trajectoryHumanLegs`: every reader of its

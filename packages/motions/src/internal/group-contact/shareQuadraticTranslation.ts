@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
+
 import { HUMAN_BEARING_AXES } from "./HUMAN_BEARING_AXES";
-import { dyadicUnits } from "./dyadicUnits";
 import { HUMAN_BEARING_BINARY64_GRID_POWER } from "./HUMAN_BEARING_BINARY64_GRID_POWER";
+import { dyadicUnits } from "./dyadicUnits";
 
 /** Compare the nonconstant powers of two affine or quadratic cells. */
 export function shareQuadraticTranslation(own: IAutoMovieMotionHumanPreparedPosture.IRigidTranslationCell, theirs: IAutoMovieMotionHumanPreparedPosture.IRigidTranslationCell): boolean {

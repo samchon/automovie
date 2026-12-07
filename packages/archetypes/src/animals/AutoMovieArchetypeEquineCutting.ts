@@ -1,7 +1,6 @@
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
-import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
-
 import { planEquineCuttingArchetype } from "../internal/equine-body-placement/planEquineCuttingArchetype";
+import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /**
  * A cutting horse's trajectory from the cow it works: the horse mirrors the cow's

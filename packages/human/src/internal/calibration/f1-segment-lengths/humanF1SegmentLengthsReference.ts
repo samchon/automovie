@@ -1,11 +1,11 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { IAutoMovieHumanF1SegmentLengths } from "@automovie/interface";
-import { HUMAN_F1_FINGERS } from "../f1-segment-lengths-data/HUMAN_F1_FINGERS";
-import { HUMAN_F1_PLACING_POINTS } from "../../native-body/f1-placing/HUMAN_F1_PLACING_POINTS";
-import { humanF1SegmentLengthsAxes } from "./humanF1SegmentLengthsAxes";
-import { HUMAN_F1_PLACING_CHAIN } from "../../native-body/f1-placing/HUMAN_F1_PLACING_CHAIN";
-import { humanF1CentresJoint } from "../../native-body/f1-centres/humanF1CentresJoint";
 
+import { humanF1CentresJoint } from "../../native-body/f1-centres/humanF1CentresJoint";
+import { HUMAN_F1_PLACING_CHAIN } from "../../native-body/f1-placing/HUMAN_F1_PLACING_CHAIN";
+import { HUMAN_F1_PLACING_POINTS } from "../../native-body/f1-placing/HUMAN_F1_PLACING_POINTS";
+import { HUMAN_F1_FINGERS } from "../f1-segment-lengths-data/HUMAN_F1_FINGERS";
+import { humanF1SegmentLengthsAxes } from "./humanF1SegmentLengthsAxes";
 
 /**
  * f1's own lengths, read from her chain and datums.

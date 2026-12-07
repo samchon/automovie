@@ -1,7 +1,7 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import type { IPoseFrameTables } from "./IPoseFrameTables";
 import type { IPoseFrameNode } from "./IPoseFrameNode";
+import type { IPoseFrameTables } from "./IPoseFrameTables";
 
 /** Pack tables from nodes supplied in depth-first pre-order. */
 export function preparePoseFrameTables(

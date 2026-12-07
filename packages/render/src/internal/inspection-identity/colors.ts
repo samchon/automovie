@@ -1,4 +1,5 @@
 import type { IAutoMovieInspectionColorAssignment } from "@automovie/interface";
+
 import { list } from "./list";
 
 /**

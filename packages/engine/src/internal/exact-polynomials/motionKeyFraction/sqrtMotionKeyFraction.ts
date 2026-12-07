@@ -13,10 +13,7 @@ export function sqrtMotionKeyFraction(a: IMotionKeyFraction, direction: -1 | 0 |
   if (a.numerator === 0n) return 0;
   const grid: number = Math.max(-1074, Math.floor(exponent(a) / 2) - 52);
   if (grid > 971) return direction < 0 ? Number.MAX_VALUE : Infinity;
-  const { numerator, denominator }: IMotionKeyFraction = onGrid(
-    a,
-    2 * grid,
-  );
+  const { numerator, denominator }: IMotionKeyFraction = onGrid(a, 2 * grid);
   let mantissa: bigint = integerSqrt(numerator / denominator);
   if (direction > 0 && mantissa * mantissa * denominator < numerator)
     ++mantissa;

@@ -4,11 +4,12 @@ import type {
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { Show } from "./Show";
 import { prepareHumanDisplayBatch } from "./prepareHumanDisplayBatch";
 import { prepareHumanDisplayInstants } from "./prepareHumanDisplayInstants";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * What a performance is read by: a person's pose, posture and bones, a prop's

@@ -1,4 +1,5 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
+
 import { normalsOf } from "./normalsOf";
 
 export function meshOf(

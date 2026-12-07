@@ -1,4 +1,13 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieHumanLimbReference, IAutoMovieMotionHumanPrehension } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbReference,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrehension,
+} from "@automovie/interface";
+
 import type { preparePrehensionShape } from "../prehension/preparePrehensionShape";
 
 /**

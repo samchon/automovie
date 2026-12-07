@@ -1,8 +1,22 @@
-import { AutoMovieEngineCurve, AutoMovieEngineNativeCoordinate, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanHeadNeckBaseTrial, IAutoMovieHumanHeadNeckCurves, IAutoMovieHumanHeadNeckScalars, IAutoMovieNativeCoordinate, IAutoMovieViewOutline, IAutoMovieViewPart, IAutoMovieViewSection } from "@automovie/interface";
-import { humanHeadNeckBaseTrialPrepareNative } from "./humanHeadNeckBaseTrialPrepareNative";
-import { humanHeadNeckScalarsHeight } from "../head-neck-scalars/humanHeadNeckScalarsHeight";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineNativeCoordinate,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadNeckBaseTrial,
+  IAutoMovieHumanHeadNeckCurves,
+  IAutoMovieHumanHeadNeckScalars,
+  IAutoMovieNativeCoordinate,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
 
+import { humanHeadNeckScalarsHeight } from "../head-neck-scalars/humanHeadNeckScalarsHeight";
+import { humanHeadNeckBaseTrialPrepareNative } from "./humanHeadNeckBaseTrialPrepareNative";
 
 /**
  * ISO 8559-1 3.1.7 identifies an anterior trapezius border, not a fixed

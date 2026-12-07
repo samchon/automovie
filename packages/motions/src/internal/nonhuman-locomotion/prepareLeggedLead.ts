@@ -1,5 +1,9 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionLegged, IAutoMovieMotionTrajectory } from "@automovie/interface";
+import type {
+  IAutoMovieMotionLegged,
+  IAutoMovieMotionTrajectory,
+} from "@automovie/interface";
+
 import type { ILeggedLeadRegion } from "./leggedLead-operations/ILeggedLeadRegion";
 import { readLeggedLeadRegions } from "./leggedLead-operations/readLeggedLeadRegions";
 

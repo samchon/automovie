@@ -1,5 +1,6 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { ZERO } from "../../../reference-frames/ZERO";
 import type { ISlideTranslation } from "./ISlideTranslation";
 import type { ISlideTurn } from "./ISlideTurn";

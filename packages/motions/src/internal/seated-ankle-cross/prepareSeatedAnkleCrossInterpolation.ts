@@ -35,5 +35,8 @@ export function prepareSeatedAnkleCrossInterpolation(
   }
   const hip = between(a.hip, b.hip);
   const knee = between(a.knee, b.knee);
-  return (t: number): ISeatedAnkleCrossLegPose => ({ hip: hip(t), knee: knee(t) });
+  return (t: number): ISeatedAnkleCrossLegPose => ({
+    hip: hip(t),
+    knee: knee(t),
+  });
 }

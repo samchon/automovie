@@ -1,10 +1,19 @@
-import type { IAutoMovieAdvancePhysicalBalance, IAutoMovieFootfallPattern, IAutoMoviePhysicalRecoveryState, IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform, IAutoMovieStepPlanner, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAdvancePhysicalBalance,
+  IAutoMovieFootfallPattern,
+  IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieRigidTransform,
+  IAutoMovieStepPlanner,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalRecoverySupportGoals } from "../../physics/AutoMovieEnginePhysicalRecoverySupportGoals";
-import { add, subtract } from "../vectors/vector3";
 import { physicalRecoverySwing } from "../physical-recovery-steps/physicalRecoverySwing";
 import { preparePhysicalRecoveryLimbSwing } from "../physical-recovery-steps/preparePhysicalRecoveryLimbSwing";
-import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { prepareSamplePhysicalRecoveryGoal } from "../physical-recovery-steps/prepareSamplePhysicalRecoveryGoal";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { add, subtract } from "../vectors/vector3";
 import type { IPhysicalRecoverySupportGoalsRecovered } from "./IPhysicalRecoverySupportGoalsRecovered";
 
 export function preparePhysicalRecoverySupportGoalsCompute(

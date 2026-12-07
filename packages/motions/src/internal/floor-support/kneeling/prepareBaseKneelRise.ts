@@ -1,38 +1,39 @@
-import { HALF_KNEEL_DESCENT_TRACK } from "./HALF_KNEEL_DESCENT_TRACK";
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedTrack,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPosture,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieMotionHumanPreparedPosture,
-  IAutoMovieMotionHumanActionPlan,
-} from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
-  AutoMovieMotionHumanPosture,
-} from "../../../posture/AutoMovieMotionHumanPosture";
-import { readFloorEntryPosture } from "../readFloorEntryPosture";
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
   AutoMovieMotionHumanEvaluator,
 } from "../../../perform/AutoMovieMotionHumanEvaluator";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieMotionHumanPosture,
+} from "../../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { prepareEnteredDescent } from "./prepareEnteredDescent";
-import { findSupport } from "./findSupport";
-import { unavailable } from "./unavailable";
+import { readFloorEntryPosture } from "../readFloorEntryPosture";
 import { ENTRY_BONES } from "./ENTRY_BONES";
+import { HALF_KNEEL_DESCENT_TRACK } from "./HALF_KNEEL_DESCENT_TRACK";
+import { findSupport } from "./findSupport";
+import { prepareEnteredDescent } from "./prepareEnteredDescent";
+import { unavailable } from "./unavailable";
 
 /** Reverse the fitted half-kneel phases from the displayed entry. */
 export function prepareBaseKneelRise<Instant extends string>(

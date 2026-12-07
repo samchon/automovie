@@ -1,5 +1,14 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import { IAutoMovieResolvedBones, type IAutoMovieVector3, type AutoMovieHumanoidRegion, type IAutoMovieResolvedBone } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import {
+  IAutoMovieResolvedBones,
+  type AutoMovieHumanoidRegion,
+  type IAutoMovieResolvedBone,
+  type IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IRegions } from "./IRegions";
 

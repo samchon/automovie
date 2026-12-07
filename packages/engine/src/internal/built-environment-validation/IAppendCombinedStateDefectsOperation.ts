@@ -1,4 +1,7 @@
-import type { IAutoMovieBuiltConnector, IAutoMovieBuiltOpening } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltConnector,
+  IAutoMovieBuiltOpening,
+} from "@automovie/interface";
 
 import type { IAppendCombinedStateDefectsOperationState } from "./IAppendCombinedStateDefectsOperationState";
 

@@ -1,5 +1,6 @@
-import type { IPreparedCrawlFootPlacement } from "./IPreparedCrawlFootPlacement";
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import type { IPreparedCrawlFootPlacement } from "./IPreparedCrawlFootPlacement";
 import { prepareHumanFootAt } from "./prepareHumanFootAt";
 
 /**

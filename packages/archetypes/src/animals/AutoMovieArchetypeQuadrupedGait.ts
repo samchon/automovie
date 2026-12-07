@@ -1,13 +1,13 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
+
+import { ofQuadrupedGaitArchetype } from "../internal/quadruped-gait/ofQuadrupedGaitArchetype";
+import { phaseQuadrupedGaitArchetype } from "../internal/quadruped-gait/phaseQuadrupedGaitArchetype";
+import { prepareTimingQuadrupedGaitArchetype } from "../internal/quadruped-gait/prepareTimingQuadrupedGaitArchetype";
+import { rangeQuadrupedGaitArchetype } from "../internal/quadruped-gait/rangeQuadrupedGaitArchetype";
+import { scaleQuadrupedGaitArchetype } from "../internal/quadruped-gait/scaleQuadrupedGaitArchetype";
+import { timingQuadrupedGaitArchetype } from "../internal/quadruped-gait/timingQuadrupedGaitArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { ofQuadrupedGaitArchetype } from "../internal/quadruped-gait/ofQuadrupedGaitArchetype";
-import { scaleQuadrupedGaitArchetype } from "../internal/quadruped-gait/scaleQuadrupedGaitArchetype";
-import { rangeQuadrupedGaitArchetype } from "../internal/quadruped-gait/rangeQuadrupedGaitArchetype";
-import { timingQuadrupedGaitArchetype } from "../internal/quadruped-gait/timingQuadrupedGaitArchetype";
-import { phaseQuadrupedGaitArchetype } from "../internal/quadruped-gait/phaseQuadrupedGaitArchetype";
-
-import { prepareTimingQuadrupedGaitArchetype } from "../internal/quadruped-gait/prepareTimingQuadrupedGaitArchetype";
 
 /**
  * Reads stride periods, stance fractions and touchdown phases from species

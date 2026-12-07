@@ -1,24 +1,42 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionClock, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanClimbStairsFlight, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanLean, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanTrunk, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareSwungArms } from "../../carrier-support/prepareSwungArms";
-import type { IHumanFramePrepared } from "../IHumanFramePrepared";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanClimbStairsFlight,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanLean,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanTrunk,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFrame } from "../../floor-support/crawl/prepareHumanFrame";
 import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
-import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
-import { humanBaseStill } from "../../stance-preparation/humanBaseStill";
-import { motionClock } from "../../phase-clock/motionClock";
-import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePivot } from "../../trunk-pose/prepareHumanTrunkPosePivot";
+import { on as humanSupportCarryOn } from "../../carrier-support/human-support-carry/on";
+import { prepareSwungArms } from "../../carrier-support/prepareSwungArms";
+import { prepareHumanFrame } from "../../floor-support/crawl/prepareHumanFrame";
 import type { IStandFootprints } from "../../foot-support/IStandFootprints";
+import { standFootprints } from "../../foot-support/standFootprints";
 import { WALK_LEAN } from "../../locomotion/WALK_LEAN";
 import { prepareStandRoot } from "../../locomotion/prepareStandRoot";
-import { standFootprints } from "../../foot-support/standFootprints";
+import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { motionClock } from "../../phase-clock/motionClock";
+import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
+import { humanBaseStill } from "../../stance-preparation/humanBaseStill";
+import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePivot } from "../../trunk-pose/prepareHumanTrunkPosePivot";
 import { CLIMB_STAIRS_BOUNDS_EDGE_MARGIN } from "../CLIMB_STAIRS_BOUNDS_EDGE_MARGIN";
 import { type IClimbStairsPrintsEntry } from "../IClimbStairsPrintsEntry";
 import { type IClimbStairsPrintsPrints } from "../IClimbStairsPrintsPrints";
 import { type IClimbStairsPrintsStep } from "../IClimbStairsPrintsStep";
 import { type IClimbStairsToesFrame } from "../IClimbStairsToesFrame";
+import type { IHumanFramePrepared } from "../IHumanFramePrepared";
 import { climbStairsCarryBoarded } from "../climbStairsCarryBoarded";
 import { climbStairsPlants } from "../climbStairsPlants";
 import { climbStairsPrintsSchedule } from "../climbStairsPrintsSchedule";
@@ -33,14 +51,13 @@ import { prepareClimbStairsRocker } from "../prepareClimbStairsRocker";
 import { prepareClimbStairsSwing } from "../prepareClimbStairsSwing";
 import { prepareClimbStairsToes } from "../prepareClimbStairsToes";
 import { prepareClimbStairsWeight } from "../prepareClimbStairsWeight";
-import { on as humanSupportCarryOn } from "../../carrier-support/human-support-carry/on";
-import type { IClimbStairsStepValues } from "./IClimbStairsStepValues";
-import type { IClimbStairsFrame } from "./IClimbStairsFrame";
-import type { IClimbStairsSchedule } from "./IClimbStairsSchedule";
-import { scheduleClimbStairs } from "./scheduleClimbStairs";
-import type { IClimbStairsLegStep } from "./IClimbStairsLegStep";
 import type { ClimbStairsLeg } from "./ClimbStairsLeg";
+import type { IClimbStairsFrame } from "./IClimbStairsFrame";
+import type { IClimbStairsLegStep } from "./IClimbStairsLegStep";
+import type { IClimbStairsSchedule } from "./IClimbStairsSchedule";
+import type { IClimbStairsStepValues } from "./IClimbStairsStepValues";
 import { prepareClimbStairsLeg } from "./prepareClimbStairsLeg";
+import { scheduleClimbStairs } from "./scheduleClimbStairs";
 
 /**
  * The climb's plan over the act's duration.

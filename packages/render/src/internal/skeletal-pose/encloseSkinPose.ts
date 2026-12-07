@@ -1,14 +1,14 @@
 import type * as THREE from "three";
 
-import { computeSkinPoseEnvelope } from "./computeSkinPoseEnvelope";
-import { isNonzeroInfluence } from "./isNonzeroInfluence";
 import type { ISkinPose } from "./ISkinPose";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import type { ISkinPoseSkin } from "./ISkinPoseSkin";
+import type { SkinPoseAttribute } from "./SkinPoseAttribute";
+import { computeSkinPoseEnvelope } from "./computeSkinPoseEnvelope";
+import { isNonzeroInfluence } from "./isNonzeroInfluence";
 import { prepareSkinPoseSkin } from "./prepareSkinPoseSkin";
 import { readSkinAttributeVersion } from "./readSkinAttributeVersion";
 import { refreshSkinPosePalette } from "./refreshSkinPosePalette";
-import type { SkinPoseAttribute } from "./SkinPoseAttribute";
 
 /**
  * Write a safe posed sphere from the joints alone, without the vertices;

@@ -1,13 +1,13 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import type { IHumanF1SegmentLengthsAxesResult } from "./IHumanF1SegmentLengthsAxesResult";
-import { HUMAN_F1_PLACING_DIRECTIONS } from "../../native-body/f1-placing/HUMAN_F1_PLACING_DIRECTIONS";
-import { HUMAN_F1_PLACING_POINTS } from "../../native-body/f1-placing/HUMAN_F1_PLACING_POINTS";
+
 import { humanSegmentFramePerpendicular } from "../../kinematics/segment-frame/humanSegmentFramePerpendicular";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-import { HUMAN_F1_PLACING_CHAIN } from "../../native-body/f1-placing/HUMAN_F1_PLACING_CHAIN";
 import { humanF1CentresJoint } from "../../native-body/f1-centres/humanF1CentresJoint";
-
+import { HUMAN_F1_PLACING_CHAIN } from "../../native-body/f1-placing/HUMAN_F1_PLACING_CHAIN";
+import { HUMAN_F1_PLACING_DIRECTIONS } from "../../native-body/f1-placing/HUMAN_F1_PLACING_DIRECTIONS";
+import { HUMAN_F1_PLACING_POINTS } from "../../native-body/f1-placing/HUMAN_F1_PLACING_POINTS";
+import type { IHumanF1SegmentLengthsAxesResult } from "./IHumanF1SegmentLengthsAxesResult";
 
 /**
  * The hand's and the foot's axes in their own frames: the hand along the wrist centre's line to the middle finger's first joint, across

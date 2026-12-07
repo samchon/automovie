@@ -12,11 +12,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { namedFacts } from "../archetypes/namedFacts";
+import { nclose } from "../numeric/nclose";
 import { patternFixturePattern as pattern } from "./patternFixturePattern";
 import { patternFixtureRectangle as rectangle } from "./patternFixtureRectangle";
 import { patternFixtureZone as zone } from "./patternFixtureZone";
-import { namedFacts } from "../archetypes/namedFacts";
-import { nclose } from "../numeric/nclose";
 
 /** Original texture scenarios 6 and 7, using the caller's independent UV oracle. */
 export function assertPatternTextureBookMatch(

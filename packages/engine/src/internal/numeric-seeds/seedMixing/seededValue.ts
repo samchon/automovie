@@ -8,8 +8,7 @@ import { mixSeed } from "./mixSeed";
  */
 export function seededValue(...values: number[]): number {
   let state: number = 0x9e3779b9;
-  for (const value of values)
-    state = mixSeed(value, state);
+  for (const value of values) state = mixSeed(value, state);
   state = (state + 0x6d2b79f5) >>> 0;
   let output: number = state;
   output = Math.imul(output ^ (output >>> 15), output | 1);

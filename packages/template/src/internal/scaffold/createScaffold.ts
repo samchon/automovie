@@ -2,11 +2,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { IAutoMovieTemplateScaffoldProps } from "../../scaffold/IAutoMovieTemplateScaffoldProps";
+import { SCAFFOLD_PACKAGE_ROOT } from "./SCAFFOLD_PACKAGE_ROOT";
 import { assertScaffoldProjectName } from "./assertScaffoldProjectName";
 import { listFiles } from "./listFiles";
 import { removeMarkdownReferences } from "./removeMarkdownReferences";
 import { renderScaffoldWorkspace } from "./renderScaffoldWorkspace";
-import { SCAFFOLD_PACKAGE_ROOT } from "./SCAFFOLD_PACKAGE_ROOT";
 import { sharedSkillPath } from "./sharedSkillPath";
 
 /** Assemble the shipped scaffold texts for the requested installation. */
@@ -35,7 +35,11 @@ export function createScaffold(
 
   if (props.kind !== "workspace-production")
     readLayer(packageRoot, "instructions", add);
-  readLayer(packageRoot, props.kind === "workspace" ? "workspace" : "production", add);
+  readLayer(
+    packageRoot,
+    props.kind === "workspace" ? "workspace" : "production",
+    add,
+  );
   if (props.kind !== "workspace-production")
     add(
       "pnpm-workspace.yaml",

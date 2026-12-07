@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
@@ -20,10 +23,7 @@ export function solidRailSolveSection(
     const j: IAutoMovieSolidSurface.IJet | null =
       solidDomainJet(surface, x[0], x[1]);
     if (j === null) return null;
-    const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-      j.p,
-      from,
-    );
+    const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, from);
     const f1: number = AutoMovieEngineSolidVector.dot(r, m);
     const f2: number = AutoMovieEngineSolidVector.dot(r, r) - width * width;
     const done: boolean =
@@ -44,8 +44,7 @@ export function solidRailSolveSection(
       trial++ < 20
     )
       k /= 2;
-    if (!solidDomainContains(surface, x[0] + k * dx[0]))
-      return null;
+    if (!solidDomainContains(surface, x[0] + k * dx[0])) return null;
     x = [x[0] + k * dx[0], x[1] + k * dx[1]];
     if (done) return x;
   }

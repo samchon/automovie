@@ -12,6 +12,9 @@ export function humanSegmentFrameRelative(
 ): IAutoMovieHumanSegmentFrame.IRelativeResult {
   return {
     offset: humanSegmentFrameToLocal(parent, child.origin),
-    rotation: humanSegmentFrameMultiply(humanSegmentFrameTranspose(humanSegmentFrameMatrix(parent)), humanSegmentFrameMatrix(child)),
+    rotation: humanSegmentFrameMultiply(
+      humanSegmentFrameTranspose(humanSegmentFrameMatrix(parent)),
+      humanSegmentFrameMatrix(child),
+    ),
   };
 }

@@ -1,23 +1,44 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWeapon, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanLimb, AutoMovieHumanSide, IAutoMovieMotionHumanEffector, IAutoMovieVector3, IAutoMovieMotionHumanDefault, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanVariation, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionEvent, IAutoMovieRigidTransform, IAutoMovieMotionHumanStrikingRecord, IAutoMovieMotionWeaponContact, IAutoMovieMotionHumanPreparedWeapon } from "@automovie/interface";
-import { humanWeaponGirthArmRadii } from "../weapon-contact/humanWeaponGirthArmRadii";
-import { humanWeaponGirthLegRadii } from "../weapon-contact/humanWeaponGirthLegRadii";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedWeapon,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanStrikingRecord,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionHumanWeapon,
+  IAutoMovieMotionWeaponContact,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanWeaponStrikeTracking } from "../reference-frames/prepareHumanWeaponStrikeTracking";
-
-import { headed } from "./headed";
-import { carries } from "./carries";
-import { STRAIGHT } from "./STRAIGHT";
-import { trackingRefusal } from "./trackingRefusal";
-import { landing } from "./landing";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { IDENTITY } from "../reference-frames/IDENTITY";
+import { prepareHumanWeaponStrikeTracking } from "../reference-frames/prepareHumanWeaponStrikeTracking";
+import { humanWeaponGirthArmRadii } from "../weapon-contact/humanWeaponGirthArmRadii";
+import { humanWeaponGirthLegRadii } from "../weapon-contact/humanWeaponGirthLegRadii";
 import { ENDS } from "./ENDS";
+import { STRAIGHT } from "./STRAIGHT";
+import { carries } from "./carries";
+import { headed } from "./headed";
+import { landing } from "./landing";
+import { trackingRefusal } from "./trackingRefusal";
 import { weaponOffer } from "./weaponOffer";
 
 /**

@@ -1,15 +1,22 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPreparedPart, IAutoMovieVector3, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-
-import type { IImmersionEntry as IPrepareHumanFlightWaterImmersionImmersionEntry } from "./IImmersionEntry";
-import type { IImmersionClock as IPrepareHumanFlightWaterImmersionImmersionClock } from "./IImmersionClock";
-import type { IWristProfile as IPrepareHumanFlightWaterImmersionWristProfile } from "./IWristProfile";
 import type { IFootProfile as IPrepareHumanFlightWaterImmersionFootProfile } from "./IFootProfile";
-import { wristGap as prepareHumanFlightWaterImmersionWristGap } from "./wristGap";
+import type { IImmersionClock as IPrepareHumanFlightWaterImmersionImmersionClock } from "./IImmersionClock";
+import type { IImmersionEntry as IPrepareHumanFlightWaterImmersionImmersionEntry } from "./IImmersionEntry";
+import type { IWristProfile as IPrepareHumanFlightWaterImmersionWristProfile } from "./IWristProfile";
 import { fixedShape as prepareHumanFlightWaterImmersionFixedShape } from "./fixedShape";
+import { wristGap as prepareHumanFlightWaterImmersionWristGap } from "./wristGap";
 
 /** Prepare the part that carries a body from water entry to its stop. */
 export function prepareImmersion(
@@ -33,13 +40,19 @@ export function prepareImmersion(
 
   const gap: number = profile.lead === "foot"
     ? profile.highestGap
-    : prepareHumanFlightWaterImmersionWristGap(entry.posture, profile.markers, profile.wristHeight);
+    : prepareHumanFlightWaterImmersionWristGap(
+        entry.posture,
+        profile.markers,
+        profile.wristHeight,
+      );
   const duration: number = stop - time;
   const clearance: number = gap + AutoMovieEngineFilmTolerance.SITE;
   least("immersion duration", duration, (2 * clearance) / -velocity.y, "s");
 
   const posture: IAutoMovieMotionHumanPosture =
-    profile.lead === "foot" ? entry.posture : prepareHumanFlightWaterImmersionFixedShape(entry.posture);
+    profile.lead === "foot"
+      ? entry.posture
+      : prepareHumanFlightWaterImmersionFixedShape(entry.posture);
   const rootFromHips: IAutoMovieVector3 = profile.lead === "foot"
     ? profile.rootFromHips
     : AutoMovieEngineVector3.subtract(posture.root, hips);

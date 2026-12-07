@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
+import type { IOpened } from "./IOpened";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportWindowsKey } from "./ISupportWindowsKey";
 import type { SupportWindowsContextField as ContextField } from "./SupportWindowsContextField";
 import type { SupportWindowsObserve } from "./SupportWindowsObserve";
 import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
-import type { IOpened } from "./IOpened";
 
 /**
  * Windows on the target's actual support frame.

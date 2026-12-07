@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createHoseLineArchetype } from "../internal/handheld-accessories/createHoseLineArchetype";
 
 /** Public operations for Auto Movie Archetype Hose Line. */

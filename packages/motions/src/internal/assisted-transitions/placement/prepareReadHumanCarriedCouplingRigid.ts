@@ -16,18 +16,18 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import type { IHumanCarriedCouplingRigidRead } from "./IHumanCarriedCouplingRigidRead";
-import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
-import { prepareHumanCarriedCouplingPoseRegion } from "./prepareHumanCarriedCouplingPoseRegion";
 import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
-import type {
-  Region,
-} from "./prepare-read-human-carried-coupling-rigid/Region";
-import type { IHold } from "./prepare-read-human-carried-coupling-rigid/IHold";
+import type { IHumanCarriedCouplingRigidRead } from "./IHumanCarriedCouplingRigidRead";
 import type {
   IDirection,
 } from "./prepare-read-human-carried-coupling-rigid/IDirection";
+import type { IHold } from "./prepare-read-human-carried-coupling-rigid/IHold";
+import type {
+  Region,
+} from "./prepare-read-human-carried-coupling-rigid/Region";
 import { mirrored } from "./prepare-read-human-carried-coupling-rigid/mirrored";
+import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
+import { prepareHumanCarriedCouplingPoseRegion } from "./prepareHumanCarriedCouplingPoseRegion";
 
 /**
  * Place the borne key posture's resting region on the bearer's and fit its

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSeated } from "@automovie/interface";
 
-import type { IPopliteal as ISeatedPopliteal } from "./IPopliteal";
 import { ratio as seatedRatio } from "../seated-2/ratio";
+import type { IPopliteal as ISeatedPopliteal } from "./IPopliteal";
 import { RATIO as SEATED_RATIO } from "./RATIO";
 
 /**

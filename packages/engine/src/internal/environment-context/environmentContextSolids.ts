@@ -1,4 +1,8 @@
-import { IAutoMovieContextOccluder, IAutoMovieEnvironmentContext, type IAutoMovieAnalysisSolid } from "@automovie/interface";
+import {
+  IAutoMovieContextOccluder,
+  IAutoMovieEnvironmentContext,
+  type IAutoMovieAnalysisSolid,
+} from "@automovie/interface";
 
 export function environmentContextSolids(
   context: IAutoMovieEnvironmentContext,

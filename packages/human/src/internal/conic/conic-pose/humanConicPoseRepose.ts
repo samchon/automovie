@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanConicLoft, IAutoMovieHumanConicPose } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicPose,
+} from "@automovie/interface";
 
 import { humanConicPoseHalves } from "./humanConicPoseHalves";
 import { humanConicPoseMap } from "./humanConicPoseMap";
@@ -21,13 +25,25 @@ import { humanConicPoseTwist } from "./humanConicPoseTwist";
  * the turn before it, and refuses a bone shortened by more than that span.
  */
 export function humanConicPoseRepose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: IAutoMovieHumanConicPose.ReposeCarried, stations: "pose" | "material" = "pose", stiff?: (run: number) => boolean): IAutoMovieHumanConicPose.IReposeResult {
-  const posed: number[] = humanConicPoseHalves(family.centres, family.halves, centres);
+  const posed: number[] = humanConicPoseHalves(
+    family.centres,
+    family.halves,
+    centres,
+  );
   const station: ((station: number) => number) | null = centres.length < 3 || stations === "material"
     ? null
-    : humanConicPoseMap(humanConicPosePath(family.centres, family.halves), humanConicPosePath(centres, posed));
+    : humanConicPoseMap(
+        humanConicPosePath(family.centres, family.halves),
+        humanConicPosePath(centres, posed),
+      );
   const twisted: IAutoMovieHumanConicLoft.IRoll | undefined = centres.length < 3
     ? undefined
-    : humanConicPoseTwist(family, { centres, halves: posed, up }, carried, stiff);
+    : humanConicPoseTwist(
+        family,
+        { centres, halves: posed, up },
+        carried,
+        stiff,
+      );
   if (twisted !== undefined && family.roll !== undefined) throw new Error("pose: " + family.name + " rolls its chart and its joints twist");
   function tip(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
     return (end === null || station === null

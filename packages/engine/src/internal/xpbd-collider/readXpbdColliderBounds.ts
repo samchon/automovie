@@ -6,8 +6,8 @@ import type {
 
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import { boundRotatedPhysicalBox } from "../physical-bounds/boundRotatedPhysicalBox";
-import { add as addVector3 } from "../vectors/vector3/add";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { add as addVector3 } from "../vectors/vector3/add";
 
 /** Bound the collider's local box at its current shape frame. */
 export function readXpbdColliderBounds(

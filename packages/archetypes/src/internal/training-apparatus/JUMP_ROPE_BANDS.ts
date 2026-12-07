@@ -16,5 +16,11 @@ export const JUMP_ROPE_BANDS: Readonly<
     0.875 * AutoMovieArchetypeUnits.INCH,
     JUMP_ROPE_ROGUE_SOURCE,
   ),
-  mass: AutoMovieArchetypeBand.of("kg", 0.1, 0.3, "the Rogue pages read give no weight", true),
+  mass: AutoMovieArchetypeBand.of(
+    "kg",
+    0.1,
+    0.3,
+    "the Rogue pages read give no weight",
+    true,
+  ),
 };

@@ -1,8 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieRigidTransform, IAutoMovieMotionHumanSupportCarry, AutoMovieMotionHumanChannel } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { OnContext } from "./OnContext";
-import { prepareOf as humanSupportCarryPrepareOf } from "./prepareOf";
 import { posture as humanSupportCarryPosture } from "./posture";
+import { prepareOf as humanSupportCarryPrepareOf } from "./prepareOf";
 
 /**
  * A plan made on a named prop carried by that prop's motion: a walk along a
@@ -41,7 +48,10 @@ export function on(
       ? plan.posture
       : (plan.preparePosture?.(channels) ?? plan.posture);
     return (t, projection, evaluation) =>
-      humanSupportCarryPosture(carry(context.offset + t), read(t, projection, evaluation));
+      humanSupportCarryPosture(
+        carry(context.offset + t),
+        read(t, projection, evaluation),
+      );
   }
   return {
     ...moving,

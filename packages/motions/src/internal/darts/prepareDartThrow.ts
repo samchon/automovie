@@ -5,9 +5,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanDarts,
-} from "../../sport/AutoMovieMotionHumanDarts";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -17,6 +15,9 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
 } from "../../authoring";
+import type {
+  AutoMovieMotionHumanDarts,
+} from "../../sport/AutoMovieMotionHumanDarts";
 import { DARTS_CUTS } from "./prepare-dart-throw/DARTS_CUTS";
 
 /** Prepare the staged dart release from planted footing and the authored arm keys. */

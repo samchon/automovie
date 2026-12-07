@@ -3,15 +3,16 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanUtensilTasks,
-} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
+import type {
+  AutoMovieMotionHumanUtensilTasks,
+} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
 
 /** Guide a held lid or cap while maintaining the container's support. */
 export function prepareHumanHeldClosure(

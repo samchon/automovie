@@ -11,8 +11,8 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import type { IHumanDigitCarried } from "./IHumanDigitCarried";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IHumanDigitCarried } from "./IHumanDigitCarried";
 
 /**
  * A goal's point and normal carried from a bone's posed frame into the world.

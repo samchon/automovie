@@ -1,13 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeMop } from "../../props/AutoMovieArchetypeMop";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "./LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
 import { MOP_PAD } from "./MOP_PAD";
 import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";
-import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
-import { AutoMovieArchetypeMop } from "../../props/AutoMovieArchetypeMop";
 
 /** Mop with a wide pad and a two-hand shaft. */
 export function createMopArchetype(
@@ -25,10 +26,10 @@ export function createMopArchetype(
     d,
   }: ILongImplementDrawPrepareResult<"mop", AutoMovieArchetypeMop.Affordance> =
     prepareLongImplementDraw<"mop", AutoMovieArchetypeMop.Affordance>(
-    "mop",
-    params,
-    seed,
-  );
+      "mop",
+      params,
+      seed,
+    );
   const radius: number = d.shaftDiameter / 2;
 
   groundToolLongImplementDraw(

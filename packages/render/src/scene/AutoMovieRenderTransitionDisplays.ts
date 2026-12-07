@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { ITransitionDisplays } from "../internal/film-compositing/ITransitionDisplays";
 import { compositeTransitionDisplays } from "../internal/film-compositing/compositeTransitionDisplays";
 import { createTransitionDisplays } from "../internal/film-compositing/createTransitionDisplays";
 import { disposeTransitionDisplays } from "../internal/film-compositing/disposeTransitionDisplays";
 import { drawTransitionOverlay } from "../internal/film-compositing/drawTransitionOverlay";
 import { holdTransitionDisplay } from "../internal/film-compositing/holdTransitionDisplay";
-import type { ITransitionDisplays } from "../internal/film-compositing/ITransitionDisplays";
 import { mixStraightAlpha } from "../internal/film-compositing/mixStraightAlpha";
 import { readTransitionDisplaysResidency } from "../internal/film-compositing/readTransitionDisplaysResidency";
 

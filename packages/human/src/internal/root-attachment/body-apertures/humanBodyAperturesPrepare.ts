@@ -1,5 +1,12 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyApertures, IAutoMovieHumanEyeSeat, IAutoMovieHumanEyelid, IAutoMovieHumanLoftAperture } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyApertures,
+  IAutoMovieHumanEyeSeat,
+  IAutoMovieHumanEyelid,
+  IAutoMovieHumanLoftAperture,
+} from "@automovie/interface";
+
 import { humanEyelidCreate } from "../../head/eyelid/humanEyelidCreate";
 import { humanEyelidRule } from "../../head/eyelid/humanEyelidRule";
 import { humanLoftApertureOutline } from "../../loft-sampling/loft-aperture/humanLoftApertureOutline";

@@ -1,5 +1,5 @@
-import type { IVertexTally } from "./IVertexTally";
 import type { IMeshPieceEdge } from "./IMeshPieceEdge";
+import type { IVertexTally } from "./IVertexTally";
 
 /*
  * What one piece gathers before it is summarized: its first ordinal, its

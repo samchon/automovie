@@ -1,10 +1,20 @@
-import { AutoMovieEngineConstructionViews, AutoMovieEngineViewOutline } from "@automovie/engine";
-import type { IAutoMovieHumanSourceDefinition, IAutoMovieHumanTrunkConnection, IAutoMovieLoftContract, IAutoMovieLoftSectionFrame, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
-import type { HumanTrunkConnectionScalar } from "./HumanTrunkConnectionScalar";
-import { humanTrunkConnectionReplace } from "./humanTrunkConnectionReplace";
+import {
+  AutoMovieEngineConstructionViews,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanTrunkConnection,
+  IAutoMovieLoftContract,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanConstructionViewLength } from "../../construction/construction-view/humanConstructionViewLength";
 import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
-
+import type { HumanTrunkConnectionScalar } from "./HumanTrunkConnectionScalar";
+import { humanTrunkConnectionReplace } from "./humanTrunkConnectionReplace";
 
 /**
  * Replace the named neck boundary only after preparing the unchanged old

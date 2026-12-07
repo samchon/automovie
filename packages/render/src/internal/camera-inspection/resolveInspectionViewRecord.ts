@@ -1,8 +1,12 @@
-import type { IAutoMovieInspectionCamera, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionCamera,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import * as THREE from "three";
+
+import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { isOrthographicCamera } from "../three-kinds/isOrthographicCamera";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { observedProjection } from "./observedProjection";
 
 /**
@@ -38,9 +42,7 @@ export function resolveInspectionViewRecord(
     position: { x: position.x, y: position.y, z: position.z },
     target: target ?? { x: ahead.x, y: ahead.y, z: ahead.z },
     up: { x: up.x, y: up.y, z: up.z },
-    fovDeg: isPerspectiveCamera(camera)
-      ? camera.fov
-      : null,
+    fovDeg: isPerspectiveCamera(camera) ? camera.fov : null,
     metresPerPixel: isOrthographicCamera(camera)
       ? (camera.top - camera.bottom) / raster.height
       : null,

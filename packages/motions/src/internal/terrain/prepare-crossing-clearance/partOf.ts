@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
 /**
  * The part of the body a hand or foot bone bears by; none for another bone.

@@ -1,4 +1,5 @@
 import type { IAutoMovieDisplayRows } from "@automovie/interface";
+
 import { DISPLAY_ROW_LANES } from "./DISPLAY_ROW_LANES";
 
 /**

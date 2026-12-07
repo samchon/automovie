@@ -1,5 +1,11 @@
-import { addMotionKeyFractions, divideMotionKeyFractions, roundMotionKeyFraction, sqrtMotionKeyFraction, subtractMotionKeyFractions, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-
+import {
+  addMotionKeyFractions,
+  divideMotionKeyFractions,
+  roundMotionKeyFraction,
+  sqrtMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { IRoundState } from "./IRoundState";
 import type { Scalar } from "./Scalar";
 
@@ -19,13 +25,25 @@ export function gap(
   const hi: number =
     normUpper === Infinity
       ? Infinity
-      : roundMotionKeyFraction(subtractMotionKeyFractions(toMotionKeyFraction(normUpper), radius), 1);
+      : roundMotionKeyFraction(
+          subtractMotionKeyFractions(toMotionKeyFraction(normUpper), radius),
+          1,
+        );
   if (lo > 0 || hi < 0 || normUpper === Infinity) return [lo, hi];
 
   // Rationalize the difference when the rounded norm conceals its sign.
-  const numerator: Scalar = subtractMotionKeyFractions(state.square, radiusSquare);
-  const denominatorLower: Scalar = addMotionKeyFractions(toMotionKeyFraction(normLower), radius);
-  const denominatorUpper: Scalar = addMotionKeyFractions(toMotionKeyFraction(normUpper), radius);
+  const numerator: Scalar = subtractMotionKeyFractions(
+    state.square,
+    radiusSquare,
+  );
+  const denominatorLower: Scalar = addMotionKeyFractions(
+    toMotionKeyFraction(normLower),
+    radius,
+  );
+  const denominatorUpper: Scalar = addMotionKeyFractions(
+    toMotionKeyFraction(normUpper),
+    radius,
+  );
   return [
     roundMotionKeyFraction(
       divideMotionKeyFractions(

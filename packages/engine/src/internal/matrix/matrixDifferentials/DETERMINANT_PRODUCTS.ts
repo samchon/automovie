@@ -15,4 +15,3 @@ export const DETERMINANT_PRODUCTS: readonly (readonly [
   [1, 3, 8, -1],
   [0, 5, 7, -1],
 ];
-

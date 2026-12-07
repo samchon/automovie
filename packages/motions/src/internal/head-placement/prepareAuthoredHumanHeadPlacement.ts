@@ -1,3 +1,14 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionChain,
+  AutoMovieEngineMotionStack,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieFitDigitToTarget,
   IAutoMovieHumanoidSurfaces,
@@ -18,44 +29,34 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
-import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
-import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareTrunkHeadClearance } from "./prepareTrunkHeadClearance";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineMotionStack,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
+import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
+import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
+import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
+import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
+import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
+import { prepareHumanChainWrite } from "../limb-chain-placement/prepareHumanChainWrite";
 import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
+import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
+import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
+import { addWeightedTrunkSpineAngles } from "../trunk-authoring/addWeightedTrunkSpineAngles";
+import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
+import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
 import { prepareHumanTrunkPoseHingeNearest } from "../trunk-pose/prepareHumanTrunkPoseHingeNearest";
 import { prepareHumanTrunkPoseLean } from "../trunk-pose/prepareHumanTrunkPoseLean";
-import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
-import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
-import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
-import { prepareTrunkHeadRecourse } from "./prepareTrunkHeadRecourse";
-import { prepareHumanChainWrite } from "../limb-chain-placement/prepareHumanChainWrite";
-import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
-import { prepareTrunkHeadHangingArms } from "./prepareTrunkHeadHangingArms";
-import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
-import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
-import { resolveHumanHeadTargetRegion } from "./resolveHumanHeadTargetRegion";
-import { prepareHumanHeadTargetPoint } from "./prepareHumanHeadTargetPoint";
-import { addWeightedTrunkSpineAngles } from "../trunk-authoring/addWeightedTrunkSpineAngles";
 import { HUMAN_HEAD_TARGET_CHAIN_KEY } from "./HUMAN_HEAD_TARGET_CHAIN_KEY";
 import type { ISolvedHumanHeadPlacement } from "./ISolvedHumanHeadPlacement";
+import { prepareHumanHeadTargetPoint } from "./prepareHumanHeadTargetPoint";
+import { prepareTrunkHeadClearance } from "./prepareTrunkHeadClearance";
+import { prepareTrunkHeadHangingArms } from "./prepareTrunkHeadHangingArms";
+import { prepareTrunkHeadRecourse } from "./prepareTrunkHeadRecourse";
+import { resolveHumanHeadTargetRegion } from "./resolveHumanHeadTargetRegion";
 
 /**
  * Brings a head point to a goal with the spine and the neck: a kiss, a chin
@@ -244,8 +245,16 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
             ...posture,
             joints: {
               ...posture.joints,
-              neck: addWeightedTrunkSpineAngles(posture.joints.neck, turn.neck!, weight),
-              head: addWeightedTrunkSpineAngles(posture.joints.head, turn.head!, weight),
+              neck: addWeightedTrunkSpineAngles(
+                posture.joints.neck,
+                turn.neck!,
+                weight,
+              ),
+              head: addWeightedTrunkSpineAngles(
+                posture.joints.head,
+                turn.head!,
+                weight,
+              ),
             },
           };
     if (!leans) return out;

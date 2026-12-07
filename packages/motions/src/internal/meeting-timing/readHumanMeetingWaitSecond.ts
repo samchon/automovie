@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPlacedAction,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";

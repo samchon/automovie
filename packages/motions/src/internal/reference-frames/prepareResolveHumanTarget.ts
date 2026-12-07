@@ -8,8 +8,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
-import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
+import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
 
 /**
  * A target resolved to a place.

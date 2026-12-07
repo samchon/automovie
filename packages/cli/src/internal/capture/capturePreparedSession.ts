@@ -5,7 +5,10 @@ import type {
   IAutoMovieCapturePlan,
   IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
-import type { AutoMovieRenderCaptureFolder, AutoMovieRenderDrawSession } from "@automovie/render";
+import type {
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderDrawSession,
+} from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 

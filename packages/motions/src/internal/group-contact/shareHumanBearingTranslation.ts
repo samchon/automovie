@@ -1,9 +1,10 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
-import { shareQuadraticTranslation } from "./shareQuadraticTranslation";
+
+import { ZERO } from "../reference-frames/ZERO";
 import { HUMAN_BEARING_AXES } from "./HUMAN_BEARING_AXES";
 import { dyadicUnits } from "./dyadicUnits";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { ZERO } from "../reference-frames/ZERO";
+import { shareQuadraticTranslation } from "./shareQuadraticTranslation";
 
 /** Compare two placed root translations throughout the same film window. */
 export function shareHumanBearingTranslation(

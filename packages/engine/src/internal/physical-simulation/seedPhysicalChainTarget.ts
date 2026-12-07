@@ -1,14 +1,21 @@
-import type { IAutoMoviePhysicalJoint, IAutoMovieRigidTransform, IAutoMovieSeedPhysicalChainTarget, IAutoMovieTwoBoneArticulation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMovieRigidTransform,
+  IAutoMovieSeedPhysicalChainTarget,
+  IAutoMovieTwoBoneArticulation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { prepareTwoBoneChainArticulation } from "../kinematics/kinematic-chains/prepareTwoBoneChainArticulation";
+import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
+import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { cross as crossVector3 } from "../vectors/vector3/cross";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { length as lengthVector3 } from "../vectors/vector3/length";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
-import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
-import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
-import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
-import { prepareTwoBoneChainArticulation } from "../kinematics/kinematic-chains/prepareTwoBoneChainArticulation";
 import type { ISeedPhysicalChainTargetAxis } from "./ISeedPhysicalChainTargetAxis";
 import type { ISeedPhysicalChainTargetCarrier } from "./ISeedPhysicalChainTargetCarrier";
 
@@ -54,10 +61,7 @@ export function seedPhysicalChainTarget(
     point(places[1]!),
     point(places[0]!),
   );
-  const lower: IAutoMovieVector3 = subtractVector3(
-    tipPoint,
-    point(places[1]!),
-  );
+  const lower: IAutoMovieVector3 = subtractVector3(tipPoint, point(places[1]!));
   if (
     lengthVector3(crossVector3(upper, lower)) >
     input.tolerance ** 2
@@ -118,10 +122,7 @@ export function seedPhysicalChainTarget(
   const upperWorld: IAutoMovieRigidTransform["rotation"] =
     multiplyQuaternion(originalUpper, solution.upper);
   const delta: IAutoMovieRigidTransform["rotation"] =
-    multiplyQuaternion(
-      upperWorld,
-      inverseQuaternion(originalUpper),
-    );
+    multiplyQuaternion(upperWorld, inverseQuaternion(originalUpper));
   fit(0, upperWorld);
   fit(
     1,
@@ -171,10 +172,7 @@ export function seedPhysicalChainTarget(
         const desired: IAutoMovieRigidTransform["rotation"] =
           multiplyQuaternion(
             inverse,
-            multiplyQuaternion(
-              world,
-              targetJoint.childFrame.rotation,
-            ),
+            multiplyQuaternion(world, targetJoint.childFrame.rotation),
           );
         const angle: number =
           2 * Math.atan2(desired[axis.axis], desired.w) -

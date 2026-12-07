@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanLongTool, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanLongTool,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Inputs for a two-handed tool stroke. */
 export interface ILongToolStrokeProps {

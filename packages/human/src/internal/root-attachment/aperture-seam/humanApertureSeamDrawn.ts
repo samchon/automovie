@@ -1,5 +1,11 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
-import type { IAutoMovieHumanApertureSeam, IAutoMovieHumanApertureSpan, IAutoMovieHumanLoftAperture, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanApertureSeam,
+  IAutoMovieHumanApertureSpan,
+  IAutoMovieHumanLoftAperture,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import { humanApertureSpanPhaseOf } from "../aperture-span/humanApertureSpanPhaseOf";
 
 /**

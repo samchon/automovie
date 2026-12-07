@@ -3,14 +3,14 @@ import {
   type IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
-import { prepareHumanoidSurfaceRayTools } from "../internal/humanoid-surfaces/prepareHumanoidSurfaceRayTools";
+import type { IHumanoidSurfaceRayBounds } from "../internal/humanoid-surfaces/IHumanoidSurfaceRayBounds";
 import type { IHumanoidSurfaceRayExit } from "../internal/humanoid-surfaces/IHumanoidSurfaceRayExit";
 import type { IHumanoidSurfaceRayNormal } from "../internal/humanoid-surfaces/IHumanoidSurfaceRayNormal";
-import type { IHumanoidSurfaceShapeReading } from "../internal/humanoid-surfaces/IHumanoidSurfaceShapeReading";
-import type { IHumanoidSurfaceSegmentReading } from "../internal/humanoid-surfaces/IHumanoidSurfaceSegmentReading";
 import type { IHumanoidSurfaceRayTools } from "../internal/humanoid-surfaces/IHumanoidSurfaceRayTools";
-import type { IHumanoidSurfaceRayBounds } from "../internal/humanoid-surfaces/IHumanoidSurfaceRayBounds";
+import type { IHumanoidSurfaceSegmentReading } from "../internal/humanoid-surfaces/IHumanoidSurfaceSegmentReading";
+import type { IHumanoidSurfaceShapeReading } from "../internal/humanoid-surfaces/IHumanoidSurfaceShapeReading";
+import { prepareHumanoidSurfaceRayTools } from "../internal/humanoid-surfaces/prepareHumanoidSurfaceRayTools";
+import type { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 
 /**
  * The rest-pose readers a humanoid's surfaces are resolved with

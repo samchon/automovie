@@ -14,20 +14,20 @@ import {
 import {
   preparePhysicalShapeBoundsLowest,
 } from "../physical-bounds/preparePhysicalShapeBoundsLowest";
+import { preparePhysicalRecoverySupportGoalsCompute } from "../physical-push-recovery/preparePhysicalRecoverySupportGoalsCompute";
 import {
   preparePhysicalRecoveryLimbSwing,
 } from "../physical-recovery-steps/preparePhysicalRecoveryLimbSwing";
 import {
   preparePhysicalSupportPoint,
 } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { length, subtract } from "../vectors/vector3";
 import type {
   IPhysicalContactSupportGoalsLimb,
 } from "./IPhysicalContactSupportGoalsLimb";
 import type {
   IPhysicalContactSupportGoalsPattern,
 } from "./IPhysicalContactSupportGoalsPattern";
-import { length, subtract } from "../vectors/vector3";
-import { preparePhysicalRecoverySupportGoalsCompute } from "../physical-push-recovery/preparePhysicalRecoverySupportGoalsCompute";
 
 export function preparePhysicalContactSupportGoals(
   body: IAutoMoviePhysicalSimulationInput.IBody,
@@ -114,9 +114,7 @@ export function preparePhysicalContactSupportGoals(
    */
     const result: IAutoMoviePhysicalContactSupportRows.ISupport[] = [];
     const identities: number[] = [];
-    for (const { compute, balanced: own, limbs } of state
-      ? balanced
-      : alone) {
+    for (const { compute, balanced: own, limbs } of state ? balanced : alone) {
       const goals: Record<string, IAutoMovieVector3> = compute(
         target,
         state,
@@ -144,10 +142,7 @@ export function preparePhysicalContactSupportGoals(
         const stationary: boolean =
         length(subtract(authored, previous)) * rate <=
         64 * Number.EPSILON * Math.max(1, length(authored) * rate);
-        const shift: IAutoMovieVector3 = subtract(
-          point,
-          authored,
-        );
+        const shift: IAutoMovieVector3 = subtract(point, authored);
         const height: number = witnesses.length
         ? Math.max(
             ...witnesses.map((witness): number =>

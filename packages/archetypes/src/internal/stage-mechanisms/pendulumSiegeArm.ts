@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionProfile } from "@automovie/interface";
 
-import type { SiegeArmDrawn } from "./SiegeArmDrawn";
 import { SIEGE_ARM_REST } from "./SIEGE_ARM_REST";
+import type { SiegeArmDrawn } from "./SiegeArmDrawn";
 
 /**
  * The arm's pendulum about its axle at rest (level): its moment, its mass,

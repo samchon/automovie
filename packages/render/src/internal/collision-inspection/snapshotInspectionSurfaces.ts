@@ -1,21 +1,22 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import * as THREE from "three";
+
+import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
+import { readDrawnRanges } from "../camera-inspection/readDrawnRanges";
+import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
-import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
-import { readDrawnRanges } from "../camera-inspection/readDrawnRanges";
-import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
+import type { IInspectionSurface } from "./IInspectionSurface";
+import type { ISnapshotInspectionSurfacesChosen } from "./ISnapshotInspectionSurfacesChosen";
 import type { ISnapshotInspectionSurfacesProps } from "./ISnapshotInspectionSurfacesProps";
 import type { InspectionSurfacesResult } from "./InspectionSurfacesResult";
-import { drawsOpaque } from "./drawsOpaque";
-import type { IInspectionSurface } from "./IInspectionSurface";
-import { prepareAppendVertex } from "./prepareAppendVertex";
 import { collisionMeshBox } from "./collisionMeshBox";
 import { displacementReach } from "./displacementReach";
+import { drawsOpaque } from "./drawsOpaque";
 import { nodeOf } from "./nodeOf";
-import type { ISnapshotInspectionSurfacesChosen } from "./ISnapshotInspectionSurfacesChosen";
+import { prepareAppendVertex } from "./prepareAppendVertex";
 
 /**
  * Snapshot the posed surfaces a camera draws, in world metres, each indexed for

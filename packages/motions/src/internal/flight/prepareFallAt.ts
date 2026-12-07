@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepare as prepareHumanFallPrepare } from "../human-reaction/fall/prepare-human-fall/prepare";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
+import { prepare as prepareHumanFallPrepare } from "../human-reaction/fall/prepare-human-fall/prepare";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IPreparedFallAt } from "./IPreparedFallAt";
 
 /** Bind the exit posture and the drag response at the same second. */

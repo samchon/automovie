@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionPlayback, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPlayback,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IRigidCarrierBinding } from "./IRigidCarrierBinding";
 import type { IRigidCarrierHold } from "./IRigidCarrierHold";
@@ -14,14 +17,18 @@ export function bindRigidCarrier(
   holds: readonly IRigidCarrierHold[],
   playback?: IAutoMovieMotionPlayback<IRigidCarrierRead>,
 ): IRigidCarrierBinding {
-  const read: RigidCarrierMotion = (t: number): IAutoMovieRigidTransform => motion(t);
+  const read: RigidCarrierMotion = (t: number): IAutoMovieRigidTransform => motion(
+    t,
+  );
   const sample: IRigidCarrierSample = Object.freeze({
     motion: read,
     model,
     point,
     playback,
     holds: Object.freeze(
-      holds.map((hold: IRigidCarrierHold): IRigidCarrierHold => Object.freeze({ ...hold })),
+      holds.map((hold: IRigidCarrierHold): IRigidCarrierHold =>
+        Object.freeze({ ...hold }),
+      ),
     ),
   });
   return {

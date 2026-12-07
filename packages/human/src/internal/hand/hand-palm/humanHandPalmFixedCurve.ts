@@ -1,4 +1,8 @@
-import type { AutoMovieCubicBezierControls3, IAutoMovieCubicBezierCurve64, IAutoMovieHumanHandPalm } from "@automovie/interface";
+import type {
+  AutoMovieCubicBezierControls3,
+  IAutoMovieCubicBezierCurve64,
+  IAutoMovieHumanHandPalm,
+} from "@automovie/interface";
 
 import { humanHandPalmFixedPoint } from "./humanHandPalmFixedPoint";
 

@@ -156,9 +156,7 @@ export function augmentRecoveryChartBoundaryNetwork(
               cut.fraction >= Math.max(qa, qb)
             )
               continue;
-            const rows: Set<number> | undefined = incidence.get(
-              indexed(a, b),
-            );
+            const rows: Set<number> | undefined = incidence.get(indexed(a, b));
             if (!rows || rows.size !== 1)
               throw new Error(
                 "A quarter-cut bank lacks one unique boundary triangle",

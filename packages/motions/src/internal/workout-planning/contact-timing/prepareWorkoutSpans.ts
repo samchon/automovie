@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import { exerciseKeyMirror } from "../../exercise-keys/exerciseKeyMirror";
+import type { IPlannedWorkoutSpans } from "./IPlannedWorkoutSpans";
 import type { IWorkoutSpan } from "./IWorkoutSpan";
 import type { IWorkoutSpanBridge } from "./IWorkoutSpanBridge";
 import type { IWorkoutSpanProps } from "./IWorkoutSpanProps";
-import type { IPlannedWorkoutSpans } from "./IPlannedWorkoutSpans";
 
 /**
  * Lay out a workout's cues, movement spans, and holds.
@@ -107,9 +107,7 @@ export function prepareWorkoutSpans(
     phases: pieces.map(
       (one: IWorkoutSpansPiece): IAutoMovieMotionClockPhase => one.phase,
     ),
-    spans: pieces.map(
-      (one: IWorkoutSpansPiece): IWorkoutSpan => one.span,
-    ),
+    spans: pieces.map((one: IWorkoutSpansPiece): IWorkoutSpan => one.span),
     between,
     held,
   };

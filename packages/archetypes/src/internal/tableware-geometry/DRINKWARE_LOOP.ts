@@ -1,9 +1,8 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
 import { DRINKWARE_BAR_SOURCE } from "./DRINKWARE_BAR_SOURCE";
-import { drinkwareFingerLoop } from "./drinkwareFingerLoop";
 import { DRINKWARE_FINGER_SOURCE } from "./DRINKWARE_FINGER_SOURCE";
+import { drinkwareFingerLoop } from "./drinkwareFingerLoop";
 
 /**
  * A mug's and a cup's handle bands: the loop admitting the women's to the men's
@@ -15,7 +14,12 @@ export const DRINKWARE_LOOP: Readonly<
     IAutoMovieArchetypeBand
   >
 > = {
-  handleDiameter: AutoMovieArchetypeBand.metres(0.008, 0.016, DRINKWARE_BAR_SOURCE, true),
+  handleDiameter: AutoMovieArchetypeBand.metres(
+    0.008,
+    0.016,
+    DRINKWARE_BAR_SOURCE,
+    true,
+  ),
   handleOpening: AutoMovieArchetypeBand.metres(
     drinkwareFingerLoop(0).deep,
     drinkwareFingerLoop(1).deep,

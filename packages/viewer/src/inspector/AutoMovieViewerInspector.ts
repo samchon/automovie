@@ -1,5 +1,22 @@
-import type { IAutoMovieCapturePlanRequest, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type {
+  IAutoMovieCapturePlanRequest,
+  IAutoMovieInspectionDiagnostics,
+} from "@automovie/interface";
 import { type IAutoMovieRenderDrawSubject } from "@automovie/render";
+
+import { createInspectorCanvasHost } from "../internal/inspection-ui/createInspectorCanvasHost";
+import { handleInspectorKey } from "../internal/inspection-ui/handleInspectorKey";
+import { mountInspectorPage } from "../internal/inspection-ui/mountInspectorPage";
+import { buildInspectorPathTree } from "../internal/inspection/buildInspectorPathTree";
+import { createInspectorAddressWriter } from "../internal/inspection/createInspectorAddressWriter";
+import { createInspectorState } from "../internal/inspection/createInspectorState";
+import { formatInspectorAddress } from "../internal/inspection/formatInspectorAddress";
+import { formatInspectorCommand } from "../internal/inspection/formatInspectorCommand";
+import { mountInspectorScene } from "../internal/inspection/mountInspectorScene";
+import { readInspectorAddress } from "../internal/inspection/readInspectorAddress";
+import { reduceInspectorState } from "../internal/inspection/reduceInspectorState";
+import { showInspectorFinding } from "../internal/inspection/showInspectorFinding";
+import { stopInspectorTime } from "../internal/inspection/stopInspectorTime";
 import type { AutoMovieViewerInspectorPlayhead } from "./AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "./IAutoMovieViewerInspectorAction";
 import type { IAutoMovieViewerInspectorPathNode } from "./IAutoMovieViewerInspectorPathNode";
@@ -7,20 +24,6 @@ import type { IAutoMovieViewerInspectorProps } from "./IAutoMovieViewerInspector
 import type { IAutoMovieViewerInspectorScene } from "./IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorSceneHost } from "./IAutoMovieViewerInspectorSceneHost";
 import type { IAutoMovieViewerInspectorState } from "./IAutoMovieViewerInspectorState";
-import { formatInspectorCommand } from "../internal/inspection/formatInspectorCommand";
-import { mountInspectorPage } from "../internal/inspection-ui/mountInspectorPage";
-import { createInspectorAddressWriter } from "../internal/inspection/createInspectorAddressWriter";
-import { formatInspectorAddress } from "../internal/inspection/formatInspectorAddress";
-import { readInspectorAddress } from "../internal/inspection/readInspectorAddress";
-import { reduceInspectorState } from "../internal/inspection/reduceInspectorState";
-import { createInspectorState } from "../internal/inspection/createInspectorState";
-import { stopInspectorTime } from "../internal/inspection/stopInspectorTime";
-import { buildInspectorPathTree } from "../internal/inspection/buildInspectorPathTree";
-import { showInspectorFinding } from "../internal/inspection/showInspectorFinding";
-import { handleInspectorKey } from "../internal/inspection-ui/handleInspectorKey";
-import { createInspectorCanvasHost } from "../internal/inspection-ui/createInspectorCanvasHost";
-import { mountInspectorScene } from "../internal/inspection/mountInspectorScene";
-
 
 /** Mount the inspector and apply its request edits. */
 export namespace AutoMovieViewerInspector {

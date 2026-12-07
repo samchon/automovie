@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import { THICKNESS_EPSILON } from "./THICKNESS_EPSILON";
 import { appendFinishDefects } from "./appendFinishDefects";
 import { appendWrapDefects } from "./appendWrapDefects";
-import { THICKNESS_EPSILON } from "./THICKNESS_EPSILON";
 
 const AXES: readonly IAutoMovieMaterialAssembly["axis"][] = ["x", "y", "z"];
 

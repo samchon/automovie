@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalSimulationInput, IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMoviePreparePhysicalGeometry,
+} from "@automovie/interface";
+
 import type { PlanPhysicalCoupledTargetsMember } from "./PlanPhysicalCoupledTargetsMember";
 import type { PlanPhysicalCoupledTargetsPlan } from "./PlanPhysicalCoupledTargetsPlan";
 

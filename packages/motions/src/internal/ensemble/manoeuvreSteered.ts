@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
+import { STEP as HUMAN_CROWD_STEP } from "../gait-admission/human-crowd/STEP";
+import { steer as humanCrowdSteer } from "../gait-admission/human-crowd/steer";
 import type { IWalk as IHumanManoeuvreWalk } from "../locomotion/human-manoeuvre/IWalk";
 import { SPAN as HUMAN_MANOEUVRE_SPAN } from "../locomotion/human-manoeuvre/SPAN";
-import { steer as humanCrowdSteer } from "../gait-admission/human-crowd/steer";
 import { STEERED as HUMAN_MANOEUVRE_STEERED } from "../locomotion/human-manoeuvre/STEERED";
-import { STEP as HUMAN_CROWD_STEP } from "../gait-admission/human-crowd/STEP";
 
 /**
  * Each member's way to its new slot through the crowd's steering pass

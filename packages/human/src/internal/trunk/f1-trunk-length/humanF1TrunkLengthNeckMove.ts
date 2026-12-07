@@ -1,8 +1,7 @@
+import { humanPathRunsRounded } from "../../kinematics/path-runs/humanPathRunsRounded";
 import { HUMAN_F1_TRUNK_LENGTH_NECK_END } from "./HUMAN_F1_TRUNK_LENGTH_NECK_END";
 import { HUMAN_F1_TRUNK_LENGTH_NECK_START } from "./HUMAN_F1_TRUNK_LENGTH_NECK_START";
 import { HUMAN_F1_TRUNK_LENGTH_WINDOW_MM } from "./HUMAN_F1_TRUNK_LENGTH_WINDOW_MM";
-import { humanPathRunsRounded } from "../../kinematics/path-runs/humanPathRunsRounded";
-
 
 /**
  * The neck's level move per millimetre of its change at an f1 station, with

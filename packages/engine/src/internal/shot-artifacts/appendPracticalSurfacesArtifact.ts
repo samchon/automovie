@@ -1,4 +1,11 @@
-import type { IAutoMovieConstraintViolation, IAutoMovieMaterial, IAutoMovieModelPart, IAutoMoviePracticalSurfaceTrack, IAutoMovieSceneNode } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintViolation,
+  IAutoMovieMaterial,
+  IAutoMovieModelPart,
+  IAutoMoviePracticalSurfaceTrack,
+  IAutoMovieSceneNode,
+} from "@automovie/interface";
+
 import { pushViolation } from "../validation-shared/pushViolation";
 import type { PracticalSurfaceModel } from "./PracticalSurfaceModel";
 

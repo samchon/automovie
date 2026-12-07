@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanTrace, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanTrace,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_TRACE_PATH_CIRCLE } from "./HUMAN_TRACE_PATH_CIRCLE";
 
 /**

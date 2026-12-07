@@ -1,11 +1,11 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
+
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { normalizationArchetypeMassArithmetic } from "./normalizationArchetypeMassArithmetic";
-import { ratioArchetypeMassArithmetic } from "./ratioArchetypeMassArithmetic";
+import type { IMassLocal } from "./IMassLocal";
 import { localMassArchetype } from "./localMassArchetype";
 import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
-
-import type { IMassLocal } from "./IMassLocal";
+import { normalizationArchetypeMassArithmetic } from "./normalizationArchetypeMassArithmetic";
+import { ratioArchetypeMassArithmetic } from "./ratioArchetypeMassArithmetic";
 import { weightOfMass } from "./weightOfMass";
 
 /**
@@ -27,7 +27,9 @@ export function partsMassArchetype(
       if (solid !== null) solids++;
       return [
         part.id,
-        solid === null ? 0 : weightOfMass(part.id, solid.volume, density, shares),
+        solid === null
+          ? 0
+          : weightOfMass(part.id, solid.volume, density, shares),
       ];
     },
   );
@@ -41,12 +43,7 @@ export function partsMassArchetype(
   return Object.fromEntries(
     weights.map(([id, w]: [string, number]): [string, number] => [
       id,
-      ratioArchetypeMassArithmetic(
-        mass,
-        w,
-        normalized.scale,
-        normalized.total,
-      ),
+      ratioArchetypeMassArithmetic(mass, w, normalized.scale, normalized.total),
     ]),
   );
 }

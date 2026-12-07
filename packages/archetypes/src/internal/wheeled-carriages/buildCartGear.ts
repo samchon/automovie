@@ -4,9 +4,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { UP } from "../world-axes/UP";
 import type { ICartGear } from "./ICartGear";
 import { buildCartWheelPair } from "./buildCartWheelPair";
-import { UP } from "../world-axes/UP";
 
 /**
  * Adds the running gear: the rear pair under the origin and a steering front

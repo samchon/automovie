@@ -8,9 +8,9 @@ import {
 } from "../action-placement";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import type { State } from "./place-human-driven-props/State";
 import type { Action } from "./place-human-driven-props/Action";
 import type { IPropWrites } from "./place-human-driven-props/IPropWrites";
+import type { State } from "./place-human-driven-props/State";
 import { prepareSpan } from "./place-human-driven-props/prepareSpan";
 import { refuse } from "./place-human-driven-props/refuse";
 

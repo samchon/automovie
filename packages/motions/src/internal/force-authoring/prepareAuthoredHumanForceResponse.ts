@@ -4,15 +4,16 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import type { IHumanForceExchangeAnswer } from "../force-exchange/IHumanForceExchangeAnswer";
 import { prepareHumanForceExchangeAnswer } from "../force-exchange/prepareHumanForceExchangeAnswer";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
-import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
+import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
+import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
+import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 
 /** A pulled body's answer to the sustained forces on it. */
 export function prepareAuthoredHumanForceResponse<Instant extends string>(

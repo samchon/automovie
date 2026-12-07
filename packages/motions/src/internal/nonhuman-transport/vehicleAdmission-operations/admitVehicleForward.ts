@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDriveFailure } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieMotionVehicleDriveFailure,
+} from "@automovie/interface";
+
 import { prepareField } from "./admitVehicleForward-operations/prepareField";
 
 /**

@@ -1,11 +1,17 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 import type { IStrideSportBallThrow } from "../internal/ball-delivery/IStrideSportBallThrow";
 import type { IStyledSportBallThrow } from "../internal/ball-delivery/IStyledSportBallThrow";
 import { prepareStrideSportBallThrow } from "../internal/ball-delivery/prepareStrideSportBallThrow";
 import { prepareStyledSportBallThrow } from "../internal/ball-delivery/prepareStyledSportBallThrow";
-import { throwingThrowObject } from "../internal/throwing/throwingThrowObject";
 import { throwingCatchObject } from "../internal/throwing/throwingCatchObject";
+import { throwingThrowObject } from "../internal/throwing/throwingThrowObject";
 
 /** Sports-ball deliveries and receptions. */
 export namespace AutoMovieMotionHumanThrowing {

@@ -1,10 +1,11 @@
 import type { IAutoMovieMotionHumanRide } from "@automovie/interface";
+
 import { prepareHumanEquestrianRhythmPhase } from "../prepareHumanEquestrianRhythmPhase";
 import { prepareHumanEquestrianRhythmStride } from "../prepareHumanEquestrianRhythmStride";
 import type { Context } from "./Context";
-import { times } from "./times";
 import type { IStrideWindow } from "./IStrideWindow";
 import { refuse } from "./refuse";
+import { times } from "./times";
 
 /**
  * Admit ordered stride windows that can share one endpoint without overlap.

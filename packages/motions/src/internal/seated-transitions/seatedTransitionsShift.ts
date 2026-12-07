@@ -1,10 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
+import { SHIFT_CUTS } from "./SHIFT_CUTS";
 import type { SeatCue } from "./SeatCue";
 import { seatPhases } from "./seatPhases";
-import { SHIFT_CUTS } from "./SHIFT_CUTS";
 
 /**
  * Shift one place along the current stationary seat.

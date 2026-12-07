@@ -81,11 +81,11 @@ export function layoutSurfaceTransition(
       c += 1;
       continue;
     }
-    const b: IFacePoint[] = [0, 1, 2, 3, 4].map(
-      (k: number): IFacePoint => at((f + k) / fine, 0),
+    const b: IFacePoint[] = [0, 1, 2, 3, 4].map((k: number): IFacePoint =>
+      at((f + k) / fine, 0),
     );
-    const t: IFacePoint[] = [0, 1, 2].map(
-      (k: number): IFacePoint => at((c + k) / coarse, 1),
+    const t: IFacePoint[] = [0, 1, 2].map((k: number): IFacePoint =>
+      at((c + k) / coarse, 1),
     );
     function half(k: number, top: number): IFacePoint {
       return at(((f + k) / fine + (c + top) / coarse) / 2, 0.5);

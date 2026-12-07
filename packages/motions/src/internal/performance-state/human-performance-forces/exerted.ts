@@ -1,8 +1,13 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSustainedForce, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanForceSustainedInput } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanForceSustainedInput,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanSustainedForce,
+} from "@automovie/interface";
 
-import { film } from "./film";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";
+import { film } from "./film";
 
 /**
  * Every placed action's forces in film seconds, in performer order and then

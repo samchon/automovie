@@ -1,4 +1,9 @@
-import type { IAutoMovieComputeModelRestExtentY, IAutoMovieModel, IAutoMovieSubjectBox } from "@automovie/interface";
+import type {
+  IAutoMovieComputeModelRestExtentY,
+  IAutoMovieModel,
+  IAutoMovieSubjectBox,
+} from "@automovie/interface";
+
 import { modelRestExtent } from "./modelRestExtent";
 
 /** Measure model-Y extent in metres from the same placed vertices as the full rest box. */

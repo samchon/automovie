@@ -2,7 +2,6 @@ import type { AutoMovieHumanF1Centres } from "../../../generation/AutoMovieHuman
 import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
 import { humanF1CentresDescribe } from "./humanF1CentresDescribe";
 
-
 /**
  * Every path's centres, described, by family name.
  *

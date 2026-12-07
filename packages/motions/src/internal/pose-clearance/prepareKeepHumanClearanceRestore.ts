@@ -1,21 +1,29 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieResolvedBones, IAutoMovieMotionHumanColliders, IAutoMovieVector3, IAutoMovieMotionChain } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionChain,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { findLeastHumanClearance } from "./findLeastHumanClearance";
-import { HUMAN_CLEARANCE_ROUNDS } from "./HUMAN_CLEARANCE_ROUNDS";
-import type { IExternalSubject } from "./IExternalSubject";
-import type { IMeasuredPlacement } from "./IMeasuredPlacement";
+import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { LEFT } from "../reference-frames/LEFT";
 import { UP } from "../reference-frames/UP";
+import { HUMAN_CLEARANCE_ROUNDS } from "./HUMAN_CLEARANCE_ROUNDS";
+import type { IExternalSubject } from "./IExternalSubject";
+import type { IMeasuredPlacement } from "./IMeasuredPlacement";
 import type { IPrepareKeepHumanClearanceKeptChain as IKeptChain } from "./IPrepareKeepHumanClearanceKeptChain";
+import type { IPrepareKeepHumanClearanceRestore as IRestore } from "./IPrepareKeepHumanClearanceRestore";
 import type { IPrepareKeepHumanClearanceRestored as IRestored } from "./IPrepareKeepHumanClearanceRestored";
 import type { IPrepareKeepHumanClearanceStopped as IStopped } from "./IPrepareKeepHumanClearanceStopped";
 import { PREPARE_KEEP_HUMAN_CLEARANCE_SHIFT as SHIFT } from "./PREPARE_KEEP_HUMAN_CLEARANCE_SHIFT";
-import type { IPrepareKeepHumanClearanceRestore as IRestore } from "./IPrepareKeepHumanClearanceRestore";
+import { findLeastHumanClearance } from "./findLeastHumanClearance";
 
 /**
  * Restore every pair to the given margin. An unresolved pair is returned to
@@ -60,7 +68,12 @@ export function prepareKeepHumanClearanceRestore(
           const subject: IExternalSubject | undefined = subjects[j];
           const against: readonly IAutoMovieMotionHumanColliders.IFramed[] =
             subject?.framed ?? chain.own[j]!(bones);
-          const distance: number = findLeastHumanClearance(segments, against, j, subject);
+          const distance: number = findLeastHumanClearance(
+            segments,
+            against,
+            j,
+            subject,
+          );
           const short: number = margins[j]! - distance;
           if (short > SHIFT && (worst === undefined || short > worst.short))
             worst = {

@@ -1,4 +1,8 @@
-import type { IAutoMovieSolidBody, IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSolidBody,
+  IAutoMovieSolidCycle,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineSolidClip } from "../../geometry/AutoMovieEngineSolidClip";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";

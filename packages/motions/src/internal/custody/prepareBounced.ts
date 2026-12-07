@@ -1,5 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanProp, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IHumanCustodyReboundBall } from "../prop-custody/IHumanCustodyReboundBall";
 import { prepareHumanCustodyReboundBall } from "../prop-custody/prepareHumanCustodyReboundBall";
 

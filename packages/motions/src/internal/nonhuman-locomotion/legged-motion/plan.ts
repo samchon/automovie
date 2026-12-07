@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionLegged, IAutoMovieMotionLeggedFailure } from "@automovie/interface";
+import type {
+  IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedFailure,
+} from "@automovie/interface";
+
 import { prepareLeggedTableReading } from "../leggedTable-operations/prepareLeggedTableReading";
 import { planFootfalls } from "./planFootfalls";
 

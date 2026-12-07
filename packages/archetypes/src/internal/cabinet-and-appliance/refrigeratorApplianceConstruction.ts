@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import type { ApplianceConstructionBuilder } from "./ApplianceConstructionBuilder";
-import type { ApplianceConstructionDrawn } from "./ApplianceConstructionDrawn";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { APPLIANCE_CONSTRUCTION_ESTIMATES } from "./APPLIANCE_CONSTRUCTION_ESTIMATES";
 import { APPLIANCE_CONSTRUCTION_FREEZER } from "./APPLIANCE_CONSTRUCTION_FREEZER";
-import { APPLIANCE_CONSTRUCTION_WHITE } from "./APPLIANCE_CONSTRUCTION_WHITE";
-import { APPLIANCE_CONSTRUCTION_SHELVES } from "./APPLIANCE_CONSTRUCTION_SHELVES";
-import { rectangleApplianceConstruction } from "./rectangleApplianceConstruction";
-import { APPLIANCE_CONSTRUCTION_METAL } from "./APPLIANCE_CONSTRUCTION_METAL";
-import { sideHingeApplianceConstruction } from "./sideHingeApplianceConstruction";
 import { APPLIANCE_CONSTRUCTION_FRIDGE_SWING } from "./APPLIANCE_CONSTRUCTION_FRIDGE_SWING";
+import { APPLIANCE_CONSTRUCTION_METAL } from "./APPLIANCE_CONSTRUCTION_METAL";
+import { APPLIANCE_CONSTRUCTION_SHELVES } from "./APPLIANCE_CONSTRUCTION_SHELVES";
+import { APPLIANCE_CONSTRUCTION_WHITE } from "./APPLIANCE_CONSTRUCTION_WHITE";
+import type { ApplianceConstructionBuilder } from "./ApplianceConstructionBuilder";
+import type { ApplianceConstructionDrawn } from "./ApplianceConstructionDrawn";
+import { rectangleApplianceConstruction } from "./rectangleApplianceConstruction";
+import { sideHingeApplianceConstruction } from "./sideHingeApplianceConstruction";
 
 /**
  * A fridge-freezer: a solid freezer block under a hollow fridge whose four
@@ -54,7 +54,11 @@ export function refrigeratorApplianceConstruction(builder: ApplianceConstruction
     );
   builder.box(
     "roof",
-    AutoMovieEngineVector3.create(inner, APPLIANCE_CONSTRUCTION_ESTIMATES.wall, carcass),
+    AutoMovieEngineVector3.create(
+      inner,
+      APPLIANCE_CONSTRUCTION_ESTIMATES.wall,
+      carcass,
+    ),
     AutoMovieEngineVector3.create(
       0,
       height - APPLIANCE_CONSTRUCTION_ESTIMATES.wall / 2,
@@ -84,7 +88,11 @@ export function refrigeratorApplianceConstruction(builder: ApplianceConstruction
       freezer + ((fridge - APPLIANCE_CONSTRUCTION_ESTIMATES.wall) * k) / (APPLIANCE_CONSTRUCTION_SHELVES + 1);
     builder.box(
       `shelf-${k}`,
-      AutoMovieEngineVector3.create(inner, APPLIANCE_CONSTRUCTION_ESTIMATES.shelf, shelfDepth),
+      AutoMovieEngineVector3.create(
+        inner,
+        APPLIANCE_CONSTRUCTION_ESTIMATES.shelf,
+        shelfDepth,
+      ),
       AutoMovieEngineVector3.create(
         0,
         y - APPLIANCE_CONSTRUCTION_ESTIMATES.shelf / 2,
@@ -96,7 +104,11 @@ export function refrigeratorApplianceConstruction(builder: ApplianceConstruction
       id: `shelf${k}`,
       kind: "stack-top",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, y, APPLIANCE_CONSTRUCTION_ESTIMATES.wall + shelfDepth / 2),
+        AutoMovieEngineVector3.create(
+          0,
+          y,
+          APPLIANCE_CONSTRUCTION_ESTIMATES.wall + shelfDepth / 2,
+        ),
       ),
       extent: rectangleApplianceConstruction(inner, shelfDepth),
     });
@@ -113,7 +125,11 @@ export function refrigeratorApplianceConstruction(builder: ApplianceConstruction
   ] as const) {
     builder.box(
       `${door}-leaf`,
-      AutoMovieEngineVector3.create(width, top - bottom, APPLIANCE_CONSTRUCTION_ESTIMATES.door),
+      AutoMovieEngineVector3.create(
+        width,
+        top - bottom,
+        APPLIANCE_CONSTRUCTION_ESTIMATES.door,
+      ),
       AutoMovieEngineVector3.create(
         0,
         (top + bottom) / 2,

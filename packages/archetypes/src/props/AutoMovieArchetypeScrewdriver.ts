@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
-
 import { createScrewdriverArchetype } from "../internal/hand-tool-geometry/createScrewdriverArchetype";
 
 /** Constructs an axial screwdriver with a round handle and shank tip. */

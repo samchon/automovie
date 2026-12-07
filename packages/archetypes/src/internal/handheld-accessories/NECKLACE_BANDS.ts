@@ -21,11 +21,7 @@ export const NECKLACE_BANDS: Readonly<
       30 * AutoMovieArchetypeUnits.INCH,
       NECKLACE_CHAIN_SOURCE,
     ),
-    breadth: AutoMovieArchetypeBand.metres(
-      0.2,
-      0.22,
-      NECKLACE_BREADTH_SOURCE,
-    ),
+    breadth: AutoMovieArchetypeBand.metres(0.2, 0.22, NECKLACE_BREADTH_SOURCE),
     disc: AutoMovieArchetypeBand.metres(
       0.012,
       0.012,
@@ -39,26 +35,9 @@ export const NECKLACE_BANDS: Readonly<
     ),
   },
   ribbon: {
-    length: AutoMovieArchetypeBand.metres(
-      0.8,
-      1.0,
-      NECKLACE_RIBBON_SOURCE,
-    ),
-    breadth: AutoMovieArchetypeBand.metres(
-      0.2,
-      0.22,
-      NECKLACE_BREADTH_SOURCE,
-    ),
-    disc: AutoMovieArchetypeBand.metres(
-      0.07,
-      0.085,
-      NECKLACE_DISC_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.45,
-      0.556,
-      NECKLACE_DISC_SOURCE,
-    ),
+    length: AutoMovieArchetypeBand.metres(0.8, 1.0, NECKLACE_RIBBON_SOURCE),
+    breadth: AutoMovieArchetypeBand.metres(0.2, 0.22, NECKLACE_BREADTH_SOURCE),
+    disc: AutoMovieArchetypeBand.metres(0.07, 0.085, NECKLACE_DISC_SOURCE),
+    mass: AutoMovieArchetypeBand.of("kg", 0.45, 0.556, NECKLACE_DISC_SOURCE),
   },
 };

@@ -1,10 +1,14 @@
-import type { IAutoMovieArcLengthJet, IAutoMovieHumanTrunkQuadrant, IAutoMovieHumanTrunkSection } from "@automovie/interface";
+import type {
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanTrunkQuadrant,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
+
 import { humanSeamPublish } from "../../seam/seam/humanSeamPublish";
 import { humanTrunkQuadrant } from "./humanTrunkQuadrant";
 import { humanTrunkQuadrantDepth } from "./humanTrunkQuadrantDepth";
 import { humanTrunkQuadrantFold } from "./humanTrunkQuadrantFold";
 import { humanTrunkQuadrantSquare } from "./humanTrunkQuadrantSquare";
-
 
 /**
  * The jet of a guide standing on a side's quadrant at an interior lateral

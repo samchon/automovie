@@ -1,4 +1,8 @@
-import type { IAutoMovieMesh, IAutoMovieMeshWinding } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshWinding,
+} from "@automovie/interface";
+
 import type { IMeshGapSurface } from "../mesh-separation/IMeshGapSurface";
 
 /*

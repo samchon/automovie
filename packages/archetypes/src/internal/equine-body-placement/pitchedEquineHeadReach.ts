@@ -1,7 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
 

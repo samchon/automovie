@@ -5,9 +5,10 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
 } from "@automovie/interface";
+
+import { NONE } from "./NONE";
 import type { RoomTerms } from "./RoomTerms";
 import { prepareRoomTerms } from "./prepareRoomTerms";
-import { NONE } from "./NONE";
 
 /**
  * Read both independent zero-allowance baselines on the same actual arm.

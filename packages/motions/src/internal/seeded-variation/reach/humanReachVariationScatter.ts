@@ -10,8 +10,8 @@ import type {
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import { HUMAN_REACH_VARIATION_NONE } from "./HUMAN_REACH_VARIATION_NONE";
-import { humanReachVariationKey } from "./humanReachVariationKey";
 import type { IHumanReachVariationScattered } from "./IHumanReachVariationScattered";
+import { humanReachVariationKey } from "./humanReachVariationKey";
 import { prepareHumanReachVariationWidth } from "./prepareHumanReachVariationWidth";
 
 /**

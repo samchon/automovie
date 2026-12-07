@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
+
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
 
 export function armBone(bone: AutoMovieHumanoidBone, side: AutoMovieHumanSide): boolean {

@@ -1,4 +1,9 @@
-import type { IAutoMovieDialogueMouthRange, IAutoMovieDialogueSpeakerBinding, IAutoMovieDialogueVisemeCompilation, IAutoMovieJoinDialogueVisemes } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueMouthRange,
+  IAutoMovieDialogueSpeakerBinding,
+  IAutoMovieDialogueVisemeCompilation,
+  IAutoMovieJoinDialogueVisemes,
+} from "@automovie/interface";
 
 export function joinDialogueVisemes(
   props: IAutoMovieJoinDialogueVisemes.IProps,

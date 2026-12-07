@@ -1,4 +1,3 @@
-import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanJacobian,
@@ -6,11 +5,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
+import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import { prepareHumanFitBalanceVelocities } from "./prepareHumanFitBalanceVelocities";
-import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
 
 /**
  * Each edge's row slope: how fast each variable moves the centre inside that

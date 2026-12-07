@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanParameters, IAutoMovieHumanSkeleton } from "@automovie/interface";
+import type {
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanSkeleton,
+} from "@automovie/interface";
 
 import { humanSkeletonPrepare } from "./humanSkeletonPrepare";
 

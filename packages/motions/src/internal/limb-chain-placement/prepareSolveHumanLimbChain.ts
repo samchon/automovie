@@ -16,16 +16,16 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
+import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
 import { clearHumanLimbGoalExternal } from "./clearHumanLimbGoalExternal";
 import { humanLimbChain } from "./humanLimbChain";
 import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
-import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /**
  * The fit of a limb's own chain in the pose and frame given, with no mirror
@@ -71,13 +71,9 @@ export function prepareSolveHumanLimbChain(
   const fit = prepareHumanLimbFit(body, chain);
   const pass = preparePass(policy);
   const contact = prepareFitHumanLimbContact(side, !arm);
-  const aloneObstacles = arm
-    ? prepareHumanArmObstacles(body, [])
-    : undefined;
+  const aloneObstacles = arm ? prepareHumanArmObstacles(body, []) : undefined;
   const besideObstacles = arm
-    ? prepareHumanArmObstacles(body, [
-        side === "left" ? "right" : "left",
-      ])
+    ? prepareHumanArmObstacles(body, [side === "left" ? "right" : "left"])
     : undefined;
   return (
     pose: IAutoMoviePose,

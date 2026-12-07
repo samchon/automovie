@@ -20,9 +20,7 @@ export function raiseSolidBlendGuide(
   blend: IAutoMovieSolidBlendChain.IBlend,
   guide: IAutoMovieConstructionJoin.IInteriorGuide,
 ): IAutoMovieSolidSurface | null {
-  const direction: AutoMovieVector3Tuple | null = Vector.unit(
-    guide.direction,
-  );
+  const direction: AutoMovieVector3Tuple | null = Vector.unit(guide.direction);
   if (direction === null || blend.curve.length === 0) return null;
   let lowest: number = Infinity;
   let clock: number = 0;
@@ -49,7 +47,10 @@ export function raiseSolidBlendGuide(
     const centre: IAutoMovieSolidSurface.IJet = surface.jet(span / 2, v);
     const deficit: number = target - Vector.dot(centre.p, direction);
     if (deficit <= 0) return base;
-    const [rise, slope, curvature] = raiseSolidBlendGuidePositive(deficit, transition);
+    const [rise, slope, curvature] = raiseSolidBlendGuidePositive(
+      deficit,
+      transition,
+    );
     const v1: number = -Vector.dot(centre.v, direction);
     const v2: number = -Vector.dot(centre.vv, direction);
     const s: number = u / span;

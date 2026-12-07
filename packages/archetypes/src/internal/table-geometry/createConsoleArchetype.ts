@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -117,11 +118,7 @@ export function createConsoleArchetype(
     id: "edge",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        0,
-        d.height,
-        CONSOLE_DATA_CONSOLE.depth,
-      ),
+      AutoMovieEngineVector3.create(0, d.height, CONSOLE_DATA_CONSOLE.depth),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),

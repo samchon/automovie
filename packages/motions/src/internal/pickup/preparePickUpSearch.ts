@@ -14,27 +14,27 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_GRIP_PAD } from "../grasp/HUMAN_GRIP_PAD";
-import { humanGripCandidatesTilts } from "../grasp/humanGripCandidatesTilts";
+import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
+import { GRASP_USE_TURNS } from "../grasp/GRASP_USE_TURNS";
+import { HUMAN_GRIP_PAD } from "../grasp/HUMAN_GRIP_PAD";
+import { humanGripCandidatesTilts } from "../grasp/humanGripCandidatesTilts";
+import { prepareGraspDemandGrip } from "../grasp/prepareGraspDemandGrip";
+import { prepareGraspDemandKey } from "../grasp/prepareGraspDemandKey";
+import { prepareGraspUse } from "../grasp/prepareGraspUse";
 import {
   prepareHumanGraspPlacements,
 } from "../grasp/prepareHumanGraspPlacements";
 import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
-import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
-import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
-import { GRASP_USE_TURNS } from "../grasp/GRASP_USE_TURNS";
-import { prepareGraspDemandGrip } from "../grasp/prepareGraspDemandGrip";
-import { prepareGraspDemandKey } from "../grasp/prepareGraspDemandKey";
-import { prepareGraspUse } from "../grasp/prepareGraspUse";
 import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
-import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
-import { TURNS as PICK_UP_SEARCH_TURNS } from "./pick-up-search/TURNS";
 import { prepareReaches as pickUpPosturePrepareReaches } from "./pick-up-posture/prepareReaches";
 import { TIPS as PICK_UP_SEARCH_DATA_TIPS } from "./pick-up-search-data/TIPS";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
+import { TURNS as PICK_UP_SEARCH_TURNS } from "./pick-up-search/TURNS";
 
 /**
  * The grasp the arm reaches best from a stance's posture, the lifted pose and
@@ -193,11 +193,7 @@ export function preparePickUpSearch(
   const searchFrom: ReturnType<typeof prepareHumanGraspSearch> =
     prepareHumanGraspSearch(body, side, true);
   function prepareExpanded(): ReturnType<typeof prepareHumanGraspPlacements> {
-    return prepareHumanGraspPlacements(
-      GRASP_USE_TURNS,
-      GRASP_USE_TILTS,
-      goal,
-    );
+    return prepareHumanGraspPlacements(GRASP_USE_TURNS, GRASP_USE_TILTS, goal);
   }
   const entryPlacements: ReturnType<typeof prepareHumanGraspPlacements> =
     use === undefined

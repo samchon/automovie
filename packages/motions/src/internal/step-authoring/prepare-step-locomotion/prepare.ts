@@ -1,28 +1,38 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieVector3, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanVariationProfiled, IAutoMovieMotionHumanWalkGait, IAutoMovieMotionHumanWalkParams, AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanVariationProfiled,
+  IAutoMovieMotionHumanWalkGait,
+  IAutoMovieMotionHumanWalkParams,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { WALK_FROUDE } from "../../gait-admission/WALK_FROUDE";
 import { planHumanGait } from "../../gait-admission/planHumanGait";
 import { walkWalking } from "../../locomotion/walkWalking";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { prepareStepMedium } from "../../medium-gait/prepareStepMedium";
-
-import type { IStepLocomotion as IPrepareStepLocomotionStepLocomotion } from "./IStepLocomotion";
-import { walkOrigin as prepareStepLocomotionWalkOrigin } from "./walkOrigin";
-import type { IRouteLeg as IPrepareStepLocomotionRouteLeg } from "./IRouteLeg";
-import { splitRoute as prepareStepLocomotionSplitRoute } from "./splitRoute";
-import { admitOptions as prepareStepLocomotionAdmitOptions } from "./admitOptions";
-import { heading as prepareStepLocomotionHeading } from "./heading";
-import { unsupported as prepareStepLocomotionUnsupported } from "./unsupported";
-import { prepare as prepareStepLocomotionTurnPrepare } from "../prepare-step-locomotion-turn/prepare";
-import type { Facing as PrepareStepLocomotionFacing } from "./Facing";
-import { prepareFacing as prepareStepLocomotionPrepareFacing } from "./prepareFacing";
-import { atPoint as prepareStepLocomotionAtPoint } from "./atPoint";
-import { travelGait as prepareStepLocomotionTravelGait } from "./travelGait";
 import type { IStepLocomotionStage as IPlaceStepLocomotionStepLocomotionStage } from "../place-step-locomotion/IStepLocomotionStage";
 import { prepareStepLocomotionEntry } from "../place-step-locomotion/prepareStepLocomotionEntry";
+import { prepare as prepareStepLocomotionTurnPrepare } from "../prepare-step-locomotion-turn/prepare";
+import type { Facing as PrepareStepLocomotionFacing } from "./Facing";
+import type { IRouteLeg as IPrepareStepLocomotionRouteLeg } from "./IRouteLeg";
+import type { IStepLocomotion as IPrepareStepLocomotionStepLocomotion } from "./IStepLocomotion";
+import { admitOptions as prepareStepLocomotionAdmitOptions } from "./admitOptions";
+import { atPoint as prepareStepLocomotionAtPoint } from "./atPoint";
 import { enterGait as prepareStepLocomotionEnterGait } from "./enterGait";
+import { heading as prepareStepLocomotionHeading } from "./heading";
+import { prepareFacing as prepareStepLocomotionPrepareFacing } from "./prepareFacing";
+import { splitRoute as prepareStepLocomotionSplitRoute } from "./splitRoute";
+import { travelGait as prepareStepLocomotionTravelGait } from "./travelGait";
+import { unsupported as prepareStepLocomotionUnsupported } from "./unsupported";
+import { walkOrigin as prepareStepLocomotionWalkOrigin } from "./walkOrigin";
 
 /**
  * Prepare the stepped variants of Step.locomote. An ordinary walk uses the
@@ -39,8 +49,13 @@ export function prepare(
   opening?: number,
 ): IPrepareStepLocomotionStepLocomotion | undefined {
   const { root, yaw }: typeof context.entry.posture = context.entry.posture;
-  const origin: IAutoMovieVector3 = prepareStepLocomotionWalkOrigin(context.entry);
-  const route: readonly IPrepareStepLocomotionRouteLeg[] = prepareStepLocomotionSplitRoute(origin, props.path ?? []);
+  const origin: IAutoMovieVector3 = prepareStepLocomotionWalkOrigin(
+    context.entry,
+  );
+  const route: readonly IPrepareStepLocomotionRouteLeg[] = prepareStepLocomotionSplitRoute(
+    origin,
+    props.path ?? [],
+  );
   const first: IAutoMovieVector3 | undefined = route[0]?.via[0] ?? route[0]?.to;
   prepareStepLocomotionAdmitOptions(props);
   const moving: boolean = props.entry === "moving";
@@ -98,7 +113,10 @@ export function prepare(
       reason: `the ${support.part} bears on a ${support.support.kind}`,
       fix: "enter standing on a level floor",
     });
-  const facing: PrepareStepLocomotionFacing = prepareStepLocomotionPrepareFacing(props, yaw);
+  const facing: PrepareStepLocomotionFacing = prepareStepLocomotionPrepareFacing(
+    props,
+    yaw,
+  );
   const face: number | undefined =
     props.face ??
     (first === undefined ? prepareStepLocomotionAtPoint(facing, root, yaw) : undefined);
@@ -126,9 +144,7 @@ export function prepare(
   const stages: IPlaceStepLocomotionStepLocomotionStage[] = [];
   const offset: number = context.offset + (opening ?? 0);
   const successor: ReturnType<typeof prepareStepLocomotionEntry> | undefined =
-    route.length > 1
-      ? prepareStepLocomotionEntry(context.body)
-      : undefined;
+    route.length > 1 ? prepareStepLocomotionEntry(context.body) : undefined;
   let entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
   let at: number = 0;
   function stage(
@@ -157,7 +173,10 @@ export function prepare(
       { gait: medium.gait },
       lead,
     ));
-    const plan: IAutoMovieMotionHumanActionPlan = prepareStepLocomotionEnterGait(gaitPlan, entry);
+    const plan: IAutoMovieMotionHumanActionPlan = prepareStepLocomotionEnterGait(
+      gaitPlan,
+      entry,
+    );
     const firstStage: boolean = stages.length === 0;
     if (firstStage) certify?.(plan);
     const result: IPlaceStepLocomotionStepLocomotionStage = {
@@ -189,7 +208,10 @@ export function prepare(
       const toward: IAutoMovieVector3 = next.via[0] ?? next.to;
       if (from.x !== toward.x || from.z !== toward.z) {
         const turned: IPlaceStepLocomotionStepLocomotionStage = stage(
-          { to: entry.posture.root, face: prepareStepLocomotionHeading(from, toward) },
+          {
+            to: entry.posture.root,
+            face: prepareStepLocomotionHeading(from, toward),
+          },
           turning,
         );
         entry = successor!(entry, turned.plan, offset + at);

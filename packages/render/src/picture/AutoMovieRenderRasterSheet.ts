@@ -3,11 +3,11 @@ import type {
   IAutoMovieRasterImage,
 } from "@automovie/interface";
 
+import type { IRasterSheet } from "../internal/raster-processing/IRasterSheet";
 import { addRasterSheetFrame } from "../internal/raster-processing/addRasterSheetFrame";
 import { countRasterSheetLines } from "../internal/raster-processing/countRasterSheetLines";
 import { createRasterSheet } from "../internal/raster-processing/createRasterSheet";
 import { finishRasterSheet } from "../internal/raster-processing/finishRasterSheet";
-import type { IRasterSheet } from "../internal/raster-processing/IRasterSheet";
 import { measureRasterSheetCaption } from "../internal/raster-processing/measureRasterSheetCaption";
 import { wrapRasterSheetCaption } from "../internal/raster-processing/wrapRasterSheetCaption";
 

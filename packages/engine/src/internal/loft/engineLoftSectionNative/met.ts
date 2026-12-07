@@ -1,6 +1,6 @@
 import type { IAutoMovieViewChain } from "@automovie/interface";
-import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 
+import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 import type { Reader } from "./Reader";
 
 /** Read a chain's met ray at a phase, or throw the refusal. */

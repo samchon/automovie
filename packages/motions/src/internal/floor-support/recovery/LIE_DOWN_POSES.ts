@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanLieDown } from "@automovie/interface";
+
 import type { Key } from "./lie-down-poses/Key";
-import { pose } from "./lie-down-poses/pose";
 import { bent } from "./lie-down-poses/bent";
+import { pose } from "./lie-down-poses/pose";
 
 /**
  * The floor postures (provisional angles).

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSex, IAutoMovieHumanEar } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanEar,
+} from "@automovie/interface";
 
 import { HUMAN_EAR_PLACE_ABOVE_TRAGION_ON_LENGTH } from "./HUMAN_EAR_PLACE_ABOVE_TRAGION_ON_LENGTH";
 

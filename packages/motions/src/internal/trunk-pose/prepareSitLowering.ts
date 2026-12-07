@@ -5,16 +5,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkPoseIncline } from "./prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareSeatedLumbarTransfer } from "../body-kinematics/prepareSeatedLumbarTransfer";
 import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
-import type { SitPosture } from "./SitPosture";
-import type { IPreparedSitLowering } from "./IPreparedSitLowering";
 import type { IFinish } from "./IFinish";
-import type { IPropsFinal } from "./IPropsFinal";
+import type { IPreparedSitLowering } from "./IPreparedSitLowering";
 import type { IProps } from "./IProps";
+import type { IPropsFinal } from "./IPropsFinal";
+import type { SitPosture } from "./SitPosture";
+import { prepareHumanTrunkPoseIncline } from "./prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 
 /**
  * Prepare a sit's descent: the seat socket travels back on the caller's

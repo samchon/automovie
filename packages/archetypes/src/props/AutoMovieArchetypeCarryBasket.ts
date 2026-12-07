@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
-
 import { createCarryBasketArchetype } from "../internal/tableware-geometry/createCarryBasketArchetype";
+import { type AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
 
 /**
  * Constructs a RISATORP basket proxy with an inner floor and a raised carrying

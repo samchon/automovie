@@ -2,10 +2,11 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+
 import { physicalLegCapacityIntersect } from "../internal/physical-leg-capacity/physicalLegCapacityIntersect";
 import { physicalLegCapacityRegion } from "../internal/physical-leg-capacity/physicalLegCapacityRegion";
 import { preparePhysicalLegCapacityCompute } from "../internal/physical-leg-capacity/preparePhysicalLegCapacityCompute";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
 /** The centre-of-pressure region the feet's capacities leave. */
 export namespace AutoMovieEnginePhysicalLegCapacity {

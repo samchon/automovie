@@ -11,13 +11,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorLocal } from "../touch-placement/prepareHumanTouchEffectorLocal";
-import { prepareHumanLevelTrack } from "../prepared-tracks/prepareHumanLevelTrack";
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
-import { UP } from "../reference-frames/UP";
+import { prepareHumanLevelTrack } from "../prepared-tracks/prepareHumanLevelTrack";
 import { FORWARD as AHEAD } from "../reference-frames/FORWARD";
+import { UP } from "../reference-frames/UP";
+import { prepareHumanTouchEffectorLocal } from "../touch-placement/prepareHumanTouchEffectorLocal";
 import type { ICustodyOffer } from "./prepare-custody-offer/ICustodyOffer";
 
 /**

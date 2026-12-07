@@ -1,4 +1,7 @@
-import type { IAutoMovieBuiltPopulation, IAutoMovieViolationAppendSink } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltPopulation,
+  IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
 
 import { validatePrototypeBounds } from "./validatePrototypeBounds";
 import { validateSet } from "./validateSet";

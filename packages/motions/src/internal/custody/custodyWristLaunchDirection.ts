@@ -1,5 +1,14 @@
-import { AutoMovieEngineVector3, AutoMovieEngineAir, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanCustody, IAutoMovieVector3, IAutoMovieBallisticSolution } from "@automovie/interface";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieBallisticSolution,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**

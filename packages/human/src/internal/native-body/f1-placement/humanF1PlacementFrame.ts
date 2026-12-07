@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanF1Placement, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  IAutoMovieHumanF1Placement,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 import { HUMAN_F1_PLACEMENT_REFERENCE } from "./HUMAN_F1_PLACEMENT_REFERENCE";
 

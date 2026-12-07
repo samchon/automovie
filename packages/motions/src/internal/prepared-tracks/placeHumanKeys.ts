@@ -9,6 +9,7 @@ export function placeHumanKeys(props: IHumanKeyPlacement): number[] {
   return placeHumanFittedKeys({
     times: props.times,
     fit: (time: number): number => time,
-    error: (times: readonly number[]): ((t: number) => number) => props.error(times),
+    error: (times: readonly number[]): ((t: number) => number) =>
+      props.error(times),
   }).times;
 }

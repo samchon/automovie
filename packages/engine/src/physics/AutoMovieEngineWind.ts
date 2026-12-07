@@ -4,10 +4,10 @@ import type {
   IAutoMovieWind,
 } from "@automovie/interface";
 
-import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { prepareBranchSway } from "../internal/wind/prepareBranchSway";
 import { prepareWindField } from "../internal/wind/prepareWindField";
 import { readWindElementForce } from "../internal/wind/readWindElementForce";
+import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
 /** Ambient air velocity and the aerodynamic load on a surface element. */
 export namespace AutoMovieEngineWind {

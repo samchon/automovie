@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanSignature } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanSignature,
+} from "@automovie/interface";
 
 /** A reader of one performer. */
 export function createHumanSignatureReader(

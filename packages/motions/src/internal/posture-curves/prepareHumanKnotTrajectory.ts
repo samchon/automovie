@@ -2,15 +2,15 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanKnot } from "./IHumanKnot";
 import type { IHumanKnotPiece } from "./IHumanKnotPiece";
-import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
+import type { IPrepareHumanKnotTrajectorySpan as ISpan } from "./IPrepareHumanKnotTrajectorySpan";
+import type { IPrepareHumanKnotTrajectoryTimeline as ITimeline } from "./IPrepareHumanKnotTrajectoryTimeline";
 import type { IPrepareHumanKnotTrajectoryTiming } from "./IPrepareHumanKnotTrajectoryTiming";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
-import { splitHumanKnots } from "./splitHumanKnots";
 import { prepareHumanKnotTrajectoryHeld as held } from "./prepareHumanKnotTrajectoryHeld";
 import { prepareHumanKnotTrajectoryMoved as moved } from "./prepareHumanKnotTrajectoryMoved";
 import { prepareHumanKnotTrajectoryRest as prepareRest } from "./prepareHumanKnotTrajectoryRest";
-import type { IPrepareHumanKnotTrajectoryTimeline as ITimeline } from "./IPrepareHumanKnotTrajectoryTimeline";
-import type { IPrepareHumanKnotTrajectorySpan as ISpan } from "./IPrepareHumanKnotTrajectorySpan";
+import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
+import { splitHumanKnots } from "./splitHumanKnots";
 
 /**
  * Prepare a movement curve through knots and return its pure reader.
@@ -41,8 +41,14 @@ export function prepareHumanKnotTrajectory(
       held(moved(line, knots, timing, piece), knots[piece.last]!, zero),
     held({ spans: [], end: start }, knots[0]!, zero),
   );
-  const first: ReturnType<typeof prepareRest> = prepareRest(knots[0]!.position, zero);
-  const last: ReturnType<typeof prepareRest> = prepareRest(knots[knots.length - 1]!.position, zero);
+  const first: ReturnType<typeof prepareRest> = prepareRest(
+    knots[0]!.position,
+    zero,
+  );
+  const last: ReturnType<typeof prepareRest> = prepareRest(
+    knots[knots.length - 1]!.position,
+    zero,
+  );
   const after: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
     spans.length,
     (index: number): number => spans[index]!.start,
@@ -50,7 +56,9 @@ export function prepareHumanKnotTrajectory(
   function find(t: number): ISpan {
     return spans[Math.max(0, after(t) - 1)]!;
   }
-  const quintics: ISpan["quintics"] = spans.length === 1 ? spans[0]!.quintics : undefined;
+  const quintics: ISpan["quintics"] = spans.length === 1
+    ? spans[0]!.quintics
+    : undefined;
   return {
     start,
     end,

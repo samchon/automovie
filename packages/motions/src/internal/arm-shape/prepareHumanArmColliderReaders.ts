@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
+
 import { prepareBoundedHumanArmShape } from "./prepareBoundedHumanArmShape";
 import { prepareHumanArmColliderPose } from "./prepareHumanArmColliderPose";
 
@@ -26,7 +27,11 @@ export function prepareHumanArmColliderReaders(
 export function prepareHumanArmColliderReaders<Shape>(
   at: IAutoMovieMotionHumanArmGeometry.IFrame,
   prepareShape: IHumanArmShapesShapePlacement<Shape | IAutoMovieMotionHumanArmGeometry.IShape> =
-    (collider, shape) => prepareBoundedHumanArmShape(collider.bone, collider.part, shape),
+    (collider, shape) => prepareBoundedHumanArmShape(
+      collider.bone,
+      collider.part,
+      shape,
+    ),
 ): (
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
 ) => (Shape | IAutoMovieMotionHumanArmGeometry.IShape)[] {

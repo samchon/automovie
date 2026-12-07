@@ -1,7 +1,11 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { EquineFootworkLimbGoal } from "./EquineFootworkLimbGoal";
 import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
 
@@ -15,7 +19,10 @@ import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
 /**
  * The prepared techniques and terrain of one ride.
  */
-export interface IEquineRideTerrainTerrain<Id extends string, D extends string> {
+export interface IEquineRideTerrainTerrain<
+  Id extends string,
+  D extends string,
+> {
   /**
    * The admitted equine footwork.
    */

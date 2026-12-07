@@ -1,11 +1,19 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointRotationFrame, IAutoMovieSwingTwistBasis, IAutoMovieSwingTwistRegion } from "@automovie/interface";
-import type { IDefaultSwingTwistFrame } from "./IDefaultSwingTwistFrame";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointRotationFrame,
+  IAutoMovieSwingTwistBasis,
+  IAutoMovieSwingTwistRegion,
+} from "@automovie/interface";
+
+import { DEFAULT_HUMANOID_ROM } from "../../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { HUMANOID_REST_FRAMES } from "../../humanoid-rom/HUMANOID_REST_FRAMES";
 import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
 import { HUMANOID_JOINT_AXES } from "../joint-axes/HUMANOID_JOINT_AXES";
-import { DEFAULT_HUMANOID_ROM } from "../../humanoid-rom/DEFAULT_HUMANOID_ROM";
-import { swingTwistBasisOf } from "./swingTwistBasisOf";
-import { HUMANOID_REST_FRAMES } from "../../humanoid-rom/HUMANOID_REST_FRAMES";
 import { prepareSwingTwistRegion } from "../swing-twist-region/prepareSwingTwistRegion";
+import type { IDefaultSwingTwistFrame } from "./IDefaultSwingTwistFrame";
+import { swingTwistBasisOf } from "./swingTwistBasisOf";
 
 export const HUMANOID_SWING_TWIST: readonly (
   | IDefaultSwingTwistFrame

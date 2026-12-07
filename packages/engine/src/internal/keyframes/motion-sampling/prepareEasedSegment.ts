@@ -1,4 +1,5 @@
 import type { IAutoMovieKeyframe } from "@automovie/interface";
+
 import { prepareCubicBezierEasing } from "./prepareCubicBezierEasing";
 import { prepareEase } from "./prepareEase";
 

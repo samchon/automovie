@@ -4,10 +4,10 @@ import type {
   IAutoMovieProductionWaveSourceFormat,
 } from "@automovie/interface";
 
-import { equalOrderedScalarRows } from "./equalOrderedScalarRows";
-import { equalOrderedScalars } from "./equalOrderedScalars";
 import type { IWaveAudioAsset } from "./IWaveAudioAsset";
 import { PRODUCTION_MIX_SAMPLE_RATE } from "./PRODUCTION_MIX_SAMPLE_RATE";
+import { equalOrderedScalarRows } from "./equalOrderedScalarRows";
+import { equalOrderedScalars } from "./equalOrderedScalars";
 
 /**
  * Whether a WAVE asset's source format and processing record are exactly what

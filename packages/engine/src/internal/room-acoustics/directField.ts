@@ -1,4 +1,8 @@
-import type { IAutoMovieAcousticReceiver, IAutoMovieAcousticSource } from "@automovie/interface";
+import type {
+  IAutoMovieAcousticReceiver,
+  IAutoMovieAcousticSource,
+} from "@automovie/interface";
+
 import { ANALYSIS_EPSILON } from "../analysis-run/ANALYSIS_EPSILON";
 import { length } from "../vectors/vector3/length";
 import { subtract } from "../vectors/vector3/subtract";

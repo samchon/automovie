@@ -3,13 +3,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
+import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
 import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
 import type { IHumanSwungLegLegField } from "./IHumanSwungLegLegField";
-import { prepareHumanSwungLegLegField } from "./prepareHumanSwungLegLegField";
-import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
+import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import { humanSwungLegAngles } from "./humanSwungLegAngles";
+import { prepareHumanSwungLegLegField } from "./prepareHumanSwungLegLegField";
 
 /**
  * Prepare the three joint keys of a swing chosen by the law. Its release and

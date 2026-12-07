@@ -41,7 +41,9 @@ export function prepareWalkPath(points: readonly IAutoMovieVector3[]): IWalkPath
   function at(s: number): IAutoMovieVector3 {
     const c: number = Math.min(length, Math.max(0, s));
     const segment: IWalkPathSegment = segments[segmentAt(c)]!;
-    const u: number = segment.span < 1e-12 ? 0 : (c - segment.start) / segment.span;
+    const u: number = segment.span < 1e-12
+      ? 0
+      : (c - segment.start) / segment.span;
     return {
       x: segment.from.x + segment.dx * u,
       y: 0,
@@ -64,7 +66,10 @@ export function prepareWalkPath(points: readonly IAutoMovieVector3[]): IWalkPath
                 ((point.x - a.x) * segment.dx + (point.z - a.z) * segment.dz) / segment.squared,
               ),
             );
-      const d: number = Math.hypot(a.x + segment.dx * u - point.x, a.z + segment.dz * u - point.z);
+      const d: number = Math.hypot(
+        a.x + segment.dx * u - point.x,
+        a.z + segment.dz * u - point.z,
+      );
       if (d < least) {
         least = d;
         best = segment.start + u * span;

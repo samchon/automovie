@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionWarp, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionWarp,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { ITurn } from "./ITurn";
 import { heading } from "./heading";

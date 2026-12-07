@@ -1,6 +1,10 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieBernsteinCurvePiece64, type IAutoMovieEvaluateBernstein64 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieBernsteinCurvePiece64,
+  type IAutoMovieEvaluateBernstein64,
+} from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import type { IBernsteinSample } from "./IBernsteinSample";
 
 /**

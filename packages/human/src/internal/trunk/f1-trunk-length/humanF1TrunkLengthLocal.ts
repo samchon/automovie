@@ -1,12 +1,16 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1Placement, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1Placement,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
+
+import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import { humanF1PlacementFrames } from "../../native-body/f1-placement/humanF1PlacementFrames";
 import { humanF1PlacementPoint } from "../../native-body/f1-placement/humanF1PlacementPoint";
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
 import { humanF1TrunkLengthLag } from "./humanF1TrunkLengthLag";
 import { humanF1TrunkLengthMap } from "./humanF1TrunkLengthMap";
-import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
-
 
 /**
  * A thorax datum's local coordinates at a person: its stored coordinates

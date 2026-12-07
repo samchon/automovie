@@ -1,5 +1,4 @@
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-
 import { dividesBinary64 } from "./dividesBinary64";
 
 /**

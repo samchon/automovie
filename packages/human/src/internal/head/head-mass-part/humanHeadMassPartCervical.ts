@@ -1,7 +1,11 @@
-import type { IAutoMovieHumanHeadLandmarks, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadMassPart } from "@automovie/interface";
-import { HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH } from "./HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import type {
+  IAutoMovieHumanHeadLandmarks,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadMassPart,
+} from "@automovie/interface";
 
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import { HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH } from "./HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH";
 
 /**
  * Clinical C from Legan and Burstone 1980 pp745-746, Fig1 and Table1.
@@ -41,10 +45,7 @@ export function humanHeadMassPartCervical(
     ((m.menton[0] - m.pogonion[0]) * uy -
       (m.menton[1] - m.pogonion[1]) * ux) /
     determinant;
-  const gn: [number, number] = [
-    m.pogonion[0] + t * dx,
-    m.pogonion[1] + t * dy,
-  ];
+  const gn: [number, number] = [m.pogonion[0] + t * dx, m.pogonion[1] + t * dy];
   const depth: number =
     Math.hypot(m.subnasale[0] - gn[0], m.subnasale[1] - gn[1]) / HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH;
   return [gn[0] + depth * ux, gn[1] + depth * uy];

@@ -1,3 +1,4 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -6,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../../authoring/AutoMovieMotionHumanFrame";
@@ -17,10 +18,10 @@ import {
   AutoMovieMotionHumanVariation,
 } from "../../../../authoring/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
-import { TURN } from "./TURN";
-import { TILT } from "./TILT";
-import { FAR } from "./FAR";
 import type { ContactResponseInstant } from "../ContactResponseInstant";
+import { FAR } from "./FAR";
+import { TILT } from "./TILT";
+import { TURN } from "./TURN";
 
 /**
  * The head's give: a look at a point `TURN` off the facing at eye height on

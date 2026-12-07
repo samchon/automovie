@@ -1,33 +1,46 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanWalkFacingToward, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanWalkFacingToward,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
-import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
-import type { WalkStationHorizontalRoot } from "../locomotion/WalkStationHorizontalRoot";
-import { planHumanGait } from "../gait-admission/planHumanGait";
-import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { humanTravelLeafHoldsLost } from "./humanTravelLeafHoldsLost";
-import type { IHumanTravelLeafWalkProps } from "./IHumanTravelLeafWalkProps";
+import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
+import { planHumanGait } from "../gait-admission/planHumanGait";
+import type { WalkStationHorizontalRoot } from "../locomotion/WalkStationHorizontalRoot";
+import { UP } from "../reference-frames/UP";
+import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
+import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
+import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
+import { HUMAN_TRAVEL_LEAF_WALK_GAP } from "./HUMAN_TRAVEL_LEAF_WALK_GAP";
+import { HUMAN_TRAVEL_LEAF_WALK_PLAN_HIPS as HIPS } from "./HUMAN_TRAVEL_LEAF_WALK_PLAN_HIPS";
+import { HUMAN_TRAVEL_LEAF_WALK_SPACING } from "./HUMAN_TRAVEL_LEAF_WALK_SPACING";
 import { HUMAN_TRAVEL_LEAF_WALK_TICK } from "./HUMAN_TRAVEL_LEAF_WALK_TICK";
 import { HUMAN_TRAVEL_LEAF_WALK_TURN } from "./HUMAN_TRAVEL_LEAF_WALK_TURN";
-import { HUMAN_TRAVEL_LEAF_WALK_SPACING } from "./HUMAN_TRAVEL_LEAF_WALK_SPACING";
-import { HUMAN_TRAVEL_LEAF_WALK_GAP } from "./HUMAN_TRAVEL_LEAF_WALK_GAP";
-import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
-import { UP } from "../reference-frames/UP";
 import type { IHumanTravelLeafWalkPaced } from "./IHumanTravelLeafWalkPaced";
-import { humanTravelLeafWalkGaitFor } from "./humanTravelLeafWalkGaitFor";
-import type { IHumanTravelLeafWalkSwing } from "./IHumanTravelLeafWalkSwing";
-import { humanTravelLeafWalkSwingsOf } from "./humanTravelLeafWalkSwingsOf";
-import type { IHumanTravelLeafWalkStance } from "./IHumanTravelLeafWalkStance";
+import type { IHumanTravelLeafWalkProps } from "./IHumanTravelLeafWalkProps";
 import type { IHumanTravelLeafWalkReading } from "./IHumanTravelLeafWalkReading";
-import { HUMAN_TRAVEL_LEAF_WALK_PLAN_HIPS as HIPS } from "./HUMAN_TRAVEL_LEAF_WALK_PLAN_HIPS";
-import { humanTravelLeafWalkPlanOver as over } from "./humanTravelLeafWalkPlanOver";
-import { humanTravelLeafWalkPlanTwist as twist } from "./humanTravelLeafWalkPlanTwist";
-import { humanTravelLeafWalkPlanTurned as turned } from "./humanTravelLeafWalkPlanTurned";
+import type { IHumanTravelLeafWalkStance } from "./IHumanTravelLeafWalkStance";
+import type { IHumanTravelLeafWalkSwing } from "./IHumanTravelLeafWalkSwing";
+import { humanTravelLeafHoldsLost } from "./humanTravelLeafHoldsLost";
+import { humanTravelLeafWalkGaitFor } from "./humanTravelLeafWalkGaitFor";
 import { humanTravelLeafWalkPlanCentre as centre } from "./humanTravelLeafWalkPlanCentre";
+import { humanTravelLeafWalkPlanOver as over } from "./humanTravelLeafWalkPlanOver";
+import { humanTravelLeafWalkPlanTurned as turned } from "./humanTravelLeafWalkPlanTurned";
+import { humanTravelLeafWalkPlanTwist as twist } from "./humanTravelLeafWalkPlanTwist";
+import { humanTravelLeafWalkSwingsOf } from "./humanTravelLeafWalkSwingsOf";
 
 /**
  * The walk that keeps the take's stance in the leaf's frame, on the act's
@@ -125,7 +138,10 @@ export function humanTravelLeafWalkPlan(
 
   // The way, its points a spacing apart along the handle's path.
   const way: IAutoMovieVector3[] = [];
-  const every: number = Math.max(1, Math.round(HUMAN_TRAVEL_LEAF_WALK_SPACING / HUMAN_TRAVEL_LEAF_WALK_TICK));
+  const every: number = Math.max(
+    1,
+    Math.round(HUMAN_TRAVEL_LEAF_WALK_SPACING / HUMAN_TRAVEL_LEAF_WALK_TICK),
+  );
   for (let i: number = every; i < rests; i += every) {
     const point: IAutoMovieVector3 = readings[i]!.at;
     if (AutoMovieEngineVector3.horizontalDistance(point, way.at(-1) ?? start) > HUMAN_TRAVEL_LEAF_WALK_GAP) way.push(point);
@@ -138,7 +154,9 @@ export function humanTravelLeafWalkPlan(
     type: "toward",
     toward: hinge,
     turn: turned(
-      AutoMovieEngineVector3.heading(AutoMovieEngineVector3.subtract(hinge, start)),
+      AutoMovieEngineVector3.heading(
+        AutoMovieEngineVector3.subtract(hinge, start),
+      ),
       entry.posture.yaw,
     ),
   };
@@ -154,7 +172,10 @@ export function humanTravelLeafWalkPlan(
         (readings[to]!.time - readings[i]!.time),
     );
   }
-  const paced: IHumanTravelLeafWalkPaced = humanTravelLeafWalkGaitFor(context.body, fastestStance);
+  const paced: IHumanTravelLeafWalkPaced = humanTravelLeafWalkGaitFor(
+    context.body,
+    fastestStance,
+  );
   const hurry: number = paced.hurry;
   // The walk keeps the level its entry stands on (`walkLevelSupport`), a
   // raised sill included.
@@ -287,7 +308,9 @@ export function humanTravelLeafWalkPlan(
   // never slower, waiting after it for the stance; a slow walk's swing is
   // already drawn out as far as a person's is (`gaitFor`), its steps short
   // enough that the stance soon catches up.
-  const swings: readonly IHumanTravelLeafWalkSwing[] = humanTravelLeafWalkSwingsOf(walked);
+  const swings: readonly IHumanTravelLeafWalkSwing[] = humanTravelLeafWalkSwingsOf(
+    walked,
+  );
   const clock: number[] = [0];
   const limit: number =
     rests + 2 * Math.ceil(walked.end / HUMAN_TRAVEL_LEAF_WALK_TICK) + rests + 1;
@@ -319,5 +342,8 @@ export function humanTravelLeafWalkPlan(
       ),
     );
   }
-  return over(prepareWalkPaced(walked, HUMAN_TRAVEL_LEAF_WALK_TICK, clock), props.duration);
+  return over(
+    prepareWalkPaced(walked, HUMAN_TRAVEL_LEAF_WALK_TICK, clock),
+    props.duration,
+  );
 }

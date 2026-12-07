@@ -193,9 +193,7 @@ export function transportRecoveryChart(
       b: number = j + 1 < anchors.length ? anchorIndices[j + 1]! : n;
     const u: number = anchors[j]!.phase,
       v: number =
-        j + 1 < anchors.length
-          ? anchors[j + 1]!.phase
-          : anchors[0]!.phase + 1;
+        j + 1 < anchors.length ? anchors[j + 1]!.phase : anchors[0]!.phase + 1;
     const denominator: number = cumulative[b]! - cumulative[a]!;
     for (let i: number = a; i < b; i++)
       unwrapped[i] =

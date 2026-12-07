@@ -1,8 +1,13 @@
-import type { IAutoMovieSteerCrowd, IAutoMovieVector3, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieSteerCrowd,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareFlock } from "../internal/crowd-motion/prepareFlock";
 import { crowdSteer } from "../internal/motion-crowd/crowdSteer";
+import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /** Public crowd steering operations for Engine Motion. */
 export namespace AutoMovieEngineMotionCrowd {

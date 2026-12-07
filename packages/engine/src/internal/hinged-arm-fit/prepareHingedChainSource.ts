@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareChainFit } from "../motion-chain/prepareChainFit";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/prepare-chain-fit/IWorkspace";
+import { prepareChainFit } from "../motion-chain/prepareChainFit";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "./prepare-hinged-chain-source/IPrepared";
 import type { IRig } from "./prepare-hinged-chain-source/IRig";
 import type { ISource as IPrepareHingedChainSourceSource } from "./prepare-hinged-chain-source/ISource";

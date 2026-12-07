@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
 import { preparePoseBones } from "../../../internal/body-kinematics/preparePoseBones";
+import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../../internal/humanPolygonMan";
 

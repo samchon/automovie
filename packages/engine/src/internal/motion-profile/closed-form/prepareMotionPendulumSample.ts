@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionProfile } from "@automovie/interface";
 
-import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
+import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 
 /**
  * The swing `t` seconds after release: the turn from rest in radians, its

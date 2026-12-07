@@ -1,6 +1,14 @@
-import { type AutoMovieCubicBezierControls3, type AutoMovieVector3Tuple, type IAutoMovieAnalyticOvalCurve64, type IAutoMovieBernsteinCurvePiece64, type IAutoMovieCurvePrimitive64, type IAutoMovieEvaluateBernstein64, type IAutoMovieEvaluateCurve64 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import {
+  type AutoMovieCubicBezierControls3,
+  type AutoMovieVector3Tuple,
+  type IAutoMovieAnalyticOvalCurve64,
+  type IAutoMovieBernsteinCurvePiece64,
+  type IAutoMovieCurvePrimitive64,
+  type IAutoMovieEvaluateBernstein64,
+  type IAutoMovieEvaluateCurve64,
+} from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { assertCurve64 } from "./assertCurve64";
 import { evaluateBernstein64 } from "./evaluateBernstein64";
 

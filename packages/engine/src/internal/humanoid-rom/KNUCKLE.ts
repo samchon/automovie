@@ -1,5 +1,5 @@
-import { range } from "./range";
 import { constraint } from "./constraint";
+import { range } from "./range";
 
 /*
  * A finger's metacarpophalangeal joint (the knuckle): flexion 90 and

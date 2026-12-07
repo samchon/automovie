@@ -2,6 +2,7 @@ import type {
   IAutoMovieInstanceSetDesign,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IGridLayout } from "./IGridLayout";
 import { gridExtremeCells } from "./gridExtremeCells";
 

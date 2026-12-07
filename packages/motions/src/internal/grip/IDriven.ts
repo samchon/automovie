@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A prop articulation a drive moves: the prop, the articulation's id, its

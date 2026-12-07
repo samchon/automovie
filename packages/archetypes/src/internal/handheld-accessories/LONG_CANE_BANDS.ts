@@ -15,15 +15,6 @@ export const LONG_CANE_BANDS: Readonly<
     60 * AutoMovieArchetypeUnits.INCH,
     LONG_CANE_LENGTH_SOURCE,
   ),
-  diameter: AutoMovieArchetypeBand.metres(
-    0.013,
-    0.013,
-    LONG_CANE_SHAFT_SOURCE,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    0.2,
-    0.2,
-    LONG_CANE_MASS_SOURCE,
-  ),
+  diameter: AutoMovieArchetypeBand.metres(0.013, 0.013, LONG_CANE_SHAFT_SOURCE),
+  mass: AutoMovieArchetypeBand.of("kg", 0.2, 0.2, LONG_CANE_MASS_SOURCE),
 };

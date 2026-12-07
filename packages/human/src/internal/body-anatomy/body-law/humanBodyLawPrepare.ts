@@ -1,7 +1,11 @@
-import type { IAutoMovieHumanBodyPreparation, IAutoMovieHumanBodySources, IAutoMovieHumanParameters } from "@automovie/interface";
-import { humanBodyLawPrepareSources } from "./humanBodyLawPrepareSources";
-import { humanBodyPreparationComplete } from "../body-preparation/humanBodyPreparationComplete";
+import type {
+  IAutoMovieHumanBodyPreparation,
+  IAutoMovieHumanBodySources,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 
+import { humanBodyPreparationComplete } from "../body-preparation/humanBodyPreparationComplete";
+import { humanBodyLawPrepareSources } from "./humanBodyLawPrepareSources";
 
 /**
  * Complete production metadata from the same common context; head and whole

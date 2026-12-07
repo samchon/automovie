@@ -1,11 +1,18 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanBrace, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanBalance } from "@automovie/interface";
-import { expectHumanBase } from "../entry-support/expectHumanBase";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBrace,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { expectHumanBase } from "../entry-support/expectHumanBase";
 import { prepareBrace } from "../floor-support/bracing/prepareBrace";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareBaseBracePalms } from "../material-contact/geometry/prepareBaseBracePalms";
 import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClock";
+import { prepareBaseBracePalms } from "../material-contact/geometry/prepareBaseBracePalms";
 
 /**
  * Step into a wide, lowered stance with the palms raised toward the force.

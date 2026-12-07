@@ -1,4 +1,3 @@
-import type { IStageSupportSurface } from "./IStageSupportSurface";
 import type {
   IAutoMoviePreparedSurface,
   IAutoMovieStageSupportWindow,
@@ -8,9 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
+import { prepareFirstAfter } from "../keyframes/keyframeSearch";
 import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import type { IStageGround } from "./IStageGround";
-import { prepareFirstAfter } from "../keyframes/keyframeSearch";
+import type { IStageSupportSurface } from "./IStageSupportSurface";
 
 /**
  * Prepare each cited footprint once for actor-scoped staging and performance

@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -6,6 +9,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   prepareHumanColliderMinima,
 } from "../../../collider-placement/bounds/prepareHumanColliderMinima";
@@ -13,8 +17,8 @@ import {
   prepareHumanCollidersPlaced,
 } from "../../../collider-placement/prepareHumanCollidersPlaced";
 import { placeStuntFallOnto } from "./placeStuntFallOnto";
-import { prepareAtOrigin } from "./prepareAtOrigin";
 import { supportAlong } from "./prepare-stunt-fall-rest/supportAlong";
+import { prepareAtOrigin } from "./prepareAtOrigin";
 
 /**
  * Prepare to rest a posture, a blend of keys among them, on a surface point.
@@ -40,9 +44,7 @@ export function prepareStuntFallRest(
   normal?: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanPosture {
   const colliders: readonly AutoMovieHumanoidBone[] = body.colliders.bones;
-  const requested: readonly AutoMovieHumanoidBone[] = colliders.includes(
-    "hips",
-  )
+  const requested: readonly AutoMovieHumanoidBone[] = colliders.includes("hips")
     ? colliders
     : [...colliders, "hips"];
   const frames: ReturnType<typeof prepareAtOrigin> = prepareAtOrigin(

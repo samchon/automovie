@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+
 import type { Frame } from "./Frame";
 
 /**

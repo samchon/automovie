@@ -1,4 +1,5 @@
 import type { Object3D } from "three";
+
 import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../scene/IAutoMovieRenderSelectPlacedChecksCustody";
 
 /**

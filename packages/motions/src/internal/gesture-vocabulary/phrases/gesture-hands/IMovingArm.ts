@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmAngles,
+} from "@automovie/interface";
 
 /**
  * One moving hand with its arm at the entry and its arm at rest.

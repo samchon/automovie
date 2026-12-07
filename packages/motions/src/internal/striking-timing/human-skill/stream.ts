@@ -1,5 +1,8 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-import type { IAutoMovieMotionHumanSkill, IAutoMovieRandom } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSkill,
+  IAutoMovieRandom,
+} from "@automovie/interface";
 
 /**
  * The draw stream of one channel of one action instance.

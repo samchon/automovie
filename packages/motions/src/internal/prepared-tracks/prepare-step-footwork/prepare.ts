@@ -1,24 +1,39 @@
-import { AutoMovieEngineVector3, AutoMovieEngineFilmTolerance, AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieMotionHumanPreparedTrack, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedContact, IAutoMovieResolvedBones } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareAdmitHumanLimbReach } from "../../limb-chain-placement/prepareAdmitHumanLimbReach";
+import { SIDES as PREPARE_STEP_FOOTWORK_SIDES } from "../../reference-frames/SIDES";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
 import { placeHumanKeys } from "../placeHumanKeys";
 import { prepareHumanJointTrack } from "../prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepareHumanRootTrack";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
-import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { prepareAdmitHumanLimbReach } from "../../limb-chain-placement/prepareAdmitHumanLimbReach";
-
 import type { IStepFootwork as IPrepareStepFootworkStepFootwork } from "./IStepFootwork";
+import type { IStepKey as IPrepareStepFootworkStepKey } from "./IStepKey";
+import type { ReadTrack as PrepareStepFootworkReadTrack } from "./ReadTrack";
 import type { ReadVector as PrepareStepFootworkReadVector } from "./ReadVector";
 import { goal as prepareStepFootworkGoal } from "./goal";
-import type { IStepKey as IPrepareStepFootworkStepKey } from "./IStepKey";
-import { SIDES as PREPARE_STEP_FOOTWORK_SIDES } from "../../reference-frames/SIDES";
-import type { ReadTrack as PrepareStepFootworkReadTrack } from "./ReadTrack";
 import { prepareVector as prepareStepFootworkPrepareVector } from "./prepareVector";
 import { vectorKeys as prepareStepFootworkVectorKeys } from "./vectorKeys";
 
@@ -46,15 +61,17 @@ export function prepare(
       context.body,
       context.entry.pose,
     );
-  const landmarks: readonly IPrepareStepFootworkStepKey[] = stops.map((time): IPrepareStepFootworkStepKey => {
-    const posture: IAutoMovieMotionHumanPosture = read(time);
-    return {
-      type: "stop",
-      time,
-      posture,
-      pose: display({ ...posture, limbs: {} }),
-    };
-  });
+  const landmarks: readonly IPrepareStepFootworkStepKey[] = stops.map(
+    (time): IPrepareStepFootworkStepKey => {
+      const posture: IAutoMovieMotionHumanPosture = read(time);
+      return {
+        type: "stop",
+        time,
+        posture,
+        pose: display({ ...posture, limbs: {} }),
+      };
+    },
+  );
   for (const leg of PREPARE_STEP_FOOTWORK_SIDES) {
     const admit: ReturnType<typeof prepareAdmitHumanLimbReach> =
       prepareAdmitHumanLimbReach(context.body, `${leg}Leg`);

@@ -10,11 +10,11 @@ import type {
   IAutoMovieDrawnPicture,
 } from "@automovie/interface";
 
+import type { IDrawSession } from "../internal/draw-session/IDrawSession";
 import { closeDrawSession } from "../internal/draw-session/closeDrawSession";
 import { drawSessionCall } from "../internal/draw-session/drawSessionCall";
 import { drawSessionCell } from "../internal/draw-session/drawSessionCell";
 import { drawSessionFrame } from "../internal/draw-session/drawSessionFrame";
-import type { IDrawSession } from "../internal/draw-session/IDrawSession";
 import { openDrawSession } from "../internal/draw-session/openDrawSession";
 import { speakDrawSession } from "../internal/draw-session/speakDrawSession";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";

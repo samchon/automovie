@@ -1,15 +1,16 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import { prepareSegment } from "./keyframeSearch/prepareSegment";
+
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import {
-  type IMotionKeyFraction,
-  toMotionKeyFraction,
-  subtractMotionKeyFractions,
   roundMotionKeyFraction,
   scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { IMotionKeyClock } from "./key-clock/IMotionKeyClock";
 import type { IMotionKeyLocation } from "./key-clock/IMotionKeyLocation";
+import { prepareSegment } from "./keyframeSearch/prepareSegment";
 
 /** Prepare one clock for all channels and snapshot the key seconds. */
 export function prepareMotionKeyClock(
@@ -84,11 +85,7 @@ export function prepareMotionKeyClock(
   );
   const segmentOf: ((t: number) => number) | undefined =
     used && end > 0
-      ? prepareSegment(
-          times.length,
-          (i: number): number => times[i]!,
-          "next",
-        )
+      ? prepareSegment(times.length, (i: number): number => times[i]!, "next")
       : undefined;
 
   function locate(t: number): IMotionKeyLocation {
@@ -110,10 +107,10 @@ export function prepareMotionKeyClock(
   return { success: true, value: { times, spans, locate } };
 }
 
-export type { IMotionKeyHold } from "./key-clock/IMotionKeyHold";
 export type { IMotionKeyBoundary } from "./key-clock/IMotionKeyBoundary";
+export type { IMotionKeyClock } from "./key-clock/IMotionKeyClock";
+export type { IMotionKeyHold } from "./key-clock/IMotionKeyHold";
 export type { IMotionKeyInterior } from "./key-clock/IMotionKeyInterior";
 export type { IMotionKeyLocation } from "./key-clock/IMotionKeyLocation";
-export type { IMotionKeyClock } from "./key-clock/IMotionKeyClock";
 export type { IMotionKeyMeasure } from "./key-clock/IMotionKeyMeasure";
 export { bindMotionKeyMeasure } from "./key-clock/bindMotionKeyMeasure";

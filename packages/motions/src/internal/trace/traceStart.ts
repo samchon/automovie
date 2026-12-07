@@ -1,5 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTrace, IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanTrace,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanTracePathLayout } from "../trace-timing/humanTracePathLayout";
 
 /**
@@ -19,6 +25,9 @@ export function traceStart(
   return {
     type: "offset",
     of: props.frame,
-    transform: { position: first, rotation: AutoMovieEngineQuaternion.identity() },
+    transform: {
+      position: first,
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
   };
 }

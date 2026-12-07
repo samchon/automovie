@@ -1,5 +1,11 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Prepare the shortest turn from vertical to a contact normal. */
 export function prepareHumanMeetingUpRotation(): (normal: IAutoMovieVector3) => IAutoMovieQuaternion {

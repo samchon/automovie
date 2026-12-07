@@ -1,8 +1,8 @@
-import type { IPanel as IAirborneQuadratureAggregateTypesPanel } from "./IPanel";
 import type { INode as IAirborneQuadratureAggregateTypesNode } from "./INode";
+import type { IPanel as IAirborneQuadratureAggregateTypesPanel } from "./IPanel";
+import type { IPlace as IAirborneQuadratureAggregateTypesPlace } from "./IPlace";
 import type { IRead as IAirborneQuadratureAggregateTypesRead } from "./IRead";
 import type { IWeighed as IAirborneQuadratureAggregateTypesWeighed } from "./IWeighed";
-import type { IPlace as IAirborneQuadratureAggregateTypesPlace } from "./IPlace";
 
 /**
  * Value reads, weighted priorities and local panel replacement of a tree.
@@ -13,7 +13,9 @@ import type { IPlace as IAirborneQuadratureAggregateTypesPlace } from "./IPlace"
  * and refine the current partition. A priority query always receives the
  * current weights; there is no stale-score cache or test-only counter.
  */
-export interface IAggregate<Panel extends IAirborneQuadratureAggregateTypesPanel> {
+export interface IAggregate<
+  Panel extends IAirborneQuadratureAggregateTypesPanel,
+> {
   /**
    * The tree of the first panel alone.
    */

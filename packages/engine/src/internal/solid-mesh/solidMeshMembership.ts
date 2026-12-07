@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidCycle, IAutoMovieSolidMesh } from "@automovie/interface";
+import type {
+  IAutoMovieSolidCycle,
+  IAutoMovieSolidMesh,
+} from "@automovie/interface";
 
 import { solidCycleCentre } from "../solid-cycle/solidCycleCentre";
 import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";

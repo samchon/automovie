@@ -13,9 +13,9 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { requireWardrobeFreeHand } from "../apparel/hands/requireWardrobeFreeHand";
 import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
 import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
+import { requireWardrobeFreeHand } from "../apparel/hands/requireWardrobeFreeHand";
 
 /**
  * The slider's declared range and current state set the end of the movement.

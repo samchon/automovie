@@ -5,15 +5,15 @@ import type {
   IAutoMovieWorldGroundSample,
 } from "@automovie/interface";
 
-import { FILM_RIGID } from "../film-tolerance/FILM_RIGID";
-import { FILM_SITE } from "../film-tolerance/FILM_SITE";
-import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionFoothold } from "../../motion/AutoMovieEngineMotionFoothold";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
+import { FILM_RIGID } from "../film-tolerance/FILM_RIGID";
+import { FILM_SITE } from "../film-tolerance/FILM_SITE";
 import { prepareOnPlane as spatialFramePrepareOnPlane } from "../motion-frame/spatial-frame/prepareOnPlane";
+import { refuseKernel } from "../motion-validation/refuseKernel";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import type { FitAtPoint } from "./FitAtPoint";
 
 /**

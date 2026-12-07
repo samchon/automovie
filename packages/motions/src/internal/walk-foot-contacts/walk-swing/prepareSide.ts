@@ -2,16 +2,22 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWalkGait, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWalkGait,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanFootPitch } from "../../foot-support/humanFootPitch";
-import { type IWalkFootEnd } from "../IWalkFootEnd";
 import { WALK_LIFT } from "../../locomotion/WALK_LIFT";
 import { WALK_STEPS_WIDTH } from "../../locomotion/WALK_STEPS_WIDTH";
 import { WALK_TICK } from "../../locomotion/WALK_TICK";
+import { type IWalkFootEnd } from "../IWalkFootEnd";
 import { prepareWalkFootSwing } from "../prepareWalkFootSwing";
-import type { Swing } from "./Swing";
-import type { ReadSwing } from "./ReadSwing";
 import type { Passing } from "./Passing";
+import type { ReadSwing } from "./ReadSwing";
+import type { Swing } from "./Swing";
 import { preparePassing } from "./preparePassing";
 
 /**

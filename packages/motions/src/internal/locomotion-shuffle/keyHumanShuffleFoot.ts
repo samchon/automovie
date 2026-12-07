@@ -7,11 +7,11 @@ import type {
 
 import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
 import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
-import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
-import { prepareSwingHumanShuffleFoot } from "./prepareSwingHumanShuffleFoot";
 import type { IHumanShuffle } from "./IHumanShuffle";
+import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
+import { prepareSwingHumanShuffleFoot } from "./prepareSwingHumanShuffleFoot";
 
 /**
  * A foot's keys through its steps: each window on a minimum-jerk curve (Flash

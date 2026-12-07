@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanConduct } from "@automovie/interface";
+
 import { AutoMovieMotionHumanInstrumentStroke } from "../../authoring";
 
 /** Rudolf's beat order with provisional distances from the figure's centre. */

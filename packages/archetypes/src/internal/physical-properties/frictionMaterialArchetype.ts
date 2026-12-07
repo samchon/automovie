@@ -1,6 +1,5 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
 import { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /** Finds the catalogued friction for two surfaces in either order. */
 export function frictionMaterialArchetype(a: AutoMovieArchetypeMaterial.Kind, b: AutoMovieArchetypeMaterial.Kind, archetype: string): AutoMovieArchetypeMaterial.IFriction {
@@ -12,7 +11,10 @@ export function frictionMaterialArchetype(a: AutoMovieArchetypeMaterial.Kind, b:
     archetype,
     axis: "friction",
     value: key,
-    feasible: { kind: "alternatives", values: Object.keys(AutoMovieArchetypeMaterial.FRICTION) },
+    feasible: {
+      kind: "alternatives",
+      values: Object.keys(AutoMovieArchetypeMaterial.FRICTION),
+    },
     reason: `no source read here measured the friction of ${a} on ${b}`,
     fix: "declare surfaces whose pair a source measured, or read a source for this pair and add its row",
   });

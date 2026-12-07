@@ -29,7 +29,11 @@ export function fishBasket(
     depth * baseScale * insideScale,
     floor,
   );
-  const rim: IAutoMovieVector3[] = outlineScenicContainerConstruction(width, depth, height);
+  const rim: IAutoMovieVector3[] = outlineScenicContainerConstruction(
+    width,
+    depth,
+    height,
+  );
   const innerRim: IAutoMovieVector3[] = outlineScenicContainerConstruction(
     width * insideScale,
     depth * insideScale,
@@ -38,7 +42,10 @@ export function fishBasket(
 
   builder.convex(
     "floor",
-    [...outlineScenicContainerConstruction(width * baseScale, depth * baseScale, 0), ...bottom],
+    [
+      ...outlineScenicContainerConstruction(width * baseScale, depth * baseScale, 0),
+      ...bottom,
+    ],
     undefined,
     { color: "#806342" },
   );

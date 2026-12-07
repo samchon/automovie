@@ -1,6 +1,11 @@
-import type { IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform, IAutoMovieSamplePhysicalTarget } from "@automovie/interface";
-import { preparePhysicalTargetSampler } from "./preparePhysicalTargetSampler";
+import type {
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieRigidTransform,
+  IAutoMovieSamplePhysicalTarget,
+} from "@automovie/interface";
+
 import type { ISamplePhysicalAuthoredTargetsAuthoredSampler } from "./ISamplePhysicalAuthoredTargetsAuthoredSampler";
+import { preparePhysicalTargetSampler } from "./preparePhysicalTargetSampler";
 
 /**
  * Prepare a body's authored goals.

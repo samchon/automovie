@@ -8,8 +8,9 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
 } from "@automovie/interface";
-import { prepareBirdWingJoints } from "../prepareBirdWingJoints";
+
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
+import { prepareBirdWingJoints } from "../prepareBirdWingJoints";
 
 /**
  * Bind the wings to a prepared course.

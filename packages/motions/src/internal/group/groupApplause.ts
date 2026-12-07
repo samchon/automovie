@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanGroup, IAutoMovieMotionHumanEnsemble, IAutoMovieRandom } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanGroup,
+  IAutoMovieRandom,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { applauseDraw } from "./applauseDraw";
 import { clapTimes } from "./clapTimes";
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieClassifyLocomoteGroundDisplacement, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieClassifyLocomoteGroundDisplacement,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineLocomoteGroundEpsilon } from "../../../motion/AutoMovieEngineLocomoteGroundEpsilon";
 

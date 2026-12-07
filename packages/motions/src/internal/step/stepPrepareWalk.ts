@@ -1,9 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWalkParams, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanWalkParams,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { walkWalking } from "../locomotion/walkWalking";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 
 /**
  * Prepare a walking route with a named pace and its complete foot schedule.
@@ -51,13 +56,9 @@ export function stepPrepareWalk(
         });
   const phases: IAutoMovieMotionHumanStep.IPreparedWalk["phases"] =
     AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "travel", length: walk.end, fixed: true, event: false },
-      ],
+      phases: [{ name: "travel", length: walk.end, fixed: true, event: false }],
     });
   const base: IAutoMovieMotionHumanPreparedPart =
-    "place" in walk
-      ? walk.place({ phases, start: "start", end: "end" })
-      : walk;
+    "place" in walk ? walk.place({ phases, start: "start", end: "end" }) : walk;
   return { phases, base };
 }

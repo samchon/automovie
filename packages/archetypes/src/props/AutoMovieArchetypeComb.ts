@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IGroomingPropDrawParams } from "../internal/handheld-accessories/IGroomingPropDrawParams";
-
 import { createCombArchetype } from "../internal/handheld-accessories/createCombArchetype";
 
 /**

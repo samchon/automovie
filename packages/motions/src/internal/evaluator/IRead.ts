@@ -1,5 +1,4 @@
 import type { IPreparedPostureLaid } from "../prepared-track-sampling/IPreparedPostureLaid";
-
 import type { IHumanEvaluated } from "./IHumanEvaluated";
 
 /**

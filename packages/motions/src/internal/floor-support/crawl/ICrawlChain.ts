@@ -1,5 +1,9 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { ICrawlChainShape } from "./ICrawlChainShape";
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * The chain built for one body standing.

@@ -1,6 +1,6 @@
 import {
-  IAutoMovieResolveProductionFrameRate,
   IAutoMovieProductionFrameRate,
+  IAutoMovieResolveProductionFrameRate,
   type IAutoMovieProductionRenderFrame,
   type IAutoMovieProductionRenderLayer,
 } from "@automovie/interface";

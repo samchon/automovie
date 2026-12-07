@@ -1,23 +1,45 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineRigidTransform, AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieCurlChainUntilContact, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedInput, AutoMovieHumanoidBone, IAutoMovieMotionHumanGrip, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieMotionHumanHand, IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareHumanGripClearance } from "../body-kinematics/prepareHumanGripClearance";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
-import { prepareHumanGripClearance } from "../body-kinematics/prepareHumanGripClearance";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-
-import type { IDigitKey } from "./IDigitKey";
-import { armTrack } from "./armTrack";
 import { ORIGIN } from "../reference-frames/ORIGIN";
+import { CLEAR_DEPTH } from "./CLEAR_DEPTH";
 import { CLEAR_HALVINGS } from "./CLEAR_HALVINGS";
+import { CLEAR_SHARE } from "./CLEAR_SHARE";
 import { CLEAR_SPANS } from "./CLEAR_SPANS";
 import type { IBound } from "./IBound";
-import { CLEAR_DEPTH } from "./CLEAR_DEPTH";
-import { CLEAR_SHARE } from "./CLEAR_SHARE";
+import type { IDigitKey } from "./IDigitKey";
+import { armTrack } from "./armTrack";
 
 /**
  * The digits' keys of a preshape's opening and closure clear of the grasped

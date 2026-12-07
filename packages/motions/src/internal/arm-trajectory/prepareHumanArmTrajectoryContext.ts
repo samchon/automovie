@@ -6,30 +6,30 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { prepareHumanArmPartContacts } from "../../internal/arm-trajectory/clearance/prepareHumanArmPartContacts";
 import { HUMAN_ARM_DIMENSIONS } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_DIMENSIONS";
-import { HumanArmTrajectoryAllowances } from "../../internal/arm-trajectory/solver/HumanArmTrajectoryAllowances";
-import type { IHumanAngleRange } from "../../internal/arm-trajectory/solver/IHumanAngleRange";
 import type { IHumanArmBase } from "../../internal/arm-trajectory/kinematics/IHumanArmBase";
-import type {
-  IHumanArmTrajectoryAllowancesReaders,
-} from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryAllowancesReaders";
 import type {
   IHumanArmTrajectoryContextProblem,
 } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import type {
   IHumanArmTrajectoryWaypoint,
 } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryWaypoint";
-import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmFrame } from "../../internal/arm-trajectory/kinematics/prepareHumanArmFrame";
-import { prepareHumanArmPartContacts } from "../../internal/arm-trajectory/clearance/prepareHumanArmPartContacts";
 import { prepareHumanArmSetup } from "../../internal/arm-trajectory/kinematics/prepareHumanArmSetup";
 import {
   prepareHumanArmTrajectoryWaypoint,
 } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryWaypoint";
+import { HumanArmTrajectoryAllowances } from "../../internal/arm-trajectory/solver/HumanArmTrajectoryAllowances";
+import type { IHumanAngleRange } from "../../internal/arm-trajectory/solver/IHumanAngleRange";
+import type {
+  IHumanArmTrajectoryAllowancesReaders,
+} from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryAllowancesReaders";
+import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
+import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import type { IHumanArmHeld } from "./kinematics/IHumanArmHeld";
 import { prepareHumanArmHeld } from "./kinematics/prepareHumanArmHeld";
-import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 
 /**
  * The contexts of one body's arms' problems: each arm's setup, frames and

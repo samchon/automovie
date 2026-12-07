@@ -1,11 +1,15 @@
-import type { IAutoMovieHumanSurfaceAppendage, IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
-import { humanBodyRootsPolygon } from "../../root-attachment/body-roots/humanBodyRootsPolygon";
-import { HUMAN_BODY_SURFACE_LOFT_LOOP } from "./HUMAN_BODY_SURFACE_LOFT_LOOP";
-import { humanBodyRootsJoin } from "../../root-attachment/body-roots/humanBodyRootsJoin";
-import { humanBodySurfaceLoftHoleEdge } from "./humanBodySurfaceLoftHoleEdge";
-import { humanBodySurfaceReadChain } from "../body-surface-read/humanBodySurfaceReadChain";
-import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
+import type {
+  IAutoMovieHumanSurfaceAppendage,
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
+import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
+import { humanBodyRootsJoin } from "../../root-attachment/body-roots/humanBodyRootsJoin";
+import { humanBodyRootsPolygon } from "../../root-attachment/body-roots/humanBodyRootsPolygon";
+import { humanBodySurfaceReadChain } from "../body-surface-read/humanBodySurfaceReadChain";
+import { HUMAN_BODY_SURFACE_LOFT_LOOP } from "./HUMAN_BODY_SURFACE_LOFT_LOOP";
+import { humanBodySurfaceLoftHoleEdge } from "./humanBodySurfaceLoftHoleEdge";
 
 /**
  * Join one appendage to its base: the hole the base left round the root loop,
@@ -32,7 +36,11 @@ export function humanBodySurfaceLoftJoin(
   const [edge, charts] = humanBodySurfaceLoftHoleEdge(
     context,
     appendage.base,
-    humanBodyRootsPolygon(appendage.root, HUMAN_BODY_SURFACE_LOFT_LOOP, appendage.winding),
+    humanBodyRootsPolygon(
+      appendage.root,
+      HUMAN_BODY_SURFACE_LOFT_LOOP,
+      appendage.winding,
+    ),
     appendage.winding !== undefined,
   );
   humanLoftMeshGroup(context.mesh, `${appendage.chain}/root`);

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanTrunk, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanTrunk,
+} from "@automovie/interface";
 
 import type { IRecruit } from "./IRecruit";
 import type { IRisen } from "./IRisen";

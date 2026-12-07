@@ -1,5 +1,10 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 
 /** Channels whose joints place the frame of a bone. */

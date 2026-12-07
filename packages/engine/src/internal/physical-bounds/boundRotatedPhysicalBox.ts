@@ -1,6 +1,11 @@
-import type { IAutoMoviePhysicalShapeBounds, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { add as addVector3 } from "../vectors/vector3/add";
+import type {
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { add as addVector3 } from "../vectors/vector3/add";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import { ROTATED_PHYSICAL_BOX_AXIS_X } from "./ROTATED_PHYSICAL_BOX_AXIS_X";
 import { ROTATED_PHYSICAL_BOX_AXIS_Y } from "./ROTATED_PHYSICAL_BOX_AXIS_Y";

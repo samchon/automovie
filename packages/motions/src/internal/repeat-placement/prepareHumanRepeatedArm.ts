@@ -1,16 +1,30 @@
-import type { AutoMovieHumanLimb, AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanRepeat, IAutoMovieMotionHumanVariation, IAutoMoviePose, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanVariation,
+  IAutoMoviePose,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import type { IStrokeTime } from "./IStrokeTime";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
+import { prepareHumanReachPath } from "../reach-placement/prepareHumanReachPath";
+import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import type { IStrokeTime } from "./IStrokeTime";
 import { humanStrokeArm } from "./humanStrokeArm";
 import { humanStrokeSide } from "./humanStrokeSide";
 import { prepareHeld } from "./prepareHeld";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanReachPath } from "../reach-placement/prepareHumanReachPath";
-import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
 
 /** Prepare the repeated arm path, preserving its underlying hold and event times. */
 export function prepareHumanRepeatedArm<Instant extends string>(
@@ -59,7 +73,10 @@ export function prepareHumanRepeatedArm<Instant extends string>(
     under,
     held(context.entry.posture).rotation!,
   );
-  const times: readonly IStrokeTime[] = prepareHumanPathKeys(path, stroked.stops);
+  const times: readonly IStrokeTime[] = prepareHumanPathKeys(
+    path,
+    stroked.stops,
+  );
   const resolve: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     AutoMovieMotionHumanPose.prepareResolve(context);
   return prepareHumanPart({

@@ -1,12 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import type { AutoMovieArchetypeLampPost } from "../../architecture/AutoMovieArchetypeLampPost";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
 import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
 import { shaftStreetFixtureDraw } from "./shaftStreetFixtureDraw";
-
-import type { AutoMovieArchetypeLampPost } from "../../architecture/AutoMovieArchetypeLampPost";
 
 /** A lamp post with a ground base, upright grip and post-top luminaire. */
 export function createLampPostArchetype(

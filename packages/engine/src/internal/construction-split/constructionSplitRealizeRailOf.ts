@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChain";
+import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
 import { cutConstructionSplitCompose } from "./cutConstructionSplitCompose";
-import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 
 /*
  * A child's rail from its declaration: its own cut, else the composed end's,

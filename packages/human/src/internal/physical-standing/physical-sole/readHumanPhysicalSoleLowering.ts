@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieFitHumanPhysicalStandingPose, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFitHumanPhysicalStandingPose,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { HumanPhysicalSolePoses } from "./HumanPhysicalSolePoses";
 import { humanPhysicalSoleAnchor } from "./humanPhysicalSoleAnchor";
@@ -16,8 +20,16 @@ export function readHumanPhysicalSoleLowering(
   side: "left" | "right",
   foot: IAutoMovieRigidTransform,
 ): number | null {
-  const knee: IAutoMovieVector3 = humanPhysicalSoleAnchor(profile, poses, `${side}LowerLeg`);
-  const ankle: IAutoMovieVector3 = humanPhysicalSoleAnchor(profile, poses, `${side}Foot`);
+  const knee: IAutoMovieVector3 = humanPhysicalSoleAnchor(
+    profile,
+    poses,
+    `${side}LowerLeg`,
+  );
+  const ankle: IAutoMovieVector3 = humanPhysicalSoleAnchor(
+    profile,
+    poses,
+    `${side}Foot`,
+  );
   const target: IAutoMovieVector3 = humanPhysicalSoleAnchor(
     profile,
     { ...poses, [`${side}Foot`]: foot },

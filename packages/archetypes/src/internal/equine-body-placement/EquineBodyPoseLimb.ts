@@ -1,5 +1,5 @@
-import type { IEquineBodyPosePlaced } from "./IEquineBodyPosePlaced";
 import type { IEquineBodyPoseFolded } from "./IEquineBodyPoseFolded";
+import type { IEquineBodyPosePlaced } from "./IEquineBodyPosePlaced";
 
 /**
  * One limb's state.

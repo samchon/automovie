@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+
 import { applyDualQuaternionSkinning } from "../internal/skeletal-pose/applyDualQuaternionSkinning";
 import { readDualQuaternionSkinning } from "../internal/skeletal-pose/readDualQuaternionSkinning";
 

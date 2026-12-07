@@ -1,6 +1,12 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-import type { FixedSeatPair } from "../FixedSeatPair";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { FixedSeatAngles } from "../FixedSeatAngles";
+import type { FixedSeatPair } from "../FixedSeatPair";
 import type { AngleConversion } from "./AngleConversion";
 
 export interface IClavicle {

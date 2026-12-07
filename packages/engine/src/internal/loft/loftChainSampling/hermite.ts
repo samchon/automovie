@@ -1,9 +1,12 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftCoefficientSource } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftCoefficientSource,
+} from "@automovie/interface";
+
 import { AutoMovieEngineLoftCoefficientSource } from "../../../geometry/AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
-
-import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";
 import type { Pick } from "./Pick";
+import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";
 import { sectionArrays } from "./sectionArrays";
 
 /**

@@ -4,14 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import {
-  prepareMissingHumanPerformanceRead,
-} from "../human-performance-reading/prepareMissingHumanPerformanceRead";
-import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
-import {
   findHumanPerson,
 } from "../action-placement";
-import { prepareHumanPlaybackBoneDemand } from "./prepareHumanPlaybackBoneDemand";
+import {
+  prepareMissingHumanPerformanceRead,
+} from "../human-performance-reading/prepareMissingHumanPerformanceRead";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
+import { prepareHumanPlaybackBoneDemand } from "./prepareHumanPlaybackBoneDemand";
 
 /** Defer a missing subject's refusal until its bones are sampled. */
 export function prepareHumanPlaybackBones(

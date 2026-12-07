@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { Source } from "./prepare-human-driven-prop/Source";
 import type { IWriter } from "./prepare-human-driven-prop/IWriter";
+import type { Source } from "./prepare-human-driven-prop/Source";
 
 /**
  * Index independent prop paths as their actions place and prepare again.

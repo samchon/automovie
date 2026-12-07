@@ -4,14 +4,14 @@ import type {
   IAutoMovieMotionTrajectoryTurn,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { planArchetypeTrajectoryLegs as archetypeTrajectoryLegsPlan } from "../internal/trajectory/planArchetypeTrajectoryLegs";
-import { planArchetypeTrajectoryTimed as archetypeTrajectoryTimedPlan } from "../internal/trajectory/planArchetypeTrajectoryTimed";
 
-import { leanTrajectoryArchetype } from "../internal/trajectory/leanTrajectoryArchetype";
-import { bankedTrajectoryArchetype } from "../internal/trajectory/bankedTrajectoryArchetype";
 import { admitLeanTrajectoryArchetype } from "../internal/trajectory/admitLeanTrajectoryArchetype";
 import { admitRadiusTrajectoryArchetype } from "../internal/trajectory/admitRadiusTrajectoryArchetype";
 import { admitSteeringTrajectoryArchetype } from "../internal/trajectory/admitSteeringTrajectoryArchetype";
+import { bankedTrajectoryArchetype } from "../internal/trajectory/bankedTrajectoryArchetype";
+import { leanTrajectoryArchetype } from "../internal/trajectory/leanTrajectoryArchetype";
+import { planArchetypeTrajectoryLegs as archetypeTrajectoryLegsPlan } from "../internal/trajectory/planArchetypeTrajectoryLegs";
+import { planArchetypeTrajectoryTimed as archetypeTrajectoryTimedPlan } from "../internal/trajectory/planArchetypeTrajectoryTimed";
 
 /**
  * The path a moving support follows and how fast it goes along it: straight

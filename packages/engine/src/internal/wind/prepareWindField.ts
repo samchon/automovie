@@ -1,12 +1,17 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+  IAutoMovieWind,
+} from "@automovie/interface";
+
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
+import { drawSpectralWaves } from "../spectral-field/drawSpectralWaves";
 import { dot } from "../vectors/vector3/dot";
 import { scale as scaleVector } from "../vectors/vector3/scale";
 import type { IPreparedWindField } from "./IPreparedWindField";
-import { windSpectrum } from "./windSpectrum";
-import { drawSpectralWaves } from "../spectral-field/drawSpectralWaves";
 import { refuseWindField } from "./refuseWindField";
+import { windSpectrum } from "./windSpectrum";
 
 /**
  * Bind shear and seeded gusts before sampling the wind.

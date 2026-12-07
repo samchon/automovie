@@ -1,7 +1,8 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
-import { prepareDistalEndSwivelNearest } from "./prepareDistalEndSwivelNearest";
-import { APART } from "./APART";
+
 import type { IDistalTwistSwivelRange } from "../kinematics/distal-swivel/IDistalTwistSwivelRange";
+import { APART } from "./APART";
+import { prepareDistalEndSwivelNearest } from "./prepareDistalEndSwivelNearest";
 
 /**
  * Prepare the arc of swivels around a given one over which a chain whose mid segment

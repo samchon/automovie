@@ -1,13 +1,14 @@
 import * as THREE from "three";
-import { isMesh } from "../three-kinds/isMesh";
-import { readAssemblyContacts } from "./readAssemblyContacts";
-import { bindCollisionGeometry } from "./bindCollisionGeometry";
+
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import type { IAssemblyPart } from "./IAssemblyPart";
-import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
-import { ASSEMBLY_CONTACTS } from "./ASSEMBLY_CONTACTS";
+import { isMesh } from "../three-kinds/isMesh";
 import { ASSEMBLY } from "./ASSEMBLY";
 import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
+import { ASSEMBLY_CONTACTS } from "./ASSEMBLY_CONTACTS";
+import type { IAssemblyPart } from "./IAssemblyPart";
+import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
+import { bindCollisionGeometry } from "./bindCollisionGeometry";
+import { readAssemblyContacts } from "./readAssemblyContacts";
 
 /** Record part placements relative to the root as built. */
 export function bindCollisionAssembly(
@@ -20,11 +21,8 @@ export function bindCollisionAssembly(
   const built: AutoMovieRenderCollisionSource.IAssemblyBuilt["parts"][number][] = [];
   const members: IBoundAssemblyPart[] = [];
   for (const part of parts) {
-    if (isMesh(part))
-      bindCollisionGeometry(part.geometry);
-    const placement: THREE.Matrix4 = inverse.clone().multiply(
-      part.matrixWorld,
-    );
+    if (isMesh(part)) bindCollisionGeometry(part.geometry);
+    const placement: THREE.Matrix4 = inverse.clone().multiply(part.matrixWorld);
     const entry: IAssemblyPart = {
       uuid: part.uuid,
       built: placement.toArray(),

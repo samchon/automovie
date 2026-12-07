@@ -32,11 +32,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { nclose } from "../../numeric/nclose";
+import { vclose } from "../../numeric/vclose";
 import { captureRefusal } from "../captureRefusal";
 import { humanFixtureBody } from "../humanFixtureBody";
-import { nclose } from "../../numeric/nclose";
 import { pickUpBottle } from "../pickUpBottle";
-import { vclose } from "../../numeric/vclose";
 
 const CLOCK_ERROR: number = 1e-9;
 const GRIP_ERROR: number = 1e-6;

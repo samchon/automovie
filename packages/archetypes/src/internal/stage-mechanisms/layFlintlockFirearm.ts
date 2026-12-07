@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import type { IFirearmLayFlintlockIds } from "./IFirearmLayFlintlockIds";
-import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
 import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
+import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
+import type { IFirearmLayFlintlockIds } from "./IFirearmLayFlintlockIds";
 
 /**
  * Lay a flintlock on a gun under construction.

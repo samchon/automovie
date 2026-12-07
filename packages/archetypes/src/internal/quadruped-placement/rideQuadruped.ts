@@ -3,72 +3,72 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadrupedLameness } from "../../animals/AutoMovieArchetypeQuadrupedLameness";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import type { IEquinePitchTilt } from "../equine-body-placement/IEquinePitchTilt";
+import { crossingEquineLateral } from "../equine-body-placement/crossingEquineLateral";
+import { prepareAtEquinePitch } from "../equine-body-placement/prepareAtEquinePitch";
+import { prepareHeadingEquineLateral } from "../equine-body-placement/prepareHeadingEquineLateral";
+import { prepareLeanEquinePitch } from "../equine-body-placement/prepareLeanEquinePitch";
+import { preparePlaceEquinePitch } from "../equine-body-placement/preparePlaceEquinePitch";
 import { prepareQuadrupedLamenessArchetype } from "../equine-body-placement/prepareQuadrupedLamenessArchetype";
-import { prepareNodQuadrupedMotionArchetype } from "../quadruped-anatomy/prepareNodQuadrupedMotionArchetype";
-import { admitQuadrupedLocomotionArchetype } from "../quadruped-gait/admitQuadrupedLocomotionArchetype";
-import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
-import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
-import { alongRideArchetype } from "../trajectory/alongRideArchetype";
-import { bankedTrajectoryArchetype } from "../trajectory/bankedTrajectoryArchetype";
-import { leanTrajectoryArchetype } from "../trajectory/leanTrajectoryArchetype";
+import { shiftEquinePitch } from "../equine-body-placement/shiftEquinePitch";
 import type { IEquineFlightClockClock } from "../equine-flight/IEquineFlightClockClock";
-import { ofEquineFlightClock } from "../equine-flight/ofEquineFlightClock";
-import type { IEquineFootworkInstant } from "../equine-footing/IEquineFootworkInstant";
-import type { IEquineFootworkPlan } from "../equine-footing/IEquineFootworkPlan";
-import { prepareSitEquineFootwork } from "../equine-footing/prepareSitEquineFootwork";
 import type { IEquineJumpFlight } from "../equine-flight/IEquineJumpFlight";
 import type { IEquineJumpRequest } from "../equine-flight/IEquineJumpRequest";
 import type { IEquineJumpTrial } from "../equine-flight/IEquineJumpTrial";
 import { holdsEquineJump } from "../equine-flight/holdsEquineJump";
-import { prepareHeadingEquineLateral } from "../equine-body-placement/prepareHeadingEquineLateral";
-import { crossingEquineLateral } from "../equine-body-placement/crossingEquineLateral";
-import type { IEquinePitchTilt } from "../equine-body-placement/IEquinePitchTilt";
-import { prepareAtEquinePitch } from "../equine-body-placement/prepareAtEquinePitch";
-import { prepareLeanEquinePitch } from "../equine-body-placement/prepareLeanEquinePitch";
-import { preparePlaceEquinePitch } from "../equine-body-placement/preparePlaceEquinePitch";
-import { shiftEquinePitch } from "../equine-body-placement/shiftEquinePitch";
-import type { IEquineRideTerrainTerrain } from "../equine-footing/IEquineRideTerrainTerrain";
-import { prepareEquineRideTerrain } from "../equine-footing/prepareEquineRideTerrain";
-import type { IEquineTuckFores } from "../equine-footing/IEquineTuckFores";
-import { foresEquineTuck } from "../equine-footing/foresEquineTuck";
-import { prepareWeightEquineTuck } from "../equine-footing/prepareWeightEquineTuck";
+import { ofEquineFlightClock } from "../equine-flight/ofEquineFlightClock";
 import { planEquineFlight } from "../equine-flight/planEquineFlight";
 import { trialEquineFlight } from "../equine-flight/trialEquineFlight";
-import { calledQuadrupedChange } from "../quadruped-gait/calledQuadrupedChange";
-import { departureQuadrupedHoofTrack as quadrupedHoofTrackDeparture } from "../quadruped-gait/departureQuadrupedHoofTrack";
-import { stancesQuadrupedHoofTrack } from "../quadruped-gait/stancesQuadrupedHoofTrack";
+import type { IEquineFootworkInstant } from "../equine-footing/IEquineFootworkInstant";
+import type { IEquineFootworkPlan } from "../equine-footing/IEquineFootworkPlan";
+import type { IEquineRideTerrainTerrain } from "../equine-footing/IEquineRideTerrainTerrain";
+import type { IEquineTuckFores } from "../equine-footing/IEquineTuckFores";
+import { foresEquineTuck } from "../equine-footing/foresEquineTuck";
+import { prepareEquineRideTerrain } from "../equine-footing/prepareEquineRideTerrain";
+import { prepareSitEquineFootwork } from "../equine-footing/prepareSitEquineFootwork";
+import { prepareWeightEquineTuck } from "../equine-footing/prepareWeightEquineTuck";
+import type { QuadrupedTailFollow } from "../quadruped-anatomy/QuadrupedTailFollow";
+import { followQuadrupedTail as quadrupedTailFollow } from "../quadruped-anatomy/followQuadrupedTail";
+import { prepareNodQuadrupedMotionArchetype } from "../quadruped-anatomy/prepareNodQuadrupedMotionArchetype";
 import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
-import { prepareCrossingsQuadrupedPoleSwing } from "../quadruped-gait/prepareCrossingsQuadrupedPoleSwing";
-import { QuadrupedRecord } from "./QuadrupedRecord";
-import { admitQuadrupedRideAdmission } from "./admitQuadrupedRideAdmission";
-import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
-import type { IQuadrupedRideClockClock } from "./IQuadrupedRideClockClock";
-import { createQuadrupedRideClock } from "./createQuadrupedRideClock";
-import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
-import type { IQuadrupedRidePosePrepared } from "./IQuadrupedRidePosePrepared";
-import { prepareQuadrupedRidePose } from "./prepareQuadrupedRidePose";
 import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanPreparedStride } from "../quadruped-gait/IQuadrupedStridePlanPreparedStride";
 import type { IQuadrupedStridePlanStride } from "../quadruped-gait/IQuadrupedStridePlanStride";
-import { buildQuadrupedStridePlan } from "../quadruped-gait/buildQuadrupedStridePlan";
-import { eventsQuadrupedStridePlan } from "../quadruped-gait/eventsQuadrupedStridePlan";
-import type { QuadrupedSwingGoalRead } from "../quadruped-gait/QuadrupedSwingGoalRead";
-import { prepareQuadrupedSwingGoal as quadrupedSwingGoalPrepare } from "../quadruped-gait/prepareQuadrupedSwingGoal";
-import type { QuadrupedTailFollow } from "../quadruped-anatomy/QuadrupedTailFollow";
-import { followQuadrupedTail as quadrupedTailFollow } from "../quadruped-anatomy/followQuadrupedTail";
 import type { IQuadrupedTimedCuesCued } from "../quadruped-gait/IQuadrupedTimedCuesCued";
 import type { IQuadrupedTimedRouteRoute } from "../quadruped-gait/IQuadrupedTimedRouteRoute";
+import type { QuadrupedSwingGoalRead } from "../quadruped-gait/QuadrupedSwingGoalRead";
+import { admitQuadrupedLocomotionArchetype } from "../quadruped-gait/admitQuadrupedLocomotionArchetype";
+import { buildQuadrupedStridePlan } from "../quadruped-gait/buildQuadrupedStridePlan";
+import { calledQuadrupedChange } from "../quadruped-gait/calledQuadrupedChange";
+import { departureQuadrupedHoofTrack as quadrupedHoofTrackDeparture } from "../quadruped-gait/departureQuadrupedHoofTrack";
+import { eventsQuadrupedStridePlan } from "../quadruped-gait/eventsQuadrupedStridePlan";
+import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
 import { ofQuadrupedTimedRoute as quadrupedTimedRouteOf } from "../quadruped-gait/ofQuadrupedTimedRoute";
+import { prepareCrossingsQuadrupedPoleSwing } from "../quadruped-gait/prepareCrossingsQuadrupedPoleSwing";
+import { prepareQuadrupedSwingGoal as quadrupedSwingGoalPrepare } from "../quadruped-gait/prepareQuadrupedSwingGoal";
+import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
+import { stancesQuadrupedHoofTrack } from "../quadruped-gait/stancesQuadrupedHoofTrack";
+import { alongRideArchetype } from "../trajectory/alongRideArchetype";
+import { bankedTrajectoryArchetype } from "../trajectory/bankedTrajectoryArchetype";
+import { leanTrajectoryArchetype } from "../trajectory/leanTrajectoryArchetype";
+import type { IQuadrupedRideClockClock } from "./IQuadrupedRideClockClock";
+import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
+import type { IQuadrupedRidePosePrepared } from "./IQuadrupedRidePosePrepared";
+import { QuadrupedRecord } from "./QuadrupedRecord";
+import { admitQuadrupedRideAdmission } from "./admitQuadrupedRideAdmission";
+import { createQuadrupedRideClock } from "./createQuadrupedRideClock";
+import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
+import { prepareQuadrupedRidePose } from "./prepareQuadrupedRidePose";
 import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
 
 /**
@@ -516,15 +516,10 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         (trajectory.lean?.(seconds) ?? 0) + sit(seconds),
       );
       const inward: number =
-        trajectory.leanIn === true
-          ? leanTrajectoryArchetype(state)
-          : 0;
+        trajectory.leanIn === true ? leanTrajectoryArchetype(state) : 0;
       return inward === 0
         ? pitched
-        : bankedTrajectoryArchetype(
-            { ...state, placement: pitched },
-            inward,
-          );
+        : bankedTrajectoryArchetype({ ...state, placement: pitched }, inward);
     }
     /**
      * The trajectory state at a second with the displayed placement.
@@ -730,10 +725,5 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   }
   const assembly: IAssembly =
     footwork.jump === undefined ? assemble([]) : prepareJump(footwork.jump);
-  return alongRideArchetype(
-    animal,
-    plan,
-    assembly.posed,
-    assembly.instants,
-  );
+  return alongRideArchetype(animal, plan, assembly.posed, assembly.instants);
 }

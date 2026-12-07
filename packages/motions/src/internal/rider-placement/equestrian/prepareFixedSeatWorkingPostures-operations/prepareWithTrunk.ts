@@ -1,9 +1,13 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { ZERO_TUPLE } from "../../../reference-frames/ZERO_TUPLE";
+import type { FixedSeatAngles } from "../FixedSeatAngles";
+import type { FixedSeatJoints } from "../FixedSeatJoints";
 import { BONES } from "./BONES";
 import type { IFit } from "./IFit";
-import type { FixedSeatJoints } from "../FixedSeatJoints";
-import type { FixedSeatAngles } from "../FixedSeatAngles";
 
 /**
  * Prepare the move of only the trunk coordinates that the closed bilateral fit

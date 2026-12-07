@@ -17,8 +17,7 @@ export function humanChordArcJet(
 ): IAutoMovieHumanChordArc.Jet {
   const c: number[] = [b.point[0]! - a.point[0]!, b.point[1]! - a.point[1]!];
   const length: number = Math.hypot(c[0]!, c[1]!);
-  if (length <= 0)
-    throw new Error("A sector needs two distinct guide points");
+  if (length <= 0) throw new Error("A sector needs two distinct guide points");
 
   // The Hermite data in xi: value, speed `length` times the tangent and
   // `length^2` times the curvature vector.

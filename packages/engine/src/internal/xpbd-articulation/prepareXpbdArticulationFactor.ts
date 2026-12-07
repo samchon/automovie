@@ -1,7 +1,6 @@
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import { dotXpbdSupportRows } from "../xpbd-support/dotXpbdSupportRows";
-import { xpbdZeroSpatialVector } from "./xpbdZeroSpatialVector";
 import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
+import { dotXpbdSupportRows } from "../xpbd-support/dotXpbdSupportRows";
 import type { IXpbdArticulationFactor } from "./IXpbdArticulationFactor";
 import type { IXpbdArticulationFactorAxis } from "./IXpbdArticulationFactorAxis";
 import type { IXpbdArticulationFactorEdge } from "./IXpbdArticulationFactorEdge";
@@ -10,6 +9,7 @@ import type { IXpbdArticulationFactorState } from "./IXpbdArticulationFactorStat
 import type { IXpbdArticulationFactorTree } from "./IXpbdArticulationFactorTree";
 import { XPBD_ARTICULATION_FACTOR_SIX } from "./XPBD_ARTICULATION_FACTOR_SIX";
 import { multiplyXpbdArticulationFactor } from "./multiplyXpbdArticulationFactor";
+import { xpbdZeroSpatialVector } from "./xpbdZeroSpatialVector";
 
 /** Bind the articulated inertia and axis drive factors of a tree. */
 export function prepareXpbdArticulationFactor(h: number): (tree: IXpbdArticulationFactorTree) => IXpbdArticulationFactor | null {
@@ -17,18 +17,26 @@ export function prepareXpbdArticulationFactor(h: number): (tree: IXpbdArticulati
     const inertia: number[][] = tree.states.map(
       (state: IXpbdArticulationFactorState): number[] => state.own,
     );
-    const edges: IXpbdArticulationFactorEdgeFactor[] = new Array<IXpbdArticulationFactorEdgeFactor>(tree.edges.length);
+    const edges: IXpbdArticulationFactorEdgeFactor[] = new Array<IXpbdArticulationFactorEdgeFactor>(
+      tree.edges.length,
+    );
     for (let index: number = tree.edges.length - 1; index >= 0; --index) {
       const edge: IXpbdArticulationFactorEdge = tree.edges[index]!;
       const child: number[] = inertia[edge.child]!;
       // A locked axis leaves `S`: its column carries no articulated inertia
       // (`U` zero), its row of `D` is the identity, so `D^-1` returns its
       // prescribed rate, and the child's momentum along it is `held`.
-      const u: number[][] = edge.axes.map((axis: IXpbdArticulationFactorAxis): number[] =>
-        axis.locked === true ? xpbdZeroSpatialVector : multiplyXpbdArticulationFactor(child, axis.column),
+      const u: number[][] = edge.axes.map(
+        (axis: IXpbdArticulationFactorAxis): number[] =>
+          axis.locked === true
+            ? xpbdZeroSpatialVector
+            : multiplyXpbdArticulationFactor(child, axis.column),
       );
-      const held: number[][] = edge.axes.map((axis: IXpbdArticulationFactorAxis): number[] =>
-        axis.locked === true ? multiplyXpbdArticulationFactor(child, axis.column) : xpbdZeroSpatialVector,
+      const held: number[][] = edge.axes.map(
+        (axis: IXpbdArticulationFactorAxis): number[] =>
+          axis.locked === true
+            ? multiplyXpbdArticulationFactor(child, axis.column)
+            : xpbdZeroSpatialVector,
       );
       const damping: number[] = edge.axes.map((axis: IXpbdArticulationFactorAxis): number =>
         axis.motor !== undefined &&
@@ -61,8 +69,9 @@ export function prepareXpbdArticulationFactor(h: number): (tree: IXpbdArticulati
             );
       if (solve === null) return null;
       // Rows of D^-1 U^T, solved one spatial coordinate at a time.
-      const columns: number[][] = XPBD_ARTICULATION_FACTOR_SIX.map((m: number): number[] =>
-        solve(u.map((column: number[]): number => column[m]!)),
+      const columns: number[][] = XPBD_ARTICULATION_FACTOR_SIX.map(
+        (m: number): number[] =>
+          solve(u.map((column: number[]): number => column[m]!)),
       );
       const gain: number[][] = edge.axes.map(
         (_: IXpbdArticulationFactorAxis, k: number): number[] =>
@@ -83,7 +92,9 @@ export function prepareXpbdArticulationFactor(h: number): (tree: IXpbdArticulati
     if (!tree.free) return { edges };
     const root: AutoMovieEngineXpbdArticulation.Solve | null =
       prepareDenseSolver(
-        XPBD_ARTICULATION_FACTOR_SIX.map((r: number): number[] => inertia[0]!.slice(r * 6, r * 6 + 6)),
+        XPBD_ARTICULATION_FACTOR_SIX.map((r: number): number[] =>
+          inertia[0]!.slice(r * 6, r * 6 + 6),
+        ),
       );
     return root === null ? null : { edges, root };
   };

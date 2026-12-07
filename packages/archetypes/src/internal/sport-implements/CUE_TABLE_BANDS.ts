@@ -29,5 +29,11 @@ export const CUE_TABLE_BANDS: Readonly<
     7.5 * AutoMovieArchetypeUnits.INCH,
     CUE_TABLE_WPA_SOURCE,
   ),
-  mass: AutoMovieArchetypeBand.of("kg", 300, 450, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+  mass: AutoMovieArchetypeBand.of(
+    "kg",
+    300,
+    450,
+    AutoMovieArchetypeBand.TYPICAL_MASS,
+    true,
+  ),
 };

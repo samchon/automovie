@@ -10,11 +10,11 @@ import type {
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematicsChains } from "../../kinematics/AutoMovieEngineKinematicsChains";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+import { lastChainJoints } from "./lastChainJoints";
 import type { IArticulation } from "./prepare-chain-fit/IArticulation";
 import type { IReference } from "./prepare-chain-fit/IReference";
 import type { IStage } from "./prepare-chain-fit/IStage";
 import type { IWorkspace } from "./prepare-chain-fit/IWorkspace";
-import { lastChainJoints } from "./lastChainJoints";
 import { prepareChainFitRig } from "./prepareChainFitRig";
 import { prepareOrientChainEffector } from "./prepareOrientChainEffector";
 
@@ -89,8 +89,7 @@ export function prepareChainFitAt(
     admitSource:
       fixed?.admitSource ??
       ((): void => {
-        if (stage.admits === undefined || !stage.admits(props.pose))
-          authored();
+        if (stage.admits === undefined || !stage.admits(props.pose)) authored();
       }),
     articulation:
       fixed !== undefined

@@ -1,17 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { IQuadrupedBarrelWrap } from "../quadruped-anatomy/IQuadrupedBarrelWrap";
 import { wrapQuadrupedBarrel } from "../quadruped-anatomy/wrapQuadrupedBarrel";
-
 import { EQUINE_SURCINGLE_AHEAD } from "./EQUINE_SURCINGLE_AHEAD";
+import { EQUINE_SURCINGLE_HANDLE } from "./EQUINE_SURCINGLE_HANDLE";
 import { EQUINE_SURCINGLE_PAD } from "./EQUINE_SURCINGLE_PAD";
+import { EQUINE_SURCINGLE_SEAT } from "./EQUINE_SURCINGLE_SEAT";
 import { EQUINE_SURCINGLE_SPREAD } from "./EQUINE_SURCINGLE_SPREAD";
 import { EQUINE_SURCINGLE_STRAP } from "./EQUINE_SURCINGLE_STRAP";
-import { EQUINE_SURCINGLE_HANDLE } from "./EQUINE_SURCINGLE_HANDLE";
-import { EQUINE_SURCINGLE_SEAT } from "./EQUINE_SURCINGLE_SEAT";
 
 /**
  * Lay the surcingle, its handles and the back pad on an equid under
@@ -126,8 +126,16 @@ export function layEquineSurcingle(
   const middle: number = z - 0.05 - EQUINE_SURCINGLE_PAD.length / 2;
   builder.box(
     "pad",
-    AutoMovieEngineVector3.create(EQUINE_SURCINGLE_PAD.width, EQUINE_SURCINGLE_PAD.thick, EQUINE_SURCINGLE_PAD.length),
-    AutoMovieEngineVector3.create(0, back + EQUINE_SURCINGLE_PAD.thick / 2, middle),
+    AutoMovieEngineVector3.create(
+      EQUINE_SURCINGLE_PAD.width,
+      EQUINE_SURCINGLE_PAD.thick,
+      EQUINE_SURCINGLE_PAD.length,
+    ),
+    AutoMovieEngineVector3.create(
+      0,
+      back + EQUINE_SURCINGLE_PAD.thick / 2,
+      middle,
+    ),
     { color: "#d8d2c4", share: 0 },
   );
   builder.affordance({

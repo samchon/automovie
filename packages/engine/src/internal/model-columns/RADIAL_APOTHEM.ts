@@ -1,4 +1,3 @@
-
 import { PRIMITIVE_RADIAL_SEGMENTS } from "../primitive-tessellation/PRIMITIVE_RADIAL_SEGMENTS";
 
 /**

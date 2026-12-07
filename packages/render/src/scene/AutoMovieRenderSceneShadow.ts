@@ -1,17 +1,21 @@
-import type { IAutoMovieRenderTextureTarget, IAutoMovieSceneEnvironment } from "@automovie/interface";
+import type {
+  IAutoMovieRenderTextureTarget,
+  IAutoMovieSceneEnvironment,
+} from "@automovie/interface";
 import type * as THREE from "three";
+
+import type { IGuardSceneShadowRetirementAttempt } from "../internal/environment-lighting/IGuardSceneShadowRetirementAttempt";
+import { applyShadowParticipation } from "../internal/environment-lighting/applyShadowParticipation";
+import { assertSceneShadowProfile } from "../internal/environment-lighting/assertSceneShadowProfile";
+import { guardShadowRetirement } from "../internal/environment-lighting/guardShadowRetirement";
+import { invalidateShadowPrograms } from "../internal/environment-lighting/invalidateShadowPrograms";
+import { readSceneShadowTextureTargets } from "../internal/environment-lighting/readSceneShadowTextureTargets";
+import { readShadowCubeDepth } from "../internal/environment-lighting/readShadowCubeDepth";
+import { resetSceneShadowTargets } from "../internal/environment-lighting/resetSceneShadowTargets";
+import { retireShadowCubeDepth } from "../internal/environment-lighting/retireShadowCubeDepth";
 import type { IAutoMovieRenderFramebufferRenderer } from "./IAutoMovieRenderFramebufferRenderer";
 import type { IAutoMovieRenderShadowRetirementHost } from "./IAutoMovieRenderShadowRetirementHost";
 import type { IAutoMovieRenderShadowTextureHost } from "./IAutoMovieRenderShadowTextureHost";
-import type { IGuardSceneShadowRetirementAttempt } from "../internal/environment-lighting/IGuardSceneShadowRetirementAttempt";
-import { guardShadowRetirement } from "../internal/environment-lighting/guardShadowRetirement";
-import { resetSceneShadowTargets } from "../internal/environment-lighting/resetSceneShadowTargets";
-import { readSceneShadowTextureTargets } from "../internal/environment-lighting/readSceneShadowTextureTargets";
-import { applyShadowParticipation } from "../internal/environment-lighting/applyShadowParticipation";
-import { assertSceneShadowProfile } from "../internal/environment-lighting/assertSceneShadowProfile";
-import { invalidateShadowPrograms } from "../internal/environment-lighting/invalidateShadowPrograms";
-import { readShadowCubeDepth } from "../internal/environment-lighting/readShadowCubeDepth";
-import { retireShadowCubeDepth } from "../internal/environment-lighting/retireShadowCubeDepth";
 
 /** Public operations for Auto Movie Scene Shadow. */
 export namespace AutoMovieRenderSceneShadow {
@@ -71,7 +75,12 @@ export namespace AutoMovieRenderSceneShadow {
     lights: ReadonlyMap<string, THREE.Light>,
     effectiveShadows?: IAutoMovieSceneEnvironment["shadows"],
   ): IAutoMovieRenderTextureTarget[] {
-    return readSceneShadowTextureTargets(scope, renderer, lights, effectiveShadows);
+    return readSceneShadowTextureTargets(
+      scope,
+      renderer,
+      lights,
+      effectiveShadows,
+    );
   }
 
   /**

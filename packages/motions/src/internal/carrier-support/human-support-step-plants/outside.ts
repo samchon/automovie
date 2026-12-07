@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
 import type { IBounds } from "./IBounds";
+import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
 import { bounds } from "./bounds";
 
 /**

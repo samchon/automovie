@@ -1,18 +1,19 @@
 import type {
+  IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieMotionHumanArmClearance,
 } from "@automovie/interface";
-import type { Rooms } from "./Rooms";
+
+import {
+  prepareClearedHumanArm,
+  prepareHumanArmClearanceRoom,
+  preparePosedHumanArmClearance,
+} from "../../arm-clearance/HumanArmClearance";
 import {
   prepareResolveHumanPosture,
 } from "../../body-kinematics/prepareResolveHumanPosture";
-import {
-  prepareHumanArmClearanceRoom,
-  prepareClearedHumanArm,
-  preparePosedHumanArmClearance,
-} from "../../arm-clearance/HumanArmClearance";
+import type { Rooms } from "./Rooms";
 import { armsOf } from "./armsOf";
 
 /**

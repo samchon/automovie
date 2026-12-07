@@ -1,5 +1,6 @@
-import { hasCaptureRecordFields as isObject } from "../capture-journal/hasCaptureRecordFields";
 import type { IAutoMovieInspectionPickHit } from "@automovie/interface";
+
+import { hasCaptureRecordFields as isObject } from "../capture-journal/hasCaptureRecordFields";
 
 /** Admit one stored hit and its optional bone binding. */
 export function isCapturePickHit(value: unknown): value is IAutoMovieInspectionPickHit {

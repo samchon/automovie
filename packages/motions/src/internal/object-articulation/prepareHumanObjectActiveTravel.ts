@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
+
 import { findHumanProp } from "../action-placement";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 

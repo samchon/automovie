@@ -1,8 +1,9 @@
 import type * as THREE from "three";
-import { restoreRenderModeState } from "./restoreRenderModeState";
+
 import type { IGuardRenderModeRetirementAttempt } from "./IGuardRenderModeRetirementAttempt";
 import type { IRetirement } from "./IRetirement";
 import { RETIRING } from "./RETIRING";
+import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /** Guard new mode work while a scene mode restoration is active or failed. */
 export function guardRenderModeRetirement(

@@ -1,7 +1,7 @@
 import type { IAutoMovieLoftPhaseSource } from "@automovie/interface";
 
-import { validate } from "./validate";
 import { radius as conicRadius } from "../../conic/engineViewConic/radius";
+import { validate } from "./validate";
 
 /** Read the native section's in-plane point at a phase. */
 export function point(

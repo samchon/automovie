@@ -1,5 +1,5 @@
-import { readPaddedTruePeakWindow } from "./readPaddedTruePeakWindow";
 import { TRUE_PEAK_TAP_COUNT } from "./TRUE_PEAK_TAP_COUNT";
+import { readPaddedTruePeakWindow } from "./readPaddedTruePeakWindow";
 import { truePeakBetween } from "./truePeakBetween";
 
 /**

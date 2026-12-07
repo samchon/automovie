@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanTrunkTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
 import { prepareHumanTrunkTargetDirection } from "./prepareHumanTrunkTargetDirection";

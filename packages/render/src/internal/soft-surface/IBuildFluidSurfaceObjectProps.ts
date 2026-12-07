@@ -1,4 +1,7 @@
-import type { AutoMovieWaterFeatureMode, IAutoMovieFluidSurface } from "@automovie/interface";
+import type {
+  AutoMovieWaterFeatureMode,
+  IAutoMovieFluidSurface,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 export interface IBuildFluidSurfaceObjectProps {

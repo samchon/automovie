@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+} from "@automovie/interface";
+
 import { prepare as prepareHumanFlightBouncePrepare } from "../airborne-motion/prepare-human-flight-bounce/prepare";
 
 /**

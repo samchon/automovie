@@ -1,5 +1,8 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
-import type { IAutoMovieHumanBodySurfaceNormals, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodySurfaceNormals,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 import { HUMAN_BODY_SURFACE_NORMALS_STEP } from "./HUMAN_BODY_SURFACE_NORMALS_STEP";
 

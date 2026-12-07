@@ -1,11 +1,12 @@
-import { createQuadraticConicProgram } from "./createQuadraticConicProgram";
-import { solveQuadraticInterior } from "./solveQuadraticInterior";
-import { createQuadraticMemory } from "./createQuadraticMemory";
 import {
   type IAutoMovieQuadraticConicProgram,
   type IAutoMovieSolveQuadraticKernel,
 } from "@automovie/interface";
+
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
+import { createQuadraticConicProgram } from "./createQuadraticConicProgram";
+import { createQuadraticMemory } from "./createQuadraticMemory";
+import { solveQuadraticInterior } from "./solveQuadraticInterior";
 
 /**
  * Solve one admitted interval CSC problem by interior point.
@@ -36,9 +37,7 @@ export function solveQuadraticKernel(
       dual: new Array<number>(input.lower.length).fill(NaN),
     };
   const data: IAutoMovieQuadraticConicProgram =
-    equilibrateQuadraticCoefficients(
-      createQuadraticConicProgram(input),
-    );
+    equilibrateQuadraticCoefficients(createQuadraticConicProgram(input));
   return solveQuadraticInterior(
     data,
     createQuadraticMemory(8 * (data.n + 2 * data.m)).heap

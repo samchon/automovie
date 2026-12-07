@@ -1,9 +1,9 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
 import { humanF1PlacementFrame } from "../../native-body/f1-placement/humanF1PlacementFrame";
 import { HUMAN_F1_TRUNK_LENGTH_TANGENT } from "./HUMAN_F1_TRUNK_LENGTH_TANGENT";
-import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
-
 
 /**
  * A trunk segment's offset at a person's length: the thorax's from the pelvis
@@ -22,9 +22,7 @@ export function humanF1TrunkLengthOffset(
   length: number,
 ): AutoMovieVector3Tuple {
   const tangent: AutoMovieVector3Tuple = humanSegmentFrameToLocalDirection(
-    humanF1PlacementFrame(
-      segment === "thorax" ? "pelvis" : "thorax",
-    ),
+    humanF1PlacementFrame(segment === "thorax" ? "pelvis" : "thorax"),
     HUMAN_F1_TRUNK_LENGTH_TANGENT,
   );
   const along: number = AutoMovieEngineSolidVector.dot(offset, tangent);

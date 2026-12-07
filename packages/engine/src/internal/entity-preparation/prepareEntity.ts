@@ -1,4 +1,9 @@
-import type { IAutoMovieEntity, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionPose,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IPlacedEntity } from "./IPlacedEntity";
 import type { IPlacedFrames } from "./IPlacedFrames";
 import { preparePlacedEntity } from "./preparePlacedEntity";

@@ -1,10 +1,14 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeCapsule,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IClothCapsuleBounds } from "./IClothCapsuleBounds";
 import { clothBounds } from "./clothBounds";
 

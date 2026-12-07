@@ -1,5 +1,5 @@
-import type { HumanArmPart } from "../kinematics/HumanArmPart";
 import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
+import type { HumanArmPart } from "../kinematics/HumanArmPart";
 
 /**
  * The audited part a segment of the arm is.

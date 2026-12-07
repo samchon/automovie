@@ -6,25 +6,26 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
+import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
-import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
-import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
+import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { ZERO } from "../world-axes/ZERO";
 import type { IEquineLungeSegment } from "./IEquineLungeSegment";
 import { endpointEquineLunge } from "./endpointEquineLunge";
 import { halfTrackEquineLunge } from "./halfTrackEquineLunge";
 import { headingEquineLunge } from "./headingEquineLunge";
 import { refuseEquineLunge } from "./refuseEquineLunge";
-import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
 
 /** Plan the lunge. */
 export function rideEquineLungeArchetype<Id extends string, D extends string>(
@@ -240,9 +241,9 @@ export function rideEquineLungeArchetype<Id extends string, D extends string>(
   const total: number = film;
   const nextRein: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-    segments.length,
-    (index: number): number => segments[index]!.from,
-  );
+      segments.length,
+      (index: number): number => segments[index]!.from,
+    );
   function find(t: number): Ride {
     return segments[Math.max(0, nextRein(t) - 1)]!.ride;
   }

@@ -1,12 +1,15 @@
-import type { IAutoMoviePinStanceTargets, IAutoMovieFootLeg } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
+import type {
+  IAutoMovieFootLeg,
+  IAutoMoviePinStanceTargets,
+} from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import type { IPinLeg } from "./IPinLeg";
-import { preparePinTimedStanceTargets } from "./preparePinTimedStanceTargets";
 import type { IStaticPinLeg } from "./IStaticPinLeg";
 import { prepareContactHeight } from "./prepareContactHeight";
 import { preparePinStaticStanceTargets } from "./preparePinStaticStanceTargets";
+import { preparePinTimedStanceTargets } from "./preparePinTimedStanceTargets";
 
 /** Bind leg slots and ground before receiving the clip's sample clock. */
 export function preparePinLegs(

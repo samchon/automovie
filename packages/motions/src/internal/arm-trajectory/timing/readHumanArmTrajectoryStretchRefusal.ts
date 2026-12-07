@@ -2,14 +2,14 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
-import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
-import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
-import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
-import type { IHumanArmTrajectoryStretchRefusal } from "./IHumanArmTrajectoryStretchRefusal";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type { IWorst as IHumanArmTrajectoryModelWorst } from "../human-arm-trajectory-model/IWorst";
 import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
+import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
+import type { IHumanArmTrajectoryStretchRefusal } from "./IHumanArmTrajectoryStretchRefusal";
+import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
+import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
+import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 
 /**
  * The refusal of a solve its frame-grid reading does not admit, in the plan's

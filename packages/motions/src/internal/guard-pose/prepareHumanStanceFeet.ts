@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   prepareHumanFootRotation,
 } from "../foot-support/prepareHumanFootRotation";
@@ -11,11 +12,11 @@ import {
   prepareHumanFramePoint,
 } from "../reference-frames/prepareHumanFramePoint";
 import {
-  HUMAN_STANCE_LENGTH,
-} from "./prepare-human-stance-feet/HUMAN_STANCE_LENGTH";
-import {
   HUMAN_STANCE_LEAD_TOE,
 } from "./prepare-human-stance-feet/HUMAN_STANCE_LEAD_TOE";
+import {
+  HUMAN_STANCE_LENGTH,
+} from "./prepare-human-stance-feet/HUMAN_STANCE_LENGTH";
 import {
   HUMAN_STANCE_REAR_TOE,
 } from "./prepare-human-stance-feet/HUMAN_STANCE_REAR_TOE";

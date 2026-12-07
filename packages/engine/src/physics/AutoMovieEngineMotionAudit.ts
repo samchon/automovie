@@ -8,12 +8,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalGeometry } from "./AutoMovieEnginePhysicalGeometry";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { prepareMotionAuditOverlaps } from "../internal/physical-motion-audit/prepareMotionAuditOverlaps";
 import type { ITaggedPhysicalMotionAnchor } from "../internal/physical-motion-measurement/ITaggedPhysicalMotionAnchor";
 import { tagPhysicalMotionAnchor } from "../internal/physical-motion-measurement/tagPhysicalMotionAnchor";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalGeometry } from "./AutoMovieEnginePhysicalGeometry";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /**
  * Reusable finite-sample motion audit over the exact consumer state. Callers

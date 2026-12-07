@@ -13,28 +13,29 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
-import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
-import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
-import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
-import { toThreeVector } from "../scene-assembly/toThreeVector";
-import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
-import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
-import type { IInstanceChunkObject } from "./IInstanceChunkObject";
-import type { IInstancePrototypeChunkObject } from "./IInstancePrototypeChunkObject";
-import type { IInstanceRepresentation } from "./IInstanceRepresentation";
-import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
-import { boundsRadius } from "./boundsRadius";
-import { exactPaletteMaterial } from "./exactPaletteMaterial";
-import { instanceMatrix } from "./instanceMatrix";
-import { maximumInstanceScale } from "./maximumInstanceScale";
+
 import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "../../scene/IAutoMovieRenderBuildInstancedInstanceSetProps";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/IAutoMovieRenderInstanceSetViewerObject";
 import type { IAutoMovieRenderInstanceSetViewerStats } from "../../scene/IAutoMovieRenderInstanceSetViewerStats";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import { toThreeVector } from "../scene-assembly/toThreeVector";
+import type { IInstanceChunkObject } from "./IInstanceChunkObject";
+import type { IInstancePrototypeChunkObject } from "./IInstancePrototypeChunkObject";
+import type { IInstanceRepresentation } from "./IInstanceRepresentation";
+import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
+import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
+import { boundsRadius } from "./boundsRadius";
+import { exactPaletteMaterial } from "./exactPaletteMaterial";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 import { flattenInstancedObject } from "./flattenInstancedObject";
+import { instanceMatrix } from "./instanceMatrix";
+import { maximumInstanceScale } from "./maximumInstanceScale";
 
 /**
  * Build one non-formation crowd, vegetation, prop, facade, or ornament set.

@@ -1,4 +1,7 @@
-import { type IMotionKeyFraction, multiplyMotionKeyFractions } from "../../exact-polynomials/motionKeyFraction";
+import {
+  multiplyMotionKeyFractions,
+  type IMotionKeyFraction,
+} from "../../exact-polynomials/motionKeyFraction";
 
 /** Square an exact fraction. */
 export function squareMotionKeyFraction(value: IMotionKeyFraction): IMotionKeyFraction {

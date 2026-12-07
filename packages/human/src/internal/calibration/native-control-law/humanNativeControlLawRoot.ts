@@ -1,5 +1,9 @@
 import { AutoMovieEngineViewAxisJet } from "@automovie/engine";
-import type { IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
 
 /**
  * Generate a skin-owned proximal path and its C2 handoff to the independent bone path.

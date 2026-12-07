@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanCalibrationBone, IAutoMovieHumanSkeletonLaw } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanSkeletonLaw,
+} from "@automovie/interface";
 
 import { humanSkeletonLawDefine } from "./humanSkeletonLawDefine";
 

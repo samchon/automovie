@@ -5,12 +5,12 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionManner } from "../phase-clock/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionManner } from "../phase-clock/motionManner";
 import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
 import { admitSurfaceSwim } from "./admitSurfaceSwim";
-import { prepareBaseSwimPath } from "./prepareBaseSwimPath";
 import { CYCLE as PLAN_SWIM_SURFACE_PADDLE_CYCLE } from "./plan-swim-surface-paddle/CYCLE";
+import { prepareBaseSwimPath } from "./prepareBaseSwimPath";
 import { period as swimStrokePeriod } from "./swim-stroke/period";
 
 /** Measure the admitted cycles on the selected stroke's clock. */

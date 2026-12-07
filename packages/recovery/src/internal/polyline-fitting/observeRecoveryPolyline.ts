@@ -6,11 +6,12 @@ import type {
   IAutoMovieRecoveryObservationOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
+
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
-import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
-import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { fitRecoveryBezierPolyline } from "./fitRecoveryBezierPolyline";
 
 /**
@@ -63,10 +64,7 @@ export function observeRecoveryPolyline<
       };
     const fit: IAutoMoviePolylineFit = fitRecoveryBezierPolyline(input);
     const value: AutoMovieRecoveryCurveData<IAutoMoviePolylineFit, Format> =
-      convertRecoveryCurveBundle(
-        fit,
-        options.curveFormat,
-      );
+      convertRecoveryCurveBundle(fit, options.curveFormat);
     if (pollRecoveryCancellation(cancellation))
       return {
         operator,

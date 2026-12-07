@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanSustainedForce } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanSustainedForce,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 import { exerted as exerted2 } from "./exerted";
 import { sameForces } from "./sameForces";
-import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 
 /*
  * Delivers the forces the people's actions put on one another (a grip's pull,

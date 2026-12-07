@@ -1,4 +1,7 @@
-import type { AutoMovieBodyRegion, IAutoMovieActionCall } from "@automovie/interface";
+import type {
+  AutoMovieBodyRegion,
+  IAutoMovieActionCall,
+} from "@automovie/interface";
 
 /*
  * The body region a verb drives by default, when an action sets none.

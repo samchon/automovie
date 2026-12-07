@@ -1,5 +1,16 @@
-import { AutoMovieEngineConstructionPortCurve, AutoMovieEngineLoftViewFullSource, AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplitBand, IAutoMovieHumanF1NativeRoot, IAutoMovieLoftViewFullSource, IAutoMovieSolidSurface } from "@automovie/interface";
+import {
+  AutoMovieEngineConstructionPortCurve,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineNaturalSpline,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionSplitBand,
+  IAutoMovieHumanF1NativeRoot,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
 import { readOriginalHumanF1RootLevels } from "../f1-native-root-level/readOriginalHumanF1RootLevels";
 
 /** Original source controls and exact existing operator correspondence, prepared once without lofting. */
@@ -46,12 +57,7 @@ export function humanF1NativeRootLawCalibrate(
       childReader.point(childRail(phase), phase),
   );
   const level: IAutoMovieHumanF1NativeRoot.ILevelOriginal =
-    readOriginalHumanF1RootLevels(
-      input,
-      parentReader,
-      charts,
-      parent,
-    );
+    readOriginalHumanF1RootLevels(input, parentReader, charts, parent);
   return {
     input,
     charts,

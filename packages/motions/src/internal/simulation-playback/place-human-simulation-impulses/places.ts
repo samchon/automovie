@@ -1,5 +1,9 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+} from "@automovie/interface";
 
 /**
  * By the bone's index, the place of its segment in a profile; none for a bone

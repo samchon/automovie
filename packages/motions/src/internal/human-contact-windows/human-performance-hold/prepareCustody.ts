@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
-import type { IHumanCustody } from "../../prop-custody/IHumanCustody";
-import { prepareReadHumanGrips } from "../prepareReadHumanGrips";
-import { selectHumanCustody } from "../../prop-custody/selectHumanCustody";
+
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IHumanCustody } from "../../prop-custody/IHumanCustody";
+import { selectHumanCustody } from "../../prop-custody/selectHumanCustody";
+import { prepareReadHumanGrips } from "../prepareReadHumanGrips";
 
 /** Read custody before or after the schedule publishes its fixed grip spans. */
 export function prepareCustody(

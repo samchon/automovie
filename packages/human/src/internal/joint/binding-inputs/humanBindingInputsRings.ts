@@ -1,5 +1,8 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanChainRings } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanChainRings,
+} from "@automovie/interface";
 
 import { HUMAN_BINDING_INPUTS_PHASES } from "./HUMAN_BINDING_INPUTS_PHASES";
 

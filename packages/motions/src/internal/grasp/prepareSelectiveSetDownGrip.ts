@@ -396,8 +396,6 @@ export function prepareSelectiveSetDownGrip(
       AutoMovieEngineVector3.distance(palm.point, bases),
     unit: "share",
   };
-  const first: ISelectiveSetDownGrip | undefined = gripAt(
-    depth.from,
-  );
+  const first: ISelectiveSetDownGrip | undefined = gripAt(depth.from);
   return first ?? searchHumanArmPlannedAxis(depth, gripAt).trial;
 }

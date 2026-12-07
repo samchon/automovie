@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedInput } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedLimb,
+} from "@automovie/interface";
 
 /**
  * A limb keyed along its trajectory, and the live input its goal rides.

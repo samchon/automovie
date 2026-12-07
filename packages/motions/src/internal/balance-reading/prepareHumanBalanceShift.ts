@@ -8,14 +8,14 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import { humanFootBones } from "../foot-support/humanFootBones";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HUMAN_BALANCE_RANGE } from "../balance-authoring/HUMAN_BALANCE_RANGE";
 import { HUMAN_BALANCE_TOLERANCE } from "../balance-authoring/HUMAN_BALANCE_TOLERANCE";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { humanFootBones } from "../foot-support/humanFootBones";
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
-import { prepareHumanBalanceReading } from "./prepareHumanBalanceReading";
 import type { IShiftFirst } from "./IShiftFirst";
+import { prepareHumanBalanceReading } from "./prepareHumanBalanceReading";
 
 /**
  * The hips' backward shift that puts the whole-body centre of mass over the

@@ -1,4 +1,7 @@
-import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 /**
  * A source part admitted with a placed transform.

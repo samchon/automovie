@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieReactionTimeDistribution,
 } from "@automovie/interface";
+
 import { humanWeaponDefenceLaw } from "./humanWeaponDefenceLaw";
 
 /**

@@ -1,16 +1,27 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple, IAutoMovieHumanFootBody, IAutoMovieHumanFootSectionJets, IAutoMovieHumanFootSectors, IAutoMovieHumanFootWebLine, IAutoMovieHumanLimbFrame, IAutoMovieLoftContract, IAutoMovieLoftSectionFrame, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootBody,
+  IAutoMovieHumanFootSectionJets,
+  IAutoMovieHumanFootSectors,
+  IAutoMovieHumanFootWebLine,
+  IAutoMovieHumanLimbFrame,
+  IAutoMovieLoftContract,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_ARC_BODY } from "../foot-arc/HUMAN_FOOT_ARC_BODY";
-import { HUMAN_FOOT_BODY_ORDER } from "./HUMAN_FOOT_BODY_ORDER";
-import { HUMAN_FOOT_GEOMETRY_TWO_PI } from "../foot-geometry/HUMAN_FOOT_GEOMETRY_TWO_PI";
 import { humanFootArcPieces } from "../foot-arc/humanFootArcPieces";
 import { humanFootFanPlane } from "../foot-fan/humanFootFanPlane";
+import { HUMAN_FOOT_GEOMETRY_TWO_PI } from "../foot-geometry/HUMAN_FOOT_GEOMETRY_TWO_PI";
 import { humanFootGuideAt } from "../foot-guide/humanFootGuideAt";
 import { humanFootHeelCornerHeight } from "../foot-heel-corner/humanFootHeelCornerHeight";
 import { humanFootSectionJetsPrepareJets } from "../foot-section-jets/humanFootSectionJetsPrepareJets";
 import { humanFootSectorsJoin } from "../foot-sectors/humanFootSectorsJoin";
 import { humanFootSectorsPiece } from "../foot-sectors/humanFootSectorsPiece";
-
+import { HUMAN_FOOT_BODY_ORDER } from "./HUMAN_FOOT_BODY_ORDER";
 
 /** A foot's body. */
 export function humanFootBodyOf(
@@ -40,10 +51,7 @@ export function humanFootBodyOf(
     station: number,
     force: boolean,
   ): IAutoMovieResult<IAutoMovieHumanFootBody.ISection> {
-    const frame: IAutoMovieLoftSectionFrame = humanFootFanPlane(
-      line,
-      station,
-    );
+    const frame: IAutoMovieLoftSectionFrame = humanFootFanPlane(line, station);
     function local(p: AutoMovieVector3Tuple): Vec2 {
       const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
         p,
@@ -64,21 +72,15 @@ export function humanFootBodyOf(
         ),
       );
     }
-    const C: Vec2 = local(
-      humanFootGuideAt(guides.crest, line, station),
-    );
-    const X: Vec2 = local(
-      humanFootGuideAt(guides.lateral, line, station),
-    );
+    const C: Vec2 = local(humanFootGuideAt(guides.crest, line, station));
+    const X: Vec2 = local(humanFootGuideAt(guides.lateral, line, station));
     const El: Vec2 = local(
       humanFootGuideAt(guides.contactLateral, line, station),
     );
     const Em: Vec2 = local(
       humanFootGuideAt(guides.contactMedial, line, station),
     );
-    const M: Vec2 = local(
-      humanFootGuideAt(guides.medial, line, station),
-    );
+    const M: Vec2 = local(humanFootGuideAt(guides.medial, line, station));
 
     // Premise of the pieces: the five points stand in the order the
     // section runs; a section whose guides cross is not built here.

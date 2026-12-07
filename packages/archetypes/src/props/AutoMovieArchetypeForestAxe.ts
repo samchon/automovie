@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
-
 import { createForestAxeArchetype } from "../internal/hand-tool-geometry/createForestAxeArchetype";
 
 /** Public operations for Auto Movie Archetype Forest Axe. */

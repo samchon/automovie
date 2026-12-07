@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { add, subtract } from "../vectors/vector3";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { add, subtract } from "../vectors/vector3";
 
 export function prepareRebasePhysicalTargets(
   root: string,

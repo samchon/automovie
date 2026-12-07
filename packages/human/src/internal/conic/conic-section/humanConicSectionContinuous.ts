@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanConicSection, IAutoMovieViewChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicSection,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
 import { humanConicSectionMatchShoulders } from "./humanConicSectionMatchShoulders";
 import { humanConicSectionOffsets } from "./humanConicSectionOffsets";
@@ -17,8 +20,16 @@ export function humanConicSectionContinuous(
   layout: IAutoMovieHumanConicSection.ILayout,
   k: number,
 ): number[] {
-  const chain: IAutoMovieViewChain.IInput = humanConicSectionResolve(values, layout).input;
-  const matched: [number, number] = humanConicSectionMatchShoulders(chain, layout, k, 1);
+  const chain: IAutoMovieViewChain.IInput = humanConicSectionResolve(
+    values,
+    layout,
+  ).input;
+  const matched: [number, number] = humanConicSectionMatchShoulders(
+    chain,
+    layout,
+    k,
+    1,
+  );
   const previous: number = (k + chain.points.length - 1) % chain.points.length;
   const out: number[] = [...values];
   const { shoulders }: { shoulders: number } = humanConicSectionOffsets(layout);

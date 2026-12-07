@@ -3,7 +3,11 @@ import {
   AutoMovieEngineVector3,
   type AutoMovieEnginePhysicsContactTypes,
 } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { DOWN } from "../../reference-frames/DOWN";
 import type { IMountTreadCell } from "./IMountTreadCell";

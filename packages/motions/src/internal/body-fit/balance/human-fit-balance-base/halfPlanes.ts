@@ -1,10 +1,10 @@
-import type { IHumanFitFloorVector } from "../IHumanFitFloorVector";
 import type { IHumanFitBalanceBasePlanes } from "../IHumanFitBalanceBasePlanes";
 import type {
   IHumanFitBalanceBaseThrough,
 } from "../IHumanFitBalanceBaseThrough";
-import { mean } from "./mean";
+import type { IHumanFitFloorVector } from "../IHumanFitFloorVector";
 import { inward } from "./inward";
+import { mean } from "./mean";
 
 /**
  * The half-planes whose intersection is a convex hull of floor points: a
@@ -57,8 +57,9 @@ export function halfPlanes(
   const middle: IHumanFitFloorVector = mean(corners);
   return {
     anchors: [...corners],
-    normals: corners.map((_: IHumanFitFloorVector, k: number): IHumanFitFloorVector =>
-      inward(corners, k, middle),
+    normals: corners.map(
+      (_: IHumanFitFloorVector, k: number): IHumanFitFloorVector =>
+        inward(corners, k, middle),
     ),
     through: corners.map(
       (_: IHumanFitFloorVector, k: number): IHumanFitBalanceBaseThrough => ({

@@ -13,16 +13,17 @@ import {
   type IAutoMovieValidateEnvironmentContext,
   type IAutoMovieValidation,
 } from "@automovie/interface";
-import { cosineHemisphereDirections as cosineHemisphereDirectionsInternal } from "../internal/sky-obstruction/cosineHemisphereDirections";
+
 import { environmentContextSolids as environmentContextSolidsInternal } from "../internal/environment-context/environmentContextSolids";
 import { findEnvironmentInstant as findEnvironmentInstantInternal } from "../internal/environment-context/findEnvironmentInstant";
+import { validateEnvironmentContext as validateEnvironmentContextInternal } from "../internal/environment-context/validateEnvironmentContext";
+import { magnusDewPoint as magnusDewPointInternal } from "../internal/psychrometrics/magnusDewPoint";
+import { cosineHemisphereDirections as cosineHemisphereDirectionsInternal } from "../internal/sky-obstruction/cosineHemisphereDirections";
 import { isRayObstructed as isRayObstructedInternal } from "../internal/sky-obstruction/isRayObstructed";
 import { isSkyward as isSkywardInternal } from "../internal/sky-obstruction/isSkyward";
-import { magnusDewPoint as magnusDewPointInternal } from "../internal/psychrometrics/magnusDewPoint";
 import { solidBlocksRay as solidBlocksRayInternal } from "../internal/sky-obstruction/solidBlocksRay";
 import { solveSunPosition as solveSunPositionInternal } from "../internal/sun-position/solveSunPosition";
 import { sunDirection as sunDirectionInternal } from "../internal/sun-position/sunDirection";
-import { validateEnvironmentContext as validateEnvironmentContextInternal } from "../internal/environment-context/validateEnvironmentContext";
 
 /** Public operations for Auto Movie Engine Environment. */
 export namespace AutoMovieEngineEnvironment {

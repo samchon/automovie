@@ -1,6 +1,6 @@
 import { periodicWidth } from "../scalar-arithmetic/scalarArithmetic";
-import { eliminateTensionSystem } from "./eliminateTensionSystem";
 import type { ISolveScratch } from "./ISolveScratch";
+import { eliminateTensionSystem } from "./eliminateTensionSystem";
 import { tensionAcrossCoefficient } from "./tensionAcrossCoefficient";
 import { tensionOwnCoefficient } from "./tensionOwnCoefficient";
 
@@ -29,18 +29,8 @@ export function solveTensionSecondDerivatives(
     const i: number = first + r;
     const before: number = (i + segments - 1) % segments;
     const after: number = i % segments;
-    const hb: number = periodicWidth(
-      xs,
-      n,
-      period,
-      before,
-    );
-    const ha: number = periodicWidth(
-      xs,
-      n,
-      period,
-      after,
-    );
+    const hb: number = periodicWidth(xs, n, period, before);
+    const ha: number = periodicWidth(xs, n, period, after);
     scratch[r] = tensionAcrossCoefficient(hb, tension);
     scratch[n + r] = tensionOwnCoefficient(hb, tension) + tensionOwnCoefficient(ha, tension);
     scratch[2 * n + r] = tensionAcrossCoefficient(ha, tension);

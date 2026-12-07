@@ -1,8 +1,13 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanSharedCarry } from "@automovie/interface";
-import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
-import { refuseHumanSharedCarry } from "../refuseHumanSharedCarry";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanSharedCarry,
+} from "@automovie/interface";
 
+import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { refuseHumanSharedCarry } from "../refuseHumanSharedCarry";
 import type { ICue } from "./ICue";
 import { SHARED_CLOCK } from "./SHARED_CLOCK";
 import { sameSharedSecond } from "./sameSharedSecond";

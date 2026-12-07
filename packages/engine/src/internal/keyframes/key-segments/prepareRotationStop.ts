@@ -3,11 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { QUATERNION_NLERP_DOT_THRESHOLD } from "../../rotation/QUATERNION_NLERP_DOT_THRESHOLD";
-import { dot as dotQuaternion } from "../../rotation/quaternion/dot";
-import { prepareSlerp as prepareSlerpQuaternion } from "../../rotation/quaternion/prepareSlerp";
 import {
-  type IMotionKeyFraction,
   addMotionKeyFractions,
   divideMotionKeyFractions,
   minMotionKeyFraction,
@@ -16,7 +12,11 @@ import {
   scaleMotionKeyFraction,
   sqrtMotionKeyFraction,
   toMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
+import { QUATERNION_NLERP_DOT_THRESHOLD } from "../../rotation/QUATERNION_NLERP_DOT_THRESHOLD";
+import { dot as dotQuaternion } from "../../rotation/quaternion/dot";
+import { prepareSlerp as prepareSlerpQuaternion } from "../../rotation/quaternion/prepareSlerp";
 import { create } from "../../vectors/vector3/create";
 import type { IRotationSpan } from "./IRotationSpan";
 import { dotMotionKeyFractions } from "./dotMotionKeyFractions";
@@ -31,9 +31,7 @@ export function prepareRotationStop(
 ): IRotationSpan {
   const arc: (u: number) => IAutoMovieQuaternion =
     prepareSlerpQuaternion(a, b);
-  const at = (u: number): IAutoMovieQuaternion => arc(
-    minimumJerkShare(u),
-  );
+  const at = (u: number): IAutoMovieQuaternion => arc(minimumJerkShare(u));
   const cosine: number = dotQuaternion(a, b);
   const chord: boolean = cosine > QUATERNION_NLERP_DOT_THRESHOLD;
   const theta: number = chord ? 0 : Math.acos(cosine);
@@ -47,7 +45,10 @@ export function prepareRotationStop(
   const aa: IMotionKeyFraction = dotMotionKeyFractions(left, left);
   const bb: IMotionKeyFraction = dotMotionKeyFractions(right, right);
   const ab: IMotionKeyFraction = dotMotionKeyFractions(left, right);
-  const cross: readonly IMotionKeyFraction[] = rotationParentImaginary(left, right);
+  const cross: readonly IMotionKeyFraction[] = rotationParentImaginary(
+    left,
+    right,
+  );
   const crossSquared: IMotionKeyFraction = dotMotionKeyFractions(cross, cross);
   if (crossSquared.numerator === 0n)
     return { restsAtEnds: true, at, rate: (): IAutoMovieVector3 => create(), peak: 0, speedBound: 0 };
@@ -63,8 +64,8 @@ export function prepareRotationStop(
     (value: IMotionKeyFraction): IMotionKeyFraction =>
       multiplyMotionKeyFractions(value, gain),
   );
-  const [x, y, z]: number[] = scaled.map(
-    (value: IMotionKeyFraction): number => roundMotionKeyFraction(value),
+  const [x, y, z]: number[] = scaled.map((value: IMotionKeyFraction): number =>
+    roundMotionKeyFraction(value),
   );
   const l: number = roundMotionKeyFraction(aa);
   const r: number = roundMotionKeyFraction(bb);
@@ -77,14 +78,23 @@ export function prepareRotationStop(
 
   // Positive weights sum to at least one. Project on a + b to bound the
   // norm below, and use theta / sin(theta) <= 2 on [0, pi/2].
-  const m: IMotionKeyFraction = minMotionKeyFraction(addMotionKeyFractions(aa, ab), addMotionKeyFractions(bb, ab));
-  const k: IMotionKeyFraction = addMotionKeyFractions(addMotionKeyFractions(aa, bb), scaleMotionKeyFraction(ab, 2n));
+  const m: IMotionKeyFraction = minMotionKeyFraction(
+    addMotionKeyFractions(aa, ab),
+    addMotionKeyFractions(bb, ab),
+  );
+  const k: IMotionKeyFraction = addMotionKeyFractions(
+    addMotionKeyFractions(aa, bb),
+    scaleMotionKeyFraction(ab, 2n),
+  );
   const multiplier: IMotionKeyFraction = divideMotionKeyFractions(
     scaleMotionKeyFraction(k, chord ? 15n : 30n, 4n),
     multiplyMotionKeyFractions(h, multiplyMotionKeyFractions(m, m)),
   );
   const bound: number = sqrtMotionKeyFraction(
-    multiplyMotionKeyFractions(crossSquared, multiplyMotionKeyFractions(multiplier, multiplier)),
+    multiplyMotionKeyFractions(
+      crossSquared,
+      multiplyMotionKeyFractions(multiplier, multiplier),
+    ),
     1,
   );
   // Rounding the exact bound can overflow binary64.
@@ -104,7 +114,10 @@ export function prepareRotationStop(
   // numerical estimate uses the prepared branch and normalization at it.
   const midpointNorm: IMotionKeyFraction = toMotionKeyFraction(norm(0.5));
   const peak: number = sqrtMotionKeyFraction(
-    divideMotionKeyFractions(dotMotionKeyFractions(scaled, scaled), multiplyMotionKeyFractions(midpointNorm, midpointNorm)),
+    divideMotionKeyFractions(
+      dotMotionKeyFractions(scaled, scaled),
+      multiplyMotionKeyFractions(midpointNorm, midpointNorm),
+    ),
     0,
   );
   return {

@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryMapJointPreparation,
   IAutoMovieRecoveryMapMetricFit,
 } from "@automovie/interface";
+
 import { createRecoveryMapMetric } from "./createRecoveryMapMetric";
 import { factorRecoveryMapDesign } from "./factorRecoveryMapDesign";
 import { prepareRecoveryMapJointBlocks } from "./prepareRecoveryMapJointBlocks";
@@ -21,12 +22,7 @@ export function factorRecoveryMapMetric(
 ): IAutoMovieRecoveryMapMetricFit {
   if (damping < 0) throw new Error("camera-map: bounded joint blocks required");
   const prepared: IAutoMovieRecoveryMapJointPreparation =
-    prepareRecoveryMapJointBlocks(
-      blocks,
-      minimumRatio,
-      budget,
-      false,
-    );
+    prepareRecoveryMapJointBlocks(blocks, minimumRatio, budget, false);
   const original: IAutoMovieRecoveryMapElimination = prepared.eliminate(0);
   const cameraDesignRatio: number = factorRecoveryMapDesign(
     original.rows,

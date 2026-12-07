@@ -28,43 +28,43 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import {
-  prepareExternalHumanFrame,
-} from "../reference-frames/prepareExternalHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanPathError } from "../action-preparation/prepareHumanPathError";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareSolveHumanPostureReach } from "../body-kinematics/prepareSolveHumanPostureReach";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { HUMAN_FOOT_RELAX_PASSES } from "../foot-support/HUMAN_FOOT_RELAX_PASSES";
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import { prepareHumanFootLowest } from "../foot-support/prepareHumanFootLowest";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
-import { preparePelvisReachHeight } from "../foot-support/preparePelvisReachHeight";
-import { prepareSolveHumanPostureReach } from "../body-kinematics/prepareSolveHumanPostureReach";
-import { HUMAN_FOOT_RELAX_PASSES } from "../foot-support/HUMAN_FOOT_RELAX_PASSES";
 import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
+import { preparePelvisReachHeight } from "../foot-support/preparePelvisReachHeight";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
-import {
-  prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../pool-transitions/prepareLiveHumanLegGoal";
-import type { IHumanLimbKey } from "./IHumanLimbKey";
-import { placeHumanKeys } from "./placeHumanKeys";
-import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
-import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanPathError } from "../action-preparation/prepareHumanPathError";
-import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 import { PREPARE_WALK_REACH_SWING_EASE } from "../locomotion/PREPARE_WALK_REACH_SWING_EASE";
 import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
 import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { WALK_REACH_SHORT_KNEE } from "../locomotion/WALK_REACH_SHORT_KNEE";
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
 import { prepareWalkReachShort } from "../locomotion/prepareWalkReachShort";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../pool-transitions/prepareLiveHumanLegGoal";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { SIDES } from "../reference-frames/SIDES";
+import {
+  prepareExternalHumanFrame,
+} from "../reference-frames/prepareExternalHumanFrame";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { placeHumanKeys } from "./placeHumanKeys";
+import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 
 /**
  * Prepare authored footfalls and the pelvis that carries their leg tracks.

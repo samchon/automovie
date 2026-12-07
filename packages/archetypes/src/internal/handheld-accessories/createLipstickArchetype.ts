@@ -1,14 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypeLipstick } from "../../props/AutoMovieArchetypeLipstick";
 import { GROOMING_PROP_DRAW_BULLET } from "./GROOMING_PROP_DRAW_BULLET";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
-
-import { AutoMovieArchetypeLipstick } from "../../props/AutoMovieArchetypeLipstick";
 
 /** Build a horizontal lipstick case with its exposed bullet facing `+Z`. */
 export function createLipstickArchetype(

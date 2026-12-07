@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IPosedBody } from "../body-momentum/IPosedBody";
 

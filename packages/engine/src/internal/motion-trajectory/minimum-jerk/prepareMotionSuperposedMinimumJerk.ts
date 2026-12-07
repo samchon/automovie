@@ -36,9 +36,7 @@ export function prepareMotionSuperposedMinimumJerk(
     const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const acceleration: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const { displacement, duration, square, ratio } of prepared) {
-      const { s, ds, dds }: IAutoMovieMinimumJerk.IProfile = profile(
-        ratio(t),
-      );
+      const { s, ds, dds }: IAutoMovieMinimumJerk.IProfile = profile(ratio(t));
       position.x += displacement.x * s;
       position.y += displacement.y * s;
       position.z += displacement.z * s;

@@ -12,7 +12,9 @@ export function preparePhysicalIcpPlannerCmpsBetween(
   first: AutoMovieEnginePhysicalIcpPlannerCmps.IFoot,
   parameters: AutoMovieEnginePhysicalIcpPlannerCmps.IParameters,
 ): (second: AutoMovieEnginePhysicalIcpPlannerCmps.IFoot) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
-  const a: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = centroidPhysicalIcpPlannerCmps(first);
+  const a: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = centroidPhysicalIcpPlannerCmps(
+    first,
+  );
   const local: (
     point: AutoMovieEnginePhysicalPlanarPolygon.ILocalPoint,
   ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
@@ -26,7 +28,9 @@ export function preparePhysicalIcpPlannerCmpsBetween(
   const toMiddle: number = chicken * 2.0;
   const toSecond: number = (chicken - 0.5) * 2.0;
   return (second: AutoMovieEnginePhysicalIcpPlannerCmps.IFoot): AutoMovieEnginePhysicalIcpPlannerTools.IFloor => {
-    const b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = centroidPhysicalIcpPlannerCmps(second);
+    const b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = centroidPhysicalIcpPlannerCmps(
+      second,
+    );
     const fromSecond: (
       point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
     ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
@@ -45,15 +49,7 @@ export function preparePhysicalIcpPlannerCmpsBetween(
       planarPolygonCentroid(joint),
     );
     return early
-      ? interpolatePhysicalIcpPlannerTools(
-          a,
-          middle,
-          toMiddle,
-        )
-      : interpolatePhysicalIcpPlannerTools(
-          middle,
-          b,
-          toSecond,
-        );
+      ? interpolatePhysicalIcpPlannerTools(a, middle, toMiddle)
+      : interpolatePhysicalIcpPlannerTools(middle, b, toSecond);
   };
 }

@@ -1,15 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-
-import type { IAutoMovieAffordanceCoupling, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordanceCoupling,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import { AutoMovieArchetypeZipperPouch } from "../../props/AutoMovieArchetypeZipperPouch";
 
 /** A stationary accessory pouch whose straight zipper opens a hollow interior. */
@@ -55,11 +56,7 @@ export function createZipperPouchArchetype(
     builder.box(
       `end-${sign}`,
       AutoMovieEngineVector3.create(skin, height, depth - 2 * skin),
-      AutoMovieEngineVector3.create(
-        (sign * (width - skin)) / 2,
-        height / 2,
-        0,
-      ),
+      AutoMovieEngineVector3.create((sign * (width - skin)) / 2, height / 2, 0),
     );
     builder.box(
       `seam-end-${sign}`,

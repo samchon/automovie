@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieMotionHumanPreparedFits } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedFits,
+  IAutoMovieMotionHumanResolveHumanPosture,
+} from "@automovie/interface";
 
 /** What the goals are solved on. */
 export interface IProps {

@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IBoardContext as IHumanSupportFrameBoardContext } from "./IBoardContext";
 import { entered as humanSupportFrameEntered } from "./entered";
 import { prepareAt as humanSupportFramePrepareAt } from "./prepareAt";

@@ -6,12 +6,12 @@ import {
 } from "@automovie/interface";
 
 import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
+import { roundToThousandths } from "../scalar-arithmetic/scalarArithmetic";
+import { dot, length, subtract } from "../vectors/vector3";
 import type { ICameraNotesProps } from "./ICameraNotesProps";
 import type { IPerformer } from "./IPerformer";
 import { inFrame } from "./inFrame";
 import { prepareWorldRootAt } from "./prepareWorldRootAt";
-import { roundToThousandths } from "../scalar-arithmetic/scalarArithmetic";
-import { subtract, length, dot } from "../vectors/vector3";
 
 /**
  * The framing and silhouette notes, from one table of cameras and roots.

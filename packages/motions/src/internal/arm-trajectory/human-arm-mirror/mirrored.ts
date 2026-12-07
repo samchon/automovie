@@ -1,8 +1,8 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
-import type { IHumanArmBase } from "../kinematics/IHumanArmBase";
 
-import { mirroredPose as humanArmMirrorMirroredPose } from "./mirroredPose";
+import type { IHumanArmBase } from "../kinematics/IHumanArmBase";
 import { mirroredOthers as humanArmMirrorMirroredOthers } from "./mirroredOthers";
+import { mirroredPose as humanArmMirrorMirroredPose } from "./mirroredPose";
 import { opposite as humanArmMirrorOpposite } from "./opposite";
 
 /*

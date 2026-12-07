@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftSectionLegacy } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+  IAutoMovieLoftSectionLegacy,
+} from "@automovie/interface";
 
 import { extend } from "../engineLoftSectionLegacy/extend";
 

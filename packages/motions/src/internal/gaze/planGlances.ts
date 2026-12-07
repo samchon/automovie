@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanConversation, IAutoMovieMotionHumanGaze, IAutoMovieMotionHumanLook } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanConversation,
+  IAutoMovieMotionHumanGaze,
+  IAutoMovieMotionHumanLook,
+} from "@automovie/interface";
+
 import type { IGlancesPlanned } from "./IGlancesPlanned";
 import { admitGlanceAnchors } from "./admitGlanceAnchors";
 import { planTurnGlances } from "./planTurnGlances";

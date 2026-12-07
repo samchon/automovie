@@ -170,13 +170,7 @@ export function closeRecoveryChartRefinement(
       for (const side of [0, 1, 2, 3] as const) {
         const axis: 0 | 1 = side % 2 === 0 ? 0 : 1,
           value: number =
-            leaf.bounds[side === 0
-              ? 2
-              : side === 1
-                ? 1
-                : side === 2
-                  ? 3
-                  : 0]!;
+            leaf.bounds[side === 0 ? 2 : side === 1 ? 1 : side === 2 ? 3 : 0]!;
         if (value === 0 || value === 1) continue;
         const key: string = `${axis}:${value}`;
         if (!lines.has(key))

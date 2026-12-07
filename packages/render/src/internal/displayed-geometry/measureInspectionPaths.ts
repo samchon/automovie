@@ -4,12 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
+
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
+import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 import { toThreeVector } from "../scene-assembly/toThreeVector";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { measureInspectionBounds } from "./measureInspectionBounds";
-import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 
 /** Measure nonempty path bounds in first-seen object-then-mark order. */
 export function measureInspectionPaths(

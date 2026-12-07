@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { ISockFaceProbe } from "../ISockFaceProbe";
 
 /** One native shin, foot or toe solid bound to its bone's slot. */

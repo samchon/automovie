@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanArmPiece, IAutoMovieHumanArmSpanEnd } from "@automovie/interface";
-import { HUMAN_ELBOW_SPAN_EDGE } from "./HUMAN_ELBOW_SPAN_EDGE";
-import { humanArmRowsRow } from "../arm-rows/humanArmRowsRow";
+import type {
+  IAutoMovieHumanArmPiece,
+  IAutoMovieHumanArmSpanEnd,
+} from "@automovie/interface";
 
+import { humanArmRowsRow } from "../arm-rows/humanArmRowsRow";
+import { HUMAN_ELBOW_SPAN_EDGE } from "./HUMAN_ELBOW_SPAN_EDGE";
 
 /**
  * The row and girth knot at the distal edge, which this span owns and the

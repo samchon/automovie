@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { physicalPrincipalAxes } from "./physicalPrincipalAxes";
 import { positiveMoments } from "./positiveMoments";
-import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 
 export function combineMassProperties(
   parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
@@ -58,13 +58,8 @@ export function combineMassProperties(
   }
   const centerOfMass: IAutoMovieVector3 = { x, y, z };
   const tensor: number[][] =
-    preparePhysicalInertiaTensor(parts)(
-      parts,
-      centerOfMass,
-    );
-  const axes3: IAutoMoviePrincipalTensorFrame = physicalPrincipalAxes(
-    tensor,
-  );
+    preparePhysicalInertiaTensor(parts)(parts, centerOfMass);
+  const axes3: IAutoMoviePrincipalTensorFrame = physicalPrincipalAxes(tensor);
   const inertia: IAutoMovieVector3 = axes3.moments;
   const inertiaRotation: IAutoMovieQuaternion = axes3.rotation;
   if (!positiveMoments(inertia))

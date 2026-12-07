@@ -8,12 +8,12 @@ import type {
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalWorldBalanceTracking } from "../../physics/AutoMovieEnginePhysicalWorldBalanceTracking";
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { preparePhysicalBalanceAdvance } from "../physical-balance/preparePhysicalBalanceAdvance";
+import { preparePhysicalAuthoredCenter } from "../physical-ownership/preparePhysicalAuthoredCenter";
+import { rotateVector } from "../rotation/quaternion";
+import { add, cross, scale, subtract } from "../vectors/vector3";
 import type { IPhysicalWorldBalanceVelocityLimb } from "./IPhysicalWorldBalanceVelocityLimb";
 import { preparePhysicalWorldBalanceDisturbance } from "./preparePhysicalWorldBalanceDisturbance";
-import { add, cross, scale, subtract } from "../vectors/vector3";
-import { preparePhysicalAuthoredCenter } from "../physical-ownership/preparePhysicalAuthoredCenter";
-import { preparePhysicalBalanceAdvance } from "../physical-balance/preparePhysicalBalanceAdvance";
-import { rotateVector } from "../rotation/quaternion";
 
 /** Prepare a body's world-frame balance tracking. */
 export function preparePhysicalWorldBalanceTracking(

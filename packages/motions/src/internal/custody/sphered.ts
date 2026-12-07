@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanProp, IAutoMovieMotionPropLaunch } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPropLaunch,
+} from "@automovie/interface";
+
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 
 /**

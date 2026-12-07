@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
+import { walkSwing } from "../walk-foot-contacts/walkSwing";
+import type { IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
 import { type IWalkLocomoteGroundContext } from "./IWalkLocomoteGroundContext";
 import { type IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
-import type { IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
-import { walkSwing } from "../walk-foot-contacts/walkSwing";
 
 /*
  * A stepping gait's legs at a second: the pelvis settled against the stances

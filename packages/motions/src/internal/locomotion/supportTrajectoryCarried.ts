@@ -4,12 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { supportContactOnFloor } from "../support-contacts/supportContactOnFloor";
 import type { ISupportTrajectoryLeg } from "./ISupportTrajectoryLeg";
 import type { SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
 import { prepareSupportFootTrajectory } from "./prepareSupportFootTrajectory";
-import { supportContactOnFloor } from "../support-contacts/supportContactOnFloor";
 
 /**
  * The free-foot writer of one stretch, carried by the root between the

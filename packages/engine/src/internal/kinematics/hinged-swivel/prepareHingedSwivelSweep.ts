@@ -1,7 +1,7 @@
-import type { IHingedSwivelSweepFixed } from "./IHingedSwivelSweepFixed";
-import type { IHingedSwivelSweptBranch } from "./IHingedSwivelSweptBranch";
-import type { IHingedSwivelSweepResult } from "./IHingedSwivelSweepResult";
 import { HINGED_SWIVEL_SWEEP_STEP } from "./HINGED_SWIVEL_SWEEP_STEP";
+import type { IHingedSwivelSweepFixed } from "./IHingedSwivelSweepFixed";
+import type { IHingedSwivelSweepResult } from "./IHingedSwivelSweepResult";
+import type { IHingedSwivelSweptBranch } from "./IHingedSwivelSweptBranch";
 
 /**
  * Prepare the sweep's choice over the branches, in their order.

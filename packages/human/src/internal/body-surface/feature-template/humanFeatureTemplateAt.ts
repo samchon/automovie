@@ -1,10 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import { humanFeatureTemplateAdmit } from "./humanFeatureTemplateAdmit";
-
-
-type IChange = AutoMovieHumanFeatureTemplate.IChange;
 
 /**
  * The template at a person: its place and extent by the skeleton's ratios, its height by its class.
@@ -47,3 +45,5 @@ export function humanFeatureTemplateAt(template: AutoMovieHumanFeatureTemplate.I
       : template.height,
   };
 }
+
+type IChange = AutoMovieHumanFeatureTemplate.IChange;

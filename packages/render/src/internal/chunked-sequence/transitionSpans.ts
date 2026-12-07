@@ -1,4 +1,8 @@
-import type { IAutoMoviePlaybackTimeline, IAutoMovieSequence, IAutoMovieSequenceRenderTransitionSpan } from "@automovie/interface";
+import type {
+  IAutoMoviePlaybackTimeline,
+  IAutoMovieSequence,
+  IAutoMovieSequenceRenderTransitionSpan,
+} from "@automovie/interface";
 
 /** The render span of every transition in the sequence's timeline. */
 export function transitionSpans(

@@ -1,5 +1,8 @@
 import { AutoMovieEngineLoftViewSource } from "@automovie/engine";
-import type { IAutoMovieHumanSiteControls, IAutoMovieLoftViewSource } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSiteControls,
+  IAutoMovieLoftViewSource,
+} from "@automovie/interface";
 
 /**
  * Own one explicit native preparation for an original scalar declaration.

@@ -1,14 +1,18 @@
-import type { IAutoMovieHumanLegGirth, IAutoMovieHumanLegProfile, IAutoMovieHumanLegStations } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLegGirth,
+  IAutoMovieHumanLegProfile,
+  IAutoMovieHumanLegStations,
+} from "@automovie/interface";
+
 import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone-cubic/humanMonotoneCubicPrepareInterpolate";
+import { humanLegProfileJoined } from "../leg-profile/humanLegProfileJoined";
+import { humanLegStationsHeightAt } from "../leg-stations/humanLegStationsHeightAt";
 import { HUMAN_LEG_GIRTH_MID_PATELLA } from "./HUMAN_LEG_GIRTH_MID_PATELLA";
 import { HUMAN_LEG_GIRTH_SHANK } from "./HUMAN_LEG_GIRTH_SHANK";
 import { HUMAN_LEG_GIRTH_THIGH } from "./HUMAN_LEG_GIRTH_THIGH";
 import { HUMAN_LEG_GIRTH_THIGH_SITE } from "./HUMAN_LEG_GIRTH_THIGH_SITE";
 import { humanLegGirthRatioAt } from "./humanLegGirthRatioAt";
 import { humanLegGirthTapeStation } from "./humanLegGirthTapeStation";
-import { humanLegProfileJoined } from "../leg-profile/humanLegProfileJoined";
-import { humanLegStationsHeightAt } from "../leg-stations/humanLegStationsHeightAt";
-
 
 /**
  * The girth law.
@@ -22,7 +26,10 @@ export function humanLegGirthOf(
 ): IAutoMovieHumanLegGirth.OfResult {
   const tapes: IAutoMovieHumanLegGirth.ITapes = input.tapes;
   const bones: IAutoMovieHumanLegStations.IBones = input.bones;
-  const thighSite: number = humanLegGirthRatioAt(HUMAN_LEG_GIRTH_THIGH, HUMAN_LEG_GIRTH_THIGH_SITE);
+  const thighSite: number = humanLegGirthRatioAt(
+    HUMAN_LEG_GIRTH_THIGH,
+    HUMAN_LEG_GIRTH_THIGH_SITE,
+  );
   const knots: [number, number][] = [
     ...[...HUMAN_LEG_GIRTH_SHANK]
       .reverse()

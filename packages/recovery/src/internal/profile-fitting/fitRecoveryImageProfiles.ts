@@ -3,6 +3,7 @@ import type {
   IAutoMovieRecoveryImageProfilesFitting,
   IAutoMovieRecoveryScalarProfilesFitting,
 } from "@automovie/interface";
+
 import { fitRecoveryScalarProfiles } from "./fitRecoveryScalarProfiles";
 
 /**
@@ -18,11 +19,7 @@ export function fitRecoveryImageProfiles(
   minimumRankRatio: number,
 ): IAutoMovieRecoveryImageProfilesFitting.IResult {
   const fitted: IAutoMovieRecoveryScalarProfilesFitting.IResult =
-    fitRecoveryScalarProfiles(
-      samples,
-      spans,
-      minimumRankRatio,
-    );
+    fitRecoveryScalarProfiles(samples, spans, minimumRankRatio);
   const result: IAutoMovieEllipticLoft = {
     spans: fitted.spans.map(
       (

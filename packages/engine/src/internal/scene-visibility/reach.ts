@@ -1,4 +1,10 @@
-import { IAutoMovieBuiltEnvironment, IAutoMovieBuiltOpening, IAutoMovieBuiltSpace, IAutoMovieConnectorLanding } from "@automovie/interface";
+import {
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltOpening,
+  IAutoMovieBuiltSpace,
+  IAutoMovieConnectorLanding,
+} from "@automovie/interface";
+
 import { EXTERIOR } from "./EXTERIOR";
 
 /*

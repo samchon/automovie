@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanEntryState, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The level gait starts its floor path at the standing ankle midpoint. */
 export function walkOrigin(entry: IAutoMovieMotionHumanEntryState): IAutoMovieVector3 {

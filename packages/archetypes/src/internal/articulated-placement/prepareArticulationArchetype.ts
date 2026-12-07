@@ -1,12 +1,14 @@
 import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
-
-import { prepareProjectionArticulation } from "./prepareProjectionArticulation";
 import { prepareModelArticulation } from "./prepareModelArticulation";
+import { prepareProjectionArticulation } from "./prepareProjectionArticulation";
 
 /** Prepares a rest model to evaluate independent travel states and contacts. */
 export function prepareArticulationArchetype(
   archetype: string,
   rest: AutoMovieArchetypeArticulation.IPosed,
 ): (state: ReadonlyMap<string, number>) => AutoMovieArchetypeArticulation.IProjection {
-  return prepareProjectionArticulation(rest, prepareModelArticulation(archetype, rest));
+  return prepareProjectionArticulation(
+    rest,
+    prepareModelArticulation(archetype, rest),
+  );
 }

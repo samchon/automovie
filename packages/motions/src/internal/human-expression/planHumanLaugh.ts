@@ -3,14 +3,15 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
-import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
-import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { LAUGH_PREPARE } from "./LAUGH_PREPARE";
+import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
+import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
 
 /**
  * Laugh in six successive pulses of the jaw, chest and shoulders.

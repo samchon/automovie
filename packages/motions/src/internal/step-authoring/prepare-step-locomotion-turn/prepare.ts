@@ -1,13 +1,26 @@
-import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3, IAutoMovieMotionHumanActionPlan, AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
-
-import { admitStepMovingOpening } from "./admitStepMovingOpening";
 import { SIDES } from "../../reference-frames/SIDES";
-import { fail as prepareStepLocomotionTurnFail } from "./fail";
 import type { IAnchor as IPrepareStepLocomotionTurnAnchor } from "./IAnchor";
+import { admitStepMovingOpening } from "./admitStepMovingOpening";
+import { fail as prepareStepLocomotionTurnFail } from "./fail";
 
 /** Verify the existing stride continuation against the displayed cut pose. */
 export function prepare(

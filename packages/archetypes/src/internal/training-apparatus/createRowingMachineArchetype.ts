@@ -1,5 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -35,7 +39,11 @@ export function createRowingMachineArchetype(
       seed,
       params,
     );
-  const legs: IRowingMachineLegs = draw.model("legs", params.legs, ROWING_MACHINE_LEGS);
+  const legs: IRowingMachineLegs = draw.model(
+    "legs",
+    params.legs,
+    ROWING_MACHINE_LEGS,
+  );
   const d: Record<AutoMovieArchetypeRowingMachine.Dimension, number> = {
     ...draw.dimensions(ROWING_MACHINE_BANDS),
     ...legs.figures,
@@ -61,22 +69,14 @@ export function createRowingMachineArchetype(
       ROWING_MACHINE_RAIL,
       d.length,
     ),
-    AutoMovieEngineVector3.create(
-      0,
-      top - ROWING_MACHINE_RAIL / 2,
-      0,
-    ),
+    AutoMovieEngineVector3.create(0, top - ROWING_MACHINE_RAIL / 2, 0),
     {
       color: "#2c2f33",
     },
   );
   builder.box(
     "rearFoot",
-    AutoMovieEngineVector3.create(
-      d.width,
-      top - ROWING_MACHINE_RAIL,
-      0.06,
-    ),
+    AutoMovieEngineVector3.create(d.width, top - ROWING_MACHINE_RAIL, 0.06),
     AutoMovieEngineVector3.create(
       0,
       (top - ROWING_MACHINE_RAIL) / 2,
@@ -88,11 +88,7 @@ export function createRowingMachineArchetype(
   );
   builder.box(
     "frontFoot",
-    AutoMovieEngineVector3.create(
-      d.width,
-      top - ROWING_MACHINE_RAIL,
-      0.06,
-    ),
+    AutoMovieEngineVector3.create(d.width, top - ROWING_MACHINE_RAIL, 0.06),
     AutoMovieEngineVector3.create(
       0,
       (top - ROWING_MACHINE_RAIL) / 2,

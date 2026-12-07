@@ -1,13 +1,16 @@
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
-import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import type { IEquinePitchTilt } from "../internal/equine-body-placement/IEquinePitchTilt";
-import type { IQuadrupedStridePlanPlan } from "../internal/quadruped-gait/IQuadrupedStridePlanPlan";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IEquinePitchTilt } from "../internal/equine-body-placement/IEquinePitchTilt";
 import { headQuadrupedLamenessArchetype } from "../internal/equine-body-placement/headQuadrupedLamenessArchetype";
 import { pelvisQuadrupedLamenessArchetype } from "../internal/equine-body-placement/pelvisQuadrupedLamenessArchetype";
 import { prepareQuadrupedLamenessArchetype } from "../internal/equine-body-placement/prepareQuadrupedLamenessArchetype";
+import type { IQuadrupedStridePlanPlan } from "../internal/quadruped-gait/IQuadrupedStridePlanPlan";
+import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
 /**
  * An authored forelimb or hindlimb lameness at the walk or trot: the head and
@@ -114,6 +117,13 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
       Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
     >,
   ): Offset | undefined {
-    return prepareQuadrupedLamenessArchetype(archetype, lameness, legs, fallback, parts, limbs);
+    return prepareQuadrupedLamenessArchetype(
+      archetype,
+      lameness,
+      legs,
+      fallback,
+      parts,
+      limbs,
+    );
   }
 }

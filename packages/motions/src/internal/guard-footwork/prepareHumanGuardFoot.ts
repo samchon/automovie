@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineRigidTransform,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFoot,
@@ -6,24 +10,24 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { IHumanGuardFoot } from "./IHumanGuardFoot";
-import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
+
 import { prepareSwingAnkle } from "../action-preparation/prepareSwingAnkle";
-import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
-import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
-import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
 import {
-  prepareReadPreparedVector,
-} from "../prepared-track-sampling/prepareReadPreparedVector";
+  preparePlacePreparedBone,
+} from "../prepared-track-sampling/preparePlacePreparedBone";
 import {
   prepareReadPreparedRotation,
 } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import {
-  preparePlacePreparedBone,
-} from "../prepared-track-sampling/preparePlacePreparedBone";
+  prepareReadPreparedVector,
+} from "../prepared-track-sampling/prepareReadPreparedVector";
+import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
+import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
-import { type AutoMovieEngineMotionKeyCurve, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
+import type { IHumanGuardFoot } from "./IHumanGuardFoot";
 
 /** Prepare the named foot's planted and swinging phases. */
 export function prepareHumanGuardFoot(

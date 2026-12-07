@@ -1,9 +1,10 @@
 import * as THREE from "three";
+
 import { isInterleavedBufferAttribute } from "../three-kinds/isInterleavedBufferAttribute";
-import type { ICollisionTopology } from "./ICollisionTopology";
-import type { ITopologyInput } from "./ITopologyInput";
 import type { IBoundGeometry } from "./IBoundGeometry";
+import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IReadTopology } from "./IReadTopology";
+import type { ITopologyInput } from "./ITopologyInput";
 import { TOPOLOGY } from "./TOPOLOGY";
 import { extract } from "./extract";
 
@@ -22,9 +23,7 @@ export function readCollisionTopology(
   if (positions === undefined) return null;
   const index: THREE.BufferAttribute | null = geometry.getIndex();
   const interleaved: THREE.InterleavedBufferAttribute | undefined =
-    isInterleavedBufferAttribute(positions)
-      ? positions
-      : undefined;
+    isInterleavedBufferAttribute(positions) ? positions : undefined;
   const input: ITopologyInput = {
     positions,
     positionArray: positions.array,

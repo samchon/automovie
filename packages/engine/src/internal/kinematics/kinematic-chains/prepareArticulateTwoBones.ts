@@ -1,7 +1,23 @@
-import type { IAutoMovieQuaternion, IAutoMovieTwoBoneArticulation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTwoBoneArticulation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { inverse, multiply, prepareAxisAngle, rotateVector } from "../../rotation/quaternion";
-import { add, cross, length, normalize, scale, subtract } from "../../vectors/vector3";
+import {
+  inverse,
+  multiply,
+  prepareAxisAngle,
+  rotateVector,
+} from "../../rotation/quaternion";
+import {
+  add,
+  cross,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../../vectors/vector3";
 import type { ITwoBoneSource } from "./ITwoBoneSource";
 import type { ITwoBoneTarget } from "./ITwoBoneTarget";
 import { POLE } from "./POLE";
@@ -25,8 +41,7 @@ export function prepareArticulateTwoBones(
   // axis in this plane, displacing the mid joint toward the pole.
     let normal: IAutoMovieVector3 =
     bendNormal ?? cross(axis, POLE);
-    if (length(normal) < 1e-6)
-    normal = cross(axis, POLE_FALLBACK);
+    if (length(normal) < 1e-6) normal = cross(axis, POLE_FALLBACK);
     normal = normalize(normal);
 
     const upperDir: IAutoMovieVector3 = rotateVector(
@@ -55,10 +70,7 @@ export function prepareArticulateTwoBones(
     const rslInv: IAutoMovieQuaternion = source.lowerInverse;
     const localGoal: IAutoMovieVector3 = rotateVector(
       rslInv,
-      rotateVector(
-        inverse(du),
-        foreDir,
-      ),
+      rotateVector(inverse(du), foreDir),
     );
     return { upper, lower: source.aimLower(localGoal) };
   };

@@ -1,6 +1,6 @@
+import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
 import type { LongGunLockDrawn } from "./LongGunLockDrawn";
 import { pipeFrontLongGunLock } from "./pipeFrontLongGunLock";
-import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
 
 /**
  * Where a musket's supporting hand holds it, the swell of the stock, along

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
+
 import { isHumanGroupCurveConstant } from "./isHumanGroupCurveConstant";
 
 /** A rotation vector on one cell is fixed when its higher powers vanish. */

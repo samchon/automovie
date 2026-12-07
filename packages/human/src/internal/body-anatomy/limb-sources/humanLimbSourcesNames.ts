@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import { humanArmSourcesNames } from "../../arm/arm-sources/humanArmSourcesNames";
 import { humanFootToeSourcesNames } from "../../digit/foot-toe-sources/humanFootToeSourcesNames";
 

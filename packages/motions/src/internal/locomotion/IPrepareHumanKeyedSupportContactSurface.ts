@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanPreparedContact,
+} from "@automovie/interface";
 
 export interface IPrepareHumanKeyedSupportContactSurface {
   part: IAutoMovieMotionHumanPreparedContact["part"];

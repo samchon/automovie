@@ -1,5 +1,5 @@
-import type { IHandheldDeviceKindModels } from "./IHandheldDeviceKindModels";
 import type { HandheldDeviceKind } from "./HandheldDeviceKind";
+import type { IHandheldDeviceKindModels } from "./IHandheldDeviceKindModels";
 
 /**
  * Compact camera, tablet configuration and radio battery labels accepted by

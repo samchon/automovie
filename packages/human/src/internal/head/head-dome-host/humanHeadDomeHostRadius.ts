@@ -1,5 +1,11 @@
-import { AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead } from "@automovie/engine";
-import type { IAutoMovieHumanHeadDomeHost, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadDomeHost,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
 
 /**
  * Original transverse curvature in the supplied query point's radial

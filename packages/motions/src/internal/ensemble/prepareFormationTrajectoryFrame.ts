@@ -1,9 +1,16 @@
-import type { IAutoMovieMotionHumanFormationTrajectory, IAutoMovieMotionHumanFormation } from "@automovie/interface";
-import type { IPlace as IFormationTrajectoryFramePlace } from "./formation-trajectory-frame/IPlace";
-import type { IFormationTrajectorySpanHeadings } from "./IFormationTrajectorySpanHeadings";
-import { readFormationTrajectoryHeadings } from "./readFormationTrajectoryHeadings";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanFormationTrajectory,
+} from "@automovie/interface";
+
 import type { IFormationTrajectorySpan } from "./IFormationTrajectorySpan";
-import { AutoMovieEngineMath, AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { IFormationTrajectorySpanHeadings } from "./IFormationTrajectorySpanHeadings";
+import type { IPlace as IFormationTrajectoryFramePlace } from "./formation-trajectory-frame/IPlace";
+import { readFormationTrajectoryHeadings } from "./readFormationTrajectoryHeadings";
 
 /**
  * Prepare a trajectory frame: linear between its samples, heading the way it
@@ -25,7 +32,9 @@ export function prepareFormationTrajectoryFrame(
 
   // The heading of the last moving span at or before a span, else of the
   // first after it.
-  const spans: IFormationTrajectorySpanHeadings = readFormationTrajectoryHeadings(s);
+  const spans: IFormationTrajectorySpanHeadings = readFormationTrajectoryHeadings(
+    s,
+  );
   const records: IFormationTrajectorySpan[] = [];
   for (let i: number = 0; i <= Math.max(0, s.length - 2); ++i) {
     const a: IAutoMovieMotionHumanFormation.ISample = s[i]!;

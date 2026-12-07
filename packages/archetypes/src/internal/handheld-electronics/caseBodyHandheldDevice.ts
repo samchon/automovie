@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 
 /**

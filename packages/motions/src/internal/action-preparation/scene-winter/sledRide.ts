@@ -1,7 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanScene, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionHumanSit } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanScene,
+  IAutoMovieMotionHumanSit,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanEveryday } from "../../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-
 import { span } from "./span";
 
 /**

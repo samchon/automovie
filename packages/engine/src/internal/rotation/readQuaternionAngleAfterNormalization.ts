@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { readNormalizedQuaternion } from "./readNormalizedQuaternion";
 import { readNormalizedInverseAngle } from "./readNormalizedInverseAngle";
+import { readNormalizedQuaternion } from "./readNormalizedQuaternion";
 
 /**
  * A separate first normalization followed by the same relative-angle reading.

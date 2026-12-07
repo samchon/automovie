@@ -1,5 +1,6 @@
 import type { IAutoMovieAnalysisRun } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IBuildAnalysisOverlayObjectPropsDomain } from "./IBuildAnalysisOverlayObjectPropsDomain";
 
 export interface IBuildAnalysisOverlayObjectProps {

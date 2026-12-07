@@ -2,6 +2,7 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IModelRestPart } from "../model-rest-geometry/IModelRestPart";
 import type { ReadSupportGap } from "./ReadSupportGap";
 

@@ -1,7 +1,16 @@
-import { AutoMovieEngineMotionTrajectory, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanSupportFrame, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
+import {
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanSupportFrame,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
 import type { IAtContext as IHumanSupportFrameAtContext } from "./IAtContext";
 import { entered as humanSupportFrameEntered } from "./entered";
 import { prepareMovingFrame } from "./prepareMovingFrame";

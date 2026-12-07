@@ -1,13 +1,13 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
+import type { EquineStanceMovesPlanner } from "./EquineStanceMovesPlanner";
 import type { IEquineStanceRowsEvent } from "./IEquineStanceRowsEvent";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
 import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
 import { stillEquineStanceSupport } from "./stillEquineStanceSupport";
-
-import type { EquineStanceMovesPlanner } from "./EquineStanceMovesPlanner";
 
 /**
  * A run of crow hops: `count` small bucks of `pitch` one after another over

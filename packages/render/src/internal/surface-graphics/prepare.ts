@@ -14,10 +14,7 @@ import type {
   IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { decodeFontSources } from "../font-decoding/decodeFontSources";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
-import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
-import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
+
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/IAutoMovieRenderPrepareSurfaceGraphicsProps";
@@ -25,14 +22,18 @@ import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/IAutoMov
 import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
+import { decodeFontSources } from "../font-decoding/decodeFontSources";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
+import type { ISurfaceGraphicFeed } from "./ISurfaceGraphicFeed";
+import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
+import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
+import { SURFACE_GRAPHIC_LIFT } from "./SURFACE_GRAPHIC_LIFT";
 import { bindSurfaceGraphicReadingFrame } from "./bindSurfaceGraphicReadingFrame";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { decodeSurfaceFeedPatch } from "./decodeSurfaceFeedPatch";
-import type { ISurfaceGraphicFeed } from "./ISurfaceGraphicFeed";
-import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
 import { loadSurfaceGraphicImage } from "./loadSurfaceGraphicImage";
-import { SURFACE_GRAPHIC_LIFT } from "./SURFACE_GRAPHIC_LIFT";
 import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
 
 /**

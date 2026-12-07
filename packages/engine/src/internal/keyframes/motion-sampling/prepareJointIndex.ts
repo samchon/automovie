@@ -1,4 +1,5 @@
 import type { IAutoMovieJointPose, IAutoMoviePose } from "@automovie/interface";
+
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IPoseJointIndex } from "./IPoseJointIndex";
 

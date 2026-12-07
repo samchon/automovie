@@ -1,46 +1,47 @@
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMinimumJerk,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { StaggerPendulum } from "./StaggerPendulum";
-import type {
-  IStaggerRecoveryStep,
-} from "./stagger-recover/IStaggerRecoveryStep";
-import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
-import type {
-  IStaggerRecoveryState,
-} from "./stagger-recover/IStaggerRecoveryState";
-import type {
-  IStaggerRecoveryTrajectories,
-} from "./stagger-recover/IStaggerRecoveryTrajectories";
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import { humanTimingSeconds } from "./humanTimingSeconds";
-import {
-  projectStaggerVectorToFloor,
-} from "./stagger-pendulum/projectStaggerVectorToFloor";
-import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
-import { STAGGER_STEP_TIME } from "./stagger-bounds/STAGGER_STEP_TIME";
-import {
-  STAGGER_SETTLING_DISTANCE,
-} from "./stagger-bounds/STAGGER_SETTLING_DISTANCE";
-import {
-  STAGGER_TRACKING_SHARE,
-} from "./stagger-bounds/STAGGER_TRACKING_SHARE";
-import { STAGGER_TIME_STEP } from "./stagger-bounds/STAGGER_TIME_STEP";
-import {
-  prepareNearestStaggerBearing,
-} from "./stagger-nearest/prepareNearestStaggerBearing";
 import {
   prepareStaggerCloseTrack,
 } from "./prepare-stagger-close/prepareStaggerCloseTrack";
 import {
   prepareStaggerPredicted,
 } from "./prepare-stagger-close/prepareStaggerPredicted";
+import {
+  STAGGER_SETTLING_DISTANCE,
+} from "./stagger-bounds/STAGGER_SETTLING_DISTANCE";
+import { STAGGER_STEP_TIME } from "./stagger-bounds/STAGGER_STEP_TIME";
+import { STAGGER_TIME_STEP } from "./stagger-bounds/STAGGER_TIME_STEP";
+import {
+  STAGGER_TRACKING_SHARE,
+} from "./stagger-bounds/STAGGER_TRACKING_SHARE";
+import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
+import {
+  prepareNearestStaggerBearing,
+} from "./stagger-nearest/prepareNearestStaggerBearing";
+import {
+  projectStaggerVectorToFloor,
+} from "./stagger-pendulum/projectStaggerVectorToFloor";
+import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
+import type {
+  IStaggerRecoveryState,
+} from "./stagger-recover/IStaggerRecoveryState";
+import type {
+  IStaggerRecoveryStep,
+} from "./stagger-recover/IStaggerRecoveryStep";
+import type {
+  IStaggerRecoveryTrajectories,
+} from "./stagger-recover/IStaggerRecoveryTrajectories";
 
 /**
  * Prepare to close and settle a caught order.

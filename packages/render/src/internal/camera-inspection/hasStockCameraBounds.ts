@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { hasStockCameraAttribute } from "./hasStockCameraAttribute";

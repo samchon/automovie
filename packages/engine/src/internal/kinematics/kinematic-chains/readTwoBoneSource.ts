@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareShortestArcFrom } from "../../rotation/prepareShortestArcFrom";
 import { inverse, rotateVector } from "../../rotation/quaternion";
@@ -21,19 +24,10 @@ export function readTwoBoneSource(
   const l1: number = distance(mid, root);
   const l2: number = distance(props.end, mid);
   if (l1 < 1e-6 || l2 < 1e-6) return null;
-  const restUpperDir: IAutoMovieVector3 = normalize(
-    subtract(mid, root),
-  );
-  const restForeDir: IAutoMovieVector3 = normalize(
-    subtract(props.end, mid),
-  );
-  const lowerInverse: IAutoMovieQuaternion = inverse(
-    props.lower.worldRotation,
-  );
-  const localFore: IAutoMovieVector3 = rotateVector(
-    lowerInverse,
-    restForeDir,
-  );
+  const restUpperDir: IAutoMovieVector3 = normalize(subtract(mid, root));
+  const restForeDir: IAutoMovieVector3 = normalize(subtract(props.end, mid));
+  const lowerInverse: IAutoMovieQuaternion = inverse(props.lower.worldRotation);
+  const localFore: IAutoMovieVector3 = rotateVector(lowerInverse, restForeDir);
   return {
     frames: props,
     root,

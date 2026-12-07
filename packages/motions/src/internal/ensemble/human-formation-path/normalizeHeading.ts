@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanFormation, IAutoMovieMotionHumanFormationHeading } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanFormationHeading,
+} from "@automovie/interface";
 
 /** Expand a formation heading shorthand to its tagged form. */
 export function normalizeHeading(

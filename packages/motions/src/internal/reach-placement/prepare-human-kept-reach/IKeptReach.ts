@@ -1,4 +1,10 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanArmPlanned, IAutoMovieMotionHumanReach } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
+
 import type { HumanReachTrajectoryRead } from "../HumanReachTrajectoryRead";
 
 export interface IKeptReach {

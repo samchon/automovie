@@ -1,12 +1,13 @@
+import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+
+import type { IHumanFitExteriorPair } from "../IHumanFitExteriorPair";
 import type { IObstacle } from "./IObstacle";
 import type { MeasurePair } from "./MeasurePair";
-import type { IHumanFitExteriorPair } from "../IHumanFitExteriorPair";
 
 /**
  * Read one exact signed witness for both ordinary and designated pairs.

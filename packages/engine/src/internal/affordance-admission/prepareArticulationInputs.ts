@@ -3,8 +3,8 @@ import type {
   IAutoMovieAffordanceArticulation,
 } from "@automovie/interface";
 
-import type { IArticulationInputLink } from "./IArticulationInputLink";
 import { ARTICULATION_KINDS } from "./ARTICULATION_KINDS";
+import type { IArticulationInputLink } from "./IArticulationInputLink";
 import { articulationChain } from "./articulationChain";
 import { articulationReference } from "./articulationReference";
 import { prepareArticulationInputLink } from "./prepareArticulationInputLink";

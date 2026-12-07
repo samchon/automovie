@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftSurfaceJet,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 
 /**

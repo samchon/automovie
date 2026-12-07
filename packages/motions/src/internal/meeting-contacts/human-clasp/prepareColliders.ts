@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieCurlChainUntilContact, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 
 /**

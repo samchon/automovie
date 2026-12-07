@@ -22,8 +22,8 @@ export function prepareWritePreparedJoint(
   if (track.blend === "replace") {
     if (!weighted)
       return (t: number, joints: IAutoMovieMotionHumanPosture["joints"]): void => {
-        joints[bone] = angles(t);
-      };
+      joints[bone] = angles(t);
+    };
     const weight: (t: number) => number = prepareReadPreparedWeight(track);
     const mix: ReturnType<typeof prepareMixPreparedJoint> =
       prepareMixPreparedJoint(body, bone, true);

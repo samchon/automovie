@@ -10,27 +10,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IStationaryHangOpening } from "../container-opening/IStationaryHangOpening";
-import { planHumanHang } from "../suspension-exercise/planHumanHang";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { ROPE_TRAVERSE_TUCK } from "./ROPE_TRAVERSE_TUCK";
-import { ROPE_TRAVERSE_MONKEY } from "./ROPE_TRAVERSE_MONKEY";
-import { UP } from "../reference-frames/UP";
-import { prepareMonkeyTraverseEntry } from "../rope/prepareMonkeyTraverseEntry";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import type { IStationaryHangOpening } from "../container-opening/IStationaryHangOpening";
+import { UP } from "../reference-frames/UP";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
-import { refusal } from "../rope/rope-line/refusal";
+import { prepareMonkeyTraverseEntry } from "../rope/prepareMonkeyTraverseEntry";
+import type { IClock } from "../rope/rope-holds/IClock";
+import type { IOn } from "../rope/rope-holds/IOn";
+import type { IStep } from "../rope/rope-holds/IStep";
+import { clock as ropeHoldsClock } from "../rope/rope-holds/clock";
+import { on as ropeHoldsOn } from "../rope/rope-holds/on";
+import { oneFootAtATime } from "../rope/rope-holds/oneFootAtATime";
 import type { ILine } from "../rope/rope-line/ILine";
 import { read } from "../rope/rope-line/read";
-import type { IOn } from "../rope/rope-holds/IOn";
-import { on as ropeHoldsOn } from "../rope/rope-holds/on";
-import type { IClock } from "../rope/rope-holds/IClock";
-import { clock as ropeHoldsClock } from "../rope/rope-holds/clock";
-import { oneFootAtATime } from "../rope/rope-holds/oneFootAtATime";
-import type { IStep } from "../rope/rope-holds/IStep";
+import { refusal } from "../rope/rope-line/refusal";
+import { planHumanHang } from "../suspension-exercise/planHumanHang";
+import { ROPE_TRAVERSE_MONKEY } from "./ROPE_TRAVERSE_MONKEY";
+import { ROPE_TRAVERSE_TUCK } from "./ROPE_TRAVERSE_TUCK";
 
 /**
  * Traverse a level rope hand over hand, hanging below it, or in a monkey
@@ -343,4 +343,3 @@ export function prepareBaseRopeTraverse(
     },
   };
 }
-

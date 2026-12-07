@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { prepareHumanTraceSwipe } from "../trace-placement/prepareHumanTraceSwipe";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
+import { prepareHumanTraceSwipe } from "../trace-placement/prepareHumanTraceSwipe";
 
 /**
  * Slide the index pad along the centreline of a fixed screen.

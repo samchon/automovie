@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanNeutral } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanNeutral,
+} from "@automovie/interface";
 
 import { humanNeutralDerive } from "./humanNeutralDerive";
 

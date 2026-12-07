@@ -1,5 +1,16 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieInteractionEvent, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanImpulse, IAutoMovieHumanForceSite, IAutoMovieVector3, IAutoMovieImpactBodyState, IAutoMovieImpact } from "@automovie/interface";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanForceSite,
+  IAutoMovieImpact,
+  IAutoMovieImpactBodyState,
+  IAutoMovieInteractionEvent,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanImpulse,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { OfHitStill } from "./OfHitStill";
 

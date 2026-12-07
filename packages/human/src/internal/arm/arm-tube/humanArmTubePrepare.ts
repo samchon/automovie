@@ -1,9 +1,20 @@
-import { AutoMovieEngineLoftRelief, AutoMovieEngineNaturalSpline, AutoMovieEnginePlanarHull, AutoMovieEnginePolarSector, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmAxis, IAutoMovieHumanArmTube, IAutoMovieLoftRelief, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftRelief,
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEnginePlanarHull,
+  AutoMovieEnginePolarSector,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmAxis,
+  IAutoMovieHumanArmTube,
+  IAutoMovieLoftRelief,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanArmTube } from "../../../generation/AutoMovieHumanArmTube";
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
-
-type ITube = AutoMovieHumanArmTube.ITube;
 
 /**
  * Prepare a normalized tube and its unit hulls for successive girth laws.
@@ -74,11 +85,7 @@ export function humanArmTubePrepare(
   ): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] {
     const h: AutoMovieVector3Tuple = axis.heading(s);
     const k: number = h[0];
-    const f: AutoMovieVector3Tuple = unit([
-      1 - k * h[0],
-      -k * h[1],
-      -k * h[2],
-    ]);
+    const f: AutoMovieVector3Tuple = unit([1 - k * h[0], -k * h[1], -k * h[2]]);
 
     return [f, AutoMovieEngineSolidVector.cross(h, f)];
   }
@@ -147,6 +154,8 @@ export function humanArmTubePrepare(
   };
 }
 
+type ITube = AutoMovieHumanArmTube.ITube;
+
 /**
  * Spacing of the scale's grid along the walk, mm.
  */
@@ -161,4 +170,3 @@ const HULL_PHASES = Array.from({ length: GIRTH_PHASES }, (_, i: number) => {
   const angle: number = (2 * Math.PI * i) / GIRTH_PHASES;
   return { angle, cosine: Math.cos(angle), sine: Math.sin(angle) };
 });
-

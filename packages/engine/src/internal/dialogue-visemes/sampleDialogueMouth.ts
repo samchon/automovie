@@ -1,7 +1,12 @@
-import type { IAutoMovieDialogueMouth, IAutoMovieDialogueMouthTrack, IAutoMovieSampleDialogueMouth } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueMouth,
+  IAutoMovieDialogueMouthTrack,
+  IAutoMovieSampleDialogueMouth,
+} from "@automovie/interface";
+
 import { DIALOGUE_ENVELOPE_JAW } from "../sound-mixing/DIALOGUE_ENVELOPE_JAW";
-import { sampleDialogueVisemeWeights } from "./sampleDialogueVisemeWeights";
 import { SOUND_FRAME_TOLERANCE } from "./SOUND_FRAME_TOLERANCE";
+import { sampleDialogueVisemeWeights } from "./sampleDialogueVisemeWeights";
 
 export function sampleDialogueMouth(
   props: IAutoMovieSampleDialogueMouth.IProps,

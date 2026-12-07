@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 import { LIGHT_GLOBE_TOP } from "./LIGHT_GLOBE_TOP";
 import { LIGHT_LANTERN_ESTIMATES } from "./LIGHT_LANTERN_ESTIMATES";
-
 import type { PracticalLightConstructionLanternContact } from "./PracticalLightConstructionLanternContact";
 import { drawPracticalLightConstruction } from "./drawPracticalLightConstruction";
 
@@ -16,7 +16,11 @@ export function lanternPracticalLightConstruction(
   seed?: number,
 ): AutoMovieArchetype<PracticalLightConstructionLanternContact, AutoMovieArchetypeLight.Dimension> {
   const { builder, d }: ReturnType<typeof drawPracticalLightConstruction<PracticalLightConstructionLanternContact>> =
-    drawPracticalLightConstruction<PracticalLightConstructionLanternContact>("lantern", params, seed);
+    drawPracticalLightConstruction<PracticalLightConstructionLanternContact>(
+      "lantern",
+      params,
+      seed,
+    );
   // The fount up to the burner, the globe over it, the cap to the body's top, and the bail raised over all along X.
   const foot: number = LIGHT_LANTERN_ESTIMATES.fount;
   const crown: number = foot + d.height!;

@@ -1,4 +1,10 @@
-import type { IAutoMovieSubdivisionCage, IAutoMovieSubdivisionCrease, IAutoMovieSubdivisionLevel, IAutoMovieSubdivisionTopology } from "@automovie/interface";
+import type {
+  IAutoMovieSubdivisionCage,
+  IAutoMovieSubdivisionCrease,
+  IAutoMovieSubdivisionLevel,
+  IAutoMovieSubdivisionTopology,
+} from "@automovie/interface";
+
 import { admitUvs } from "./admitUvs";
 import { buildSubdivisionTopology } from "./buildSubdivisionTopology";
 

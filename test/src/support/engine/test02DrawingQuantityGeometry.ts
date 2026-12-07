@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingCell as drawingCell } from "./canonicalDrawingCell";
-import { canonicalDrawingView as drawingView } from "./canonicalDrawingView";
 import { namedFacts } from "../archetypes/namedFacts";
 import { nclose } from "../numeric/nclose";
+import { canonicalDrawingCell as drawingCell } from "./canonicalDrawingCell";
+import { canonicalDrawingView as drawingView } from "./canonicalDrawingView";
 
 /**
  * Original quantity-report scenarios 6 and 7, preserving authored cell probes

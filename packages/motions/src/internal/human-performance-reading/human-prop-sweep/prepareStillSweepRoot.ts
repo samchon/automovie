@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanDisplaySpeed } from "../display/prepareHumanDisplaySpeed";
 
 /** Certify the fixed root for the settled film window, including its end. */

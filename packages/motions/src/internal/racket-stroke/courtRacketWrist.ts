@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -8,15 +13,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import {
-  prepareResolveHumanTrunk,
-} from "../trunk-pose/prepareResolveHumanTrunk";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import {
+  prepareOffset as humanHandPrepareOffset,
+} from "../hand-placement/human-hand/prepareOffset";
 import {
   prepareStrikingHeldGoal,
 } from "../striking-held/prepareStrikingHeldGoal";
@@ -24,15 +25,15 @@ import {
   prepareStrikingHeldHand,
 } from "../striking-held/prepareStrikingHeldHand";
 import {
-  prepareOffset as humanHandPrepareOffset,
-} from "../hand-placement/human-hand/prepareOffset";
-import type { IRacketWrist } from "./court-racket-wrist/IRacketWrist";
-import type {
-  CourtRacketWristHand,
-} from "./court-racket-wrist/CourtRacketWristHand";
+  prepareResolveHumanTrunk,
+} from "../trunk-pose/prepareResolveHumanTrunk";
 import type {
   CourtRacketWristContext,
 } from "./court-racket-wrist/CourtRacketWristContext";
+import type {
+  CourtRacketWristHand,
+} from "./court-racket-wrist/CourtRacketWristHand";
+import type { IRacketWrist } from "./court-racket-wrist/IRacketWrist";
 
 /** Fit the contact wrist and recover the entry grip in the current chest frame. */
 export function courtRacketWrist(

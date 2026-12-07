@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanSegment, AutoMovieMotionHumanActionKey } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**

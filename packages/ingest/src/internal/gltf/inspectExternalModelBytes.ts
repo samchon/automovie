@@ -7,16 +7,16 @@ import type {
 
 import { COMPONENT_BYTES } from "./accessor/COMPONENT_BYTES";
 import type { IAccessorSource } from "./accessor/IAccessorSource";
-import type { IHumanoidSlot } from "./rig/IHumanoidSlot";
-import type { IParsedContainer } from "./container/IParsedContainer";
 import { SHAPE_COMPONENTS } from "./accessor/SHAPE_COMPONENTS";
+import { validateAccessorRange } from "./accessor/validateAccessorRange";
+import { validateSparseAccessor } from "./accessor/validateSparseAccessor";
+import type { IParsedContainer } from "./container/IParsedContainer";
 import { collectExternalResources } from "./container/collectExternalResources";
 import { decodeGlb } from "./container/decodeGlb";
 import { decodeJson } from "./container/decodeJson";
 import { fileExtension } from "./container/fileExtension";
-import { gltfHumanoidBones } from "./rig/gltfHumanoidBones";
-import { inspectExternalModelHierarchy } from "./scene/inspectExternalModelHierarchy";
-import { inspectExternalMotion } from "./scene/inspectExternalMotion";
+import { validatePayloadClosure } from "./container/validatePayloadClosure";
+import { isExternalModelProfile } from "./isExternalModelProfile";
 import { integerIndex } from "./properties/integerIndex";
 import { integerIndices } from "./properties/integerIndices";
 import { nonNegativeInteger } from "./properties/nonNegativeInteger";
@@ -27,12 +27,12 @@ import { optionalStringArray } from "./properties/optionalStringArray";
 import { positiveInteger } from "./properties/positiveInteger";
 import { requiredArray } from "./properties/requiredArray";
 import { uniqueStrings } from "./properties/uniqueStrings";
-import { validateAccessorRange } from "./accessor/validateAccessorRange";
+import type { IHumanoidSlot } from "./rig/IHumanoidSlot";
+import { gltfHumanoidBones } from "./rig/gltfHumanoidBones";
 import { validateHumanoidSkinning } from "./rig/validateHumanoidSkinning";
-import { validatePayloadClosure } from "./container/validatePayloadClosure";
-import { validateSparseAccessor } from "./accessor/validateSparseAccessor";
 import { vrmHumanoidBones } from "./rig/vrmHumanoidBones";
-import { isExternalModelProfile } from "./isExternalModelProfile";
+import { inspectExternalModelHierarchy } from "./scene/inspectExternalModelHierarchy";
+import { inspectExternalMotion } from "./scene/inspectExternalMotion";
 
 export function inspectExternalModelBytes(
   props: IAutoMovieExternalModelInspection.IProps,

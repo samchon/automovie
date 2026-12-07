@@ -3,12 +3,13 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanTetherDriven,
 } from "@automovie/interface";
+
 import { prepareHumanObjectState } from "../object-articulation/prepareHumanObjectState";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import {
   prepareBeginHumanTether as prepareBegin,
 } from "./prepareBeginHumanTether";
 import { requireHumanTetherProp as prop } from "./requireHumanTetherProp";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Read driver travel after the tether's first active articulation. */
 export function prepareHumanTetherPaid(

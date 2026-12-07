@@ -1,4 +1,8 @@
-import type { IAutoMovieIrradianceProbe, IAutoMovieProjectIrradianceProbe } from "@automovie/interface";
+import type {
+  IAutoMovieIrradianceProbe,
+  IAutoMovieProjectIrradianceProbe,
+} from "@automovie/interface";
+
 import { LOBE } from "./LOBE";
 import { sphericalBasis } from "./sphericalBasis";
 

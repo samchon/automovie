@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanDigitSection } from "@automovie/interface";
-import { sampleHumanDigitKnots } from "../sampleHumanDigitKnots";
 
+import { sampleHumanDigitKnots } from "../sampleHumanDigitKnots";
 import { humanDigitSectionControls } from "./humanDigitSectionControls";
 
 /**

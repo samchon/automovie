@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createLampPostArchetype } from "../internal/street-fixtures/createLampPostArchetype";
 
 /** Public operations for Auto Movie Archetype Lamp Post. */

@@ -1,10 +1,18 @@
-import { type AutoMovieBernsteinPolynomial64, type AutoMovieVector3Tuple, type IAutoMovieBinary64Dyadic, type IAutoMovieContourLoftCurves64, type IAutoMovieRefineContourInteractions64, type IAutoMovieRefineContourInteractions64Ring } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import {
+  type AutoMovieBernsteinPolynomial64,
+  type AutoMovieVector3Tuple,
+  type IAutoMovieBinary64Dyadic,
+  type IAutoMovieContourLoftCurves64,
+  type IAutoMovieRefineContourInteractions64,
+  type IAutoMovieRefineContourInteractions64Ring,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
 import { AutoMovieEngineContourSlit64 } from "../../../geometry/AutoMovieEngineContourSlit64";
-import { sub as sub64 } from "../engineCurveMath64/sub";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { clone as clone64 } from "../engineCurveMath64/clone";
+import { sub as sub64 } from "../engineCurveMath64/sub";
 
 /** Refine interacting display chords from their Bernstein restrictions. */
 export function refineContourInteractions64<
@@ -40,16 +48,10 @@ export function refineContourInteractions64<
     (p: AutoMovieVector3Tuple): boolean =>
       p.some((x: number, k: number): boolean => x !== origin[k]),
   )!;
-  const axis: AutoMovieVector3Tuple = sub64(
-    endpoint,
-    origin,
-  );
+  const axis: AutoMovieVector3Tuple = sub64(endpoint, origin);
   let normal: AutoMovieVector3Tuple = [0, 0, 0];
   for (const point of points) {
-    const p: AutoMovieVector3Tuple = sub64(
-      point,
-      origin,
-    );
+    const p: AutoMovieVector3Tuple = sub64(point, origin);
     const candidate: AutoMovieVector3Tuple = [
       axis[1] * p[2] - axis[2] * p[1],
       axis[2] * p[0] - axis[0] * p[2],
@@ -107,9 +109,7 @@ export function refineContourInteractions64<
     );
   }
   function error(point: AutoMovieVector3Tuple): number {
-    const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(
-      point,
-    );
+    const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
     if (source === undefined) return 0;
     const net: AutoMovieVector3Tuple[] = AutoMovieEngineContourLoftCurves64.controls(
       source,
@@ -120,9 +120,7 @@ export function refineContourInteractions64<
     );
   }
   function refine(ring: R, point: AutoMovieVector3Tuple): boolean {
-    const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(
-      point,
-    );
+    const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
     if (source === undefined || source.depth >= 30 || error(point) <= 0)
       return false;
     const mid: number = (source.start + source.end) / 2;

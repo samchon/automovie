@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanFormation, IAutoMovieMotionHumanFormationSpeed } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanFormationSpeed,
+} from "@automovie/interface";
 
 /** Expand a formation speed shorthand to its tagged form. */
 export function normalizeSpeed(

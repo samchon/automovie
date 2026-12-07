@@ -13,6 +13,7 @@ import type {
   IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanCordRestParticles } from "./createHumanCordRestParticles";
 

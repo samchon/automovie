@@ -1,4 +1,10 @@
-import type { IAutoMovieHumanBodyLane, IAutoMovieLoftChain, IAutoMovieLoftContract, IAutoMovieLoftSectionFrame, IAutoMovieSolidBody } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyLane,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftContract,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieSolidBody,
+} from "@automovie/interface";
 
 /**
  * The chains and bodies that can be published: a chain holding a non-finite

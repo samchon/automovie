@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanHeadSection } from "@automovie/interface";
+
 import { humanHeadMathOutermost } from "../head-math/humanHeadMathOutermost";
 import { humanHeadVaultGauge } from "./humanHeadVaultGauge";
-
 
 /** The cranium's radius along a ray. */
 export function humanHeadVaultCranial(

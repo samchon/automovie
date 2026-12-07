@@ -4,13 +4,13 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
-import { prepareMotionClock } from "./prepareMotionClock";
 import type {
   IPrepareKneelClock,
 } from "./prepare-kneel-clock/IPrepareKneelClock";
 import type {
   IPrepareKneelClockResult,
 } from "./prepare-kneel-clock/IPrepareKneelClockResult";
+import { prepareMotionClock } from "./prepareMotionClock";
 
 /**
  * Prepare the kneel's phase-start lookup while retaining the same eased

@@ -5,13 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
-import { createWorkoutStep } from "../phase/createWorkoutStep";
-import { createWorkoutHeldPoseStep } from "../phase/createWorkoutHeldPoseStep";
-import { WORKOUT_HANGING_SHOULDER_ANGLE } from "../apparatus/WORKOUT_HANGING_SHOULDER_ANGLE";
 import { WORKOUT_HANGING_ELBOW_ANGLE } from "../apparatus/WORKOUT_HANGING_ELBOW_ANGLE";
+import { WORKOUT_HANGING_SHOULDER_ANGLE } from "../apparatus/WORKOUT_HANGING_SHOULDER_ANGLE";
+import { createWorkoutHangingKind } from "../apparatus/createWorkoutHangingKind";
 import { prepareWorkoutHangKey } from "../apparatus/prepareWorkoutHangKey";
 import { readWorkoutHangingGrip } from "../apparatus/readWorkoutHangingGrip";
-import { createWorkoutHangingKind } from "../apparatus/createWorkoutHangingKind";
+import { createWorkoutHeldPoseStep } from "../phase/createWorkoutHeldPoseStep";
+import { createWorkoutStep } from "../phase/createWorkoutStep";
 
 /**
  * Bar rows hold the mean of the two grip sockets. Provisional pull-up angles

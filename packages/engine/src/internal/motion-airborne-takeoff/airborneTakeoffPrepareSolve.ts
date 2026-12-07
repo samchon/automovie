@@ -1,13 +1,17 @@
-import type { IAutoMovieSolveAirborneTakeoff, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieSolveAirborneTakeoff,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AirborneTakeoffLinear } from "../airborne-motion/AirborneTakeoffLinear";
-import type { IPoint as IAirborneTakeoffTrialPoint } from "../airborne-motion/airborne-takeoff-trial/IPoint";
-import type { IOperation as IAirborneTakeoffTrialOperation } from "../airborne-motion/airborne-takeoff-trial/IOperation";
-import { prepareAirborneTakeoffTrial } from "../airborne-motion/airborne-takeoff-trial/prepareAirborneTakeoffTrial";
-import { solve as airborneTakeoffLinearSolve } from "../airborne-motion/airborne-takeoff-linear/solve";
-
 import { AutoMovieEngineMotionAirborneTakeoff } from "../../motion/AutoMovieEngineMotionAirborneTakeoff";
+import { AirborneTakeoffLinear } from "../airborne-motion/AirborneTakeoffLinear";
+import { solve as airborneTakeoffLinearSolve } from "../airborne-motion/airborne-takeoff-linear/solve";
+import type { IOperation as IAirborneTakeoffTrialOperation } from "../airborne-motion/airborne-takeoff-trial/IOperation";
+import type { IPoint as IAirborneTakeoffTrialPoint } from "../airborne-motion/airborne-takeoff-trial/IPoint";
+import { prepareAirborneTakeoffTrial } from "../airborne-motion/airborne-takeoff-trial/prepareAirborneTakeoffTrial";
 
 /**
  * The take-off angular momentum that turns a body in flight through the

@@ -1,5 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanTravelLeaf } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanTravelLeaf,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -7,12 +17,12 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareStand } from "../locomotion/prepareStand";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanTravelLeafWalkPlan } from "./humanTravelLeafWalkPlan";
+import { prepareStand } from "../locomotion/prepareStand";
 import type { HumanTravelLeafOpenDoorInstant as Instant } from "./HumanTravelLeafOpenDoorInstant";
+import { humanTravelLeafWalkPlan } from "./humanTravelLeafWalkPlan";
 
 /*
  * Opening a door by its handle and holding it while the leaf swings: the hand
@@ -131,7 +141,9 @@ export function humanTravelLeafOpenDoor(
       standing,
     });
   const base: IAutoMovieMotionHumanActionPlan = walked ?? standing;
-  const preparedBase: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(planHumanAction(base, context));
+  const preparedBase: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(
+    planHumanAction(base, context),
+  );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [

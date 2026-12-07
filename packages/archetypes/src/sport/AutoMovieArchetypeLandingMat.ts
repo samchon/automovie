@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { LANDING_MAT_BANDS } from "../internal/sport-implements/LANDING_MAT_BANDS";
 import { LANDING_MAT_LAYOUTS } from "../internal/sport-implements/LANDING_MAT_LAYOUTS";
 import { LANDING_MAT_UNITS } from "../internal/sport-implements/LANDING_MAT_UNITS";

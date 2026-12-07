@@ -1,14 +1,15 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  AutoMovieHumanSide,
 } from "@automovie/interface";
+
+import { prepareReach as humanHandPrepareReach } from "../../hand-placement/human-hand/prepareReach";
 import {
   prepareHumanFrameLocal,
 } from "../../reference-frames/prepareHumanFrameLocal";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { prepareReach as humanHandPrepareReach } from "../../hand-placement/human-hand/prepareReach";
 
 /**
  * Each wrist over its flat palm on the floor, in the floor frame of the

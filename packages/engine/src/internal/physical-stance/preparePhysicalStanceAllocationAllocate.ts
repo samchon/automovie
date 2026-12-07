@@ -5,5 +5,8 @@ import { preparePhysicalStanceSupportClip } from "./preparePhysicalStanceSupport
 export function preparePhysicalStanceAllocationAllocate(): (input: AutoMovieEnginePhysicalStanceAllocation.IAllocateInput) => AutoMovieEnginePhysicalStanceAllocation.IAllocateResult {
   const clip: ReturnType<typeof preparePhysicalStanceSupportClip> =
     preparePhysicalStanceSupportClip();
-  return (input: AutoMovieEnginePhysicalStanceAllocation.IAllocateInput): AutoMovieEnginePhysicalStanceAllocation.IAllocateResult => allocatePhysicalStanceAllocationOn(clip, input);
+  return (input: AutoMovieEnginePhysicalStanceAllocation.IAllocateInput): AutoMovieEnginePhysicalStanceAllocation.IAllocateResult => allocatePhysicalStanceAllocationOn(
+    clip,
+    input,
+  );
 }

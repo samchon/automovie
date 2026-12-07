@@ -19,5 +19,8 @@ export function humanTrunkFeatureFrameMidline(
   place: number,
   side: "front" | "back",
 ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-  return humanTrunkFeatureFrameCreate([place, y, 0], [side === "front" ? 1 : -1, 0, 0]);
+  return humanTrunkFeatureFrameCreate(
+    [place, y, 0],
+    [side === "front" ? 1 : -1, 0, 0],
+  );
 }

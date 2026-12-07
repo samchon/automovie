@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanHand, IAutoMovieMotionHumanTouchEffector } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanTouchEffector,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TOUCH_EFFECTOR_ADMITS } from "./HUMAN_TOUCH_EFFECTOR_ADMITS";
 

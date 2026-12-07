@@ -1,7 +1,7 @@
 import type { IAutoMovieCaptureSampling } from "@automovie/interface";
 
-import { boundedCapturePlanNumber } from "./boundedCapturePlanNumber";
 import { CAPTURE_PLAN_DEFAULT_RATE } from "./CAPTURE_PLAN_DEFAULT_RATE";
+import { boundedCapturePlanNumber } from "./boundedCapturePlanNumber";
 import { refuseCapturePlanValue } from "./refuseCapturePlanValue";
 
 /**

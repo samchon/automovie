@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-import type { ISpan } from "./ISpan";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { vectorOverflows } from "../motion-validation/vectorOverflows";
 import { ZERO } from "../vectors/vector3/ZERO";
 import { BASIS } from "./BASIS";
-import { ORDERS } from "./ORDERS";
 import { COST } from "./COST";
-import { vectorOverflows } from "../motion-validation/vectorOverflows";
+import type { ISpan } from "./ISpan";
+import { ORDERS } from "./ORDERS";
 
 /**
  * Assemble and solve equation 13 for the free waypoint derivatives.

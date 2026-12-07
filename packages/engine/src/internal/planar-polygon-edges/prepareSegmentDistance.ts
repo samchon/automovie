@@ -15,6 +15,9 @@ export function prepareSegmentDistance(
       Math.hypot(point.x - first.x, point.y - first.y);
   const nearest: (
     point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-  ) => AutoMovieEnginePhysicalPlanarPolygonEdges.INearestOnSegmentResult = prepareNearestOnSegment(first, polygon[1]!);
+  ) => AutoMovieEnginePhysicalPlanarPolygonEdges.INearestOnSegmentResult = prepareNearestOnSegment(
+    first,
+    polygon[1]!,
+  );
   return (point): number => nearest(point).distance;
 }

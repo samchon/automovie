@@ -1,4 +1,7 @@
-import type { IAutoMovieModel, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import { BUILDING_ROOT } from "./BUILDING_ROOT";
 import type { IBuildingAssembly } from "./IBuildingAssembly";

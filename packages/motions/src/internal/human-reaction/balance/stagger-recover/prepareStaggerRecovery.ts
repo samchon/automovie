@@ -4,18 +4,19 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanTimingSeconds } from "../humanTimingSeconds";
+
 import type { StaggerPendulum } from "../StaggerPendulum";
-import { prepareStaggerPendulum } from "../stagger-pendulum/prepareStaggerPendulum";
+import { humanTimingSeconds } from "../humanTimingSeconds";
 import { prepareStaggerAdmission } from "../prepareStaggerAdmission";
 import { prepareStaggerCapture } from "../prepareStaggerCapture";
 import { prepareStaggerClose } from "../prepareStaggerClose";
-import { STAGGER_REACTION } from "../stagger-bounds/STAGGER_REACTION";
 import { STAGGER_MAX_STEPS } from "../stagger-bounds/STAGGER_MAX_STEPS";
+import { STAGGER_REACTION } from "../stagger-bounds/STAGGER_REACTION";
 import type { IStaggerPendulumEntry } from "../stagger-pendulum-entry/IStaggerPendulumEntry";
 import {
   prepareStaggerPendulumEntry,
 } from "../stagger-pendulum-entry/prepareStaggerPendulumEntry";
+import { prepareStaggerPendulum } from "../stagger-pendulum/prepareStaggerPendulum";
 import type { IStaggerStepResult } from "../stagger-step/IStaggerStepResult";
 import { prepareStaggerStep } from "../stagger-step/prepareStaggerStep";
 import type { IStaggerRecovery } from "./IStaggerRecovery";
@@ -54,10 +55,7 @@ export function prepareStaggerRecovery(
   push: IAutoMovieVector3,
   righting: number,
   admitted: boolean = true,
-  fixed: IStaggerPendulumEntry = prepareStaggerPendulumEntry(
-    body,
-    entry,
-  ),
+  fixed: IStaggerPendulumEntry = prepareStaggerPendulumEntry(body, entry),
 ): (speed: number) => IStaggerRecovery | null {
   const REACTION: typeof STAGGER_REACTION = STAGGER_REACTION;
   const STEPS: typeof STAGGER_MAX_STEPS = STAGGER_MAX_STEPS;

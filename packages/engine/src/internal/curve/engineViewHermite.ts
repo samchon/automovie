@@ -1,5 +1,5 @@
 export { create } from "./engineViewHermite/create";
-export { value } from "./engineViewHermite/value";
+export { critical } from "./engineViewHermite/critical";
 export { derivative } from "./engineViewHermite/derivative";
 export { read } from "./engineViewHermite/read";
-export { critical } from "./engineViewHermite/critical";
+export { value } from "./engineViewHermite/value";

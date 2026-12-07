@@ -1,28 +1,27 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonPoseResolution,
+} from "@automovie/interface";
+
+import type { IPoseFrameReaders } from "../kinematics/forward-kinematics/IPoseFrameReaders";
+import type { IPoseFrames } from "../kinematics/forward-kinematics/IPoseFrames";
 import type { IPreparedPoseDemand } from "../kinematics/forward-kinematics/IPreparedPoseDemand";
 import type { IPreparedRigJoint } from "../kinematics/forward-kinematics/IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "../kinematics/forward-kinematics/IPreparedSkeletonRig";
-import type { IPoseFrames } from "../kinematics/forward-kinematics/IPoseFrames";
 import { createIdentityArticulations } from "../kinematics/forward-kinematics/createIdentityArticulations";
 import { prepareComposePreparedPose } from "../kinematics/forward-kinematics/prepareComposePreparedPose";
 import { preparePoseDemand } from "../kinematics/forward-kinematics/preparePoseDemand";
-import type { IPoseFrameReaders } from "../kinematics/forward-kinematics/IPoseFrameReaders";
 import { prepareReadPoseFrameBones } from "../kinematics/forward-kinematics/prepareReadPoseFrameBones";
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import type { IEditBinding } from "./IEditBinding";
-import type { IEditWrite } from "./IEditWrite";
 import type { IEditSchedule } from "./IEditSchedule";
+import type { IEditWrite } from "./IEditWrite";
 
 const IDENTITY_CACHE: Map<number, Float64Array> = new Map();
-
-function identityBaseline(count: number): Float64Array {
-  let cached: Float64Array | undefined = IDENTITY_CACHE.get(count);
-  if (cached === undefined) {
-    cached = createIdentityArticulations(count);
-    IDENTITY_CACHE.set(count, cached);
-  }
-  return cached;
-}
 
 /**
  * Admit the fixed source once and recompose edited subtrees under their fixed
@@ -232,4 +231,13 @@ export function preparePoseOverlay(
       edits: readonly IAutoMovieJointPose[],
     ): IAutoMovieResolvedBones => resolve(edits, read.map),
   };
+}
+
+function identityBaseline(count: number): Float64Array {
+  let cached: Float64Array | undefined = IDENTITY_CACHE.get(count);
+  if (cached === undefined) {
+    cached = createIdentityArticulations(count);
+    IDENTITY_CACHE.set(count, cached);
+  }
+  return cached;
 }

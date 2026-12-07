@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidBlendChain, IAutoMovieSolidJoin } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidBlendChain,
+  IAutoMovieSolidJoin,
+} from "@automovie/interface";
 
 import { solidBlendChainOf } from "../internal/solid-join/solidBlendChainOf";
 import { solidBlendChainStrip } from "../internal/solid-join/solidBlendChainStrip";

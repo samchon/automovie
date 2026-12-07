@@ -1,5 +1,10 @@
 import type { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { prepareFixedSeatWorkingPostures } from "../equestrian/prepareFixedSeatWorkingPostures";
 import type { Grips } from "./IHumanRideHandsHands-operations/Grips";
 

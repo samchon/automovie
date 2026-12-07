@@ -4,10 +4,10 @@ import type {
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
 } from "@automovie/interface";
-import type { AutoMovieHumanNativeScaleProfile } from "./AutoMovieHumanNativeScaleProfile";
+
 import { humanNativeSourceLawCreate } from "../internal/conic/native-source-law/humanNativeSourceLawCreate";
 import { humanNativeSourceLawTranslate } from "../internal/conic/native-source-law/humanNativeSourceLawTranslate";
-
+import type { AutoMovieHumanNativeScaleProfile } from "./AutoMovieHumanNativeScaleProfile";
 
 /**
  * One directional native source definition from complete native source

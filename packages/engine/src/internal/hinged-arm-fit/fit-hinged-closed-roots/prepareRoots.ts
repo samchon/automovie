@@ -1,9 +1,14 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieSwivelArcs, IAutoMovieAxisFrame } from "@automovie/interface";
+import type {
+  IAutoMovieAxisFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelArcs,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSwivelArcs } from "../../../kinematics/AutoMovieEngineSwivelArcs";
 import { AutoMovieEngineSwivelJointReadings } from "../../../kinematics/AutoMovieEngineSwivelJointReadings";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-
 import type { IPropsEnd as IFitHingedClosedRootsPropsEnd } from "./IPropsEnd";
 
 /**

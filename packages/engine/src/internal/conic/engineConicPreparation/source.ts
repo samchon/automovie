@@ -1,9 +1,12 @@
-import type { IAutoMovieConicFieldJet, IAutoMovieViewConic } from "@automovie/interface";
-import { AD } from "../engineConicFieldJet/AD";
+import type {
+  IAutoMovieConicFieldJet,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
 
-import { policy } from "./policy";
-import { build } from "./build";
+import { AD } from "../engineConicFieldJet/AD";
 import type { Own } from "./Own";
+import { build } from "./build";
+import { policy } from "./policy";
 
 /**
  * Prepare copied station tuples in the source-Hessian algebra.
@@ -21,11 +24,5 @@ export function source(
     IAutoMovieConicFieldJet.IJet,
     IAutoMovieConicFieldJet.IJet,
   ] = policy(AD, extents, shoulders, own);
-  return build(
-    AD,
-    extents,
-    shoulders,
-    shared,
-    own,
-  );
+  return build(AD, extents, shoulders, shared, own);
 }

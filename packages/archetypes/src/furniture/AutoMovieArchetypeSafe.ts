@@ -3,7 +3,6 @@ import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDr
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SAFE_BANDS } from "../internal/storage-mechanisms/SAFE_BANDS";
 import { SAFE_UNITS } from "../internal/storage-mechanisms/SAFE_UNITS";
-
 import { createSafeArchetype } from "../internal/storage-mechanisms/createSafeArchetype";
 
 /** Constructs a closed steel safe with a fixed front-door hinge frame. */

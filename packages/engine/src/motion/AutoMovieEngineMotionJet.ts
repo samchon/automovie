@@ -1,7 +1,11 @@
-import type { IAutoMovieVector3, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { jetPrepare } from "../internal/motion-jet/jetPrepare";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { jetPrepare } from "../internal/motion-jet/jetPrepare";
 
 /**
  * Swimming by pulsed jets, as a jellyfish's bell or a squid's mantle does.

@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBones";
 import { lean as humanLoadLean } from "../human-load/lean";
+import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBones";
 import {
   prepareHumanCarriedCouplingLoad,
 } from "./prepare-human-carried-coupling-load-bearable/prepareHumanCarriedCouplingLoad";

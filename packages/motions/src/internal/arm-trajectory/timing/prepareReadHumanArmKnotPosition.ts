@@ -1,4 +1,5 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import { prepareHumanArmKnotBasis } from "./prepareHumanArmKnotBasis";
 
 /**
@@ -26,9 +27,15 @@ export function prepareReadHumanArmKnotPosition(
       (index: number): number => knots[index]!,
       "next",
     );
-  const position: ReturnType<typeof prepareHumanArmKnotBasis> = prepareHumanArmKnotBasis(0);
-  const velocity: ReturnType<typeof prepareHumanArmKnotBasis> = prepareHumanArmKnotBasis(1);
-  const acceleration: ReturnType<typeof prepareHumanArmKnotBasis> = prepareHumanArmKnotBasis(2);
+  const position: ReturnType<typeof prepareHumanArmKnotBasis> = prepareHumanArmKnotBasis(
+    0,
+  );
+  const velocity: ReturnType<typeof prepareHumanArmKnotBasis> = prepareHumanArmKnotBasis(
+    1,
+  );
+  const acceleration: ReturnType<typeof prepareHumanArmKnotBasis> = prepareHumanArmKnotBasis(
+    2,
+  );
   return (t: number): [number[], number[], number[]] => {
     const i: number = segmentAt(t);
     const h: number = knots[i + 1]! - knots[i]!;

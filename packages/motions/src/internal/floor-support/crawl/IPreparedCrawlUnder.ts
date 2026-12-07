@@ -1,7 +1,7 @@
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
-  AutoMovieHumanSide,
 } from "@automovie/interface";
 
 /*

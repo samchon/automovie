@@ -1,6 +1,6 @@
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import type { prepareFitPhysicalCoupledTargetGroup } from "./prepareFitPhysicalCoupledTargetGroup";
 import type { ICoupledTargetStepMember } from "./ICoupledTargetStepMember";
+import type { prepareFitPhysicalCoupledTargetGroup } from "./prepareFitPhysicalCoupledTargetGroup";
 
 /**
  * A body's admitted group at one output step.

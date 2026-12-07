@@ -1,4 +1,7 @@
-import type { IAutoMovieCameraIntent, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCameraIntent,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface ICompilePerformShotFocusPullResult {
   focus: IAutoMovieVector3;

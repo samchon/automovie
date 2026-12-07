@@ -1,7 +1,12 @@
 import { AutoMovieEngineKinematicsJointRotation } from "@automovie/engine";
-import type { IAutoMovieJointAxes, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles } from "@automovie/interface";
-import type { IReadings } from "./IReadings";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+} from "@automovie/interface";
+
 import type { IPremised } from "./IPremised";
+import type { IReadings } from "./IReadings";
 import { agrees } from "./agrees";
 
 /**

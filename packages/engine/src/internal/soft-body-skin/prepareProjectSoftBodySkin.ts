@@ -1,12 +1,12 @@
 import type { IAutoMovieSoftSkin } from "@automovie/interface";
 
-import { prepareProjectSoftBodySkinParticle } from "./prepareProjectSoftBodySkinParticle";
 import type { ISoftBodyPreparedSkin } from "./ISoftBodyPreparedSkin";
 import type { ISoftBodyPreparedSkinParticle } from "./ISoftBodyPreparedSkinParticle";
 import type { ISoftBodySkinOpenParticle } from "./ISoftBodySkinOpenParticle";
 import type { ISoftBodySkinParticleOpener } from "./ISoftBodySkinParticleOpener";
 import type { ISoftBodySkinPlacedBackStop } from "./ISoftBodySkinPlacedBackStop";
 import type { ISoftBodySkinProjection } from "./ISoftBodySkinProjection";
+import { prepareProjectSoftBodySkinParticle } from "./prepareProjectSoftBodySkinParticle";
 
 /**
  * Prepare the projection of every skinned particle against its skin, in place,
@@ -48,12 +48,13 @@ export function prepareProjectSoftBodySkin(
   function open(): ISoftBodySkinProjection {
     const particles: ISoftBodySkinOpenParticle[] = prepareParticles.map(
       ({ particle, open }: ISoftBodySkinParticleOpener): ISoftBodySkinOpenParticle => ({
-      particle,
-      ...open(),
-    }));
+        particle,
+        ...open(),
+      }),
+    );
     const backStops: ISoftBodySkinPlacedBackStop[] = particles.flatMap(
       ({ particle, placeBackStop }: ISoftBodySkinOpenParticle): ISoftBodySkinPlacedBackStop[] =>
-      placeBackStop === undefined ? [] : [{ particle, placeBackStop }],
+        placeBackStop === undefined ? [] : [{ particle, placeBackStop }],
     );
     return {
       particles,

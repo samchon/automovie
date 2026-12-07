@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import {
   prepareHumanColliderMinima,
 } from "../../../collider-placement/bounds/prepareHumanColliderMinima";

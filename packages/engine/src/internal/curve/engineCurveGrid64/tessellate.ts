@@ -1,16 +1,25 @@
-import type { AutoMovieBernsteinGrid64, AutoMovieBernsteinPolynomial64, AutoMovieCubicBezierControls3, AutoMovieVector3Tuple, IAutoMovieCubicBezierCurve64, IAutoMovieCurveGrid64, IAutoMovieMesh } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import type {
+  AutoMovieBernsteinGrid64,
+  AutoMovieBernsteinPolynomial64,
+  AutoMovieCubicBezierControls3,
+  AutoMovieVector3Tuple,
+  IAutoMovieCubicBezierCurve64,
+  IAutoMovieCurveGrid64,
+  IAutoMovieMesh,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../../geometry/AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinGrid64 } from "../../../geometry/AutoMovieEngineBernsteinGrid64";
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEnginePchipField64 } from "../../../geometry/AutoMovieEnginePchipField64";
-import type { CurveGrid64Row } from "./CurveGrid64Row";
-import type { CurveGrid64SpanFamily } from "./CurveGrid64SpanFamily";
-import { sub as sub64 } from "../engineCurveMath64/sub";
-import { scale as scale64 } from "../engineCurveMath64/scale";
-import { clone as clone64 } from "../engineCurveMath64/clone";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { assertCurve64 } from "../engineCurve/assertCurve64";
 import { compileNormalizedPhases64 } from "../engineCurve/compileNormalizedPhases64";
+import { clone as clone64 } from "../engineCurveMath64/clone";
+import { scale as scale64 } from "../engineCurveMath64/scale";
+import { sub as sub64 } from "../engineCurveMath64/sub";
+import type { CurveGrid64Row } from "./CurveGrid64Row";
+import type { CurveGrid64SpanFamily } from "./CurveGrid64SpanFamily";
 
 /** Tessellate one admitted curve grid. */
 export function tessellate(
@@ -382,10 +391,7 @@ export function tessellate(
     const pc: AutoMovieVector3Tuple = clone64(
       positions.slice(c * 3, c * 3 + 3),
     );
-    const n: AutoMovieVector3Tuple | null = cross(
-      sub64(pb, pa),
-      sub64(pc, pa),
-    );
+    const n: AutoMovieVector3Tuple | null = cross(sub64(pb, pa), sub64(pc, pa));
     const magnitude: number = n === null ? Infinity : norm(n);
     // The upper test detects overflow of this code's own cross product, not
     // an invalid input.

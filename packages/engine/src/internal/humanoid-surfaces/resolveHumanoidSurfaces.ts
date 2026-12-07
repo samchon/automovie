@@ -1,19 +1,37 @@
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, AutoMovieHumanoidSocket, IAutoMovieHumanoidSurfaceRays, IAutoMovieHumanoidSurfaces, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieSkeleton, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  AutoMovieHumanoidSocket,
+  IAutoMovieHumanoidSurfaceRays,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
-import { add, normalize, prepareLerp, scale, subtract } from "../vectors/vector3";
+import { HUMANOID_SURFACE_REGION_LIST } from "../kinematics/surface-regions/HUMANOID_SURFACE_REGION_LIST";
+import {
+  add,
+  normalize,
+  prepareLerp,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import { GRIP_RADIUS } from "./GRIP_RADIUS";
+import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
+import { KNUCKLE_RADIUS } from "./KNUCKLE_RADIUS";
+import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
 import { humanoidDigitSurfaces } from "./humanoidDigitSurfaces";
 import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
-import { KNUCKLE_RADIUS } from "./KNUCKLE_RADIUS";
+import { prepareHumanoidSurfaceRayTools } from "./prepareHumanoidSurfaceRayTools";
 import { regionRayOrigin } from "./regionRayOrigin";
 import { resolveHumanoidSurfaceCentred } from "./resolveHumanoidSurfaceCentred";
 import { resolveHumanoidSurfaceMedian } from "./resolveHumanoidSurfaceMedian";
 import { resolveHumanoidSurfaceMirrored } from "./resolveHumanoidSurfaceMirrored";
 import { resolveHumanoidSurfaceTwin } from "./resolveHumanoidSurfaceTwin";
-import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
-import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
-import { prepareHumanoidSurfaceRayTools } from "./prepareHumanoidSurfaceRayTools";
-import { HUMANOID_SURFACE_REGION_LIST } from "../kinematics/surface-regions/HUMANOID_SURFACE_REGION_LIST";
 
 export function resolveHumanoidSurfaces(
   skeleton: IAutoMovieSkeleton,
@@ -21,11 +39,7 @@ export function resolveHumanoidSurfaces(
   neutral?: readonly IHumanoidNeutralBounds[],
 ): IAutoMovieHumanoidSurfaces.ISurfaces {
   const rays: IHumanoidSurfaceRayTools =
-    prepareHumanoidSurfaceRayTools(
-      skeleton,
-      profile,
-      neutral,
-    );
+    prepareHumanoidSurfaceRayTools(skeleton, profile, neutral);
   const { at, bounds, local, exit, surface } = rays;
 
   const regions = {} as Record<
@@ -78,9 +92,7 @@ export function resolveHumanoidSurfaces(
       down,
       fingers,
     );
-    const knuckle: IAutoMovieVector3 = at(
-      bone("MiddleProximal"),
-    ).worldPosition;
+    const knuckle: IAutoMovieVector3 = at(bone("MiddleProximal")).worldPosition;
     sockets[`grip${Side}` as AutoMovieHumanoidSocket] = local(
       bone("Hand"),
       add(
@@ -163,10 +175,7 @@ export function resolveHumanoidSurfaces(
   }
   Object.assign(
     regions,
-    humanoidDigitSurfaces(
-      { at, local, surface },
-      profile,
-    ),
+    humanoidDigitSurfaces({ at, local, surface }, profile),
   );
   const thorax = bounds("chest");
   sockets.back = local(
@@ -177,11 +186,7 @@ export function resolveHumanoidSurfaces(
   );
   // Each region's extent about its point.
   const radii: Record<AutoMovieHumanoidRegion, number> =
-    humanoidSurfaceExtents(
-      regions,
-      at,
-      bounds,
-    );
+    humanoidSurfaceExtents(regions, at, bounds);
   for (const name of Object.keys(regions) as AutoMovieHumanoidRegion[])
     regions[name] = { ...regions[name], radius: radii[name] };
   // The stock profile names its visible heel hull from the subtalar module.

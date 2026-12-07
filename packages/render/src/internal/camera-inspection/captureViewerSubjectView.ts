@@ -12,14 +12,8 @@ import { captureSnapshot } from "./captureSnapshot";
 export function captureViewerSubjectView(
   request: IAutoMovieRenderViewerSubjectViewRequest,
 ): IAutoMovieRenderViewerSubjectView {
-  applyViewerSubjectPose(
-    request.camera,
-    request.pose,
-  );
-  request.resolveForCamera(
-    request.camera,
-    request.renderer.domElement.height,
-  );
+  applyViewerSubjectPose(request.camera, request.pose);
+  request.resolveForCamera(request.camera, request.renderer.domElement.height);
   return {
     subject: request.subject,
     viewpoint: request.viewpoint ?? null,

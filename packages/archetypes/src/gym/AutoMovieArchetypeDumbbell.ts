@@ -5,7 +5,6 @@ import { DUMBBELL_BANDS } from "../internal/load-models/DUMBBELL_BANDS";
 import { DUMBBELL_KINDS } from "../internal/load-models/DUMBBELL_KINDS";
 import { DUMBBELL_SQUAT } from "../internal/load-models/DUMBBELL_SQUAT";
 import { DUMBBELL_UNITS } from "../internal/load-models/DUMBBELL_UNITS";
-
 import { createDumbbellArchetype } from "../internal/load-models/createDumbbellArchetype";
 
 /** Public operations for Auto Movie Archetype Dumbbell. */

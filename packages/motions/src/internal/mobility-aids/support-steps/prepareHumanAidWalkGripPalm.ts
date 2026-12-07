@@ -7,6 +7,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
+
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareRefitHumanPosture } from "../../body-kinematics/prepareRefitHumanPosture";

@@ -16,9 +16,9 @@ import type { IOrbitalPerifocal } from "./IOrbitalPerifocal";
 import { copyOrbitalFrame } from "./copyOrbitalFrame";
 import { holdOrbitalFrame } from "./holdOrbitalFrame";
 import { prepareMeanOrbitalAnomaly } from "./prepareMeanOrbitalAnomaly";
-import { prepareTrueOrbitalAnomaly } from "./prepareTrueOrbitalAnomaly";
 import { prepareOrbitalPerifocal } from "./prepareOrbitalPerifocal";
 import { prepareOrbitalState } from "./prepareOrbitalState";
+import { prepareTrueOrbitalAnomaly } from "./prepareTrueOrbitalAnomaly";
 
 /** Bind a two-body conic to a film epoch and prepare its world state and apsis times. */
 
@@ -99,9 +99,7 @@ export function prepareKeplerOrbit(
   } else if (mean0 <= 0)
     instants.push({ time: epoch - mean0 / motion, label: "periapsis1" });
   const trueAnomaly: (mean: number) => number =
-    ecc === 0
-      ? (mean: number): number => mean
-      : prepareTrueOrbitalAnomaly(ecc);
+    ecc === 0 ? (mean: number): number => mean : prepareTrueOrbitalAnomaly(ecc);
   const localTime: (t: number) => number =
     ecc < 1
       ? (t: number): number => (t - epoch) % period

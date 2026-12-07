@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBend, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import { prepareHumanBendChainTrunkPose } from "../trunk-pose/prepareHumanBendChainTrunkPose";
 import { prepareHumanBendTrunkPlaced } from "./prepareHumanBendTrunkPlaced";
 

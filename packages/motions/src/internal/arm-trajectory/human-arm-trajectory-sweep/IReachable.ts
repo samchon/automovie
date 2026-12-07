@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+
 import { prepareFixedArmCollisionSolid } from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
-import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
 import { prepareHumanArmSweepBound } from "../clearance/prepareHumanArmSweepBound";
+import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
 import { prepareHumanArmTrajectoryDeepestStep } from "../solver/prepareHumanArmTrajectoryDeepestStep";
 
 /**

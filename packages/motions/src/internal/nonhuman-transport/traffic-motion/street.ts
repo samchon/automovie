@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionPath, AutoMovieEngineMotionTraffic } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionPath,
+  AutoMovieEngineMotionTraffic,
+} from "@automovie/engine";
+
 import type { AutoMovieMotionTraffic } from "../../../entity/AutoMovieMotionTraffic";
 
 /**

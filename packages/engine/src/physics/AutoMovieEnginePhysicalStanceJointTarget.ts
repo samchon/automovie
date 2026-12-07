@@ -2,6 +2,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { preparePhysicalStanceJointTargetCompute } from "../internal/physical-stance/preparePhysicalStanceJointTargetCompute";
 import { swingPhysicalStanceJointTarget } from "../internal/physical-stance/swingPhysicalStanceJointTarget";
 

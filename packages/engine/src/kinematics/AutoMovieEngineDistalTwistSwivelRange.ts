@@ -2,8 +2,8 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IDistalTwistSwivelRangeProps } from "../internal/kinematics/distal-swivel/IDistalTwistSwivelRangeProps";
 import type { IDistalTwistSwivelRange } from "../internal/kinematics/distal-swivel/IDistalTwistSwivelRange";
+import type { IDistalTwistSwivelRangeProps } from "../internal/kinematics/distal-swivel/IDistalTwistSwivelRangeProps";
 import { prepareDistalTwistSwivelRange } from "../internal/kinematics/distal-swivel/prepareDistalTwistSwivelRange";
 
 /**

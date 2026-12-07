@@ -1,4 +1,8 @@
-import type { IAutoMovieRestFrame, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRestFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IReserve } from "./IReserve";
 
 /**

@@ -1,13 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
 import { buildStageCarrierConstruction } from "./buildStageCarrierConstruction";
 import { facingWearerStageCarrierConstruction } from "./facingWearerStageCarrierConstruction";
-
-import { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
 
 /** Worn quiver silhouette. */
 export function createStageQuiverArchetype(

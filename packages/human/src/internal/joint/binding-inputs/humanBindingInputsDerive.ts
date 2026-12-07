@@ -1,11 +1,17 @@
-import type { IAutoMovieHumanBindingInputs, IAutoMovieHumanBodyCalibration, IAutoMovieHumanChainRings, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutral } from "@automovie/interface";
-import { HUMAN_NEUTRAL_LEVEL } from "../../rest-pose/neutral/HUMAN_NEUTRAL_LEVEL";
-import { humanBindingInputsRings } from "./humanBindingInputsRings";
+import type {
+  IAutoMovieHumanBindingInputs,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanChainRings,
+  IAutoMovieHumanJointCentres,
+  IAutoMovieHumanNeutral,
+} from "@automovie/interface";
+
 import { humanCrotchBindingHeight } from "../../anatomical-support/crotch-binding/humanCrotchBindingHeight";
+import { HUMAN_NEUTRAL_LEVEL } from "../../rest-pose/neutral/HUMAN_NEUTRAL_LEVEL";
+import { humanNeutralDerive } from "../../rest-pose/neutral/humanNeutralDerive";
 import { humanJointCentresDerive } from "../joint-centres/humanJointCentresDerive";
 import { humanJointTurnDerive } from "../joint-turn/humanJointTurnDerive";
-import { humanNeutralDerive } from "../../rest-pose/neutral/humanNeutralDerive";
-
+import { humanBindingInputsRings } from "./humanBindingInputsRings";
 
 /**
  * Derive a body's binding inputs.
@@ -20,7 +26,10 @@ export function humanBindingInputsDerive(
 ): IAutoMovieHumanBindingInputs.IInputs {
   const joints: IAutoMovieHumanJointCentres.IJoint[] =
     humanJointCentresDerive(calibration);
-  const skin: IAutoMovieHumanChainRings[] = humanBindingInputsRings(calibration, null);
+  const skin: IAutoMovieHumanChainRings[] = humanBindingInputsRings(
+    calibration,
+    null,
+  );
 
   // The neutral reads the body's level chains from the rings already sampled
   // for binding at the same stations and phases.

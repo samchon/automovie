@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
-import { prepareHumanTrunkPoseAddInclination } from "./prepareHumanTrunkPoseAddInclination";
 import { prepareHumanTrunkPosePelvisPitch } from "../trunk-posture/prepareHumanTrunkPosePelvisPitch";
+import { prepareHumanTrunkPoseAddInclination } from "./prepareHumanTrunkPoseAddInclination";
 
 /**
  * A trunk inclined forward by an angle shared by the lumbopelvic rhythm: the

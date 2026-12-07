@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
+
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
 
 /**

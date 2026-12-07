@@ -10,16 +10,17 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   prepareHumanPerformanceBones,
 } from "../human-performance-reading/prepareHumanPerformanceBones";
 import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
-import { prepareHumanProximityImpact } from "./prepareHumanProximityImpact";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
 import type { IHumanScheduleActiveSpan } from "./IHumanScheduleActiveSpan";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { prepareHumanProximityImpact } from "./prepareHumanProximityImpact";
 
 /**
  * Find the first reached share using certified display paths or measured

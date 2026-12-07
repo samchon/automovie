@@ -1,7 +1,7 @@
 import type { IAutoMovieProductionAudioProbe } from "@automovie/interface";
 
-import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import type { IAutoMovieCliDeliveryProbe } from "../../delivery/IAutoMovieCliDeliveryProbe";
+import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import type { IDeliveryProfileFinding } from "./IDeliveryProfileFinding";
 import { readMp4DeliveryProbe } from "./mp4/readMp4DeliveryProbe";
 import { readMp4File } from "./mp4/readMp4File";

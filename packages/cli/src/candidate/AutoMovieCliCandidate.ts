@@ -1,10 +1,10 @@
+import { rateCandidates } from "../internal/candidate/rateCandidates";
+import { readCandidateOutcome } from "../internal/candidate/readCandidateOutcome";
+import { runCandidateCommand } from "../internal/candidate/runCandidateCommand";
+import { updateCandidateRecord } from "../internal/candidate/updateCandidateRecord";
 import type { IAutoMovieCliCandidateChange } from "./IAutoMovieCliCandidateChange";
 import type { IAutoMovieCliCandidateRate } from "./IAutoMovieCliCandidateRate";
 import type { IAutoMovieCliCandidateRecord } from "./IAutoMovieCliCandidateRecord";
-import { rateCandidates } from "../internal/candidate/rateCandidates";
-import { readCandidateOutcome } from "../internal/candidate/readCandidateOutcome";
-import { updateCandidateRecord } from "../internal/candidate/updateCandidateRecord";
-import { runCandidateCommand } from "../internal/candidate/runCandidateCommand";
 
 /** Record and rate the first candidate of commissioned production outputs. */
 export namespace AutoMovieCliCandidate {

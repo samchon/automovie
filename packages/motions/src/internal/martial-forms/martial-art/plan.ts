@@ -1,37 +1,57 @@
-import { AutoMovieEngineVector3, AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanMartialArt, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionManner, IAutoMovieMotionHumanPosture, IAutoMovieVector3, AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieMotionClock, IAutoMovieMotionHumanArmPlanned, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanArmAngles, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionClockInstant, IAutoMovieMotionHumanLean, IAutoMovieMotionHumanPlaced } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import { HUMAN_TARGET_GRID_DISTANCES } from "../../target-grid/HUMAN_TARGET_GRID_DISTANCES";
-import { HUMAN_TARGET_GRID_LATERALS } from "../../target-grid/HUMAN_TARGET_GRID_LATERALS";
-import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
-import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
-import { humanBaseStill } from "../../stance-preparation/humanBaseStill";
-import { humanPlacedArm } from "../../arm-trajectory/humanPlacedArm";
-import { humanTrunkPoseSway } from "../../trunk-pose/humanTrunkPoseSway";
-import { motionClock } from "../../phase-clock/motionClock";
-import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
-import { motionManner } from "../../phase-clock/motionManner";
-import { motionMannerTime } from "../../phase-clock/motionMannerTime";
-import { placeHumanLeg } from "../../limb-chain-placement/placeHumanLeg";
+import {
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionClockInstant,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanLean,
+  IAutoMovieMotionHumanMartialArt,
+  IAutoMovieMotionHumanPlaced,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionManner,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
+import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { humanPlacedArm } from "../../arm-trajectory/humanPlacedArm";
+import { prepareHumanFrame } from "../../floor-support/crawl/prepareHumanFrame";
+import { humanFootPitch } from "../../foot-support/humanFootPitch";
+import { placeHumanLeg } from "../../limb-chain-placement/placeHumanLeg";
 import { prepareHumanLegArc } from "../../limb-chain-placement/prepareHumanLegArc";
-import { prepareHumanPlacedJoint } from "../prepareHumanPlacedJoint";
-import { prepareHumanTargetGridHeight } from "../../target-grid/prepareHumanTargetGridHeight";
-import { prepareLiveHumanLegGoal } from "../../pool-transitions/prepareLiveHumanLegGoal";
 import { prepareRangeSteppingFoot } from "../../locomotion/prepareRangeSteppingFoot";
 import { prepareRangeSteppingFootPitch } from "../../locomotion/prepareRangeSteppingFootPitch";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { motionClock } from "../../phase-clock/motionClock";
+import { motionManner } from "../../phase-clock/motionManner";
+import { motionMannerTime } from "../../phase-clock/motionMannerTime";
+import { prepareLiveHumanLegGoal } from "../../pool-transitions/prepareLiveHumanLegGoal";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
-import { humanFootPitch } from "../../foot-support/humanFootPitch";
-import { prepareHumanFrame } from "../../floor-support/crawl/prepareHumanFrame";
 import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
+import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
+import { humanBaseStill } from "../../stance-preparation/humanBaseStill";
+import { HUMAN_TARGET_GRID_DISTANCES } from "../../target-grid/HUMAN_TARGET_GRID_DISTANCES";
+import { HUMAN_TARGET_GRID_LATERALS } from "../../target-grid/HUMAN_TARGET_GRID_LATERALS";
+import { prepareHumanTargetGridHeight } from "../../target-grid/prepareHumanTargetGridHeight";
+import { humanTrunkPoseSway } from "../../trunk-pose/humanTrunkPoseSway";
 import { MartialArtStancePhrase } from "../MartialArtStancePhrase";
 import { prepareChokuZukiPath } from "../prepareChokuZukiPath";
-
-import { TAI_CHI_STEP as MARTIAL_ART_TAI_CHI_STEP } from "./TAI_CHI_STEP";
+import { prepareHumanPlacedJoint } from "../prepareHumanPlacedJoint";
 import { PUNCH as MARTIAL_ART_PUNCH } from "./PUNCH";
 import { PUSH as MARTIAL_ART_PUSH } from "./PUSH";
 import { TAI_CHI_READY_REACH } from "./TAI_CHI_READY_REACH";
+import { TAI_CHI_STEP as MARTIAL_ART_TAI_CHI_STEP } from "./TAI_CHI_STEP";
 
 export function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
@@ -97,7 +117,9 @@ export function plan(
   };
   const step: number = p.kind === "taiChiPush" ? MARTIAL_ART_TAI_CHI_STEP : 0.6;
   const middle: number =
-    p.kind === "chokuZuki" ? count * 2 * MARTIAL_ART_PUNCH + MARTIAL_ART_PUNCH : hold;
+    p.kind === "chokuZuki"
+      ? count * 2 * MARTIAL_ART_PUNCH + MARTIAL_ART_PUNCH
+      : hold;
   const clock: IAutoMovieMotionClock = motionMannerTime(
     motionClockPhrase({
       prepare: step,
@@ -245,10 +267,7 @@ export function plan(
         if (i >= count) return 0;
         const a: number = start(i);
         const rise: number = Math.min(1, Math.max(0, (t - a) / len));
-        const fall: number = Math.min(
-          1,
-          Math.max(0, (t - a - 2 * len) / len),
-        );
+        const fall: number = Math.min(1, Math.max(0, (t - a - 2 * len) / len));
         return Math.max(0, rise - fall);
       };
     }

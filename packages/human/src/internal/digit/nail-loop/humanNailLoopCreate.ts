@@ -1,9 +1,13 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
-import type { IAutoMovieHumanNail, IAutoMovieHumanNailLoop, IAutoMovieLoftSectionFrame, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  IAutoMovieHumanNail,
+  IAutoMovieHumanNailLoop,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanNailLoop } from "../../../generation/AutoMovieHumanNailLoop";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
-
-type Chain = AutoMovieHumanNailLoop.Chain;
 
 /**
  * The loop of one nail.
@@ -14,9 +18,7 @@ type Chain = AutoMovieHumanNailLoop.Chain;
  * @param count The join's columns.
  */
 export function humanNailLoopCreate(nail: IAutoMovieHumanNail.INail, plate: Chain, host: Chain, tip: number, count: number): IAutoMovieHumanNailLoop.ILoop {
-  const axis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(
-    nail.plate,
-  );
+  const axis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(nail.plate);
   const knots: [number, number] = [
     nail.plate.knots[0]!,
     nail.plate.knots.at(-1)!,
@@ -136,6 +138,8 @@ export function humanNailLoopCreate(nail: IAutoMovieHumanNail.INail, plate: Chai
     host: { station: s / 1000, phase: t },
   };
 }
+
+type Chain = AutoMovieHumanNailLoop.Chain;
 
 /**
  * Phases a plate's ring is scanned at for its side extreme.

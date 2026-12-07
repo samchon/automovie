@@ -4,6 +4,7 @@ import type {
   IAutoMovieDrawCall,
   IAutoMovieInspectionView,
 } from "@automovie/interface";
+
 import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import type { IPlanDrawCallPlan } from "./IPlanDrawCallPlan";
@@ -17,9 +18,7 @@ export function planDrawCall(
   cell: Pick<IAutoMovieCaptureCell, "time" | "view" | "request">,
   plan: IPlanDrawCallPlan,
 ): IAutoMovieDrawCall {
-  const view: IAutoMovieInspectionView = parseInspectionView(
-    cell.view,
-  );
+  const view: IAutoMovieInspectionView = parseInspectionView(cell.view);
   return {
     seconds: cell.time.seconds,
     view: cell.view,

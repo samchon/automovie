@@ -3,16 +3,17 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
+  bone as boneRigidTransform,
   inverse as inverseRigidTransform,
   prepareCompose as prepareComposeRigidTransform,
-  prepareRelative as prepareRelativeRigidTransform,
-  preparePoint as preparePointRigidTransform,
-  prepareLocalPoint as prepareLocalPointRigidTransform,
   prepareDirection as prepareDirectionRigidTransform,
   prepareLocalDirection as prepareLocalDirectionRigidTransform,
+  prepareLocalPoint as prepareLocalPointRigidTransform,
   prepareParent as prepareParentRigidTransform,
-  bone as boneRigidTransform,
+  preparePoint as preparePointRigidTransform,
+  prepareRelative as prepareRelativeRigidTransform,
 } from "../internal/rigid-transforms/rigidTransform";
 
 /**

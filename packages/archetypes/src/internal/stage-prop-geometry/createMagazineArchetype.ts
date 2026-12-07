@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
 import { MAGAZINE_BANDS } from "./MAGAZINE_BANDS";
 import { MAGAZINE_ROUNDS } from "./MAGAZINE_ROUNDS";

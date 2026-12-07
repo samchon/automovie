@@ -1,13 +1,19 @@
-import type { IAutoMovieJointConstraint, IAutoMovieRestFrame, IAutoMovieSwingTwistBasis, IAutoMovieAngleRange } from "@automovie/interface";
-import type { ISwingTwistReachBound } from "./ISwingTwistReachBound";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMovieRestFrame,
+  IAutoMovieSwingTwistBasis,
+} from "@automovie/interface";
+
 import { cross as crossVector3 } from "../../vectors/vector3/cross";
 import { dot as dotVector3 } from "../../vectors/vector3/dot";
 import type { IInterval } from "./IInterval";
+import type { ISwingTwistReachBound } from "./ISwingTwistReachBound";
 import { OVERLAP } from "./OVERLAP";
-import { unit } from "./unit";
 import { admitted } from "./admitted";
 import { swingsOfLatitude } from "./swingsOfLatitude";
 import { swingsOfLongitude } from "./swingsOfLongitude";
+import { unit } from "./unit";
 
 /**
  * Prepare a joint's bound.

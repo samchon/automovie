@@ -19,8 +19,8 @@ import { readQuadrupedJoints } from "../../../../../packages/archetypes/src/inte
 import type { IQuadrupedRidePoseGoal } from "../../../../../packages/archetypes/src/internal/quadruped-placement/IQuadrupedRidePoseGoal";
 import type { IQuadrupedRidePosePrepared } from "../../../../../packages/archetypes/src/internal/quadruped-placement/IQuadrupedRidePosePrepared";
 import { prepareQuadrupedRidePose } from "../../../../../packages/archetypes/src/internal/quadruped-placement/prepareQuadrupedRidePose";
-import { animalAttachmentObserver as observe } from "../animalAttachmentObserver";
 import { nclose } from "../../numeric/nclose";
+import { animalAttachmentObserver as observe } from "../animalAttachmentObserver";
 
 /**
  * Compare real posed parts against the given floor and independent rigid

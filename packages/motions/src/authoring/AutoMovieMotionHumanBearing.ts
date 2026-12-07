@@ -1,9 +1,12 @@
-
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBearing, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
 import { motionHumanBearingCouple } from "../internal/assisted-transitions/motionHumanBearingCouple";
-import { bearingCompress } from "../internal/bearing/bearingCompress";
 import { bearingBear } from "../internal/bearing/bearingBear";
+import { bearingCompress } from "../internal/bearing/bearingCompress";
 
 /**
  * Supports that bear the body: a body part on a surface, a body borne on other

@@ -1,4 +1,5 @@
 import type { IAutoMovieGaitLimb } from "@automovie/interface";
+
 import { prepareCubicBezierEasing } from "../motion-sampling/prepareCubicBezierEasing";
 import { prepareEase } from "../motion-sampling/prepareEase";
 

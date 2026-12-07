@@ -1,8 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
-import { expectHumanBase } from "../entry-support/expectHumanBase";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
+import { prepareSeatTransitionPart } from "../action-preparation/prepareSeatTransitionPart";
 import { admitSeatTransitionTimes } from "../assisted-transitions/seat/admitSeatTransitionTimes";
 import { admitStationarySeat } from "../assisted-transitions/seat/admitStationarySeat";
-import { prepareSeatTransitionPart } from "../action-preparation/prepareSeatTransitionPart";
+import { expectHumanBase } from "../entry-support/expectHumanBase";
 import { plan as shiftPlan } from "../foot-support/shift/plan";
 
 /**

@@ -1,8 +1,20 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanDanceTrajectory, IAutoMovieMotionHumanPrimitive, AutoMovieHumanSide } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDanceTrajectory,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
-import { danceFootworkAbove } from "./danceFootworkAbove";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { danceFootworkAbove } from "./danceFootworkAbove";
 
 /**
  * The carriage row: the hips on the caller's world path and heading, the root

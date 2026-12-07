@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanConicPose } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanConicPose,
+} from "@automovie/interface";
 
 import { humanConicPoseAngles } from "./humanConicPoseAngles";
 import { humanConicPoseShare } from "./humanConicPoseShare";

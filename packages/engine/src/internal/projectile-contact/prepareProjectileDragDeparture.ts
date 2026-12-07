@@ -1,4 +1,10 @@
-import type { IAutoMovieVector3, IAutoMovieProjectile, IAutoMovieResolveContactEvents, IAutoMovieProjectileDragInterval } from "@automovie/interface";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileDragInterval,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
 import type { IProjectileDragDepartureDragFlight } from "./IProjectileDragDepartureDragFlight";
 import { prepareDragFlight } from "./prepareDragFlight";
@@ -18,7 +24,9 @@ export function prepareProjectileDragDeparture(
 ): (
   contact: IAutoMovieResolveContactEvents.IInitialContact,
 ) => IAutoMovieResolveContactEvents.IDeparture | undefined {
-  const prepared: IProjectileDragDepartureDragFlight = prepareDragFlight(projectile);
+  const prepared: IProjectileDragDepartureDragFlight = prepareDragFlight(
+    projectile,
+  );
   return (
     contact: IAutoMovieResolveContactEvents.IInitialContact,
   ): IAutoMovieResolveContactEvents.IDeparture | undefined => {

@@ -1,15 +1,16 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { prepareHumanBendSide } from "../bend-strain/prepareHumanBendSide";
 import type { IHumanBendChain } from "./IHumanBendChain";
+import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
+import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
 import type {
   IHumanBendSearchCandidate,
 } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
-import { prepareHumanBendSide } from "../bend-strain/prepareHumanBendSide";
 import {
   prepareSearchHumanBendSearch,
 } from "./prepareSearchHumanBendSearch";
-import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
-import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
 
 /**
  * Read strain for the elbow nearest the supplied bend hint.

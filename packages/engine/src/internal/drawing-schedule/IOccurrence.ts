@@ -1,4 +1,7 @@
-import type { IAutoMovieDrawingSchedulePlace, IAutoMovieDrawingScheduleRow } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingSchedulePlace,
+  IAutoMovieDrawingScheduleRow,
+} from "@automovie/interface";
 
 /*
  * One scheduled thing, reduced to what decides its row.

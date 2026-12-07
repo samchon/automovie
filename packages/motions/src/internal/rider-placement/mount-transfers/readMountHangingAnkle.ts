@@ -38,7 +38,9 @@ export function readMountHangingAnkle(
     ]!;
   const ankle: IAutoMovieResolvedBone =
     bones[
-      side === "left" ? AutoMovieEngineBoneIndex.leftFoot : AutoMovieEngineBoneIndex.rightFoot
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftFoot
+        : AutoMovieEngineBoneIndex.rightFoot
     ]!;
   const { x, y, z } = knee.worldPosition;
   const shank: number = Math.hypot(

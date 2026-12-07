@@ -8,21 +8,21 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
-import { prepareQuadrupedFrames } from "./prepareQuadrupedFrames";
-
 import type { IQuadrupedWorldPoseCarriers } from "./IQuadrupedWorldPoseCarriers";
-import type { IQuadrupedWorldPosePrepared } from "./IQuadrupedWorldPosePrepared";
 import type { IQuadrupedWorldPoseLink } from "./IQuadrupedWorldPoseLink";
 import type { IQuadrupedWorldPosePose } from "./IQuadrupedWorldPosePose";
+import type { IQuadrupedWorldPosePrepared } from "./IQuadrupedWorldPosePrepared";
 import type { IQuadrupedWorldPoseRotationRead } from "./IQuadrupedWorldPoseRotationRead";
 import { emitApplyQuadrupedCarrierPose } from "./emitApplyQuadrupedCarrierPose";
 import { framesQuadrupedWorldPose } from "./framesQuadrupedWorldPose";
+import { prepareQuadrupedFrames } from "./prepareQuadrupedFrames";
 
 /**
  * A quadruped's displayed pose as a world root frame and parent-local bone

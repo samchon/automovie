@@ -62,14 +62,17 @@ export function prepareProjectXpbdJointTree(
   const prepareStep: () => (rows: readonly IProjectXpbdJointTreeJointRows[]) => IProjectXpbdJointTreeStep | null =
     prepareProjectXpbdJointTreeSolve(top, order);
   return (acceleration): void => {
-    const rowsOf: (() => IProjectXpbdJointTreeJointRows)[] = prepareRows.map((prepare) =>
-      prepare(),
+    const rowsOf: (() => IProjectXpbdJointTreeJointRows)[] = prepareRows.map(
+      (prepare) => prepare(),
     );
     const solve: (rows: readonly IProjectXpbdJointTreeJointRows[]) => IProjectXpbdJointTreeStep | null =
       prepareStep();
     for (let iteration: number = 0; iteration < PROJECT_XPBD_JOINT_TREE_ITERATIONS; ++iteration) {
       const step: IProjectXpbdJointTreeStep | null = solve(
-        rowsOf.map((read: () => IProjectXpbdJointTreeJointRows): IProjectXpbdJointTreeJointRows => read()),
+        rowsOf.map(
+          (read: () => IProjectXpbdJointTreeJointRows): IProjectXpbdJointTreeJointRows =>
+            read(),
+        ),
       );
       if (step === null) return;
       if (step.decrement / acceleration < PROJECT_XPBD_JOINT_TREE_TOLERANCE) return;

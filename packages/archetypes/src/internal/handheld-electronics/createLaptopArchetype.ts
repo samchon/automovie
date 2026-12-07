@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { createLaptop } from "./createLaptop";
-
 import { AutoMovieArchetypeLaptop } from "../../props/AutoMovieArchetypeLaptop";
+import { createLaptop } from "./createLaptop";
 
 /** Build a laptop with a fixed keyboard and a moving display. */
 export function createLaptopArchetype(

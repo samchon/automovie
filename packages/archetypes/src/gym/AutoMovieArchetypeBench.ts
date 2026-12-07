@@ -7,7 +7,6 @@ import { BENCH_LEG } from "../internal/load-models/BENCH_LEG";
 import { BENCH_PAD } from "../internal/load-models/BENCH_PAD";
 import { BENCH_SEAT } from "../internal/load-models/BENCH_SEAT";
 import { BENCH_UNITS } from "../internal/load-models/BENCH_UNITS";
-
 import { createBenchArchetype } from "../internal/load-models/createBenchArchetype";
 
 /** Constructs the bench archetype from its recipe. */

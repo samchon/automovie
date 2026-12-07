@@ -1,5 +1,6 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
 import type * as THREE from "three";
+
 import { applySceneMedium } from "../internal/volumetric-lighting/applySceneMedium";
 
 /** Public operations for Auto Movie Render Medium. */

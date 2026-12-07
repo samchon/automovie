@@ -1,5 +1,13 @@
-import type { IAutoMovieDrawCall, IAutoMovieDrawnMouth, IAutoMovieInspectionDiagnostics, IAutoMovieInspectionLegendEntry, IAutoMovieInspectionPick, IAutoMovieInspectionTrail } from "@automovie/interface";
+import type {
+  IAutoMovieDrawCall,
+  IAutoMovieDrawnMouth,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionTrail,
+} from "@automovie/interface";
 import type * as THREE from "three";
+
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 

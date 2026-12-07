@@ -1,9 +1,12 @@
 import { AutoMovieEngineComposition } from "@automovie/engine";
-import type { IAutoMovieComposition, IAutoMovieMotionHumanChainCore } from "@automovie/interface";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieMotionHumanChainCore,
+} from "@automovie/interface";
 
-import { readHumanActionChainParts } from "./readHumanActionChainParts";
-import { name as humanHitTrackName } from "../human-hit-resolution/human-hit-track/name";
 import { EVENT as HUMAN_HIT_TRACK_EVENT } from "../human-hit-resolution/human-hit-track/EVENT";
+import { name as humanHitTrackName } from "../human-hit-resolution/human-hit-track/name";
+import { readHumanActionChainParts } from "./readHumanActionChainParts";
 import { syncHumanActionChainApplyLatency as applyLatency } from "./syncHumanActionChainApplyLatency";
 
 /** Align the last action to a cue, action event or hit without moving its prefix. */

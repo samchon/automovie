@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBaseballBat } from "../sport/AutoMovieArchetypeBaseballBat";
-import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
+import { createClubArchetype } from "../internal/seeded-parameters/createClubArchetype";
 import { CLUB_BUILD_BANDS } from "../internal/stage-prop-geometry/CLUB_BUILD_BANDS";
 import { CLUB_BUILD_BARREL } from "../internal/stage-prop-geometry/CLUB_BUILD_BARREL";
 import { CLUB_BUILD_HANDS } from "../internal/stage-prop-geometry/CLUB_BUILD_HANDS";
@@ -9,8 +8,8 @@ import { CLUB_BUILD_KNOB_LENGTH } from "../internal/stage-prop-geometry/CLUB_BUI
 import { CLUB_BUILD_MODELS } from "../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { CLUB_BUILD_SWEET } from "../internal/stage-prop-geometry/CLUB_BUILD_SWEET";
 import { CLUB_BUILD_UNITS } from "../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
-
-import { createClubArchetype } from "../internal/seeded-parameters/createClubArchetype";
+import { AutoMovieArchetypeBaseballBat } from "../sport/AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
 
 /** Constructs the club archetype from its recipe. */
 export namespace AutoMovieArchetypeClub {

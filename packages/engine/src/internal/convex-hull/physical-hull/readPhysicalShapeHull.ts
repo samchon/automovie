@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMoviePhysicalShapeHull } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMoviePhysicalShapeHull,
+} from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "./buildPhysicalHullFaces";
 

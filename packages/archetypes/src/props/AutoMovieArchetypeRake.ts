@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { RAKE_BANDS } from "../internal/hand-tool-geometry/RAKE_BANDS";
 import { RAKE_UNITS } from "../internal/hand-tool-geometry/RAKE_UNITS";
 import { createRakeArchetype } from "../internal/hand-tool-geometry/createRakeArchetype";

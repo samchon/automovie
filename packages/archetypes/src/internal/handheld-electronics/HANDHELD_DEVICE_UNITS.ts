@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 
 /** Measurement units for free dimensions and catalogue figures. */

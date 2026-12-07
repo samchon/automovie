@@ -1,4 +1,8 @@
-import type { IAutoMovieMotion, IAutoMovieMotionSample } from "@automovie/interface";
+import type {
+  IAutoMovieMotion,
+  IAutoMovieMotionSample,
+} from "@automovie/interface";
+
 import type { ISegmentCursor } from "./ISegmentCursor";
 import { prepareInterpolateKeys } from "./prepareInterpolateKeys";
 import { prepareMotionSample } from "./prepareMotionSample";

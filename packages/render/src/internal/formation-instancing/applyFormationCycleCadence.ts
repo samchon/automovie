@@ -1,4 +1,5 @@
 import type { IAutoMovieFormationCadenceSegment } from "@automovie/interface";
+
 import type { IAutoMovieRenderFormationCadence } from "../../scene/IAutoMovieRenderFormationCadence";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import { formationCycleCadence } from "./formationCycleCadence";

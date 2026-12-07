@@ -4,8 +4,9 @@ import type {
   IAutoMovieJointRotationFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
-import { prepareClampJointToSkeletonResolved } from "./prepareClampJointToSkeletonResolved";
+
 import { swingTwistRangeOf } from "../kinematics/swing-twist/swingTwistRangeOf";
+import { prepareClampJointToSkeletonResolved } from "./prepareClampJointToSkeletonResolved";
 
 export function prepareClampJointToSkeletonOf(
   bone: IAutoMovieJointPose["bone"],

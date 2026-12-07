@@ -1,9 +1,14 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegAxis, IAutoMovieHumanLegSection, IAutoMovieHumanLegSectionLaw } from "@automovie/interface";
-import { HUMAN_LEG_SECTION_CONTACT } from "./HUMAN_LEG_SECTION_CONTACT";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegAxis,
+  IAutoMovieHumanLegSection,
+  IAutoMovieHumanLegSectionLaw,
+} from "@automovie/interface";
+
 import { humanLegAxisFrameAt } from "../leg-axis/humanLegAxisFrameAt";
 import { humanLegSectionLawPoints } from "../leg-section-law/humanLegSectionLawPoints";
-
+import { HUMAN_LEG_SECTION_CONTACT } from "./HUMAN_LEG_SECTION_CONTACT";
 
 /**
  * The section at station s, canonical.
@@ -23,10 +28,7 @@ export function humanLegSectionOf(
   ankle: IAutoMovieHumanLegSection.OfAnkle,
   s: number,
 ): IAutoMovieHumanLegSection.ISection {
-  const frame: IAutoMovieHumanLegAxis.IFrame = humanLegAxisFrameAt(
-    frames,
-    s,
-  );
+  const frame: IAutoMovieHumanLegAxis.IFrame = humanLegAxisFrameAt(frames, s);
   const depth: number = law.top - s;
   const rise: number = s - law.bottom;
   const world: AutoMovieVector3Tuple[] =

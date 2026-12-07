@@ -1,4 +1,8 @@
-import type { IAutoMovieCurveLengthQuadrature64, IAutoMovieMeasureCurveLength64 } from "@automovie/interface";
+import type {
+  IAutoMovieCurveLengthQuadrature64,
+  IAutoMovieMeasureCurveLength64,
+} from "@automovie/interface";
+
 import { GAUSS_LEGENDRE_8_NODES } from "../../numeric-integration/GAUSS_LEGENDRE_8_NODES";
 import { GAUSS_LEGENDRE_8_WEIGHTS } from "../../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
 

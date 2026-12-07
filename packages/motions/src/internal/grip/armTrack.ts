@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanPreparedPart, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
 
 /**
  * The reaching arm's limb track in a prepared reach, whose wrist and hand

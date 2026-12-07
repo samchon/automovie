@@ -1,8 +1,12 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieObservation } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieObservation,
+} from "@automovie/interface";
+
 import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
+import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IContourEdgeRowsUse } from "./IContourEdgeRowsUse";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
-import { sub as sub64 } from "../engineCurveMath64/sub";
 
 /** Emit a periodic triangle strip between two area-spanning walks. */
 export function tessellateContourStrip64(
@@ -167,9 +171,7 @@ export function tessellateContourStrip64(
       throw new Error("A contour tile lacks its declared sheet identity");
     if (!nodes.has(key)) nodes.set(key, nodes.size);
     const id: number = nodes.get(key)!;
-    const previous: AutoMovieVector3Tuple | undefined = representatives.get(
-      id,
-    );
+    const previous: AutoMovieVector3Tuple | undefined = representatives.get(id);
     if (
       previous !== undefined &&
       previous.some((x: number, k: number): boolean => x !== p[k])

@@ -1,4 +1,7 @@
-import type { IAutoMovieEntity, IAutoMovieMotionPose } from "@automovie/interface";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionPose,
+} from "@automovie/interface";
 
 export interface IPostureFootKey<Effector extends string, Link extends string> {
   time: number;

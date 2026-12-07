@@ -1,12 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildForestAxe } from "./buildForestAxe";
-
+import { AutoMovieArchetypeForestAxe } from "../../props/AutoMovieArchetypeForestAxe";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
+import { buildForestAxe } from "./buildForestAxe";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
-
-import { AutoMovieArchetypeForestAxe } from "../../props/AutoMovieArchetypeForestAxe";
 
 /** Forest axe with a shaft hold and a head-face marker. */
 export function createForestAxeArchetype(
@@ -24,10 +21,10 @@ export function createForestAxeArchetype(
     d,
   }: ILongImplementDrawPrepareResult<"forestAxe", AutoMovieArchetypeForestAxe.Affordance> =
     prepareLongImplementDraw<"forestAxe", AutoMovieArchetypeForestAxe.Affordance>(
-    "forestAxe",
-    params,
-    seed,
-  );
+      "forestAxe",
+      params,
+      seed,
+    );
   buildForestAxe(builder, d);
   return builder.build(d.mass);
 }

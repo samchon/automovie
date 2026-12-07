@@ -6,12 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import type { ILanding as IStepOverLandingLanding } from "./step-over-landing/ILanding";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type { IExtent as ICrossingSurfaceExtent } from "../terrain/crossing-surface/IExtent";
 import { prepareRead as crossingSurfacePrepareRead } from "../terrain/crossing-surface/prepareRead";
 import { refusal as crossingSurfaceRefusal } from "../terrain/crossing-surface/refusal";
+import type { ILanding as IStepOverLandingLanding } from "./step-over-landing/ILanding";
 
 /**
  * Where a step over's feet land: on the floor the step leaves at the stride's

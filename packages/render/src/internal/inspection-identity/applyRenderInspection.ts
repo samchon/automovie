@@ -1,18 +1,16 @@
-import type { IAutoMovieInspectionFocus, IAutoMovieInspectionKindStyle, IAutoMovieInspectionLabelPlacement, IAutoMovieInspectionLegendEntry, IAutoMovieInspectionRequest, IAutoMovieMark, IAutoMovieMeshDefect } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionFocus,
+  IAutoMovieInspectionKindStyle,
+  IAutoMovieInspectionLabelPlacement,
+  IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionRequest,
+  IAutoMovieMark,
+  IAutoMovieMeshDefect,
+} from "@automovie/interface";
 import * as THREE from "three";
+
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import type { AutoMovieRenderInspectionMaterial } from "../../scene/AutoMovieRenderInspectionMaterial";
-import { chooseInspectionMarks } from "../diagnostic-overlays/chooseInspectionMarks";
-import { colorInspectionObjects } from "../diagnostic-overlays/colorInspectionObjects";
-import { mergeInspectionLegends } from "../diagnostic-overlays/mergeInspectionLegends";
-import { measureInspectionBounds } from "../displayed-geometry/measureInspectionBounds";
-import { measureInspectionMeshes } from "../displayed-geometry/measureInspectionMeshes";
-import { measureInspectionPaths } from "../displayed-geometry/measureInspectionPaths";
-import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
-import { listRenderInspectionPaths } from "./listRenderInspectionPaths";
-import { readRenderInspectionPath } from "./readRenderInspectionPath";
-import { INSPECTION_PALETTE } from "./INSPECTION_PALETTE";
-import { isMesh } from "../three-kinds/isMesh";
 import type { IAutoMovieRenderApplyInspectionProps } from "../../scene/IAutoMovieRenderApplyInspectionProps";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderInspectionMarkSet } from "../../scene/IAutoMovieRenderInspectionMarkSet";
@@ -21,35 +19,46 @@ import type { IAutoMovieRenderInspectionOverlay } from "../../scene/IAutoMovieRe
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderSectionRenderer } from "../../scene/IAutoMovieRenderSectionRenderer";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
-import { admitInspectionPatterns } from "./admitInspectionPatterns";
-import { buildInspectionMarks } from "../diagnostic-overlays/buildInspectionMarks";
-import { createInspectionUnderlay } from "../diagnostic-overlays/createInspectionUnderlay";
+import type { IBuildInspectionMarksOptions } from "../diagnostic-overlays/IBuildInspectionMarksOptions";
 import type { IInspectionUnderlay } from "../diagnostic-overlays/IInspectionUnderlay";
-import { identifyInspectionPath } from "./identifyInspectionPath";
-import { legendInspectionMarks } from "../diagnostic-overlays/legendInspectionMarks";
-import { matchInspectionIdentity } from "./matchInspectionIdentity";
-import { matchInspectionPath } from "./matchInspectionPath";
-import { measureInspectionGrid } from "../diagnostic-overlays/measureInspectionGrid";
-import { placeInspectionUnderlay } from "../diagnostic-overlays/placeInspectionUnderlay";
 import type { IInspectionUnderlayPlacement } from "../diagnostic-overlays/IInspectionUnderlayPlacement";
-import { readInspectionIdentities } from "./readInspectionIdentities";
-import type { IInspectionIdentities } from "./IInspectionIdentities";
+import { buildInspectionMarks } from "../diagnostic-overlays/buildInspectionMarks";
+import { chooseInspectionMarks } from "../diagnostic-overlays/chooseInspectionMarks";
+import { colorInspectionObjects } from "../diagnostic-overlays/colorInspectionObjects";
+import { createInspectionUnderlay } from "../diagnostic-overlays/createInspectionUnderlay";
+import { legendInspectionMarks } from "../diagnostic-overlays/legendInspectionMarks";
+import { measureInspectionGrid } from "../diagnostic-overlays/measureInspectionGrid";
+import { mergeInspectionLegends } from "../diagnostic-overlays/mergeInspectionLegends";
+import { placeInspectionUnderlay } from "../diagnostic-overlays/placeInspectionUnderlay";
 import { resolveInspectionColors } from "../diagnostic-overlays/resolveInspectionColors";
+import { measureInspectionBounds } from "../displayed-geometry/measureInspectionBounds";
+import { measureInspectionMeshes } from "../displayed-geometry/measureInspectionMeshes";
+import { measureInspectionPaths } from "../displayed-geometry/measureInspectionPaths";
 import { applySectionPlanes } from "../render-modes/applySectionPlanes";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
-import { applyInspectionShade } from "./applyInspectionShade";
-import { applyInspectionSection } from "./applyInspectionSection";
-import { placeInspectionLabels } from "./placeInspectionLabels";
-import { focusRenderInspection } from "./focusRenderInspection";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+import { isMesh } from "../three-kinds/isMesh";
 import { DEFECT_KINDS } from "./DEFECT_KINDS";
+import type { IApplyInspectionPaintKindsEntry } from "./IApplyInspectionPaintKindsEntry";
+import type { IApplyInspectionReservedItem } from "./IApplyInspectionReservedItem";
+import type { IApplyInspectionShade } from "./IApplyInspectionShade";
 import type { IInspectionChosen } from "./IInspectionChosen";
+import type { IInspectionIdentities } from "./IInspectionIdentities";
 import type { IInspectionPlaced } from "./IInspectionPlaced";
+import { INSPECTION_PALETTE } from "./INSPECTION_PALETTE";
+import { admitInspectionPatterns } from "./admitInspectionPatterns";
+import { applyInspectionSection } from "./applyInspectionSection";
+import { applyInspectionShade } from "./applyInspectionShade";
+import { focusRenderInspection } from "./focusRenderInspection";
+import { identifyInspectionPath } from "./identifyInspectionPath";
+import { listRenderInspectionPaths } from "./listRenderInspectionPaths";
+import { matchInspectionIdentity } from "./matchInspectionIdentity";
+import { matchInspectionPath } from "./matchInspectionPath";
+import { placeInspectionLabels } from "./placeInspectionLabels";
+import { readInspectionIdentities } from "./readInspectionIdentities";
+import { readRenderInspectionPath } from "./readRenderInspectionPath";
 import { surfaceLegend } from "./surfaceLegend";
 import { underlayLegend } from "./underlayLegend";
-import type { IApplyInspectionReservedItem } from "./IApplyInspectionReservedItem";
-import type { IApplyInspectionPaintKindsEntry } from "./IApplyInspectionPaintKindsEntry";
-import type { IApplyInspectionShade } from "./IApplyInspectionShade";
-import type { IBuildInspectionMarksOptions } from "../diagnostic-overlays/IBuildInspectionMarksOptions";
 
 /**
  * Turn a built scene into the picture an inspection request asks for, in
@@ -165,9 +174,8 @@ export function applyRenderInspection(
     return identities.objects.get(object)!;
   }
   function identify(path: string): string {
-    return identifyInspectionPath(
-      path,
-      (prefix: string): string | undefined => identities.aliases.get(prefix),
+    return identifyInspectionPath(path, (prefix: string): string | undefined =>
+      identities.aliases.get(prefix),
     );
   }
   function hiddenAt(path: string, identity: string): boolean {
@@ -359,12 +367,10 @@ export function applyRenderInspection(
       }
 
     // Shade: the override owns its own failure, so the undo is recorded once it stands.
-    const shade: IApplyInspectionShade = applyInspectionShade(
-      {
-        scene,
-        shade: request.shade,
-      },
-    );
+    const shade: IApplyInspectionShade = applyInspectionShade({
+      scene,
+      shade: request.shade,
+    });
     undo.push(shade.restore);
 
     // Colours: the meshes the request colours take their colour over the shade.

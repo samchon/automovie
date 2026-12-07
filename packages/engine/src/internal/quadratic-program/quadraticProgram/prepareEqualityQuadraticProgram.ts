@@ -1,10 +1,3 @@
-import { createQuadraticConicProgram } from "./createQuadraticConicProgram";
-import { assembleQuadraticProgram } from "./assembleQuadraticProgram";
-import type { QuadraticData } from "./QuadraticData";
-import { createQuadraticFactor } from "./createQuadraticFactor";
-import { solveQuadraticInterior } from "./solveQuadraticInterior";
-import { createQuadraticMemory } from "./createQuadraticMemory";
-import { measureQuadraticProgramResult } from "./measureQuadraticProgramResult";
 import {
   type IAutoMovieCreateQuadraticFactor,
   type IAutoMovieQuadraticConicProgram,
@@ -12,8 +5,16 @@ import {
   type IAutoMovieSolveQuadraticKernel,
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
+
 import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
+import type { QuadraticData } from "./QuadraticData";
+import { assembleQuadraticProgram } from "./assembleQuadraticProgram";
+import { createQuadraticConicProgram } from "./createQuadraticConicProgram";
+import { createQuadraticFactor } from "./createQuadraticFactor";
+import { createQuadraticMemory } from "./createQuadraticMemory";
+import { measureQuadraticProgramResult } from "./measureQuadraticProgramResult";
+import { solveQuadraticInterior } from "./solveQuadraticInterior";
 
 /**
  * Prepare an equality-row program for repeated right-hand sides.
@@ -32,9 +33,7 @@ export function prepareEqualityQuadraticProgram(
   input: IAutoMovieSolveQuadraticProgram.IInput,
 ): (bounds: readonly number[]) => IAutoMovieSolveQuadraticProgram.IResult {
   const conic: IAutoMovieQuadraticConicProgram =
-    createQuadraticConicProgram(
-      assembleQuadraticProgram(input),
-    );
+    createQuadraticConicProgram(assembleQuadraticProgram(input));
   if (conic.equalities !== input.rows.length)
     throw new Error(
       "Prepared quadratic program requires finite equality rows.",

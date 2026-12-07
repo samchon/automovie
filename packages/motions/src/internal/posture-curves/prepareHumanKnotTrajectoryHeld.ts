@@ -1,6 +1,6 @@
 import type { IHumanKnot } from "./IHumanKnot";
-import { prepareHumanKnotTrajectoryRest as prepareRest } from "./prepareHumanKnotTrajectoryRest";
 import type { IPrepareHumanKnotTrajectoryTimeline as ITimeline } from "./IPrepareHumanKnotTrajectoryTimeline";
+import { prepareHumanKnotTrajectoryRest as prepareRest } from "./prepareHumanKnotTrajectoryRest";
 
 /**
  * The timeline with a knot's hold, where it has one.

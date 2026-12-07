@@ -1,27 +1,28 @@
-import { INCHWORM_KNEE_FLEXION } from "./INCHWORM_KNEE_FLEXION";
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFrame,
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanLieDown,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import type { ICrawlChain } from "./ICrawlChain";
-import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
-import { humanFrameForward } from "./humanFrameForward";
-import { prepareHumanFrame } from "./prepareHumanFrame";
+
+import {
+  prepareResolveHumanPosture,
+} from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanFootPivot } from "../../foot-support/prepareHumanFootPivot";
 import {
   prepareHumanFootOffset,
 } from "../../jump/prepareHumanFootOffset";
+import type { ICrawlChain } from "./ICrawlChain";
+import type { ICrawlChainShape } from "./ICrawlChainShape";
+import { INCHWORM_KNEE_FLEXION } from "./INCHWORM_KNEE_FLEXION";
+import { humanFrameForward } from "./humanFrameForward";
+import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import { prepareCrawlTrunkPosture } from "./prepareCrawlTrunkPosture";
-import {
-  prepareResolveHumanPosture,
-} from "../../body-kinematics/prepareResolveHumanPosture";
-import type { ICrawlChainShape } from "./ICrawlChainShape";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /**
  * Prepare unchanged body/chain/floor geometry for the inchworm's stance
@@ -57,10 +58,7 @@ export function prepareInchwormCrawlPose(
     AutoMovieHumanSide,
     ReturnType<ReturnType<typeof prepareHumanFootPivot>>
   > = {
-    left: prepareHumanFootPivot(body, "left", "mtp")(
-      { x: 0, y: 0, z: 0 },
-      yaw,
-    ),
+    left: prepareHumanFootPivot(body, "left", "mtp")({ x: 0, y: 0, z: 0 }, yaw),
     right: prepareHumanFootPivot(body, "right", "mtp")(
       { x: 0, y: 0, z: 0 },
       yaw,

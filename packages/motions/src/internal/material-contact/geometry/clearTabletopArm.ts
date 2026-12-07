@@ -1,4 +1,8 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
+
 import type { ITabletopArm } from "./ITabletopArm";
 
 /** Check all interperformer solids, with skin give only at the clasp. */

@@ -29,37 +29,37 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
-import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
-import { prepareHumanGripBones } from "./prepareHumanGripBones";
-import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
-import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
-import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
-import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
+import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
+import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
 import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
+import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
+import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
 import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
 import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
 import { readPrehensionDuration } from "../prehension/readPrehensionDuration";
 import { readPrehensionPeak } from "../prehension/readPrehensionPeak";
+import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import type { IPickUpLift } from "./IPickUpLift";
-import type { pickUpIntercept } from "./pickUpIntercept";
-import { pickUpStance } from "./pickUpStance";
-import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
-import type { IChosen as IPickUpStanceChosen } from "./pick-up-stance/IChosen";
-import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
-import { prepareReachable } from "./pick-up-posture/prepareReachable";
-import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
-import { prepare as pickUpLiftPrepare } from "./pick-up-lift/prepare";
 import type { IPlanted as IPickUpAdjustPlanted } from "./pick-up-adjust/IPlanted";
 import { preparePlants as pickUpAdjustPreparePlants } from "./pick-up-adjust/preparePlants";
 import { judged as pickUpLiftJudged } from "./pick-up-lift/judged";
+import { prepare as pickUpLiftPrepare } from "./pick-up-lift/prepare";
+import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
+import { prepareReachable } from "./pick-up-posture/prepareReachable";
+import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
+import type { IChosen as IPickUpStanceChosen } from "./pick-up-stance/IChosen";
+import type { pickUpIntercept } from "./pickUpIntercept";
+import { pickUpStance } from "./pickUpStance";
+import { prepareHumanGripBones } from "./prepareHumanGripBones";
+import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
 
 export function planPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,

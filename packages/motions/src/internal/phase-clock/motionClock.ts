@@ -35,7 +35,10 @@ export function motionClock(
       throw new Error(
         `The instant "${name}" lies outside the clock's duration`,
       );
-    const owned: IAutoMovieMotionClockInstant = { name, time: Math.min(end, time) };
+    const owned: IAutoMovieMotionClockInstant = {
+      name,
+      time: Math.min(end, time),
+    };
     named.set(name, owned);
     sorted.push(owned);
   }

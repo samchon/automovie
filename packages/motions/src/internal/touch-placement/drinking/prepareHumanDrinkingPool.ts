@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
+import { prepareHumanDrinkingSwivelRanged } from "../../body-kinematics/prepareHumanDrinkingSwivelRanged";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "../HUMAN_TOUCH_UPRIGHT_SPAN";
 import type { IHumanDrinkingPool } from "./IHumanDrinkingPool";
 import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
 import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
-import { prepareHumanDrinkingSwivelRanged } from "../../body-kinematics/prepareHumanDrinkingSwivelRanged";
 
 /**
  * A pool for one search.

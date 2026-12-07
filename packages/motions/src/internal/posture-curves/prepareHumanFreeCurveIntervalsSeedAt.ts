@@ -1,5 +1,5 @@
-import type { PrepareHumanFreeCurveIntervalsSeeds as Seeds } from "./PrepareHumanFreeCurveIntervalsSeeds";
 import type { PrepareHumanFreeCurveIntervalsSeed as Seed } from "./PrepareHumanFreeCurveIntervalsSeed";
+import type { PrepareHumanFreeCurveIntervalsSeeds as Seeds } from "./PrepareHumanFreeCurveIntervalsSeeds";
 
 /**
  * A named limb's seed among a fit's.

@@ -1,15 +1,36 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3, AutoMovieEngineRigidTransform, AutoMovieEngineBoneIndex, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieHumanDigitGoal, IAutoMovieVector3, IAutoMovieMotionHumanHand, AutoMovieHumanoidRegion, IAutoMovieJointPose, IAutoMovieFitDigitToTarget, AutoMovieHumanDigit, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanDigit,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieFitDigitToTarget,
+  IAutoMovieHumanDigitGoal,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
-import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
-
-import type { IInstrumentDigit } from "./IInstrumentDigit";
-import type { IInstrumentDigitFits } from "./IInstrumentDigitFits";
 import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
+import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
 import type { Goals } from "./Goals";
 import type { IDigitMiss } from "./IDigitMiss";
+import type { IInstrumentDigit } from "./IInstrumentDigit";
+import type { IInstrumentDigitFits } from "./IInstrumentDigitFits";
 
 /** Read the actual fitted tip or pad against its requested contact point. */
 export function prepare(
@@ -24,12 +45,7 @@ export function prepare(
     key: "contact.touch",
   });
   const sensors = digits.map(({ digit, surface }: IInstrumentDigit) => {
-    const prepared = prepareFrameRead(
-      context.body,
-      side,
-      surface,
-      "relaxed",
-    );
+    const prepared = prepareFrameRead(context.body, side, surface, "relaxed");
     return {
       digit,
       surface,

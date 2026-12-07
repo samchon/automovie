@@ -4,14 +4,15 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
+import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
 import type { IPrepareHumanPostureCorrectionRequirement } from "./IPrepareHumanPostureCorrectionRequirement";
+import type { IPair } from "./prepare-human-posture-correction/IPair";
+import type { ITraced } from "./prepare-human-posture-correction/ITraced";
 import {
   prepareHumanPostureCorrectionMarks,
 } from "./prepareHumanPostureCorrectionMarks";
-import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
-import type { IPair } from "./prepare-human-posture-correction/IPair";
-import type { ITraced } from "./prepare-human-posture-correction/ITraced";
 
 /**
  * Prepare a balance correction over a window as a trajectory of the changes it

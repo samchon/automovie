@@ -15,13 +15,16 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HUMAN_TARGET_DEFAULTS } from "../../internal/reference-frames/HUMAN_TARGET_DEFAULTS";
-import { humanTimingTransport } from "../../internal/partner-contact/humanTimingTransport";
-import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
-import { prepareHumanTargetFallback } from "../../internal/reference-frames/prepareHumanTargetFallback";
-import { prepareVaryHumanVariationPlace } from "../../internal/seeded-variation/prepareVaryHumanVariationPlace";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
+import { humanTimingTransport } from "../../internal/partner-contact/humanTimingTransport";
+import { HUMAN_TARGET_DEFAULTS } from "../../internal/reference-frames/HUMAN_TARGET_DEFAULTS";
 import { humanFrameHeading } from "../../internal/reference-frames/humanFrameHeading";
+import { prepareHumanTargetFallback } from "../../internal/reference-frames/prepareHumanTargetFallback";
+import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
+import { prepareVaryHumanVariationPlace } from "../../internal/seeded-variation/prepareVaryHumanVariationPlace";
+import { resolve as humanSkillResolve } from "../../internal/striking-timing/human-skill/resolve";
+import { series as humanSkillSeries } from "../../internal/striking-timing/human-skill/series";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -29,9 +32,6 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
 import { VariationSeries } from "./VariationSeries";
 import { VariationStrikes } from "./VariationStrikes";
-import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
-import { resolve as humanSkillResolve } from "../../internal/striking-timing/human-skill/resolve";
-import { series as humanSkillSeries } from "../../internal/striking-timing/human-skill/series";
 
 /*
  * Capture cases of the seeded variation of symbolic slots on the polygon men,

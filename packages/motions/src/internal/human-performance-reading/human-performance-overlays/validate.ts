@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-import { requireYielded as humanPerformanceOverlaysRequireYielded } from "./requireYielded";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { locate as humanPerformanceOverlaysLocate } from "./locate";
+import { requireYielded as humanPerformanceOverlaysRequireYielded } from "./requireYielded";
 
 /**
  * Check the active spans of carriers that specify their own channel
@@ -38,7 +38,11 @@ export function validate(person: IAutoMovieMotionHumanSegment.IPerson): void {
       if (end <= start + 1e-9) continue;
 
       try {
-        humanPerformanceOverlaysRequireYielded(carrier, overlay.name, overlay.channels);
+        humanPerformanceOverlaysRequireYielded(
+          carrier,
+          overlay.name,
+          overlay.channels,
+        );
       } catch (error) {
         if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
         throw humanPerformanceOverlaysLocate(person, overlay, error);

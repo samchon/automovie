@@ -1,9 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieHumanLimbGoal, IAutoMovieMotionContactFreedom } from "@automovie/interface";
-import type { IHumanGripOnHeld } from "../grasp/IHumanGripOnHeld";
-import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
-import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import type { IHumanGripOnHeld } from "../grasp/IHumanGripOnHeld";
+import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
 import { propOf } from "./propOf";
 
 /**

@@ -1,8 +1,13 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootBody, IAutoMovieHumanFootMalleolusWindow } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootBody,
+  IAutoMovieHumanFootMalleolusWindow,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_GEOMETRY_TWO_PI } from "../foot-geometry/HUMAN_FOOT_GEOMETRY_TWO_PI";
-import { HUMAN_FOOT_MALLEOLUS_BUMP_WINDOW } from "../foot-malleolus-bump/HUMAN_FOOT_MALLEOLUS_BUMP_WINDOW";
 import { humanFootGeometryWrap } from "../foot-geometry/humanFootGeometryWrap";
+import { HUMAN_FOOT_MALLEOLUS_BUMP_WINDOW } from "../foot-malleolus-bump/HUMAN_FOOT_MALLEOLUS_BUMP_WINDOW";
 
 /** The place of a malleolus's window. */
 export function humanFootMalleolusWindowOf(

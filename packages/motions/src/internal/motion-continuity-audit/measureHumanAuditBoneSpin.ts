@@ -19,13 +19,11 @@ export function measureHumanAuditBoneSpin(
   rate: number = 24,
   limit: number = HUMAN_AUDIT_TURN_SNAP,
 ): IAutoMovieMotionHumanAuditSpin.IResult {
-  const times: number[] = readHumanAuditSampleTimes(
-    0,
-    motion.end,
-    rate,
-  );
+  const times: number[] = readHumanAuditSampleTimes(0, motion.end, rate);
   const bonesAt: (t: number) => IAutoMovieResolvedBones = motion.bones(subject);
-  const frames: IAutoMovieResolvedBones[] = times.map((t: number): IAutoMovieResolvedBones => bonesAt(t));
+  const frames: IAutoMovieResolvedBones[] = times.map(
+    (t: number): IAutoMovieResolvedBones => bonesAt(t),
+  );
   const result: IAutoMovieMotionHumanAuditSpin.IResult = {
     turn: { value: 0, time: 0, where: "none" },
     spin: { value: 0, time: 0, where: "none" },

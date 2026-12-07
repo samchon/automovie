@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { prepareBendLowerLower } from "../../bend-lowering/prepareBendLowerLower";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 
 /**
  * A bearer at the origin in the performer's actual standing posture

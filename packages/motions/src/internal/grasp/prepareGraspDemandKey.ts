@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionLaw,
@@ -7,16 +12,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareStrikingHeldDeviation } from "../striking-held/prepareStrikingHeldDeviation";
-import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
+import { prepareStrikingHeldDeviation } from "../striking-held/prepareStrikingHeldDeviation";
+import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
 
 /**
  * A demanded pose as a key of the grasp's choice, fitted and judged as the

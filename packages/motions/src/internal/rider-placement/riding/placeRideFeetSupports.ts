@@ -1,14 +1,23 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanRide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanRide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
-import type { IPlaceRideFeetSupports } from "./IPlaceRideFeetSupports";
-import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";
-import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 import type { IPlaceRideFeetRetained } from "./IPlaceRideFeetRetained";
+import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
+import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";
+import type { IPlaceRideFeetSupports } from "./IPlaceRideFeetSupports";
 import { placeRideFeetRetain } from "./placeRideFeetRetain";
-import { placeRideFeetPlacedRideFoot } from "./placeRideFeetSupports-operations/placeRideFeetPlacedRideFoot";
 import { enteringBall } from "./placeRideFeetSupports-operations/enteringBall";
+import { placeRideFeetPlacedRideFoot } from "./placeRideFeetSupports-operations/placeRideFeetPlacedRideFoot";
 
 /**
  * Distinguish acquired supports from an existing plant or pedal.
@@ -46,7 +55,9 @@ export function placeRideFeetSupports(
         fix: "name one of the support's points, and sit with that foot on its rest first",
       });
     if (placeFeet === true) {
-      placed.push(placeRideFeetPlacedRideFoot(context, support, side, id, rest));
+      placed.push(
+        placeRideFeetPlacedRideFoot(context, support, side, id, rest),
+      );
       continue;
     }
     const held: IPlaceRideFeetRetained | undefined = placeRideFeetRetain({

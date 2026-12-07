@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-import type { ISpring } from "./ISpring";
 import type { IMode } from "./IMode";
+import type { ISpring } from "./ISpring";
 
 /**
  * One mode with its fixed frequency and drive conversion.
@@ -15,9 +15,7 @@ export function prepareMode(
   const omega: number = 2 * Math.PI * spring.frequency;
   const squared: number = omega * omega;
   const gain: number =
-    gradient === undefined
-      ? -1
-      : squared * (gradient / STANDARD_GRAVITY);
+    gradient === undefined ? -1 : squared * (gradient / STANDARD_GRAVITY);
   return {
     omega,
     squared,

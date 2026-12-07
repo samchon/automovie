@@ -2,8 +2,8 @@ import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { ISweepDomainPoint } from "../mesh-sweep/ISweepDomainPoint";
 import type { IFacePoint } from "./IFacePoint";
 import { LOCATE_SURFACE_COORDINATE_NEWTON } from "./LOCATE_SURFACE_COORDINATE_NEWTON";
-import { sampleBilinearFace } from "./sampleBilinearFace";
 import { SURFACE_FACE_SLACK } from "./SURFACE_FACE_SLACK";
+import { sampleBilinearFace } from "./sampleBilinearFace";
 import { withinFaceSlack } from "./withinFaceSlack";
 
 /**

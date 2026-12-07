@@ -3,11 +3,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { ZERO } from "../reference-frames/ZERO";
 import { HUMAN_GROUP_FIXED_TRANSLATION_CELL as FIXED } from "./HUMAN_GROUP_FIXED_TRANSLATION_CELL";
 import type { IHumanGroupTranslation as ITranslation } from "./IHumanGroupTranslation";
 import { prepareHumanGroupCurveCells as prepareCurveCells } from "./prepareHumanGroupCurveCells";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { ZERO } from "../reference-frames/ZERO";
 
 /** Bind the displayed translation and its polynomial cells on film seconds. */
 export function prepareHumanGroupTranslation(

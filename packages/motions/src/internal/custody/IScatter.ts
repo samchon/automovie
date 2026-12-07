@@ -1,4 +1,8 @@
-import type { IAutoMovieVector3, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanVariation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A launch's arrival scatter: the offset of the arrival point, drawn once for

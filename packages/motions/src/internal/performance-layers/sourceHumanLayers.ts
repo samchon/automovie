@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceState,
+} from "@automovie/interface";
 
 import { sourced } from "./source-human-layers/sourced";
 

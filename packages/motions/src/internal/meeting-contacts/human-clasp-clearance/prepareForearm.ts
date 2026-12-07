@@ -1,7 +1,12 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieResolvedBones } from "@automovie/interface";
-import { listResolvedBones } from "../../prop-interception/listResolvedBones";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { prepareHumanCollidersReading } from "../../collider-distance/prepareHumanCollidersReading";
+import { listResolvedBones } from "../../prop-interception/listResolvedBones";
 
 /*
  * The geometry of the clasp's clearance test (`HumanClasp.prepareChoose`): each

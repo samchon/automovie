@@ -6,8 +6,13 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVehicleHull,
 } from "@automovie/interface";
-import { type IPreparedVehicleOars, prepareVehicleOars } from "./vehicleOars";
-import { type IVehicleRide, type VehicleFittedRide, readVehicleFittedRide } from "./vehicleRide";
+
+import { prepareVehicleOars, type IPreparedVehicleOars } from "./vehicleOars";
+import {
+  readVehicleFittedRide,
+  type IVehicleRide,
+  type VehicleFittedRide,
+} from "./vehicleRide";
 
 /**
  * A boat on a trajectory: floated on its surface by its bottom points, its oars

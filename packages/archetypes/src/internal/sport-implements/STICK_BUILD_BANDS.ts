@@ -1,4 +1,5 @@
 import "@automovie/engine";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";

@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanContactWindowPropSupport, IAutoMovieMotionHumanEntryState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanContactWindowPropSupport,
+  IAutoMovieMotionHumanEntryState,
+} from "@automovie/interface";
 
 import type { ITreeClimbDeparture } from "./ITreeClimbDeparture";
 import { enteredBranchRefusal } from "./enteredBranchRefusal";

@@ -1,4 +1,7 @@
-import type { IAutoMovieKeyframe, IAutoMovieMotionSample } from "@automovie/interface";
+import type {
+  IAutoMovieKeyframe,
+  IAutoMovieMotionSample,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import { preparePlantedJoints } from "./preparePlantedJoints";

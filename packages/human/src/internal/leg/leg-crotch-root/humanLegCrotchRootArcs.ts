@@ -1,4 +1,10 @@
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanBranchEvent, IAutoMovieHumanBranchSplit, IAutoMovieHumanLegCrotchRoot, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanBranchEvent,
+  IAutoMovieHumanBranchSplit,
+  IAutoMovieHumanLegCrotchRoot,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 /**
  * The trunk and the arcs of its bottom ring a leg takes.

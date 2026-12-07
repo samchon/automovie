@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanFitPairsCapsule } from "../../collider-distance/IHumanFitPairsCapsule";
-import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import { SIDES } from "../../reference-frames/SIDES";
+import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 
 /**
  * The pairs a body's deep fold brings together.

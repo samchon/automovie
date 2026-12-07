@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTimePlacement,
 } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
+
 import type {
   AutoMovieEngineMotionSampling,
 } from "../../../motion/AutoMovieEngineMotionSampling";
+import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
 import type { IPlaybackClock } from "./IPlaybackClock";
 import type { PlaybackProjection } from "./PlaybackProjection";
 import type { ProjectedBinding } from "./ProjectedBinding";
@@ -84,7 +85,10 @@ export function preparePlaybackClock<T>(
       rate,
       project,
     );
-    return { success: true, value: { pointSource, open, close, pointSide, bind } };
+    return {
+      success: true,
+      value: { pointSource, open, close, pointSide, bind },
+    };
   }
   if (open === close && Math.abs(open) === Infinity)
     return playbackRefusal(
@@ -158,5 +162,8 @@ export function preparePlaybackClock<T>(
     legAt,
     project,
   );
-  return { success: true, value: { pointSource, open, close, pointSide, bind } };
+  return {
+    success: true,
+    value: { pointSource, open, close, pointSide, bind },
+  };
 }

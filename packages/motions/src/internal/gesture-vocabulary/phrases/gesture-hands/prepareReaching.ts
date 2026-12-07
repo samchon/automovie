@@ -1,7 +1,13 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanGestureStroke } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGestureStroke,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { prepareHumanArmObservationReachingGoal } from "../../../arm-observation/prepareHumanArmObservationReachingGoal";
 import { prepareHumanArmTargetGoal } from "../../../arm-targeting/prepareHumanArmTargetGoal";
-
 import type { IPrepared as IGestureHandsPrepared } from "./IPrepared";
 
 /**

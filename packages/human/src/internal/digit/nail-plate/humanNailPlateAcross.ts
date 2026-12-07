@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanNailPlate } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanNailPlate,
+} from "@automovie/interface";
 
 /**
  * The unit direction across the plate, the third axis of its frame.

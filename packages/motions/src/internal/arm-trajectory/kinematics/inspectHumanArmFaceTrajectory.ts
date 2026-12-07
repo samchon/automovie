@@ -5,17 +5,17 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
+import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
+import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type {
-  IHumanArmTrajectoryKnotRates,
-} from "../timing/IHumanArmTrajectoryKnotRates";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
 import type {
   IAdmittedHumanArmTrajectory,
 } from "../solver/IAdmittedHumanArmTrajectory";
-import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
-import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
-import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
+import type {
+  IHumanArmTrajectoryKnotRates,
+} from "../timing/IHumanArmTrajectoryKnotRates";
+import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
 import type { IUncertain as IIInspectionUncertain } from "./i-inspection/IUncertain";
 
 /**

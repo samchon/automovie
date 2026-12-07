@@ -10,13 +10,14 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanHandGoal } from "../hand-kinematics/prepareHumanHandGoal";
-import type { IHumanPalmOnSpherePlace } from "../prop-interception/IHumanPalmOnSpherePlace";
-import { humanArmCarryCarried } from "./humanArmCarryCarried";
+
 import { humanHandShape } from "../hand-kinematics/humanHandShape";
+import { prepareHumanHandGoal } from "../hand-kinematics/prepareHumanHandGoal";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import type { IHumanPalmOnSpherePlace } from "../prop-interception/IHumanPalmOnSpherePlace";
 import { humanPalmOnSphereAxes } from "../prop-interception/humanPalmOnSphereAxes";
 import { prepareHumanPalmOnSpherePlace } from "../prop-interception/prepareHumanPalmOnSpherePlace";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { humanArmCarryCarried } from "./humanArmCarryCarried";
 
 /*
  * An arm carried to a place of the air: the hand surface laid on a point with a

@@ -7,9 +7,9 @@ import type {
 
 import { admitHumanShuffle } from "../action-admission/admitHumanShuffle";
 import { admitHumanShuffleClock } from "../action-admission/admitHumanShuffleClock";
-import { chooseHumanShuffleFirst } from "./chooseHumanShuffleFirst";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
+import { chooseHumanShuffleFirst } from "./chooseHumanShuffleFirst";
 
 /**
  * The steps a command asks for, as choices and seconds, admitted before any

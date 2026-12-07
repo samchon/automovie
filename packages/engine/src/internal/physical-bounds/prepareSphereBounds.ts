@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShapeBounds, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A sphere's six original centre-plus/minus-radius expressions need no

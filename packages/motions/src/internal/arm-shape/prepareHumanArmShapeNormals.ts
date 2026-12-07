@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+
 import { prepareHumanArmShapeNormal } from "./prepareHumanArmShapeNormal";
 
 /**

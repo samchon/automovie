@@ -11,16 +11,16 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import type { IHumanLimbView } from "../../internal/limb-chain-placement/IHumanLimbView";
-import { humanLimbChain } from "../../internal/limb-chain-placement/humanLimbChain";
+import { prepareAdmitHumanLimbPose } from "../../internal/body-kinematics/prepareAdmitHumanLimbPose";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { mirrorHumanLimb } from "../../internal/bone-symmetry/mirrorHumanLimb";
 import { mirrorHumanPose } from "../../internal/bone-symmetry/mirrorHumanPose";
-import { prepareAdmitHumanLimbPose } from "../../internal/body-kinematics/prepareAdmitHumanLimbPose";
+import type { IHumanLimbView } from "../../internal/limb-chain-placement/IHumanLimbView";
+import { humanLimbChain } from "../../internal/limb-chain-placement/humanLimbChain";
 import { prepareHumanLimbRequest } from "../../internal/limb-chain-placement/prepareHumanLimbRequest";
 import { prepareHumanLimbView } from "../../internal/limb-chain-placement/prepareHumanLimbView";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareJoint } from "./prepare-read-human-limb-seed/prepareJoint";
 import { NOWHERE } from "./prepare-read-human-limb-seed/NOWHERE";
+import { prepareJoint } from "./prepare-read-human-limb-seed/prepareJoint";
 
 /**
  * The swivel and branch of a posed limb.

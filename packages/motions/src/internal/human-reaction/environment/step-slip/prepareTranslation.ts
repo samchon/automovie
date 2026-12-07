@@ -1,16 +1,17 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionFoothold,
   AutoMovieEnginePhysicalProp,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { ZERO } from "../../../reference-frames/ZERO";
+import type { ISlideTranslation } from "./ISlideTranslation";
+import { planeRefusal } from "./planeRefusal";
 import { prepareParabolas } from "./prepareParabolas";
 import { prepareTransverseCurve } from "./prepareTransverseCurve";
-import type { ISlideTranslation } from "./ISlideTranslation";
 import { velocityRefusal } from "./velocityRefusal";
-import { planeRefusal } from "./planeRefusal";
 
 /** Carry the Engine's moving positions and tangents into a world root curve. */
 export function prepareTranslation(

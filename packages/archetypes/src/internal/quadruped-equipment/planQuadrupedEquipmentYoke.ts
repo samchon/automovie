@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
@@ -90,6 +91,19 @@ export function planQuadrupedEquipmentYoke(
     QUADRUPED_EQUIPMENT_METAL,
     yoke.clearance,
   );
-  plan.hook("yoke-hitch", "hitch", hook, yoke.hook, QUADRUPED_EQUIPMENT_METAL, yoke.clearance);
-  yokeQuadrupedEquipmentBearing(plan, rig, yoke, centre, QUADRUPED_EQUIPMENT_WOOD);
+  plan.hook(
+    "yoke-hitch",
+    "hitch",
+    hook,
+    yoke.hook,
+    QUADRUPED_EQUIPMENT_METAL,
+    yoke.clearance,
+  );
+  yokeQuadrupedEquipmentBearing(
+    plan,
+    rig,
+    yoke,
+    centre,
+    QUADRUPED_EQUIPMENT_WOOD,
+  );
 }

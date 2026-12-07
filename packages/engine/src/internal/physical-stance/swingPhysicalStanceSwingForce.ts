@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalStanceSwing } from "../../physics/AutoMovieEnginePhysicalStanceSwing";
 
 export function swingPhysicalStanceSwingForce(input: AutoMovieEnginePhysicalStanceSwing.ISwingForceInput): IAutoMovieVector3 {

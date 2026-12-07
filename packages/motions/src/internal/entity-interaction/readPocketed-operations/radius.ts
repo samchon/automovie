@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPrecisionDeck, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPrecisionDeck,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
 
 /**
  * A ball's sphere radius, metres.

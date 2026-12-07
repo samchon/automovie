@@ -16,13 +16,13 @@ export function prepareHumanQuadraticSubstitute(
   const u: Float64Array[] = factor.system;
   if (factor.band === 0)
     return (b: Float64Array, into?: Float64Array): Float64Array => {
-      const x: Float64Array = into ?? new Float64Array(n);
-      for (let i: number = 0; i < n; ++i) {
-        const diagonal: number = u[i]![0]!;
-        x[i] = b[i]! / diagonal / diagonal;
-      }
-      return x;
-    };
+    const x: Float64Array = into ?? new Float64Array(n);
+    for (let i: number = 0; i < n; ++i) {
+      const diagonal: number = u[i]![0]!;
+      x[i] = b[i]! / diagonal / diagonal;
+    }
+    return x;
+  };
   const forward: Float64Array = factor.forward;
   const rawStarts: Readonly<Float64Array> = factor.forwardStart;
   const starts: Int32Array = new Int32Array(n + 1);

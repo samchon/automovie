@@ -1,8 +1,9 @@
-import type { IAutoMovieMotionHumanGrasp } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IHeldSupportStation } from "./IHeldSupportStation";
-import { HUMAN_GRASP_TURNS } from "./HUMAN_GRASP_TURNS";
+import type { IAutoMovieMotionHumanGrasp } from "@automovie/interface";
+
 import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
+import { HUMAN_GRASP_TURNS } from "./HUMAN_GRASP_TURNS";
+import type { IHeldSupportStation } from "./IHeldSupportStation";
 
 /**
  * Try the authored station before extending the search along its measured
@@ -19,9 +20,7 @@ export function* iterateHeldSupportStations(
 
   const turns: number[] = HUMAN_GRASP_TURNS.flatMap(
     (turn: number, index: number): number[] =>
-      index === 0
-        ? [turn]
-        : [(HUMAN_GRASP_TURNS[index - 1]! + turn) / 2, turn],
+      index === 0 ? [turn] : [(HUMAN_GRASP_TURNS[index - 1]! + turn) / 2, turn],
   );
   for (const station of [-0.25, 0.25, -0.5, 0.5]) {
     const grip: IAutoMovieMotionHumanGrasp.ITarget = {
@@ -31,7 +30,6 @@ export function* iterateHeldSupportStations(
         AutoMovieEngineVector3.scale(middle.axis, station * length),
       ),
     };
-    for (const tilt of GRASP_USE_TILTS)
-      yield { grip, station, tilt, turns };
+    for (const tilt of GRASP_USE_TILTS) yield { grip, station, tilt, turns };
   }
 }

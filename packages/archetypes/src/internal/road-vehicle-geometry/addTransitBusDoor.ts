@@ -1,6 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { UP } from "../world-axes/UP";
 import type { ITransitBusDoorBay } from "./ITransitBusDoorBay";
 import { TRANSIT_BUS_BODY } from "./TRANSIT_BUS_BODY";
 import { TRANSIT_BUS_CEILING } from "./TRANSIT_BUS_CEILING";
@@ -12,7 +14,6 @@ import { TRANSIT_BUS_LEAF } from "./TRANSIT_BUS_LEAF";
 import { TRANSIT_BUS_RAIL } from "./TRANSIT_BUS_RAIL";
 import { TRANSIT_BUS_WALL } from "./TRANSIT_BUS_WALL";
 import type { TransitBusBuilder } from "./TransitBusBuilder";
-import { UP } from "../world-axes/UP";
 
 /** Adds the coupled pair, its geometric clear opening and passenger contacts. */
 export function addTransitBusDoor(
@@ -37,13 +38,21 @@ export function addTransitBusDoor(
     builder.box(
       pane,
       AutoMovieEngineVector3.create(0.035, paneHeight, TRANSIT_BUS_LEAF),
-      AutoMovieEngineVector3.create(x, TRANSIT_BUS_FLOOR + 0.98 + paneHeight / 2, z),
+      AutoMovieEngineVector3.create(
+        x,
+        TRANSIT_BUS_FLOOR + 0.98 + paneHeight / 2,
+        z,
+      ),
       TRANSIT_BUS_GLASS,
     );
     builder.box(
       cap,
       AutoMovieEngineVector3.create(0.035, 0.12, TRANSIT_BUS_LEAF),
-      AutoMovieEngineVector3.create(x, TRANSIT_BUS_FLOOR + TRANSIT_BUS_DOOR_HEIGHT - 0.06, z),
+      AutoMovieEngineVector3.create(
+        x,
+        TRANSIT_BUS_FLOOR + TRANSIT_BUS_DOOR_HEIGHT - 0.06,
+        z,
+      ),
       TRANSIT_BUS_BODY,
     );
     builder.affordance({
@@ -68,7 +77,11 @@ export function addTransitBusDoor(
     id: bay.aperture,
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-TRANSIT_BUS_HALF_WIDTH, TRANSIT_BUS_FLOOR, bay.z),
+      AutoMovieEngineVector3.create(
+        -TRANSIT_BUS_HALF_WIDTH,
+        TRANSIT_BUS_FLOOR,
+        bay.z,
+      ),
       UP,
       AutoMovieEngineVector3.create(0, 0, 1),
     ),
@@ -80,7 +93,11 @@ export function addTransitBusDoor(
     id: bay.threshold,
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(-TRANSIT_BUS_HALF_WIDTH + threshold / 2, TRANSIT_BUS_FLOOR, bay.z),
+      AutoMovieEngineVector3.create(
+        -TRANSIT_BUS_HALF_WIDTH + threshold / 2,
+        TRANSIT_BUS_FLOOR,
+        bay.z,
+      ),
     ),
     extent: null,
     width: threshold,
@@ -103,7 +120,11 @@ export function addTransitBusDoor(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(railX, (TRANSIT_BUS_CEILING + TRANSIT_BUS_FLOOR) / 2, railZ),
+      AutoMovieEngineVector3.create(
+        railX,
+        (TRANSIT_BUS_CEILING + TRANSIT_BUS_FLOOR) / 2,
+        railZ,
+      ),
       AutoMovieEngineVector3.create(1, 0, 0),
       UP,
     ),

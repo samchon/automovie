@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
 } from "@automovie/interface";
-import { planConversationGaze } from "../internal/human-gesture/planConversationGaze";
+
 import { planGroupGlances } from "../internal/gaze/planGroupGlances";
 import { readHumanGazeShare } from "../internal/gaze/readHumanGazeShare";
+import { planConversationGaze } from "../internal/human-gesture/planConversationGaze";
 
 /** Plans and measures a participant's attention during conversation. */
 export namespace AutoMovieMotionHumanConversation {

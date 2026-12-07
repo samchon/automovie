@@ -1,5 +1,6 @@
-import type { ILieDownShiftPrepared } from "./ILieDownShiftPrepared";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { ILieDownShiftPrepared } from "./ILieDownShiftPrepared";
 
 /**
  * The root's floor shift that keeps a standing entry's feet in place: the stood

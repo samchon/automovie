@@ -12,9 +12,7 @@ import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
  */
 export function invalidateSkinnedPose(root: THREE.Object3D): void {
   root.traverse((object: THREE.Object3D): void => {
-    if (isAutoMovieSkinnedMesh(object))
-      object.invalidatePose();
-    else if (isSkinnedMesh(object))
-      PosedSkinnedMesh.clearBounds(object);
+    if (isAutoMovieSkinnedMesh(object)) object.invalidatePose();
+    else if (isSkinnedMesh(object)) PosedSkinnedMesh.clearBounds(object);
   });
 }

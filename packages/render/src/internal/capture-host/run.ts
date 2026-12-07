@@ -10,20 +10,21 @@ import type {
   IAutoMovieRasterImage,
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
+
+import type { CaptureJournalDrawnRow } from "../capture-evidence/CaptureJournalDrawnRow";
+import type { ICaptureJournal } from "../capture-evidence/ICaptureJournal";
+import type { ICaptureJournalReuse } from "../capture-evidence/ICaptureJournalReuse";
+import { openCaptureJournal } from "../capture-evidence/openCaptureJournal";
+import { markCaptureCell } from "../capture-layout/markCaptureCell";
+import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import type { IRasterSheet } from "../raster-processing/IRasterSheet";
 import { addRasterSheetFrame } from "../raster-processing/addRasterSheetFrame";
 import { createRasterSheet } from "../raster-processing/createRasterSheet";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
-import type { IRasterSheet } from "../raster-processing/IRasterSheet";
 import { stampRasterLabel } from "../raster-processing/stampRasterLabel";
-import { markCaptureCell } from "../capture-layout/markCaptureCell";
-import { openCaptureJournal } from "../capture-evidence/openCaptureJournal";
-import type { CaptureJournalDrawnRow } from "../capture-evidence/CaptureJournalDrawnRow";
-import type { ICaptureJournal } from "../capture-evidence/ICaptureJournal";
-import type { ICaptureJournalReuse } from "../capture-evidence/ICaptureJournalReuse";
-import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
 import { compareRounds } from "./compareRounds";
 import { flushFullCaptureSheet } from "./flushFullCaptureSheet";
 import { formatCapturePlanRequest } from "./formatCapturePlanRequest";
@@ -91,9 +92,7 @@ export async function run(
 
   // Claim every still, sheet and journal entry before the first is written.
   const journal: ICaptureJournal | null =
-    props.resume === undefined
-      ? null
-      : openCaptureJournal(props, props.resume);
+    props.resume === undefined ? null : openCaptureJournal(props, props.resume);
   const sheetNames: string[] = Array.from(
     { length: layout.sheets },
     (_: unknown, index: number): string =>

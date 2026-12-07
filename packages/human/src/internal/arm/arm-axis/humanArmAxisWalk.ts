@@ -1,5 +1,12 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmAxis, IAutoMovieHumanArmBones } from "@automovie/interface";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmAxis,
+  IAutoMovieHumanArmBones,
+} from "@automovie/interface";
 
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 
@@ -35,7 +42,10 @@ export function humanArmAxisWalk(
   function sampled(middle: number): AutoMovieVector3Tuple[] {
     const start: number = middle - soft;
     const out: AutoMovieVector3Tuple[] = [
-      AutoMovieEngineSolidVector.add(bones.shoulder, AutoMovieEngineSolidVector.scale(u, start)),
+      AutoMovieEngineSolidVector.add(
+        bones.shoulder,
+        AutoMovieEngineSolidVector.scale(u, start),
+      ),
     ];
     const h: number = (2 * soft) / count;
 
@@ -44,7 +54,13 @@ export function humanArmAxisWalk(
       const m: AutoMovieVector3Tuple = blend(start + (i - 0.5) * h, middle);
       const b: AutoMovieVector3Tuple = blend(start + i * h, middle);
       const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
-        AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.add(a, AutoMovieEngineSolidVector.scale(m, 4)), b),
+        AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.add(
+            a,
+            AutoMovieEngineSolidVector.scale(m, 4),
+          ),
+          b,
+        ),
         h / 6,
       );
       out.push(AutoMovieEngineSolidVector.add(out[i - 1]!, d));
@@ -75,7 +91,10 @@ export function humanArmAxisWalk(
 
   // The forearm's run past the turn: from the turn's end along the forearm,
   // measured from the elbow centre, which the corner has been placed on.
-  const beyond: number = AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(end, bones.elbow), l);
+  const beyond: number = AutoMovieEngineSolidVector.dot(
+    AutoMovieEngineSolidVector.sub(end, bones.elbow),
+    l,
+  );
   function heading(s: number): AutoMovieVector3Tuple {
     return s <= start ? u : s >= finish ? l : blend(s, middle);
   }
@@ -141,13 +160,12 @@ function cornerAlong(
   point: AutoMovieVector3Tuple,
   l: AutoMovieVector3Tuple,
 ): number {
-  const w: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(origin, point);
+  const w: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    origin,
+    point,
+  );
   const p: number = AutoMovieEngineSolidVector.dot(u, l);
   const q: number = AutoMovieEngineSolidVector.dot(u, w);
   const r: number = AutoMovieEngineSolidVector.dot(l, w);
   return (p * r - q) / (1 - p * p);
 }
-
-
-
-

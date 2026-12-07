@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPreparedContact, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The blend on the entered action's own shares, and the roots at the cut.

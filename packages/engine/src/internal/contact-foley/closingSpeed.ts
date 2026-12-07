@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { length } from "../vectors/vector3/length";
 import { subtract } from "../vectors/vector3/subtract";
 
@@ -7,8 +8,7 @@ import { subtract } from "../vectors/vector3/subtract";
  * participant's speed against the still world.
  */
 export function closingSpeed(velocities: readonly IAutoMovieVector3[]): number {
-  if (velocities.length === 1)
-    return length(velocities[0]!);
+  if (velocities.length === 1) return length(velocities[0]!);
   let fastest: number = 0;
   for (let i: number = 0; i < velocities.length; ++i)
     for (let j: number = i + 1; j < velocities.length; ++j)

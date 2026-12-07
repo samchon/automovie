@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieMotionHumanPosture,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { IArmJoint } from "./IArmJoint";
 import type { IDigits } from "./IDigits";
 

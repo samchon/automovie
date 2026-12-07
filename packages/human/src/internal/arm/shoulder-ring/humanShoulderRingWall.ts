@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanShoulderRing } from "@automovie/interface";
-import { humanShoulderGirdleSection } from "../shoulder-girdle/humanShoulderGirdleSection";
+
 import { humanTrunkRingControls } from "../../trunk/trunk-ring/humanTrunkRingControls";
+import { humanShoulderGirdleSection } from "../shoulder-girdle/humanShoulderGirdleSection";
 
 /**
  * The ring of the girdle and the thoracic wall alone at a height, the arm's
@@ -17,7 +18,5 @@ export function humanShoulderRingWall(
   input: IAutoMovieHumanShoulderRing.IInput,
   y: number,
 ): number[] {
-  return humanTrunkRingControls(
-    humanShoulderGirdleSection(input, y),
-  );
+  return humanTrunkRingControls(humanShoulderGirdleSection(input, y));
 }

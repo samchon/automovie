@@ -1,9 +1,9 @@
-import type { AutoMovieHumanEmptyProbes } from "../../../generation/AutoMovieHumanEmptyProbes";
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
-import type { IHumanProbeWall } from "../../conic/empty-probe-walls/IHumanProbeWall";
-import { humanEmptyProbesBetweenWalls } from "./humanEmptyProbesBetweenWalls";
-import { prepareHumanProbeWall } from "../../conic/empty-probe-walls/prepareHumanProbeWall";
 
+import type { AutoMovieHumanEmptyProbes } from "../../../generation/AutoMovieHumanEmptyProbes";
+import type { IHumanProbeWall } from "../../conic/empty-probe-walls/IHumanProbeWall";
+import { prepareHumanProbeWall } from "../../conic/empty-probe-walls/prepareHumanProbeWall";
+import { humanEmptyProbesBetweenWalls } from "./humanEmptyProbesBetweenWalls";
 
 /**
  * The probe between two families that run side by side, at the middle of the

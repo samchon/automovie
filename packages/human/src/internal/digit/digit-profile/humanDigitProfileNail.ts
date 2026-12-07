@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanDigitProfile, IAutoMovieHumanNailPlate } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDigitProfile,
+  IAutoMovieHumanNailPlate,
+} from "@automovie/interface";
 
 import { humanDigitProfilePlateOf } from "./humanDigitProfilePlateOf";
 

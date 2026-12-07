@@ -1,15 +1,15 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import type { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareMeasureHumanGaze as prepareMeasure } from "./prepareMeasureHumanGaze";
 
 /** Bind reaction, turn and seeded dwell to the orienting clock. */
@@ -48,12 +48,7 @@ export function prepareHumanOrientingResponse(
     duration === undefined
       ? undefined
       : AutoMovieMotionHumanPhases.fit(
-          AutoMovieMotionHumanRefusal.Bound.above(
-            "duration",
-            duration,
-            0,
-            "s",
-          ),
+          AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s"),
           delay,
         );
   const turn: IAutoMovieMotionHumanPhases.IFittedDuration | undefined =

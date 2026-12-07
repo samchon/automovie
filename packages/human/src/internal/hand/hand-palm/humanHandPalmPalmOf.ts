@@ -1,11 +1,20 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandForm, IAutoMovieHumanHandPalm, IAutoMovieHumanLimbFrame, IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanHandForm,
+  IAutoMovieHumanHandPalm,
+  IAutoMovieHumanLimbFrame,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import { humanLimbFrame } from "../../kinematics/limb-frame/humanLimbFrame";
+import { humanLimbFrameLayers } from "../../kinematics/limb-frame/humanLimbFrameLayers";
 import { humanHandSideReflect } from "../hand-side/humanHandSideReflect";
 import { humanHandSideSidedFrame } from "../hand-side/humanHandSideSidedFrame";
 import { humanHandVectorMean } from "../hand-vector/humanHandVectorMean";
-import { humanLimbFrame } from "../../kinematics/limb-frame/humanLimbFrame";
-import { humanLimbFrameLayers } from "../../kinematics/limb-frame/humanLimbFrameLayers";
 import { humanPalmReliefRing } from "../palm-relief/humanPalmReliefRing";
 
 /** The palm's chain, its sections square to the hand's axis. */

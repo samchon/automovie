@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { STAND_ELBOW } from "./STAND_ELBOW";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { standAbduction } from "../locomotion/standAbduction";
 import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "./JUMP_JOINTS_SHOULDER_PER_ELBOW";
+import { STAND_ELBOW } from "./STAND_ELBOW";
 
 /**
  * The jump's relaxed hands, upright trunk and arm swing at their authored
@@ -29,10 +33,6 @@ export function prepareJumpJoints(
     leftUpperArm: [left, abduction, 0],
     rightUpperArm: [right, abduction, 0],
     leftLowerArm: [STAND_ELBOW + left / JUMP_JOINTS_SHOULDER_PER_ELBOW, 0, 0],
-    rightLowerArm: [
-      STAND_ELBOW + right / JUMP_JOINTS_SHOULDER_PER_ELBOW,
-      0,
-      0,
-    ],
+    rightLowerArm: [STAND_ELBOW + right / JUMP_JOINTS_SHOULDER_PER_ELBOW, 0, 0],
   });
 }

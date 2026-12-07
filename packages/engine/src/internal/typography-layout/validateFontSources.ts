@@ -1,4 +1,10 @@
-import type { IAutoMovieAssetProvenance, IAutoMovieAssetUse, IAutoMovieFontSource, IAutoMovieViolationAppendSink } from "@automovie/interface";
+import type {
+  IAutoMovieAssetProvenance,
+  IAutoMovieAssetUse,
+  IAutoMovieFontSource,
+  IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineTypography } from "../../typography/AutoMovieEngineTypography";
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { BASE64 } from "./BASE64";

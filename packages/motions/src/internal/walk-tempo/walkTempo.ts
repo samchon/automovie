@@ -1,8 +1,9 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import type { IWalkStationPlan } from "./IWalkStationPlan";
 import { WALK_TEMPO_HOLD } from "./WALK_TEMPO_HOLD";
-import { warped } from "./walk-tempo/warped";
 import type { IWalkTempoLimp } from "./walk-tempo/IWalkTempoLimp";
+import { warped } from "./walk-tempo/warped";
 
 /**
  * A stepping plan with its steps taken a little unevenly in time.

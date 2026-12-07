@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_AUDIT_BALANCE_STEP } from "../../internal/support-balance-audit/HUMAN_AUDIT_BALANCE_STEP";
 import { prepareReadHumanFoot } from "../../internal/foot-support/prepareReadHumanFoot";
+import { HUMAN_AUDIT_BALANCE_STEP } from "../../internal/support-balance-audit/HUMAN_AUDIT_BALANCE_STEP";
 
 /*
  * Measures of a held stance on displayed poses, shared by the step 4 capture
@@ -58,10 +58,7 @@ export namespace StanceVerdicts {
       return place(bonesOf(t));
     }
     return (t: number): number => {
-      const before: number = Math.max(
-        0,
-        t - HUMAN_AUDIT_BALANCE_STEP,
-      );
+      const before: number = Math.max(0, t - HUMAN_AUDIT_BALANCE_STEP);
       const after: number = Math.min(
         performance.end,
         t + HUMAN_AUDIT_BALANCE_STEP,

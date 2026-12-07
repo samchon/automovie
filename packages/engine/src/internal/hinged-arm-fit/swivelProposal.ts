@@ -1,5 +1,5 @@
-import { isHingedSwivelLegal } from "../kinematics/hinged-swivel/isHingedSwivelLegal";
 import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwivelScore";
+import { isHingedSwivelLegal } from "../kinematics/hinged-swivel/isHingedSwivelLegal";
 import { readExactHingedSwivelDeviation } from "../kinematics/hinged-swivel/readExactHingedSwivelDeviation";
 import { ILLEGAL_SWIVEL_PROPOSAL } from "./ILLEGAL_SWIVEL_PROPOSAL";
 

@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPerformanceHold, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceHold,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import { prepareDeclared } from "./prepareDeclared";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareDeclared } from "./prepareDeclared";
 
 /**
  * A prop's world frame at a film second (`HumanPerformanceRead.prepareProp`).

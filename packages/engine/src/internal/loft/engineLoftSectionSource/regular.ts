@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSource } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionSource,
+} from "@automovie/interface";
 
 import { find } from "./find";
 

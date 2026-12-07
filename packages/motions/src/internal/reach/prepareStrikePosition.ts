@@ -1,8 +1,11 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { polynomialThroughReads } from "../prepared-tracks/polynomialThroughReads";
-
 import type { IStrikePosition } from "./IStrikePosition";
 
 /**

@@ -1,8 +1,12 @@
-import type { IAutoMovieHumanArmRootOval, IAutoMovieHumanDeltoidCap } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmRootOval,
+  IAutoMovieHumanDeltoidCap,
+} from "@automovie/interface";
+
+import { humanDeltoidCapAt } from "../deltoid-cap/humanDeltoidCapAt";
 import { HUMAN_SHOULDER_CAP_ABDUCTION } from "../shoulder-cap/HUMAN_SHOULDER_CAP_ABDUCTION";
 import { HUMAN_SHOULDER_CAP_FORWARD } from "../shoulder-cap/HUMAN_SHOULDER_CAP_FORWARD";
 import { HUMAN_SHOULDER_CAP_STRETCH } from "../shoulder-cap/HUMAN_SHOULDER_CAP_STRETCH";
-import { humanDeltoidCapAt } from "../deltoid-cap/humanDeltoidCapAt";
 
 /**
  * The ellipse at a height.

@@ -1,5 +1,19 @@
-import type { IAutoMovieMotionHumanBody, IAutoMoviePoseJointCodec, IAutoMoviePhysicalProfile, IAutoMoviePose, IAutoMoviePhysicalFrame, IAutoMovieBone, IAutoMovieJointPose, IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePose,
+  IAutoMoviePoseJointCodec,
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { ILink } from "./prepare-read-human-simulated-pose/ILink";
 import { linked } from "./prepare-read-human-simulated-pose/linked";

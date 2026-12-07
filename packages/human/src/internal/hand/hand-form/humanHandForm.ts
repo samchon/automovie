@@ -1,21 +1,32 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandClear, IAutoMovieHumanHandDigit, IAutoMovieHumanHandForm, IAutoMovieHumanHandStarField } from "@automovie/interface";
-import { humanHandDigitLawDigit } from "../../digit/hand-digit-law/humanHandDigitLawDigit";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanHandClear,
+  IAutoMovieHumanHandDigit,
+  IAutoMovieHumanHandForm,
+  IAutoMovieHumanHandStarField,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanHandStar } from "../../../generation/AutoMovieHumanHandStar";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { HUMAN_HAND_VECTOR_TWO_PI } from "../hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
+import { humanHandDigitLawDigit } from "../../digit/hand-digit-law/humanHandDigitLawDigit";
 import { humanHandDigitLawLineTangent } from "../../digit/hand-digit-law/humanHandDigitLawLineTangent";
-import { humanHandFormOmega } from "./humanHandFormOmega";
 import { humanHandStar } from "../hand-star/humanHandStar";
 import { humanHandStarPreparePalm } from "../hand-star/humanHandStarPreparePalm";
 import { humanHandStarStarPoint } from "../hand-star/humanHandStarStarPoint";
 import { humanHandStarWholeSkin } from "../hand-star/humanHandStarWholeSkin";
+import { HUMAN_HAND_VECTOR_TWO_PI } from "../hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
 import { humanHandVectorSoftMax } from "../hand-vector/humanHandVectorSoftMax";
 import { humanHandWebArcPoints } from "../hand-web/humanHandWebArcPoints";
 import { humanHandWebCrestOf } from "../hand-web/humanHandWebCrestOf";
 import { humanHandWebFirstOf } from "../hand-web/humanHandWebFirstOf";
 import { humanHandWebRootOf } from "../hand-web/humanHandWebRootOf";
-
+import { humanHandFormOmega } from "./humanHandFormOmega";
 
 /** Prepare the fixed hand form for one construction. */
 export function humanHandForm(): IAutoMovieHumanHandForm {
@@ -53,12 +64,8 @@ const PALM_STEP: number = 4;
 function make(): IAutoMovieHumanHandForm {
   const prior: IAutoMovieHumanArmPrior.IHandPrior =
     HUMAN_ARM_PRIOR_PRIOR.hand;
-  const whole: IAutoMovieHumanHandStarField = humanHandStar(
-    prior.whole,
-  );
-  const palm: IAutoMovieHumanHandStarField = humanHandStar(
-    prior.palm,
-  );
+  const whole: IAutoMovieHumanHandStarField = humanHandStar(prior.whole);
+  const palm: IAutoMovieHumanHandStarField = humanHandStar(prior.palm);
   const bowl: number = humanHandFormOmega();
   function wrap(t: number): number {
     return (
@@ -87,11 +94,7 @@ function make(): IAutoMovieHumanHandForm {
       prior.branch,
       from,
     );
-    const q: [number, number] = humanHandStarStarPoint(
-      palm,
-      prior.branch,
-      to,
-    );
+    const q: [number, number] = humanHandStarStarPoint(palm, prior.branch, to);
     const u: number = inside(p[0], p[1]);
     const v: number = inside(q[0], q[1]);
     if (u * v <= 0) ends.push(from + (to - from) * (u / (u - v)));
@@ -251,10 +254,7 @@ function make(): IAutoMovieHumanHandForm {
   const middlePhase: number = bowl - (enter + leave) / 2;
   const palmar: number = wrap(middlePhase - inner / 2);
   const dorsal: number = wrap(middlePhase + inner / 2);
-  const bridge: [number, number] = [
-    last_[0] - first_[0],
-    last_[1] - first_[1],
-  ];
+  const bridge: [number, number] = [last_[0] - first_[0], last_[1] - first_[1]];
   const bridgeLength: number = Math.hypot(bridge[0], bridge[1]);
   const lineAlong: [number, number] = [
     bridge[0] / bridgeLength,
@@ -352,7 +352,10 @@ function make(): IAutoMovieHumanHandForm {
       0.1,
     );
     const here: AutoMovieVector3Tuple = palmReader.skin(a, bowl - t);
-    const there: AutoMovieVector3Tuple = palmReader.skin(prior.branch, bowl - t);
+    const there: AutoMovieVector3Tuple = palmReader.skin(
+      prior.branch,
+      bowl - t,
+    );
     const run: number = a - prior.branch;
     const ring: AutoMovieVector3Tuple = armRing(t);
     return [
@@ -393,12 +396,7 @@ function make(): IAutoMovieHumanHandForm {
   );
   const crests: IAutoMovieHumanHandClear[] = prior.webs.map(
     (_: IAutoMovieHumanArmPrior.IWeb, i: number): IAutoMovieHumanHandClear =>
-      humanHandWebCrestOf(
-        fingerRing,
-        palmOutward,
-        back[i]!,
-        front[i]!,
-      ),
+      humanHandWebCrestOf(fingerRing, palmOutward, back[i]!, front[i]!),
   );
   const webs: IAutoMovieHumanHandClear[][] = [
     [thumbCrest],
@@ -424,11 +422,10 @@ function make(): IAutoMovieHumanHandForm {
   const section: IAutoMovieHumanArmPrior.ISection = prior.palmSection;
   const order: number = section.order;
   function ringOf(d: number): AutoMovieVector3Tuple[] {
-    return Array.from({ length: order }, (_: unknown, m: number): AutoMovieVector3Tuple =>
-      palmReader.point(
-        d / toward,
-        (-HUMAN_HAND_VECTOR_TWO_PI * m) / order,
-      ),
+    return Array.from(
+      { length: order },
+      (_: unknown, m: number): AutoMovieVector3Tuple =>
+        palmReader.point(d / toward, (-HUMAN_HAND_VECTOR_TWO_PI * m) / order),
     );
   }
   const palmClear: IAutoMovieHumanHandClear[] = [
@@ -458,7 +455,9 @@ function make(): IAutoMovieHumanHandForm {
   for (let d: number = start + PALM_STEP; d < toward - 2; d += PALM_STEP)
     distances.push(d);
   distances.push(toward - 1.2, toward);
-  const palmRings: AutoMovieVector3Tuple[][] = [...distances].reverse().map(ringOf);
+  const palmRings: AutoMovieVector3Tuple[][] = [...distances].reverse().map(
+    ringOf,
+  );
   const creaseRing: AutoMovieVector3Tuple[] = Array.from(
     { length: CREASE_PHASES },
     (_: unknown, i: number): AutoMovieVector3Tuple =>

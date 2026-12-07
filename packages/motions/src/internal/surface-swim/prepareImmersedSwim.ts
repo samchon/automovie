@@ -18,15 +18,15 @@ import type {
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { plan as swimStrokePlan } from "./swim-stroke/plan";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareFloat as humanWaterPrepareFloat } from "../aquatic-motion/human-water/prepareFloat";
 import { prepareStroke as humanWaterPrepareStroke } from "../aquatic-motion/human-water/prepareStroke";
 import { prepareSum as humanWaterPrepareSum } from "../aquatic-motion/human-water/prepareSum";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import { plan as swimStrokePlan } from "./swim-stroke/plan";
 
 /** Prepare an immersed swim from prescribed shapes and still-water loads. */
 export function prepareImmersedSwim(

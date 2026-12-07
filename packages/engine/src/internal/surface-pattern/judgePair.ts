@@ -4,8 +4,8 @@ import type {
   IAutoMovieSurfacePattern,
 } from "@automovie/interface";
 
-import { grainDeviation } from "./grainDeviation";
 import { LENGTH_EPSILON } from "./LENGTH_EPSILON";
+import { grainDeviation } from "./grainDeviation";
 import { separation } from "./separation";
 
 /*

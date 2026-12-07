@@ -6,20 +6,20 @@ import type {
 } from "@automovie/interface";
 
 import {
+  prepareFindSettledHumanSegment,
+} from "../../../../packages/motions/src/internal/action-placement/prepareFindSettledHumanSegment";
+import { composeHumanPerson } from "../../../../packages/motions/src/internal/frame-composition/composeHumanPerson";
+import {
   collectHumanObjectWriters,
 } from "../../../../packages/motions/src/internal/object-articulation/collectHumanObjectWriters";
 import {
   readProvisionalHumanObjectTravel,
 } from "../../../../packages/motions/src/internal/object-articulation/readProvisionalHumanObjectTravel";
+import type { IHumanPerformanceState } from "../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 import {
   beginHumanTether,
 } from "../../../../packages/motions/src/internal/tethered-props/beginHumanTether";
-import { composeHumanPerson } from "../../../../packages/motions/src/internal/frame-composition/composeHumanPerson";
-import {
-  prepareFindSettledHumanSegment,
-} from "../../../../packages/motions/src/internal/action-placement/prepareFindSettledHumanSegment";
 import { standingPerformanceState } from "./standingPerformanceState";
-import type { IHumanPerformanceState } from "../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /**
  * A performance state among the given props whose person's actions are

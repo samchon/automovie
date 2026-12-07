@@ -1,4 +1,10 @@
-import type { AutoMovieHumanSide, IAutoMovieJointConstraint, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieJointConstraint,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
 import { humanTrunkPoseConstraint } from "./humanTrunkPoseConstraint";
 import { prepareHumanTrunkPoseToward } from "./prepareHumanTrunkPoseToward";

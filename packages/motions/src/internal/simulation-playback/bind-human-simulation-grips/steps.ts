@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 
 import type { IClock as IBindHumanSimulationGripsClock } from "../bind-human-simulation-grips/IClock";
 

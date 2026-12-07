@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanNail } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanNail,
+} from "@automovie/interface";
 
 import { humanNailCreate } from "../internal/digit/nail/humanNailCreate";
 import { humanNailOwns } from "../internal/digit/nail/humanNailOwns";

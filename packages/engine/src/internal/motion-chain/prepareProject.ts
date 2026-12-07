@@ -1,4 +1,8 @@
-import type { IAutoMovieJointLimitRotation, IAutoMovieJointAxes, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointLimitRotation,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import { prepareClinical } from "./prepareClinical";
 import { prepareSwingTwist } from "./prepareSwingTwist";

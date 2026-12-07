@@ -1,13 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
 
-import type { IArm } from "./IArm";
-import type { IPlace } from "./IPlace";
-import { square } from "./square";
+import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { ALONG } from "./ALONG";
+import type { IArm } from "./IArm";
+import type { IPlace } from "./IPlace";
 import { basis } from "./basis";
+import { square } from "./square";
 
 /**
  * A palm laid on the front of another upper arm, fingers round its outside,

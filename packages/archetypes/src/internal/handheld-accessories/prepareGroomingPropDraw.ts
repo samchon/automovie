@@ -1,19 +1,18 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
+import { GROOMING_PROP_DRAW_BANDS } from "./GROOMING_PROP_DRAW_BANDS";
+import { GROOMING_PROP_DRAW_MODELS } from "./GROOMING_PROP_DRAW_MODELS";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import { GROOMING_PROP_DRAW_TUBE_LENGTHS } from "./GROOMING_PROP_DRAW_TUBE_LENGTHS";
+import { GROOMING_PROP_DRAW_UNITS } from "./GROOMING_PROP_DRAW_UNITS";
 import type { GroomingPropDrawAffordance } from "./GroomingPropDrawAffordance";
+import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
+import type { GroomingPropDrawModel } from "./GroomingPropDrawModel";
 import type { IGroomingPropDrawModel } from "./IGroomingPropDrawModel";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import type { IGroomingPropDrawPrepareResult } from "./IGroomingPropDrawPrepareResult";
-import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
-import { GROOMING_PROP_DRAW_UNITS } from "./GROOMING_PROP_DRAW_UNITS";
-import type { GroomingPropDrawModel } from "./GroomingPropDrawModel";
-import { GROOMING_PROP_DRAW_MODELS } from "./GROOMING_PROP_DRAW_MODELS";
-import { GROOMING_PROP_DRAW_TUBE_LENGTHS } from "./GROOMING_PROP_DRAW_TUBE_LENGTHS";
-import { GROOMING_PROP_DRAW_BANDS } from "./GROOMING_PROP_DRAW_BANDS";
 
 /**
  * Admit one personal-care record and return its ready geometry builder.
@@ -49,7 +48,9 @@ export function prepareGroomingPropDraw<Id extends GroomingPropDrawAffordance>(
   );
   // The model's own range bands its length, so the author's length is checked in it.
   const range: IAutoMovieArchetypeBand | undefined =
-    model.name === undefined ? undefined : GROOMING_PROP_DRAW_TUBE_LENGTHS[model.name];
+    model.name === undefined
+      ? undefined
+      : GROOMING_PROP_DRAW_TUBE_LENGTHS[model.name];
   const d: Partial<Record<GroomingPropDrawDimension, number>> = {
     ...draw.dimensions(
       range === undefined ? GROOMING_PROP_DRAW_BANDS[kind] : { ...GROOMING_PROP_DRAW_BANDS[kind], length: range },

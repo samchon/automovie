@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-  IAutoMovieResolvedBones,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /**

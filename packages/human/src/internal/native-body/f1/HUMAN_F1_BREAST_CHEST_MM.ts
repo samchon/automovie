@@ -21,4 +21,6 @@
  * curve, and elsewhere the skin to 1 mm inside the ring (`FamilyConicBody.ts
  * BREAST_CLIP_MM`).
  */
-export const HUMAN_F1_BREAST_CHEST_MM: number[] = [62, 62, 56, 47, 52, 50, 54, 60];
+export const HUMAN_F1_BREAST_CHEST_MM: number[] = [
+  62, 62, 56, 47, 52, 50, 54, 60,
+];

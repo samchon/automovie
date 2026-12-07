@@ -1,7 +1,11 @@
-import type { IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
+import type {
+  IAutoMovieKeyframe,
+  IAutoMovieMotion,
+} from "@automovie/interface";
+
 import { prepareSegment } from "../keyframeSearch/prepareSegment";
-import { prepareEasedSegment } from "./prepareEasedSegment";
 import type { ISegmentCursor } from "./ISegmentCursor";
+import { prepareEasedSegment } from "./prepareEasedSegment";
 import { prepareNativePlaybackTime } from "./prepareNativePlaybackTime";
 
 /**
@@ -50,7 +54,10 @@ export function prepareReadMotion<T>(
     if (local <= first.time) return endpoint(first, 0);
     if (local >= last.time) return endpoint(last, frames.length - 1);
     const hasCursor: boolean = typeof cursor === "object" && cursor !== null;
-    const index: number = segmentOf(local, hasCursor ? cursor!.segment : undefined);
+    const index: number = segmentOf(
+      local,
+      hasCursor ? cursor!.segment : undefined,
+    );
     if (hasCursor) cursor!.segment = index;
     return segments[index]!(local);
   };

@@ -7,6 +7,7 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   builtSpaceStatesVolume,
 } from "../built-space-volume/builtSpaceStatesVolume";
@@ -80,10 +81,7 @@ export function prepareSpaceObservationStations(
   spaceId: string,
   options: IAutoMovieSpaceObservationStation.IOptions = {},
 ): IAutoMovieSpaceObservationStation[] {
-  const space: IAutoMovieBuiltSpace = requireBuiltSpace(
-    environment,
-    spaceId,
-  );
+  const space: IAutoMovieBuiltSpace = requireBuiltSpace(environment, spaceId);
   if (builtSpaceStatesVolume(space) === false) return [];
   const obstacles: readonly IAutoMovieSubjectBox[] = options.obstacles ?? [];
   const bounds: IAutoMovieSubjectBox | null = readBuiltSpaceVolumeBounds(space);

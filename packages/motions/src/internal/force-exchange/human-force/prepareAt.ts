@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanSustainedForce, IAutoMovieVector3, IAutoMovieMotionHumanSustainedForceValue } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieMotionHumanSustainedForceValue,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A sustained force's value at a film second.

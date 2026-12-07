@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEntryState,
+} from "@automovie/interface";
 
 /**
  * What `HumanSupportFrame` reads of an action's context: its entry's supports

@@ -1,7 +1,12 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
-import { prepareSeatedFlatHand } from "../../seated-placement/prepareSeatedFlatHand";
 import { prepareThighSkin } from "../../collider-placement/prepareThighSkin";
+import { prepareSeatedFlatHand } from "../../seated-placement/prepareSeatedFlatHand";
 import type { IPalm } from "./prepareSeatedPalms-operations/IPalm";
 
 /**

@@ -1,10 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWater, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieResolveHydrodynamicForce } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWater,
+  IAutoMovieResolveHydrodynamicForce,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { ISegment } from "./ISegment";
-import { prepareSegments } from "./prepareSegments";
-import { prepareFinDrag } from "./prepareFinDrag";
 import { ZERO } from "../../reference-frames/ZERO";
+import type { ISegment } from "./ISegment";
+import { prepareFinDrag } from "./prepareFinDrag";
+import { prepareSegments } from "./prepareSegments";
 
 /** Bind segment geometry and the fins before reading a pose and velocity. */
 export function prepareSum(

@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalShapeBounds, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { add as addVector3 } from "../vectors/vector3/add";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 

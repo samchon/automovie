@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalSegment, IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShapeBounds,
+} from "@automovie/interface";
 
 import type { IHumanoidSurfaceShapeReading } from "./IHumanoidSurfaceShapeReading";
 

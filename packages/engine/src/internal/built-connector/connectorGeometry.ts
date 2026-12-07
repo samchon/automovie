@@ -7,6 +7,7 @@ import type {
   IAutoMovieConnectorStation,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { length } from "../vectors/vector3/length";
 import { subtract } from "../vectors/vector3/subtract";
 import { requireConnector } from "./requireConnector";
@@ -24,14 +25,9 @@ export function connectorGeometry(
   const cumulative: number[] = [0];
   let run: number = 0;
   for (let index: number = 0; index + 1 < route.length; ++index) {
-    const delta: IAutoMovieVector3 = subtract(
-      route[index + 1]!,
-      route[index]!,
-    );
+    const delta: IAutoMovieVector3 = subtract(route[index + 1]!, route[index]!);
     run += Math.hypot(delta.x, delta.z);
-    cumulative.push(
-      cumulative[index]! + length(delta),
-    );
+    cumulative.push(cumulative[index]! + length(delta));
   }
   const total: number = cumulative[cumulative.length - 1]!;
   if (route.length < 2 || total === 0)

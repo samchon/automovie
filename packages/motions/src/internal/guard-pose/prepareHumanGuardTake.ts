@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -11,30 +16,30 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readHumanGuardStance } from "./readHumanGuardStance";
-import { readHumanGuardHeading } from "./readHumanGuardHeading";
-import { AutoMovieEngineMath, type AutoMovieEngineMotionKeyCurve, AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanStanceFeet } from "./prepareHumanStanceFeet";
-import { HUMAN_STANCE_TURN } from "./HUMAN_STANCE_TURN";
-import type { IHumanGuardStanceState } from "./IHumanGuardStanceState";
-import { prepareHumanStanceSink } from "./prepareHumanStanceSink";
-import { prepareHumanGuardStanceRead } from "./prepareHumanGuardStanceRead";
-import type { IHumanGuardStanceKey } from "./IHumanGuardStanceKey";
-import { readHumanGuardBounceTimes } from "./readHumanGuardBounceTimes";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { HUMAN_GUARD_TURNED_JOINTS } from "./HUMAN_GUARD_TURNED_JOINTS";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import type { IHumanGuardSwing } from "../guard-footwork/IHumanGuardSwing";
-import type { IHumanGuardFoot } from "../guard-footwork/IHumanGuardFoot";
-import { HUMAN_STANCE_STAY } from "./HUMAN_STANCE_STAY";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import type { IHumanGuardFoot } from "../guard-footwork/IHumanGuardFoot";
+import type { IHumanGuardSwing } from "../guard-footwork/IHumanGuardSwing";
 import { prepareHumanGuardFoot } from "../guard-footwork/prepareHumanGuardFoot";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
+import { HUMAN_GUARD_TURNED_JOINTS } from "./HUMAN_GUARD_TURNED_JOINTS";
+import { HUMAN_STANCE_STAY } from "./HUMAN_STANCE_STAY";
+import { HUMAN_STANCE_TURN } from "./HUMAN_STANCE_TURN";
+import type { IHumanGuardStanceKey } from "./IHumanGuardStanceKey";
+import type { IHumanGuardStanceState } from "./IHumanGuardStanceState";
+import { prepareHumanGuardStanceRead } from "./prepareHumanGuardStanceRead";
+import { prepareHumanStanceFeet } from "./prepareHumanStanceFeet";
+import { prepareHumanStanceSink } from "./prepareHumanStanceSink";
+import { readHumanGuardBounceTimes } from "./readHumanGuardBounceTimes";
+import { readHumanGuardHeading } from "./readHumanGuardHeading";
+import { readHumanGuardStance } from "./readHumanGuardStance";
 
 /** Form the guard with its stance, root and joint keys. */
 export function prepareHumanGuardTake<Instant extends string>(
@@ -62,7 +67,9 @@ export function prepareHumanGuardTake<Instant extends string>(
       reason: `the stance forms from ${start} s to ${formed} s and holds to ${end} s`,
       fix: "set the stance after it starts forming, and hold it no shorter than that",
     });
-  const read: IAutoMovieMotionHumanGuard.IStance = readHumanGuardStance(context);
+  const read: IAutoMovieMotionHumanGuard.IStance = readHumanGuardStance(
+    context,
+  );
   const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
   const line: number =
     props.facing !== undefined

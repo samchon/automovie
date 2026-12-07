@@ -4,11 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { polynomialThroughReads } from "../polynomialThroughReads";
-import { prepareHumanCurve } from "../prepareHumanCurve";
 import {
   prepareWireFlightRoute,
 } from "../../human-reaction/wire-flight/prepareWireFlightRoute";
+import { polynomialThroughReads } from "../polynomialThroughReads";
+import { prepareHumanCurve } from "../prepareHumanCurve";
 
 /**
  * On each straight segment the point is an affine function of arc length.

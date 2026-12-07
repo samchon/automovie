@@ -16,9 +16,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { prepareContinuousContact } from "../internal/continuous-contact/prepareContinuousContact";
 import { prepareResolveContactEvents } from "../internal/continuous-contact/prepareResolveContactEvents";
+import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
 /** Public operations for Auto Movie Engine Composition Contact. */
 export namespace AutoMovieEngineCompositionContact {

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanEffectorGoal, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanEffectorGoal,
+} from "@automovie/interface";
 
 /**
  * A hand goal moved to the other hand: its surface kept, its side replaced.

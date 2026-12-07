@@ -1,5 +1,10 @@
 import { AutoMovieEnginePlayback } from "@automovie/engine";
-import type { IAutoMoviePlaybackTimeline, IAutoMovieSequence, IAutoMovieSequenceRenderFrame } from "@automovie/interface";
+import type {
+  IAutoMoviePlaybackTimeline,
+  IAutoMovieSequence,
+  IAutoMovieSequenceRenderFrame,
+} from "@automovie/interface";
+
 import { frameName } from "../capture-guides/frameName";
 
 /**

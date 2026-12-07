@@ -19,13 +19,10 @@ export function boundCameraSubject(meshes: readonly Mesh[]): Box3 | undefined {
   const combined: Box3 = new Box3();
   const world: Box3 = new Box3();
   for (const mesh of meshes) {
-    if (isAutoMovieSkinnedMesh(mesh))
-      mesh.computeBoundingBox();
+    if (isAutoMovieSkinnedMesh(mesh)) mesh.computeBoundingBox();
     else if (mesh.geometry.boundingBox === null)
       mesh.geometry.computeBoundingBox();
-    const local: Box3 | null = isAutoMovieSkinnedMesh(
-      mesh,
-    )
+    const local: Box3 | null = isAutoMovieSkinnedMesh(mesh)
       ? mesh.boundingBox
       : mesh.geometry.boundingBox;
     // An empty or inverted box has no drawn extent; a flat one still frames.

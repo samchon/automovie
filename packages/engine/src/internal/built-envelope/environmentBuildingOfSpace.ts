@@ -3,6 +3,7 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
 } from "@automovie/interface";
+
 import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
 
 export function environmentBuildingOfSpace(

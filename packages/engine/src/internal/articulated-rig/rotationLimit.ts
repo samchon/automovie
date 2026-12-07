@@ -1,4 +1,9 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointLimitClinical, IAutoMovieJointLimitRotation } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointLimitClinical,
+  IAutoMovieJointLimitRotation,
+} from "@automovie/interface";
+
 import { articulatedRange } from "./articulatedRange";
 
 /* Copy a spherical limit, admitting each of its intervals. */

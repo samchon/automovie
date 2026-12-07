@@ -9,5 +9,7 @@ export function timingQuadrupedGaitArchetype(
   tempo: number = 0,
   withers: number = species.table.reference,
 ): AutoMovieArchetypeQuadrupedGait.ITiming {
-  return prepareTimingQuadrupedGaitArchetype(species, gait, tempo, withers)(speed);
+  return prepareTimingQuadrupedGaitArchetype(species, gait, tempo, withers)(
+    speed,
+  );
 }

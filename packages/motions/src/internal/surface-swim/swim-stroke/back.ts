@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
+
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 
 /**

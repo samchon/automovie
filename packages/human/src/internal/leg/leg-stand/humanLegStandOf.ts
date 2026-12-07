@@ -1,11 +1,20 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanCalibrationBone, IAutoMovieHumanLegConstruction, IAutoMovieHumanSurfacePole, IAutoMovieLoftChain, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieHumanSurfacePole,
+  IAutoMovieLoftChain,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
+
 import { humanLegAnkleSeamRing } from "../../foot/leg-ankle-seam/humanLegAnkleSeamRing";
+import { humanPolarSectionMeasure } from "../../loft-curves/polar-section/humanPolarSectionMeasure";
 import { humanLegCrotchRootRing } from "../leg-crotch-root/humanLegCrotchRootRing";
 import { humanLegLawAxisCurves } from "../leg-law/humanLegLawAxisCurves";
 import { humanLegLawForward } from "../leg-law/humanLegLawForward";
 import { humanLegLawLateral } from "../leg-law/humanLegLawLateral";
 import { humanLegLawLevel } from "../leg-law/humanLegLawLevel";
-import { humanPolarSectionMeasure } from "../../loft-curves/polar-section/humanPolarSectionMeasure";
 
 /**
  * Calibration with the feet moved rigidly under the stance.

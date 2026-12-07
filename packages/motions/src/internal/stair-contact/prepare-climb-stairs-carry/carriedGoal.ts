@@ -1,5 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanSupportCarry, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 /**
  * A limb's goal moved by a carry; one attached to a bone rides it already.

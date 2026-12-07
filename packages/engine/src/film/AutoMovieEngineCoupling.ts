@@ -3,9 +3,9 @@ import {
   type IAutoMovieCoupleObjects,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
 import { compileAttach as compileAttachImplementation } from "../internal/shot-coupling/compileAttach";
 import { coupleObjects as coupleObjectsImplementation } from "../internal/shot-coupling/coupleObjects";
+import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
 
 /** Attach and couple objects to their parents over a shot. */
 export namespace AutoMovieEngineCoupling {

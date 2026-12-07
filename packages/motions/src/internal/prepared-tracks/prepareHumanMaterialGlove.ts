@@ -19,40 +19,40 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanLimbKey } from "./IHumanLimbKey";
-import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThreadOpening";
+import type { IHumanGloveMaterialKey } from "../glove-fit/IHumanGloveMaterialKey";
+import type { IHumanGloveProbe } from "../glove-fit/IHumanGloveProbe";
+import { prepareHumanGloveStalls } from "../glove-fit/prepareHumanGloveStalls";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { DIGIT_SURFACES as HUMAN_HAND_DIGIT_SURFACES } from "../hand-placement/human-hand/DIGIT_SURFACES";
+import { halfBreadth as humanHandHalfBreadth } from "../hand-placement/human-hand/halfBreadth";
+import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareWritePreparedJoint } from "../prepared-track-sampling/prepareWritePreparedJoint";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import type { IHumanGloveMaterialKey } from "../glove-fit/IHumanGloveMaterialKey";
-import type { IHumanGloveProbe } from "../glove-fit/IHumanGloveProbe";
 import { frameHumanSurface } from "../reference-frames/frameHumanSurface";
-import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThreadOpening";
-import { prepareHumanGloveStalls } from "../glove-fit/prepareHumanGloveStalls";
-import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
-import { DIGIT_SURFACES as HUMAN_HAND_DIGIT_SURFACES } from "../hand-placement/human-hand/DIGIT_SURFACES";
-import { halfBreadth as humanHandHalfBreadth } from "../hand-placement/human-hand/halfBreadth";
-import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
-import type { IGloveProbes } from "./prepare-human-material-glove/IGloveProbes";
-import { placeGloveProbe } from "./prepare-human-material-glove/placeGloveProbe";
-import { vector } from "./prepare-human-material-glove/vector";
-import { prepareGloveStallArm } from "./prepare-human-material-glove/prepareGloveStallArm";
-import { prepareGloveJoints } from "./prepare-human-material-glove/prepareGloveJoints";
 import { readSoftClothCuff } from "../soft-prop-boundary/readSoftClothCuff";
-import { prepareGloveProbes } from "./prepare-human-material-glove/prepareGloveProbes";
-import { measureHandEnvelope } from "./prepare-human-material-glove/measureHandEnvelope";
-import { prepareGloveFaces } from "./prepare-human-material-glove/prepareGloveFaces";
-import { measureChamberGap } from "./prepare-human-material-glove/measureChamberGap";
-import { asVector } from "./prepare-human-material-glove/asVector";
-import { refuse } from "./prepare-human-material-glove/refuse";
-import type { IGloveTimes } from "./prepare-human-material-glove/IGloveTimes";
-import type { IGloveGap } from "./prepare-human-material-glove/IGloveGap";
-import type { IGloveTarget } from "./prepare-human-material-glove/IGloveTarget";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IBodyEnvelope } from "./prepare-human-material-glove/IBodyEnvelope";
+import type { IGloveGap } from "./prepare-human-material-glove/IGloveGap";
+import type { IGloveProbes } from "./prepare-human-material-glove/IGloveProbes";
+import type { IGloveTarget } from "./prepare-human-material-glove/IGloveTarget";
+import type { IGloveTimes } from "./prepare-human-material-glove/IGloveTimes";
+import { asVector } from "./prepare-human-material-glove/asVector";
+import { measureChamberGap } from "./prepare-human-material-glove/measureChamberGap";
+import { measureHandEnvelope } from "./prepare-human-material-glove/measureHandEnvelope";
+import { placeGloveProbe } from "./prepare-human-material-glove/placeGloveProbe";
+import { prepareGloveFaces } from "./prepare-human-material-glove/prepareGloveFaces";
+import { prepareGloveJoints } from "./prepare-human-material-glove/prepareGloveJoints";
+import { prepareGloveProbes } from "./prepare-human-material-glove/prepareGloveProbes";
+import { prepareGloveStallArm } from "./prepare-human-material-glove/prepareGloveStallArm";
+import { refuse } from "./prepare-human-material-glove/refuse";
+import { vector } from "./prepare-human-material-glove/vector";
+import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 
 /**
  * Insert one hand through a prior indexed glove solve into its common chamber.

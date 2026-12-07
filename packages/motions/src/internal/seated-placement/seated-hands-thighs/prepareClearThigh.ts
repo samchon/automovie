@@ -1,8 +1,23 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShape, IAutoMovieResolvedBone } from "@automovie/interface";
-import { listResolvedBones } from "../../prop-interception/listResolvedBones";
-import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
+import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import { listResolvedBones } from "../../prop-interception/listResolvedBones";
 
 /*
  * Seated palms on the thighs (`seatedHands`): each palm's goal laid on its own
@@ -98,10 +113,7 @@ export function prepareClearThigh(
     return AutoMovieEngineVector3.addScaled(
       point,
       normal,
-      Math.max(
-        0,
-        surface + depth - AutoMovieEngineVector3.dot(point, normal),
-      ),
+      Math.max(0, surface + depth - AutoMovieEngineVector3.dot(point, normal)),
     );
   };
 }

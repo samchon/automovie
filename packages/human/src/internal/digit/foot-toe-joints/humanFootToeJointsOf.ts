@@ -1,5 +1,10 @@
 import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootPrior, IAutoMovieHumanFootToeLines } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootPrior,
+  IAutoMovieHumanFootToeLines,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /**

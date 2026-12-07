@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidRegion, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
 /**
  * Read the physical region extent in metres. A missing extent is a body

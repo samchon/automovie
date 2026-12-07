@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/index";
 
 /** Leaving a stopped carrier can keep the first hand's grip. */

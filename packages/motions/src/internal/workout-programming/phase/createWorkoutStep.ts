@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanExerciseKey, IAutoMovieMotionHumanWorkoutKind } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanWorkoutKind,
+} from "@automovie/interface";
 
 /**
  * Build a repetition step with separate departure and arrival cues.

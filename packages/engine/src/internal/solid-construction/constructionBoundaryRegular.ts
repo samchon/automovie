@@ -15,7 +15,10 @@ export function constructionBoundaryRegular(
   frame: ConstructionBoundaryFrameJets,
   displacement: readonly number[],
 ): string | null {
-  const normal: ConstructionBoundaryVector = constructionBoundaryCross(frame[0].v, frame[0].u);
+  const normal: ConstructionBoundaryVector = constructionBoundaryCross(
+    frame[0].v,
+    frame[0].u,
+  );
   const normalFirst: ConstructionBoundaryVector = AutoMovieEngineSolidVector.add(
     constructionBoundaryCross(frame[1].v, frame[0].u),
     constructionBoundaryCross(frame[0].v, frame[1].u),

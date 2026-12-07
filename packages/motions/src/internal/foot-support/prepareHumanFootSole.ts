@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { HUMAN_FOOT_SOCKETS } from "./HUMAN_FOOT_SOCKETS";
 import { HumanFootOutline } from "./HumanFootOutline";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 
 /**
  * Prepare a flat-toed foot's ankle-local sole points for changing placements.

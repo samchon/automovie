@@ -1,8 +1,8 @@
 import type {
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeNearest,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePhysicalShapeNearest,
 } from "@automovie/interface";
 
 import { preparePhysicalShapePlacedQuery } from "./preparePhysicalShapePlacedQuery";

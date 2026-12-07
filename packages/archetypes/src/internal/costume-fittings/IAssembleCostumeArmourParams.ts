@@ -1,6 +1,6 @@
-import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
-import type { AssembleCostumeArmourSlot } from "./AssembleCostumeArmourSlot";
 import type { AssembleCostumeArmourModel } from "./AssembleCostumeArmourModel";
+import type { AssembleCostumeArmourSlot } from "./AssembleCostumeArmourSlot";
+import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
 
 /**
  * A selection of separate models and their wearer.

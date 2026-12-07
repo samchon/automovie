@@ -12,8 +12,13 @@ export function planInspectCaptureCommand(props: {
   module: string;
   props: string | null;
 }): [string, ...string[]] {
-  const executable: string = path.resolve(props.inspectDirectory, "../../lib/bin.js");
-  const [command, ...launch]: readonly [string, ...string[]] = fs.existsSync(executable)
+  const executable: string = path.resolve(
+    props.inspectDirectory,
+    "../../lib/bin.js",
+  );
+  const [command, ...launch]: readonly [string, ...string[]] = fs.existsSync(
+    executable,
+  )
     ? [process.execPath, executable]
     : ["automovie"];
   return [

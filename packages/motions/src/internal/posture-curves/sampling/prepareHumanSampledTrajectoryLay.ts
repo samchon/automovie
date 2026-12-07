@@ -1,13 +1,13 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
-import type { HumanSampledTrajectorySpans } from "./HumanSampledTrajectorySpans";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../IPrepareHumanAdaptiveKnotsKnots";
 import type { IPrepareHumanSampledTrajectoryKnot } from "../IPrepareHumanSampledTrajectoryKnot";
-import type { IPrepareHumanSampledTrajectoryProps } from "./IPrepareHumanSampledTrajectoryProps";
-import { humanSampledKnotLimit } from "./humanSampledKnotLimit";
 import { joinHumanSampledKnots } from "../joinHumanSampledKnots";
 import { prepareHumanAdaptiveKnots } from "../prepareHumanAdaptiveKnots";
+import type { HumanSampledTrajectorySpans } from "./HumanSampledTrajectorySpans";
 import type { IPrepareHumanSampledTrajectoryLayPiece as IPiece } from "./IPrepareHumanSampledTrajectoryLayPiece";
+import type { IPrepareHumanSampledTrajectoryProps } from "./IPrepareHumanSampledTrajectoryProps";
+import { humanSampledKnotLimit } from "./humanSampledKnotLimit";
 
 export function prepareHumanSampledTrajectoryLay(
   props: IPrepareHumanSampledTrajectoryProps,

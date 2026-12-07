@@ -1,6 +1,6 @@
+import { GASP_RISE } from "./GASP_RISE";
 import type { IPulse } from "./IPulse";
 import type { IShape } from "./IShape";
-import { GASP_RISE } from "./GASP_RISE";
 
 /** One sudden inspiration, then an exhalation to the end. */
 export function gasp({ length }: IShape): readonly IPulse[] {

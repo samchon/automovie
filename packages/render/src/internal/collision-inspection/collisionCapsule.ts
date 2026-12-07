@@ -1,5 +1,6 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
+
 import { COLLISION_IDENTITY } from "./COLLISION_IDENTITY";
 import { COLLISION_UP } from "./COLLISION_UP";
 

@@ -15,11 +15,11 @@ import {
   type IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
+import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
-import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
-import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 import type { IPreparedClipSequence } from "../keyframes/clip-playback/IPreparedClipSequence";
 import { prepareClipSequence } from "../keyframes/clip-playback/prepareClipSequence";
 import { prepareProjectClipSequence } from "../keyframes/clip-playback/prepareProjectClipSequence";
@@ -199,7 +199,9 @@ export function createShotContractSubjectReader(
     const own: SampleObjects = prepareSampleObjects([entry]);
     return (t: number, sampleObjects: SampleObjects = own): IAutoMovieTransform => {
       const root: IAutoMovieTransform | null = rootAt(t);
-      const channels: (place: number) => number[] | undefined = sampleObjects(t);
+      const channels: (place: number) => number[] | undefined = sampleObjects(
+        t,
+      );
       const translation: number[] | undefined = channels(entry.translation);
       const rotation: number[] | undefined = channels(entry.rotation);
       const scale: number[] | undefined = channels(entry.scale);

@@ -7,6 +7,8 @@ import type {
   IAutoMovieSubjectContribution,
   IAutoMovieValidation,
 } from "@automovie/interface";
+
+import { validateBuiltEnvironment } from "../built-environment-validation/validateBuiltEnvironment";
 import {
   environmentWorldMatrices,
 } from "../built-operation/environmentWorldMatrices";
@@ -16,16 +18,13 @@ import type {
   ILowerBuiltEnvironmentWorld,
 } from "./ILowerBuiltEnvironmentWorld";
 import { stageSpaces } from "./stageSpaces";
-import { validateBuiltEnvironment } from "../built-environment-validation/validateBuiltEnvironment";
 
 export function lowerBuiltEnvironment(
   environment: IAutoMovieBuiltEnvironment,
 ): IAutoMovieSubjectContribution {
-  const validated: IAutoMovieValidation = validateBuiltEnvironment(
-    {
-      environment,
-    },
-  );
+  const validated: IAutoMovieValidation = validateBuiltEnvironment({
+    environment,
+  });
   if (validated.success === false) {
     const first: IAutoMovieConstraintViolation = validated.violations[0]!;
     throw new Error(

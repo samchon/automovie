@@ -2,8 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { IToolWork } from "./IToolWork";
 import { TOOL_SLOPES } from "./TOOL_SLOPES";
-import type { IToolPoseChoice } from "./use-tool-pose/IToolPoseChoice";
 import type { ISawPoseChoice } from "./use-tool-pose/ISawPoseChoice";
+import type { IToolPoseChoice } from "./use-tool-pose/IToolPoseChoice";
 import type { IToolPoseInput } from "./use-tool-pose/IToolPoseInput";
 
 /**

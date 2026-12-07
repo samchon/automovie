@@ -7,12 +7,12 @@ import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQua
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedRest } from "../../animals/AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { posedQuadrupedBarrel } from "../../internal/quadruped-anatomy/posedQuadrupedBarrel";
 import { ofQuadrupedCarriage } from "../../internal/quadruped-placement/ofQuadrupedCarriage";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IArchetypeCaptureInstant } from "./capture-subjects/IArchetypeCaptureInstant";
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import type { IArchetypeCaptureInstant } from "./capture-subjects/IArchetypeCaptureInstant";
 
 /**
  * Draw canonical dog and saddle-horse authored rest cycles.

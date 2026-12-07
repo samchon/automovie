@@ -6,15 +6,15 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
 } from "@automovie/interface";
 
+import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
+import { settleHumanLegAngle } from "../action-preparation/settleHumanLegAngle";
 import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
 import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
 import type { IHumanLegKey } from "./IHumanLegKey";
 import type { IHumanLegKeys } from "./IHumanLegKeys";
-import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
-import { prepareHumanCurve } from "./prepareHumanCurve";
-import { settleHumanLegAngle } from "../action-preparation/settleHumanLegAngle";
 import type { IHumanLegPlacement } from "./prepare-human-leg-track/IHumanLegPlacement";
 import { preparePlacementSwivel } from "./prepare-human-leg-track/preparePlacementSwivel";
+import { prepareHumanCurve } from "./prepareHumanCurve";
 
 /**
  * Prepare a leg to close on its ankle in the world or a live support frame.

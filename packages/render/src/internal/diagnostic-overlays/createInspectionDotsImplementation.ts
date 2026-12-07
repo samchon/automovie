@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
+import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
 
 /**
  * Make the points object inspection marks draw their places with: one

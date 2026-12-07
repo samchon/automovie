@@ -1,11 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedContact, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportContactSurface as ISurface } from "./IPrepareHumanKeyedSupportContactSurface";
-import { prepareHumanKeyedSupportContactSurface as surface } from "./prepareHumanKeyedSupportContactSurface";
 import { prepareHumanKeyedSupportContactOwner as owner } from "./prepareHumanKeyedSupportContactOwner";
 import { prepareHumanKeyedSupportContactParameter as parameter } from "./prepareHumanKeyedSupportContactParameter";
+import { prepareHumanKeyedSupportContactSurface as surface } from "./prepareHumanKeyedSupportContactSurface";
 
 /** Bind an authored contact to the body's canonical region or sole socket. */
 export function prepareHumanKeyedSupportContact<Instant extends string>(

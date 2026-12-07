@@ -1,9 +1,10 @@
-import { createQuadraticConstraintBasis } from "./createQuadraticConstraintBasis";
 import {
   type IAutoMovieQuadraticConstraintBasis,
   type IAutoMovieQuadraticRow,
   type IAutoMovieQuadraticWorkingSetStep,
 } from "@automovie/interface";
+
+import { createQuadraticConstraintBasis } from "./createQuadraticConstraintBasis";
 
 /**
  * Minimize the diagonal PSD objective on an independent working space.
@@ -25,12 +26,7 @@ export function solveQuadraticWorkingSetStep(
   preceding: readonly number[],
 ): IAutoMovieQuadraticWorkingSetStep {
   const basis: IAutoMovieQuadraticConstraintBasis =
-    createQuadraticConstraintBasis(
-      rows,
-      bounds,
-      free,
-      diagonal.length,
-    );
+    createQuadraticConstraintBasis(rows, bounds, free, diagonal.length);
   const result: IAutoMovieQuadraticWorkingSetStep = {
     primal: null,
     origin: null,

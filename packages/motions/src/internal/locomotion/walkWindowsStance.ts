@@ -1,8 +1,12 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanWalkSteps } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanWalkSteps,
+} from "@automovie/interface";
 
 import { WALK_WINDOWS_STEP } from "./WALK_WINDOWS_STEP";
-import { walkReachFootPivot } from "./walkReachFootPivot";
 import type { WalkWindowsReadStance as ReadStance } from "./WalkWindowsReadStance";
+import { walkReachFootPivot } from "./walkReachFootPivot";
 
 /**
  * Prepare a foot's stances. Returns the reader of one stance's windows: a

@@ -6,11 +6,11 @@ import type {
 
 import { AutoMovieEngineViewAxis } from "../../geometry/AutoMovieEngineViewAxis";
 import { AutoMovieEngineViewParallelAxis } from "../../geometry/AutoMovieEngineViewParallelAxis";
+import { rollViewAxis } from "../view-loft-inputs/rollViewAxis";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { constructionViewsKnots } from "./constructionViewsKnots";
 import { pointConstructionViews } from "./pointConstructionViews";
 import { vectorConstructionViews } from "./vectorConstructionViews";
-import { rollViewAxis } from "../view-loft-inputs/rollViewAxis";
 
 export function frameConstructionViews(
   axis: IAutoMovieConstructionAxis,

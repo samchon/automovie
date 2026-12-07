@@ -1,4 +1,14 @@
-import type { IAutoMovieLoftContract, IAutoMovieResult, IAutoMovieSolidAtlas, IAutoMovieSolidBlendChain, IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IAutoMovieSolidJoin, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieLoftContract,
+  IAutoMovieResult,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidBlendChain,
+  IAutoMovieSolidBody,
+  IAutoMovieSolidClip,
+  IAutoMovieSolidCycle,
+  IAutoMovieSolidJoin,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { carrySolidBlendRail } from "../solid-blending/carrySolidBlendRail";
 import { raiseSolidBlendGuide } from "../solid-blending/raiseSolidBlendGuide";
@@ -110,7 +120,10 @@ export function solidBodyMergeMerge(
   const {
     atlas: host,
     index,
-  }: { atlas: IAutoMovieSolidAtlas; index: number[] } = solidBodyMergeAtlas(body, known);
+  }: { atlas: IAutoMovieSolidAtlas; index: number[] } = solidBodyMergeAtlas(
+    body,
+    known,
+  );
 
   /*
    * Existing merge/diff result before a new body face is appended.
@@ -131,11 +144,7 @@ export function solidBodyMergeMerge(
    */
   let join: IAutoMovieSolidJoin.IJoin = created.join;
   function prepareBand(join: IAutoMovieSolidJoin.IJoin) {
-    const blend = solidBlendChainOf(
-      input.name,
-      join,
-      input.count,
-    );
+    const blend = solidBlendChainOf(input.name, join, input.count);
     if (blend === null)
       return { contract: "rails", detail: "a column of the blend has no rail" };
     const blendSurface = solidChainSurface(blend.chain);
@@ -146,22 +155,13 @@ export function solidBodyMergeMerge(
       };
     const carried =
       input.kind === "merge" && blend.parameter === "arc"
-        ? carrySolidBlendRail(
-            blendSurface,
-            blend,
-            host.faces,
-            partSurface,
-          )
+        ? carrySolidBlendRail(blendSurface, blend, host.faces, partSurface)
         : null;
     const registered = carried?.surface ?? blendSurface;
     const guidedSurface =
       input.interiorGuide === undefined
         ? registered
-        : raiseSolidBlendGuide(
-            registered,
-            blend,
-            input.interiorGuide,
-          );
+        : raiseSolidBlendGuide(registered, blend, input.interiorGuide);
     if (guidedSurface === null)
       return {
         contract: "blend surface",
@@ -248,10 +248,7 @@ export function solidBodyMergeMerge(
   /*
    * Existing unique-name mesh owner, registered on first use.
    */
-  const partOwner: number = solidMeshWriteOwner(
-    body.mesh,
-    partSurface,
-  );
+  const partOwner: number = solidMeshWriteOwner(body.mesh, partSurface);
 
   /*
    * One evaluated part-rail vertex for each original column.

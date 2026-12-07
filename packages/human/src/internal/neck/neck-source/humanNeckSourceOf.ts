@@ -1,10 +1,15 @@
-import type { IAutoMovieHumanHeadInputs, IAutoMovieHumanHeadNeck, IAutoMovieHumanNeckPrior, IAutoMovieHumanNeckSource } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadInputs,
+  IAutoMovieHumanHeadNeck,
+  IAutoMovieHumanNeckPrior,
+  IAutoMovieHumanNeckSource,
+} from "@automovie/interface";
+
 import { HUMAN_NECK_PRIOR_PRIOR } from "../neck-prior/HUMAN_NECK_PRIOR_PRIOR";
 import { humanNeckSourceEven } from "./humanNeckSourceEven";
 import { humanNeckSourceMean } from "./humanNeckSourceMean";
 import { humanNeckSourcePerimeter } from "./humanNeckSourcePerimeter";
 import { humanNeckSourcePoint } from "./humanNeckSourcePoint";
-
 
 /**
  * Resolve world inputs into their one calibration-space source definition.
@@ -69,8 +74,14 @@ export function humanNeckSourceOf(
       },
     );
   const top: IAutoMovieHumanNeckSource.IRow = rows[last]!;
-  const priorPosterior: [number, number, number] = humanNeckSourcePoint(top, Math.PI);
-  const previous: [number, number, number] = humanNeckSourcePoint(rows[last - 1]!, Math.PI);
+  const priorPosterior: [number, number, number] = humanNeckSourcePoint(
+    top,
+    Math.PI,
+  );
+  const previous: [number, number, number] = humanNeckSourcePoint(
+    rows[last - 1]!,
+    Math.PI,
+  );
   const dy: number = priorPosterior[1] - previous[1];
   if (dy === 0 || Math.abs(dy) === Infinity)
     throw new Error(
@@ -86,7 +97,10 @@ export function humanNeckSourceOf(
   // posterior secant are evaluated in the unchanged local prior frame.
   for (const row of rows) row.origin[0] += translationX;
   const centre: [number, number, number] = humanNeckSourceMean(top);
-  const posterior: [number, number, number] = humanNeckSourcePoint(top, Math.PI);
+  const posterior: [number, number, number] = humanNeckSourcePoint(
+    top,
+    Math.PI,
+  );
   const registration: NonNullable<IAutoMovieHumanHeadNeck["registration"]> = {
     priorCervicaleX: priorPosterior[0],
     cervicaleX,

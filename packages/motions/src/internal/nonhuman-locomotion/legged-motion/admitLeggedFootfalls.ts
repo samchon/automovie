@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
+
 import { refuseLeggedPosture } from "../refuseLeggedPosture";
 
 /**

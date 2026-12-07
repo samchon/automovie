@@ -1,6 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight } from "@automovie/interface";
-import { prepareHumanFlightFeetFirstImmersion } from "../airborne-motion/prepareHumanFlightFeetFirstImmersion";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+} from "@automovie/interface";
 
+import { prepareHumanFlightFeetFirstImmersion } from "../airborne-motion/prepareHumanFlightFeetFirstImmersion";
 import { waterEntrySupport } from "./waterEntrySupport";
 
 /**

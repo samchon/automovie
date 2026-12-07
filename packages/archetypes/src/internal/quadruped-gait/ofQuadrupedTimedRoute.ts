@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IQuadrupedRideClockHold } from "../quadruped-placement/IQuadrupedRideClockHold";
 import { planArchetypeTrajectoryLegs } from "../trajectory/planArchetypeTrajectoryLegs";
 import type { IQuadrupedTimedCuesCued } from "./IQuadrupedTimedCuesCued";
@@ -31,7 +31,11 @@ export function ofQuadrupedTimedRoute(
 ): IQuadrupedTimedRouteRoute {
   // The ride's fixed gait names every leg that names none, so each leg states whether its gait is requested or chosen by speed.
   if (gait !== undefined) {
-    const named: IQuadrupedTimedRouteRoute = ofQuadrupedTimedRoute(species, route, withers);
+    const named: IQuadrupedTimedRouteRoute = ofQuadrupedTimedRoute(
+      species,
+      route,
+      withers,
+    );
     return {
       ...named,
       trajectory: {

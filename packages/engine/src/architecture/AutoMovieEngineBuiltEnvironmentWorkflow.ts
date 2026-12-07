@@ -14,6 +14,7 @@ import type {
   IAutoMovieSubjectContribution,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import {
   requireConnector as requireConnectorImplementation,
 } from "../internal/built-connector/requireConnector";

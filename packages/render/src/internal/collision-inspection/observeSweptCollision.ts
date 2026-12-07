@@ -1,8 +1,12 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
-import type { IAutoMovieSceneCollision, IAutoMovieSweptCapsuleCollision } from "@automovie/interface";
-import { createCollisionFinding } from "./createCollisionFinding";
+import type {
+  IAutoMovieSceneCollision,
+  IAutoMovieSweptCapsuleCollision,
+} from "@automovie/interface";
+
 import type { IObserveSweptCollisionProps } from "./IObserveSweptCollisionProps";
 import { cellAllowance } from "./cellAllowance";
+import { createCollisionFinding } from "./createCollisionFinding";
 
 /**
  * Check a layer's source-certified motion cells between placed frames.

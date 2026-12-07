@@ -1,10 +1,9 @@
 import { AutoMovieEngineEllipticFunctions } from "../../math/AutoMovieEngineEllipticFunctions";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-
 import type { ICoursePhase } from "./ICoursePhase";
-import { resolveSwingEndpointPhase } from "./resolveSwingEndpointPhase";
 import type { ICourseSample } from "./ICourseSample";
 import { preparePendulumFrame } from "./preparePendulumFrame";
+import { resolveSwingEndpointPhase } from "./resolveSwingEndpointPhase";
 
 /**
  * Prepare a symmetric pendulum arc from its endpoint speed and angle.

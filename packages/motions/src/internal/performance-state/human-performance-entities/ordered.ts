@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
@@ -13,7 +18,9 @@ export function ordered(
   entities: readonly Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">[],
 ): readonly number[] {
   const placed: ReadonlySet<string> = new Set(
-    input.performers.map((p: Pick<IAutoMovieMotionHumanPerformer, "subject">): string => p.subject),
+    input.performers.map(
+      (p: Pick<IAutoMovieMotionHumanPerformer, "subject">): string => p.subject,
+    ),
   );
   const performers: readonly string[] = [...placed];
   const taken: ReadonlySet<string> = new Set([

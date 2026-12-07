@@ -1,10 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type { IPlannedWalk } from "../walk-footprints/IPlannedWalk";
 import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 
 /**
  * Places a prepared walk in its locomotion window over the entered pose.

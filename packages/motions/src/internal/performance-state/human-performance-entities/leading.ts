@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformer } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformer,
+} from "@automovie/interface";
 
 /**
  * Whether a performer leads each entity: whether it reads a performer, or an

@@ -1,10 +1,10 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
 import type { PrepareHumanAdaptiveKnotsTolerance } from "../../posture-curves/PrepareHumanAdaptiveKnotsTolerance";
 import { prepareHumanAdaptiveKnots } from "../../posture-curves/prepareHumanAdaptiveKnots";
-
 import { FINEST } from "./FINEST";
 
 /**

@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
-import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
-import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
-import { isMaterial } from "../three-kinds/isMaterial";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+import { isMaterial } from "../three-kinds/isMaterial";
+import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { holdOutGraphicsMaterial } from "./holdOutGraphicsMaterial";
 
 /**

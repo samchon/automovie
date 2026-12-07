@@ -1,7 +1,13 @@
-import type { IAutoMovieSolveAirborneTakeoff, IAutoMovieQuaternion, IAutoMovieMotionInterval, IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieMotionInterval,
+  IAutoMovieQuaternion,
+  IAutoMovieSolveAirborneTakeoff,
+} from "@automovie/interface";
+
+import { airborneTakeoffPrepareAngles } from "../internal/motion-airborne-takeoff/airborneTakeoffPrepareAngles";
 import { airborneTakeoffPrepareQuadrature } from "../internal/motion-airborne-takeoff/airborneTakeoffPrepareQuadrature";
 import { airborneTakeoffPrepareSolve } from "../internal/motion-airborne-takeoff/airborneTakeoffPrepareSolve";
-import { airborneTakeoffPrepareAngles } from "../internal/motion-airborne-takeoff/airborneTakeoffPrepareAngles";
 import { airborneTakeoffPrepareUnwrapped } from "../internal/motion-airborne-takeoff/airborneTakeoffPrepareUnwrapped";
 
 /** Public take-off solving operations for Engine Motion. */

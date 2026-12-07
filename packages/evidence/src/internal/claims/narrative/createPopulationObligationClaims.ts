@@ -3,15 +3,15 @@ import type {
   IEvidenceMarkdownReference,
 } from "@wrtnlabs/evidence";
 
-import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
 import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
-import { constructionStage } from "../../manuscript/constructionStage";
+import { hasStoryContract } from "../../contracts/hasStoryContract";
 import { createLocalContractReference } from "../../contracts/references/createLocalContractReference";
 import { createSharedReference } from "../../contracts/references/createSharedReference";
 import { layerFiles } from "../../contracts/references/layerFiles";
+import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
 import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
+import { constructionStage } from "../../manuscript/constructionStage";
 import { createUnitFiles } from "../../manuscript/createUnitFiles";
-import { hasStoryContract } from "../../contracts/hasStoryContract";
 
 /**
  * Creates the population obligation claims for a complete layer.

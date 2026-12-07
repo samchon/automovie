@@ -45,7 +45,9 @@ export function solidCycleRead(
     const a: [number, number] = cycle.chart[k]!;
     const raw: [number, number] = cycle.chart[(k + 1) % n]!;
     const b: [number, number, number] =
-      prepared === undefined ? solidCycleWindingEnd(a, raw, p) : prepared.ends![k]!;
+      prepared === undefined
+        ? solidCycleWindingEnd(a, raw, p)
+        : prepared.ends![k]!;
     const turn: number = b[2];
     const end: number = b[1] + turn * p;
     const reference: number = (a[1] + end) / 2;

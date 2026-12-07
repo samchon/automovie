@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
+import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
 
 /**

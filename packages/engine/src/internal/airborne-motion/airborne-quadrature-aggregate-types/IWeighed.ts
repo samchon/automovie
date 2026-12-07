@@ -4,7 +4,9 @@ import type { IPlace as IAirborneQuadratureAggregateTypesPlace } from "./IPlace"
 /**
  * A tree under one set of weights.
  */
-export interface IWeighed<Panel extends IAirborneQuadratureAggregateTypesPanel> {
+export interface IWeighed<
+  Panel extends IAirborneQuadratureAggregateTypesPanel,
+> {
   /**
    * Enclose the sum of weighted panel measures and the caller-measured
    * additional aggregation roundoff, all in the same output unit.

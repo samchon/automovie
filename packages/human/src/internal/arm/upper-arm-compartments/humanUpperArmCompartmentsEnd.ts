@@ -1,8 +1,11 @@
-import type { IAutoMovieHumanArmPiece, IAutoMovieHumanArmSpanEnd } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmPiece,
+  IAutoMovieHumanArmSpanEnd,
+} from "@automovie/interface";
+
+import { humanArmRowsRow } from "../arm-rows/humanArmRowsRow";
 import { HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR } from "./HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR";
 import { HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR_GIRTH } from "./HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR_GIRTH";
-import { humanArmRowsRow } from "../arm-rows/humanArmRowsRow";
-
 
 /**
  * The row and girth knot at the supracondylar ridge, which this span owns and
@@ -19,6 +22,9 @@ export function humanUpperArmCompartmentsEnd(
 
   return {
     row: humanArmRowsRow("ridge", s),
-    knot: [s, HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR_GIRTH * inputs.tapes.elbow],
+    knot: [
+      s,
+      HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR_GIRTH * inputs.tapes.elbow,
+    ],
   };
 }

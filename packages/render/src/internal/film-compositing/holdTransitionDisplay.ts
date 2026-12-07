@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { copyDisplayToTexture } from "./copyDisplayToTexture";
 import type { ITransitionDisplays } from "./ITransitionDisplays";
+import { copyDisplayToTexture } from "./copyDisplayToTexture";
 
 /**
  * Copy the canvas picture the last draw left into `slot`.

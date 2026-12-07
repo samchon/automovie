@@ -4,16 +4,17 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
+import { WALK_REACH_TWIST } from "../locomotion/WALK_REACH_TWIST";
+import { WALK_FOOT_STIFF_PUSH } from "../walk-foot-contacts/WALK_FOOT_STIFF_PUSH";
 import type { IWalkStepFootReach } from "./IWalkStepFootReach";
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
-import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
-import { WALK_FOOT_STIFF_PUSH } from "../walk-foot-contacts/WALK_FOOT_STIFF_PUSH";
-import { WALK_REACH_TWIST } from "../locomotion/WALK_REACH_TWIST";
 import { WALK_STEP_FOOT_TURNED_SHARE } from "./WALK_STEP_FOOT_TURNED_SHARE";
-import { preparePitch } from "./walk-step-foot-pushed/preparePitch";
 import type { IFootprints } from "./walk-step-foot-pushed/IFootprints";
 import type { ILeaving } from "./walk-step-foot-pushed/ILeaving";
 import { prepareFootprints } from "./walk-step-foot-pushed/prepareFootprints";
+import { preparePitch } from "./walk-step-foot-pushed/preparePitch";
 
 /**
  * Set each footfall's push-off: a foot turned from the pelvis at its toe-off

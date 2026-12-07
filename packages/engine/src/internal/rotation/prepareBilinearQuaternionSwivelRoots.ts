@@ -1,7 +1,7 @@
 import { wrapDegrees } from "../scalar-arithmetic/scalarArithmetic/wrapDegrees";
-import { RAD2DEG } from "./quaternion/RAD2DEG";
 import { prepareBilinearSwivelAdjugate } from "./prepareBilinearSwivelAdjugate";
 import { prepareBilinearSwivelRankSign } from "./prepareBilinearSwivelRankSign";
+import { RAD2DEG } from "./quaternion/RAD2DEG";
 
 /**
  * Prepare the isolated swivels proposed where a quaternion circle has two-axis
@@ -107,12 +107,8 @@ export function prepareBilinearQuaternionSwivelRoots(
 
     const phase: number = Math.atan2(W, V);
     const offset: number = Math.acos(-U / radius);
-    const first: number = wrapDegrees(
-      (phase - offset) * RAD2DEG,
-    );
-    const second: number = wrapDegrees(
-      (phase + offset) * RAD2DEG,
-    );
+    const first: number = wrapDegrees((phase - offset) * RAD2DEG);
+    const second: number = wrapDegrees((phase + offset) * RAD2DEG);
     return first === second ? [first] : [first, second];
   };
 }

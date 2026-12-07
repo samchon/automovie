@@ -1,4 +1,3 @@
-
 /**
  * Discard a point projection only when its original directed sum cannot win.
  *

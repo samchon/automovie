@@ -1,4 +1,5 @@
 import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 

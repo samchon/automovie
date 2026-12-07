@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
+
 import "../../../generation/AutoMovieHumanF1NativeSites";
 import { HUMAN_F1_CALIBRATION_SITES } from "../f1-native-calibration-data/HUMAN_F1_CALIBRATION_SITES";
-
 
 /**
  * The leg's caliper sites on its path, mm, from the site owner: knee joint

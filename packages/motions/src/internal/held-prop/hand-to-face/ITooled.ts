@@ -1,6 +1,9 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidRegion } from "@automovie/interface";
-import { prepareHandToFaceRegion } from "../../face-gestures/prepareHandToFaceRegion";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
+} from "@automovie/interface";
 
+import { prepareHandToFaceRegion } from "../../face-gestures/prepareHandToFaceRegion";
 import type { IGrasped } from "./IGrasped";
 
 /**

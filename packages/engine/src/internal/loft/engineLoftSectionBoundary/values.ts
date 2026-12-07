@@ -1,6 +1,11 @@
-import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftViewRead, IAutoMovieResult, IAutoMovieViewSectionField } from "@automovie/interface";
-import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
+import type {
+  IAutoMovieLoftSectionBoundary,
+  IAutoMovieLoftViewRead,
+  IAutoMovieResult,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
 
+import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { admit } from "./admit";
 
 /** Read a bridge's interpolated station values, returning endpoints exactly. */
@@ -15,11 +20,7 @@ export function values(
     IAutoMovieLoftSectionBoundary.IEnd,
   ] = bridge.ends;
   const endpoint: IAutoMovieLoftViewRead.IJets | null =
-    station === a.station
-      ? a.inputs
-      : station === b.station
-        ? b.inputs
-        : null;
+    station === a.station ? a.inputs : station === b.station ? b.inputs : null;
   if (endpoint !== null)
     return {
       success: true,

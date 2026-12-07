@@ -1,4 +1,5 @@
 import { AutoMovieEngineConstructionViews } from "@automovie/engine";
+
 import { humanConstructionViewPoint } from "../../construction/construction-view/humanConstructionViewPoint";
 
 /**
@@ -23,9 +24,7 @@ export function humanBendArcHalf(
 ): number {
   const points: [number, number, number][] = [before, joint, after].map(
     (point: readonly number[]): [number, number, number] =>
-      AutoMovieEngineConstructionViews.point(
-        humanConstructionViewPoint(point),
-      ),
+      AutoMovieEngineConstructionViews.point(humanConstructionViewPoint(point)),
   );
   const first: number[] = points[1]!.map(
     (value: number, index: number): number => value - points[0]![index]!,

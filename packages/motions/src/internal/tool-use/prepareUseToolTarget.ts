@@ -37,9 +37,7 @@ export function prepareUseToolTarget(
   const solved: IAutoMovieVector3[] = Array.from(
     { length: KNOTS },
     (_: unknown, j: number): IAutoMovieVector3 => {
-      const at: ReturnType<IToolTargetInput["cycle"]> = cycle(
-        j / KNOTS,
-      );
+      const at: ReturnType<IToolTargetInput["cycle"]> = cycle(j / KNOTS);
       return bend(at, j === 0);
     },
   );
@@ -53,11 +51,7 @@ export function prepareUseToolTarget(
     p.z,
   ]);
   const bendAt: (ratio: number) => IAutoMovieVector3 =
-    prepareTrajectory(
-      x,
-      humanMinimumJerkSplineCyclic(times, x, 1),
-      h,
-    );
+    prepareTrajectory(x, humanMinimumJerkSplineCyclic(times, x, 1), h);
 
   // The edge holds the half phase, a knot.
   const held: IAutoMovieVector3 = solved[KNOTS / 2]!;

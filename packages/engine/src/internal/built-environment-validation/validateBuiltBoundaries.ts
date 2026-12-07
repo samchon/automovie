@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
-import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
-import { outlineIsClosed } from "../built-outline/outlineIsClosed";
 import { appendRegionDefects } from "../built-outline/appendRegionDefects";
+import { outlineIsClosed } from "../built-outline/outlineIsClosed";
+import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
 
 export function validateBuiltBoundaries(
   environment: IAutoMovieBuiltEnvironment,

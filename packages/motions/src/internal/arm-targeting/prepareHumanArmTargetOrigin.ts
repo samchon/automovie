@@ -10,9 +10,10 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
+
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
-import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /**
  * Prepare where a hand surface is on a pose, as an origin the hand leaves from

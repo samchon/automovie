@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
-import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
+
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 
 /**
  * A foot's goal with its heel raised about its toes' joint.

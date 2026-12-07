@@ -1,13 +1,21 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanHeld, IAutoMovieAffordance, AutoMovieHumanDigit, IAutoMovieHumanDigitGoal } from "@automovie/interface";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHeldDigits } from "../held-prop/prepareHeldDigits";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieHumanDigit,
+  IAutoMovieAffordance,
+  IAutoMovieHumanDigitGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
-import { digitTracks } from "./digitTracks";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { prepareHeldDigits } from "../held-prop/prepareHeldDigits";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { IDigitKey } from "./IDigitKey";
+import { digitTracks } from "./digitTracks";
 
 /**
  * Drives the hinge or slider of a held prop with the pad of one digit. Use it

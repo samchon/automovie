@@ -1,4 +1,3 @@
-
 import type { IOverheadSweep } from "./IOverheadSweep";
 
 /** The `sweeps` of `IOverheadHandGap`. */

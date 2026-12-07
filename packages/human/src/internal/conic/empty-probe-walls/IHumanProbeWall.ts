@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieViewAxis, IAutoMovieViewChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieViewAxis,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
 /** Geometry prepared from one family declaration for its gap probes. */
 export interface IHumanProbeWall {

@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
 
 /**
  * Type text on a keyboard prop with the index fingertips.

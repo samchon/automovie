@@ -11,5 +11,12 @@ export function humanBodyRootsZip(
   outerCharts: readonly [number, number][],
   period?: number,
 ): void {
-  return humanBodyRootsSeam(mesh, inner, innerCharts, outer, outerCharts, period);
+  return humanBodyRootsSeam(
+    mesh,
+    inner,
+    innerCharts,
+    outer,
+    outerCharts,
+    period,
+  );
 }

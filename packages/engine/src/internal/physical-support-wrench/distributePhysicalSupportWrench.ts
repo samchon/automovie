@@ -5,9 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type {
-  IDistributePhysicalSupportWrenchForce,
-} from "./IDistributePhysicalSupportWrenchForce";
+import { solveQuadraticProgram } from "../quadratic-program/quadraticProgram";
 import {
   add,
   cross,
@@ -15,7 +13,9 @@ import {
   scale as scaleVector3,
   subtract,
 } from "../vectors/vector3";
-import { solveQuadraticProgram } from "../quadratic-program/quadraticProgram";
+import type {
+  IDistributePhysicalSupportWrenchForce,
+} from "./IDistributePhysicalSupportWrenchForce";
 
 export function distributePhysicalSupportWrench(
   input: IAutoMovieDistributePhysicalSupportWrench.IInput,
@@ -49,10 +49,7 @@ export function distributePhysicalSupportWrench(
     (point: (typeof input.points)[number]): IAutoMovieVector3 =>
       subtract(point.point, input.origin),
   );
-  const length: number = Math.max(
-    Number.EPSILON,
-    ...levers.map(lengthVector3),
-  );
+  const length: number = Math.max(Number.EPSILON, ...levers.map(lengthVector3));
   const scale: number = Math.max(
     1,
     lengthVector3(input.force),

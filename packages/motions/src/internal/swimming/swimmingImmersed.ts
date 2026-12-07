@@ -1,5 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSwimImmersed, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring } from "../../authoring/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSwimImmersed,
+} from "@automovie/interface";
+
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
 import { AutoMovieMotionHumanWater } from "../../perform/AutoMovieMotionHumanWater";
 
 /**

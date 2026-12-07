@@ -3,6 +3,7 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   builtSpaceContainsPoint,
 } from "../built-space-volume/builtSpaceContainsPoint";
@@ -29,7 +30,5 @@ export function readingAnchor(
         (bounds.max.y - bounds.min.y) / 2,
       ),
   };
-  return builtSpaceContainsPoint(space, eye)
-    ? eye
-    : interior;
+  return builtSpaceContainsPoint(space, eye) ? eye : interior;
 }

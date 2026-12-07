@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanTouchEffector, IAutoMovieMotionHumanTouchEffectorDirectionChoice } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieMotionHumanTouchEffectorDirectionChoice,
+} from "@automovie/interface";
 
 /**
  * The tagged choice of a direction. An axis name is the axis shorthand and

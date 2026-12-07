@@ -19,33 +19,33 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanLimbKey } from "./IHumanLimbKey";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { orderHumanTracks } from "../part-composition/orderHumanTracks";
-import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import {
-  prepareHumanStopScalarCurve,
-} from "./prepareHumanStopScalarCurve";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareSolveHumanPinch } from "../collider-placement/prepareSolveHumanPinch";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "../fastening/prepare-human-hand-turning-button/IHumanTurningButton";
-import { prepare as prepareHumanHandTurningButtonPrepare } from "../fastening/prepare-human-hand-turning-button/prepare";
 import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeometry } from "../fastening/prepare-human-fasten-geometry/IHumanFastenGeometry";
 import { prepare as prepareHumanFastenGeometryPrepare } from "../fastening/prepare-human-fasten-geometry/prepare";
+import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "../fastening/prepare-human-hand-turning-button/IHumanTurningButton";
+import { prepare as prepareHumanHandTurningButtonPrepare } from "../fastening/prepare-human-hand-turning-button/prepare";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { orderHumanTracks } from "../part-composition/orderHumanTracks";
 import { ZERO } from "../reference-frames/ZERO";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { COMMAND } from "./prepare-human-hand-fasten/COMMAND";
-import { turningStroke } from "./prepare-human-hand-fasten/turningStroke";
-import { pinchWrist } from "./prepare-human-hand-fasten/pinchWrist";
 import { digitTracks } from "./prepare-human-hand-fasten/digitTracks";
-import { steady } from "./prepare-human-hand-fasten/steady";
+import { pinchWrist } from "./prepare-human-hand-fasten/pinchWrist";
 import { reachable } from "./prepare-human-hand-fasten/reachable";
+import { steady } from "./prepare-human-hand-fasten/steady";
+import { turningStroke } from "./prepare-human-hand-fasten/turningStroke";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import {
+  prepareHumanStopScalarCurve,
+} from "./prepareHumanStopScalarCurve";
 
 /** Prepare a rigid pinch, its Cartesian stroke and the matching slider drive. */
 export function prepareHumanHandFasten<Instant extends string>(

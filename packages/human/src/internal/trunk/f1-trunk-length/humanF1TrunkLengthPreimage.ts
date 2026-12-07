@@ -1,7 +1,6 @@
 import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
-import { HUMAN_F1_TRUNK_LENGTH_END } from "./HUMAN_F1_TRUNK_LENGTH_END";
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
-
+import { HUMAN_F1_TRUNK_LENGTH_END } from "./HUMAN_F1_TRUNK_LENGTH_END";
 
 /**
  * The material station a person's trunk station comes from: the map's

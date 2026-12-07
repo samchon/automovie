@@ -1,4 +1,7 @@
-import { type IAutoMovieAdmitContourEvents64, type IAutoMovieContourLoft64 } from "@automovie/interface";
+import {
+  type IAutoMovieAdmitContourEvents64,
+  type IAutoMovieContourLoft64,
+} from "@automovie/interface";
 
 /**
  * Admit saved contour event addresses, quarantining defective declarations.

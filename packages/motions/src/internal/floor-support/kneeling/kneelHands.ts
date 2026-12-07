@@ -1,20 +1,21 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanPrimitive,
+} from "@automovie/interface";
+
+import {
+  prepareHumanArmAnglesAngles,
+} from "../../arm-placement/prepareHumanArmAnglesAngles";
+import {
+  humanArmPlannedTogether,
+} from "../../arm-pose-planning/humanArmPlannedTogether";
+import { prepareBendFloorHand } from "../../bend-lowering/prepareBendFloorHand";
+import { braceOnThigh } from "../bracing/braceOnThigh";
 import type { IKneelHandScope } from "./IKneelHandScope";
 import type { IKneelHands } from "./IKneelHands";
 import type { IKneelPhase } from "./IKneelPhase";
 import { prepareMotionClock } from "./prepareMotionClock";
-import type {
-  IAutoMovieMotionHumanArmPlanned,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanPrimitive,
-} from "@automovie/interface";
-import {
-  humanArmPlannedTogether,
-} from "../../arm-pose-planning/humanArmPlannedTogether";
-import { braceOnThigh } from "../bracing/braceOnThigh";
-import {
-  prepareHumanArmAnglesAngles,
-} from "../../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareBendFloorHand } from "../../bend-lowering/prepareBendFloorHand";
 
 /**
  * A kneel's hands (`kneel.plan`): onto the thighs while the hips lower and off

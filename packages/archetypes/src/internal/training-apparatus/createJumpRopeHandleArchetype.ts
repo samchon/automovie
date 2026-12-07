@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
-
 import type { IJumpRopeHandle } from "./IJumpRopeHandle";
 import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
 import { JUMP_ROPE_HANDLES } from "./JUMP_ROPE_HANDLES";
@@ -26,7 +26,11 @@ export function createJumpRopeHandleArchetype(
       seed,
       params,
     );
-  const handle: IJumpRopeHandle = draw.model("handle", params.handle, JUMP_ROPE_HANDLES);
+  const handle: IJumpRopeHandle = draw.model(
+    "handle",
+    params.handle,
+    JUMP_ROPE_HANDLES,
+  );
   const length: number = handle.figures.handleLength;
   const { gripDiameter } = draw.dimensions({
     gripDiameter: JUMP_ROPE_BANDS.gripDiameter,

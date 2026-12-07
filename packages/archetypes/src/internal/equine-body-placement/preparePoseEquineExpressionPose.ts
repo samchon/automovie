@@ -2,30 +2,30 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
-import { copyApplyQuadrupedCarrierPose } from "../quadruped-placement/copyApplyQuadrupedCarrierPose";
 import { betweenQuadrupedRigDelta } from "../quadruped-placement/betweenQuadrupedRigDelta";
+import { copyApplyQuadrupedCarrierPose } from "../quadruped-placement/copyApplyQuadrupedCarrierPose";
 import { moveQuadrupedRigDelta } from "../quadruped-placement/moveQuadrupedRigDelta";
-
-import type { IEquineExpressionPosePrepared } from "./IEquineExpressionPosePrepared";
+import { UP } from "../world-axes/UP";
+import { ZERO } from "../world-axes/ZERO";
+import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 import type { IEquineExpressionPoseChannels } from "./IEquineExpressionPoseChannels";
 import type { IEquineExpressionPosePart } from "./IEquineExpressionPosePart";
+import type { IEquineExpressionPosePrepared } from "./IEquineExpressionPosePrepared";
 import { aboutEquineExpressionPose } from "./aboutEquineExpressionPose";
 import { earEquineExpressionPose } from "./earEquineExpressionPose";
 import { startEquineExpressionPose } from "./startEquineExpressionPose";
-import { UP } from "../world-axes/UP";
-import { ZERO } from "../world-axes/ZERO";
 
 /**
  * Prepare the re-pose of one sample.

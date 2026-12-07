@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { preparePhysicalWorldJointTracking } from "../internal/physical-world-joint-tracking/preparePhysicalWorldJointTracking";
 import type { AutoMovieEnginePhysicalRootTracking } from "./AutoMovieEnginePhysicalRootTracking";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding } from "./IAutoMovieEnginePhysicalBinding";
-import { preparePhysicalWorldJointTracking } from "../internal/physical-world-joint-tracking/preparePhysicalWorldJointTracking";
 
 /** The joints' phase's inputs. */
 export namespace AutoMovieEnginePhysicalWorldJointTracking {

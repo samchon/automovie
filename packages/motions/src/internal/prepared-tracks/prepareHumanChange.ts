@@ -4,10 +4,10 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import type { IHumanChangeKey } from "./IHumanChangeKey";
-import { prepareHumanJointChange } from "./prepareHumanJointChange";
 import { prepareHumanLegChange } from "../action-preparation/prepareHumanLegChange";
 import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
+import type { IHumanChangeKey } from "./IHumanChangeKey";
+import { prepareHumanJointChange } from "./prepareHumanJointChange";
 
 /*
  * Additive layers store the difference from a reference, as in ozz-animation

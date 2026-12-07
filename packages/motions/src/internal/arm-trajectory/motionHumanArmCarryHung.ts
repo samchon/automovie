@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { HumanArmSwingEntered } from "./swing/HumanArmSwingEntered";
-import { prepareHumanArmSwing } from "./swing/prepareHumanArmSwing";
 import { prepareHumanArmCarryHungEntering } from "./prepareHumanArmCarryHungEntering";
 import { prepareHumanArmCarryHungRested } from "./prepareHumanArmCarryHungRested";
+import type { HumanArmSwingEntered } from "./swing/HumanArmSwingEntered";
+import { prepareHumanArmSwing } from "./swing/prepareHumanArmSwing";
 
 /**
  * A planned carry whose rest ends are the arm hanging where its span leaves and

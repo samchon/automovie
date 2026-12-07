@@ -1,14 +1,15 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+
 import type {
   IHumanCarriedGripGapsPlantedContact,
 } from "../../IHumanCarriedGripGapsPlantedContact";
-import type { Gaps } from "./Gaps";
-import {
-  prepareHumanCarriedCouplingPoseRegion,
-} from "../prepareHumanCarriedCouplingPoseRegion";
 import type {
   IHumanCarriedCouplingFitRead,
 } from "../IHumanCarriedCouplingFitRead";
+import {
+  prepareHumanCarriedCouplingPoseRegion,
+} from "../prepareHumanCarriedCouplingPoseRegion";
+import type { Gaps } from "./Gaps";
 
 /**
  * Prepare a planted contact's height past its own, above and below.

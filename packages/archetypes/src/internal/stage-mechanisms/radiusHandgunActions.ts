@@ -1,5 +1,5 @@
-import type { HandgunActionsDrawn } from "./HandgunActionsDrawn";
 import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
+import type { HandgunActionsDrawn } from "./HandgunActionsDrawn";
 
 /**
  * A revolver's sight radius where its maker gives none: from the rear sight's

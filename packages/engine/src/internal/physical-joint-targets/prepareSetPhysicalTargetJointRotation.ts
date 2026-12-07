@@ -3,13 +3,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { add, subtract } from "../vectors/vector3";
 import {
   inverse as inverseQuaternion,
   multiply,
   normalize,
   rotateVector,
 } from "../rotation/quaternion";
+import { add, subtract } from "../vectors/vector3";
 
 export function prepareSetPhysicalTargetJointRotation(
   joint: IAutoMoviePhysicalJoint,
@@ -36,24 +36,15 @@ export function prepareSetPhysicalTargetJointRotation(
     const inverse = inverseQuaternion(frame);
     const current: IAutoMovieRigidTransform["rotation"] = multiply(
       inverse,
-      multiply(
-        child.rotation,
-        joint.childFrame.rotation,
-      ),
+      multiply(child.rotation, joint.childFrame.rotation),
     );
     const rotation: IAutoMovieRigidTransform["rotation"] = multiply(
-      multiply(
-        multiply(frame, relative),
-        inverseQuaternion(current),
-      ),
+      multiply(multiply(frame, relative), inverseQuaternion(current)),
       inverse,
     );
     const pivot: IAutoMovieRigidTransform["position"] = add(
       parent.position,
-      rotateVector(
-        parent.rotation,
-        joint.parentFrame.position,
-      ),
+      rotateVector(parent.rotation, joint.parentFrame.position),
     );
     const turned: Record<string, IAutoMovieRigidTransform> = { ...targets };
     for (const bone of descendants) {

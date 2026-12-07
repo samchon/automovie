@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import type { ISupportInterval } from "../locomotion/ISupportInterval";
 import type { IKey } from "./IKey";
 

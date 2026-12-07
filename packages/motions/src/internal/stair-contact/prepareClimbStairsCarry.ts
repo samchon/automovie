@@ -1,15 +1,29 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEvaluation, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSupportCarry, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareStillStairsCarry } from "./prepareStillStairsCarry";
-import { prepareOf as humanSupportCarryPrepareOf } from "../carrier-support/human-support-carry/prepareOf";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEvaluation,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { blend as humanSupportCarryBlend } from "../carrier-support/human-support-carry/blend";
-import { carriedGoal } from "./prepare-climb-stairs-carry/carriedGoal";
-import { preparePassed } from "./prepare-climb-stairs-carry/preparePassed";
-import { prepareTurning } from "./prepare-climb-stairs-carry/prepareTurning";
+import { prepareOf as humanSupportCarryPrepareOf } from "../carrier-support/human-support-carry/prepareOf";
 import type { FootCarry } from "./prepare-climb-stairs-carry/FootCarry";
 import type { IBorne } from "./prepare-climb-stairs-carry/IBorne";
-import { prepareFootCarry } from "./prepare-climb-stairs-carry/prepareFootCarry";
+import { carriedGoal } from "./prepare-climb-stairs-carry/carriedGoal";
 import { footPlants } from "./prepare-climb-stairs-carry/footPlants";
+import { prepareFootCarry } from "./prepare-climb-stairs-carry/prepareFootCarry";
+import { preparePassed } from "./prepare-climb-stairs-carry/preparePassed";
+import { prepareTurning } from "./prepare-climb-stairs-carry/prepareTurning";
+import { prepareStillStairsCarry } from "./prepareStillStairsCarry";
 
 /**
  * A flight climbed onto a moving prop, carried footprint by footprint: the

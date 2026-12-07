@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionStride, IAutoMovieMotionGround } from "@automovie/interface";
+import type {
+  IAutoMovieMotionGround,
+  IAutoMovieMotionStride,
+} from "@automovie/interface";
 
+import type { IIndexed } from "./IIndexed";
 import { LEVEL } from "./LEVEL";
 import { prepareFoot } from "./prepareFoot";
-import type { IIndexed } from "./IIndexed";
 
 /**
  * Prepare one limb's swings between stances given as windows of film seconds, as

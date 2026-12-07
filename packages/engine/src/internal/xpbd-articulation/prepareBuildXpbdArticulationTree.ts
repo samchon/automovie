@@ -1,10 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { readXpbdArticulationState } from "./readXpbdArticulationState";
 import type { IBuildXpbdArticulationTreePreparedEdge } from "./IBuildXpbdArticulationTreePreparedEdge";
 import type { IBuildXpbdArticulationTreeVisit } from "./IBuildXpbdArticulationTreeVisit";
 import { prepareBuildXpbdArticulationTreeAxes } from "./prepareBuildXpbdArticulationTreeAxes";
+import { readXpbdArticulationState } from "./readXpbdArticulationState";
 
 /**
  * A tree's states and edges, depth-first from its root so every edge follows

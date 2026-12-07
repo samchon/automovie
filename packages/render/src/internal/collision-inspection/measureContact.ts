@@ -1,5 +1,10 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
-import type { IAutoMovieInspectionDiagnostics, IAutoMoviePlacedContact, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMoviePlacedContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IPlacedObligation } from "./IPlacedObligation";
 import { checked } from "./checked";
 

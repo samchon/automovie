@@ -1,21 +1,21 @@
 import type {
-  IAutoMovieRigidTransform,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
-import { readXpbdJointAnchor } from "./readXpbdJointAnchor";
-import { readXpbdJointAnchorArm } from "./readXpbdJointAnchorArm";
-import type { XpbdJointPlace } from "./XpbdJointPlace";
-import { addScaled as addScaledVector3 } from "../vectors/vector3/addScaled";
-import { add as addVector3 } from "../vectors/vector3/add";
+import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { normalize as normalizeQuaternion } from "../rotation/quaternion/normalize";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { addScaled as addScaledVector3 } from "../vectors/vector3/addScaled";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
-import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
+import type { XpbdJointPlace } from "./XpbdJointPlace";
+import { readXpbdJointAnchor } from "./readXpbdJointAnchor";
+import { readXpbdJointAnchorArm } from "./readXpbdJointAnchorArm";
 
 /**
  * Place a joint's child from its parent's present pose by the joint's model at
@@ -53,9 +53,7 @@ export function prepareXpbdJointPlace(
         before.relative,
       );
     } else {
-      const directions: IAutoMovieVector3[] = joint.directions(
-        before.relative,
-      );
+      const directions: IAutoMovieVector3[] = joint.directions(before.relative);
       let turn: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       changes.forEach((change: number, k: number): void => {
         turn = addScaledVector3(turn, directions[k]!, change);

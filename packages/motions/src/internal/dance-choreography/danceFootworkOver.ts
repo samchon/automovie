@@ -1,19 +1,19 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanDanceTrajectory,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDanceTrajectory,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineBoneIndex,
-} from "@automovie/engine";
 
-import type { IDanceFootworkFoot } from "./IDanceFootworkFoot";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { preparePelvisReachHeight } from "../foot-support/preparePelvisReachHeight";
+import type { IDanceFootworkFoot } from "./IDanceFootworkFoot";
 
 /**
  * A trajectory's hips set over its feet: the feet's midpoint on the floor plan at

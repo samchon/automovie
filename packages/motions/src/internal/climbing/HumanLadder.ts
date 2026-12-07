@@ -1,10 +1,21 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLadder, IAutoMovieMotionHumanPropReader, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanLadder,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { OfContext } from "./human-ladder/OfContext";
 import { RUNG } from "./human-ladder/RUNG";
 import { UPRIGHT as HUMAN_LADDER_UPRIGHT } from "./human-ladder/UPRIGHT";
-import type { OfContext } from "./human-ladder/OfContext";
 
 /**
  * The ladder a prop declares, where it stands at the action's start.

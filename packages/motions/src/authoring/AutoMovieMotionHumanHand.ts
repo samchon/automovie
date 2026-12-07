@@ -1,24 +1,34 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHandVoiced,
+  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanHandVoiced, IAutoMovieMotionHumanMeasureFailure, IAutoMovieQuaternion, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanHandFasten } from "../internal/prepared-tracks/prepareHumanHandFasten";
-import { prepareHumanHandSequence } from "../internal/gesture-vocabulary/phrases/prepareHumanHandSequence";
-import { prepareHumanHandVoice } from "../internal/prepared-tracks/prepareHumanHandVoice";
-import { prepareHumanSeparatingZip } from "../internal/fastening/prepareHumanSeparatingZip";
 import { prepare as humanTypingPassagePrepare } from "../internal/device-touch/human-typing-passage/prepare";
-import { handPrepareBlend } from "../internal/hand/handPrepareBlend";
-import { handType } from "../internal/hand/handType";
-import { handMeasureVoice } from "../internal/hand/handMeasureVoice";
-import { handMeasureType } from "../internal/hand/handMeasureType";
-import { handShape } from "../internal/hand/handShape";
-import { handClose } from "../internal/hand/handClose";
-import { handFacing } from "../internal/hand/handFacing";
-import { handPressFacing } from "../internal/hand/handPressFacing";
-import { handPreparePressWrist } from "../internal/hand/handPreparePressWrist";
-import { handPreparePressShape } from "../internal/hand/handPreparePressShape";
-import { handPress } from "../internal/hand/handPress";
-import { handDriveHeld } from "../internal/hand/handDriveHeld";
+import { prepareHumanSeparatingZip } from "../internal/fastening/prepareHumanSeparatingZip";
+import { prepareHumanHandSequence } from "../internal/gesture-vocabulary/phrases/prepareHumanHandSequence";
 import { handChord } from "../internal/hand/handChord";
+import { handClose } from "../internal/hand/handClose";
+import { handDriveHeld } from "../internal/hand/handDriveHeld";
+import { handFacing } from "../internal/hand/handFacing";
 import { handFingering } from "../internal/hand/handFingering";
+import { handMeasureType } from "../internal/hand/handMeasureType";
+import { handMeasureVoice } from "../internal/hand/handMeasureVoice";
+import { handPrepareBlend } from "../internal/hand/handPrepareBlend";
+import { handPreparePressShape } from "../internal/hand/handPreparePressShape";
+import { handPreparePressWrist } from "../internal/hand/handPreparePressWrist";
+import { handPress } from "../internal/hand/handPress";
+import { handPressFacing } from "../internal/hand/handPressFacing";
+import { handShape } from "../internal/hand/handShape";
+import { handType } from "../internal/hand/handType";
+import { prepareHumanHandFasten } from "../internal/prepared-tracks/prepareHumanHandFasten";
+import { prepareHumanHandVoice } from "../internal/prepared-tracks/prepareHumanHandVoice";
 
 /**
  * The hand's shapes and its digits: a named shape held over a window, the

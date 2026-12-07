@@ -7,16 +7,17 @@ import type {
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readHumanLayerAction } from "../performance-cues/readHumanLayerAction";
 import { findHumanAnchor } from "../action-placement";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
+import { readHumanLayerAction } from "../performance-cues/readHumanLayerAction";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
+import { createHumanLayerInstants } from "./createHumanLayerInstants";
 import { findHumanLayer } from "./findHumanLayer";
 import { prepareHumanRamp } from "./prepareHumanRamp";
-import { createHumanLayerInstants } from "./createHumanLayerInstants";
 import { readHumanPerformanceInstant } from "./readHumanPerformanceInstant";
-import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
-import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Place a layer and refuse overlap with held channels. A whole-film track

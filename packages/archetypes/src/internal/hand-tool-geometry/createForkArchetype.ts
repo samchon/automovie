@@ -1,16 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypeFork } from "../../props/AutoMovieArchetypeFork";
 import { HAND_TOOL_DRAW_TINES } from "./HAND_TOOL_DRAW_TINES";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-import { handleHandToolDraw } from "./handleHandToolDraw";
 import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
+import { handleHandToolDraw } from "./handleHandToolDraw";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
-
-import { AutoMovieArchetypeFork } from "../../props/AutoMovieArchetypeFork";
 
 /** Build a steel fork with its butt at Y zero and tines toward `+Y`. */
 export function createForkArchetype(
@@ -28,10 +25,10 @@ export function createForkArchetype(
     d,
   }: IHandToolDrawPrepareResult<"fork", AutoMovieArchetypeFork.Affordance> =
     prepareHandToolDraw<"fork", AutoMovieArchetypeFork.Affordance>(
-    "fork",
-    params,
-    seed,
-  );
+      "fork",
+      params,
+      seed,
+    );
   const length: number = d.length;
   const radius: number = d.gripDiameter / 2;
 

@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionEntityReader, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEntityReader,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
 import { HumanPerformancePlacePerformer } from "../../human-performance-reading/HumanPerformancePlacePerformer";
 import { prepareHumanPerformerReferenceReader } from "../../reference-frames/prepareHumanPerformerReferenceReader";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";

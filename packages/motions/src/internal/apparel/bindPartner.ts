@@ -11,8 +11,8 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planDressPartner } from "./planDressPartner";
 import { partner as admitHumanBindingPartner } from "../law/admit-human-binding/partner";
+import { planDressPartner } from "./planDressPartner";
 
 /**
  * Bind another performer with a held restraint: handcuffs closed on a wrist and

@@ -1,4 +1,9 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionHumanPosture, IAutoMovieMotionContactFreedom } from "@automovie/interface";
+import type {
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The grasp `affordance` lays on the site: the wrist, the hand's rotation, the

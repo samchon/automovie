@@ -1,8 +1,14 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieMotionHumanSharedCarry } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSharedCarry,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { findHumanProp } from "../../action-placement/index";
 import { refuseHumanSharedCarry } from "../../assisted-transitions/refuseHumanSharedCarry";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
-
 import { prepareCopySharedFrame } from "./prepareCopySharedFrame";
 
 /** Index independent paths before the placed actions read them. */

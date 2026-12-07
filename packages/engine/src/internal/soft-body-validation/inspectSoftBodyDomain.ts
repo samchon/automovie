@@ -8,9 +8,6 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import {
-  AutoMovieEngineViolationCollector,
-} from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { isSoftBodyEndRow } from "../soft-body-lattice/isSoftBodyEndRow";
 import { shortestRestLength } from "../soft-body-lattice/shortestRestLength";
 import {
@@ -26,6 +23,9 @@ import { validateSoftSkin } from "../soft-body-skin/validateSoftSkin";
 import {
   prepareSoftBodyEmbedded,
 } from "../soft-body-surface/prepareSoftBodyEmbedded";
+import {
+  AutoMovieEngineViolationCollector,
+} from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { softVectorMagnitude } from "./softVectorMagnitude";
 import { validateSoftAerodynamics } from "./validateSoftAerodynamics";
 import { validateSoftCompliance } from "./validateSoftCompliance";
@@ -172,8 +172,20 @@ export function inspectSoftBodyDomain(
     SOFT_MAX_STEPS,
   );
 
-  validateSoftParticleArrayLength(out, `${root}.rest`, "rest", domain.rest.length, count * 3);
-  validateSoftParticleArrayLength(out, `${root}.mass`, "mass", domain.mass.length, count);
+  validateSoftParticleArrayLength(
+    out,
+    `${root}.rest`,
+    "rest",
+    domain.rest.length,
+    count * 3,
+  );
+  validateSoftParticleArrayLength(
+    out,
+    `${root}.mass`,
+    "mass",
+    domain.mass.length,
+    count,
+  );
   domain.rest.forEach((value: number, index: number): void =>
     validateSoftNumeric(
       out,

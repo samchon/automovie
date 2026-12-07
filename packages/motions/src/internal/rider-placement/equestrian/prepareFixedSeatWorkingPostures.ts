@@ -1,25 +1,34 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { HUMAN_BONES_SHOULDERS } from "../../body-kinematics/HUMAN_BONES_SHOULDERS";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
+import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
+import type { FixedSeatAngles } from "./FixedSeatAngles";
+import type { FixedSeatJoints } from "./FixedSeatJoints";
 import { prepareFixedSeatFootSwing } from "./prepareFixedSeatFootSwing";
 import { prepareFixedSeatTrunk } from "./prepareFixedSeatTrunk";
-import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
-import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
-import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
-import { prepareWithTrunk } from "./prepareFixedSeatWorkingPostures-operations/prepareWithTrunk";
-import type { FixedSeatJoints } from "./FixedSeatJoints";
-import type { Points } from "./prepareFixedSeatWorkingPostures-operations/Points";
-import type { FixedSeatAngles } from "./FixedSeatAngles";
-import type { Source } from "./prepareFixedSeatWorkingPostures-operations/Source";
-import type { Feedback } from "./prepareFixedSeatWorkingPostures-operations/Feedback";
 import type { Alternatives } from "./prepareFixedSeatWorkingPostures-operations/Alternatives";
+import type { Feedback } from "./prepareFixedSeatWorkingPostures-operations/Feedback";
 import type { OptionalDesign } from "./prepareFixedSeatWorkingPostures-operations/OptionalDesign";
 import type { OptionalLimit } from "./prepareFixedSeatWorkingPostures-operations/OptionalLimit";
+import type { Points } from "./prepareFixedSeatWorkingPostures-operations/Points";
+import type { Source } from "./prepareFixedSeatWorkingPostures-operations/Source";
+import { prepareWithTrunk } from "./prepareFixedSeatWorkingPostures-operations/prepareWithTrunk";
 
 /**
  * Alternatives to an unsupported pelvic tilt on one working seat. Foot

@@ -1,26 +1,43 @@
-import { AutoMovieEngineVector3, AutoMovieEngineFilmTolerance, AutoMovieEngineMath, AutoMovieEnginePhysics, AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanBend, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieMotionHumanColliders, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionFrameTarget } from "@automovie/interface";
-import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 import { ZERO } from "../reference-frames/ZERO";
-import type { IArm } from "./IArm";
-import { crossedArm } from "./crossedArm";
+import { AHEAD } from "./AHEAD";
 import { ALONG } from "./ALONG";
+import { FLEXION } from "./FLEXION";
+import type { IArm } from "./IArm";
+import type { IForearms } from "./IForearms";
 import type { IPlace } from "./IPlace";
+import type { IPlacedArms } from "./IPlacedArms";
+import { crossedArm } from "./crossedArm";
+import { halve } from "./halve";
+import { pole } from "./pole";
+import { prepareBent } from "./prepareBent";
+import { prepareOn } from "./prepareOn";
 import { preparePlace } from "./preparePlace";
 import { prepareWrist } from "./prepareWrist";
-import { prepareBent } from "./prepareBent";
-import type { IPlacedArms } from "./IPlacedArms";
-import { pole } from "./pole";
-import type { IForearms } from "./IForearms";
-import { AHEAD } from "./AHEAD";
-import { halve } from "./halve";
-import { FLEXION } from "./FLEXION";
-import { prepareOn } from "./prepareOn";
-import { IDENTITY } from "../reference-frames/IDENTITY";
 
 /**
  * Fold both arms across the chest: where each palm lies on the other upper

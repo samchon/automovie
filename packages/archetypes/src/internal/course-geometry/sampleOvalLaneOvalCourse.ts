@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
+import type { AutoMovieArchetypeOval } from "../../core/AutoMovieArchetypeOval";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import type { AutoMovieArchetypeOval } from "../../core/AutoMovieArchetypeOval";
-
 import { placeOnOvalCourse } from "./placeOnOvalCourse";
 
 /**

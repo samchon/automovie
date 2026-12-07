@@ -1,7 +1,10 @@
-import type { IAutoMovieSource, IAutoMovieViewSection } from "@automovie/interface";
-import { fault } from "../engineViewSectionConic/fault";
-import { ELLIPSE } from "../engineViewSection/ELLIPSE";
+import type {
+  IAutoMovieSource,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
 
+import { ELLIPSE } from "../engineViewSection/ELLIPSE";
+import { fault } from "../engineViewSectionConic/fault";
 import { TOLERANCE } from "./TOLERANCE";
 import { measure } from "./measure";
 
@@ -16,9 +19,7 @@ export function create(
     ) as IAutoMovieViewSection.ISection["shoulders"];
     if (!s.every((x: number): boolean => x > 0 && x < 1)) return null;
     const section: IAutoMovieSource = measure(box, s);
-    return fault(section) === null
-      ? section
-      : null;
+    return fault(section) === null ? section : null;
   }
   if (at(ELLIPSE) === null) return null;
 

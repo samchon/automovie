@@ -1,7 +1,7 @@
 import type { AxisReader } from "./AxisReader";
+import type { FractionVector } from "./FractionVector";
 import type { IAxis } from "./IAxis";
 import type { ICenterPath } from "./ICenterPath";
-import type { FractionVector } from "./FractionVector";
 
 /** Read an axis, or the centre of a sphere as a zero-length axis. */
 export function prepareAxis(path: ICenterPath): AxisReader {

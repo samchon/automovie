@@ -1,4 +1,9 @@
-import type { IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** Fixed shell semantics shared by every foot presentation. */
 export interface IShell {

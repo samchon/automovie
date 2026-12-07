@@ -1,4 +1,8 @@
-import type { IAutoMovieGaitTable, IAutoMovieMotionLegged } from "@automovie/interface";
+import type {
+  IAutoMovieGaitTable,
+  IAutoMovieMotionLegged,
+} from "@automovie/interface";
+
 import type { IDuties } from "./IDuties";
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 import type { ILeggedTableSlot } from "./ILeggedTableSlot";

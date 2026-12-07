@@ -1,4 +1,5 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
+
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
 import type { ICollisionWitnessBudget } from "./ICollisionWitnessBudget";

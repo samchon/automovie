@@ -1,6 +1,13 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import { moved } from "./moved";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
 import { prepareHumanLimbSeeds } from "../action-preparation/prepareHumanLimbSeeds";
+import { moved } from "./moved";
 import { prepareOpened } from "./prepareOpened";
 
 /**

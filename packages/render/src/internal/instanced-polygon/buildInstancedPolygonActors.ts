@@ -2,14 +2,10 @@ import type { IAutoMovieHumanBindBone } from "@automovie/interface";
 import * as THREE from "three";
 
 import { buildHumanPolygon } from "../polygon-body/buildHumanPolygon";
-import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
-import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
-import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
-import { applyInstancedTrackMaterial } from "./applyInstancedTrackMaterial";
-import { evaluateInstancedTrackFrame } from "./evaluateInstancedTrackFrame";
-import { filterPolygonTrackBones } from "./filterPolygonTrackBones";
-import { flattenPolygonParts } from "./flattenPolygonParts";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IFlattenedPolygonCohortEntry } from "./IFlattenedPolygonCohortEntry";
 import type { IInstancedPolygonActorInput } from "./IInstancedPolygonActorInput";
 import type { IInstancedPolygonTrack } from "./IInstancedPolygonTrack";
@@ -19,9 +15,13 @@ import type { IInstancedPolygonTracksStats } from "./IInstancedPolygonTracksStat
 import type { IInstancedTrackPagePlan } from "./IInstancedTrackPagePlan";
 import type { IInstancedTrackPagingPlan } from "./IInstancedTrackPagingPlan";
 import type { IInstancedTrackUniforms } from "./IInstancedTrackUniforms";
+import type { PolygonTrackDetailLevel } from "./PolygonTrackDetailLevel";
+import { applyInstancedTrackMaterial } from "./applyInstancedTrackMaterial";
+import { evaluateInstancedTrackFrame } from "./evaluateInstancedTrackFrame";
+import { filterPolygonTrackBones } from "./filterPolygonTrackBones";
+import { flattenPolygonParts } from "./flattenPolygonParts";
 import { packInstancedTrackPage } from "./packInstancedTrackPage";
 import { planInstancedTrackPages } from "./planInstancedTrackPages";
-import type { PolygonTrackDetailLevel } from "./PolygonTrackDetailLevel";
 
 /**
  * Build one GPU-sampled instanced rigid-part batch for individually performed

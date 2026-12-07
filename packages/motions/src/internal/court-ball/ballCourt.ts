@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -11,14 +15,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { BallCourtInstant } from "./BallCourtInstant";
-import type { IBallCourtHandTarget } from "./IBallCourtHandTarget";
-import type { IBallCourtSphere } from "./IBallCourtSphere";
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { IDENTITY } from "../reference-frames/IDENTITY";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -44,14 +41,18 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
 import { BALL_SPORT_INTERRUPTS } from "../ball-sport/BALL_SPORT_INTERRUPTS";
-import { prepareBallCourtHand } from "./prepareBallCourtHand";
-import { ballCourtClock } from "./ballCourtClock";
-import { ballCourtSphere } from "./ballCourtSphere";
+import { IDENTITY } from "../reference-frames/IDENTITY";
+import type { BallCourtInstant } from "./BallCourtInstant";
+import type { IBallCourtHandTarget } from "./IBallCourtHandTarget";
+import type { IBallCourtSphere } from "./IBallCourtSphere";
+import type { Kind } from "./ball-court/Kind";
+import { PHRASES } from "./ball-court/PHRASES";
 import { aim } from "./ball-court/aim";
 import { facingUp } from "./ball-court/facingUp";
-import type { Kind } from "./ball-court/Kind";
 import { headingTurn } from "./ball-court/headingTurn";
-import { PHRASES } from "./ball-court/PHRASES";
+import { ballCourtClock } from "./ballCourtClock";
+import { ballCourtSphere } from "./ballCourtSphere";
+import { prepareBallCourtHand } from "./prepareBallCourtHand";
 
 /**
  * Plan a planted basketball or handball phrase on the same clock as its

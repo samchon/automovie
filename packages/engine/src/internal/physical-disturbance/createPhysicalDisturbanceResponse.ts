@@ -3,12 +3,12 @@ import type { AutoMovieEnginePhysicalDisturbanceResponse } from "../../physics/A
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
 import { PHYSICAL_ICP_CONTROLLER_ZULU } from "../icp-controller/PHYSICAL_ICP_CONTROLLER_ZULU";
 import { PHYSICAL_ICP_PLANNER_DEFAULTS } from "../icp-planner/PHYSICAL_ICP_PLANNER_DEFAULTS";
-import { constantPhysicalDisturbanceForm } from "./constantPhysicalDisturbanceForm";
-import { PHYSICAL_DISTURBANCE_FORM_ZULU } from "./PHYSICAL_DISTURBANCE_FORM_ZULU";
-import { preparePhysicalDisturbanceResponseSupport } from "./preparePhysicalDisturbanceResponseSupport";
 import { physicalPushRecoveryInitial } from "../physical-push-recovery/physicalPushRecoveryInitial";
 import { physicalPushRecoverySwingTimes } from "../physical-push-recovery/physicalPushRecoverySwingTimes";
 import { preparePhysicalPushRecoveryDoubleSupport } from "../physical-push-recovery/preparePhysicalPushRecoveryDoubleSupport";
+import { PHYSICAL_DISTURBANCE_FORM_ZULU } from "./PHYSICAL_DISTURBANCE_FORM_ZULU";
+import { constantPhysicalDisturbanceForm } from "./constantPhysicalDisturbanceForm";
+import { preparePhysicalDisturbanceResponseSupport } from "./preparePhysicalDisturbanceResponseSupport";
 
 export function createPhysicalDisturbanceResponse(
   input: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanInput,
@@ -19,11 +19,11 @@ export function createPhysicalDisturbanceResponse(
     position: { ...input.authored.position },
     velocity: { ...input.authored.velocity },
   };
-  const reference = constantPhysicalDisturbanceForm(
-    t0,
-    authored.position,
+  const reference = constantPhysicalDisturbanceForm(t0, authored.position);
+  const support: AutoMovieEnginePhysicalDisturbanceResponse.IPreparedSupport = preparePhysicalDisturbanceResponseSupport(
+    input.feet,
+    omega,
   );
-  const support: AutoMovieEnginePhysicalDisturbanceResponse.IPreparedSupport = preparePhysicalDisturbanceResponseSupport(input.feet, omega);
   return {
     input,
     omega,

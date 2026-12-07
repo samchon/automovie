@@ -8,6 +8,9 @@ export function declareOwnedClamp<Clamp extends IClamp>(
 ): Clamp {
   // The declaration is the clamp's typed `owned` member (IClamp), assigned as
   // prepareClampPose assigns its members, not a hidden property.
-  const owned: IOwnedJointClamp = Object.freeze({ producer: clamp, constraint });
+  const owned: IOwnedJointClamp = Object.freeze({
+    producer: clamp,
+    constraint,
+  });
   return Object.assign(clamp, { owned });
 }

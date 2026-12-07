@@ -7,11 +7,11 @@ import type {
 import type { AutoMovieEngineWaterSurface } from "../../fluid/AutoMovieEngineWaterSurface";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
+import { drawSpectralWaves } from "../spectral-field/drawSpectralWaves";
 import type { IWaterSurfaceWave } from "./IWaterSurfaceWave";
 import { SQRT_STANDARD_GRAVITY } from "./SQRT_STANDARD_GRAVITY";
 import { prepareWaterSurfaceWaves } from "./prepareWaterSurfaceWaves";
 import { refuseWaterSurface } from "./refuseWaterSurface";
-import { drawSpectralWaves } from "../spectral-field/drawSpectralWaves";
 
 /**
  * Admit Gerstner waves, or lower a wind sea to them first, and bind the
@@ -223,6 +223,12 @@ export function prepareWaterSurface(
   }
   return {
     success: true,
-    value: prepareWaterSurfaceWaves(sea.level, crest, steepness, maximumWavenumber, waves),
+    value: prepareWaterSurfaceWaves(
+      sea.level,
+      crest,
+      steepness,
+      maximumWavenumber,
+      waves,
+    ),
   };
 }

@@ -1,15 +1,22 @@
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanManoeuvre, IAutoMovieMotionHumanManoeuvreWheel, IAutoMovieVector3, IAutoMovieMotionHumanFormation } from "@automovie/interface";
-import type { IWalk as IHumanManoeuvreWalk } from "../locomotion/human-manoeuvre/IWalk";
-import type { IPrepared as IHumanFormationPrepared } from "./human-formation/IPrepared";
-import { wheelPivotOf } from "./wheelPivotOf";
 import { AutoMovieEngineMath } from "@automovie/engine";
-import { prepareWheelTurn } from "./prepareWheelTurn";
-import { FIT as MANOEUVRE_WHEEL_FIT } from "./manoeuvre-wheel/FIT";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanManoeuvre,
+  IAutoMovieMotionHumanManoeuvreWheel,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { wheelArc } from "./wheelArc";
-import { LENGTHENED as MANOEUVRE_WHEEL_LENGTHENED } from "./manoeuvre-wheel/LENGTHENED";
+import type { IWalk as IHumanManoeuvreWalk } from "../locomotion/human-manoeuvre/IWalk";
 import { ACCELERATION as HUMAN_FORMATION_ACCELERATION } from "./human-formation/ACCELERATION";
+import type { IPrepared as IHumanFormationPrepared } from "./human-formation/IPrepared";
 import { SAMPLE as HUMAN_FORMATION_SAMPLE } from "./human-formation/SAMPLE";
+import { FIT as MANOEUVRE_WHEEL_FIT } from "./manoeuvre-wheel/FIT";
+import { LENGTHENED as MANOEUVRE_WHEEL_LENGTHENED } from "./manoeuvre-wheel/LENGTHENED";
+import { prepareWheelTurn } from "./prepareWheelTurn";
+import { wheelArc } from "./wheelArc";
+import { wheelPivotOf } from "./wheelPivotOf";
 
 /**
  * A wheel on a fixed pivot: the formation turned rigidly about its pivot flank,
@@ -63,7 +70,10 @@ export function manoeuvreWheel(
   );
 
   // `to` must be `from` turned about the pivot.
-  const turned: ReturnType<typeof prepareWheelTurn> = prepareWheelTurn(pivot, sweep);
+  const turned: ReturnType<typeof prepareWheelTurn> = prepareWheelTurn(
+    pivot,
+    sweep,
+  );
   for (const walk of walks) {
     const at: IAutoMovieVector3 = turned(walk.start);
     const off: number = Math.hypot(at.x - walk.end.at.x, at.z - walk.end.at.z);

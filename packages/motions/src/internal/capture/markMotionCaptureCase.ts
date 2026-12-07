@@ -1,5 +1,10 @@
+import type {
+  IAutoMovieMark,
+  IAutoMovieMotionHumanMotionCaptureOverlays,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { DRIFT } from "./DRIFT";
-import type { IAutoMovieMark, IAutoMovieMotionHumanMotionCaptureOverlays, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * Turn a motion case's overlays into inspection marks: trails as polylines,

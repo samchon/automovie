@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmTrajectory,
+} from "@automovie/interface";
 
 /**
  * An admitted seated arm path: whether it hangs and each arm's played trajectory.

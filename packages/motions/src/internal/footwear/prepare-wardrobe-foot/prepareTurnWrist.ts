@@ -1,5 +1,13 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineKeyframeSearch, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanHand,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IWardrobeFootTurn } from "./IWardrobeFootTurn";
 

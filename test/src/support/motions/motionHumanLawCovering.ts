@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanAuditMeasure } from "@automovie/interface";
 
 import { measureHumanAuditDifference } from "../../../../packages/motions/src/internal/motion-comparison/measureHumanAuditDifference";
-import { motionCoveringArray } from "./motionCoveringArray";
 import { motionHumanBody } from "../human/motionHumanBody";
+import { motionCoveringArray } from "./motionCoveringArray";
 import type { motionHumanLaw } from "./motionHumanLaw";
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
 import { motionHumanLedger } from "./motionHumanLedger";

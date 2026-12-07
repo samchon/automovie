@@ -1,7 +1,11 @@
-import type { IAutoMovieResolvedBones, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
-import type { IImmersionEntry as IPrepareHumanFlightWaterImmersionImmersionEntry } from "./IImmersionEntry";
 import type { IImmersionClock as IPrepareHumanFlightWaterImmersionImmersionClock } from "./IImmersionClock";
+import type { IImmersionEntry as IPrepareHumanFlightWaterImmersionImmersionEntry } from "./IImmersionEntry";
 import { prepareImmersion } from "./prepareImmersion";
 
 /** Bind the measured wrist entry to a fixed-shape terminal flight and immersion. */

@@ -1,9 +1,14 @@
-import type { IAutoMovieConicArcField, IAutoMovieConicFieldJet, IAutoMovieViewConic, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieConicArcField,
+  IAutoMovieConicFieldJet,
+  IAutoMovieViewConic,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
+
 import { AD } from "../engineConicFieldJet/AD";
 import { fromStation } from "../engineConicFieldJet/fromStation";
 import { source as prepareSource } from "../engineConicPreparation/source";
 import { primal } from "../engineViewConic/primal";
-
 import { failure } from "./failure";
 
 /**
@@ -31,22 +36,14 @@ export function prepare(
         `A regular section field needs a shoulder ${q} 2-jet inside (0,1).`,
       );
   }
-  const e: IAutoMovieConicFieldJet.IJet[] = extents.map(
-    fromStation,
-  );
-  const r: IAutoMovieConicFieldJet.IJet[] = shoulders.map(
-    fromStation,
-  );
+  const e: IAutoMovieConicFieldJet.IJet[] = extents.map(fromStation);
+  const r: IAutoMovieConicFieldJet.IJet[] = shoulders.map(fromStation);
   const source: IAutoMovieViewConic.ICurve<IAutoMovieConicFieldJet.IJet> =
     prepareSource(e, r);
   if (source.failure !== null) return failure(source.failure);
   return {
     success: true,
     source,
-    geometry: primal(
-      AD,
-      source,
-    ),
+    geometry: primal(AD, source),
   };
 }
-

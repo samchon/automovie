@@ -1,10 +1,14 @@
-import type { IAutoMovieMotionHumanManoeuvre, IAutoMovieVector3 } from "@automovie/interface";
-import type { IMember as IManoeuvreCrossingsMember } from "./manoeuvre-crossings/IMember";
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanManoeuvre,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { ICrossingStretch } from "./ICrossingStretch";
 import type { ICrossingWalker } from "./ICrossingWalker";
 import type { IPrepared as IHumanFormationPrepared } from "./human-formation/IPrepared";
 import { prepare as humanFormationPrepare } from "./human-formation/prepare";
-import type { ICrossingStretch } from "./ICrossingStretch";
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { IMember as IManoeuvreCrossingsMember } from "./manoeuvre-crossings/IMember";
 
 /**
  * Prepare a part's way: where it is at a time after the word. A part with a

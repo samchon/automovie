@@ -1,19 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
-
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-
-import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
-
-import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 
 /**
  * The traces and the driving lines between a cart and the horse in harness that

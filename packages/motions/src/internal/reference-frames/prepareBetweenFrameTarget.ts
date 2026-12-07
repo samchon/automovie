@@ -1,17 +1,20 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { HumanFrameAt } from "./HumanFrameAt";
+import type { IEntityBinding } from "./IEntityBinding";
+import type { IEntityReader } from "./IEntityReader";
+import type { IEntityStage } from "./IEntityStage";
 import { humanFrameHeading } from "./humanFrameHeading";
 import { humanFrameTurn } from "./humanFrameTurn";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
-import type { IEntityStage } from "./IEntityStage";
-import type { IEntityBinding } from "./IEntityBinding";
-import type { HumanFrameAt } from "./HumanFrameAt";
-import type { IEntityReader } from "./IEntityReader";
 import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
 import { readWorldFrameTarget } from "./readWorldFrameTarget";
 
@@ -28,8 +31,14 @@ export function prepareBetweenFrameTarget(
   const fixed: boolean =
     axes !== "root" && isWorldTree(target.a) && isWorldTree(target.b);
   return (binding: IEntityBinding): IEntityReader => {
-    const first: HumanFrameAt = prepareFrameTargetTransform(binding.scope, a(binding));
-    const second: HumanFrameAt = prepareFrameTargetTransform(binding.scope, b(binding));
+    const first: HumanFrameAt = prepareFrameTargetTransform(
+      binding.scope,
+      a(binding),
+    );
+    const second: HumanFrameAt = prepareFrameTargetTransform(
+      binding.scope,
+      b(binding),
+    );
     const heading = axes === "root"
       ? binding.scope.reader(subject).root
       : undefined;

@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFrameFixedPoint } from "../jump/prepareHumanFrameFixedPoint";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 

@@ -1,4 +1,9 @@
-import type { IAutoMovieQuarters, IAutoMovieViewConic, IAutoMovieViewSection } from "@automovie/interface";
+import type {
+  IAutoMovieQuarters,
+  IAutoMovieViewConic,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
+
 import { read } from "../engineViewConic/read";
 
 /**

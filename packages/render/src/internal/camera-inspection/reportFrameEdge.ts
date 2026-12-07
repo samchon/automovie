@@ -1,4 +1,5 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IRow } from "./IRow";
 

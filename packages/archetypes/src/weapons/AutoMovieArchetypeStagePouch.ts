@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-
 import { createStagePouchArchetype } from "../internal/stage-mechanisms/createStagePouchArchetype";
+import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 
 /** Public operations for Auto Movie Archetype Stage Pouch. */
 export namespace AutoMovieArchetypeStagePouch {

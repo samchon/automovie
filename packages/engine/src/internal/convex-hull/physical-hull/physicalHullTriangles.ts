@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { createPhysicalHullTriangle } from "./createPhysicalHullTriangle";
 import type { IPhysicalHullHorizonEdge } from "./IPhysicalHullHorizonEdge";
 import type { IPhysicalHullTriangle } from "./IPhysicalHullTriangle";
+import { createPhysicalHullTriangle } from "./createPhysicalHullTriangle";
 import { joinPhysicalHullTriangles } from "./joinPhysicalHullTriangles";
 import { readPhysicalHullTriangleDistance } from "./readPhysicalHullTriangleDistance";
 
@@ -62,7 +62,12 @@ export function physicalHullTriangles(
     }
   }
   if (third < 0) return [];
-  const base: IPhysicalHullTriangle = createPhysicalHullTriangle(points, first, second, third);
+  const base: IPhysicalHullTriangle = createPhysicalHullTriangle(
+    points,
+    first,
+    second,
+    third,
+  );
   let fourth: number = -1;
   let fourthDistance: number = 0;
   let height: number = tolerance;
@@ -150,7 +155,12 @@ export function physicalHullTriangles(
     // horizon vertex they share.
     const fan: IPhysicalHullTriangle[] = [];
     for (const [at, edge] of horizon.entries()) {
-      const created: IPhysicalHullTriangle = createPhysicalHullTriangle(points, edge.from, edge.to, apex);
+      const created: IPhysicalHullTriangle = createPhysicalHullTriangle(
+        points,
+        edge.from,
+        edge.to,
+        apex,
+      );
       joinPhysicalHullTriangles(created, 0, edge.beyond, edge.side);
       if (
         horizon

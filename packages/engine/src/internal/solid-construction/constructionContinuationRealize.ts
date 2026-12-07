@@ -44,9 +44,7 @@ export function constructionContinuationRealize(
       "host face",
       `the host face ${node.hostFace} was not realized`,
     );
-  const hostKind: "start" | "end" = node.hostEnd === "bottom"
-    ? "start"
-    : "end";
+  const hostKind: "start" | "end" = node.hostEnd === "bottom" ? "start" : "end";
   if (AutoMovieEngineSolidBody.ended(body, hostIndex, hostKind))
     return report(
       node.name,
@@ -117,10 +115,7 @@ export function constructionContinuationRealize(
       partStation: AutoMovieEngineLoftChain.station(partChain, node.partEnd),
       partKind,
       count: hostChain.samples,
-      sign: signConstructionContinuation(
-        node.hostEnd,
-        node.partEnd,
-      ),
+      sign: signConstructionContinuation(node.hostEnd, node.partEnd),
     });
   } catch (error: unknown) {
     restoreConstructionState(body, state, snapshot);

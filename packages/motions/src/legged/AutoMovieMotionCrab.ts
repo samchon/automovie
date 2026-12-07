@@ -1,8 +1,12 @@
-import { AutoMovieEngineMotionCycle, type IAutoMovieEngineRefusal } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionCycle,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
+
 import {
   alternatingTetrapod as alternatingTetrapodImplementation,
   metachronal as metachronalImplementation,

@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-
 import { preparePickUpAction } from "./preparePickUpAction";
 
 /** Keep the pickup grip available as soon as the carrier grasp closes. */

@@ -1,5 +1,6 @@
 import type { IAutoMovieFilmShading } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/IAutoMovieRenderFilmIndirectRenderer";
 
 export interface IBakeFilmProbesImplementationProps {

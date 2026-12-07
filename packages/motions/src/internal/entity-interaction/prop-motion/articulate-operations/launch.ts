@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionProfile } from "@automovie/interface";
+
 import { prepareMonotoneInverse } from "../../../nonhuman-transport/prepareMonotoneInverse";
 
 /**

@@ -1,8 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWeapon, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPreparedWeapon } from "@automovie/interface";
-import { humanWeaponSegments } from "../weapon-contact/humanWeaponSegments";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedWeapon,
+  IAutoMovieMotionHumanWeapon,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanWeaponSegments } from "../weapon-contact/humanWeaponSegments";
 
 /**
  * Offer a striking limb to the joint contact resolution over a window, and

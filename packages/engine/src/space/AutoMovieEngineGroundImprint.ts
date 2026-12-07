@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { prepareGroundImprint } from "../internal/ground-imprint/prepareGroundImprint";
+import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
 /** Prepare persistent footprints, wheel-track sections and other presses. */
 export namespace AutoMovieEngineGroundImprint {

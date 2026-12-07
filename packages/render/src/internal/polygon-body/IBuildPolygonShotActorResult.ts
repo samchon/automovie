@@ -1,4 +1,5 @@
 import type { IAutoMovieProductionRenderLayer } from "@automovie/interface";
+
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 
 export interface IBuildPolygonShotActorResult {

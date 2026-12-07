@@ -5,13 +5,14 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { walkCuts } from "../locomotion/walkCuts";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { WALK_YIELDS } from "../locomotion/WALK_YIELDS";
+import { walkCuts } from "../locomotion/walkCuts";
 
 /** Prepare the route and contacts to the authored approach gap. */
 export function prepareHumanApproachAction(
@@ -21,8 +22,8 @@ export function prepareHumanApproachAction(
     AutoMovieMotionHumanStep.approach(context, context.params);
   const phases: IAutoMovieMotionHumanPhases<"travel" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "travel", length: base.end, fixed: true, event: false }],
-  });
+      phases: [{ name: "travel", length: base.end, fixed: true, event: false }],
+    });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: walkCuts,
     yields: WALK_YIELDS,

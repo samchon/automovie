@@ -1,6 +1,6 @@
+import "../internal/draw-session/declareDrawGlobals";
 import type { IAutoMovieRenderDrawFunction } from "./IAutoMovieRenderDrawFunction";
 import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
-import "../internal/draw-session/declareDrawGlobals";
 
 /**
  * The global object a draw page and its host share, under the names

@@ -12,13 +12,13 @@ import {
 import {
   prepareSetPhysicalTargetJointRotation,
 } from "../physical-joint-targets/prepareSetPhysicalTargetJointRotation";
+import { inverse, multiply } from "../rotation/quaternion";
 import type {
   IWarmPhysicalSupportTargetsJoint,
 } from "./IWarmPhysicalSupportTargetsJoint";
 import {
   prepareResolvePhysicalSupportRedundancy,
 } from "./prepareResolvePhysicalSupportRedundancy";
-import { inverse, multiply } from "../rotation/quaternion";
 
 export function prepareWarmPhysicalSupportTargets(
   fixed: Omit<

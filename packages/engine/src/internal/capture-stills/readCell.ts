@@ -1,9 +1,10 @@
+import type { IAutoMovieCaptureRecord } from "@automovie/interface";
+
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
-import { hasCellAddress } from "./hasCellAddress";
 import type { IStoredStill } from "./IStoredStill";
+import { hasCellAddress } from "./hasCellAddress";
 import { readStill } from "./readStill";
-import type { IAutoMovieCaptureRecord } from "@automovie/interface";
 
 /**
  * Admit the minimum draw outcome and address common to both readers.

@@ -1,13 +1,14 @@
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
 import {
   prepareHumanTouchEffectorLocal,
 } from "../../touch-placement/prepareHumanTouchEffectorLocal";

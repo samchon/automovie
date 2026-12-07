@@ -1,19 +1,34 @@
-import { AutoMovieEngineRigidTransform, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault, IAutoMovieRigidTransform, IAutoMovieVector3, AutoMovieHumanDigit, IAutoMoviePose, IAutoMovieMotionHumanPreparedJoint, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepare as prepareInstrumentDigitFitsPrepare } from "../instrument-performance/prepare-instrument-digit-fits/prepare";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanDigit,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMoviePose,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IChordAudit } from "./IChordAudit";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { defaulted } from "../grip/defaulted";
+import { prepare as prepareInstrumentDigitFitsPrepare } from "../instrument-performance/prepare-instrument-digit-fits/prepare";
+import type { IChordAudit } from "./IChordAudit";
+import type { IDigitKey } from "./IDigitKey";
 import type { IPressStop } from "./IPressStop";
+import { digitTracks } from "./digitTracks";
 import { entryHand } from "./entryHand";
 import { prepareWristAt } from "./prepareWristAt";
-import { surfaceOf } from "./surfaceOf";
-import { digitTracks } from "./digitTracks";
-import type { IDigitKey } from "./IDigitKey";
 import { pressDrive } from "./pressDrive";
+import { surfaceOf } from "./surfaceOf";
 
 /**
  * One hand's press (`press`, `chord`): every key's digit on its key's point

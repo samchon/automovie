@@ -1,4 +1,10 @@
-import { IAutoMovieCompiledFormation, IAutoMovieCompiledFormationHero, IAutoMovieSubjectArtifact, IAutoMovieSubjectReviewUnit } from "@automovie/interface";
+import {
+  IAutoMovieCompiledFormation,
+  IAutoMovieCompiledFormationHero,
+  IAutoMovieSubjectArtifact,
+  IAutoMovieSubjectReviewUnit,
+} from "@automovie/interface";
+
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function formationDescription(

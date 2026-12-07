@@ -22,7 +22,9 @@ export function placePinnedPhaseDurations(
     const weight: number = factor(span.opening);
     if (weight <= 0) return undefined;
     largestFactor = Math.max(largestFactor, weight);
-    const original: number = "index" in span ? durations[span.index]! : span.duration;
+    const original: number = "index" in span
+      ? durations[span.index]!
+      : span.duration;
     const rawInitialEnd: number = rawInitial + original;
     if (stretched) shownInitial += weight * (rawInitialEnd - rawInitial);
     rawInitial = rawInitialEnd;

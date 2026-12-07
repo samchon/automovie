@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { physicalHullFacesErode } from "./physicalHullFacesErode";
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { physicalHullFacesErode } from "./physicalHullFacesErode";
 
 export function preparePhysicalHullErode(
   points: readonly IAutoMovieVector3[],

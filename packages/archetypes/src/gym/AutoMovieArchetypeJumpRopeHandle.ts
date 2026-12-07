@@ -1,8 +1,7 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
-
-import { createJumpRopeHandleArchetype } from "../internal/training-apparatus/createJumpRopeHandleArchetype";
 import type { JumpRopeHandleDimension } from "../internal/training-apparatus/JumpRopeHandleDimension";
+import { createJumpRopeHandleArchetype } from "../internal/training-apparatus/createJumpRopeHandleArchetype";
+import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
 /** Constructs the jump rope handle archetype from its recipe. */
 export namespace AutoMovieArchetypeJumpRopeHandle {

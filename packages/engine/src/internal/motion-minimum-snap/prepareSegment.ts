@@ -1,13 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { ISpan } from "./ISpan";
 import type { AutoMovieEngineMotionMinimumSnap } from "../../motion/AutoMovieEngineMotionMinimumSnap";
+import { vectorOverflows } from "../motion-validation/vectorOverflows";
 import { ZERO } from "../vectors/vector3/ZERO";
 import { BASIS } from "./BASIS";
+import type { ISpan } from "./ISpan";
 import { ORDERS } from "./ORDERS";
-import { vectorOverflows } from "../motion-validation/vectorOverflows";
-import { preparePolynomial } from "./preparePolynomial";
 import { prepareEndpoint } from "./prepareEndpoint";
+import { preparePolynomial } from "./preparePolynomial";
 
 /** Prepare all five physical derivatives for a segment's unit parameter. */
 export function prepareSegment(
@@ -56,7 +56,11 @@ export function prepareSegment(
     return null;
   const [position, velocity, acceleration, jerk, snap] =
     polynomials.map(preparePolynomial);
-  const first: () => AutoMovieEngineMotionMinimumSnap.IState = prepareEndpoint(endpoints, 0, snap!(0));
+  const first: () => AutoMovieEngineMotionMinimumSnap.IState = prepareEndpoint(
+    endpoints,
+    0,
+    snap!(0),
+  );
   const last: (() => AutoMovieEngineMotionMinimumSnap.IState) | undefined =
     end === undefined ? undefined : prepareEndpoint(endpoints, 4, snap!(1));
   return (t: number): AutoMovieEngineMotionMinimumSnap.IState => {

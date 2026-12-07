@@ -1,7 +1,17 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanContactWindowPropSupport, IAutoMovieMotionHumanContactWindowPersonSupport, IAutoMovieRigidTransform, AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieResolvedBone } from "@automovie/interface";
-import { personContactSupport } from "../../law/personContactSupport";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanContactWindowPersonSupport,
+  IAutoMovieMotionHumanContactWindowPropSupport,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { personContactSupport } from "../../law/personContactSupport";
 import type { IAtContext as IHumanSupportFrameAtContext } from "./IAtContext";
 
 /** Place a prop or person support at its film second. */

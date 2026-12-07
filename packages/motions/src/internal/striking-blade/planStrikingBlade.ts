@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -13,51 +18,47 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
 import {
   AutoMovieMotionHumanBend,
 } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanHeldGrip } from "../held-prop/humanHeldGrip";
-import { humanHeldHold } from "../held-prop/humanHeldHold";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import {
-  prepareMotionClock,
-} from "../floor-support/kneeling/prepareMotionClock";
 import {
   prepareMotionClockThrough,
 } from "../authored-motion-timing/prepareMotionClockThrough";
-import {
-  prepareResolveHumanTrunk,
-} from "../trunk-pose/prepareResolveHumanTrunk";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import {
-  prepareHumanLimbReference,
-} from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import {
-  prepareStrikingAdvanceBase,
-} from "../striking-travel/prepareStrikingAdvanceBase";
-import { prepareStrikingBladePath } from "./prepareStrikingBladePath";
-import {
-  prepareStrikingSupportGoal,
-} from "../striking-held/prepareStrikingSupportGoal";
-import { prepareTurnedStrikingBlade } from "./prepareTurnedStrikingBlade";
-import { readStrikingHeldProps } from "../striking-held/readStrikingHeldProps";
-import {
-  prepareStrikingHeldGoal,
-} from "../striking-held/prepareStrikingHeldGoal";
-import { readStrikingHeldGrips } from "../striking-held/readStrikingHeldGrips";
+  prepareMotionClock,
+} from "../floor-support/kneeling/prepareMotionClock";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import {
   prepareFrame,
 } from "../hand-placement/human-hand/prepareFrame";
+import { humanHeldGrip } from "../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
+import {
+  prepareHumanLimbReference,
+} from "../mobility-aids/crutches/prepareHumanLimbReference";
+import {
+  prepareStrikingHeldGoal,
+} from "../striking-held/prepareStrikingHeldGoal";
+import {
+  prepareStrikingSupportGoal,
+} from "../striking-held/prepareStrikingSupportGoal";
+import { readStrikingHeldGrips } from "../striking-held/readStrikingHeldGrips";
+import { readStrikingHeldProps } from "../striking-held/readStrikingHeldProps";
+import {
+  prepareStrikingAdvanceBase,
+} from "../striking-travel/prepareStrikingAdvanceBase";
+import {
+  prepareResolveHumanTrunk,
+} from "../trunk-pose/prepareResolveHumanTrunk";
 import type { IBladeAnchor } from "./plan-striking-blade/IBladeAnchor";
+import { prepareStrikingBladePath } from "./prepareStrikingBladePath";
+import { prepareTurnedStrikingBlade } from "./prepareTurnedStrikingBlade";
 
 /**
  * Build the stroke on its authored clock, including entry, decisive contact,
@@ -129,7 +130,9 @@ export function planStrikingBlade(
     | undefined =
     support === null ? undefined : prepareStrikingSupportGoal(body, tool);
   const turn: number = stroke.turn ?? 0;
-  const turnedBy: ReturnType<typeof prepareTurnedStrikingBlade> = prepareTurnedStrikingBlade(turn);
+  const turnedBy: ReturnType<typeof prepareTurnedStrikingBlade> = prepareTurnedStrikingBlade(
+    turn,
+  );
   const strokeAt: number = clock.time("stroke");
 
   // The hand as displayed at the entry, kept relative to the root so it
@@ -237,11 +240,13 @@ export function planStrikingBlade(
 
   // The tool's frame at a progress along its path at a second, carried
   // with the advance and a followed target.
-  const onPath: ReturnType<typeof prepareStrikingBladePath> = prepareStrikingBladePath({
-    stroke,
-    shoulderOf,
-    borne: ends,
-  });
+  const onPath: ReturnType<typeof prepareStrikingBladePath> = prepareStrikingBladePath(
+    {
+      stroke,
+      shoulderOf,
+      borne: ends,
+    },
+  );
 
   // The holding arm's own solution at the decisive pose, the reference of
   // every goal of the stroke, so the fit stays on one side of its choices
@@ -333,10 +338,7 @@ export function planStrikingBlade(
         AutoMovieEngineQuaternion.inverse(
           bones[AutoMovieEngineBoneIndex.chest]!.worldRotation,
         ),
-        AutoMovieEngineVector3.subtract(
-          elbow,
-          bones[upperArm]!.worldPosition,
-        ),
+        AutoMovieEngineVector3.subtract(elbow, bones[upperArm]!.worldPosition),
       ),
     };
   }

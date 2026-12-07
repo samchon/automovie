@@ -1,14 +1,15 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { prepareHumanFitGoalsLandmark } from "../prepareHumanFitGoalsLandmark";
+
 import {
   prepareHumanJacobianVelocity,
 } from "../../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
+import { prepareHumanFitGoalsLandmark } from "../prepareHumanFitGoalsLandmark";
 
 /**
  * Mean current rigid-point velocity: the bones give each world point, and

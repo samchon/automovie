@@ -1,10 +1,19 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanFingerBones,
+  IAutoMovieHumanHandDigit,
+  IAutoMovieHumanHandFinger,
+  IAutoMovieHumanHandFingerPosture,
+  IAutoMovieHumanHandFrame,
+  IAutoMovieHumanHandScales,
+} from "@automovie/interface";
 
-import { turnHumanDigitTowardPalm } from "../turnHumanDigitTowardPalm";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanFingerBones, IAutoMovieHumanHandDigit, IAutoMovieHumanHandFinger, IAutoMovieHumanHandFingerPosture, IAutoMovieHumanHandFrame, IAutoMovieHumanHandScales } from "@automovie/interface";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { humanHandDigitBonesOnBones } from "../hand-digit-bones/humanHandDigitBonesOnBones";
 import { humanHandJointsProximal } from "../../hand/hand-joints/humanHandJointsProximal";
+import { humanHandDigitBonesOnBones } from "../hand-digit-bones/humanHandDigitBonesOnBones";
+import { turnHumanDigitTowardPalm } from "../turnHumanDigitTowardPalm";
 
 /**
  * Build a finger's bones and skin law.
@@ -35,10 +44,7 @@ export function humanFingerBonesOf(
 
   // The three legs: each phalanx's direction follows the one before it by
   // the posture's joint angle, toward the palm.
-  const d1: AutoMovieVector3Tuple = humanHandJointsProximal(
-    index,
-    frame,
-  );
+  const d1: AutoMovieVector3Tuple = humanHandJointsProximal(index, frame);
   const d2: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
     d1,
     frame.palmar,

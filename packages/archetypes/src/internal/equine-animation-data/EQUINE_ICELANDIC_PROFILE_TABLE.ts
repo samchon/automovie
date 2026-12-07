@@ -1,7 +1,7 @@
-import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { EQUINE_ICELANDIC_PROFILE_DATA_TOLT } from "./EQUINE_ICELANDIC_PROFILE_DATA_TOLT";
+import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
 import { EQUINE_ICELANDIC_PROFILE_DATA_PACE } from "./EQUINE_ICELANDIC_PROFILE_DATA_PACE";
+import { EQUINE_ICELANDIC_PROFILE_DATA_TOLT } from "./EQUINE_ICELANDIC_PROFILE_DATA_TOLT";
 
 /**
  * Native Icelandic clock with explicit-only alternate gait rows. Source for
@@ -18,11 +18,7 @@ import { EQUINE_ICELANDIC_PROFILE_DATA_PACE } from "./EQUINE_ICELANDIC_PROFILE_D
  */
 export const EQUINE_ICELANDIC_PROFILE_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
   ...EQUINE_GAIT_TABLE,
-  explicit: [
-    ...(EQUINE_GAIT_TABLE.explicit ?? []),
-    "tolt",
-    "pace",
-  ],
+  explicit: [...(EQUINE_GAIT_TABLE.explicit ?? []), "tolt", "pace"],
   gaits: {
     ...EQUINE_GAIT_TABLE.gaits,
     tolt: EQUINE_ICELANDIC_PROFILE_DATA_TOLT,

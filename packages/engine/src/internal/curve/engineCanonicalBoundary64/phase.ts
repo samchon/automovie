@@ -1,8 +1,8 @@
 import type { IAutoMovieCanonicalBoundaryPhase64 } from "@automovie/interface";
 
+import type { CanonicalDyadic } from "./CanonicalDyadic";
 import { admitBoundaryInterval } from "./admitBoundaryInterval";
 import { admitBoundaryUnit } from "./admitBoundaryUnit";
-import type { CanonicalDyadic } from "./CanonicalDyadic";
 import { decodeDyadic } from "./decodeDyadic";
 import { encodeDyadic } from "./encodeDyadic";
 import { roundDyadicQuotient } from "./roundDyadicQuotient";

@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { CLEANING_BANDS } from "../internal/handheld-accessories/CLEANING_BANDS";
 import { CLEANING_UNITS } from "../internal/handheld-accessories/CLEANING_UNITS";
 import { createCleaningArchetype } from "../internal/handheld-accessories/createCleaningArchetype";

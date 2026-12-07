@@ -1,5 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 import { humanSegmentFrameToLocalDirection } from "./humanSegmentFrameToLocalDirection";
 
@@ -8,5 +11,8 @@ export function humanSegmentFrameToLocal(
   frame: IAutoMovieHumanSegmentFrame,
   p: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  return humanSegmentFrameToLocalDirection(frame, AutoMovieEngineSolidVector.sub(p, frame.origin));
+  return humanSegmentFrameToLocalDirection(
+    frame,
+    AutoMovieEngineSolidVector.sub(p, frame.origin),
+  );
 }

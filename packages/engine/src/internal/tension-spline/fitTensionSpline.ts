@@ -1,7 +1,8 @@
 import type { IAutoMovieSpline } from "@automovie/interface";
-import { solveTensionSecondDerivatives } from "./solveTensionSecondDerivatives";
+
 import { TENSION_BRACKET_SETTLE } from "./TENSION_BRACKET_SETTLE";
 import { TENSION_SEARCH_MOST } from "./TENSION_SEARCH_MOST";
+import { solveTensionSecondDerivatives } from "./solveTensionSecondDerivatives";
 import { tensionSplineAdmits } from "./tensionSplineAdmits";
 
 /** Choose the sampled-policy tension and solve the knots' second derivatives. */

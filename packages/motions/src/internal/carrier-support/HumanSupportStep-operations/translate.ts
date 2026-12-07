@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSupportCarry, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A vertical translation of a plan.

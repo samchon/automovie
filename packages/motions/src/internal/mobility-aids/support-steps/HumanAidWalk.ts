@@ -1,25 +1,44 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanAidWalk, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanMountRider, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAidWalk,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanMountRider,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { standQuietKey } from "../../locomotion/standQuietKey";
+import { UP } from "../../reference-frames/UP";
+import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
 import { planSupport } from "../../support-contacts/planSupport";
 import { prepareSupportContactOnFloors } from "../../support-contacts/prepareSupportContactOnFloors";
-import { standQuietKey } from "../../locomotion/standQuietKey";
-import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
-import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
-import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
-import { humanAidWalkGripFit } from "./humanAidWalkGripFit";
-import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
-import { prepareHumanAidWalkStepsLand } from "./prepareHumanAidWalkStepsLand";
-import type { IHumanAidWalkStepsSteps } from "./IHumanAidWalkStepsSteps";
-import { prepareHumanAidWalkSteps } from "./prepareHumanAidWalkSteps";
-import type { IAdvancePause } from "./IAdvancePause";
 import { FLOOR } from "./HumanAidWalk-operations/FLOOR";
-import { UP } from "../../reference-frames/UP";
-import { refuse } from "./HumanAidWalk-operations/refuse";
-import { foot } from "./HumanAidWalk-operations/foot";
-import { trajectory } from "./HumanAidWalk-operations/trajectory";
-import { prepareFrameAt } from "./HumanAidWalk-operations/prepareFrameAt";
 import type { IAdvance } from "./HumanAidWalk-operations/IAdvance";
 import type { ITrajectory } from "./HumanAidWalk-operations/ITrajectory";
+import { foot } from "./HumanAidWalk-operations/foot";
+import { prepareFrameAt } from "./HumanAidWalk-operations/prepareFrameAt";
+import { refuse } from "./HumanAidWalk-operations/refuse";
+import { trajectory } from "./HumanAidWalk-operations/trajectory";
+import type { IAdvancePause } from "./IAdvancePause";
+import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
+import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
+import type { IHumanAidWalkStepsSteps } from "./IHumanAidWalkStepsSteps";
+import { humanAidWalkGripFit } from "./humanAidWalkGripFit";
+import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
+import { prepareHumanAidWalkSteps } from "./prepareHumanAidWalkSteps";
+import { prepareHumanAidWalkStepsLand } from "./prepareHumanAidWalkStepsLand";
 
 /**
  * A floor-aid gait with an explicit prop curve and body fitting on the same
@@ -361,4 +380,3 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     };
   },
 };
-

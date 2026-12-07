@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSupport, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { HUMAN_SUPPORT_SCRAMBLE } from "../ground-contact/support-transitions/HUMAN_SUPPORT_SCRAMBLE";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSupport,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
+import { HUMAN_SUPPORT_SCRAMBLE } from "../ground-contact/support-transitions/HUMAN_SUPPORT_SCRAMBLE";
 
 /**
  * Scramble onto a ledge over the palms, right knee and left foot.

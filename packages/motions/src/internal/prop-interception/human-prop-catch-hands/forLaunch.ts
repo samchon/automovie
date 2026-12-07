@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionPropLaunch, IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionPropLaunch,
+} from "@automovie/interface";
 
 import type { IApproach as IHumanPropCatchHandsApproach } from "./IApproach";
 

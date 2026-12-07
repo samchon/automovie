@@ -1,4 +1,9 @@
-import type { IAutoMovieBodyMeasure, IAutoMovieHumanoidSurfaces, IAutoMoviePhysicalProfile, IAutoMovieSkeleton } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMoviePhysicalProfile,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
 
 import { resolveHumanoidSurfaces } from "../humanoid-surfaces/resolveHumanoidSurfaces";
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
@@ -13,16 +18,8 @@ export function measureHumanoidBodyWithSurfaces(
   const neutral: readonly IHumanoidNeutralBounds[] =
     prepareHumanoidNeutralBounds(profile);
   const measure: IAutoMovieBodyMeasure =
-    measureHumanoidBody(
-      skeleton,
-      profile,
-      neutral,
-    );
+    measureHumanoidBody(skeleton, profile, neutral);
   const surfaces: IAutoMovieHumanoidSurfaces.ISurfaces =
-    resolveHumanoidSurfaces(
-      skeleton,
-      profile,
-      neutral,
-    );
+    resolveHumanoidSurfaces(skeleton, profile, neutral);
   return { measure, surfaces };
 }

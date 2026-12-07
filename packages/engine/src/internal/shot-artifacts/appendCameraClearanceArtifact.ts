@@ -1,4 +1,8 @@
-import type { IAutoMovieCameraClearanceReport, IAutoMovieConstraintViolation } from "@automovie/interface";
+import type {
+  IAutoMovieCameraClearanceReport,
+  IAutoMovieConstraintViolation,
+} from "@automovie/interface";
+
 import { prepareWindowSampleTimes } from "../keyframes/motionSampling";
 import { validateRange } from "../validation-diagnostics/validateRange";
 import { validateUniqueBy } from "../validation-diagnostics/validateUniqueBy";

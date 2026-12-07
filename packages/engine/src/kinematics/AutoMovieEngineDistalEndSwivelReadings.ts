@@ -1,6 +1,6 @@
+import type { IDistalEndSwivelReader } from "../internal/kinematics/distal-swivel/IDistalEndSwivelReader";
 import type { IDistalEndSwivelReadings } from "../internal/kinematics/distal-swivel/IDistalEndSwivelReadings";
 import type { IDistalEndSwivelReadingsProps } from "../internal/kinematics/distal-swivel/IDistalEndSwivelReadingsProps";
-import type { IDistalEndSwivelReader } from "../internal/kinematics/distal-swivel/IDistalEndSwivelReader";
 import { prepareDistalEndSwivelReadings } from "../internal/kinematics/distal-swivel/prepareDistalEndSwivelReadings";
 
 /**

@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-import { prepareSeedChainTwist } from "./prepareSeedChainTwist";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
+import { prepareSeedChainTwist } from "./prepareSeedChainTwist";
 
 /**
  * A reader that finishes a bend-plane fit: orient its effector and give its seed the mid

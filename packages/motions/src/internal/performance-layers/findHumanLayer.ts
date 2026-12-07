@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Read the declared layer named by an anchor after its cue list is initialized. */

@@ -2,12 +2,12 @@ import type { AutoMovieEnginePhysicalDisturbanceFollow } from "../../physics/Aut
 import type { AutoMovieEnginePhysicalDisturbanceForm } from "../../physics/AutoMovieEnginePhysicalDisturbanceForm";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
+import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
-import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
 import type { IPhysicalDisturbanceFollowReentryEdge } from "./IPhysicalDisturbanceFollowReentryEdge";
 import type { IPhysicalDisturbanceFollowReentryUnit } from "./IPhysicalDisturbanceFollowReentryUnit";
+import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
 import { scaledPhysicalDisturbanceForm } from "./scaledPhysicalDisturbanceForm";
-import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
 
 export function preparePhysicalDisturbanceFollowReentry(
   support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],

@@ -10,6 +10,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { ZERO } from "../reference-frames/ZERO";
 
 /**

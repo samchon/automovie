@@ -1,12 +1,20 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionContactFreedom, IAutoMovieRigidTransform, IAutoMovieQuaternion } from "@automovie/interface";
-import { humanCustodyFrame } from "../prop-custody/humanCustodyFrame";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import type {
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { humanCustodyFrame } from "../prop-custody/humanCustodyFrame";
+import { UP } from "../reference-frames/UP";
 import type { IGrasp } from "./IGrasp";
 import type { ILaid } from "./ILaid";
 import { defaulted } from "./defaulted";
-import { UP } from "../reference-frames/UP";
 
 /**
  * The goal that sets a gripped prop down on its destination, as

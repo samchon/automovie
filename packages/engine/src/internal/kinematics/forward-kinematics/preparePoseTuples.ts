@@ -1,7 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieQuaternion,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,

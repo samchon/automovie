@@ -30,7 +30,10 @@ import { humanFixtureBody } from "../../support/motions/humanFixtureBody";
  * starts 0.31 m past the pull and 0.38 m out.
  */
 const FROM: number = 0.65;
-const DOOR = AutoMovieArchetypeDoor.create({ kind: "hinged", hinge: "right", hardware: "plate" }, 3331921857904601);
+const DOOR = AutoMovieArchetypeDoor.create(
+  { kind: "hinged", hinge: "right", hardware: "plate" },
+  3331921857904601,
+);
 const HINGE = DOOR.affordance("hinge");
 const HANDLE = DOOR.affordance("pull");
 const MOBILE = new Set([...HINGE.parts!, ...(HANDLE.parts ?? [])]);
@@ -44,7 +47,10 @@ const placement = (angle: number, fixed?: true): IAutoMovieMotionHumanObjectRigi
   const rotation: IAutoMovieQuaternion = YAW(180 + angle);
   return {
     type: "rigid",
-    position: AutoMovieEngineVector3.scale(AutoMovieEngineQuaternion.rotateVector(rotation, PIVOT), -1),
+    position: AutoMovieEngineVector3.scale(
+      AutoMovieEngineQuaternion.rotateVector(rotation, PIVOT),
+      -1,
+    ),
     rotation,
     ...(fixed ? { fixed } : {}),
   };
@@ -52,7 +58,10 @@ const placement = (angle: number, fixed?: true): IAutoMovieMotionHumanObjectRigi
 const CLOSED = placement(0);
 const PULL: IAutoMovieVector3 = AutoMovieEngineVector3.add(
   CLOSED.position,
-  AutoMovieEngineQuaternion.rotateVector(CLOSED.rotation, HANDLE.frame.translation),
+  AutoMovieEngineQuaternion.rotateVector(
+    CLOSED.rotation,
+    HANDLE.frame.translation,
+  ),
 );
 
 let body: IAutoMovieMotionHumanBody;

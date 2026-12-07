@@ -27,11 +27,11 @@ import {
   AutoMovieMotionHumanWardrobe,
 } from "@automovie/motions";
 
-import { CATCH_APPROACH_REACH } from "../../../../packages/motions/src/internal/prop-interception/CATCH_APPROACH_REACH";
 import { prepareHumanFootOffset } from "../../../../packages/motions/src/internal/jump/prepareHumanFootOffset";
-import { useTool } from "../../../../packages/motions/src/internal/tool-use/useTool";
+import { CATCH_APPROACH_REACH } from "../../../../packages/motions/src/internal/prop-interception/CATCH_APPROACH_REACH";
 import { wipe } from "../../../../packages/motions/src/internal/tasks/wipe";
 import { release } from "../../../../packages/motions/src/internal/throwing/release";
+import { useTool } from "../../../../packages/motions/src/internal/tool-use/useTool";
 import { motionHumanLawSweep } from "../motions/motionHumanLawSweep";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;

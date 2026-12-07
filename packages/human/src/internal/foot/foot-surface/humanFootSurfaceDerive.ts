@@ -1,5 +1,17 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanCalibrationBone, IAutoMovieHumanFootPath, IAutoMovieHumanFootSurface, IAutoMovieLoftChain } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanFootPath,
+  IAutoMovieHumanFootSurface,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import { humanFootPath } from "../foot-path/humanFootPath";
 import { humanFootPathMinimum } from "../foot-path/humanFootPathMinimum";
 
@@ -82,7 +94,10 @@ function side(
     ball[2] - ankle[2],
   ]);
   function along(point: AutoMovieVector3Tuple): number {
-    return AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(point, ankle), forward);
+    return AutoMovieEngineSolidVector.dot(
+      AutoMovieEngineSolidVector.sub(point, ankle),
+      forward,
+    );
   }
   const split: number = crossing(foot, along, along(joint("Midfoot").position));
   const hind: IAddress[] = foot.layers
@@ -133,7 +148,10 @@ function side(
         front[index]!,
         (point: AutoMovieVector3Tuple): number =>
           point[1] <= centre[1]
-            ? AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(point, centre), AutoMovieEngineSolidVector.sub(point, centre))
+            ? AutoMovieEngineSolidVector.dot(
+                AutoMovieEngineSolidVector.sub(point, centre),
+                AutoMovieEngineSolidVector.sub(point, centre),
+              )
             : Infinity,
       );
       if (best === undefined || result.score < best.result.score)
@@ -170,10 +188,7 @@ function side(
   ]) {
     let best: IMinimum | undefined;
     for (const address of [...hind, ...front]) {
-      const candidate: IMinimum = humanFootPathMinimum(
-        address,
-        objective,
-      );
+      const candidate: IMinimum = humanFootPathMinimum(address, objective);
       if (best === undefined || candidate.score < best.score) best = candidate;
     }
     extrema.push(best!);
@@ -242,12 +257,22 @@ function side(
   > = {
     hindfoot: {
       bone: `${own}Subtalar`,
-      axis: unit(AutoMovieEngineSolidVector.sub(hindPaths.at(-1)!.centre, hindPaths[0]!.centre)),
+      axis: unit(
+        AutoMovieEngineSolidVector.sub(
+          hindPaths.at(-1)!.centre,
+          hindPaths[0]!.centre,
+        ),
+      ),
       paths: hindPaths,
     },
     forefoot: {
       bone: `${own}Midfoot`,
-      axis: unit(AutoMovieEngineSolidVector.sub(frontPaths.at(-1)!.centre, frontPaths[0]!.centre)),
+      axis: unit(
+        AutoMovieEngineSolidVector.sub(
+          frontPaths.at(-1)!.centre,
+          frontPaths[0]!.centre,
+        ),
+      ),
       paths: frontPaths,
     },
   };
@@ -300,8 +325,6 @@ function crossing(
   }
   throw new Error("Canonical foot axis does not cross its own Midfoot joint");
 }
-
-
 
 /**
  * Refuse a collapsed anatomical axis rather than inventing a direction.

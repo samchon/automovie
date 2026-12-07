@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IHandheldDeviceParams } from "../internal/handheld-electronics/IHandheldDeviceParams";
-
 import { createRemoteArchetype } from "../internal/handheld-electronics/createRemoteArchetype";
 
 /** Constructs an upright remote with two grasp frames and a front thumb contact. */

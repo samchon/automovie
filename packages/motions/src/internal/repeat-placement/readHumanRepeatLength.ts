@@ -1,6 +1,10 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanRepeat,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanRepeat } from "@automovie/interface";
 import { admitHumanRepeatCount } from "./admitHumanRepeatCount";
 import { excursion } from "./excursion";
 import { humanStrokeTraceCycle } from "./humanStrokeTraceCycle";
@@ -11,8 +15,7 @@ export function readHumanRepeatLength(
   props: IAutoMovieMotionHumanRepeat.ILength,
 ): number {
   admitHumanRepeatCount(props.count);
-  if (props.cycleSeconds !== undefined)
-    return props.count * props.cycleSeconds;
+  if (props.cycleSeconds !== undefined) return props.count * props.cycleSeconds;
   const speed: number =
     props.speed ??
     (AutoMovieMotionHumanDefaults.value(context, { key: "repeat.speed" })

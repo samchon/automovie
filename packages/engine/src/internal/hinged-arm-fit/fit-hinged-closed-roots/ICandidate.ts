@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieHingedArmSwivel } from "@automovie/interface";
+import type {
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { IScore as IFitHingedClosedRootsScore } from "./IScore";
 

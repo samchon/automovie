@@ -1,15 +1,24 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanHeld, IAutoMovieMotionHumanCustodyRegripPass, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanDefault } from "@automovie/interface";
-import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanCustodyRegripPass,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { prepareCustodyAxialTurn } from "../prepared-tracks/prepareCustodyAxialTurn";
-
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
+import { FOREARM } from "./FOREARM";
 import type { IWindow } from "./IWindow";
 import { defaulted } from "./defaulted";
-import { FOREARM } from "./FOREARM";
 import { withTurningProp } from "./withTurningProp";
 
 /**

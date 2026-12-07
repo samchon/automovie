@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePose } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IFreezeResult } from "./IFreezeResult";
 import { frozenView as gymnasticsFlightFrozenView } from "./frozenView";
 

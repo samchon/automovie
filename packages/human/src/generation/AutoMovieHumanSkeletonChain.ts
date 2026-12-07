@@ -1,4 +1,7 @@
-import { AutoMovieEngineCurveMath64, AutoMovieEngineSolidVector } from "@automovie/engine";
+import {
+  AutoMovieEngineCurveMath64,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftChain,

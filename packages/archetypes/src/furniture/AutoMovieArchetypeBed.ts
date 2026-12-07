@@ -1,16 +1,15 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { BED_BANDS } from "../internal/bed-geometry/BED_BANDS";
+import { BED_UNITS } from "../internal/bed-geometry/BED_UNITS";
+import { createBedArchetype } from "../internal/seeded-parameters/createBedArchetype";
 import { AutoMovieArchetypeBunkBed } from "./AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "./AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeGurney } from "./AutoMovieArchetypeGurney";
 import { AutoMovieArchetypeHospitalBed } from "./AutoMovieArchetypeHospitalBed";
 import { AutoMovieArchetypeMattress } from "./AutoMovieArchetypeMattress";
 import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
-import { BED_BANDS } from "../internal/bed-geometry/BED_BANDS";
-import { BED_UNITS } from "../internal/bed-geometry/BED_UNITS";
-
-import { createBedArchetype } from "../internal/seeded-parameters/createBedArchetype";
 
 /** Replays saved bed variants through the named furniture producers. */
 export namespace AutoMovieArchetypeBed {

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
 import { EQUINE_SEGMENTS_BREEDS } from "../equine-body-placement/EQUINE_SEGMENTS_BREEDS";
-
 import { centimetreQuadrupedMeasures as measures } from "./centimetreQuadrupedMeasures";
 
 /**

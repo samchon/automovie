@@ -1,5 +1,5 @@
-import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
 
 /** Check drawn surfaces against frustum sides under the triangle budget. */
 export function measureInspectionFrameEdgeSurface(

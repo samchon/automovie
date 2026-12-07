@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { nclose } from "../numeric/nclose";
 import { animalReinObserver } from "./animalReinObserver";
 import { animalTerminalSole } from "./animalTerminalSole";
-import { nclose } from "../numeric/nclose";
 import { observeBarrelCell } from "./observeBarrelCell";
 
 /**

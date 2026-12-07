@@ -1,8 +1,8 @@
+import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { DEER_COHORTS_MEASURES } from "../quadruped-anatomy/DEER_COHORTS_MEASURES";
 import { DEER_COHORTS_DEFAULT } from "../quadruped-anatomy/DEER_COHORTS_DEFAULT";
+import { DEER_COHORTS_MEASURES } from "../quadruped-anatomy/DEER_COHORTS_MEASURES";
 import { DEER_WALK_FORE_DUTY } from "./DEER_WALK_FORE_DUTY";
 import { DEER_WALK_FORE_PHASE } from "./DEER_WALK_FORE_PHASE";
 import { DEER_WALK_HIND_DUTY } from "./DEER_WALK_HIND_DUTY";

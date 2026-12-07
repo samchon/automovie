@@ -1,4 +1,9 @@
-import type { IAutoMoviePhysicalJoint, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalLegCapacity } from "../../physics/AutoMovieEnginePhysicalLegCapacity";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
@@ -56,20 +61,14 @@ export function preparePhysicalLegCapacityCompute(
       );
       const centre: IAutoMovieVector3 = add(
         parent.translation(),
-        rotateVector(
-          rotation,
-          joint.frame.position,
-        ),
+        rotateVector(rotation, joint.frame.position),
       );
       const moment: IAutoMovieVector3 = cross(
         subtract(input.point, centre),
         normal,
       );
       for (const axis of joint.axes) {
-        const turn: number = dot(
-          rotateVector(frame, axis.unit),
-          moment,
-        );
+        const turn: number = dot(rotateVector(frame, axis.unit), moment);
         if (Math.abs(turn) <= 1e-9) continue;
         // The motor's torque per newton is -turn: positive needs the axis's
         // forward cap, negative its reverse one.

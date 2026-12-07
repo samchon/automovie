@@ -1,7 +1,6 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-
 import { compareEquineJointLimitsArchetype } from "../internal/equine-body-placement/compareEquineJointLimitsArchetype";
 import { readEquineJointLimits } from "../internal/equine-body-placement/readEquineJointLimits";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /** Clinical reference types and comparison of measured included angles. */
 export namespace AutoMovieArchetypeEquineJointLimits {

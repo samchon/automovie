@@ -1,5 +1,8 @@
 import { AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanHeadNeckCurves, IAutoMovieHumanTrunkConnection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadNeckCurves,
+  IAutoMovieHumanTrunkConnection,
+} from "@automovie/interface";
 
 import type { HumanTrunkConnectionScalar } from "./HumanTrunkConnectionScalar";
 
@@ -32,7 +35,11 @@ export function humanTrunkConnectionNormal(
           (value: number): HumanTrunkConnectionScalar => [value, 0, 0],
         ),
         shoulders: definition.extents.map(
-          (): HumanTrunkConnectionScalar => [AutoMovieEngineViewSection.ELLIPSE, 0, 0],
+          (): HumanTrunkConnectionScalar => [
+            AutoMovieEngineViewSection.ELLIPSE,
+            0,
+            0,
+          ],
         ),
       },
     },

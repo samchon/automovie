@@ -54,8 +54,7 @@ export function orientSweep(
     const last: number = count - 1;
     if (u <= knots[0]! || u >= knots[last]!) {
       const k: number = u <= knots[0]! ? 0 : last;
-      for (let a: number = 0; a < 4; ++a)
-        scratch[16 + a] = offsets[4 * k + a]!;
+      for (let a: number = 0; a < 4; ++a) scratch[16 + a] = offsets[4 * k + a]!;
       return;
     }
     let k: number = 0;

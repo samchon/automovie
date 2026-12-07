@@ -1,4 +1,13 @@
-import { IAutoMovieBuildingUnit, IAutoMovieBuiltSpace, IAutoMovieCompiledInstanceSet, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieSubjectArtifact, IAutoMovieSubjectDescription } from "@automovie/interface";
+import {
+  IAutoMovieBuildingUnit,
+  IAutoMovieBuiltSpace,
+  IAutoMovieCompiledInstanceSet,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieSubjectArtifact,
+  IAutoMovieSubjectDescription,
+} from "@automovie/interface";
+
 import type { IModelUsage } from "./IModelUsage";
 
 /*

@@ -1,9 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
-import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { UP } from "../world-axes/UP";
-
+import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 import type { IEquinePitchTilt } from "./IEquinePitchTilt";
 
 /**

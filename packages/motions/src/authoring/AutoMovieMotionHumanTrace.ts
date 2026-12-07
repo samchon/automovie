@@ -1,10 +1,21 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanTrace,
+  IAutoMovieMotionHumanTracePolyline,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanPhases, AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanVariation, IAutoMovieMotionHumanTrace, IAutoMovieMotionHumanEffectorHeld, IAutoMovieMotionHumanTracePolyline, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import { traceAlong } from "../internal/trace/traceAlong";
+import { traceLength } from "../internal/trace/traceLength";
+import { traceStart } from "../internal/trace/traceStart";
 import { traceSwipe } from "../internal/trace/traceSwipe";
 import { traceTool } from "../internal/trace/traceTool";
-import { traceAlong } from "../internal/trace/traceAlong";
-import { traceStart } from "../internal/trace/traceStart";
-import { traceLength } from "../internal/trace/traceLength";
 
 /**
  * Moves a hand surface or a held tool's material point along a path.

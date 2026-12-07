@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import type { IHumanMountFoot } from "./IHumanMountFoot";
 
 /**

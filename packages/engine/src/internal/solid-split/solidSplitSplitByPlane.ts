@@ -1,4 +1,8 @@
-import type { IAutoMovieMesh, IAutoMovieMeshPiece, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshPiece,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineMeshWeldGrid } from "../../constants/AutoMovieEngineMeshWeldGrid";
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
@@ -153,5 +157,8 @@ export function solidSplitSplitByPlane(mesh: IAutoMovieMesh, plane: AutoMovieEng
   }
   if (boundary.size !== 0)
     solidSplitWriteCaps(boundary, normal, plane.origin, negative, positive);
-  return { negative: solidSplitClosed(negative.mesh), positive: solidSplitClosed(positive.mesh) };
+  return {
+    negative: solidSplitClosed(negative.mesh),
+    positive: solidSplitClosed(positive.mesh),
+  };
 }

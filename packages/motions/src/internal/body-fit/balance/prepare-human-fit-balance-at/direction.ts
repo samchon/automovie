@@ -1,5 +1,6 @@
-import type { IHumanFitFloorVector } from "../IHumanFitFloorVector";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IHumanFitFloorVector } from "../IHumanFitFloorVector";
 
 /**
  * The unit direction on the floor from one point to another.

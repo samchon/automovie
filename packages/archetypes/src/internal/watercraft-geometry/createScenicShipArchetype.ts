@@ -1,17 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeScenicShip } from "../../vehicles/AutoMovieArchetypeScenicShip";
+import { UP } from "../world-axes/UP";
 import type { IScenicShipProfile } from "./IScenicShipProfile";
 import { SCENIC_SHIP_BENCH } from "./SCENIC_SHIP_BENCH";
 import { SCENIC_SHIP_PASSAGE } from "./SCENIC_SHIP_PASSAGE";
 import { SCENIC_SHIP_PROFILES } from "./SCENIC_SHIP_PROFILES";
 import { SCENIC_SHIP_UNITS } from "./SCENIC_SHIP_UNITS";
 import { bandsScenicShip } from "./bandsScenicShip";
-import { UP } from "../world-axes/UP";
 
 /** A rigid, fictional ship for people on deck. */
 export function createScenicShipArchetype(
@@ -24,7 +25,12 @@ export function createScenicShipArchetype(
   const kind: AutoMovieArchetypeScenicShip.Kind = params.kind;
   const profile: IScenicShipProfile = SCENIC_SHIP_PROFILES[kind];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeScenicShip.Dimension> =
-    new AutoMovieArchetypeDrawSession("scenic ship", SCENIC_SHIP_UNITS, seed, params);
+    new AutoMovieArchetypeDrawSession(
+      "scenic ship",
+      SCENIC_SHIP_UNITS,
+      seed,
+      params,
+    );
   const d: Record<AutoMovieArchetypeScenicShip.Dimension, number> =
     draw.dimensions(bandsScenicShip(profile));
   const builder: AutoMovieArchetypeBuilder<
@@ -209,7 +215,11 @@ export function createScenicShipArchetype(
             SCENIC_SHIP_BENCH.thickness,
             SCENIC_SHIP_BENCH.depth,
           ),
-          AutoMovieEngineVector3.create(x, seatY - SCENIC_SHIP_BENCH.thickness / 2, z),
+          AutoMovieEngineVector3.create(
+            x,
+            seatY - SCENIC_SHIP_BENCH.thickness / 2,
+            z,
+          ),
           { color: "#ad7d4e", surface: "wood" },
         );
         builder.box(
@@ -230,7 +240,11 @@ export function createScenicShipArchetype(
           id,
           kind: "seat",
           frame: AutoMovieArchetypeFrame.facing(
-            AutoMovieEngineVector3.create(x, seatY, z - SCENIC_SHIP_BENCH.depth / 2),
+            AutoMovieEngineVector3.create(
+              x,
+              seatY,
+              z - SCENIC_SHIP_BENCH.depth / 2,
+            ),
             UP,
             AutoMovieEngineVector3.create(0, 0, -1),
           ),

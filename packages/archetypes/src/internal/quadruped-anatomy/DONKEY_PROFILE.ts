@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { donkeyEquineEarProfiles } from "../equine-animation-data/donkeyEquineEarProfiles";
 import { EQUINE_SEGMENTS_BREEDS } from "../equine-body-placement/EQUINE_SEGMENTS_BREEDS";
 import { lengthsEquineSegments as equineSegmentsLengths } from "../equine-body-placement/lengthsEquineSegments";
-import { donkeyEquineEarProfiles } from "../equine-animation-data/donkeyEquineEarProfiles";
 import { DONKEY_ARCHETYPE } from "./DONKEY_ARCHETYPE";
 import { DONKEY_BANDS } from "./DONKEY_BANDS";
 import { DONKEY_GIRTH } from "./DONKEY_GIRTH";

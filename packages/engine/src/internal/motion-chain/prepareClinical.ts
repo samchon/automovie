@@ -1,9 +1,13 @@
-import type { IAutoMovieJointLimitClinical, IAutoMovieJointAxes, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointLimitClinical,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
+import { prepareSwingConeBlend } from "../joint-rom/prepareSwingConeBlend";
+import { swingConeAngle } from "../joint-rom/swingConeAngle";
 import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
 import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
-import { swingConeAngle } from "../joint-rom/swingConeAngle";
-import { prepareSwingConeBlend } from "../joint-rom/prepareSwingConeBlend";
-
 import type { IClinicalAngles } from "./IClinicalAngles";
 import { prepareBoxed } from "./prepareBoxed";
 
@@ -40,11 +44,7 @@ export function prepareClinical(
   const blend: ((flexion: number, abduction: number) => number) | undefined =
     cap === null
       ? undefined
-      : prepareSwingConeBlend(
-          neutralFlexion,
-          neutralAbduction,
-          cap,
-        );
+      : prepareSwingConeBlend(neutralFlexion, neutralAbduction, cap);
   return (q: IAutoMovieQuaternion): IAutoMovieQuaternion => {
     const read: IClinicalAngles = decompose(q);
     const held: IClinicalAngles = {

@@ -1,7 +1,15 @@
-import { IAutoMovieSkeleton, type IAutoMovieSkeletonTopology, AutoMovieHumanoidBone, IAutoMovieJointAxes, type IAutoMovieRestFrame, type IAutoMoviePose, type IAutoMovieResolvedBone } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
+  IAutoMovieSkeleton,
+  type IAutoMoviePose,
+  type IAutoMovieResolvedBone,
+  type IAutoMovieRestFrame,
+  type IAutoMovieSkeletonTopology,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
-
 import type { IContactPoint } from "./IContactPoint";
 
 /**
@@ -17,12 +25,7 @@ export function prepareEffectors(
   requested: readonly AutoMovieHumanoidBone[],
 ): (pose: IAutoMoviePose) => (IContactPoint | undefined)[] {
   const resolvePose: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
-    prepareResolvePose(
-      skeleton,
-      axes,
-      frames,
-      topology,
-    );
+    prepareResolvePose(skeleton, axes, frames, topology);
   // The requested bones, by their indices.
   const wanted: boolean[] = [];
   for (const bone of requested) wanted[AutoMovieEngineBoneIndex[bone]] = true;

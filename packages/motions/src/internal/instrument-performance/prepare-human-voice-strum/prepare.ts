@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
-import type { IVoiceClock } from "./IVoiceClock";
 import type { IHumanVoiceStrum } from "./IHumanVoiceStrum";
+import type { IVoiceClock } from "./IVoiceClock";
 import { badStrum } from "./badStrum";
 
 /** Place optional strum envelopes on the same clock as their chord crossings. */

@@ -1,5 +1,11 @@
 import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanCalibrationBone, IAutoMovieHumanEyeSeat, IAutoMovieHumanHeadLane, IAutoMovieHumanSkeletonLaw } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanEyeSeat,
+  IAutoMovieHumanHeadLane,
+  IAutoMovieHumanSkeletonLaw,
+} from "@automovie/interface";
 
 /**
  * Add only actual head-owned bones to an existing body definition. The body's

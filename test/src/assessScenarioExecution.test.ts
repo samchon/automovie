@@ -1,5 +1,5 @@
-import { assessScenarioExecution } from "./assessScenarioExecution";
 import type { IScenarioExecutionAssessment } from "./IScenarioExecutionAssessment";
+import { assessScenarioExecution } from "./assessScenarioExecution";
 import { assert, test } from "./support/unit";
 
 type Execution = IScenarioExecutionAssessment["execution"];

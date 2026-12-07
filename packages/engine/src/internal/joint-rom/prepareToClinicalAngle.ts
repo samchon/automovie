@@ -8,7 +8,5 @@ export function prepareToClinicalAngle(
 ): (rig: number | null) => number | null {
   if (frame === undefined) return (rig: number | null): number | null => rig;
   return (rig: number | null): number | null =>
-    rig === null
-      ? null
-      : rigToClinical(rig, frame.sign, frame.neutral);
+    rig === null ? null : rigToClinical(rig, frame.sign, frame.neutral);
 }

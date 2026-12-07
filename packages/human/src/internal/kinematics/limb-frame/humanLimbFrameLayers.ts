@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanLimbFrame, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbFrame,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 import { humanLimbFrameControls } from "./humanLimbFrameControls";
 

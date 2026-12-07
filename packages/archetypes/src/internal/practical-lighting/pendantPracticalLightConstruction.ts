@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 import { LIGHT_CORD } from "./LIGHT_CORD";
-
 import type { PracticalLightConstructionPendantContact } from "./PracticalLightConstructionPendantContact";
 import { drawPracticalLightConstruction } from "./drawPracticalLightConstruction";
 
@@ -15,7 +15,11 @@ export function pendantPracticalLightConstruction(
   seed?: number,
 ): AutoMovieArchetype<PracticalLightConstructionPendantContact, AutoMovieArchetypeLight.Dimension> {
   const { builder, d }: ReturnType<typeof drawPracticalLightConstruction<PracticalLightConstructionPendantContact>> =
-    drawPracticalLightConstruction<PracticalLightConstructionPendantContact>("pendant", params, seed);
+    drawPracticalLightConstruction<PracticalLightConstructionPendantContact>(
+      "pendant",
+      params,
+      seed,
+    );
   // A shade whose mouth faces down, hanging on its cord from the hook at the origin.
   const drop: number = d.cord!;
   const mouth: number = -drop - d.height!;

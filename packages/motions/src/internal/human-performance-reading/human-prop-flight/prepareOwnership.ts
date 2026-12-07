@@ -1,16 +1,20 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionPropLaunch, IAutoMovieMotionHumanPropFlight } from "@automovie/interface";
-import type { HumanPropLaunchRead } from "../../prop-flight/HumanPropLaunchRead";
-import type { IHumanPropFlightOwnership } from "../../prop-flight/IHumanPropFlightOwnership";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionPropLaunch,
+} from "@automovie/interface";
+
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
 import { prepareSelectHumanFlight } from "../../prop-custody/prepareSelectHumanFlight";
-
-import type { ILaunches } from "./ILaunches";
-import { collectLaunches } from "./collectLaunches";
+import type { HumanPropLaunchRead } from "../../prop-flight/HumanPropLaunchRead";
+import type { IHumanPropFlightOwnership } from "../../prop-flight/IHumanPropFlightOwnership";
 import type { Handover } from "./Handover";
-import { prepareHandover } from "./prepareHandover";
 import type { IFlightOwnership } from "./IFlightOwnership";
 import type { ILaunched } from "./ILaunched";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { ILaunches } from "./ILaunches";
+import { collectLaunches } from "./collectLaunches";
+import { prepareHandover } from "./prepareHandover";
 
 /**
  * Prepare ownership for the synchronous probes of one placement solve.
@@ -31,11 +35,7 @@ export function prepareOwnership(
   )
     return undefined;
   const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
-  const { launches }: ILaunches = collectLaunches(
-    self,
-    prop.subject,
-    Infinity,
-  );
+  const { launches }: ILaunches = collectLaunches(self, prop.subject, Infinity);
   const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
     state.grips ?? collectHumanGrips(self, prop.subject, prop);
   const handover: Handover = prepareHandover(grips);

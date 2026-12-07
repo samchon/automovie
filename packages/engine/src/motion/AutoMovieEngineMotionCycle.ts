@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionCycle, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { cyclePrepareFromTime } from "../internal/motion-cycle/cyclePrepareFromTime";
-import { cyclePrepareFromDistance } from "../internal/motion-cycle/cyclePrepareFromDistance";
-import { cyclePrepareFromTurns } from "../internal/motion-cycle/cyclePrepareFromTurns";
+import type {
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionPreparationSuccess,
+} from "@automovie/interface";
+
 import { cycleMetachronal } from "../internal/motion-cycle/cycleMetachronal";
+import { cyclePrepareFromDistance } from "../internal/motion-cycle/cyclePrepareFromDistance";
+import { cyclePrepareFromTime } from "../internal/motion-cycle/cyclePrepareFromTime";
+import { cyclePrepareFromTurns } from "../internal/motion-cycle/cyclePrepareFromTurns";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /** Periodic clocks with inverse reads for timing events during preparation. */
 export namespace AutoMovieEngineMotionCycle {

@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
+import { measureHumanReachFootwear } from "../../footwear/measureHumanReachFootwear";
+import { prepareHumanThreadSleeve as prepareSleeve } from "../hands/prepareHumanThreadSleeve";
 import type { HumanThreadInput } from "./HumanThreadInput";
 import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
 import { measureHumanReachClosedCollar } from "./measureHumanReachClosedCollar";
-import { measureHumanReachFootwear } from "../../footwear/measureHumanReachFootwear";
 import { measureHumanReachRemoveClosedCollar } from "./measureHumanReachRemoveClosedCollar";
-import { prepareHumanThreadSleeve as prepareSleeve } from "../hands/prepareHumanThreadSleeve";
 
 /** Measure the staged pass before the caller places it on an action clock. */
 export function measureHumanReachThread(

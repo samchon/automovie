@@ -1,6 +1,7 @@
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
-import { readTransmissionTextureTarget } from "./readTransmissionTextureTarget";
+
 import type { AutoMovieRenderSceneTexture } from "../../scene/AutoMovieRenderSceneTexture";
+import { readTransmissionTextureTarget } from "./readTransmissionTextureTarget";
 
 /**
  * Bound the r186 scene/camera transmission target from the current host

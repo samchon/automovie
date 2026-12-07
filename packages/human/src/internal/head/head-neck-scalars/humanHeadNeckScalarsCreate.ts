@@ -1,5 +1,10 @@
 import { AutoMovieEngineViewOutline } from "@automovie/engine";
-import type { IAutoMovieHumanHeadNeckCurves, IAutoMovieHumanHeadNeckScalars, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadNeckCurves,
+  IAutoMovieHumanHeadNeckScalars,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanHeadNeckScalarsAxis } from "./humanHeadNeckScalarsAxis";
 
@@ -11,7 +16,9 @@ export function humanHeadNeckScalarsCreate(
   upper: number,
 ): IAutoMovieHumanHeadNeckScalars.IOutput {
   const r: number = input.neck.radius;
-  const affine: IAutoMovieHumanHeadNeckScalars.IAxis = humanHeadNeckScalarsAxis(input.neck);
+  const affine: IAutoMovieHumanHeadNeckScalars.IAxis = humanHeadNeckScalarsAxis(
+    input.neck,
+  );
   const m: number = affine.first[0];
 
   const axisSpan: number = input.crown - first;

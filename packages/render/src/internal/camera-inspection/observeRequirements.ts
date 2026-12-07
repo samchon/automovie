@@ -1,25 +1,30 @@
-import type { IAutoMovieCameraInspection, IAutoMovieInspectionDiagnostics, IAutoMovieSubjectBox } from "@automovie/interface";
+import type {
+  IAutoMovieCameraInspection,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieSubjectBox,
+} from "@automovie/interface";
 import { Mesh, Object3D, type Vector3 } from "three";
+
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { FRAMING_FAILURES } from "./FRAMING_FAILURES";
+import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
+import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
+import type { IObservePlacedCameraFailure } from "./IObservePlacedCameraFailure";
+import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
+import type { IRow } from "./IRow";
+import { PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET";
+import { PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET";
+import { PREVIEW_RAY_TRIANGLE_BUDGET } from "./PREVIEW_RAY_TRIANGLE_BUDGET";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 import { measureCameraNearClip } from "./measureCameraNearClip";
 import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
-import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import { observeCameraSubject } from "./observeCameraSubject";
 import { observeInspectionCamera } from "./observeInspectionCamera";
-import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
-import { PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET";
-import { PREVIEW_RAY_TRIANGLE_BUDGET } from "./PREVIEW_RAY_TRIANGLE_BUDGET";
-import { PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET";
-import { FRAMING_FAILURES } from "./FRAMING_FAILURES";
-import { reportNearSurface } from "./reportNearSurface";
-import type { IRow } from "./IRow";
-import { reportPixels } from "./reportPixels";
 import { reportFrameEdge } from "./reportFrameEdge";
-import type { IObservePlacedCameraFailure } from "./IObservePlacedCameraFailure";
+import { reportNearSurface } from "./reportNearSurface";
+import { reportPixels } from "./reportPixels";
 
 /**
  * Observe active, source-owned requirements on the host's original delivery

@@ -1,17 +1,18 @@
 import { Box3, BufferAttribute, Vector3 } from "three";
-import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import { clipInspectionPolygon } from "./clipInspectionPolygon";
-import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
+
 import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
-import { readDrawnRanges } from "./readDrawnRanges";
-import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { CameraFrameEdgeSurface } from "./CameraFrameEdgeSurface";
-import { innermost } from "./innermost";
-import { leaves } from "./leaves";
-import { projectedArea } from "./projectedArea";
-import type { IMeasureCameraFrameEdgeSurfaceSelectedItem } from "./IMeasureCameraFrameEdgeSurfaceSelectedItem";
+import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 import type { IMeasureCameraFrameEdgeSurfaceCut } from "./IMeasureCameraFrameEdgeSurfaceCut";
 import type { IMeasureCameraFrameEdgeSurfaceProps } from "./IMeasureCameraFrameEdgeSurfaceProps";
+import type { IMeasureCameraFrameEdgeSurfaceSelectedItem } from "./IMeasureCameraFrameEdgeSurfaceSelectedItem";
+import { clipInspectionPolygon } from "./clipInspectionPolygon";
+import { innermost } from "./innermost";
+import { leaves } from "./leaves";
+import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
+import { projectedArea } from "./projectedArea";
+import { readDrawnRanges } from "./readDrawnRanges";
 
 /**
  * Check a required subject's drawn surface against the sides of the delivered
@@ -50,13 +51,10 @@ export function measureCameraFrameEdgeSurface(
   const world: Box3 = new Box3();
   let triangles: number = 0;
   for (const mesh of meshes) {
-    if (isAutoMovieSkinnedMesh(mesh))
-      mesh.computeBoundingBox();
+    if (isAutoMovieSkinnedMesh(mesh)) mesh.computeBoundingBox();
     else if (mesh.geometry.boundingBox === null)
       mesh.geometry.computeBoundingBox();
-    const local: Box3 | null = isAutoMovieSkinnedMesh(
-      mesh,
-    )
+    const local: Box3 | null = isAutoMovieSkinnedMesh(mesh)
       ? mesh.boundingBox
       : mesh.geometry.boundingBox;
     if (local === null || local.isEmpty()) continue;

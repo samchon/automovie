@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanBodyLane, IAutoMovieHumanBodySources } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyLane,
+  IAutoMovieHumanBodySources,
+} from "@automovie/interface";
+
 import { humanBodyLaneInterimOf } from "../body-lane-interim/humanBodyLaneInterimOf";
 
 /** Prepare the same lazy original factories, without evaluating unrelated siblings. */

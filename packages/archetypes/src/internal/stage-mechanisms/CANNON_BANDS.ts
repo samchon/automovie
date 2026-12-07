@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { FIELD_GUN_CARRIAGE } from "../firearm-geometry/FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_SERVICE } from "../firearm-geometry/FIELD_GUN_SERVICE";
 import { FIELD_GUN_SOURCE } from "../firearm-geometry/FIELD_GUN_SOURCE";
@@ -9,7 +10,6 @@ import { CANNON_CWT } from "./CANNON_CWT";
 import { CANNON_DOUGLAS } from "./CANNON_DOUGLAS";
 import { CANNON_GRIFFITHS } from "./CANNON_GRIFFITHS";
 import { CANNON_SWIVEL } from "./CANNON_SWIVEL";
-import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 
 /** The band of each dimension a model leaves, by kind. */
 export const CANNON_BANDS: Readonly<

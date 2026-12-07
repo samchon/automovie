@@ -1,6 +1,6 @@
 import type { IWalkLocomoteSwingsSwing } from "../IWalkLocomoteSwingsSwing";
-import type { Ranged } from "./Ranged";
 import type { ISwing } from "./ISwing";
+import type { Ranged } from "./Ranged";
 
 /**
  * A swing before its lift is solved.

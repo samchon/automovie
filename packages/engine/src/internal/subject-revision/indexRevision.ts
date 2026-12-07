@@ -1,8 +1,16 @@
-import { IAutoMovieBuildingUnit, IAutoMovieBuiltSpace, IAutoMovieCompiledInstanceSet, IAutoMovieModel, IAutoMovieSubjectArtifact, IAutoMovieSubjectDescription } from "@automovie/interface";
+import {
+  IAutoMovieBuildingUnit,
+  IAutoMovieBuiltSpace,
+  IAutoMovieCompiledInstanceSet,
+  IAutoMovieModel,
+  IAutoMovieSubjectArtifact,
+  IAutoMovieSubjectDescription,
+} from "@automovie/interface";
+
 import { address } from "../subject-description/address";
 import { createPartIndex } from "../subject-description/createPartIndex";
-import { describeAll } from "./describeAll";
 import type { IRevision } from "./IRevision";
+import { describeAll } from "./describeAll";
 
 export function indexRevision(artifact: IAutoMovieSubjectArtifact): IRevision {
   const models: Map<string, IAutoMovieModel> = new Map();

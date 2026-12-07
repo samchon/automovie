@@ -1,6 +1,6 @@
-import { blossCurvatureShare } from "./blossCurvatureShare";
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
+import { blossCurvatureShare } from "./blossCurvatureShare";
 
 /**
  * A reader of a clothoid or Bloss row's curvature at a ground distance into

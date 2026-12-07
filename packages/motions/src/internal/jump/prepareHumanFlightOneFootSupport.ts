@@ -1,24 +1,48 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, AutoMovieHumanoidSocket, IAutoMovieHumanLimbGoal, IAutoMovieJointPose, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindowGround, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidSocket,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindowGround,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFlightIncoming } from "../airborne-motion/prepareHumanFlightIncoming";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
-import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFlightIncoming } from "../airborne-motion/prepareHumanFlightIncoming";
-import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";
 import { UP } from "../reference-frames/UP";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import type { IOneFootRoll } from "./IOneFootRoll";
 import type { IOneFootRootCourse } from "./IOneFootRootCourse";
 import type { IOneFootSupport } from "./IOneFootSupport";
 import { ONE_FOOT_UP_LIMIT } from "./ONE_FOOT_UP_LIMIT";
 import { oneFootReachRefusal } from "./oneFootReachRefusal";
+import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
+import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { prepareOneFootLandingCourse } from "./prepareOneFootLandingCourse";
 import { prepareOneFootPushCourse } from "./prepareOneFootPushCourse";
 import { prepareOneFootRocker } from "./prepareOneFootRocker";
@@ -229,7 +253,10 @@ export function prepareHumanFlightOneFootSupport(
       read: (): IAutoMovieMotionHumanPosture => lifted,
     });
   }
-  const support: IAutoMovieMotionHumanContactWindowGround = { kind: "ground", height };
+  const support: IAutoMovieMotionHumanContactWindowGround = {
+    kind: "ground",
+    height,
+  };
   const plantEnd: number = landing ? end : course.bottom;
   return prepareHumanPart({
     tracks,
@@ -288,4 +315,3 @@ export function prepareHumanFlightOneFootSupport(
     };
   }
 }
-

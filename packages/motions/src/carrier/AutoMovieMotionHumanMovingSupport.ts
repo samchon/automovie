@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanStep, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { movingSupportSupportTransfer } from "../internal/moving-support/movingSupportSupportTransfer";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
+
 import { movingSupportRide } from "../internal/moving-support/movingSupportRide";
+import { movingSupportSupportTransfer } from "../internal/moving-support/movingSupportSupportTransfer";
 
 /** Actions for a performer borne by a moving prop. */
 export namespace AutoMovieMotionHumanMovingSupport {

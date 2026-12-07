@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanSurface, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSurface,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SIDES } from "../reference-frames/SIDES";
 

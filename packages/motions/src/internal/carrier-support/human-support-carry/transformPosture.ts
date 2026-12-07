@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * Bind a fixed posture transform to both full and selective plan reads.

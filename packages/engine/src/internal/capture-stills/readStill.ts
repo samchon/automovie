@@ -1,9 +1,10 @@
-import { isCaptureFileName } from "../capture-journal/isCaptureFileName";
+import type { IAutoMovieInspectionTrail } from "@automovie/interface";
+
 import { readTime } from "../capture-clock/readTime";
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
+import { isCaptureFileName } from "../capture-journal/isCaptureFileName";
 import type { IStoredStill } from "./IStoredStill";
 import { readCaptureMotionTrails } from "./readCaptureMotionTrails";
-import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 
 /**
  * Read the persisted still fields that both consumers trust.

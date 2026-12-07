@@ -1,27 +1,43 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart, IAutoMovieSuperposeMinimumJerk, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanVariation, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionHumanPosture, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
-import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieSuperposeMinimumJerk,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
 import { readHumanReachMiddleBone as middleBone } from "../reach-placement/readHumanReachMiddleBone";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanStrikeCorrection } from "../striking-target/prepareHumanStrikeCorrection";
-
-import { prepareStrikeSpeed } from "./prepareStrikeSpeed";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { CHANNELS } from "./CHANNELS";
-import { prepareStaged } from "./prepareStaged";
 import type { IStrikeProfile } from "./IStrikeProfile";
-import { peaked } from "./peaked";
-import { landed } from "./landed";
 import type { ITrajectory } from "./ITrajectory";
-import { ZERO } from "../reference-frames/ZERO";
 import { keyedLimb } from "./keyedLimb";
+import { landed } from "./landed";
+import { peaked } from "./peaked";
+import { prepareStaged } from "./prepareStaged";
 import { prepareStrikePosition } from "./prepareStrikePosition";
+import { prepareStrikeSpeed } from "./prepareStrikeSpeed";
 
 /**
  * A strike: a goal met at a speed along `through` (a boundary velocity at

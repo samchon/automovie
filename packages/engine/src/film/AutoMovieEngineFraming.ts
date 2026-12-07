@@ -18,10 +18,6 @@ import {
   type IAutoMovieSampledFormationMotion,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineDefaultSubjectHeight } from "./AutoMovieEngineDefaultSubjectHeight";
-import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
-import type { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
-import type { AutoMovieEngineMinMeasuredSubjectHeight } from "./AutoMovieEngineMinMeasuredSubjectHeight";
 import { modelRestExtent } from "../internal/model-rest-geometry/modelRestExtent";
 import { modelRestExtentY } from "../internal/model-rest-geometry/modelRestExtentY";
 import { skeletonRestHeight } from "../internal/model-rest-geometry/skeletonRestHeight";
@@ -36,6 +32,10 @@ import { nodeSubjectExtent as nodeSubjectExtentImplementation } from "../interna
 import { pointSubjectBox as pointSubjectBoxImplementation } from "../internal/shot-framing/pointSubjectBox";
 import { prepareFormationSubjectBox as prepareFormationSubjectBoxImplementation } from "../internal/shot-framing/prepareFormationSubjectBox";
 import { unionSubjectBoxes as unionSubjectBoxesImplementation } from "../internal/shot-framing/unionSubjectBoxes";
+import type { AutoMovieEngineDefaultSubjectHeight } from "./AutoMovieEngineDefaultSubjectHeight";
+import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
+import type { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
+import type { AutoMovieEngineMinMeasuredSubjectHeight } from "./AutoMovieEngineMinMeasuredSubjectHeight";
 
 /** Measure subject boxes and rest extents and frame camera subjects. */
 export namespace AutoMovieEngineFraming {

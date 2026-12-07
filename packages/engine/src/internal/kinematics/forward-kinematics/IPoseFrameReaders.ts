@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import type { IPoseFrames } from "./IPoseFrames";
 

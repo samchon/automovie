@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
 import { UP } from "../world-axes/UP";
-
 import { EQUINE_ENCOUNTER_REFINE } from "./EQUINE_ENCOUNTER_REFINE";
 import type { IEquineEncounterBar } from "./IEquineEncounterBar";
 import { barEquineEncounter } from "./barEquineEncounter";

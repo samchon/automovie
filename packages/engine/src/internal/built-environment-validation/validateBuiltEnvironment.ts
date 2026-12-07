@@ -18,8 +18,8 @@ import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValid
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { appendGraphCycles } from "../validation-shared/appendGraphCycles";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
-import { appendNested } from "./appendNested";
 import type { IValidateBuiltEnvironmentBoundaries } from "./IValidateBuiltEnvironmentBoundaries";
+import { appendNested } from "./appendNested";
 import { validateBuiltBoundaries } from "./validateBuiltBoundaries";
 import { validateBuiltBuildings } from "./validateBuiltBuildings";
 import { validateBuiltCarriageService } from "./validateBuiltCarriageService";
@@ -192,13 +192,7 @@ export function validateBuiltEnvironment(
   validateBuiltBuildings(environment, root, collector);
 
   const boundaries: IValidateBuiltEnvironmentBoundaries =
-    validateBuiltBoundaries(
-      environment,
-      root,
-      spaceIds,
-      elementIds,
-      collector,
-    );
+    validateBuiltBoundaries(environment, root, spaceIds, elementIds, collector);
   // Which member already drives each element, across doors and runs alike.
   const driven: Map<string, string> = new Map();
   const hulls: Map<number, IAutoMoviePlanarPoint[]> = validateBuiltOpenings(

@@ -1,11 +1,12 @@
 import * as THREE from "three";
+
+import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
+import type { IAutoMovieRenderShadowRetirementHost } from "../../scene/IAutoMovieRenderShadowRetirementHost";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
 import { isPointLight } from "../three-kinds/isPointLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
 import { isWebGLCubeRenderTarget } from "../three-kinds/isWebGLCubeRenderTarget";
-import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
-import type { IAutoMovieRenderShadowRetirementHost } from "../../scene/IAutoMovieRenderShadowRetirementHost";
-import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { guardShadowRetirement } from "./guardShadowRetirement";
 import { readShadowCubeDepth } from "./readShadowCubeDepth";
 import { retireShadowCubeDepth } from "./retireShadowCubeDepth";

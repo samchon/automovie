@@ -15,5 +15,9 @@ import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 export function partConstructionViewsLength(
   outline: IAutoMovieConstructionOutline,
 ): IAutoMovieViewPart.IOutline {
-  return AutoMovieEngineViewOutline.scale(outline, CONSTRUCTION_VIEWS_SCALE, CONSTRUCTION_VIEWS_SCALE);
+  return AutoMovieEngineViewOutline.scale(
+    outline,
+    CONSTRUCTION_VIEWS_SCALE,
+    CONSTRUCTION_VIEWS_SCALE,
+  );
 }

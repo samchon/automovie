@@ -1,20 +1,20 @@
+import { floorHumanKnotTiming } from "../floor-support/floorHumanKnotTiming";
+import type { IHumanPathParameterizationTimed } from "../path-timing/IHumanPathParameterizationTimed";
 import { HUMAN_KNOT_TIMING_MAX_REFINEMENT } from "./HUMAN_KNOT_TIMING_MAX_REFINEMENT";
 import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExcess";
 import type { IHumanKnotTimingLimit } from "./IHumanKnotTimingLimit";
 import type { IHumanKnotTimingProblem } from "./IHumanKnotTimingProblem";
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import type { IHumanPathParameterizationTimed } from "../path-timing/IHumanPathParameterizationTimed";
-import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegmentSegment";
-import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
-import { floorHumanKnotTiming } from "../floor-support/floorHumanKnotTiming";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
-import { humanQuinticSegmentPrepare } from "./quintic/humanQuinticSegmentPrepare";
-import { prepareHumanKnotTimingExcess } from "./prepareHumanKnotTimingExcess";
-import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
-import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
 import { parametrizeHumanKnotsPrepareSolve as prepareSolve } from "./parametrizeHumanKnotsPrepareSolve";
 import { parametrizeHumanKnotsPropose as propose } from "./parametrizeHumanKnotsPropose";
+import { prepareHumanKnotTimingExcess } from "./prepareHumanKnotTimingExcess";
+import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
+import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
+import { humanQuinticSegmentPrepare } from "./quintic/humanQuinticSegmentPrepare";
+import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
 
 /*
  * The time-optimal timing of one rest-to-rest piece of a knot path under
@@ -95,17 +95,26 @@ export function parametrizeHumanKnots(
         stations[j + 1]! - stations[j]!,
       ),
     );
-  const at: (x: number) => number = prepareHumanLastAtOrBelow(stations, path.length - 1);
-  const states: ReturnType<typeof prepareHumanQuinticSegmentState>[] = path.map((segment: (typeof path)[number]) =>
-    prepareHumanQuinticSegmentState(segment),
+  const at: (x: number) => number = prepareHumanLastAtOrBelow(
+    stations,
+    path.length - 1,
   );
-  const excess: ReturnType<typeof prepareHumanKnotTimingExcess>[] = path.map(prepareHumanKnotTimingExcess);
+  const states: ReturnType<typeof prepareHumanQuinticSegmentState>[] = path.map(
+    (segment: (typeof path)[number]) => prepareHumanQuinticSegmentState(segment),
+  );
+  const excess: ReturnType<typeof prepareHumanKnotTimingExcess>[] = path.map(
+    prepareHumanKnotTimingExcess,
+  );
   function curve(s: number): IHumanQuinticSegmentState {
     const j: number = at(s);
     return states[j]!(s - stations[j]!);
   }
   const gridpoints: number[] = propose(stations, curve, problem.precision);
-  const solve: ReturnType<typeof prepareSolve> = prepareSolve(problem, stations, curve);
+  const solve: ReturnType<typeof prepareSolve> = prepareSolve(
+    problem,
+    stations,
+    curve,
+  );
 
   // TOPP-RA holds the limits at the gridpoints; bisect every interval whose
   // excess between them (`humanKnotTimingExcess`) passes the requirement and

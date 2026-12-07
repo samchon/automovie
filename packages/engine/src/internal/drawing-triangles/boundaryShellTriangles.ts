@@ -1,7 +1,12 @@
-import type { IAutoMovieBoundaryFace, IAutoMovieDrawingTriangle, IAutoMoviePlanarPoint, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBoundaryFace,
+  IAutoMovieDrawingTriangle,
+  IAutoMoviePlanarPoint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { boundaryFacePoint } from "./boundaryFacePoint";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
+import { boundaryFacePoint } from "./boundaryFacePoint";
 import { triangulatePolygon } from "./triangulatePolygon";
 
 export function boundaryShellTriangles(

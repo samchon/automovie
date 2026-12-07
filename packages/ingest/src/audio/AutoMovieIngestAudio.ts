@@ -4,9 +4,9 @@ import type {
   IAutoMovieProductionWaveSourceFormat,
 } from "@automovie/interface";
 
+import { admitDialogueReceipt } from "../internal/speech/admitDialogueReceipt";
 import { admitWaveMetadata } from "../internal/wave/admitWaveMetadata";
 import { decodeWaveAudio } from "../internal/wave/decodeWaveAudio";
-import { admitDialogueReceipt } from "../internal/speech/admitDialogueReceipt";
 
 /** Decodes production audio and admits generated speech receipts. */
 export namespace AutoMovieIngestAudio {
@@ -35,7 +35,13 @@ export namespace AutoMovieIngestAudio {
     IAutoMovieDecodedProductionAudioAsset,
     "sourceFormat" | "processing"
   > | null {
-    return admitWaveMetadata(sourceRate, channels, header, encoding, outputRate);
+    return admitWaveMetadata(
+      sourceRate,
+      channels,
+      header,
+      encoding,
+      outputRate,
+    );
   }
 
   /**

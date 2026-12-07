@@ -1,14 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-
 import { AutoMovieArchetypeGolfClub } from "../../sport/AutoMovieArchetypeGolfClub";
 import { GOLF_CLUB_BANDS } from "./GOLF_CLUB_BANDS";
 import { GOLF_CLUB_GRIP_LENGTH } from "./GOLF_CLUB_GRIP_LENGTH";
@@ -52,29 +47,25 @@ export function createGolfClubArchetype(
     { color: kind === "driver" ? "#2c2f33" : "#b8bcc2", density: 2 },
   );
   builder.rod(
-  "shaft",
-  GOLF_CLUB_SHAFT / 2,
-  AutoMovieEngineVector3.create(0, high, 0),
-  AutoMovieEngineVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH, 0),
-  { color: "#8a8d91" },
-);
+    "shaft",
+    GOLF_CLUB_SHAFT / 2,
+    AutoMovieEngineVector3.create(0, high, 0),
+    AutoMovieEngineVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH, 0),
+    { color: "#8a8d91" },
+  );
   builder.rod(
-  "grip",
-  d.gripDiameter / 2,
-  AutoMovieEngineVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH, 0),
-  AutoMovieEngineVector3.create(0, d.length, 0),
-  { color: "#1d1f22" },
-);
+    "grip",
+    d.gripDiameter / 2,
+    AutoMovieEngineVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH, 0),
+    AutoMovieEngineVector3.create(0, d.length, 0),
+    { color: "#1d1f22" },
+  );
   builder.affordance({
     id: "grip",
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        0,
-        d.length - GOLF_CLUB_GRIP_LENGTH / 2,
-        0,
-      ),
+      AutoMovieEngineVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH / 2, 0),
       AutoMovieEngineVector3.create(0, 0, -1),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),
@@ -88,11 +79,7 @@ export function createGolfClubArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        d.headWidth / 2,
-        high / 2,
-        d.headDepth / 2,
-      ),
+      AutoMovieEngineVector3.create(d.headWidth / 2, high / 2, d.headDepth / 2),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),

@@ -4,10 +4,11 @@ import {
   type IAutoMovieMaterialOverlay,
 } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/IAutoMovieRenderMaterialOverlayShading";
 import type { IAutoMovieRenderTextureResolver } from "../../scene/IAutoMovieRenderTextureResolver";
-import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
 import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalShading";
 import { applyMaterialOverlayShading } from "../surface-shaders/applyMaterialOverlayShading";

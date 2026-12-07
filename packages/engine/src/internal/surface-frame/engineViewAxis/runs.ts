@@ -1,4 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieResult, IAutoMovieViewAxis, IAutoMovieViewJointedPath } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieResult,
+  IAutoMovieViewAxis,
+  IAutoMovieViewJointedPath,
+} from "@automovie/interface";
+
 import { AutoMovieEngineViewJointedPath } from "../../../geometry/AutoMovieEngineViewJointedPath";
 
 /**

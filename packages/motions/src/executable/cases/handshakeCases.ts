@@ -14,6 +14,7 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
 import { HANDSHAKE_FREQUENCY } from "../../internal/partner-exchange/HANDSHAKE_FREQUENCY";
 import { handshakeStance } from "../../internal/partner-exchange/handshakeStance";
 import { readHandshakeGap } from "../../internal/partner-exchange/readHandshakeGap";
@@ -24,7 +25,6 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { HandOverlap } from "./HandOverlap";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
 
 /*
  * Capture cases of the handshake on the polygon man, for what the numeric tests

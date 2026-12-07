@@ -12,10 +12,10 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IQuadrupedBarrelBar } from "../../internal/quadruped-anatomy/IQuadrupedBarrelBar";
 import { findQuadrupedBarrel } from "../../internal/quadruped-anatomy/findQuadrupedBarrel";
 import { prepareQuadrupedRestFloor } from "../../internal/quadruped-footing/prepareQuadrupedRestFloor";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 /**
  * Prepare quadruped bone, attachment, sole and floor observations.

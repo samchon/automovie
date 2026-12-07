@@ -1,11 +1,11 @@
-import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
+import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
 import type { IHumanFeatureTemplateLine } from "./IHumanFeatureTemplateLine";
 import { humanFeatureTemplateAdmit } from "./humanFeatureTemplateAdmit";
 import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
-import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
-
 
 /**
  * A ridge's template from its landmarks: the centre line through them (`ITemplate.through`), its middle by arc length as the
@@ -25,7 +25,9 @@ import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUn
 export function humanFeatureTemplateCurve(through: readonly AutoMovieVector3Tuple[], span: AutoMovieHumanFeatureTemplate.ISpan): AutoMovieHumanFeatureTemplate.ITemplate {
   const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(through);
   const middle: number = centre.at(centre.length / 2);
-  const along: AutoMovieVector3Tuple = humanLimbFrameUnit(centre.tangent(middle));
+  const along: AutoMovieVector3Tuple = humanLimbFrameUnit(
+    centre.tangent(middle),
+  );
   const side: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
     span.outward,
     along,

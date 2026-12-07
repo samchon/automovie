@@ -1,13 +1,24 @@
-import { AutoMovieEngineMotionBallistic, AutoMovieEnginePhysicalProjectile, type IAutoMovieEngineRefusal } from "@automovie/engine";
-import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionInterval, IAutoMovieMotionPreparationSuccess, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionBallistic,
+  AutoMovieEnginePhysicalProjectile,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import { ZERO } from "../../reference-frames/ZERO";
 import type { IFractureCapture } from "./IFractureCapture";
 import { fractureBottom } from "./fractureBottom";
+import type { IFractureLanding } from "./fractureSettle-operations/IFractureLanding";
 import { prepareFractureCapture } from "./prepareFractureCapture";
 import { prepareFractureFloor } from "./prepareFractureFloor";
 import { prepareFractureLeg } from "./prepareFractureLeg";
-import type { IFractureLanding } from "./fractureSettle-operations/IFractureLanding";
-import { ZERO } from "../../reference-frames/ZERO";
 
 /**
  * Drop the staged pieces from rest and hold each one at its floor contact.

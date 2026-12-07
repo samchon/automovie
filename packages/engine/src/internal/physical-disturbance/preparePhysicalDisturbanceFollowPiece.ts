@@ -9,10 +9,7 @@ export function preparePhysicalDisturbanceFollowPiece(
 ): AutoMovieEnginePhysicalDisturbanceFollow.IPreparedPiece {
   return {
     ...piece,
-    capture: preparePhysicalDisturbanceFormCapture(
-      piece,
-      omega,
-    ),
+    capture: preparePhysicalDisturbanceFormCapture(piece, omega),
     center: preparePhysicalDisturbanceFormCenter(piece, omega),
   };
 }

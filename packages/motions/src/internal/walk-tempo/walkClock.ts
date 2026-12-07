@@ -4,16 +4,17 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
+
+import { prepareWalkStation } from "../locomotion/prepareWalkStation";
+import { prepareWalkStationPoint } from "../locomotion/prepareWalkStationPoint";
+import { walkStationRests } from "../locomotion/walkStationRests";
 import { type IWalkStationPlan } from "./IWalkStationPlan";
 import { type IWalkTempoClock } from "./IWalkTempoClock";
 import { type IWalkTempoPlan } from "./IWalkTempoPlan";
-import { prepareWalkStation } from "../locomotion/prepareWalkStation";
-import { prepareWalkStationPoint } from "../locomotion/prepareWalkStationPoint";
 import { retimeWalk } from "./retimeWalk";
-import { walkClockEntrainment } from "./walkClockEntrainment";
-import { walkStationRests } from "../locomotion/walkStationRests";
-import { walkTempo } from "./walkTempo";
 import { prepareUnevenness } from "./walk-clock/prepareUnevenness";
+import { walkClockEntrainment } from "./walkClockEntrainment";
+import { walkTempo } from "./walkTempo";
 
 /**
  * A stepping plan's timing, the last step of `walk.locomote`: the steps taken a

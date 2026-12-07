@@ -2,6 +2,7 @@ import type {
   IAutoMovieConvexSpaceCell,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { OBSERVATION_EPSILON } from "../built-space-observation/OBSERVATION_EPSILON";
 import { add } from "../vectors/vector3/add";
 import { cross } from "../vectors/vector3/cross";
@@ -34,10 +35,7 @@ export function enumerateConvexCellVertices(
         const a: IPlane = planes[i]!;
         const b: IPlane = planes[j]!;
         const c: IPlane = planes[k]!;
-        const bc: IAutoMovieVector3 = cross(
-          b.normal,
-          c.normal,
-        );
+        const bc: IAutoMovieVector3 = cross(b.normal, c.normal);
         const determinant: number = dot(a.normal, bc);
         if (Math.abs(determinant) <= OBSERVATION_EPSILON) continue;
         const point: IAutoMovieVector3 = scale(

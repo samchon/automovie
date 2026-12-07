@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
-import { AutoMovieEngineLoftChain } from "../../../geometry/AutoMovieEngineLoftChain";
 
+import { AutoMovieEngineLoftChain } from "../../../geometry/AutoMovieEngineLoftChain";
 import { PROBES } from "./PROBES";
 import type { Ring } from "./Ring";
 

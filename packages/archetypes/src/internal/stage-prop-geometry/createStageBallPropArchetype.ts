@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildStageTokenConstruction } from "./buildStageTokenConstruction";
-
-import { stageTokenSphere } from "./stageTokenSphere";
-
 import { AutoMovieArchetypeStageBallProp } from "../../weapons/AutoMovieArchetypeStageBallProp";
+import { buildStageTokenConstruction } from "./buildStageTokenConstruction";
+import { stageTokenSphere } from "./stageTokenSphere";
 
 /** Small round display token. */
 export function createStageBallPropArchetype(
@@ -14,7 +11,10 @@ export function createStageBallPropArchetype(
   AutoMovieArchetypeStageBallProp.Affordance,
   AutoMovieArchetypeStageBallProp.Dimension
 > {
-  return buildStageTokenConstruction("ball", params, seed, (builder, d, model) =>
-    stageTokenSphere(builder, d, "ball", model),
+  return buildStageTokenConstruction(
+    "ball",
+    params,
+    seed,
+    (builder, d, model) => stageTokenSphere(builder, d, "ball", model),
   );
 }

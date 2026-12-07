@@ -7,27 +7,28 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeCanineAttention } from "../../animals/AutoMovieArchetypeCanineAttention";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { ICanineAttentionWindow } from "./ICanineAttentionWindow";
-import { refuseCanineAttentionArchetype as refuse } from "./refuseCanineAttentionArchetype";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
-import { prepareTargetEquineExpressionAdmission } from "./prepareTargetEquineExpressionAdmission";
-import { localEquineExpressionAdmission } from "./localEquineExpressionAdmission";
+import { prepareQuadrupedFrames } from "../quadruped-placement/prepareQuadrupedFrames";
+import type { ICanineAttentionWindow } from "./ICanineAttentionWindow";
 import type { IEquineExpressionPosePrepared } from "./IEquineExpressionPosePrepared";
-import { prepareEquineExpressionPose } from "./prepareEquineExpressionPose";
-import { preparePoseEquineExpressionPose } from "./preparePoseEquineExpressionPose";
 import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
 import { faceEquineHeadReach } from "./faceEquineHeadReach";
-import { restEquineHeadTrajectory as equineHeadTrajectoryRest } from "./restEquineHeadTrajectory";
+import { localEquineExpressionAdmission } from "./localEquineExpressionAdmission";
+import { prepareEquineExpressionPose } from "./prepareEquineExpressionPose";
 import { prepareLegEquineHeadTrajectory } from "./prepareLegEquineHeadTrajectory";
-import { prepareQuadrupedFrames } from "../quadruped-placement/prepareQuadrupedFrames";
-import type { AutoMovieArchetypeCanineAttention } from "../../animals/AutoMovieArchetypeCanineAttention";
+import { preparePoseEquineExpressionPose } from "./preparePoseEquineExpressionPose";
+import { prepareTargetEquineExpressionAdmission } from "./prepareTargetEquineExpressionAdmission";
+import { refuseCanineAttentionArchetype as refuse } from "./refuseCanineAttentionArchetype";
+import { restEquineHeadTrajectory as equineHeadTrajectoryRest } from "./restEquineHeadTrajectory";
 
 /** Layer attention cues over a dog's ride. */
 export function layerCanineAttentionArchetype<Id extends string, D extends string>(

@@ -1,14 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/AutoMovieArchetypeDoubleScull";
+import { UP } from "../world-axes/UP";
 import { DOUBLE_SCULL_CARBON } from "./DOUBLE_SCULL_CARBON";
 import { DOUBLE_SCULL_DECK } from "./DOUBLE_SCULL_DECK";
 import { DOUBLE_SCULL_RIM } from "./DOUBLE_SCULL_RIM";
 import { DOUBLE_SCULL_SEAT } from "./DOUBLE_SCULL_SEAT";
 import { DOUBLE_SCULL_WORK } from "./DOUBLE_SCULL_WORK";
 import type { DoubleScullBuilder } from "./DoubleScullBuilder";
-import { UP } from "../world-axes/UP";
 
 /**
  * A scull's swivel, dip, shaft, blade and handle are attached to the same
@@ -37,11 +38,7 @@ export function scullDoubleScull(
       AutoMovieEngineVector3.create(sign * distance, 0, 0),
     );
   }
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-    sign,
-    0,
-    0,
-  );
+  const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(sign, 0, 0);
   const up: IAutoMovieVector3 = UP;
   const turn: AutoMovieArchetypeDoubleScull.Affordance = `${name}Sweep`;
   const dip: AutoMovieArchetypeDoubleScull.Affordance = `${name}Dip`;

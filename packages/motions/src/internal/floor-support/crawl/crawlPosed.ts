@@ -1,5 +1,6 @@
-import type { IPreparedCrawlPose } from "./IPreparedCrawlPose";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
+import type { IPreparedCrawlPose } from "./IPreparedCrawlPose";
 import { prepareCrawlTrunkPosture } from "./prepareCrawlTrunkPosture";
 
 /**

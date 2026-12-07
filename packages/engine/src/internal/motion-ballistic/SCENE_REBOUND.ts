@@ -1,1 +1,3 @@
-export const SCENE_REBOUND: unique symbol = Symbol("staged ballistic continuation");
+export const SCENE_REBOUND: unique symbol = Symbol(
+  "staged ballistic continuation",
+);

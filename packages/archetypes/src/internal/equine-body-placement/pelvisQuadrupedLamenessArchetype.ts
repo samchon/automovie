@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeQuadrupedLameness } from "../../animals/AutoMovieArchetypeQuadrupedLameness";
-
 import { multipleQuadrupedLameness } from "./multipleQuadrupedLameness";
 
 /** The pelvis's vertical asymmetry of a hindlimb grade, metres. */

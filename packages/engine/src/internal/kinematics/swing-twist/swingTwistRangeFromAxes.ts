@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMovieJointRotationFrame } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
+  IAutoMovieJointRotationFrame,
+} from "@automovie/interface";
 
 import { HUMANOID_REST_FRAMES } from "../../humanoid-rom/HUMANOID_REST_FRAMES";
 

@@ -1,7 +1,7 @@
-import type { IWithinContact } from "./IWithinContact";
-import { prepareOwn as autoMovieMotionHumanAuditTangleMarginPrepareOwn } from "./prepareOwn";
 import type { Clearance } from "./Clearance";
+import type { IWithinContact } from "./IWithinContact";
 import { prepareExact as autoMovieMotionHumanAuditTangleMarginPrepareExact } from "./prepareExact";
+import { prepareOwn as autoMovieMotionHumanAuditTangleMarginPrepareOwn } from "./prepareOwn";
 
 /**
  * A pair of one body's segments that are neither one part nor joined.

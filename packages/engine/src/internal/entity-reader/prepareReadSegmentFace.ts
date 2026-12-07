@@ -1,5 +1,11 @@
-import type { IAutoMovieMotionFrameTargetSegment, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTargetSegment,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareCompose } from "../entity-preparation/prepareCompose";
+import { castPhysicalShapeRay } from "../physical-shape/ray/castPhysicalShapeRay";
 import { inverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { quaternionFromBasis } from "../rotation/rotationOperations/quaternionFromBasis";
@@ -13,7 +19,6 @@ import { subtract } from "../vectors/vector3/subtract";
 import { FACE_DIRECTIONS } from "./FACE_DIRECTIONS";
 import type { ISegmentColliders } from "./ISegmentColliders";
 import type { ISegmentFace } from "./ISegmentFace";
-import { castPhysicalShapeRay } from "../physical-shape/ray/castPhysicalShapeRay";
 
 /*
  * Prepare to trace the station in link coordinates, then place its surface
@@ -37,14 +42,8 @@ export function prepareReadSegmentFace(
       inverse(frame.rotation),
       worldAxis,
     );
-    const station: IAutoMovieVector3 = scale(
-      axis,
-      ratio,
-    );
-    const reach: number = dot(
-      outward,
-      subtract(edge, station),
-    );
+    const station: IAutoMovieVector3 = scale(axis, ratio);
+    const reach: number = dot(outward, subtract(edge, station));
     if (reach < 0) return undefined;
     const hit = castPhysicalShapeRay(
       colliders.read,
@@ -58,11 +57,7 @@ export function prepareReadSegmentFace(
     )
       return undefined;
     const y: IAutoMovieVector3 = hit.normal;
-    let along: IAutoMovieVector3 = addScaled(
-      axis,
-      y,
-      -dot(axis, y),
-    );
+    let along: IAutoMovieVector3 = addScaled(axis, y, -dot(axis, y));
     if (length(along) <= 1e-10) {
       const reference: IAutoMovieVector3 =
       Math.abs(y.y) < Math.abs(y.z)

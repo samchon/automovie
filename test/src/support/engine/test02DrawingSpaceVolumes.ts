@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingCell as drawingCell } from "./canonicalDrawingCell";
 import { namedFacts } from "../archetypes/namedFacts";
 import { nclose } from "../numeric/nclose";
+import { canonicalDrawingCell as drawingCell } from "./canonicalDrawingCell";
 import { test12ValuesClose } from "./test12ValuesClose";
 
 /** Original space-schedule scenario 5 and its existing shell declarations. */

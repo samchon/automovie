@@ -1,13 +1,13 @@
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
-import { matrix } from "./matrix";
-import { transpose } from "./transpose";
-import { multiply } from "./multiply";
 import { apply } from "./apply";
-import { logarithm } from "./logarithm";
 import { exponential } from "./exponential";
 import { inverseJacobian } from "./inverseJacobian";
+import { logarithm } from "./logarithm";
+import { matrix } from "./matrix";
+import { multiply } from "./multiply";
 import { sameDirection } from "./sameDirection";
+import { transpose } from "./transpose";
 
 /** Interpolate the frame between two layers at `t` in `[0, 1]`. */
 export function interpolate(
@@ -52,9 +52,7 @@ export function interpolate(
   // both velocities phi (slerp's), h(t) = t phi, which is slerp.
   const Ra: number[][] = matrix(a);
   const Rb: number[][] = matrix(b);
-  const phi: [number, number, number] = logarithm(
-    multiply(transpose(Ra), Rb),
-  );
+  const phi: [number, number, number] = logarithm(multiply(transpose(Ra), Rb));
   const da: [number, number, number] =
     wa === undefined ? phi : apply(transpose(Ra), wa);
   const db: [number, number, number] =

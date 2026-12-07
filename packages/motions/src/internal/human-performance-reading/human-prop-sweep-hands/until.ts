@@ -1,4 +1,7 @@
-import type { IAutoMovieProjectileFirstContact, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A collider present only before a flight second: from it on, the handback's

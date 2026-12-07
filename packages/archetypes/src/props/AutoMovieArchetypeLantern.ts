@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-
 import { createLanternArchetype } from "../internal/practical-lighting/createLanternArchetype";
+import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
 /**
  * Constructs a hurricane lantern with a fixed raised bail and upward burner

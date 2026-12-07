@@ -1,10 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IHumanBendChain } from "./IHumanBendChain";
-import { prepareHumanBendChain } from "./prepareHumanBendChain";
-import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
 import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
+import { prepareHumanBendChain } from "./prepareHumanBendChain";
+import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 
 /**
  * Turn an elbow point around the world shoulder-to-wrist line.

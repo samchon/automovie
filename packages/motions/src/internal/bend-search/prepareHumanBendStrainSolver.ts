@@ -1,4 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
+import type {
+  IHumanBendCarried as ICarried,
+} from "./IHumanBendCarried";
+import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
+import type { IHumanBendGoal as IGoal } from "./IHumanBendGoal";
+import type { IHumanBendPlaced as IPlaced } from "./IHumanBendPlaced";
 import type {
   IHumanBendSearchCandidate,
 } from "./IHumanBendSearchCandidate";
@@ -6,14 +15,6 @@ import { humanBendSearchStrained } from "./humanBendSearchStrained";
 import {
   prepareSearchHumanBendSearch,
 } from "./prepareSearchHumanBendSearch";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
-import type { IHumanBendPlaced as IPlaced } from "./IHumanBendPlaced";
-import type { IHumanBendGoal as IGoal } from "./IHumanBendGoal";
-import type {
-  IHumanBendCarried as ICarried,
-} from "./IHumanBendCarried";
-import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 
 /** Bind the arm and placed body before reading candidate wrist goals. */
 export function prepareHumanBendStrainSolver(
@@ -21,9 +22,7 @@ export function prepareHumanBendStrainSolver(
   preparePreset: IHumanBendArmPreset,
 ): (placed: IPlaced, shared: boolean) => (goal: IGoal) => IAutoMovieVector3 {
   const preset: ((posture: ICarried) => IAutoMovieVector3) | undefined =
-    fallback === undefined
-      ? undefined
-      : preparePreset(body, side, fallback);
+    fallback === undefined ? undefined : preparePreset(body, side, fallback);
   const search: ReturnType<typeof prepareSearchHumanBendSearch> =
     prepareSearchHumanBendSearch(body, side);
   const rank = (): typeof humanBendSearchStrained => humanBendSearchStrained;

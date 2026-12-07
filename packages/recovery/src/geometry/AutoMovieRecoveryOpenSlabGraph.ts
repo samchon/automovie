@@ -1,8 +1,8 @@
 import type {
   IAutoMovieRecoveryOpenSlabGraph,
 } from "@automovie/interface";
-import { prepareRecoveryOpenSlabGraph } from "../internal/section-connectivity/prepareRecoveryOpenSlabGraph";
 
+import { prepareRecoveryOpenSlabGraph } from "../internal/section-connectivity/prepareRecoveryOpenSlabGraph";
 
 /** Observes ordinary open-arc transport between saved cuts. */
 export namespace AutoMovieRecoveryOpenSlabGraph {

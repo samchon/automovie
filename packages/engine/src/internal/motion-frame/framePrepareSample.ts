@@ -1,14 +1,17 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameSample } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionFrameTarget,
+} from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
 import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
 import type { IAt } from "./IAt";
-import { prepareFrame } from "./prepareFrame";
-import { prepareDifference } from "./prepareDifference";
-import { copyTransform } from "./copyTransform";
 import { STILL } from "./STILL";
 import { copySample } from "./copySample";
+import { copyTransform } from "./copyTransform";
+import { prepareDifference } from "./prepareDifference";
+import { prepareFrame } from "./prepareFrame";
 
 /**
  * Prepare a target's world frame with its velocity, angular velocity and

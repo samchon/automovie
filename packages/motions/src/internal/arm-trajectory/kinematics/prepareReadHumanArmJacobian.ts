@@ -6,12 +6,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
+
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
-import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
-import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
+import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
+import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
 import { prepareHumanArmJacobianColumns } from "./prepareHumanArmJacobianColumns";
+import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
 
 /**
  * Prepare one arm's Jacobian at an offset in the planner's coordinates.

@@ -16,5 +16,10 @@ export function humanLimbRootStripJet(
   run: number,
   step: number,
 ): IAutoMovieHumanLimbRootStrip.IJet {
-  return humanLimbRootStripCentralJet(at(run), at(run - step), at(run + step), step);
+  return humanLimbRootStripCentralJet(
+    at(run),
+    at(run - step),
+    at(run + step),
+    step,
+  );
 }

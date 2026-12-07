@@ -1,8 +1,12 @@
 import { AutoMovieEngineLoftViewSource } from "@automovie/engine";
-import type { IAutoMovieLoftViewSource, IAutoMovieResult, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieLoftViewSource,
+  IAutoMovieResult,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
-import type { HumanGlutealParentField } from "./HumanGlutealParentField";
 import { humanResultFailure } from "../../result/humanResultFailure";
+import type { HumanGlutealParentField } from "./HumanGlutealParentField";
 
 /**
  * Retain the full original source, refusing unavailable direct fullness

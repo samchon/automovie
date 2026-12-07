@@ -1,4 +1,23 @@
-import { IAutoMovieCamera, IAutoMovieCompiledShotSource, IAutoMovieFilmTimeline, IAutoMovieFilmTimelineSegment, IAutoMovieProductionDialogueLine, IAutoMovieProductionSoundCue, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieShotContract, IAutoMovieShotEventContract, IAutoMovieVector3, type IAutoMovieDeriveProductionSoundPlan, type IAutoMovieFootfall, type IAutoMovieModel, type IAutoMoviePreparedSpace, type IAutoMovieResolvedCamera, type IAutoMovieSampledChannel } from "@automovie/interface";
+import {
+  IAutoMovieCamera,
+  IAutoMovieCompiledShotSource,
+  IAutoMovieFilmTimeline,
+  IAutoMovieFilmTimelineSegment,
+  IAutoMovieProductionDialogueLine,
+  IAutoMovieProductionSoundCue,
+  IAutoMovieProductionSoundEvent,
+  IAutoMovieProductionSoundPlan,
+  IAutoMovieShotContract,
+  IAutoMovieShotEventContract,
+  IAutoMovieVector3,
+  type IAutoMovieDeriveProductionSoundPlan,
+  type IAutoMovieFootfall,
+  type IAutoMovieModel,
+  type IAutoMoviePreparedSpace,
+  type IAutoMovieResolvedCamera,
+  type IAutoMovieSampledChannel,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
 import { deriveProductionSoundContact } from "../contact-foley/deriveProductionSoundContact";
@@ -16,10 +35,10 @@ import { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSu
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { length } from "../vectors/vector3/length";
 import { subtract } from "../vectors/vector3/subtract";
-import { cloneAcousticProfile } from "./cloneAcousticProfile";
-import { clonePropagationProfile } from "./clonePropagationProfile";
 import type { IReadSoundOccurrence } from "./IReadSoundOccurrence";
 import type { ISoundOccurrence } from "./ISoundOccurrence";
+import { cloneAcousticProfile } from "./cloneAcousticProfile";
+import { clonePropagationProfile } from "./clonePropagationProfile";
 import { resolveSourceMass } from "./resolveSourceMass";
 import { soundSeed } from "./soundSeed";
 

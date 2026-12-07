@@ -1,5 +1,5 @@
-import { invalidSemanticMask } from "./invalidSemanticMask";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { invalidSemanticMask } from "./invalidSemanticMask";
 
 /*
  * Compare one semantic record's complete key set without normalizing it.
@@ -9,12 +9,8 @@ export function exactSemanticMaskKeys(
   expected: readonly string[],
   name: string,
 ): void {
-  const actual: string[] = Object.keys(value).sort(
-    compareCodeUnits,
-  );
-  const canonical: string[] = [...expected].sort(
-    compareCodeUnits,
-  );
+  const actual: string[] = Object.keys(value).sort(compareCodeUnits);
+  const canonical: string[] = [...expected].sort(compareCodeUnits);
   if (
     actual.length !== canonical.length ||
     actual.some(

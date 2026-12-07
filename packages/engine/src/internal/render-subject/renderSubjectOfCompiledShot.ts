@@ -1,4 +1,18 @@
-import { IAutoMovieCompiledShotSource, IAutoMovieFluidDomain, IAutoMoviePlantingCluster, IAutoMoviePlantingDomain, IAutoMoviePlantingInstallation, IAutoMovieSoftBodyDomain, IAutoMovieSoftFurnishing, IAutoMovieWaterFeature, type IAutoMovieRenderSubject, type IAutoMovieRenderSubjectOfCompiledShot, type IAutoMovieRenderTextureResidency, type IAutoMovieRenderTextureSource } from "@automovie/interface";
+import {
+  IAutoMovieCompiledShotSource,
+  IAutoMovieFluidDomain,
+  IAutoMoviePlantingCluster,
+  IAutoMoviePlantingDomain,
+  IAutoMoviePlantingInstallation,
+  IAutoMovieSoftBodyDomain,
+  IAutoMovieSoftFurnishing,
+  IAutoMovieWaterFeature,
+  type IAutoMovieRenderSubject,
+  type IAutoMovieRenderSubjectOfCompiledShot,
+  type IAutoMovieRenderTextureResidency,
+  type IAutoMovieRenderTextureSource,
+} from "@automovie/interface";
+
 import { bindingOf } from "./bindingOf";
 import { renderSubjectOfShot } from "./renderSubjectOfShot";
 import { spaceOwner } from "./spaceOwner";

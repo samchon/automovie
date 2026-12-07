@@ -1,13 +1,16 @@
-import type { AutoMovieHumanSide, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { MOVING_WALKWAY_BANDS } from "../internal/passenger-conveyance/MOVING_WALKWAY_BANDS";
 import { MOVING_WALKWAY_RAIL_OFFSET } from "../internal/passenger-conveyance/MOVING_WALKWAY_RAIL_OFFSET";
 import { MOVING_WALKWAY_UNITS } from "../internal/passenger-conveyance/MOVING_WALKWAY_UNITS";
-
-import { createMovingWalkwayArchetype } from "../internal/passenger-conveyance/createMovingWalkwayArchetype";
 import { beltMovingWalkwayArchetype } from "../internal/passenger-conveyance/beltMovingWalkwayArchetype";
+import { createMovingWalkwayArchetype } from "../internal/passenger-conveyance/createMovingWalkwayArchetype";
 import { rideMovingWalkwayArchetype } from "../internal/passenger-conveyance/rideMovingWalkwayArchetype";
 
 /**

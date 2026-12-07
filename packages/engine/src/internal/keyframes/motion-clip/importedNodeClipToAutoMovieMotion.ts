@@ -18,12 +18,10 @@ import {
   type IAutoMovieSampledChannel,
   type IAutoMovieSkeleton,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineHumanoidJointAxes,
 } from "../../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { prepareDecomposeJointRotation } from "../../pose-resolution/prepareDecomposeJointRotation";
-import { readJointRomConstraint } from "../../joint-rom/readJointRomConstraint";
-import { prepareJointToQuaternion } from "../../pose-resolution/prepareJointToQuaternion";
 import type {
   AutoMovieEngineKinematicsJointRotation,
 } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
@@ -34,9 +32,15 @@ import { AutoMovieEngineSequence } from "../../../resolve/AutoMovieEngineSequenc
 import { AutoMovieEngineHumanoidRestFrame } from "../../../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../../../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
+import { readJointRomConstraint } from "../../joint-rom/readJointRomConstraint";
+import { prepareDecomposeJointRotation } from "../../pose-resolution/prepareDecomposeJointRotation";
+import { prepareJointToQuaternion } from "../../pose-resolution/prepareJointToQuaternion";
 import { prepareSamplePose } from "../motion-sampling/prepareSamplePose";
 import { prepareWindowSampleTimes } from "../motion-sampling/prepareWindowSampleTimes";
-import { type MotionKnotSegment, selectMotionKnots } from "../selectMotionKnots";
+import {
+  selectMotionKnots,
+  type MotionKnotSegment,
+} from "../selectMotionKnots";
 
 /**
  * The reference rate of a cubic-spline clip's grid, samples per second.
@@ -52,183 +56,6 @@ const IMPORT_TOLERANCE: IAutoMovieMotionKeyTolerance = {
   rotation: AutoMovieEngineRomTolerance,
   translation: 1e-4,
 };
-
-/**
- * One source instant lowered.
- */
-interface ILowered {
-  /**
-   * The clinical keyframe at that instant.
-   */
-  keyframe: IAutoMovieKeyframe;
-
-  /**
-   * Per mapped bone in canonical order, the source's local rotation the
-   * keyframe's joint was decomposed from.
-   */
-  rotations: IAutoMovieQuaternion[];
-}
-
-/**
- * A mapping entry with its tracks' positions in the clip.
- */
-interface IOrdered {
-  entry: IAutoMovieImportedNodeBoneMapping;
-
-  /**
-   * Its bone's record in the source skeleton.
-   */
-  source: IAutoMovieSkeleton["bones"][number];
-
-  rotation: number | undefined;
-  translation: number | undefined;
-}
-
-/**
- * One mapped bone, in canonical order.
- */
-interface IMappedBone {
-  bone: AutoMovieHumanoidBone;
-
-  /**
-   * Its rotation track, by its position in the clip.
-   */
-  track: number;
-
-  /**
-   * Its rest rotation.
-   */
-  rest: IAutoMovieQuaternion;
-
-  constraint: IAutoMovieSkeleton["bones"][number]["constraint"];
-  axes: IAutoMovieJointAxes | undefined;
-  frame: IAutoMovieRestFrame | undefined;
-
-  /**
-   * A sampled rotation of its node, refused unless of unit length.
-   */
-  admit: (value: readonly number[], t: number) => IAutoMovieQuaternion;
-}
-
-/**
- * One bone's clinical joint and the source's local rotation it was decomposed
- * from.
- */
-interface ILoweredBone {
-  joint: IAutoMovieJointPose;
-  rotation: IAutoMovieQuaternion;
-}
-
-/**
- * One bone lowered from the clip's sampled channels at a second.
- */
-interface ILowerBone {
-  (sampled: readonly IAutoMovieSampledChannel[], t: number): ILoweredBone;
-}
-
-function prepareLowerBone({
-  bone,
-  track,
-  rest,
-  constraint,
-  axes,
-  frame,
-  admit,
-}: IMappedBone): ILowerBone {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(rest);
-  const decompose: (
-    relative: IAutoMovieQuaternion,
-  ) => IAutoMovieResolvedJointAngles =
-    prepareDecomposeJointRotation(axes, frame, {
-      bone,
-      constraint: readJointRomConstraint(bone, constraint),
-    });
-  return (
-    sampled: readonly IAutoMovieSampledChannel[],
-    t: number,
-  ): ILoweredBone => {
-    const rotation: IAutoMovieQuaternion = admit(sampled[track]!.value, t);
-    return {
-      joint: {
-        bone,
-        ...decompose(AutoMovieEngineQuaternion.multiply(inverse, rotation)),
-      },
-      rotation,
-    };
-  };
-}
-
-/**
- * A reader of each mapped bone's local rotation in a pose interpolated between
- * two lowered keyframes: each keyframe holds one joint of every mapped bone in
- * the canonical order, and the interpolation keeps that order, so the pose's
- * joint at a bone's place is that bone's.
- */
-function prepareLocals(
-  bones: readonly IMappedBone[],
-): (pose: IAutoMoviePose) => readonly IAutoMovieQuaternion[] {
-  const composers: readonly AutoMovieEngineKinematicsJointRotation.IComposer[] =
-    bones.map(
-      ({
-        axes,
-        frame,
-      }: IMappedBone): AutoMovieEngineKinematicsJointRotation.IComposer =>
-        prepareJointToQuaternion(axes, frame),
-    );
-  return (pose: IAutoMoviePose): readonly IAutoMovieQuaternion[] =>
-    bones.map(({ rest }: IMappedBone, index: number): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.multiply(
-        rest,
-        composers[index]!(pose.joints[index]!),
-      ),
-    );
-}
-
-/**
- * A reader of the root from the clip's sampled channels.
- */
-function prepareRoot(
-  track: number,
-  rest: IAutoMovieVector3,
-): (sampled: readonly IAutoMovieSampledChannel[]) => IAutoMovieTransform {
-  return (sampled: readonly IAutoMovieSampledChannel[]): IAutoMovieTransform => {
-    const value: readonly number[] = sampled[track]!.value;
-    return AutoMovieEngineTransform.of(
-      {
-        x: value[0]! - rest.x,
-        y: value[1]! - rest.y,
-        z: value[2]! - rest.z,
-      },
-      { x: 0, y: 0, z: 0, w: 1 },
-    );
-  };
-}
-
-/**
- * A reader of a node's sampled rotation, refused unless of unit length.
- */
-function prepareUnitQuaternion(
-  node: string,
-): (value: readonly number[], t: number) => IAutoMovieQuaternion {
-  return (value: readonly number[], t: number): IAutoMovieQuaternion => {
-    const quaternion: IAutoMovieQuaternion = {
-      x: value[0]!,
-      y: value[1]!,
-      z: value[2]!,
-      w: value[3]!,
-    };
-    const squaredLength: number =
-      quaternion.x * quaternion.x +
-      quaternion.y * quaternion.y +
-      quaternion.z * quaternion.z +
-      quaternion.w * quaternion.w;
-    if (Math.abs(squaredLength - 1) > 1e-6)
-      throw new Error(
-        `imported motion node "${node}" quaternion at ${t} must be unit length`,
-      );
-    return quaternion;
-  };
-}
 
 /**
  * Lower admitted imported node tracks into clinical keyframes at the sorted
@@ -505,4 +332,181 @@ export function importedNodeClipToAutoMovieMotion(
     (index: number): IAutoMovieKeyframe => candidates[index]!.keyframe,
   );
   return motion;
+}
+
+/**
+ * One source instant lowered.
+ */
+interface ILowered {
+  /**
+   * The clinical keyframe at that instant.
+   */
+  keyframe: IAutoMovieKeyframe;
+
+  /**
+   * Per mapped bone in canonical order, the source's local rotation the
+   * keyframe's joint was decomposed from.
+   */
+  rotations: IAutoMovieQuaternion[];
+}
+
+/**
+ * A mapping entry with its tracks' positions in the clip.
+ */
+interface IOrdered {
+  entry: IAutoMovieImportedNodeBoneMapping;
+
+  /**
+   * Its bone's record in the source skeleton.
+   */
+  source: IAutoMovieSkeleton["bones"][number];
+
+  rotation: number | undefined;
+  translation: number | undefined;
+}
+
+/**
+ * One mapped bone, in canonical order.
+ */
+interface IMappedBone {
+  bone: AutoMovieHumanoidBone;
+
+  /**
+   * Its rotation track, by its position in the clip.
+   */
+  track: number;
+
+  /**
+   * Its rest rotation.
+   */
+  rest: IAutoMovieQuaternion;
+
+  constraint: IAutoMovieSkeleton["bones"][number]["constraint"];
+  axes: IAutoMovieJointAxes | undefined;
+  frame: IAutoMovieRestFrame | undefined;
+
+  /**
+   * A sampled rotation of its node, refused unless of unit length.
+   */
+  admit: (value: readonly number[], t: number) => IAutoMovieQuaternion;
+}
+
+/**
+ * One bone's clinical joint and the source's local rotation it was decomposed
+ * from.
+ */
+interface ILoweredBone {
+  joint: IAutoMovieJointPose;
+  rotation: IAutoMovieQuaternion;
+}
+
+/**
+ * One bone lowered from the clip's sampled channels at a second.
+ */
+interface ILowerBone {
+  (sampled: readonly IAutoMovieSampledChannel[], t: number): ILoweredBone;
+}
+
+function prepareLowerBone({
+  bone,
+  track,
+  rest,
+  constraint,
+  axes,
+  frame,
+  admit,
+}: IMappedBone): ILowerBone {
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(rest);
+  const decompose: (
+    relative: IAutoMovieQuaternion,
+  ) => IAutoMovieResolvedJointAngles =
+    prepareDecomposeJointRotation(axes, frame, {
+      bone,
+      constraint: readJointRomConstraint(bone, constraint),
+    });
+  return (
+    sampled: readonly IAutoMovieSampledChannel[],
+    t: number,
+  ): ILoweredBone => {
+    const rotation: IAutoMovieQuaternion = admit(sampled[track]!.value, t);
+    return {
+      joint: {
+        bone,
+        ...decompose(AutoMovieEngineQuaternion.multiply(inverse, rotation)),
+      },
+      rotation,
+    };
+  };
+}
+
+/**
+ * A reader of each mapped bone's local rotation in a pose interpolated between
+ * two lowered keyframes: each keyframe holds one joint of every mapped bone in
+ * the canonical order, and the interpolation keeps that order, so the pose's
+ * joint at a bone's place is that bone's.
+ */
+function prepareLocals(
+  bones: readonly IMappedBone[],
+): (pose: IAutoMoviePose) => readonly IAutoMovieQuaternion[] {
+  const composers: readonly AutoMovieEngineKinematicsJointRotation.IComposer[] =
+    bones.map(
+      ({
+        axes,
+        frame,
+      }: IMappedBone): AutoMovieEngineKinematicsJointRotation.IComposer =>
+        prepareJointToQuaternion(axes, frame),
+    );
+  return (pose: IAutoMoviePose): readonly IAutoMovieQuaternion[] =>
+    bones.map(({ rest }: IMappedBone, index: number): IAutoMovieQuaternion =>
+      AutoMovieEngineQuaternion.multiply(
+        rest,
+        composers[index]!(pose.joints[index]!),
+      ),
+    );
+}
+
+/**
+ * A reader of the root from the clip's sampled channels.
+ */
+function prepareRoot(
+  track: number,
+  rest: IAutoMovieVector3,
+): (sampled: readonly IAutoMovieSampledChannel[]) => IAutoMovieTransform {
+  return (sampled: readonly IAutoMovieSampledChannel[]): IAutoMovieTransform => {
+    const value: readonly number[] = sampled[track]!.value;
+    return AutoMovieEngineTransform.of(
+      {
+        x: value[0]! - rest.x,
+        y: value[1]! - rest.y,
+        z: value[2]! - rest.z,
+      },
+      { x: 0, y: 0, z: 0, w: 1 },
+    );
+  };
+}
+
+/**
+ * A reader of a node's sampled rotation, refused unless of unit length.
+ */
+function prepareUnitQuaternion(
+  node: string,
+): (value: readonly number[], t: number) => IAutoMovieQuaternion {
+  return (value: readonly number[], t: number): IAutoMovieQuaternion => {
+    const quaternion: IAutoMovieQuaternion = {
+      x: value[0]!,
+      y: value[1]!,
+      z: value[2]!,
+      w: value[3]!,
+    };
+    const squaredLength: number =
+      quaternion.x * quaternion.x +
+      quaternion.y * quaternion.y +
+      quaternion.z * quaternion.z +
+      quaternion.w * quaternion.w;
+    if (Math.abs(squaredLength - 1) > 1e-6)
+      throw new Error(
+        `imported motion node "${node}" quaternion at ${t} must be unit length`,
+      );
+    return quaternion;
+  };
 }

@@ -3,7 +3,6 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { DRAGGED_DIMENSIONS } from "../internal/wheeled-carriages/DRAGGED_DIMENSIONS";
 import { DRAGGED_SIZES } from "../internal/wheeled-carriages/DRAGGED_SIZES";
 import { DRAGGED_UNITS } from "../internal/wheeled-carriages/DRAGGED_UNITS";
-
 import { createDraggedArchetype } from "../internal/wheeled-carriages/createDraggedArchetype";
 
 /** Public operations for Auto Movie Archetype Dragged. */

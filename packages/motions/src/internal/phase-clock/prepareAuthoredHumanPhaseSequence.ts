@@ -5,17 +5,18 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
-import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
-import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
-import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { motionManner } from "./motionManner";
+import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
+import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
+import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { fixedPhaseLengths } from "./fixedPhaseLengths";
-import { preparePhaseTiming } from "./preparePhaseTiming";
-import { motionMannerTime } from "./motionMannerTime";
 import { motionClockSequence } from "./motionClockSequence";
-import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
+import { motionManner } from "./motionManner";
+import { motionMannerTime } from "./motionMannerTime";
 import { prepareHumanPhaseAliases } from "./prepareHumanPhaseAliases";
+import { preparePhaseTiming } from "./preparePhaseTiming";
+import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
 
 /**
  * Lays out named phases in order on one clock, for an action whose shape is

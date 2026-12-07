@@ -4,12 +4,13 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
 } from "@automovie/interface";
+
+import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 import { clearHumanLimbGoal } from "../limb-chain-placement/clearHumanLimbGoal";
 import {
   clearHumanLimbGoalExternal,
 } from "../limb-chain-placement/clearHumanLimbGoalExternal";
 import type { IMotionHumanArmBaseArm } from "./IMotionHumanArmBaseArm";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 
 /**
  * What the arms are read against at an instant: the pose with the planned

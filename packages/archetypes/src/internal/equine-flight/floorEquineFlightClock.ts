@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-
 import type { IEquineFlightClockAim } from "./IEquineFlightClockAim";
 
 /**

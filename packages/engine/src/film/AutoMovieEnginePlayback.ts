@@ -10,10 +10,10 @@ import {
   type IAutoMovieSequence,
 } from "@automovie/interface";
 
-import { AutoMovieEngineEditorial } from "./AutoMovieEngineEditorial";
 import type { IAuthoredShot } from "../internal/film-shared/IAuthoredShot";
 import { playbackSampleAt } from "../internal/film-shared/playbackSampleAt";
 import { resumesShot } from "../internal/shot-playback/resumesShot";
+import { AutoMovieEngineEditorial } from "./AutoMovieEngineEditorial";
 
 /** Prepare a playback timeline and read its entries, layers and boundaries. */
 export namespace AutoMovieEnginePlayback {

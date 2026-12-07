@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadTapeStation, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHeadTapeStation,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
 
 /** Restore a native local vector without an origin translation. */
 export function humanHeadTapeStationVector(

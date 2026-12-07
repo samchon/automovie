@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import type { IAutoMovieRenderUpdateComparisonCameraProps } from "../../scene/IAutoMovieRenderUpdateComparisonCameraProps";
 import { MATRIX_ELEMENT_LIMIT } from "../scene-assembly/MATRIX_ELEMENT_LIMIT";
 

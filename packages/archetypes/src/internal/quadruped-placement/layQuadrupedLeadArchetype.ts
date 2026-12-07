@@ -1,11 +1,8 @@
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
+import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { emitQuadrupedLeadPlan } from "./emitQuadrupedLeadPlan";
 import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
-
-import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
 
 /**
  * Fits an annular collar around the neutral neck and makes a straight lead
@@ -18,5 +15,9 @@ export function layQuadrupedLeadArchetype<Id extends string, Dimension extends s
   tack: AutoMovieArchetypeQuadrupedLead.IParams,
   archetype: string,
 ): void {
-  emitQuadrupedLeadPlan(prepareQuadrupedLeadPlan(rig, tack, archetype), builder, id);
+  emitQuadrupedLeadPlan(
+    prepareQuadrupedLeadPlan(rig, tack, archetype),
+    builder,
+    id,
+  );
 }

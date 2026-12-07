@@ -1,5 +1,23 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineGravity, AutoMovieEngineMotionOscillator, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPropReader, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionOscillator,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -14,8 +32,8 @@ import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { FLIGHT_MAT_AXES } from "./FLIGHT_MAT_AXES";
 import { FLIGHT_MAT_LAND_BONES } from "./FLIGHT_MAT_LAND_BONES";
-import { flightMatArrivalRefusal } from "./flightMatArrivalRefusal";
 import type { IFlightMatArrival } from "./IFlightMatArrival";
+import { flightMatArrivalRefusal } from "./flightMatArrivalRefusal";
 import { prepareHumanFlightIncoming } from "./prepareHumanFlightIncoming";
 
 /** Bind the first finite-face arrival to its movable receiving layer. */

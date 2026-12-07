@@ -1,10 +1,16 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanBallPlay, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionHumanBallPlayHold, AutoMovieHumanSide } from "@automovie/interface";
-import { prepareReadHumanGrips } from "../../human-contact-windows/prepareReadHumanGrips";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBallPlay,
+  IAutoMovieMotionHumanBallPlayHold,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropFlight,
+} from "@automovie/interface";
 
+import { prepareReadHumanGrips } from "../../human-contact-windows/prepareReadHumanGrips";
 import { prepareFlights } from "../../human-performance-reading/human-prop-flight/prepareFlights";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { contact as humanBallPlayContact } from "./contact";
 import { start as humanBallPlayStart } from "./start";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * The ball's holds, launches and contacts in film order.

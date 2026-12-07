@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IPathCubic as ICatmullRomSegmentPathCubic } from "./catmull-rom-segment/IPathCubic";
 import { catmullRomAxis } from "./catmull-rom-segment/catmullRomAxis";
 import { centripetalKnot } from "./catmull-rom-segment/centripetalKnot";

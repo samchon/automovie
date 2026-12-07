@@ -10,8 +10,9 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
+
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
+import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
 
 /**
  * The grip a candidate grasp would take on a prop, as an action asked for its

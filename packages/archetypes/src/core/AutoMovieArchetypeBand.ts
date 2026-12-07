@@ -1,7 +1,6 @@
+import { createArchetypeBand } from "../internal/seeded-parameters/createArchetypeBand";
 import type { AutoMovieArchetypeBandUnit } from "./AutoMovieArchetypeBandUnit";
 import type { IAutoMovieArchetypeBand } from "./IAutoMovieArchetypeBand";
-
-import { createArchetypeBand } from "../internal/seeded-parameters/createArchetypeBand";
 
 /**
  * Constructs a producer's finite measurement bands with shared units and

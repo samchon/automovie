@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HUMAN_SWORD_THIRDS } from "./HUMAN_SWORD_THIRDS";
 
 /**
@@ -22,7 +23,10 @@ export function humanSwordWeak(
       frame.rotation,
       AutoMovieEngineVector3.subtract(
         tool.tip,
-        AutoMovieEngineVector3.scale(tool.axis, HUMAN_SWORD_THIRDS[0] * tool.length),
+        AutoMovieEngineVector3.scale(
+          tool.axis,
+          HUMAN_SWORD_THIRDS[0] * tool.length,
+        ),
       ),
     ),
   );

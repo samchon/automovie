@@ -1,13 +1,18 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPopulation, IAutoMovieMotionEvent, IAutoMovieMotionHumanContactWindow, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPopulation,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareFindEnteredHumanSegment } from "../../action-placement/prepareFindEnteredHumanSegment";
+import { floor as humanSupportFrameFloor } from "../../carrier-support/human-support-frame/floor";
 import { humanFrameHeading } from "../../reference-frames/humanFrameHeading";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
-
 import type { IPerformance as IHumanPopulationPerformance } from "./IPerformance";
 import type { ISegment as IHumanPopulationSegment } from "./ISegment";
-import { floor as humanSupportFrameFloor } from "../../carrier-support/human-support-frame/floor";
 
 /**
  * Hold the displayed pose at the chosen stand's `settled` event. Every phase

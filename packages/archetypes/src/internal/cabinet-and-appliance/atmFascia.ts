@@ -1,9 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
+import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
-import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
 import { ATM_ESTIMATES } from "./ATM_ESTIMATES";
 import { ATM_ITEMS } from "./ATM_ITEMS";
 import { ATM_SCREEN } from "./ATM_SCREEN";

@@ -7,23 +7,7 @@ import { INFANT_STAGED_SOURCE } from "./INFANT_STAGED_SOURCE";
 export const INFANT_BANDS: Readonly<
   Record<AutoMovieArchetypeInfant.Dimension, IAutoMovieArchetypeBand>
 > = {
-  length: AutoMovieArchetypeBand.metres(
-    0.42,
-    0.5,
-    INFANT_STAGED_SOURCE,
-    true,
-  ),
-  head: AutoMovieArchetypeBand.metres(
-    0.11,
-    0.13,
-    INFANT_STAGED_SOURCE,
-    true,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    3,
-    5,
-    INFANT_STAGED_SOURCE,
-    true,
-  ),
+  length: AutoMovieArchetypeBand.metres(0.42, 0.5, INFANT_STAGED_SOURCE, true),
+  head: AutoMovieArchetypeBand.metres(0.11, 0.13, INFANT_STAGED_SOURCE, true),
+  mass: AutoMovieArchetypeBand.of("kg", 3, 5, INFANT_STAGED_SOURCE, true),
 };

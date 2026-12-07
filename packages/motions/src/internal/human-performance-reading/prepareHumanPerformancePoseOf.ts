@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader";
 

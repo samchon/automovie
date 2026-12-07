@@ -8,6 +8,7 @@ import type {
   IAutoMovieBuiltPopulation,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
 import type { ISweptBody } from "./ISweptBody";
 import { environmentPartBoxes } from "./environmentPartBoxes";

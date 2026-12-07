@@ -5,15 +5,15 @@ import type {
 
 import { IDENTITY } from "../motion-chain/IDENTITY";
 import type { ILeafRange } from "./bake-motion-path/ILeafRange";
+import type { IPathBake as IBakeMotionPathPathBake } from "./bake-motion-path/IPathBake";
+import type { IPathLeaf as IBakeMotionPathPathLeaf } from "./bake-motion-path/IPathLeaf";
+import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "./bake-motion-path/IPreparedCubic";
+import { carry as bakeMotionPathCarry } from "./bake-motion-path/carry";
 import { divideLeafRanges } from "./bake-motion-path/divideLeafRanges";
+import { facing as bakeMotionPathFacing } from "./bake-motion-path/facing";
+import { prepareCubic as bakeMotionPathPrepareCubic } from "./bake-motion-path/prepareCubic";
 import { prepareLeafShare } from "./bake-motion-path/prepareLeafShare";
 import type { IPathCubic as ICatmullRomSegmentPathCubic } from "./catmull-rom-segment/IPathCubic";
-import type { IPathBake as IBakeMotionPathPathBake } from "./bake-motion-path/IPathBake";
-import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "./bake-motion-path/IPreparedCubic";
-import { prepareCubic as bakeMotionPathPrepareCubic } from "./bake-motion-path/prepareCubic";
-import type { IPathLeaf as IBakeMotionPathPathLeaf } from "./bake-motion-path/IPathLeaf";
-import { facing as bakeMotionPathFacing } from "./bake-motion-path/facing";
-import { carry as bakeMotionPathCarry } from "./bake-motion-path/carry";
 
 /**
  * Cut the segments into leaves on which a cubic in distance gives the share

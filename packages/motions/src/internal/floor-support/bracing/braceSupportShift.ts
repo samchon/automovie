@@ -8,6 +8,7 @@ import type {
   IAutoMovieSolveHalfPlaneProgram,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   prepareHumanBalanceAlong,
 } from "../../balance-reading/prepareHumanBalanceAlong";

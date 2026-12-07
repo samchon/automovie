@@ -1,4 +1,8 @@
-import type { IAutoMovieCurveBoundary64, IAutoMovieCurveBoundaryEdge64 } from "@automovie/interface";
+import type {
+  IAutoMovieCurveBoundary64,
+  IAutoMovieCurveBoundaryEdge64,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineCurveParentContext } from "../../geometry/AutoMovieEngineCurveParentContext";
 
 /**

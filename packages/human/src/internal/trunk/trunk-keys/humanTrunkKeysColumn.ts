@@ -1,7 +1,11 @@
-import type { IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkContext, IAutoMovieHumanTrunkState } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkContext,
+  IAutoMovieHumanTrunkState,
+} from "@automovie/interface";
+
 import { humanTrunkColumnCreate } from "../trunk-column/humanTrunkColumnCreate";
 import { humanTrunkKeys } from "./humanTrunkKeys";
-
 
 /**
  * The column of a state.

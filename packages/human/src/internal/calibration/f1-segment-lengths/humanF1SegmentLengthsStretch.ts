@@ -1,9 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1SegmentLengths } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1SegmentLengths,
+} from "@automovie/interface";
+
+import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
 import type { IHumanF1SegmentLengthsAxesResult } from "./IHumanF1SegmentLengthsAxesResult";
 import { humanF1SegmentLengthsAxes } from "./humanF1SegmentLengthsAxes";
 import { humanF1SegmentLengthsRatios } from "./humanF1SegmentLengthsRatios";
-import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
-
 
 /**
  * How much the foot's own spread stretches a direction that stands on it.

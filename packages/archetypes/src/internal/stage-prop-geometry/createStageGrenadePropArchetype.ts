@@ -1,14 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-
+import { AutoMovieArchetypeStageGrenadeProp } from "../../weapons/AutoMovieArchetypeStageGrenadeProp";
 import { PROJECTILE_FUZE } from "./PROJECTILE_FUZE";
 import { buildStageTokenConstruction } from "./buildStageTokenConstruction";
-
 import { stageTokenSphere } from "./stageTokenSphere";
-
-import { AutoMovieArchetypeStageGrenadeProp } from "../../weapons/AutoMovieArchetypeStageGrenadeProp";
 
 /** Rounded period stage silhouette. */
 export function createStageGrenadePropArchetype(

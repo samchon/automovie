@@ -1,4 +1,5 @@
 import type { IAutoMovieLight, IAutoMovieVector3 } from "@automovie/interface";
+
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { dot } from "../vectors/vector3/dot";
 import { normalize } from "../vectors/vector3/normalize";
@@ -40,15 +41,9 @@ export function incidence(
   const squared: number = dot(offset, offset);
   if (squared === 0) return 0;
   const distance: number = Math.sqrt(squared);
-  const toward: IAutoMovieVector3 = scale(
-    offset,
-    1 / distance,
-  );
+  const toward: IAutoMovieVector3 = scale(offset, 1 / distance);
   if (light.type === "spot") {
-    const axis: number = -dot(
-      toward,
-      normalize(forward),
-    );
+    const axis: number = -dot(toward, normalize(forward));
     if (axis <= Math.cos((light.coneAngle * Math.PI) / 180)) return 0;
   }
   const window: number =

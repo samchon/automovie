@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 
 /**
@@ -18,10 +18,7 @@ export function ballisticPrepareLeastSpeed(
   const g: number = AutoMovieEngineVector3.length(gravity);
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.scale(gravity, -1 / g);
   return (from: IAutoMovieVector3, to: IAutoMovieVector3): AutoMovieEngineMotionBallistic.ILaunch | null => {
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      to,
-      from,
-    );
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
     const h: number = AutoMovieEngineVector3.dot(delta, up);
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       delta,

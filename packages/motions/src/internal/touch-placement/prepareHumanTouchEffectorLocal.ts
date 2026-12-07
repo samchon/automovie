@@ -7,9 +7,10 @@ import type {
   IAutoMovieMotionHumanTouchEffectorWeights,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareHumanTouchEffectorAxis } from "./prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorDirection } from "./prepareHumanTouchEffectorDirection";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * The effector's point relative to the wrist joint and its facing and along

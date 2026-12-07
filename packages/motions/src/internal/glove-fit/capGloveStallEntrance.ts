@@ -1,5 +1,11 @@
-import { AutoMovieEnginePlanarRegion, AutoMovieEngineVector3 as vector } from "@automovie/engine";
-import type { IAutoMoviePlanarPoint, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEnginePlanarRegion,
+  AutoMovieEngineVector3 as vector,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePlanarPoint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThreadOpening";
 

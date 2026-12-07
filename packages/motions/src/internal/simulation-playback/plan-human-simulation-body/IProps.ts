@@ -1,8 +1,12 @@
-import type { IAutoMoviePhysicalProfile, IAutoMoviePerformanceMode, IAutoMovieRigidTransform } from "@automovie/interface";
-import type { IHumanSimulationMember } from "../IHumanSimulationMember";
+import type {
+  IAutoMoviePerformanceMode,
+  IAutoMoviePhysicalProfile,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import type { IImpulse as IPlanHumanSimulationBodyImpulse } from "./IImpulse";
+import type { IHumanSimulationMember } from "../IHumanSimulationMember";
 import type { IGrip as IBindHumanSimulationGripsGrip } from "../bind-human-simulation-grips/IGrip";
+import type { IImpulse as IPlanHumanSimulationBodyImpulse } from "./IImpulse";
 
 /**
  * What one performer's body is planned from.

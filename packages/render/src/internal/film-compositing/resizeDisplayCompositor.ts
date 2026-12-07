@@ -1,6 +1,6 @@
+import type { IDisplayCompositor } from "./IDisplayCompositor";
 import { admitDisplayCompositorSize } from "./admitDisplayCompositorSize";
 import { assertDisplayCompositorOpen } from "./assertDisplayCompositorOpen";
-import type { IDisplayCompositor } from "./IDisplayCompositor";
 
 /**
  * Resize the compositor's owned copies only; drawing-buffer pixels remain the

@@ -10,8 +10,5 @@ export function velocity(
   bone: number,
   rate: number,
 ): IAutoMovieVector3 {
-  return scale(
-    subtract(poses[frame]![bone]!, poses[prev]![bone]!),
-    rate,
-  );
+  return scale(subtract(poses[frame]![bone]!, poses[prev]![bone]!), rate);
 }

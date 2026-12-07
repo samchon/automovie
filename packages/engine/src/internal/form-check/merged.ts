@@ -1,4 +1,9 @@
-import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
+
 import { AutoMovieEngineModel } from "../../model/AutoMovieEngineModel";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";

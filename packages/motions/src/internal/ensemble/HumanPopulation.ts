@@ -1,6 +1,5 @@
-
-import { design as humanPopulationDesign } from "./human-population/design";
 import { cycle as humanPopulationCycle } from "./human-population/cycle";
+import { design as humanPopulationDesign } from "./human-population/design";
 import { standing as humanPopulationStanding } from "./human-population/standing";
 
 /**

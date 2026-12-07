@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { WEAPON_LOOP_BANDS } from "../internal/costume-fittings/WEAPON_LOOP_BANDS";
 import { WEAPON_LOOP_KINDS } from "../internal/costume-fittings/WEAPON_LOOP_KINDS";
 import { WEAPON_LOOP_MODELS } from "../internal/costume-fittings/WEAPON_LOOP_MODELS";

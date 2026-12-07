@@ -1,12 +1,12 @@
-import { HUMAN_TOUCH_FLICK_SECONDS } from "../touch-contact/HUMAN_TOUCH_FLICK_SECONDS";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import { MOTION_MANNER_PRESETS } from "../phase-clock/MOTION_MANNER_PRESETS";
-import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
+import { MOTION_MANNER_PRESETS } from "../phase-clock/MOTION_MANNER_PRESETS";
+import { HUMAN_TOUCH_FLICK_SECONDS } from "../touch-contact/HUMAN_TOUCH_FLICK_SECONDS";
 
 /**
  * A light, quick flick of the fingertips on the partner, as brushing lint off

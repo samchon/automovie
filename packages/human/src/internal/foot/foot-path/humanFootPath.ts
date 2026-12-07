@@ -1,5 +1,12 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootPath, IAutoMovieHumanFootSurface } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootPath,
+  IAutoMovieHumanFootSurface,
+} from "@automovie/interface";
 
 /**
  * Copy the retained phase samples into physical metres and measure their
@@ -39,14 +46,23 @@ export function humanFootPath(
     address.station,
   );
   const u: number[] = points.map((point: AutoMovieVector3Tuple): number =>
-    AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(point, centre), frame.u),
+    AutoMovieEngineSolidVector.dot(
+      AutoMovieEngineSolidVector.sub(point, centre),
+      frame.u,
+    ),
   );
   const v: number[] = points.map((point: AutoMovieVector3Tuple): number =>
-    AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(point, centre), frame.v),
+    AutoMovieEngineSolidVector.dot(
+      AutoMovieEngineSolidVector.sub(point, centre),
+      frame.v,
+    ),
   );
   const lengths: number[] = points.map(
     (point: AutoMovieVector3Tuple, index: number): number =>
-      AutoMovieEngineSolidVector.distance(points[(index + 1) % points.length]!, point),
+      AutoMovieEngineSolidVector.distance(
+        points[(index + 1) % points.length]!,
+        point,
+      ),
   );
   const total: number = lengths.reduce(
     (sum: number, length: number): number => sum + length,
@@ -76,5 +92,3 @@ export function humanFootPath(
     displayCoordinates: coordinates,
   };
 }
-
-

@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { ISupportContactForm } from "./ISupportContactForm";
+
 import type { IAimed } from "./IAimed";
 import type { ISide } from "./ISide";
+import type { ISupportContactForm } from "./ISupportContactForm";
 
 /**
  * A foot's form, its sole laid on a named target's normal.

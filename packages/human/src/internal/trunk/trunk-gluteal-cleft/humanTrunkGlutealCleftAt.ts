@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanTrunkGlutealCleft } from "@automovie/interface";
+
+import { humanTrunkSolveJet } from "../trunk-solve/humanTrunkSolveJet";
+import { humanTrunkSolvePrepareWindow } from "../trunk-solve/humanTrunkSolvePrepareWindow";
 import { HUMAN_TRUNK_GLUTEAL_CLEFT_DECAY } from "./HUMAN_TRUNK_GLUTEAL_CLEFT_DECAY";
 import { HUMAN_TRUNK_GLUTEAL_CLEFT_GROOVE } from "./HUMAN_TRUNK_GLUTEAL_CLEFT_GROOVE";
 import { HUMAN_TRUNK_GLUTEAL_CLEFT_PULL } from "./HUMAN_TRUNK_GLUTEAL_CLEFT_PULL";
-import { humanTrunkSolveJet } from "../trunk-solve/humanTrunkSolveJet";
-import { humanTrunkSolvePrepareWindow } from "../trunk-solve/humanTrunkSolvePrepareWindow";
-
 
 /**
  * The back's displacement toward the front at a height over the ring.

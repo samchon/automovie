@@ -1,10 +1,18 @@
-import { AutoMovieEngineCurveMath64, AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegCrotchFillet, IAutoMovieHumanLegCrotchRoot } from "@automovie/interface";
+import {
+  AutoMovieEngineCurveMath64,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegCrotchFillet,
+  IAutoMovieHumanLegCrotchRoot,
+} from "@automovie/interface";
+
+import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
 import { HUMAN_LEG_CROTCH_FILLET_CORNER_SHARE } from "./HUMAN_LEG_CROTCH_FILLET_CORNER_SHARE";
 import { HUMAN_LEG_CROTCH_FILLET_FILLET } from "./HUMAN_LEG_CROTCH_FILLET_FILLET";
 import { HUMAN_LEG_CROTCH_FILLET_SLIT } from "./HUMAN_LEG_CROTCH_FILLET_SLIT";
-import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
-
 
 /**
  * The ring, rounded, at the leg's phases.

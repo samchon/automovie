@@ -1,4 +1,11 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointAxes, IAutoMovieJointLimitClinical, IAutoMovieJointLimitRotation, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointAxes,
+  IAutoMovieJointLimitClinical,
+  IAutoMovieJointLimitRotation,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { ISwingTwistAngles } from "./ISwingTwistAngles";
 import { prepareAdmitSwingTwist } from "./prepareAdmitSwingTwist";

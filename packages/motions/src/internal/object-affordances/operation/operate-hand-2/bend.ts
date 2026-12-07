@@ -1,15 +1,26 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, AutoMovieHumanLimb } from "@automovie/interface";
-import { AutoMovieMotionHumanBend } from "../../../../authoring/AutoMovieMotionHumanBend";
-import { prepareCheckHumanReach } from "../../../reach-placement/prepareCheckHumanReach";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../../../authoring/AutoMovieMotionHumanBend";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareCheckHumanReach } from "../../../reach-placement/prepareCheckHumanReach";
 import type { Bend as OperateHandBend } from "../operate-hand/Bend";
-import type { IArmFrame } from "../operate-hand/IArmFrame";
-import { armFrame } from "../operate-hand/armFrame";
-import type { IKnot as IOperateHandKnot } from "../operate-hand/IKnot";
 import { FINEST as OPERATE_HAND_FINEST } from "../operate-hand/FINEST";
+import type { IArmFrame } from "../operate-hand/IArmFrame";
+import type { IKnot as IOperateHandKnot } from "../operate-hand/IKnot";
 import type { IKnotSegment as IOperateHandKnotSegment } from "../operate-hand/IKnotSegment";
+import { armFrame } from "../operate-hand/armFrame";
 
 /**
  * A stroke's default elbow hint, prepared at its knots and sampled between
@@ -143,10 +154,7 @@ export function bend(
   ): IAutoMovieVector3 => {
     const p: number = Math.min(1, Math.max(0, ratio));
     // At a knot two segments share, the later holds.
-    const k: number = Math.min(
-      segments.length - 1,
-      Math.max(0, after(p) - 1),
-    );
+    const k: number = Math.min(segments.length - 1, Math.max(0, after(p) - 1));
     const segment: IOperateHandKnotSegment = segments[k]!;
     const u: number =
       segment.end > segment.start

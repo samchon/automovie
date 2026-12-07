@@ -1,16 +1,23 @@
-import type { IAutoMovieMaterial, IAutoMovieMeasureRenderTextureClosure, IAutoMovieRenderTextureCost, IAutoMovieRenderTextureResident, IAutoMovieRenderTextureSource } from "@automovie/interface";
+import type {
+  IAutoMovieMaterial,
+  IAutoMovieMeasureRenderTextureClosure,
+  IAutoMovieRenderTextureCost,
+  IAutoMovieRenderTextureResident,
+  IAutoMovieRenderTextureSource,
+} from "@automovie/interface";
+
 import { materialTextureSlots } from "../model-validation/materialTextureSlots";
 import { readTextureFormatBytes } from "../render-inventory/readTextureFormatBytes";
 import { requiredRenderTexturePurposes } from "../render-material/requiredRenderTexturePurposes";
-import { backgroundBytes } from "./backgroundBytes";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IMeasureRenderTextureClosureEntry } from "./IMeasureRenderTextureClosureEntry";
 import type { IMeasureRenderTextureClosureEntryShape } from "./IMeasureRenderTextureClosureEntryShape";
 import type { IMeasureRenderTextureClosureVariantsEntry } from "./IMeasureRenderTextureClosureVariantsEntry";
+import { backgroundBytes } from "./backgroundBytes";
 import { measureRenderTextureTarget } from "./measureRenderTextureTarget";
 import { measureTextureStorage } from "./measureTextureStorage";
 import { pmremBytes } from "./pmremBytes";
 import { textureBindingStateKey } from "./textureBindingStateKey";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function measureRenderTextureClosure(
   props: IAutoMovieMeasureRenderTextureClosure.IProps,

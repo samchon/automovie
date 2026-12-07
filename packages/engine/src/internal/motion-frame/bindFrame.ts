@@ -1,8 +1,8 @@
 import type { FrameMode } from "./FrameMode";
-import type { IReadFrame } from "./IReadFrame";
-import type { IReadRate } from "./IReadRate";
 import type { IBindFrame } from "./IBindFrame";
 import type { IFrameBinding } from "./IFrameBinding";
+import type { IReadFrame } from "./IReadFrame";
+import type { IReadRate } from "./IReadRate";
 import { captureBinding } from "./captureBinding";
 
 /** Evaluate a still composition once and defer its geometric refusal to read. */

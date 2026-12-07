@@ -1,16 +1,24 @@
-import { AutoMovieEngineLoftPoint, AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieConstructionPortLoop, IAutoMovieHumanConicLoft, IAutoMovieHumanF1, IAutoMovieViewLoft } from "@automovie/interface";
-import type { IHumanF1Chart } from "./IHumanF1Chart";
+import {
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineNaturalSpline,
+} from "@automovie/engine";
+import type {
+  IAutoMovieConstructionPortLoop,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1,
+  IAutoMovieViewLoft,
+} from "@automovie/interface";
+
+import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
 import { HUMAN_F1_LAYER_MM } from "./HUMAN_F1_LAYER_MM";
 import { HUMAN_F1_NOSE_COLUMNS } from "./HUMAN_F1_NOSE_COLUMNS";
 import { HUMAN_F1_NOSE_MARGIN_MM } from "./HUMAN_F1_NOSE_MARGIN_MM";
 import { HUMAN_F1_NOSE_RAILS_MM } from "./HUMAN_F1_NOSE_RAILS_MM";
 import { HUMAN_F1_NOSE_SUBNASAL_MM } from "./HUMAN_F1_NOSE_SUBNASAL_MM";
-import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
+import type { IHumanF1Chart } from "./IHumanF1Chart";
 import { humanF1Around } from "./humanF1Around";
 import { humanF1Assemble } from "./humanF1Assemble";
 import { humanF1TrunkChart } from "./humanF1TrunkChart";
-
 
 /**
  * Original non-native pose producer; no supplied native field falls back
@@ -33,7 +41,9 @@ export function humanF1LegacyNostril(
   if (loft.chain === null)
     throw new Error("the nose's first stations do not loft");
   const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
-  const chart: (p: readonly number[]) => IHumanF1Chart = humanF1TrunkChart(placed);
+  const chart: (p: readonly number[]) => IHumanF1Chart = humanF1TrunkChart(
+    placed,
+  );
   const ring: IHumanF1Chart[] = Array.from(
     { length: 4 * HUMAN_F1_NOSE_COLUMNS },
     (_: unknown, j: number): IHumanF1Chart => {

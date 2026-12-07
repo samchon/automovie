@@ -1,10 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
-
 import { AutoMovieArchetypeStageMaceProp } from "../../props/AutoMovieArchetypeStageMaceProp";
+import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 
 /** Padded round-headed stage prop. */
 export function createStageMacePropArchetype(

@@ -1,10 +1,14 @@
 import type { AutoMovieEngineCaptureRecord } from "@automovie/engine";
-import type { IAutoMovieDeliveryContentAudit, IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import type {
+  IAutoMovieCapturePlanRequest,
+  IAutoMovieDeliveryContentAudit,
+} from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+
 import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
 import { hashBytes } from "../file/hashBytes";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 
 /** Read a recorded capture using its retained documents. */
 export async function readCaptureRetainedFrames(
@@ -222,4 +226,3 @@ async function readPicture(
     ...(presentation === undefined ? {} : { presentation }),
   };
 }
-

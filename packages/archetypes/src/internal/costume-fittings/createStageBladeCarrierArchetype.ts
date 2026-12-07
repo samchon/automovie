@@ -1,14 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-
+import type { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
 import { buildStageCarrierConstruction } from "../stage-prop-geometry/buildStageCarrierConstruction";
 import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
-
-import type { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
 import { HOLSTER_THROAT } from "./HOLSTER_THROAT";
 import { HOLSTER_THROAT_LIP } from "./HOLSTER_THROAT_LIP";
 
@@ -31,11 +27,7 @@ export function createStageBladeCarrierArchetype(
         length - HOLSTER_THROAT,
         d.width!,
       ),
-      AutoMovieEngineVector3.create(
-        0,
-        (length - HOLSTER_THROAT) / 2,
-        0,
-      ),
+      AutoMovieEngineVector3.create(0, (length - HOLSTER_THROAT) / 2, 0),
       { color: "#4a3426" },
     );
     builder.box(

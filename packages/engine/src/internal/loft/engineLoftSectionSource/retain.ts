@@ -1,6 +1,12 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSourceBinding, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieResult } from "@automovie/interface";
-import { jets as readJets } from "../engineLoftViewRead/jets";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionSourceBinding,
+  IAutoMovieLoftViewRead,
+  IAutoMovieLoftViewSource,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { jets as readJets } from "../engineLoftViewRead/jets";
 import { remember } from "./remember";
 
 /** Bind a view source's station jets to every layer of a chain. */

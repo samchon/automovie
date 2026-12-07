@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-
 import { createShoppingTrolleyArchetype } from "../internal/wheeled-carriages/createShoppingTrolleyArchetype";
+import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** Canonical producer and authoring contract for Shopping Trolley. */
 export namespace AutoMovieArchetypeShoppingTrolley {

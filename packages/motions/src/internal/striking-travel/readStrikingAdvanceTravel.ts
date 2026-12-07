@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanStrikingAdvance,
 } from "@automovie/interface";
+
 import type {
   ITravelContext,
 } from "./read-striking-advance-travel/ITravelContext";

@@ -1,5 +1,5 @@
-import type { IEquinePitchTilt } from "./IEquinePitchTilt";
 import type { IEquinePitchPivot } from "./IEquinePitchPivot";
+import type { IEquinePitchTilt } from "./IEquinePitchTilt";
 
 /**
  * How far a tilt moves a point of the trunk forward.

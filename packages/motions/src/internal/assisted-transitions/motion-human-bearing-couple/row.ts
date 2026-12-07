@@ -1,10 +1,11 @@
 import type {
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanCarried,
-  AutoMovieHumanoidRegion,
 } from "@automovie/interface";
-import { seated } from "./seated";
+
 import { SEAT_ON } from "./SEAT_ON";
+import { seated } from "./seated";
 
 /**
  * A key as the coupling's row.

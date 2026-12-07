@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
-import type { ISitHand } from "./prepare-sit-hands/ISitHand";
 import { SIDES } from "../reference-frames/SIDES";
+import type { ISitHand } from "./prepare-sit-hands/ISitHand";
+import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
 
 /**
  * Prepare a body's hands, which straighten each one's digits as it travels to its

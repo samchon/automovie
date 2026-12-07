@@ -1,12 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { admitVariantOption } from "./admitVariantOption";
-
 import { AutoMovieArchetypeDesktopKeyboard } from "../../props/AutoMovieArchetypeDesktopKeyboard";
-
-import { createLaptop } from "../handheld-electronics/createLaptop";
-
 import { AutoMovieArchetypeKeyboard } from "../../props/AutoMovieArchetypeKeyboard";
+import { createLaptop } from "../handheld-electronics/createLaptop";
+import { admitVariantOption } from "./admitVariantOption";
 
 /** Reads a saved desktop keyboard or laptop recipe. */
 export function createKeyboardArchetype(

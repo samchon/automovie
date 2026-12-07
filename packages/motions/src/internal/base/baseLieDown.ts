@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { motionHumanLieDown } from "../floor-support/recovery/motionHumanLieDown";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { motionHumanLieDown } from "../floor-support/recovery/motionHumanLieDown";
 
 /**
  * A transition onto the floor: the body goes down from standing, kneeling or

@@ -1,5 +1,6 @@
 import type { IAutoMovieEngineRefusal } from "@automovie/engine";
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import type { IFractureCapture } from "./IFractureCapture";
 import type { IFractureSupport } from "./IFractureSupport";

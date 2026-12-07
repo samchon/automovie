@@ -1,7 +1,10 @@
-import { AutoMovieEngineGeometry, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { ILiftShaftPartsProps } from "./ILiftShaftPartsProps";
 import { boxLiftShaftParts } from "./boxLiftShaftParts";
 

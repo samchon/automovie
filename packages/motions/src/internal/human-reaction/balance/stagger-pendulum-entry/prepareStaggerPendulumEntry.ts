@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IStaggerPendulumEntry } from "./IStaggerPendulumEntry";
+
 import {
   prepareHumanBalanceCentre,
 } from "../../../balance-reading/prepareHumanBalanceCentre";
@@ -21,6 +21,7 @@ import {
   readStaggerPendulumFrequency,
 } from "../stagger-bounds/readStaggerPendulumFrequency";
 import { prepareStaggerBend } from "../stagger-knots/prepareStaggerBend";
+import type { IStaggerPendulumEntry } from "./IStaggerPendulumEntry";
 import { extent } from "./prepare-stagger-pendulum-entry/extent";
 
 /**

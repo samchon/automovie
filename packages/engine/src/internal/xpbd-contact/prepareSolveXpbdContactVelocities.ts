@@ -2,20 +2,13 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
-import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
 import { applyXpbdAngularVelocityPair } from "../xpbd-dynamics/applyXpbdAngularVelocityPair";
 import { applyXpbdVelocityPair } from "../xpbd-dynamics/applyXpbdVelocityPair";
+import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
+import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
 
 const EXTREME_LOW: number = 2 ** -511;
 const EXTREME_HIGH: number = 2 ** 511;
-
-function vecLen(x: number, y: number, z: number): number {
-  const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
-  return largest === 0 || (largest >= EXTREME_LOW && largest <= EXTREME_HIGH)
-    ? Math.sqrt(x * x + y * y + z * z)
-    : Math.hypot(x, y, z);
-}
 
 /**
  * The velocity pass over the contacts that pressed this step (Mueller, Macklin,
@@ -216,4 +209,11 @@ export function prepareSolveXpbdContactVelocities(
       }
     }
   };
+}
+
+function vecLen(x: number, y: number, z: number): number {
+  const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  return largest === 0 || (largest >= EXTREME_LOW && largest <= EXTREME_HIGH)
+    ? Math.sqrt(x * x + y * y + z * z)
+    : Math.hypot(x, y, z);
 }

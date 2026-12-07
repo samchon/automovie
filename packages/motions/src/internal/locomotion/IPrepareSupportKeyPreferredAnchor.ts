@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSupport, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface IPrepareSupportKeyPreferredAnchor {
   contact: IAutoMovieMotionHumanSupport.IContact;

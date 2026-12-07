@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 
 /** Units used consistently in applicable bands and complete model records. */

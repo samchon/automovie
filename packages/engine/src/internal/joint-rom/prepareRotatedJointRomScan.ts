@@ -1,7 +1,13 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint, IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion, IAutoMovieScanJointRom } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieScanJointRom,
+} from "@automovie/interface";
 
-import { gatedRange } from "./gatedRange";
 import type { IRomGate } from "./IRomGate";
+import { gatedRange } from "./gatedRange";
 import { prepareGate } from "./prepareGate";
 
 export function prepareRotatedJointRomScan(

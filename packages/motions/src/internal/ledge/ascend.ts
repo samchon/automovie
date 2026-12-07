@@ -1,10 +1,20 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, AutoMovieHumanSide, IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase } from "../../authoring/index";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
-import { OTHER_SIDE } from "./OTHER_SIDE";
 import type { AscentInstant } from "./AscentInstant";
 import { GRIP } from "./GRIP";
+import { OTHER_SIDE } from "./OTHER_SIDE";
 
 /** Author the support transfer shared by both ledge finishes. */
 export function ascend(

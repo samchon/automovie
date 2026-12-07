@@ -1,7 +1,11 @@
-import type { IAutoMovieJointPose, IAutoMovieQuaternion } from "@automovie/interface";
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { readNormalizedQuaternion } from "../../internal/rotation/readNormalizedQuaternion";
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import type { IComposed } from "./IComposed";
 import { signedDot } from "./signedDot";
 

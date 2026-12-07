@@ -4,12 +4,18 @@ import {
   AutoMovieEngineMath,
   AutoMovieEngineSwingTwistRange,
 } from "@automovie/engine";
-import type { IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPreparedJoint, IAutoMovieSwingTwistRange, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieSwingTwistRange,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareTravelHumanCurve } from "../prepared-motion-travel/prepareTravelHumanCurve";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { degrees } from "./prepare-human-glove-joint-bounds/degrees";
 import type { ICheck } from "./prepare-human-glove-joint-bounds/ICheck";
+import { degrees } from "./prepare-human-glove-joint-bounds/degrees";
 import { prepareRadiusAround } from "./prepare-human-glove-joint-bounds/prepareRadiusAround";
 import { within } from "./prepare-human-glove-joint-bounds/within";
 

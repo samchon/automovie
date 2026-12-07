@@ -1,69 +1,81 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, IAutoMovieAffordance, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanArmClearance, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanHeld, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
+import { WARDROBE_GRIP_MISS } from "../apparel/hands/WARDROBE_GRIP_MISS";
+import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
+import { prepareWardrobeBone } from "../apparel/hands/prepareWardrobeBone";
+import { prepareWardrobeGrip } from "../apparel/hands/prepareWardrobeGrip";
+import { prepareWardrobeGripRoll } from "../apparel/hands/prepareWardrobeGripRoll";
+import { prepareWardrobeHandPath } from "../apparel/hands/prepareWardrobeHandPath";
+import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
+import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
+import { wardrobeContact } from "../apparel/hands/wardrobeContact";
+import { wardrobeOpeningMidpoint } from "../apparel/hands/wardrobeOpeningMidpoint";
+import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HUMAN_ARM_CLEARANCE_DIGITS";
+import { readHumanArmObstacleBones } from "../arm-clearance/obstacles/readHumanArmObstacleBones";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import type { ITrajectoryArmGoalProps } from "../arm-targeting/ITrajectoryArmGoalProps";
-import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { readHumanArmFrameGrid } from "../arm-trajectory/readHumanArmFrameGrid";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
-import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HUMAN_ARM_CLEARANCE_DIGITS";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import {
   preparePlaceHumanHandSurface,
 } from "../hand-placement/preparePlaceHumanHandSurface";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { readHumanArmFrameGrid } from "../arm-trajectory/readHumanArmFrameGrid";
-import { readHumanArmObstacleBones } from "../arm-clearance/obstacles/readHumanArmObstacleBones";
+import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
 import type { IWardrobeFootClock } from "./IWardrobeFootClock";
 import type { IWardrobeFootKeyPose } from "./IWardrobeFootKeyPose";
-import type { IWardrobeFootPreparation } from "./IWardrobeFootPreparation";
-import { prepareWardrobeFootArmRoom } from "./prepareWardrobeFootArmRoom";
-import { prepareWardrobeFootBend } from "./prepareWardrobeFootBend";
-import { prepareWardrobeFootPlacedBend } from "./prepareWardrobeFootPlacedBend";
-import { prepareWardrobeFootCrossing } from "./prepareWardrobeFootCrossing";
-import { prepareWardrobeFootFront } from "./prepareWardrobeFootFront";
-import {
-  prepareWardrobeFootHandEnvelope,
-} from "./prepareWardrobeFootHandEnvelope";
-import { prepareWardrobeFootHeldArm } from "./prepareWardrobeFootHeldArm";
-import { prepareWardrobeFootPinchRoll } from "./prepareWardrobeFootPinchRoll";
-import { prepareWardrobeFootPullRoll } from "./prepareWardrobeFootPullRoll";
-import { retainWardrobeFootGrip } from "./retainWardrobeFootGrip";
 import type { IWardrobeFootMaterialWitness } from "./IWardrobeFootMaterialWitness";
-import { wardrobeFootMaterial } from "./wardrobeFootMaterial";
-import { prepareFootwearTime } from "./prepareFootwearTime";
 import type { IWardrobeFootPassage } from "./IWardrobeFootPassage";
 import type { IWardrobeFootPassageSetup } from "./IWardrobeFootPassageSetup";
+import type { IWardrobeFootPreparation } from "./IWardrobeFootPreparation";
 import type { IWardrobeFootPresentation } from "./IWardrobeFootPresentation";
 import type { IWardrobeFootprint } from "./IWardrobeFootprint";
 import { WARDROBE_FOOT_AIR } from "./WARDROBE_FOOT_AIR";
 import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
-import { wardrobeFootPassage } from "./wardrobeFootPassage";
-import { splitWardrobeFootSpans } from "./splitWardrobeFootSpans";
-import { wardrobeFootPresentations } from "./wardrobeFootPresentations";
-import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
-import { WARDROBE_GRIP_MISS } from "../apparel/hands/WARDROBE_GRIP_MISS";
-import { wardrobeContact } from "../apparel/hands/wardrobeContact";
-import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
-import { wardrobeOpeningMidpoint } from "../apparel/hands/wardrobeOpeningMidpoint";
-import { prepareWardrobeBone } from "../apparel/hands/prepareWardrobeBone";
-import { prepareWardrobeGrip } from "../apparel/hands/prepareWardrobeGrip";
-import { prepareWardrobeHandPath } from "../apparel/hands/prepareWardrobeHandPath";
-import { prepareWardrobeGripRoll } from "../apparel/hands/prepareWardrobeGripRoll";
-import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
-import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
-import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
-import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
-import { event } from "./prepare-wardrobe-foot/event";
 import type { IRestingArm } from "./prepare-wardrobe-foot/IRestingArm";
 import type { IWardrobeFootFreeKey } from "./prepare-wardrobe-foot/IWardrobeFootFreeKey";
 import type { IWardrobeFootTurn } from "./prepare-wardrobe-foot/IWardrobeFootTurn";
+import { event } from "./prepare-wardrobe-foot/event";
 import { materialRefusal } from "./prepare-wardrobe-foot/materialRefusal";
 import { nearer } from "./prepare-wardrobe-foot/nearer";
 import { placeFootwearBase } from "./prepare-wardrobe-foot/placeFootwearBase";
@@ -71,6 +83,23 @@ import { prepareGripFrame } from "./prepare-wardrobe-foot/prepareGripFrame";
 import { prepareTurnWrist } from "./prepare-wardrobe-foot/prepareTurnWrist";
 import { prepareVia } from "./prepare-wardrobe-foot/prepareVia";
 import { pullTurn } from "./prepare-wardrobe-foot/pullTurn";
+import { prepareFootwearTime } from "./prepareFootwearTime";
+import { prepareWardrobeFootArmRoom } from "./prepareWardrobeFootArmRoom";
+import { prepareWardrobeFootBend } from "./prepareWardrobeFootBend";
+import { prepareWardrobeFootCrossing } from "./prepareWardrobeFootCrossing";
+import { prepareWardrobeFootFront } from "./prepareWardrobeFootFront";
+import {
+  prepareWardrobeFootHandEnvelope,
+} from "./prepareWardrobeFootHandEnvelope";
+import { prepareWardrobeFootHeldArm } from "./prepareWardrobeFootHeldArm";
+import { prepareWardrobeFootPinchRoll } from "./prepareWardrobeFootPinchRoll";
+import { prepareWardrobeFootPlacedBend } from "./prepareWardrobeFootPlacedBend";
+import { prepareWardrobeFootPullRoll } from "./prepareWardrobeFootPullRoll";
+import { retainWardrobeFootGrip } from "./retainWardrobeFootGrip";
+import { splitWardrobeFootSpans } from "./splitWardrobeFootSpans";
+import { wardrobeFootMaterial } from "./wardrobeFootMaterial";
+import { wardrobeFootPassage } from "./wardrobeFootPassage";
+import { wardrobeFootPresentations } from "./wardrobeFootPresentations";
 
 /** Prepare the shoe pose and grip keys before admitting their continuous path. */
 export function prepareWardrobeFoot(
@@ -227,7 +256,9 @@ export function prepareWardrobeFoot(
       ? undefined
       : AutoMovieEngineRigidTransform.prepareCompose(resting.grip)(picked.frame);
   const heldHeight: number | undefined =
-    heldEntryShoe === undefined ? undefined : handEnvelope.height(heldEntryShoe);
+    heldEntryShoe === undefined
+      ? undefined
+      : handEnvelope.height(heldEntryShoe);
   function atWrist(
     shoe: IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanHand.IWrist {
@@ -339,7 +370,9 @@ export function prepareWardrobeFoot(
       ? undefined
       : prepareWardrobeFootFront(body);
   const crossBodyArmRoom =
-    crossBodyFront === undefined ? undefined : prepareWardrobeFootArmRoom(body, hand);
+    crossBodyFront === undefined
+      ? undefined
+      : prepareWardrobeFootArmRoom(body, hand);
   const resolve = prepareResolveHumanPosture(body);
   const readBones = preparePoseBones(body);
   const gripPoint = humanHandPreparePoint(body, hand, "grip");
@@ -385,7 +418,9 @@ export function prepareWardrobeFoot(
   if (hand === side && (fixed || remove))
     for (const lean of ["auto", "range"] as const) {
       const raised = presentations.map((presentation) => ({
-        ...presentation, lean, raised: true,
+        ...presentation,
+        lean,
+        raised: true,
       }));
       for (const { footing } of reachable(raised)) {
         if (!footing.raised) continue;
@@ -396,7 +431,9 @@ export function prepareWardrobeFoot(
           remember(error, true);
           continue;
         }
-        const shown: IWardrobeFootPreparation | undefined = certified(candidate);
+        const shown: IWardrobeFootPreparation | undefined = certified(
+          candidate,
+        );
         if (shown !== undefined) return shown;
       }
     }
@@ -458,7 +495,10 @@ export function prepareWardrobeFoot(
     const candidates: ReturnType<typeof reachable> = [];
     for (const presentation of options)
       try {
-        candidates.push({ footing: checked(passage(presentation)), presentation });
+        candidates.push({
+          footing: checked(passage(presentation)),
+          presentation,
+        });
       } catch (error: unknown) {
         remember(error);
       }
@@ -605,15 +645,23 @@ export function prepareWardrobeFoot(
         : undefined;
     const digitRows = Object.entries(closed ?? {}).map(
       ([bone, [flexion, abduction, twist]]) => ({
-        bone: bone as AutoMovieHumanoidBone, flexion, abduction, twist,
+        bone: bone as AutoMovieHumanoidBone,
+        flexion,
+        abduction,
+        twist,
       }),
     );
     const digitBones = new Set(digitRows.map(({ bone }) => bone));
     function gripping(pose: IAutoMoviePose): IAutoMoviePose {
-      return closed === undefined ? pose : {
-        ...pose,
-        joints: [...pose.joints.filter(({ bone }) => !digitBones.has(bone)), ...digitRows],
-      };
+      return closed === undefined
+        ? pose
+        : {
+            ...pose,
+            joints: [
+              ...pose.joints.filter(({ bone }) => !digitBones.has(bone)),
+              ...digitRows,
+            ],
+          };
     }
     // The seated key reads its elbow on the worn posture.
     const bendWhenWorn: ReturnType<typeof prepareHeldBend> =
@@ -893,7 +941,9 @@ export function prepareWardrobeFoot(
     ): IWardrobeFootFreeKey | undefined {
       const lift = lifted(from, from.rotation, finish, false);
       const outward = crossingBounds!(support(finish)).axis;
-      const farSide = hand === side ? outward : AutoMovieEngineVector3.scale(outward, -1);
+      const farSide = hand === side
+        ? outward
+        : AutoMovieEngineVector3.scale(outward, -1);
       // Raise the free hand on the working foot's side. Move it ahead of
       // the chest before crossing the body so the forearm need not fold back.
       const free: IAutoMovieRigidTransform = {
@@ -1570,7 +1620,9 @@ export function prepareWardrobeFoot(
       bones: IAutoMovieResolvedBones,
       local: IAutoMovieRigidTransform,
     ): IAutoMovieRigidTransform {
-      return AutoMovieEngineRigidTransform.prepareCompose(gripFrame(bones))(local);
+      return AutoMovieEngineRigidTransform.prepareCompose(gripFrame(bones))(
+        local,
+      );
     }
     function checkShown(
       source: IAutoMovieMotionHumanActionPlan,
@@ -1613,19 +1665,26 @@ export function prepareWardrobeFoot(
       const handover: IAutoMovieResolvedBones = bonesAt(transfer);
       const shoeAtTransfer: IAutoMovieRigidTransform = wornOffset === undefined
         ? carriedAt(handover, transfer, offset)
-        : AutoMovieEngineRigidTransform.prepareCompose(footFrame(handover))(wornOffset);
+        : AutoMovieEngineRigidTransform.prepareCompose(footFrame(handover))(
+            wornOffset,
+          );
       const received: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(
         remove ? gripFrame(handover) : footFrame(handover),
       )(shoeAtTransfer);
       for (const time of [...samples].sort((a, b) => a - b)) {
-        const bones: IAutoMovieResolvedBones = time === transfer ? handover : bonesAt(time);
+        const bones: IAutoMovieResolvedBones = time === transfer
+          ? handover
+          : bonesAt(time);
         const carries: boolean = remove ? time >= transfer : time < transfer;
         const shoe: IAutoMovieRigidTransform = carries
           ? carriedAt(bones, time, remove ? received : offset)
           : AutoMovieEngineRigidTransform.prepareCompose(footFrame(bones))(
               remove ? wornOffset! : received,
             );
-        const obstruction: IWardrobeFootMaterialWitness | undefined = checkMaterial(bones, shoe);
+        const obstruction: IWardrobeFootMaterialWitness | undefined = checkMaterial(
+          bones,
+          shoe,
+        );
         if (obstruction !== undefined) throw materialRefusal(obstruction, time);
       }
     }

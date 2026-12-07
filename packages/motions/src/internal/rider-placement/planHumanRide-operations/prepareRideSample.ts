@@ -1,5 +1,10 @@
 import { AutoMovieEngineMotionFrame } from "@automovie/engine";
-import type { IAutoMovieMotionFrameSample, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { ZERO_RATE } from "./ZERO_RATE";
 
 /**

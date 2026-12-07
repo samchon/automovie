@@ -1,12 +1,23 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPose, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import {
+  AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { timed } from "./timed";
-import { ZERO_VECTOR } from "./ZERO_VECTOR";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { IDENTITY } from "./IDENTITY";
+import { ZERO_VECTOR } from "./ZERO_VECTOR";
+import { timed } from "./timed";
 
 /**
  * Places the root rigidly along keys, keeping no plant: a body falling,
@@ -27,10 +38,7 @@ export function poseRoot<Instant extends string>(
     (key: IAutoMovieMotionHumanPose.IRootKey<Instant>): IAutoMovieRigidTransform => ({
       position: AutoMovieEngineVector3.add(
         base.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          base.rotation,
-          key.root.position,
-        ),
+        AutoMovieEngineQuaternion.rotateVector(base.rotation, key.root.position),
       ),
       rotation: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(base.rotation, key.root.rotation),

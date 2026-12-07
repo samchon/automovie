@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanEarPlace, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import type {
+  IAutoMovieHumanEarPlace,
+  IAutoMovieHumanHeadIdentity,
+} from "@automovie/interface";
 
 import { HUMAN_EAR_PLACE_FORWARD } from "./HUMAN_EAR_PLACE_FORWARD";
 

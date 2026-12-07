@@ -1,5 +1,11 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IStrokeKnot } from "./IStrokeKnot";
 import type { IStrokeSpan } from "./IStrokeSpan";

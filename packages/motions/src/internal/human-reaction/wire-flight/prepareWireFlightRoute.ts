@@ -2,9 +2,10 @@ import type {
   IAutoMovieMotionHumanWireFlight,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IWireFlightRoute } from "./wire-flight-route/IWireFlightRoute";
-import { preparePolyline } from "./prepare-wire-flight-route/preparePolyline";
+
 import { prepareCurve } from "./prepare-wire-flight-route/prepareCurve";
+import { preparePolyline } from "./prepare-wire-flight-route/preparePolyline";
+import type { IWireFlightRoute } from "./wire-flight-route/IWireFlightRoute";
 
 /**
  * A wire flight's route by arc length.

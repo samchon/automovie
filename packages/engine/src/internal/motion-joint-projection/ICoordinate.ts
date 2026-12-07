@@ -1,4 +1,8 @@
-import type { AutoMovieClinicalAxis, IAutoMovieAngleRange, IAutoMovieJointPose } from "@automovie/interface";
+import type {
+  AutoMovieClinicalAxis,
+  IAutoMovieAngleRange,
+  IAutoMovieJointPose,
+} from "@automovie/interface";
 
 /** One clinical coordinate of the projected joint. */
 export interface ICoordinate {

@@ -1,18 +1,22 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftSectionJet } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionConnectSpanMixed,
+  IAutoMovieLoftSectionJet,
+} from "@automovie/interface";
 
 import { read } from "../engineLoftSectionBoundary/read";
 import { jet as sectionJet } from "../engineLoftSectionNative/jet";
 import { jets } from "../engineLoftViewRead/jets";
-import { present } from "./present";
-import type { Weight } from "./Weight";
 import type { Owner } from "./Owner";
-import { owner } from "./types/owner";
+import type { Weight } from "./Weight";
 import { admitted } from "./admitted";
-import { weight } from "./types/weight";
 import { familyJet } from "./familyJet";
+import { jetProduct } from "./jetProduct";
 import { nativeJet } from "./nativeJet";
 import { otherJet } from "./otherJet";
-import { jetProduct } from "./jetProduct";
+import { present } from "./present";
+import { owner } from "./types/owner";
+import { weight } from "./types/weight";
 
 /**
  * Prepare the second-order section jet reader at a station.
@@ -41,8 +45,7 @@ export function jet(
   )
     return familyJet(mixed.basis.field);
   // A weight held at one end, flat, reads that law alone: its station derivatives carry no blend term.
-  if (w[1] === 0 && w[2] === 0 && w[3] === 0)
-    return nativeJet(mixed, station);
+  if (w[1] === 0 && w[2] === 0 && w[3] === 0) return nativeJet(mixed, station);
   const other: (phi: number) => IAutoMovieLoftSectionJet = otherJet(
     mixed,
     station,

@@ -1,8 +1,8 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
-import { compareDeliveryTimestamps } from "./compareDeliveryTimestamps";
 import { DELIVERY_ZERO_TIMESTAMP } from "./DELIVERY_ZERO_TIMESTAMP";
 import type { IDeliveryInterval } from "./IDeliveryInterval";
+import { compareDeliveryTimestamps } from "./compareDeliveryTimestamps";
 import { validDeliveryTimestamp } from "./validDeliveryTimestamp";
 
 /**

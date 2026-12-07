@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionSource, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Bind this exact evaluated-mm source through the realization context.

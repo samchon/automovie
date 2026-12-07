@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartPhysicalJet,
 } from "@automovie/interface";
+
 import { createRecoveryChartPhysicalJet } from "./createRecoveryChartPhysicalJet";
 
 /**
@@ -110,9 +111,7 @@ export function collectRecoveryChartAreaObservations(
     const x: number[] = b.map(
       (value: number, k: number): number => value - a[k]!,
     ),
-      y: number[] = c.map(
-        (value: number, k: number): number => value - a[k]!,
-      );
+      y: number[] = c.map((value: number, k: number): number => value - a[k]!);
     return (
       Math.hypot(
         x[1]! * y[2]! - x[2]! * y[1]!,
@@ -209,13 +208,13 @@ export function collectRecoveryChartAreaObservations(
       const physicalJet:
         | IAutoMovieRecoveryChartPhysicalJet.IResult
         | undefined = input.physicalGradientLengthMm
-        ? createRecoveryChartPhysicalJet({
-            pointsMm: [source[0]!.point, source[1]!.point, source[2]!.point],
-            parameters: [source[0]!.uv, source[1]!.uv, source[2]!.uv],
-            bounds: [u0, u1, v0, v1],
-            lengthMm: input.physicalGradientLengthMm,
-          })
-        : undefined;
+          ? createRecoveryChartPhysicalJet({
+              pointsMm: [source[0]!.point, source[1]!.point, source[2]!.point],
+              parameters: [source[0]!.uv, source[1]!.uv, source[2]!.uv],
+              bounds: [u0, u1, v0, v1],
+              lengthMm: input.physicalGradientLengthMm,
+            })
+          : undefined;
       let polygon: Vertex[] = clip(source, 0, u0, true);
       polygon = clip(polygon, 0, u1, false);
       polygon = clip(polygon, 1, v0, true);

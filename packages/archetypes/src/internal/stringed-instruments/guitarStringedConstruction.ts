@@ -1,14 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
+import { STRINGED_CONSTRUCTION_ESTIMATES } from "./STRINGED_CONSTRUCTION_ESTIMATES";
+import { STRINGED_CONSTRUCTION_FRETS } from "./STRINGED_CONSTRUCTION_FRETS";
+import { STRINGED_CONSTRUCTION_JOINT } from "./STRINGED_CONSTRUCTION_JOINT";
+import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
 import type { StringedConstructionBuilder } from "./StringedConstructionBuilder";
 import type { StringedConstructionDrawn } from "./StringedConstructionDrawn";
 import { fretStringedConstruction } from "./fretStringedConstruction";
-import { STRINGED_CONSTRUCTION_JOINT } from "./STRINGED_CONSTRUCTION_JOINT";
-import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
-import { STRINGED_CONSTRUCTION_ESTIMATES } from "./STRINGED_CONSTRUCTION_ESTIMATES";
-import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
-import { STRINGED_CONSTRUCTION_FRETS } from "./STRINGED_CONSTRUCTION_FRETS";
 import { stringsStringedConstruction } from "./stringsStringedConstruction";
 
 /**
@@ -31,7 +31,10 @@ import { stringsStringedConstruction } from "./stringsStringedConstruction";
 export function guitarStringedConstruction(builder: StringedConstructionBuilder, d: StringedConstructionDrawn): void {
   const scale: number = d.scale!;
   const top: number = d.bodyDepth!;
-  const nutX: number = fretStringedConstruction(scale, STRINGED_CONSTRUCTION_JOINT);
+  const nutX: number = fretStringedConstruction(
+    scale,
+    STRINGED_CONSTRUCTION_JOINT,
+  );
   const saddleX: number = nutX - scale;
   const nutWidth: number = d.nut!;
   const saddleWidth: number = d.saddle!;
@@ -46,8 +49,16 @@ export function guitarStringedConstruction(builder: StringedConstructionBuilder,
   );
   builder.box(
     "neck",
-    AutoMovieEngineVector3.create(nutX, STRINGED_CONSTRUCTION_ESTIMATES.neck, boardWidth(nutX / 2)),
-    AutoMovieEngineVector3.create(nutX / 2, top - STRINGED_CONSTRUCTION_ESTIMATES.neck / 2, 0),
+    AutoMovieEngineVector3.create(
+      nutX,
+      STRINGED_CONSTRUCTION_ESTIMATES.neck,
+      boardWidth(nutX / 2),
+    ),
+    AutoMovieEngineVector3.create(
+      nutX / 2,
+      top - STRINGED_CONSTRUCTION_ESTIMATES.neck / 2,
+      0,
+    ),
     { color: STRINGED_CONSTRUCTION_EBONY },
   );
   builder.box(

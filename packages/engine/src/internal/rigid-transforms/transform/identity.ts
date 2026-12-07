@@ -1,6 +1,7 @@
-import { of } from "./of";
 import type { IAutoMovieTransform } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { of } from "./of";
 
 /** Create a transform with zero translation, identity rotation and unit scale. */
 export function identity(): IAutoMovieTransform {

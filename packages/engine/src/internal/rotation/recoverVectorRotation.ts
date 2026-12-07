@@ -1,10 +1,11 @@
-import { readRotatedVector } from "./readRotatedVector";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { create } from "../vectors/vector3/create";
 import { VECTOR_ROTATION_RESCALE } from "./VECTOR_ROTATION_RESCALE";
+import { readRotatedVector } from "./readRotatedVector";
 
 /**
  * Reapply the homogeneous vector formula with enough range for its maximum

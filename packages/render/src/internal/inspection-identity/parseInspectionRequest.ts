@@ -1,17 +1,18 @@
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
-import { STROKE } from "./STROKE";
+
 import { INSPECTION_REACH } from "./INSPECTION_REACH";
-import { TICKS } from "./TICKS";
 import { SHADES } from "./SHADES";
-import { isShade } from "./isShade";
-import { list } from "./list";
+import { STROKE } from "./STROKE";
+import { TICKS } from "./TICKS";
 import { colors } from "./colors";
 import { flag } from "./flag";
-import { readPositiveInspectionNumber } from "./readPositiveInspectionNumber";
+import { isShade } from "./isShade";
+import { list } from "./list";
 import { parseInspectionRequestGrid } from "./parseInspectionRequestGrid";
+import { parseInspectionRequestSection } from "./parseInspectionRequestSection";
 import { parseInspectionRequestUnderlay } from "./parseInspectionRequestUnderlay";
 import { picks } from "./picks";
-import { parseInspectionRequestSection } from "./parseInspectionRequestSection";
+import { readPositiveInspectionNumber } from "./readPositiveInspectionNumber";
 
 /**
  * Read an inspection request from named text values, the form both a page

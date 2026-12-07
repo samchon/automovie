@@ -6,8 +6,8 @@ import type {
   IAutoMoviePlantChain,
 } from "@automovie/interface";
 
-import { HUMAN_POSTURE_LIMBS } from "./HUMAN_POSTURE_LIMBS";
 import { humanLimbChain } from "../limb-chain-placement/humanLimbChain";
+import { HUMAN_POSTURE_LIMBS } from "./HUMAN_POSTURE_LIMBS";
 import { lineage } from "./prepare-select-human-posture-goals/lineage";
 import {
   prepareSimple,

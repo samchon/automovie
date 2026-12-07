@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { RING_APRON } from "../internal/suspended-apparatus/RING_APRON";
 import { RING_BANDS } from "../internal/suspended-apparatus/RING_BANDS";
 import { RING_LEVELS } from "../internal/suspended-apparatus/RING_LEVELS";

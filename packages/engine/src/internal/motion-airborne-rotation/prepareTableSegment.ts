@@ -1,6 +1,5 @@
-import { prepareAirborneOwnedInstant } from "../airborne-motion/prepareAirborneOwnedInstant";
 import type { IAirborneOwnedInstant } from "../airborne-motion/IAirborneOwnedInstant";
-
+import { prepareAirborneOwnedInstant } from "../airborne-motion/prepareAirborneOwnedInstant";
 import { TABLE_WIDTH } from "./TABLE_WIDTH";
 import { symmetricTensor } from "./symmetricTensor";
 

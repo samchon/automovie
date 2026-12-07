@@ -1,4 +1,8 @@
-import type { IAutoMovieDialogueExpressionLayers, IAutoMovieSampleDialogueExpression } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueExpressionLayers,
+  IAutoMovieSampleDialogueExpression,
+} from "@automovie/interface";
+
 import { sampleDialogueVisemeWeights } from "./sampleDialogueVisemeWeights";
 
 export function sampleDialogueExpression(

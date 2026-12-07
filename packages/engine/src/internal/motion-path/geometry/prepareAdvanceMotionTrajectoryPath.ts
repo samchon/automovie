@@ -1,13 +1,13 @@
+import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
+import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
 import type { IMotionTrajectoryPathPose } from "./IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
 import { prepareGradedComponent } from "./prepareGradedComponent";
-import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { prepareIntegrateMotionTrajectoryCurve } from "./prepareIntegrateMotionTrajectoryCurve";
 import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurvature";
 import { prepareMotionTrajectoryCurvatureRate } from "./prepareMotionTrajectoryCurvatureRate";
 import { prepareMotionTrajectoryCurvatureSecond } from "./prepareMotionTrajectoryCurvatureSecond";
-import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 
 /**
  * A reader of where a row has taken the root after a distance along it, from 0

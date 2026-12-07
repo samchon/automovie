@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintViolation, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintViolation,
+  IAutoMovieInspectionDiagnostics,
+} from "@automovie/interface";
 
 /**
  * Append one confirmed finding per distinct violation of a rule, merging the

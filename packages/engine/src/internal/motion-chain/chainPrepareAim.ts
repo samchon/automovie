@@ -1,18 +1,22 @@
-import type { IAutoMovieMotionChain, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
 import { AIM_READ } from "./AIM_READ";
-import { admitChain } from "./admitChain";
-import type { ILink } from "./ILink";
-import { prepareLink } from "./prepareLink";
 import type { IAimed } from "./IAimed";
-import { prepareAimed } from "./prepareAimed";
-import { prepareWeightedAim } from "./prepareWeightedAim";
-import { admitBudget } from "./admitBudget";
-import { prepareHeld } from "./prepareHeld";
+import type { ILink } from "./ILink";
 import type { ITurn } from "./ITurn";
+import { admitBudget } from "./admitBudget";
+import { admitChain } from "./admitChain";
 import { aimTurn } from "./aimTurn";
+import { prepareAimed } from "./prepareAimed";
+import { prepareHeld } from "./prepareHeld";
+import { prepareLink } from "./prepareLink";
+import { prepareWeightedAim } from "./prepareWeightedAim";
 
 /**
  * Prepares the turning of a chain so an axis fixed in its tip points at a

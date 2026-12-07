@@ -1,9 +1,10 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IWireFlightRoute } from "../wire-flight-route/IWireFlightRoute";
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IWireFlightRoute } from "../wire-flight-route/IWireFlightRoute";
 import type { IPolylineSegment } from "./IPolylineSegment";
 
 export function preparePolyline(

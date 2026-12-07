@@ -1,24 +1,25 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieVector3,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
 import {
   AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { humanFootPitch } from "../../../foot-support/humanFootPitch";
 import type {
   prepareHumanFootSockets,
 } from "../../../foot-support/prepareHumanFootSockets";
-import type { Pin } from "./Pin";
+import { prepareHumanFootOffset } from "../../../jump/prepareHumanFootOffset";
 import { lieDownBearingLowest } from "../lieDownBearingLowest";
 import type { Bones } from "./Bones";
 import type { IPinned } from "./IPinned";
-import { prepareHumanFootOffset } from "../../../jump/prepareHumanFootOffset";
-import { humanFootPitch } from "../../../foot-support/humanFootPitch";
+import type { Pin } from "./Pin";
 
 /**
  * One foot's pin about the retained point of its sole, selected by the sole it

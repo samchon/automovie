@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
+
 import type {
   AutoMovieMotionHumanEntry,
 } from "../../authoring/AutoMovieMotionHumanEntry";
-import { readHumanEntrySupport } from "./readHumanEntrySupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { readHumanEntrySupport } from "./readHumanEntrySupport";
 
 /** Require the hand to hold nothing and bear no weight at entry. */
 export function requireHumanEntryFreeHand(

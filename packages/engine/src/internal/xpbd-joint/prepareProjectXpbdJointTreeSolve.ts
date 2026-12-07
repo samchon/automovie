@@ -35,12 +35,19 @@ export function prepareProjectXpbdJointTreeSolve(
   ) => IProjectXpbdJointTreeStep | null) => {
     const root: number[][] | undefined =
       base === 1 ? massProjectXpbdJointTree(top.body) : undefined;
-    const masses: number[][][] = joints.map((joint: IProjectXpbdJointTreeJoint): number[][] =>
-      massProjectXpbdJointTree(joint.body),
+    const masses: number[][][] = joints.map(
+      (joint: IProjectXpbdJointTreeJoint): number[][] =>
+        massProjectXpbdJointTree(joint.body),
     );
     let trace: number = 0;
     for (const block of [...(root === undefined ? [] : [root]), ...masses])
       for (let a: number = 0; a < 6; ++a) trace += block[a]![a]!;
-    return prepareProjectXpbdJointTreeStep(top.body, joints, root, masses, trace);
+    return prepareProjectXpbdJointTreeStep(
+      top.body,
+      joints,
+      root,
+      masses,
+      trace,
+    );
   };
 }

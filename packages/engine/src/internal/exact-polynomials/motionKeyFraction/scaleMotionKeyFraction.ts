@@ -1,8 +1,8 @@
 import type { IMotionKeyFraction } from "./IMotionKeyFraction";
 import { MOTION_KEY_ZERO } from "./MOTION_KEY_ZERO";
-import { multiplyMotionKeyFractions } from "./multiplyMotionKeyFractions";
-import { makeMotionKeyFraction } from "./makeMotionKeyFraction";
 import { gcd } from "./gcd";
+import { makeMotionKeyFraction } from "./makeMotionKeyFraction";
+import { multiplyMotionKeyFractions } from "./multiplyMotionKeyFractions";
 
 /** Multiply a fraction by `n/d`. */
 export function scaleMotionKeyFraction(

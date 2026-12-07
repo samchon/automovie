@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanConicSection } from "@automovie/interface";
+
 import { admitHumanConicLeast } from "../admitHumanConicLeast";
 
 /**

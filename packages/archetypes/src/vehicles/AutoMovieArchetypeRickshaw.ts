@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-
 import { createRickshawArchetype } from "../internal/wheeled-carriages/createRickshawArchetype";
+import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** Canonical producer and authoring contract for Rickshaw. */
 export namespace AutoMovieArchetypeRickshaw {

@@ -1,6 +1,11 @@
-import type { IAutoMovieHumanBranchEvent, IAutoMovieHumanBranchSplit, IAutoMovieHumanHandForm } from "@automovie/interface";
-import { HUMAN_HAND_VECTOR_TWO_PI } from "../hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
+import type {
+  IAutoMovieHumanBranchEvent,
+  IAutoMovieHumanBranchSplit,
+  IAutoMovieHumanHandForm,
+} from "@automovie/interface";
+
 import { humanHandForm } from "../hand-form/humanHandForm";
+import { HUMAN_HAND_VECTOR_TWO_PI } from "../hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
 
 /** Both hands' events: the form's for the left, reflected for the right. */
 export function humanHandEvents(

@@ -1,4 +1,5 @@
 import * as path from "node:path";
+
 import type { IAutoMovieCliProjectNameSelection } from "../../scaffold/IAutoMovieCliProjectNameSelection";
 import { deriveScaffoldProjectName } from "./deriveScaffoldProjectName";
 

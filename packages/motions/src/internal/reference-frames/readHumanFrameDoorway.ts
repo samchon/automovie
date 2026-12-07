@@ -10,8 +10,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTravelDoorWayWay } from "../door-traversal/IHumanTravelDoorWayWay";
 import { prepareHumanTravelDoorWay } from "../door-traversal/prepareHumanTravelDoorWay";
-import { humanFrameTurn } from "./humanFrameTurn";
 import type { IHumanDoorwayOpeningCorner } from "./IHumanDoorwayOpeningCorner";
+import { humanFrameTurn } from "./humanFrameTurn";
 import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
 
 /** Read the sill on both sides of the opening through the obstacle footprint. */

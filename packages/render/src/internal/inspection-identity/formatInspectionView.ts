@@ -1,4 +1,5 @@
 import type { IAutoMovieInspectionView } from "@automovie/interface";
+
 import { formatInspectionTriple } from "./formatInspectionTriple";
 
 /**

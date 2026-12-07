@@ -17,13 +17,13 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareHumanAdaptiveKnots } from "../../posture-curves/prepareHumanAdaptiveKnots";
 import { prepareClampPreparedJoint } from "../../prepared-track-sampling/prepareClampPreparedJoint";
 import { preparePreparedLimbGeometry } from "../../prepared-track-sampling/preparePreparedLimbGeometry";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
-import { prepareHumanAdaptiveKnots } from "../../posture-curves/prepareHumanAdaptiveKnots";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IHumanLegKey } from "../IHumanLegKey";
 import type { IHumanLegKeys } from "../IHumanLegKeys";
 import { polynomialThroughReads } from "../polynomialThroughReads";

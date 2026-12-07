@@ -1,5 +1,12 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanSupportAim, IAutoMovieMotionHumanSupportCarry, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanSupportAim,
+  IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ICorrection as IHumanSupportAimCorrection } from "./ICorrection";
 

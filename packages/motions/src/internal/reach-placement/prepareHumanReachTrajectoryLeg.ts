@@ -1,5 +1,20 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAlignment";
 import { FORWARD } from "../reference-frames/FORWARD";
@@ -92,14 +107,8 @@ export function prepareHumanReachTrajectoryLeg(
   ): IAutoMovieHumanLimbGoal => {
     const at: IAutoMovieRigidTransform = frame(posture, t);
     const rotation: IAutoMovieQuaternion = align({
-      normal: AutoMovieEngineQuaternion.rotateVector(
-        at.rotation,
-        UP,
-      ),
-      forward: AutoMovieEngineQuaternion.rotateVector(
-        at.rotation,
-        FORWARD,
-      ),
+      normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
+      forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
     });
     return {
       point: AutoMovieEngineVector3.subtract(

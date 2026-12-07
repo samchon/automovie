@@ -1,5 +1,5 @@
-import { followPhysicalDisturbanceFollow } from "../internal/physical-disturbance/followPhysicalDisturbanceFollow";
 import type { IPhysicalDisturbanceFollowState } from "../internal/physical-disturbance/IPhysicalDisturbanceFollowState";
+import { followPhysicalDisturbanceFollow } from "../internal/physical-disturbance/followPhysicalDisturbanceFollow";
 import { preparePhysicalDisturbanceFollow } from "../internal/physical-disturbance/preparePhysicalDisturbanceFollow";
 import { preparePhysicalDisturbanceFollowCrossing } from "../internal/physical-disturbance/preparePhysicalDisturbanceFollowCrossing";
 import { preparePhysicalDisturbanceFollowPiece } from "../internal/physical-disturbance/preparePhysicalDisturbanceFollowPiece";
@@ -45,7 +45,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     omega: number,
     inside = preparePlanarPolygonInside(support),
   ): (reference: AutoMovieEnginePhysicalDisturbanceForm.IReference) => IPreparedFollow {
-    return preparePhysicalDisturbanceFollowSupportFollow(support, omega, inside);
+    return preparePhysicalDisturbanceFollowSupportFollow(
+      support,
+      omega,
+      inside,
+    );
   }
 
   /** The fixed-reference evaluator and its interval solver. */

@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalJoint } from "@automovie/interface";
+
 import type { ISeedPhysicalChainTargetCarrierAxis } from "./ISeedPhysicalChainTargetCarrierAxis";
 
 export interface ISeedPhysicalChainTargetCarrier {

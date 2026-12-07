@@ -3,9 +3,9 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { eventTimeKey } from "../actor-performance/eventTimeKey";
 import { HANDOFF_KINDS } from "./HANDOFF_KINDS";
 import type { IHandoffVelocities } from "./IHandoffVelocities";
-import { eventTimeKey } from "../actor-performance/eventTimeKey";
 
 /**
  * The four scripted-cue events one `attachTo` handoff emits: the child is

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionFrameSample, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface ITraceProbe {
   point: IAutoMovieVector3;

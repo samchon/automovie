@@ -1,4 +1,8 @@
-import type { IAutoMovieArcLengthJet, IAutoMovieHumanTrunkQuadrant, IAutoMovieHumanTrunkSection } from "@automovie/interface";
+import type {
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanTrunkQuadrant,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
 
 import { humanTrunkQuadrant } from "./humanTrunkQuadrant";
 import { humanTrunkQuadrantDepth } from "./humanTrunkQuadrantDepth";
@@ -23,7 +27,10 @@ export function humanTrunkQuadrantOnMidline(
   folded: boolean = true,
 ): IAutoMovieArcLengthJet {
   const d: number = humanTrunkQuadrantDepth(s, side);
-  const xiNext: number = humanTrunkQuadrant(next, humanTrunkQuadrantSquare(s, side))[0];
+  const xiNext: number = humanTrunkQuadrant(
+    next,
+    humanTrunkQuadrantSquare(s, side),
+  )[0];
   const sign: number = side === "front" ? 1 : -1;
   const [f0, , f2]: [number, number, number] = folded
     ? humanTrunkQuadrantFold(s, side, 0)

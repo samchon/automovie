@@ -1,7 +1,7 @@
 import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
-import { prepareAirborneShapeHistory } from "../airborne-motion/airborne-shape-history/prepareAirborneShapeHistory";
 
 import { AutoMovieEngineMotionAirborneRotation } from "../../motion/AutoMovieEngineMotionAirborneRotation";
+import { prepareAirborneShapeHistory } from "../airborne-motion/airborne-shape-history/prepareAirborneShapeHistory";
 
 /**
  * Build a history from actual simultaneous bone rates where the explicit

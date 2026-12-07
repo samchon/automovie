@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionConveyor, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionConveyor,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSweepRotation } from "../../geometry/AutoMovieEngineSweepRotation";
 
 /** Use the local basis X = axis, Z = tangent and Y = Z × X. */

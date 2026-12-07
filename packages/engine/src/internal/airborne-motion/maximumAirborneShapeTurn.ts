@@ -1,5 +1,5 @@
-import type { IPosedBody } from "../body-momentum/IPosedBody";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import type { IPosedBody } from "../body-momentum/IPosedBody";
 
 /**
  * Greatest shortest-arc angle in radians among matching principal frames.

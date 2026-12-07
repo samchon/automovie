@@ -1,1 +1,3 @@
-export const POSED_WINDING: unique symbol = Symbol("automovieCollisionPosedWinding");
+export const POSED_WINDING: unique symbol = Symbol(
+  "automovieCollisionPosedWinding",
+);

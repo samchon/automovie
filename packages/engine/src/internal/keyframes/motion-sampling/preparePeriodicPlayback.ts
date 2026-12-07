@@ -1,4 +1,5 @@
 import type { AutoMovieMotionSampleSide } from "@automovie/interface";
+
 import type { PlaybackProjection } from "./PlaybackProjection";
 import type { ProjectedBinding } from "./ProjectedBinding";
 import type { ProjectedRead } from "./ProjectedRead";
@@ -22,8 +23,14 @@ export function preparePeriodicPlayback<T>(
   legAt: (t: number) => number,
   project: PlaybackProjection<T>,
 ): ProjectedBinding<T> {
-  const openingSide: AutoMovieMotionSampleSide = playbackSourceSide("after", rate);
-  const closingSide: AutoMovieMotionSampleSide = playbackSourceSide("before", rate);
+  const openingSide: AutoMovieMotionSampleSide = playbackSourceSide(
+    "after",
+    rate,
+  );
+  const closingSide: AutoMovieMotionSampleSide = playbackSourceSide(
+    "before",
+    rate,
+  );
   const end: T = project(to, closingSide, rate);
   const start: T = project(from, openingSide, rate);
   const openingBoth: T = project(from, openingSide, undefined);
@@ -57,9 +64,7 @@ export function preparePeriodicPlayback<T>(
         const elapsed: number = t - first;
         const remaining: number = last - t;
         const time: number =
-          elapsed <= remaining
-            ? from + elapsed * rate
-            : to - remaining * rate;
+          elapsed <= remaining ? from + elapsed * rate : to - remaining * rate;
         return project(time, forwardSide, rate);
       }
       const leg: number = legAt(t);

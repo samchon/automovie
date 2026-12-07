@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planSwimSurfacePaddle } from "./planSwimSurfacePaddle";
-import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
-import { motionManner } from "../phase-clock/motionManner";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
+import { motionManner } from "../phase-clock/motionManner";
 import { SURFACE_SWIM_CYCLE_CLEAR } from "./SURFACE_SWIM_CYCLE_CLEAR";
 import { planSurfaceSwimCycle } from "./planSurfaceSwimCycle";
+import { planSwimSurfacePaddle } from "./planSwimSurfacePaddle";
+import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
 import { plan as swimStrokePlan } from "./swim-stroke/plan";
 
 /**

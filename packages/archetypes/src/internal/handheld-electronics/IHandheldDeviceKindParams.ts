@@ -1,5 +1,5 @@
-import type { HandheldDeviceKind } from "./HandheldDeviceKind";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
+import type { HandheldDeviceKind } from "./HandheldDeviceKind";
 import type { IHandheldDeviceKindModels } from "./IHandheldDeviceKindModels";
 
 /** One kind's parameters, offering only the models that kind reads. */

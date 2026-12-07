@@ -11,7 +11,8 @@ export function playInspectorPlayhead(
     durationSeconds,
   }: AutoMovieViewerInspectorPlayhead.ISnapshot = state.snapshot;
   if (durationSeconds === 0) return;
-  changeInspectorPlayhead(state,
+  changeInspectorPlayhead(
+    state,
     seconds >= durationSeconds
       ? { playing: true, seconds: 0, jump: state.snapshot.jump + 1 }
       : { playing: true },

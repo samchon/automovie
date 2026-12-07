@@ -8,7 +8,10 @@ import type { IAutoMovieBuildWall } from "@automovie/interface";
  * share a rectangular plan and one wall thickness. Each door cut uses the
  * wall kernel's face-opening coordinates.
  */
-export interface ILiftShaftPartsProps extends Omit<IAutoMovieBuildWall.IProps, "depth"> {
+export interface ILiftShaftPartsProps extends Omit<
+  IAutoMovieBuildWall.IProps,
+  "depth"
+> {
   /**
    * Thickness of each sheet, along its local normal.
    */

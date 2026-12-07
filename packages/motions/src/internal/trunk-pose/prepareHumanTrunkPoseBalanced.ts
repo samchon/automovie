@@ -5,10 +5,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BALANCE_REACH } from "../balance-authoring/HUMAN_BALANCE_REACH";
-import { placeHumanRoot } from "../body-placement/placeHumanRoot";
 import { prepareHumanBalanceMargin } from "../balance-reading/prepareHumanBalanceMargin";
 import { prepareHumanBalanceOffset } from "../balance-reading/prepareHumanBalanceOffset";
 import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
+import { placeHumanRoot } from "../body-placement/placeHumanRoot";
 
 /**
  * The hips' backward shift along the heading that puts the centre of mass of

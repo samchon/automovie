@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanPose,
 } from "../../../../authoring/AutoMovieMotionHumanPose";

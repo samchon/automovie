@@ -8,24 +8,25 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { archetypeSpanAnchor } from "../internal/articulated-placement/archetypeSpanAnchor";
+import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
+import type { IArchetypeBuilderParts } from "../internal/model-assembly/IArchetypeBuilderParts";
+import type { IArchetypeBuilderTypesOptions } from "../internal/model-assembly/IArchetypeBuilderTypesOptions";
+import type { IArchetypeBuilderTypesProps } from "../internal/model-assembly/IArchetypeBuilderTypesProps";
+import { NEUTRAL_ARCHETYPE_COLOR } from "../internal/model-assembly/NEUTRAL_ARCHETYPE_COLOR";
+import { addArchetypeBuilderPart } from "../internal/model-assembly/addArchetypeBuilderPart";
+import { admitBuilderFractures } from "../internal/model-assembly/admitBuilderFractures";
+import { appendArchetypeConvexCell } from "../internal/model-assembly/appendArchetypeConvexCell";
+import { appendArchetypeRod } from "../internal/model-assembly/appendArchetypeRod";
+import { buildArchetypeModel } from "../internal/model-assembly/buildArchetypeModel";
+import { createArchetypeBuilderParts } from "../internal/model-assembly/createArchetypeBuilderParts";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeFracture } from "./AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
 import type { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
-import { addArchetypeBuilderPart } from "../internal/model-assembly/addArchetypeBuilderPart";
-import { createArchetypeBuilderParts } from "../internal/model-assembly/createArchetypeBuilderParts";
-import type { IArchetypeBuilderParts } from "../internal/model-assembly/IArchetypeBuilderParts";
-import { NEUTRAL_ARCHETYPE_COLOR } from "../internal/model-assembly/NEUTRAL_ARCHETYPE_COLOR";
-import type { IArchetypeBuilderTypesProps } from "../internal/model-assembly/IArchetypeBuilderTypesProps";
-import type { IArchetypeBuilderTypesOptions } from "../internal/model-assembly/IArchetypeBuilderTypesOptions";
-import { archetypeSpanAnchor } from "../internal/articulated-placement/archetypeSpanAnchor";
-import { admitBuilderFractures } from "../internal/model-assembly/admitBuilderFractures";
-import { buildArchetypeModel } from "../internal/model-assembly/buildArchetypeModel";
-import { appendArchetypeRod } from "../internal/model-assembly/appendArchetypeRod";
-import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
-import { appendArchetypeConvexCell } from "../internal/model-assembly/appendArchetypeConvexCell";
 
 /**
  * What every producer assembles an archetype with: dimensioned primitives,
@@ -195,7 +196,14 @@ export class AutoMovieArchetypeBuilder<
     options?: Pick<AutoMovieArchetypeBuilder.IOptions, "color" | "rotation">,
   ): this {
     const geometry: IAutoMovieGeometry = { type: "mesh", mesh };
-    addArchetypeBuilderPart(this.#inventory, id, geometry, at, options?.rotation, options);
+    addArchetypeBuilderPart(
+      this.#inventory,
+      id,
+      geometry,
+      at,
+      options?.rotation,
+      options,
+    );
     return this;
   }
 
@@ -286,7 +294,12 @@ export class AutoMovieArchetypeBuilder<
    *   producer's defect.
    */
   public fracture(sets: readonly AutoMovieArchetypeFracture.ISet[]): this {
-    admitBuilderFractures(sets, this.#fractures, this.#inventory.parts, this.#affordances);
+    admitBuilderFractures(
+      sets,
+      this.#fractures,
+      this.#inventory.parts,
+      this.#affordances,
+    );
     this.#fractures.push(...sets);
     return this;
   }
@@ -334,7 +347,14 @@ export class AutoMovieArchetypeBuilder<
     options: AutoMovieArchetypeBuilder.IOptions | undefined,
   ): this {
     const geometry: IAutoMovieGeometry = { type: "primitive", shape };
-    addArchetypeBuilderPart(this.#inventory, id, geometry, at, rotation, options);
+    addArchetypeBuilderPart(
+      this.#inventory,
+      id,
+      geometry,
+      at,
+      rotation,
+      options,
+    );
     return this;
   }
 }

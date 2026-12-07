@@ -2,9 +2,9 @@ import type * as THREE from "three";
 
 import type { ISkinPose } from "./ISkinPose";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
-import { rememberSkinPoseMatrix } from "./rememberSkinPoseMatrix";
 import { SKIN_IDENTITY_MATRIX } from "./SKIN_IDENTITY_MATRIX";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
+import { rememberSkinPoseMatrix } from "./rememberSkinPoseMatrix";
 import { writeSkinJoint } from "./writeSkinJoint";
 
 /**

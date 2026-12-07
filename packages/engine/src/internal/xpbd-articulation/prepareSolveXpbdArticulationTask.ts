@@ -1,26 +1,27 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdSupportRows } from "../../physics/AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { readXpbdSupportImpulse } from "../xpbd-support/readXpbdSupportImpulse";
-import { readXpbdSupportVelocity } from "../xpbd-support/readXpbdSupportVelocity";
-import { solveXpbdSupportCascade } from "../xpbd-support/solveXpbdSupportCascade";
-import { combineXpbdArticulationContactResponse } from "./combineXpbdArticulationContactResponse";
-import type { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
-import { prepareXpbdSupportObjectiveRow } from "./prepareXpbdSupportObjectiveRow";
-import { prepareXpbdSupportRoom } from "./prepareXpbdSupportRoom";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { cross as crossVector3 } from "../vectors/vector3/cross";
 import { length as lengthVector3 } from "../vectors/vector3/length";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { readXpbdSupportImpulse } from "../xpbd-support/readXpbdSupportImpulse";
+import { readXpbdSupportVelocity } from "../xpbd-support/readXpbdSupportVelocity";
+import { solveXpbdSupportCascade } from "../xpbd-support/solveXpbdSupportCascade";
 import type { ISolveXpbdArticulationTaskActuator } from "./ISolveXpbdArticulationTaskActuator";
 import type { ISolveXpbdArticulationTaskHeld } from "./ISolveXpbdArticulationTaskHeld";
 import type { ISolveXpbdArticulationTaskPatch } from "./ISolveXpbdArticulationTaskPatch";
 import type { ISolveXpbdArticulationTaskRow } from "./ISolveXpbdArticulationTaskRow";
 import type { ISolveXpbdArticulationTaskSet } from "./ISolveXpbdArticulationTaskSet";
+import { combineXpbdArticulationContactResponse } from "./combineXpbdArticulationContactResponse";
 import { membershipSolveXpbdArticulationTask } from "./membershipSolveXpbdArticulationTask";
 import { prepareSolveXpbdArticulationTaskChain } from "./prepareSolveXpbdArticulationTaskChain";
+import type { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
+import { prepareXpbdSupportObjectiveRow } from "./prepareXpbdSupportObjectiveRow";
+import { prepareXpbdSupportRoom } from "./prepareXpbdSupportRoom";
 
 /*
  * One articulated tree's support task (`solveXpbdArticulationContacts`): the
@@ -66,11 +67,17 @@ export function prepareSolveXpbdArticulationTask(
   warm: AutoMovieEngineXpbdSupportRows.IWarm,
   propagate: ReturnType<typeof prepareXpbdArticulationPropagation>,
 ) => ISolveXpbdArticulationTaskHeld | null {
-  const chain: ReturnType<typeof prepareSolveXpbdArticulationTaskChain> = prepareSolveXpbdArticulationTaskChain(h);
+  const chain: ReturnType<typeof prepareSolveXpbdArticulationTaskChain> = prepareSolveXpbdArticulationTaskChain(
+    h,
+  );
   const room: ReturnType<typeof prepareXpbdSupportRoom> =
     prepareXpbdSupportRoom(h);
   return (tree, factored, base, set, task, warm, propagate) => {
-    const actuators: ISolveXpbdArticulationTaskActuator[] = chain(tree, set, task.stance ?? []);
+    const actuators: ISolveXpbdArticulationTaskActuator[] = chain(
+      tree,
+      set,
+      task.stance ?? [],
+    );
     const responses: AutoMovieEngineXpbdArticulation.IResponse[] = [
       ...set.rows.map(
         (row: ISolveXpbdArticulationTaskRow): AutoMovieEngineXpbdArticulation.IResponse =>
@@ -101,23 +108,22 @@ export function prepareSolveXpbdArticulationTask(
         drive.map((value: number): number => -value),
         { rows: [], patches: [] },
       ).response;
-    const k: number[][] = set.rows.map((row: ISolveXpbdArticulationTaskRow): number[] =>
-      responses.map(
-        (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
-          readXpbdSupportVelocity(row, response),
-      ),
+    const k: number[][] = set.rows.map(
+      (row: ISolveXpbdArticulationTaskRow): number[] =>
+        responses.map(
+          (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
+            readXpbdSupportVelocity(row, response),
+        ),
     );
-    const u: number[] = set.rows.map((row: ISolveXpbdArticulationTaskRow): number =>
-      readXpbdSupportVelocity(row, free),
+    const u: number[] = set.rows.map(
+      (row: ISolveXpbdArticulationTaskRow): number =>
+        readXpbdSupportVelocity(row, free),
     );
     // The ground reaction's rows: force, then moment about the task's
     // origin over the longest lever, so both read in newton seconds.
     const levers: IAutoMovieVector3[] = set.rows.map(
       (row: ISolveXpbdArticulationTaskRow): IAutoMovieVector3 =>
-        subtractVector3(
-          addVector3(row.point, tree.origin),
-          task.origin,
-        ),
+        subtractVector3(addVector3(row.point, tree.origin), task.origin),
     );
     const length: number = Math.max(
       Number.EPSILON,
@@ -302,11 +308,6 @@ export function prepareSolveXpbdArticulationTask(
       warm,
     });
     if (x === null) return null;
-    return combineXpbdArticulationContactResponse(
-      free,
-      responses,
-      x,
-      set,
-    );
+    return combineXpbdArticulationContactResponse(free, responses, x, set);
   };
 }

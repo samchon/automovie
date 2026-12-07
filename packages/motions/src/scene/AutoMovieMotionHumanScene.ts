@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanScene } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
-import { sceneCanine } from "../internal/scene/sceneCanine";
-import { sceneLookBack } from "../internal/scene/sceneLookBack";
 import { clearMug as sceneHouseholdClearMug } from "../internal/scene/scene-household/clearMug";
 import { respond as sceneSocialRespond } from "../internal/scene/scene-social/respond";
+import { sceneCanine } from "../internal/scene/sceneCanine";
+import { sceneLookBack } from "../internal/scene/sceneLookBack";
 
 /** Stock scene recipes that append an authored beat to a performer's chain. */
 export namespace AutoMovieMotionHumanScene {

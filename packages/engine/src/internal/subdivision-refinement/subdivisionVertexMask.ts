@@ -1,4 +1,5 @@
 import type { IAutoMovieSubdivisionVertexMask } from "@automovie/interface";
+
 import { countSharp } from "./countSharp";
 import { decaySubdivisionSharpness } from "./decaySubdivisionSharpness";
 import { rank } from "./rank";

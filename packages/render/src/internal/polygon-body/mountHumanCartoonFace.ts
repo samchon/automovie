@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
-import { isMesh } from "../three-kinds/isMesh";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
+import { isMesh } from "../three-kinds/isMesh";
 
 /**
  * Bake and mount the original cartoon marks on the actual polygon front.
@@ -16,8 +16,7 @@ export function mountHumanCartoonFace(
 ): void {
   const centreZ: number = (head.min[2] + head.max[2]) / 2;
   for (const child of object.children) {
-    if (!isMesh(child))
-      throw new Error("A cartoon face part must be a mesh");
+    if (!isMesh(child)) throw new Error("A cartoon face part must be a mesh");
     const part: THREE.Mesh = child;
     part.updateMatrix();
     part.geometry.applyMatrix4(part.matrix);

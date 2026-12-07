@@ -1,7 +1,10 @@
 import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPreparedJoint, AutoMovieHumanoidBone } from "@automovie/interface";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPreparedJoint,
+} from "@automovie/interface";
 
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { IDigitKey } from "./IDigitKey";
 
 /**

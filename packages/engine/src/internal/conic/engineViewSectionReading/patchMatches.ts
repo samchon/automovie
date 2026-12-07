@@ -1,4 +1,7 @@
-import type { IAutoMovieConicFieldJet, IAutoMovieConicHermite } from "@automovie/interface";
+import type {
+  IAutoMovieConicFieldJet,
+  IAutoMovieConicHermite,
+} from "@automovie/interface";
 
 import { samePrimal } from "./samePrimal";
 

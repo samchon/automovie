@@ -3,8 +3,8 @@ import type { IAutoMovieRenderSubject } from "@automovie/interface";
 import { buildingFixture } from "./buildingFixture";
 import { instanceSetFixture } from "./instanceSetFixture";
 import { modelsFixture } from "./modelsFixture";
-import { sceneFixture } from "./sceneFixture";
 import { renderShadowTargetFixture } from "./renderShadowTargetFixture";
+import { sceneFixture } from "./sceneFixture";
 
 /** Build the composed render subject used by resource-budget scenarios. */
 export function renderBudgetSubjectFixture(): IAutoMovieRenderSubject {

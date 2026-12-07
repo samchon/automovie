@@ -1,5 +1,10 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieRandom, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieRandom,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
 import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";

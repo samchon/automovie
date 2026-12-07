@@ -9,9 +9,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { refuse } from "./refuse";
-import type { SurfaceAxis } from "./SurfaceAxis";
 import type { ISurface } from "./ISurface";
+import type { SurfaceAxis } from "./SurfaceAxis";
+import { refuse } from "./refuse";
 
 /**
  * Read a named level rectangle rigidly attached to its prop.

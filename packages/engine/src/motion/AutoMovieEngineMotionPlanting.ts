@@ -1,17 +1,43 @@
-import { type IAutoMovieMotion, type IAutoMovieKeyframe, type IAutoMovieFootPlant, type IAutoMoviePlantedFeet, type IAutoMovieContactMask, type IAutoMoviePinStanceTargets, type IAutoMoviePlantStanceFeet, type IAutoMovieSkeletonPoseResolution, type IAutoMovieRekeyPlantedFeet, type IAutoMoviePrepareChainConstants, type IAutoMovieFitChainToTargetProps, type IAutoMoviePose, type IAutoMoviePreparedChainPlant, type IAutoMoviePrepareChainRigConstants, type IAutoMovieSolvePreparedChainPlantProps, IAutoMovieVector3, type IAutoMovieSolvedChainPlant, type IAutoMovieChainBone, type IAutoMovieSkeleton, type IAutoMoviePlantChain, AutoMovieHumanoidBone, type IAutoMovieJointAxes, type IAutoMovieRestFrame, type IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineKinematicsChains } from "../kinematics/AutoMovieEngineKinematicsChains";
-import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieVector3,
+  type IAutoMovieChainBone,
+  type IAutoMovieContactMask,
+  type IAutoMovieFitChainToTargetProps,
+  type IAutoMovieFootPlant,
+  type IAutoMovieJointAxes,
+  type IAutoMovieKeyframe,
+  type IAutoMovieMotion,
+  type IAutoMoviePinStanceTargets,
+  type IAutoMoviePlantChain,
+  type IAutoMoviePlantStanceFeet,
+  type IAutoMoviePlantedFeet,
+  type IAutoMoviePose,
+  type IAutoMoviePrepareChainConstants,
+  type IAutoMoviePrepareChainRigConstants,
+  type IAutoMoviePreparedChainPlant,
+  type IAutoMovieQuaternion,
+  type IAutoMovieRekeyPlantedFeet,
+  type IAutoMovieRestFrame,
+  type IAutoMovieSkeleton,
+  type IAutoMovieSkeletonPoseResolution,
+  type IAutoMovieSolvePreparedChainPlantProps,
+  type IAutoMovieSolvedChainPlant,
+} from "@automovie/interface";
+
 import { plantingAssemblePlantedFeet } from "../internal/motion-planting/plantingAssemblePlantedFeet";
+import { plantingPrepareChainConstants } from "../internal/motion-planting/plantingPrepareChainConstants";
+import { plantingPrepareChainPlant } from "../internal/motion-planting/plantingPrepareChainPlant";
+import { plantingPrepareChainRigConstants } from "../internal/motion-planting/plantingPrepareChainRigConstants";
 import { plantingPrepareContactMask } from "../internal/motion-planting/plantingPrepareContactMask";
 import { plantingPreparePinStanceTargets } from "../internal/motion-planting/plantingPreparePinStanceTargets";
+import { plantingPreparePlaceChainPlant } from "../internal/motion-planting/plantingPreparePlaceChainPlant";
 import { plantingPreparePlantStanceFeet } from "../internal/motion-planting/plantingPreparePlantStanceFeet";
 import { plantingPrepareRekeyPlantedFeet } from "../internal/motion-planting/plantingPrepareRekeyPlantedFeet";
-import { plantingPrepareChainPlant } from "../internal/motion-planting/plantingPrepareChainPlant";
-import { plantingPrepareChainConstants } from "../internal/motion-planting/plantingPrepareChainConstants";
-import { plantingPrepareChainRigConstants } from "../internal/motion-planting/plantingPrepareChainRigConstants";
-import { plantingPreparePlaceChainPlant } from "../internal/motion-planting/plantingPreparePlaceChainPlant";
-import { plantingPrepareSolvePreparedChainPlant } from "../internal/motion-planting/plantingPrepareSolvePreparedChainPlant";
 import { plantingPrepareResolvePreparedChainEffector } from "../internal/motion-planting/plantingPrepareResolvePreparedChainEffector";
+import { plantingPrepareSolvePreparedChainPlant } from "../internal/motion-planting/plantingPrepareSolvePreparedChainPlant";
+import { AutoMovieEngineKinematicsChains } from "../kinematics/AutoMovieEngineKinematicsChains";
+import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
 
 /** Public operations for detecting and correcting planted-foot contacts. */
 export namespace AutoMovieEngineMotionPlanting {

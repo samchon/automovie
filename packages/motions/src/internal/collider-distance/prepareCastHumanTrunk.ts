@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanColliderDistance } from "./prepareHumanColliderDistance";
 import type { IHumanTrunkReading } from "../trunk-pose/IHumanTrunkReading";
 import type { IHumanTrunkSurface } from "../trunk-pose/IHumanTrunkSurface";
+import { prepareHumanColliderDistance } from "./prepareHumanColliderDistance";
 
 /**
  * A world ray's hit on a casting trunk reading's midline colliders, throwing

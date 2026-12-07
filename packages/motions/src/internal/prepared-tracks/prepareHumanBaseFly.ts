@@ -17,18 +17,11 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { STAND_DROP } from "../locomotion/STAND_DROP";
-import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import type { IHumanLimbKey } from "./IHumanLimbKey";
-import { prepareHumanCurve } from "./prepareHumanCurve";
-import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
 import {
   REACTION_FOOT_FADE,
 } from "../human-reaction/wire-flight/reaction-feet/REACTION_FOOT_FADE";
@@ -41,9 +34,17 @@ import {
 import {
   wrapReactionDegrees,
 } from "../human-reaction/wire-flight/wrapReactionDegrees";
-import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
-import { prepareRoute } from "./prepare-human-base-fly/prepareRoute";
+import { STAND_DROP } from "../locomotion/STAND_DROP";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { SIDES } from "../reference-frames/SIDES";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { prepareRoute } from "./prepare-human-base-fly/prepareRoute";
+import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 
 /**
  * The legacy wire flight's distance clock and foot rocker, prepared as a root
@@ -79,7 +80,9 @@ export function prepareHumanBaseFly<Instant extends string>(
   const first: IAutoMovieVector3 = route[0]!;
   const last: IAutoMovieVector3 = route.at(-1)!;
   const grounded: boolean = entry.feet.left.planted && entry.feet.right.planted;
-  const release: number = grounded ? start + WIRE_FLIGHT_LIFT * duration : start;
+  const release: number = grounded
+    ? start + WIRE_FLIGHT_LIFT * duration
+    : start;
   const arrival: number = land ? end - WIRE_FLIGHT_LIFT * duration : end;
   const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     last,
@@ -318,4 +321,3 @@ export function prepareHumanBaseFly<Instant extends string>(
     ],
   });
 }
-

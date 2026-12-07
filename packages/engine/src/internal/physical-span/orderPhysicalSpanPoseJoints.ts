@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalJoint } from "@automovie/interface";
+
 import type { IPhysicalSpanPoseOrderedJoint } from "./IPhysicalSpanPoseOrderedJoint";
 import { preparePhysicalSwingReferenceCompute } from "./preparePhysicalSwingReferenceCompute";
 

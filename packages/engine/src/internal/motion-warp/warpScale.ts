@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieMotionWarp } from "@automovie/interface";
+import type {
+  IAutoMovieMotionWarp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IAxisScale } from "./IAxisScale";
 

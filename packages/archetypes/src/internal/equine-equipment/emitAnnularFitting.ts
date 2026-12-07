@@ -1,10 +1,10 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-
-import { idsAnnularFitting } from "./idsAnnularFitting";
 import { UP } from "../world-axes/UP";
+import { idsAnnularFitting } from "./idsAnnularFitting";
 
 /**
  * Place prepared cells along the fitted body's axis. All parts share the same

@@ -9,10 +9,10 @@ import type {
 import type { AutoMovieEngineConstructionSkinCut } from "../../geometry/AutoMovieEngineConstructionSkinCut";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
+import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
 import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
 import { sectionConstructionComposedEnd } from "./sectionConstructionComposedEnd";
-import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 
 export function deriveConstructionSplitCompose(
   input: IAutoMovieConstructionSplitCompose.IDeriveInput,
@@ -90,10 +90,7 @@ export function deriveConstructionSplitCompose(
     const falls: number[] = [];
     const rises: number[] = [];
     for (let k: number = 0; k < m; ++k) {
-      const [here, next]: [number, number] = [
-        values[k]!,
-        values[(k + 1) % m]!,
-      ];
+      const [here, next]: [number, number] = [values[k]!, values[(k + 1) % m]!];
       if (here > 0 === next > 0) continue;
       let [lo, hi]: [number, number] = [(turn * k) / m, (turn * (k + 1)) / m];
       for (let step: number = 0; step < 200; ++step) {

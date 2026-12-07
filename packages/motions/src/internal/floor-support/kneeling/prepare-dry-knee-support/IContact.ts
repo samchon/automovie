@@ -1,14 +1,15 @@
 import type {
-  IAutoMovieMotionHumanContactWindow,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanPoseBones } from "../../../body-kinematics/IHumanPoseBones";
-import type { Measure } from "./Measure";
 import type {
   IHumanMaterialContactSite,
 } from "../../../material-contact/geometry/IHumanMaterialContactSite";
+import type { Measure } from "./Measure";
 
 /**
  * One declared window, prepared to measure its displayed support.

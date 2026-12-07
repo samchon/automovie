@@ -1,8 +1,13 @@
-import type { AutoMovieHumanSide, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { prepareCarryHumanArmSwing } from "../../arm-trajectory/swing/prepareCarryHumanArmSwing";
-import type { IWalkTempoPlan } from "../../walk-tempo/IWalkTempoPlan";
 import { prepareWalkPoleCarriageWrite } from "../../locomotion/prepareWalkPoleCarriageWrite";
 import { prepareWalkPosture } from "../../locomotion/prepareWalkPosture";
+import type { IWalkTempoPlan } from "../../walk-tempo/IWalkTempoPlan";
 
 /**
  * The take's posture at a second, its arms carried and its long props held. A

@@ -1,7 +1,12 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 
 /**
  * A bound target's frame as the binding goes on, read as the wearer's played

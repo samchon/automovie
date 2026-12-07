@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanHeadNeckCurves, IAutoMovieHumanHeadNeckLayout } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadNeckCurves,
+  IAutoMovieHumanHeadNeckLayout,
+} from "@automovie/interface";
+
 import { humanHeadNeckCurvesClose } from "../head-neck-curves/humanHeadNeckCurvesClose";
 
 /** Explicitly close the lower family; a refusal leaves the caller's independent definition intact. */

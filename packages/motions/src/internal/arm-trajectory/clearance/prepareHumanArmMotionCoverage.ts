@@ -1,10 +1,11 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
-import { HUMAN_ARM_EXCESS_CROSSING } from "../solver/HUMAN_ARM_EXCESS_CROSSING";
-import type { IHumanArmMotionBoundRead } from "./IHumanArmMotionBoundRead";
-import type { IHumanArmMotionBoundComparison } from "./IHumanArmMotionBoundComparison";
-import { prepareHumanArmMotionWithinBounds } from "./prepareHumanArmMotionWithinBounds";
-import { HUMAN_ARM_MOTION_BOUND_ROUNDING } from "./HUMAN_ARM_MOTION_BOUND_ROUNDING";
+
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { HUMAN_ARM_EXCESS_CROSSING } from "../solver/HUMAN_ARM_EXCESS_CROSSING";
+import { HUMAN_ARM_MOTION_BOUND_ROUNDING } from "./HUMAN_ARM_MOTION_BOUND_ROUNDING";
+import type { IHumanArmMotionBoundComparison } from "./IHumanArmMotionBoundComparison";
+import type { IHumanArmMotionBoundRead } from "./IHumanArmMotionBoundRead";
+import { prepareHumanArmMotionWithinBounds } from "./prepareHumanArmMotionWithinBounds";
 
 /**
  * Whether a configuration is valid by another's reading alone: read at the

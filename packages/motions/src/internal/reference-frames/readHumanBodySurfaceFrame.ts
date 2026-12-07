@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
 /** Read a body region or socket and report an absent name. */
 export function readHumanBodySurfaceFrame(

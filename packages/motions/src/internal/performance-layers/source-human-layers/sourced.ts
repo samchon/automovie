@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanLayerSource } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanLayerSource,
+} from "@automovie/interface";
 
 /** Tag one layer without changing an already tagged source. */
 export function sourced(

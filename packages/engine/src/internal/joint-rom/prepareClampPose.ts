@@ -1,4 +1,8 @@
-import type { IAutoMovieClampPose, IAutoMoviePose, IAutoMovieSkeleton } from "@automovie/interface";
+import type {
+  IAutoMovieClampPose,
+  IAutoMoviePose,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
 
 import { prepareClampJointToSkeleton } from "./prepareClampJointToSkeleton";
 

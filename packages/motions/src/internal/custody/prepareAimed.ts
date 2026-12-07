@@ -1,8 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionPropLaunchAimAngle } from "@automovie/interface";
-import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionPropLaunchAimAngle,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
 import type { IPlannedAim } from "./IPlannedAim";
 import { ballistic } from "./ballistic";
 

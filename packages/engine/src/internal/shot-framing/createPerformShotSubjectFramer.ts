@@ -15,11 +15,13 @@ import {
   type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineFilmTypes } from "../../film/AutoMovieEngineFilmTypes";
 import { AutoMovieEngineDefaultSubjectHeight } from "../../film/AutoMovieEngineDefaultSubjectHeight";
+import type { AutoMovieEngineFilmTypes } from "../../film/AutoMovieEngineFilmTypes";
 import { AutoMovieEngineMinMeasuredSubjectHeight } from "../../film/AutoMovieEngineMinMeasuredSubjectHeight";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { prepareBakedTransform } from "../film-shared/prepareBakedTransform";
+import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
+import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 import { modelRestExtent } from "../model-rest-geometry/modelRestExtent";
 import { skeletonRestHeight } from "../model-rest-geometry/skeletonRestHeight";
 import type { IGroupNodeFraming } from "./IGroupNodeFraming";
@@ -31,8 +33,6 @@ import { nodeSubjectExtent } from "./nodeSubjectExtent";
 import { prepareFormationSubjectBox } from "./prepareFormationSubjectBox";
 import { resolvedPerformShotPoint } from "./resolvedPerformShotPoint";
 import { unionSubjectBoxes } from "./unionSubjectBoxes";
-import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
-import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 
 export function createPerformShotSubjectFramer(
   context: AutoMovieEngineFilmTypes.ICreatePerformShotSubjectFramerContext,

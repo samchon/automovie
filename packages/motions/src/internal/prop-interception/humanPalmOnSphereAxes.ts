@@ -3,8 +3,9 @@ import type {
   IAutoMovieHumanLimbGoalAxisRange,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import { humanPalmOnSphereResolutionOf } from "./humanPalmOnSphereResolutionOf";
+
 import { halfBreadth as humanHandHalfBreadth } from "../hand-placement/human-hand/halfBreadth";
+import { humanPalmOnSphereResolutionOf } from "./humanPalmOnSphereResolutionOf";
 
 /*
  * A palm laid on a sphere (a ball the hand pushes, presses or catches): the

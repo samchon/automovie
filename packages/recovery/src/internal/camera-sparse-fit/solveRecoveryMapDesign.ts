@@ -6,6 +6,7 @@ import type {
   IAutoMovieSingularDecomposition,
   IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
+
 import { factorRecoveryMapDesign } from "./factorRecoveryMapDesign";
 
 /**

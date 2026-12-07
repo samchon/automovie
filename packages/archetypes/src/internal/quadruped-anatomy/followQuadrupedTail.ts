@@ -11,17 +11,17 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
-import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
-import { QuadrupedWorldPose } from "../quadruped-placement/QuadrupedWorldPose";
-import type { IQuadrupedWorldPosePrepared } from "../quadruped-placement/IQuadrupedWorldPosePrepared";
 import type { IQuadrupedWorldPosePose } from "../quadruped-placement/IQuadrupedWorldPosePose";
-
-import type { QuadrupedTailFollow as Follow } from "./QuadrupedTailFollow";
+import type { IQuadrupedWorldPosePrepared } from "../quadruped-placement/IQuadrupedWorldPosePrepared";
+import { QuadrupedWorldPose } from "../quadruped-placement/QuadrupedWorldPose";
+import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
+import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { QUADRUPED_TAIL_DAMPING } from "./QUADRUPED_TAIL_DAMPING";
+import type { QuadrupedTailFollow as Follow } from "./QuadrupedTailFollow";
 
 /**
  * Prepare a ride's tail to follow through: the tail swings about its dock

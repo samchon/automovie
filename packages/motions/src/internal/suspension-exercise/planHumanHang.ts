@@ -28,7 +28,6 @@ import { hangStagedAt } from "./hangStagedAt";
 import { prepareHangParentRead } from "./prepareHangParentRead";
 import { stanceHangHolds } from "./stanceHangHolds";
 
-
 /**
  * A hang's plan: its stances' holds staged by name and solved by the support
  * law, or in closed form for a rigid frame braced by both hands and both feet.

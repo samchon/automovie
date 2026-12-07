@@ -1,5 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
+
 import { YAW } from "./YAW";
 
 /**

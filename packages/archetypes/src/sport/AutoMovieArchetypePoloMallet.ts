@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { POLO_MALLET_BANDS } from "../internal/sport-implements/POLO_MALLET_BANDS";
 import { POLO_MALLET_CANE } from "../internal/sport-implements/POLO_MALLET_CANE";
 import { POLO_MALLET_GRIP_LENGTH } from "../internal/sport-implements/POLO_MALLET_GRIP_LENGTH";

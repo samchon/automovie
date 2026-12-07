@@ -11,9 +11,11 @@ import type {
   IAutoMovieViolationCollector,
   IAutoMovieWetZone,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineViolationCollector,
 } from "../../validation/AutoMovieEngineViolationCollector";
+import { spatialDistance } from "../built-route/spatialDistance";
 import {
   appendServiceSleeveOnFace,
 } from "../service-crossings/appendServiceSleeveOnFace";
@@ -25,11 +27,10 @@ import {
 import { appendServiceNetworkNodes } from "./appendServiceNetworkNodes";
 import { appendServiceNetworkSegments } from "./appendServiceNetworkSegments";
 import { appendServiceNetworkSystems } from "./appendServiceNetworkSystems";
-import { portRecords } from "./portRecords";
-import { positive } from "./positive";
-import { spatialDistance } from "../built-route/spatialDistance";
 import { coincident } from "./coincident";
 import { nonNegative } from "./nonNegative";
+import { portRecords } from "./portRecords";
+import { positive } from "./positive";
 
 /** Collect the network violations in declaration and validation-phase order. */
 export function validateServiceNetwork(
@@ -66,9 +67,7 @@ export function validateServiceNetwork(
     environment.spaces.map((space: IAutoMovieBuiltSpace): string => space.id),
   );
   const elementIds: Set<string> = new Set(
-    environment.elements.map(
-      (item: IAutoMovieBuiltElement): string => item.id,
-    ),
+    environment.elements.map((item: IAutoMovieBuiltElement): string => item.id),
   );
   const boundaryIds: Set<string> = new Set(
     environment.boundaries.map(
@@ -86,7 +85,12 @@ export function validateServiceNetwork(
 
   collectDeclaredIds(network.nodes, `${root}.nodes`, "service node", out);
   collectDeclaredIds(network.systems, `${root}.systems`, "service system", out);
-  collectDeclaredIds(network.segments, `${root}.segments`, "service segment", out);
+  collectDeclaredIds(
+    network.segments,
+    `${root}.segments`,
+    "service segment",
+    out,
+  );
   const penetrationIds: Set<string> = collectDeclaredIds(
     network.penetrations,
     `${root}.penetrations`,

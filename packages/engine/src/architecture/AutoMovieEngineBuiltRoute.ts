@@ -1,4 +1,7 @@
-import type { IAutoMovieBuiltEnvironment, IAutoMovieBuiltRoute } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltRoute,
+} from "@automovie/interface";
 
 import { planBuiltRoute } from "../internal/built-route/planBuiltRoute";
 

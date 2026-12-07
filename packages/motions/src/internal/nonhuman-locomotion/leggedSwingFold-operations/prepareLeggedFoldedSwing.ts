@@ -9,6 +9,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { STRAIGHT } from "../leggedArticulation-operations/STRAIGHT";
 import { prepareAdvance } from "../leggedArticulation-operations/prepareAdvance";
 import type { ILeggedSwingFoldBound } from "./ILeggedSwingFoldBound";
@@ -35,9 +36,7 @@ export function prepareLeggedFoldedSwing(
   const bent: number = bound.index;
   const upper: number = n - 4;
   const lower: number = n - 3;
-  const a: number = AutoMovieEngineVector3.length(
-    chain[lower]!.rest.position,
-  );
+  const a: number = AutoMovieEngineVector3.length(chain[lower]!.rest.position);
   // Each link's world frame from its parent's, by its rest placement.
   const advances: ReturnType<typeof prepareAdvance>[] = chain.map(
     (link: IAutoMovieMotionChain.ILink): ReturnType<typeof prepareAdvance> =>
@@ -125,19 +124,13 @@ export function prepareLeggedFoldedSwing(
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       u,
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(
-          chain[bent]!.rest.rotation,
-          flexion,
-        ),
+        AutoMovieEngineQuaternion.multiply(chain[bent]!.rest.rotation, flexion),
         v,
       ),
     );
     // The pair bends to its rest side in the frame that carries it, as ozz's
     // pole_vector holds the bend plane.
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      tip,
-      root,
-    );
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tip, root);
     const pole: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       base.rotation,
       side,

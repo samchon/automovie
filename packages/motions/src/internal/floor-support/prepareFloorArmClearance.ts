@@ -2,11 +2,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
+import type { Rooms } from "./prepare-floor-arm-clearance/Rooms";
+import { prepareCleared } from "./prepare-floor-arm-clearance/prepareCleared";
+import { prepareRooms } from "./prepare-floor-arm-clearance/prepareRooms";
 import { prepareSamples } from "./prepareSamples";
 import { reaches } from "./reaches";
-import type { Rooms } from "./prepare-floor-arm-clearance/Rooms";
-import { prepareRooms } from "./prepare-floor-arm-clearance/prepareRooms";
-import { prepareCleared } from "./prepare-floor-arm-clearance/prepareCleared";
 
 /**
  * Prepare the clearance of one floor law's key-to-key blends.

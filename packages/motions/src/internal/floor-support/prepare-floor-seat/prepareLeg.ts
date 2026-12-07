@@ -1,9 +1,10 @@
-import type {
-  IAutoMovieVector3,
-  IAutoMovieResolvedBone,
-  IAutoMovieHumanLimbGoal,
-} from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type {
   IHumanFramePrepared,
 } from "../../stair-contact/IHumanFramePrepared";

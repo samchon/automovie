@@ -1,19 +1,28 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
-import type { IAutoMovieHumanApertureSpan, IAutoMovieHumanBodyApertures, IAutoMovieHumanBranchEvent, IAutoMovieHumanBranchSplit, IAutoMovieHumanConstructionPath, IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
-import { humanBodySurfaceLoftHoleEdge } from "../body-surface-loft/humanBodySurfaceLoftHoleEdge";
+import type {
+  IAutoMovieHumanApertureSpan,
+  IAutoMovieHumanBodyApertures,
+  IAutoMovieHumanBranchEvent,
+  IAutoMovieHumanBranchSplit,
+  IAutoMovieHumanConstructionPath,
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
+import { humanBodyStripAcross } from "../../body-anatomy/body-strip/humanBodyStripAcross";
+import { humanEyelidSurfaceLoop } from "../../head/eyelid-surface/humanEyelidSurfaceLoop";
+import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
+import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
 import { humanAperturePocketLoop } from "../../root-attachment/aperture-pocket/humanAperturePocketLoop";
 import { humanApertureSeamDrawn } from "../../root-attachment/aperture-seam/humanApertureSeamDrawn";
 import { humanApertureSpanKey } from "../../root-attachment/aperture-span/humanApertureSpanKey";
 import { humanBodyRootsOrient } from "../../root-attachment/body-roots/humanBodyRootsOrient";
 import { humanBodyRootsOutward } from "../../root-attachment/body-roots/humanBodyRootsOutward";
 import { humanBodyRootsZip } from "../../root-attachment/body-roots/humanBodyRootsZip";
-import { humanBodyStripAcross } from "../../body-anatomy/body-strip/humanBodyStripAcross";
 import { humanBodySurfaceLoftBoundaryLoops } from "../body-surface-loft/humanBodySurfaceLoftBoundaryLoops";
+import { humanBodySurfaceLoftHoleEdge } from "../body-surface-loft/humanBodySurfaceLoftHoleEdge";
 import { humanBodySurfaceReadChain } from "../body-surface-read/humanBodySurfaceReadChain";
 import { humanBodySurfaceReadInterval } from "../body-surface-read/humanBodySurfaceReadInterval";
-import { humanEyelidSurfaceLoop } from "../../head/eyelid-surface/humanEyelidSurfaceLoop";
-import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
-import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
 
 /**
  * Close one opening.
@@ -81,11 +90,7 @@ export function humanBodySurfaceOpeningOpen(
       p.s,
       ((p.t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI),
     );
-  const reference = humanBodyRootsOutward(
-    base,
-    points[0]!.s,
-    points[0]!.t,
-  );
+  const reference = humanBodyRootsOutward(base, points[0]!.s, points[0]!.t);
 
   // The zipper from the hole to the rim, in one chart.
   if (single) {

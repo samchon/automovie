@@ -1,4 +1,7 @@
-import type { IAutoMovieJointAxes, IAutoMovieSwingTwistBasis } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieSwingTwistBasis,
+} from "@automovie/interface";
 
 import { normalizeClinicalJointAxes } from "../joint-axes/normalizeClinicalJointAxes";
 import { swingTwistBasisFromNormalized } from "./swingTwistBasisFromNormalized";

@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanStretch,
-  IAutoMovieMotionHumanEntryState,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
 /**

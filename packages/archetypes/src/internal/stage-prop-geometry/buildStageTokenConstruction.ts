@@ -2,7 +2,6 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
-
 import { PROJECTILE_BANDS } from "../projectile-geometry/PROJECTILE_BANDS";
 import type { IStageTokenConstructionModel } from "./IStageTokenConstructionModel";
 import { PROJECTILE_MODELS } from "./PROJECTILE_MODELS";

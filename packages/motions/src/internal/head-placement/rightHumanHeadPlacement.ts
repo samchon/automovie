@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanLimits, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanLimits,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { addWeightedTrunkSpineAngles } from "../trunk-authoring/addWeightedTrunkSpineAngles";
 
 /** Share a head-righting pitch between the neck and head within their ranges. */
@@ -29,7 +33,11 @@ export function rightHumanHeadPlacement(
     joints: {
       ...posture.joints,
       neck: addWeightedTrunkSpineAngles(posture.joints.neck, [atNeck, 0, 0], 1),
-      head: addWeightedTrunkSpineAngles(posture.joints.head, [total - atNeck, 0, 0], 1),
+      head: addWeightedTrunkSpineAngles(
+        posture.joints.head,
+        [total - atNeck, 0, 0],
+        1,
+      ),
     },
   };
 }

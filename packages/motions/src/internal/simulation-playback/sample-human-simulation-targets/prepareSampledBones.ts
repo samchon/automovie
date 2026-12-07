@@ -1,5 +1,13 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMoviePhysicalProfile, AutoMovieHumanoidBone, IAutoMovieResolvedBones } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineText } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineText,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMoviePhysicalProfile,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import type { IBonesAt } from "./IBonesAt";
 
@@ -36,7 +44,9 @@ export function prepareSampledBones(
   );
   if (required.length !== names.size || names.size >= whole) {
     const allAt: IBonesAt = displayed.prepareBones();
-    return (step: number): IAutoMovieResolvedBones => allAt(start + step / rate);
+    return (step: number): IAutoMovieResolvedBones => allAt(
+      start + step / rate,
+    );
   }
   const ordinary: IBonesAt = displayed.prepareBones(required);
   const extras: Set<AutoMovieHumanoidBone> = new Set();

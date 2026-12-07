@@ -8,9 +8,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
-import { preparePoint } from "./prepare-climb-stairs-rail-line/preparePoint";
 import { CLIMB_STAIRS_RAIL_LINE_LEVEL } from "./prepare-climb-stairs-rail-line/CLIMB_STAIRS_RAIL_LINE_LEVEL";
+import { preparePoint } from "./prepare-climb-stairs-rail-line/preparePoint";
 
 /**
  * A stair rail's line in the world, as a hand slides along it: the bar's

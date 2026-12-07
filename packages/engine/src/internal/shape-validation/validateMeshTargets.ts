@@ -34,8 +34,8 @@ export function validateMeshTargets(
 ): void {
   const names: Set<string> = new Set<string>();
   const expressionNames: Set<string> = new Set<string>(
-    [...EXPRESSION_PRESETS, ...ARKIT_CHANNELS].map(
-      (name: string): string => name.toLowerCase(),
+    [...EXPRESSION_PRESETS, ...ARKIT_CHANNELS].map((name: string): string =>
+      name.toLowerCase(),
     ),
   );
   targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {

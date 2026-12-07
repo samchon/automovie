@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -13,16 +18,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
-import { prepareHumanGripChain } from "../grasp/prepareHumanGripChain";
-import { prepareGraspUse } from "../grasp/prepareGraspUse";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
+import { prepareGraspUse } from "../grasp/prepareGraspUse";
+import { prepareHumanGripChain } from "../grasp/prepareHumanGripChain";
+import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 import { HELD_USE_GRIP_DIGITS } from "./HELD_USE_GRIP_DIGITS";
 
 /**

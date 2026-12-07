@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanDefault } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * An admitted entry.

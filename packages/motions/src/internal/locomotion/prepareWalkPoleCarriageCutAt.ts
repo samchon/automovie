@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
 
 /**
  * The walk's second of a cut at its own event or share, or undefined when the

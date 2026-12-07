@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { TabletopStackContact } from "../internal/handheld-accessories/TabletopStackContact";
-
 import { createDieArchetype } from "../internal/handheld-accessories/createDieArchetype";
 
 /** Constructs a plain plastic die cube with upper pinch and stacking sockets. */

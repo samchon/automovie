@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
+
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
 /**

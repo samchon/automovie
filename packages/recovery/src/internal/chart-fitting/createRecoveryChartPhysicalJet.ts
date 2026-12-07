@@ -65,9 +65,7 @@ export function createRecoveryChartPhysicalJet(
       "The physical tangent frame is unresolved at binary64 angular precision",
     );
   const q2: number[] = remainder.map((x: number): number => x / r22);
-  const sourceAreaMm2: number = r11 >= r22
-    ? (r11 / 2) * r22
-    : r11 * (r22 / 2);
+  const sourceAreaMm2: number = r11 >= r22 ? (r11 / 2) * r22 : r11 * (r22 / 2);
   const tangentScaleRatio: number = Math.min(r11, r22) / Math.max(r11, r22);
   const reconstructionErrorMm: number = Math.max(
     Math.hypot(...a.map((x: number, k: number): number => x - q1[k]! * r11)),

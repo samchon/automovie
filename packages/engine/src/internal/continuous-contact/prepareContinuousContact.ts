@@ -1,7 +1,12 @@
-import type { IAutoMovieMotionInterval, IAutoMovieMotionPreparationSuccess, IAutoMovieResolveContactEvents } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResolveContactEvents,
+} from "@automovie/interface";
+
+import type { AutoMovieEngineCompositionContact } from "../../composition/AutoMovieEngineCompositionContact";
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import type { AutoMovieEngineCompositionContact } from "../../composition/AutoMovieEngineCompositionContact";
 import { prepareTimeOfImpact } from "../motion-speed-bounds/prepareTimeOfImpact";
 import type { IContinuousContactActiveWindow } from "./IContinuousContactActiveWindow";
 import type { IContinuousContactFixedPair } from "./IContinuousContactFixedPair";
@@ -83,10 +88,7 @@ export function prepareContinuousContact(
   );
   const fixed: readonly IContinuousContactFixedPair[] = pairs.map(
     ({ a, b }: IContinuousContactPair): IContinuousContactFixedPair => {
-      const geometry = prepareTimeOfImpact(
-        props.shapes[a]!,
-        props.shapes[b]!,
-      );
+      const geometry = prepareTimeOfImpact(props.shapes[a]!, props.shapes[b]!);
       return { a, b, geometry: geometry.success ? geometry.value : undefined };
     },
   );

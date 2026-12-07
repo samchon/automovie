@@ -1,8 +1,12 @@
-import type { IAutoMovieFitChainToTargetProps, IAutoMovieVector3, IAutoMovieSeededChainFit } from "@automovie/interface";
-import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
-import { prepareSolveChainFit } from "../motion-chain/prepareSolveChainFit";
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieSeededChainFit,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
+import { prepareSolveChainFit } from "../motion-chain/prepareSolveChainFit";
 
 /**
  * Prepare fits of a chain that retain their seed, branch, swivel and planted

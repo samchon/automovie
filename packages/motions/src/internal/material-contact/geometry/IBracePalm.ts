@@ -1,4 +1,10 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanContactWindow, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 export interface IBracePalm {
   side: AutoMovieHumanSide;

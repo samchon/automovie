@@ -1,12 +1,17 @@
+import type {
+  IAutoMovieCaptureCellRecord,
+  IAutoMovieCaptureRecord,
+  IAutoMovieInspectionDiagnostics,
+} from "@automovie/interface";
+
 import { readAudit } from "../capture-inspection/readAudit";
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
-import { isCaptureFileName as isFileName } from "../capture-journal/isCaptureFileName";
 import type { IStoredCaptureRecord as IRecord } from "../capture-journal/IStoredCaptureRecord";
+import { isCaptureFileName as isFileName } from "../capture-journal/isCaptureFileName";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { readCaptureValues } from "../capture-journal/readCaptureValues";
 import { readStoredCaptureRecord as readRecord } from "../capture-journal/readStoredCaptureRecord";
 import { readComparisonCell } from "./readComparisonCell";
-import type { IAutoMovieCaptureCellRecord, IAutoMovieCaptureRecord, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 /**
  * Read a complete round with comparable cells, any valid retained source

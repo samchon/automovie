@@ -1,9 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanGripContact } from "./IHumanGripContact";
 import type { IHumanPreparedGripContact } from "./IHumanPreparedGripContact";
 import { composeHumanGripRotation } from "./composeHumanGripRotation";

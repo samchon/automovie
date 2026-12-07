@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-
 import { createStageCartridgePropArchetype } from "../internal/stage-prop-geometry/createStageCartridgePropArchetype";
+import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
 /** Public operations for Auto Movie Archetype Stage Cartridge Prop. */
 export namespace AutoMovieArchetypeStageCartridgeProp {

@@ -1,10 +1,16 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanChainRings, IAutoMovieHumanNeutralBody } from "@automovie/interface";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanChainRings,
+  IAutoMovieHumanNeutralBody,
+} from "@automovie/interface";
+
+import { humanThumbAdductionLine } from "../../digit/thumb-adduction/humanThumbAdductionLine";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { humanNeutralTurnArc } from "../neutral-turn/humanNeutralTurnArc";
 import { humanNeutralTurnPerpendicular } from "../neutral-turn/humanNeutralTurnPerpendicular";
-import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-import { humanThumbAdductionLine } from "../../digit/thumb-adduction/humanThumbAdductionLine";
 
 /**
  * The line the thumb lies along at neutral.
@@ -25,9 +31,7 @@ export function humanNeutralThumbCmcLine(
   const index: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     body.between(`${side}Hand`, `${side}IndexProximal`),
   );
-  const bind: AutoMovieVector3Tuple = body.direction(
-    `${side}ThumbMetacarpal`,
-  );
+  const bind: AutoMovieVector3Tuple = body.direction(`${side}ThumbMetacarpal`);
   const thumb: IAutoMovieHumanChainRings | undefined = rings.find(
     (r: IAutoMovieHumanChainRings): boolean => r.chain === `thumb.${side}`,
   );
@@ -66,9 +70,7 @@ export function humanNeutralThumbCmcLine(
       );
     },
   );
-  return humanSegmentFrameUnit(
-    humanSkeletonMathRotate(hand, along),
-  );
+  return humanSegmentFrameUnit(humanSkeletonMathRotate(hand, along));
 }
 
 /**

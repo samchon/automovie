@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeStageWeaponProp } from "../../props/AutoMovieArchetypeStageWeaponProp";
-
 import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "./STAGE_SHAFT_DISPLAY_HEIGHTS";
 import { STAGE_SHAFT_HEIGHT } from "./STAGE_SHAFT_HEIGHT";
 import { STAGE_SHAFT_UNITS } from "./STAGE_SHAFT_UNITS";
@@ -36,9 +36,14 @@ export function buildStageShaftConstruction(
   AutoMovieArchetypeStageWeaponProp.Dimension
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageWeaponProp.Dimension> =
-    new AutoMovieArchetypeDrawSession("stageWeaponProp", STAGE_SHAFT_UNITS, seed, {
-      height: params.height,
-    });
+    new AutoMovieArchetypeDrawSession(
+      "stageWeaponProp",
+      STAGE_SHAFT_UNITS,
+      seed,
+      {
+        height: params.height,
+      },
+    );
   // The chosen silhouette fixes its display height unless the scene supplies one.
   const height: number =
     params.height === undefined

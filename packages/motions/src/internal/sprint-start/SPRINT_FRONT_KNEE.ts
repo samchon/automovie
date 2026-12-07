@@ -1,5 +1,3 @@
-
-
 /**
  * Target included front knee angle in degrees.
  *

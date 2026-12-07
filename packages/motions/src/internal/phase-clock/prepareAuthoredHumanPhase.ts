@@ -4,20 +4,21 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
+import { HUMAN_REACH_PHASE_ALIASES } from "./HUMAN_REACH_PHASE_ALIASES";
+import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
+import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { admitPhaseDuration } from "./admitPhaseDuration";
 import { fixedPhaseLengths } from "./fixedPhaseLengths";
-import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
-import { preparePhaseTiming } from "./preparePhaseTiming";
-import { readScaledPhaseLength } from "./readScaledPhaseLength";
 import { motionManner } from "./motionManner";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionMannerTime } from "./motionMannerTime";
-import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
-import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
-import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
-import { HUMAN_REACH_PHASE_ALIASES } from "./HUMAN_REACH_PHASE_ALIASES";
 import { prepareHumanPhaseAliases } from "./prepareHumanPhaseAliases";
+import { preparePhaseTiming } from "./preparePhaseTiming";
+import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
 import { readHumanReachPhaseInstant } from "./readHumanReachPhaseInstant";
+import { readScaledPhaseLength } from "./readScaledPhaseLength";
 
 /**
  * Lays out one reach to a contact and back on one clock: an optional wait,

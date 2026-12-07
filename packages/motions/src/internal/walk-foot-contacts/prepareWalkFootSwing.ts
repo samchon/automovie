@@ -10,20 +10,21 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import type { IWalkFootEnd } from "./IWalkFootEnd";
 import type { IWalkFootSwing } from "./IWalkFootSwing";
 import { type IWalkFootTakeoffDeparture } from "./IWalkFootTakeoffDeparture";
 import { WALK_FOOT_CLEARANCE } from "./WALK_FOOT_CLEARANCE";
 import { WALK_FOOT_LEVEL } from "./WALK_FOOT_LEVEL";
 import { WALK_FOOT_STIFF } from "./WALK_FOOT_STIFF";
-import { prepareWalkFootTakeoff } from "./prepareWalkFootTakeoff";
 import { prepareLevelClearance } from "./prepare-walk-foot-swing/prepareLevelClearance";
+import { prepareWalkFootTakeoff } from "./prepareWalkFootTakeoff";
 
 /**
  * Prepare a swing whose body, endpoint stances and initial rates are fixed.

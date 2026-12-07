@@ -10,22 +10,23 @@ import type {
   IAutoMoviePlaybackLayer,
   IAutoMovieRenderSoftPropFrame,
 } from "@automovie/interface";
-import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
+
 import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
-import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
-import { planDrawCall } from "../internal/draw-session/planDrawCall";
-import { planDrawLayers } from "../internal/draw-session/planDrawLayers";
-import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
-import { composeDrawLayers } from "../internal/draw-session/composeDrawLayers";
-import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { bindDrawSceneSoftProps } from "../internal/draw-session/bindDrawSceneSoftProps";
+import { composeDrawLayers } from "../internal/draw-session/composeDrawLayers";
 import { installDraw } from "../internal/draw-session/installDraw";
 import { isPlainBeautyRequest } from "../internal/draw-session/isPlainBeautyRequest";
 import { observePlacedInspection } from "../internal/draw-session/observePlacedInspection";
 import { placeDrawLayer } from "../internal/draw-session/placeDrawLayer";
+import { planDrawCall } from "../internal/draw-session/planDrawCall";
+import { planDrawLayers } from "../internal/draw-session/planDrawLayers";
+import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
+import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
+import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
+import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 
 /** Public capture and picture planning operations owned by Render's draw topic. */
 export namespace AutoMovieRenderDraw {

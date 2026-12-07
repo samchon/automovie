@@ -1,49 +1,20 @@
-import type { IAutoMovieJointPose, IAutoMoviePrepareJointRotationCoefficientDots, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMoviePrepareJointRotationCoefficientDots,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareBilinearQuaternionSwivelRoots } from "../../internal/rotation/prepareBilinearQuaternionSwivelRoots";
 import { prepareFiniteQuaternionDot } from "../../internal/rotation/prepareFiniteQuaternionDot";
-import { prepareClinicalAxis } from "../hinged-arm-fit/prepareClinicalAxis";
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
+import { prepareClinicalAxis } from "../hinged-arm-fit/prepareClinicalAxis";
 import { identity, multiply, prepareAxisAngle } from "../rotation/quaternion";
-import type { IProps } from "./IProps";
 import type { IFactor } from "./IFactor";
 import type { IFixed } from "./IFixed";
 import type { IJointRotationCoefficientReader } from "./IJointRotationCoefficientReader";
+import type { IProps } from "./IProps";
 import type { IVariant } from "./IVariant";
-
-function singleNonZeroIndex(c: IAutoMovieQuaternion): number {
-  const x: boolean = c.x !== 0;
-  const y: boolean = c.y !== 0;
-  const z: boolean = c.z !== 0;
-  const w: boolean = c.w !== 0;
-  if (x && !y && !z && !w) return 0;
-  if (!x && y && !z && !w) return 1;
-  if (!x && !y && z && !w) return 2;
-  if (!x && !y && !z && w) return 3;
-  return -1;
-}
-
-function dotCoeff(
-  coeffs: Float64Array,
-  off: number,
-  single: number,
-  lx: number,
-  ly: number,
-  lz: number,
-  lw: number,
-): number {
-  if (single >= 0) {
-    const p: number =
-      (single === 0 ? lx : single === 1 ? ly : single === 2 ? lz : lw) *
-      coeffs[off + single]!;
-    if (p !== 0) return p;
-  }
-  return (
-    lx * coeffs[off]! +
-    ly * coeffs[off + 1]! +
-    lz * coeffs[off + 2]! +
-    lw * coeffs[off + 3]!
-  );
-}
 
 /**
  * Prepare the box objective's fixed-rig coefficients for actual fixed outputs.
@@ -252,5 +223,40 @@ export function prepareJointRotationCoefficientDots(
     ): readonly IAutoMoviePrepareJointRotationCoefficientDots.IDot[] =>
       read(reference).dots,
     { swivels, fillMatrix },
+  );
+}
+
+function singleNonZeroIndex(c: IAutoMovieQuaternion): number {
+  const x: boolean = c.x !== 0;
+  const y: boolean = c.y !== 0;
+  const z: boolean = c.z !== 0;
+  const w: boolean = c.w !== 0;
+  if (x && !y && !z && !w) return 0;
+  if (!x && y && !z && !w) return 1;
+  if (!x && !y && z && !w) return 2;
+  if (!x && !y && !z && w) return 3;
+  return -1;
+}
+
+function dotCoeff(
+  coeffs: Float64Array,
+  off: number,
+  single: number,
+  lx: number,
+  ly: number,
+  lz: number,
+  lw: number,
+): number {
+  if (single >= 0) {
+    const p: number =
+      (single === 0 ? lx : single === 1 ? ly : single === 2 ? lz : lw) *
+      coeffs[off + single]!;
+    if (p !== 0) return p;
+  }
+  return (
+    lx * coeffs[off]! +
+    ly * coeffs[off + 1]! +
+    lz * coeffs[off + 2]! +
+    lw * coeffs[off + 3]!
   );
 }

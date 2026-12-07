@@ -1,33 +1,46 @@
-import type { AutoMovieHumanoidBone, AutoMovieMotionHumanActionKey, AutoMovieMotionHumanScheduledInstant, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanObstacle, IAutoMovieMotionHumanPerformanceAim, IAutoMovieMotionHumanSegment, IAutoMovieMotionTarget, IAutoMovieResolvedBones } from "@automovie/interface";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareHumanAimTarget } from "./prepareHumanAimTarget";
-import { prepareHumanAimPerformer } from "./prepareHumanAimPerformer";
-import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
-import { HumanPerformancePlaceAction } from "../human-performance-reading/HumanPerformancePlaceAction";
-import { prepareHumanPlaceCue } from "../performance-cues/prepareHumanPlaceCue";
-import { HumanPerformancePlacePerformer } from "../human-performance-reading/HumanPerformancePlacePerformer";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanScheduledInstant,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanObstacle,
+  IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionTarget,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { countPlacedHumanActionOccurrences } from "../action-placement";
-import { HumanPerformancePlaceProp } from "../human-performance-reading/HumanPerformancePlaceProp";
-import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { prepareHumanAheadDemands } from "../action-placement/prepareHumanAheadDemands";
-import { prepareHumanCarrier } from "../reference-frames/prepareHumanCarrier";
 import { readHumanAheadCut } from "../action-placement/readHumanAheadCut";
-import type { IProps as IPrepareHumanContextProps } from "./prepare-human-context/IProps";
-import type { IResult as IPrepareHumanContextResult } from "./prepare-human-context/IResult";
-import { prepareWithin as humanForcePrepareWithin } from "../force-exchange/human-force/prepareWithin";
-import { skill as humanPerformanceStyleSkill } from "../human-performance-reading/human-performance-style/skill";
-import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
-import { series as humanSkillSeries } from "../striking-timing/human-skill/series";
-import { reader as humanPerformanceMeetingReader } from "../human-performance-reading/human-performance-meeting/reader";
 import { reader as humanPerformanceJointReader } from "../authored-motion-timing/human-performance-joint/reader";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareWithin as humanForcePrepareWithin } from "../force-exchange/human-force/prepareWithin";
+import { HumanPerformancePlaceAction } from "../human-performance-reading/HumanPerformancePlaceAction";
+import { HumanPerformancePlacePerformer } from "../human-performance-reading/HumanPerformancePlacePerformer";
+import { HumanPerformancePlaceProp } from "../human-performance-reading/HumanPerformancePlaceProp";
+import { reader as humanPerformanceMeetingReader } from "../human-performance-reading/human-performance-meeting/reader";
+import { skill as humanPerformanceStyleSkill } from "../human-performance-reading/human-performance-style/skill";
+import { composeHumanSegment } from "../part-composition/composeHumanSegment";
+import { prepareHumanPlaceCue } from "../performance-cues/prepareHumanPlaceCue";
+import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanPlacementDependency } from "../performance-state/IHumanPlacementDependency";
-
+import { prepareHumanCarrier } from "../reference-frames/prepareHumanCarrier";
+import { series as humanSkillSeries } from "../striking-timing/human-skill/series";
+import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
+import type { IProps as IPrepareHumanContextProps } from "./prepare-human-context/IProps";
+import type { IResult as IPrepareHumanContextResult } from "./prepare-human-context/IResult";
 import { beneath } from "./prepare-human-context/beneath";
 import { prepareCarrierBones } from "./prepare-human-context/prepareCarrierBones";
 import { prepareEntity } from "./prepare-human-context/prepareEntity";
 import { settleHumanContext } from "./prepare-human-context/settleHumanContext";
 import { waiting } from "./prepare-human-context/waiting";
+import { prepareHumanAimPerformer } from "./prepareHumanAimPerformer";
+import { prepareHumanAimTarget } from "./prepareHumanAimTarget";
 
 /**
  * What one placed intent prepares from: its performer's entry state and the

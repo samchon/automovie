@@ -1,5 +1,9 @@
 import { AutoMovieEngineStationHermite } from "@automovie/engine";
-import type { IAutoMovieArcLengthJet, IAutoMovieHumanTrunkQuadrant } from "@automovie/interface";
+import type {
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanTrunkQuadrant,
+} from "@automovie/interface";
+
 import { humanSeamAdopt } from "../../seam/seam/humanSeamAdopt";
 
 /**

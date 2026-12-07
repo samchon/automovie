@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import type { StageBladeConstructionDecorate } from "./StageBladeConstructionDecorate";
 import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
+import type { StageBladeConstructionDecorate } from "./StageBladeConstructionDecorate";
 
 /**
  * Add the cylindrical guard used by fencing and practice silhouettes.

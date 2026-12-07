@@ -1,8 +1,32 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineDefaultJointAxes, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineMath, AutoMovieEnginePhysicalHull, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieCombinePhysicalMassProperties, IAutoMovieHumanCanonicalSolids, IAutoMovieJointAxes, IAutoMoviePhysicalJoint, IAutoMoviePhysicalJointAxis, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineDefaultJointAxes,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysicalHull,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieHumanCanonicalSolids,
+  IAutoMovieJointAxes,
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalJointAxis,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-strength/IHumanJointStrengthPerson";
-import { humanCanonicalSolidsBuild } from "../canonical-solids/humanCanonicalSolidsBuild";
 import { readHumanJointStrength } from "../../joint/read-human-joint-strength/readHumanJointStrength";
+import { humanCanonicalSolidsBuild } from "../canonical-solids/humanCanonicalSolidsBuild";
 
 /**
  * Build the physical profile for a complete stock joint map at the canonical

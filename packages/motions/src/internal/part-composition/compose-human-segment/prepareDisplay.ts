@@ -17,11 +17,11 @@ import type {
 
 import { humanCarriedGoal } from "../../assisted-transitions/humanCarriedGoal";
 import { prepareRefitHumanPosture } from "../../body-kinematics/prepareRefitHumanPosture";
-import { SIDES } from "../../reference-frames/SIDES";
 import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
 import { prepareBearingFootPlants } from "../../group-contact/prepareBearingFootPlants";
 import type { IPreparedPostureClosed } from "../../prepared-track-sampling/IPreparedPostureClosed";
 import { preparePlantPreparedPosture } from "../../prepared-track-sampling/preparePlantPreparedPosture";
+import { SIDES } from "../../reference-frames/SIDES";
 import { prepareBearPreparedToes } from "../../stair-contact/prepareBearPreparedToes";
 import { ARM } from "./ARM";
 import type { Build } from "./Build";
@@ -107,12 +107,7 @@ export function prepareDisplay(
       : prepareBearingFootPlants(body, segment.motion, segment.offset);
 
   return (base, motion, tracks) => {
-    const evaluate: Evaluate = prepareEvaluation(
-      source,
-      body,
-      motion,
-      beneath,
-    );
+    const evaluate: Evaluate = prepareEvaluation(source, body, motion, beneath);
     const display: IDisplay = {
       source,
       holding,

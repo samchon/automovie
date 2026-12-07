@@ -1,4 +1,3 @@
-import { createHumanSignatureReader } from "../internal/human-signature/createHumanSignatureReader";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,29 +7,31 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HUMAN_SIGNATURE_CONTACT } from "../internal/human-signature/HUMAN_SIGNATURE_CONTACT";
-import { HUMAN_SIGNATURE_STRIDE } from "../internal/human-signature/HUMAN_SIGNATURE_STRIDE";
-import { HUMAN_SIGNATURE_SLIDE } from "../internal/human-signature/HUMAN_SIGNATURE_SLIDE";
 import { HUMAN_SIGNATURE_HELD } from "../internal/human-signature/HUMAN_SIGNATURE_HELD";
-import { prepareHumanSignatureBones } from "../internal/human-signature/prepareHumanSignatureBones";
-import { prepareHumanSignatureJoint } from "../internal/human-signature/prepareHumanSignatureJoint";
-import { prepareHumanSignatureTrunk } from "../internal/human-signature/prepareHumanSignatureTrunk";
+import { HUMAN_SIGNATURE_SLIDE } from "../internal/human-signature/HUMAN_SIGNATURE_SLIDE";
+import { HUMAN_SIGNATURE_STRIDE } from "../internal/human-signature/HUMAN_SIGNATURE_STRIDE";
+import { createHumanSignatureReader } from "../internal/human-signature/createHumanSignatureReader";
 import { measureHumanSignatureFlexion } from "../internal/human-signature/measureHumanSignatureFlexion";
-import { prepareHumanSignatureKnee } from "../internal/human-signature/prepareHumanSignatureKnee";
-import { prepareHumanSignatureHip } from "../internal/human-signature/prepareHumanSignatureHip";
+import { measureHumanSignatureGait } from "../internal/human-signature/measureHumanSignatureGait";
+import { measureHumanSignatureMean } from "../internal/human-signature/measureHumanSignatureMean";
+import { prepareHumanSignatureBearing } from "../internal/human-signature/prepareHumanSignatureBearing";
+import { prepareHumanSignatureBones } from "../internal/human-signature/prepareHumanSignatureBones";
+import { prepareHumanSignatureCentre } from "../internal/human-signature/prepareHumanSignatureCentre";
 import { prepareHumanSignatureElbow } from "../internal/human-signature/prepareHumanSignatureElbow";
 import { prepareHumanSignatureHead } from "../internal/human-signature/prepareHumanSignatureHead";
-import { prepareHumanSignatureCentre } from "../internal/human-signature/prepareHumanSignatureCentre";
-import { prepareHumanSignatureSole } from "../internal/human-signature/prepareHumanSignatureSole";
-import { prepareHumanSignatureBearing } from "../internal/human-signature/prepareHumanSignatureBearing";
-import { prepareHumanSignatureTimes } from "../internal/human-signature/prepareHumanSignatureTimes";
-import { measureHumanSignatureGait } from "../internal/human-signature/measureHumanSignatureGait";
-import { prepareHumanSignatureSpeed } from "../internal/human-signature/prepareHumanSignatureSpeed";
+import { prepareHumanSignatureHip } from "../internal/human-signature/prepareHumanSignatureHip";
+import { prepareHumanSignatureJoint } from "../internal/human-signature/prepareHumanSignatureJoint";
+import { prepareHumanSignatureKnee } from "../internal/human-signature/prepareHumanSignatureKnee";
 import { prepareHumanSignatureRegion } from "../internal/human-signature/prepareHumanSignatureRegion";
 import {
   prepareHumanSignatureSeparation,
 } from "../internal/human-signature/prepareHumanSignatureSeparation";
-import { measureHumanSignatureMean } from "../internal/human-signature/measureHumanSignatureMean";
+import { prepareHumanSignatureSole } from "../internal/human-signature/prepareHumanSignatureSole";
+import { prepareHumanSignatureSpeed } from "../internal/human-signature/prepareHumanSignatureSpeed";
+import { prepareHumanSignatureTimes } from "../internal/human-signature/prepareHumanSignatureTimes";
+import { prepareHumanSignatureTrunk } from "../internal/human-signature/prepareHumanSignatureTrunk";
 import { signatureForward } from "../internal/signature/signatureForward";
 
 /**

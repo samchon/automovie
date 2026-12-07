@@ -1,8 +1,9 @@
 import type { IAutoMovieAnalysisRun } from "@automovie/interface";
 import type * as THREE from "three";
-import type { IAutoMovieRenderAnalysisOverlayObject } from "./IAutoMovieRenderAnalysisOverlayObject";
+
 import type { IBuildAnalysisOverlayObjectProps } from "../internal/diagnostic-overlays/IBuildAnalysisOverlayObjectProps";
 import { buildAnalysisOverlay } from "../internal/diagnostic-overlays/buildAnalysisOverlay";
+import type { IAutoMovieRenderAnalysisOverlayObject } from "./IAutoMovieRenderAnalysisOverlayObject";
 
 /** Public operations for an analysis result's point overlay. */
 export namespace AutoMovieRenderAnalysisOverlay {

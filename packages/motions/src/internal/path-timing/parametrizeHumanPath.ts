@@ -1,9 +1,9 @@
+import type { IHumanSeidelFeasible2 } from "../sequential-convex/IHumanSeidelFeasible2";
+import type { IHumanSeidelInfeasible } from "../sequential-convex/IHumanSeidelInfeasible";
 import { HUMAN_PATH_PARAMETERIZATION_INITIAL_X } from "./HUMAN_PATH_PARAMETERIZATION_INITIAL_X";
 import type { IHumanPathParameterizationProblem } from "./IHumanPathParameterizationProblem";
 import type { IHumanPathParameterizationResult } from "./IHumanPathParameterizationResult";
 import type { IHumanPathParameterizationStage } from "./IHumanPathParameterizationStage";
-import type { IHumanSeidelFeasible2 } from "../sequential-convex/IHumanSeidelFeasible2";
-import type { IHumanSeidelInfeasible } from "../sequential-convex/IHumanSeidelInfeasible";
 import { prepareSolveHumanPathStage } from "./prepareSolveHumanPathStage";
 import { solveHumanPathStages } from "./solveHumanPathStages";
 
@@ -37,7 +37,9 @@ export function parametrizeHumanPath(
   const stages: readonly IHumanPathParameterizationStage[] =
     solveHumanPathStages(problem);
   const n: number = problem.path.gridpoints.length - 1;
-  const solve: ReturnType<typeof prepareSolveHumanPathStage>[] = stages.slice(0, n).map(prepareSolveHumanPathStage);
+  const solve: ReturnType<typeof prepareSolveHumanPathStage>[] = stages.slice(0, n).map(
+    prepareSolveHumanPathStage,
+  );
   const parametrization: number[] = new Array<number>(n + 1).fill(0);
   const controllable: [number, number][] = problem.path.gridpoints.map(
     (): [number, number] => [0, 0],

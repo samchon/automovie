@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { STILT_BANDS } from "../internal/balance-apparatus/STILT_BANDS";
 import { STILT_PLATFORM } from "../internal/balance-apparatus/STILT_PLATFORM";
 import { STILT_POLE } from "../internal/balance-apparatus/STILT_POLE";

@@ -1,11 +1,19 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmScye, IAutoMovieHumanBodyCalibration, IAutoMovieHumanBranchEvent, IAutoMovieHumanBranchSplit, IAutoMovieHumanLimbRootStrip, IAutoMovieLoftChain } from "@automovie/interface";
-import { HUMAN_ARM_SCYE_STEP } from "./HUMAN_ARM_SCYE_STEP";
-import { HUMAN_HAND_VECTOR_TWO_PI } from "../../hand/hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
-import { humanHandSideSided } from "../../hand/hand-side/humanHandSideSided";
-import { humanHandVectorMean } from "../../hand/hand-vector/humanHandVectorMean";
-import { humanLimbRootStripEdge } from "../../body-anatomy/limb-root-strip/humanLimbRootStripEdge";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmScye,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanBranchEvent,
+  IAutoMovieHumanBranchSplit,
+  IAutoMovieHumanLimbRootStrip,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
+import { humanLimbRootStripEdge } from "../../body-anatomy/limb-root-strip/humanLimbRootStripEdge";
+import { humanHandSideSided } from "../../hand/hand-side/humanHandSideSided";
+import { HUMAN_HAND_VECTOR_TWO_PI } from "../../hand/hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
+import { humanHandVectorMean } from "../../hand/hand-vector/humanHandVectorMean";
+import { HUMAN_ARM_SCYE_STEP } from "./HUMAN_ARM_SCYE_STEP";
 
 /**
  * The arc of a side.

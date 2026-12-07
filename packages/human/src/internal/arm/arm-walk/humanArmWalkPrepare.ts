@@ -1,10 +1,23 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmBones, IAutoMovieHumanArmBreadth, IAutoMovieHumanArmFrame, IAutoMovieHumanArmHandControls, IAutoMovieHumanArmJointWindows, IAutoMovieHumanArmWalk, IAutoMovieHumanSectionSite, IAutoMovieHumanSectionSource, IAutoMovieHumanSiteControls, IAutoMovieHumanWalkPart, IAutoMovieResult } from "@automovie/interface";
-import { HUMAN_ARM_WALK_ORDER } from "./HUMAN_ARM_WALK_ORDER";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmBones,
+  IAutoMovieHumanArmBreadth,
+  IAutoMovieHumanArmFrame,
+  IAutoMovieHumanArmHandControls,
+  IAutoMovieHumanArmJointWindows,
+  IAutoMovieHumanArmWalk,
+  IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSiteControls,
+  IAutoMovieHumanWalkPart,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { humanSiteControlsPrepare } from "../../calibration/site-controls/humanSiteControlsPrepare";
 import { humanArmBreadthFit } from "../arm-breadth/humanArmBreadthFit";
 import { humanArmFrameCreate } from "../arm-frame/humanArmFrameCreate";
 import { humanArmHandControlsCreate } from "../arm-hand-controls/humanArmHandControlsCreate";
-import { humanSiteControlsPrepare } from "../../calibration/site-controls/humanSiteControlsPrepare";
-
+import { HUMAN_ARM_WALK_ORDER } from "./HUMAN_ARM_WALK_ORDER";
 
 /**
  * Prepare the common scalar/frame laws before either adjoining original is

@@ -19,16 +19,17 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "./preparePoseBones";
+
 import {
   AutoMovieMotionHumanFrame,
 } from "../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { humanHandOf } from "./humanHandOf";
+import { preparePoseBones } from "./preparePoseBones";
 
 /**
  * Brake about one stationary rail without moving the displayed grip point.

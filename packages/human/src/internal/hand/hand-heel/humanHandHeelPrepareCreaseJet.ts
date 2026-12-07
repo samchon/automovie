@@ -1,8 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieArcLengthJet, IAutoMovieHumanHandHeel } from "@automovie/interface";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { humanHandHeelPrepareHeel } from "./humanHandHeelPrepareHeel";
-import { humanSeamPublish } from "../../seam/seam/humanSeamPublish";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanHandHeel,
+} from "@automovie/interface";
 
+import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import { humanSeamPublish } from "../../seam/seam/humanSeamPublish";
+import { humanHandHeelPrepareHeel } from "./humanHandHeelPrepareHeel";
 
 /**
  * The jet of the crease layer's section at a phase, by arclength: the point,

@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieMotionHumanBody,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+
 import { readHumanBone } from "../readHumanBone";
 
 /**

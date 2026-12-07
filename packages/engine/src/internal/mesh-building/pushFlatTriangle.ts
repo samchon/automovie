@@ -1,4 +1,8 @@
-import type { IAutoMovieMeshTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMeshTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { cross } from "../vectors/vector3/cross";
 import { normalize } from "../vectors/vector3/normalize";
 import { subtract } from "../vectors/vector3/subtract";

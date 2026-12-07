@@ -1,7 +1,13 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import type { IHumanPoseBones } from "../IHumanPoseBones";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IPlan as IStepOverPathPlan } from "../../foot-support/step-over-path/IPlan";
+import type { IHumanPoseBones } from "../IHumanPoseBones";
 
 /**
  * What a step-over plan corrects its swing from.

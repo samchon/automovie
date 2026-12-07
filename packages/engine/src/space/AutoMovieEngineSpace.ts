@@ -17,12 +17,12 @@ import {
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEnginePlanarRegion } from "../geometry/AutoMovieEnginePlanarRegion";
+import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineFootprintEpsilon } from "./AutoMovieEngineFootprintEpsilon";
-import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
-import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieEngineSpace {

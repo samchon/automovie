@@ -1,4 +1,7 @@
-import type { IAutoMovieDesignScaleCandidate, IAutoMovieDesignSourceFrame } from "@automovie/interface";
+import type {
+  IAutoMovieDesignScaleCandidate,
+  IAutoMovieDesignSourceFrame,
+} from "@automovie/interface";
 
 export function designFrameScale(
   frame: IAutoMovieDesignSourceFrame,

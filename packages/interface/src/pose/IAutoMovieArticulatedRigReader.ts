@@ -1,5 +1,5 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieJointPose } from "./IAutoMovieJointPose";
 
 /**

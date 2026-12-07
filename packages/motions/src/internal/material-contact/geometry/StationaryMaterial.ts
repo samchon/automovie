@@ -1,4 +1,5 @@
 import type { IAutoMovieResolvedBones } from "@automovie/interface";
+
 import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
 
 /** The two material points and clearance at a certified resting pose. */

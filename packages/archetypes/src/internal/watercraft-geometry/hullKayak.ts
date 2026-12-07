@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeKayak } from "../../vehicles/AutoMovieArchetypeKayak";
 import type { IKayakHullStation } from "./IKayakHullStation";
 import { KAYAK_FLOOR } from "./KAYAK_FLOOR";
@@ -22,12 +23,32 @@ export function hullKayak(
   const aperture: number = d.cockpitWidth / 2;
   const stations: readonly IKayakHullStation[] = [
     { z: -half, halfWidth: 0.008, bottom: rim - 0.06, opening: 0 },
-    { z: -half * 0.7, halfWidth: d.beam * 0.31, bottom: KAYAK_FLOOR * 0.68, opening: 0 },
+    {
+      z: -half * 0.7,
+      halfWidth: d.beam * 0.31,
+      bottom: KAYAK_FLOOR * 0.68,
+      opening: 0,
+    },
     { z: -middle, halfWidth: d.beam * 0.46, bottom: KAYAK_FLOOR, opening: 0 },
-    { z: -middle * 0.78, halfWidth: d.beam / 2, bottom: KAYAK_FLOOR, opening: aperture },
-    { z: middle * 0.78, halfWidth: d.beam / 2, bottom: KAYAK_FLOOR, opening: aperture },
+    {
+      z: -middle * 0.78,
+      halfWidth: d.beam / 2,
+      bottom: KAYAK_FLOOR,
+      opening: aperture,
+    },
+    {
+      z: middle * 0.78,
+      halfWidth: d.beam / 2,
+      bottom: KAYAK_FLOOR,
+      opening: aperture,
+    },
     { z: middle, halfWidth: d.beam * 0.44, bottom: KAYAK_FLOOR, opening: 0 },
-    { z: half * 0.7, halfWidth: d.beam * 0.26, bottom: KAYAK_FLOOR * 0.59, opening: 0 },
+    {
+      z: half * 0.7,
+      halfWidth: d.beam * 0.26,
+      bottom: KAYAK_FLOOR * 0.59,
+      opening: 0,
+    },
     { z: half, halfWidth: 0.008, bottom: rim - 0.05, opening: 0 },
   ];
   // Each section's six corners from the left rim round the keel to the right rim, outside and inside the wall.

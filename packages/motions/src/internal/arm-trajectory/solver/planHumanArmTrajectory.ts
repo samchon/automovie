@@ -8,18 +8,17 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_
 import type { IHolds as IHumanArmSeedHolds } from "../clearance/human-arm-seed/IHolds";
 import { prepareHolds as humanArmSeedPrepareHolds } from "../clearance/human-arm-seed/prepareHolds";
 import { prepareSeed as humanArmSeedPrepareSeed } from "../clearance/human-arm-seed/prepareSeed";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
 import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
 import type { IMirrorTold as IHumanArmTrajectoryMirrorTold } from "../human-arm-trajectory/IMirrorTold";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajectory/ISolved";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
-import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import { mirrorHumanArmTrajectory } from "../mirrorHumanArmTrajectory";
 import { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
 import { readHumanArmFrameGrid } from "../readHumanArmFrameGrid";
-import { closeHumanArmPaceDuration } from "../timing/closeHumanArmPaceDuration";
 import { HumanArmTrajectoryPaced } from "../timing/HumanArmTrajectoryPaced";
 import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
 import type { IHumanArmTrajectoryStretchContext } from "../timing/IHumanArmTrajectoryStretchContext";
@@ -28,6 +27,7 @@ import type { IHumanArmTrajectoryStretchKnots } from "../timing/IHumanArmTraject
 import type { IHumanArmTrajectoryStretchSolution } from "../timing/IHumanArmTrajectoryStretchSolution";
 import type { IHumanArmTrajectoryTransports } from "../timing/IHumanArmTrajectoryTransports";
 import type { IReadHumanArmTrajectoryStretch } from "../timing/IReadHumanArmTrajectoryStretch";
+import { closeHumanArmPaceDuration } from "../timing/closeHumanArmPaceDuration";
 import { isHumanArmTrajectoryStretchAdmitted } from "../timing/isHumanArmTrajectoryStretchAdmitted";
 import { optimiseHumanArmTrajectoryStretch } from "../timing/optimiseHumanArmTrajectoryStretch";
 import { placeHumanArmTrajectoryKnots } from "../timing/placeHumanArmTrajectoryKnots";
@@ -310,10 +310,12 @@ export function planHumanArmTrajectory(
       told.state = paced.state;
       throw paced.refusal;
     }
-    const { refusal, state } = readHumanArmTrajectoryStretchRefusal(whole, solved);
+    const { refusal, state } = readHumanArmTrajectoryStretchRefusal(
+      whole,
+      solved,
+    );
     if (state !== undefined) told.state = state;
     throw refusal;
   }
   return readHumanArmTrajectoryStretchPlayback(solved);
 }
-

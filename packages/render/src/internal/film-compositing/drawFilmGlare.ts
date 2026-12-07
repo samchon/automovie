@@ -25,7 +25,10 @@ export function drawFilmGlare(
     renderer.setRenderTarget(output);
     renderer.render(frame, camera);
   }
-  const levels: THREE.WebGLRenderTarget[] = [targets.linear, ...targets.pyramid];
+  const levels: THREE.WebGLRenderTarget[] = [
+    targets.linear,
+    ...targets.pyramid,
+  ];
   for (let level: number = 1; level < levels.length; ++level) {
     stage.downsample.uniforms.tSource!.value = levels[level - 1]!.texture;
     pass(stage.downsample, levels[level]!);

@@ -1,4 +1,5 @@
 import type { IAutoMovieApplyInteriorAcousticResponse } from "@automovie/interface";
+
 import { MAX_TAIL_SECONDS } from "./MAX_TAIL_SECONDS";
 import { MAX_TAPS } from "./MAX_TAPS";
 import { TAP_INTERVAL_SECONDS } from "./TAP_INTERVAL_SECONDS";

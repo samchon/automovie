@@ -1,4 +1,5 @@
 import type { IAutoMovieViewOutline } from "@automovie/interface";
+
 import { critical as criticalViewHermite } from "../engineViewHermite/critical";
 import { station as stationViewParameter } from "../engineViewParameter/station";
 
@@ -43,10 +44,7 @@ export function criticalStations(
     for (const root of roots)
       if (root > 0 && root < 1) {
         const x: number = xs[i]! + root * h;
-        const s: number = stationViewParameter(
-          outline.parameter,
-          x,
-        );
+        const s: number = stationViewParameter(outline.parameter, x);
         stations.push(s);
       }
   }

@@ -1,12 +1,19 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmConstruction, IAutoMovieHumanArmInterim, IAutoMovieHumanArmWalk, IAutoMovieHumanHandMeasures, IAutoMovieHumanReferenceOutlineTypes } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmConstruction,
+  IAutoMovieHumanArmInterim,
+  IAutoMovieHumanArmWalk,
+  IAutoMovieHumanHandMeasures,
+  IAutoMovieHumanReferenceOutlineTypes,
+} from "@automovie/interface";
+
+import { HUMAN_REFERENCE_OUTLINES_FOREARM } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_FOREARM";
+import { HUMAN_REFERENCE_OUTLINES_UPPER_ARM } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_UPPER_ARM";
+import { humanReferenceOutlinesAt } from "../../body-anatomy/reference-outlines/humanReferenceOutlinesAt";
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { HUMAN_DELTOID_SPAN_ROOT } from "../deltoid-span/HUMAN_DELTOID_SPAN_ROOT";
 import { HUMAN_DELTOID_SPAN_ROOT_GIRTH } from "../deltoid-span/HUMAN_DELTOID_SPAN_ROOT_GIRTH";
-import { HUMAN_REFERENCE_OUTLINES_FOREARM } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_FOREARM";
-import { HUMAN_REFERENCE_OUTLINES_UPPER_ARM } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_UPPER_ARM";
 import { humanArmInterimEllipseDepth } from "./humanArmInterimEllipseDepth";
-import { humanReferenceOutlinesAt } from "../../body-anatomy/reference-outlines/humanReferenceOutlinesAt";
-
 
 /**
  * The arm's site laws.
@@ -58,7 +65,10 @@ export function humanArmInterimSites(
   }
   const hand: IAutoMovieHumanHandMeasures =
     side === "left" ? inputs.left : inputs.right;
-  const depth: number = humanArmInterimEllipseDepth(hand.breadth, inputs.circumference);
+  const depth: number = humanArmInterimEllipseDepth(
+    hand.breadth,
+    inputs.circumference,
+  );
   const palm: [number, number, number, number] = [
     hand.breadth / 2 + radialCenter,
     depth / 2,

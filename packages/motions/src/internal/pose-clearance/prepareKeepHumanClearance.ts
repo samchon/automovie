@@ -1,29 +1,43 @@
-import { AutoMovieEngineMotionChain, AutoMovieEngineFilmTolerance, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanClearance, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanSide, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanVariation, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionChain,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanClearance,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareFirstHumanBinding } from "../reference-frames/prepareFirstHumanBinding";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
-import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
-import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
-import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
-import { prepareHumanChainWrite } from "../limb-chain-placement/prepareHumanChainWrite";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BONES_ARMS } from "../body-kinematics/HUMAN_BONES_ARMS";
-import { humanSampledKnotLimit } from "../posture-curves/sampling/humanSampledKnotLimit";
+import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
+import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
+import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
+import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
+import { prepareHumanChainWrite } from "../limb-chain-placement/prepareHumanChainWrite";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../posture-curves/IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
+import { humanSampledKnotLimit } from "../posture-curves/sampling/humanSampledKnotLimit";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
+import { prepareFirstHumanBinding } from "../reference-frames/prepareFirstHumanBinding";
 import type { IMeasuredPart } from "./IMeasuredPart";
-import { prepareMeasuredPart } from "./prepareMeasuredPart";
 import type { IPrepareKeepHumanClearanceKeptChain as IKeptChain } from "./IPrepareKeepHumanClearanceKeptChain";
 import type { IPrepareKeepHumanClearanceKeptMargin as IKeptMargin } from "./IPrepareKeepHumanClearanceKeptMargin";
 import { PREPARE_KEEP_HUMAN_CLEARANCE_SOLVER as KEEP_SOLVER } from "./PREPARE_KEEP_HUMAN_CLEARANCE_SOLVER";
 import { prepareKeepHumanClearanceKept as prepareKept } from "./prepareKeepHumanClearanceKept";
+import { prepareMeasuredPart } from "./prepareMeasuredPart";
 
 /** Restore the requested clearance at every sampled posture. */
 export function prepareKeepHumanClearance<Instant extends string>(

@@ -1,5 +1,5 @@
-import { range } from "./range";
 import { constraint } from "./constraint";
+import { range } from "./range";
 
 /*
  * The thumb's metacarpophalangeal joint: flexion 0 to 55 (the same goniometry

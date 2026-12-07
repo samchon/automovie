@@ -1,4 +1,7 @@
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /** Quaternion of a turn by `degrees` about a unit axis. */
 export function humanSkeletonMathFromAxisAngle(

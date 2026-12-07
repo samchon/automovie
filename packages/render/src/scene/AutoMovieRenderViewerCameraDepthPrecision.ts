@@ -1,10 +1,11 @@
 import type { IAutoMovieCamera } from "@automovie/interface";
 import type * as THREE from "three";
+
+import type { IEvaluateViewerCameraDepthPrecisionProps } from "../internal/camera-inspection/IEvaluateViewerCameraDepthPrecisionProps";
+import { assertViewerCameraDepthPrecision } from "../internal/camera-inspection/assertViewerCameraDepthPrecision";
+import { evaluateViewerCameraDepthPrecision } from "../internal/camera-inspection/evaluateViewerCameraDepthPrecision";
 import type { IAutoMovieRenderDepthPrecisionRenderer } from "./IAutoMovieRenderDepthPrecisionRenderer";
 import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "./IAutoMovieRenderViewerCameraDepthPrecisionReport";
-import type { IEvaluateViewerCameraDepthPrecisionProps } from "../internal/camera-inspection/IEvaluateViewerCameraDepthPrecisionProps";
-import { evaluateViewerCameraDepthPrecision } from "../internal/camera-inspection/evaluateViewerCameraDepthPrecision";
-import { assertViewerCameraDepthPrecision } from "../internal/camera-inspection/assertViewerCameraDepthPrecision";
 
 /** Public operations for the viewer camera's declared depth precision. */
 export namespace AutoMovieRenderViewerCameraDepthPrecision {

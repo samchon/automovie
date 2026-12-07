@@ -9,13 +9,14 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
-  orbit as orbitImplementation,
-  orbitFromState as orbitFromStateImplementation,
-  launch as launchImplementation,
-  land as landImplementation,
-  slew as slewImplementation,
   dock as dockImplementation,
+  land as landImplementation,
+  launch as launchImplementation,
+  orbitFromState as orbitFromStateImplementation,
+  orbit as orbitImplementation,
+  slew as slewImplementation,
 } from "../internal/nonhuman-transport/spacecraft";
 
 /** Spacecraft action templates for launches, orbital shots, landings and docking. */

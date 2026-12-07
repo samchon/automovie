@@ -4,6 +4,7 @@ import type {
   IAutoMovieTravelMotionPrismatic,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { transformDirection } from "../matrix/matrix4/transformDirection";
 import { length } from "../vectors/vector3/length";
 import { normalize } from "../vectors/vector3/normalize";
@@ -35,8 +36,7 @@ export function slidingSweep(
     base,
     normalize(motion.axis),
   );
-  if (Math.abs(step.y) > AXIS_TOLERANCE * length(step))
-    return null;
+  if (Math.abs(step.y) > AXIS_TOLERANCE * length(step)) return null;
   const forward: IAutoMoviePlanarPoint = { x: step.x, y: step.z };
   const backward: IAutoMoviePlanarPoint = { x: -step.x, y: -step.z };
   const leaf: ILeaf = leafAtRest(base, panel);

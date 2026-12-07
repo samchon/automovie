@@ -1,10 +1,17 @@
-import type { IAutoMovieMotionFrameTarget, AutoMovieHumanSide, IAutoMovieMotionHumanExerciseKey, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { AutoMovieMotionHumanLadderTreeClimb } from "./AutoMovieMotionHumanLadderTreeClimb";
-import { ledgeHang } from "../internal/ledge/ledgeHang";
-import { ledgeShimmy } from "../internal/ledge/ledgeShimmy";
-import { ledgeMantle } from "../internal/ledge/ledgeMantle";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { ledgeClimbUp } from "../internal/ledge/ledgeClimbUp";
 import { ledgeDropDown } from "../internal/ledge/ledgeDropDown";
+import { ledgeHang } from "../internal/ledge/ledgeHang";
+import { ledgeMantle } from "../internal/ledge/ledgeMantle";
+import { ledgeShimmy } from "../internal/ledge/ledgeShimmy";
+import { AutoMovieMotionHumanLadderTreeClimb } from "./AutoMovieMotionHumanLadderTreeClimb";
 
 /** Action templates for a grippable ledge with reachable footholds on top. */
 export namespace AutoMovieMotionHumanLedge {

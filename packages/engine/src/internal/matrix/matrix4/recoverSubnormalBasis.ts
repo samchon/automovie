@@ -46,10 +46,7 @@ export function recoverSubnormalBasis(
           ? 2
           : -1;
   if (missing < 0) {
-    const alignment: number = dot(
-      columns[next]!,
-      columns[after]!,
-    );
+    const alignment: number = dot(columns[next]!, columns[after]!);
     if (Math.abs(alignment) > BASIS_ROUNDOFF) return columns;
   }
   const replace: number = missing < 0 ? weak : missing;

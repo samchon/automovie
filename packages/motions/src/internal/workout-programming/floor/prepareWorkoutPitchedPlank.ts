@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanExerciseKey,
+} from "@automovie/interface";
 
 import { prepareExerciseKeyMean } from "../../exercise-keys/prepareExerciseKeyMean";
 import { prepareWorkoutKeyFrames } from "../../workout-planning/prepareWorkoutKeyFrames";

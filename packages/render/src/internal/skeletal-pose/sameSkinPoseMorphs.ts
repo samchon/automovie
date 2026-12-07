@@ -1,6 +1,6 @@
 import type { ISkinPoseMorph } from "./ISkinPoseMorph";
-import { readSkinAttributeVersion } from "./readSkinAttributeVersion";
 import type { SkinPoseAttribute } from "./SkinPoseAttribute";
+import { readSkinAttributeVersion } from "./readSkinAttributeVersion";
 
 /**
  * Whether the cached morphs still describe the live ones: the same count and

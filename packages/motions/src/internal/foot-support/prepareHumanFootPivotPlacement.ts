@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { HumanFootRotation } from "./HumanFootRotation";
 import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 
 /**
  * The foot placed by pivoting about a sole point fixed on the floor.

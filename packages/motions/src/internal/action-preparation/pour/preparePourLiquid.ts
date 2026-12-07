@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPour } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IFlow } from "./IFlow";
 import { volumes } from "./volumes";
 

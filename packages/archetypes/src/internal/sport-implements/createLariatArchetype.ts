@@ -1,16 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { type IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-
 import { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
 import { LARIAT_BANDS } from "./LARIAT_BANDS";
 import { LARIAT_COIL } from "./LARIAT_COIL";

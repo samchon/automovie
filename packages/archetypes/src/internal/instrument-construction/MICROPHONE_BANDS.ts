@@ -32,7 +32,12 @@ export const MICROPHONE_BANDS: Readonly<
       0.02508,
       MICROPHONE_HANDHELD_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 0.33, 0.33, MICROPHONE_HANDHELD_SOURCE),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.33,
+      0.33,
+      MICROPHONE_HANDHELD_SOURCE,
+    ),
   },
   boomStand: {
     minHeight: AutoMovieArchetypeBand.metres(

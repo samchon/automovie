@@ -2,6 +2,7 @@ import type {
   IAutoMovieFootfallPattern,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalStanceHip } from "../../physics/AutoMovieEnginePhysicalStanceHip";
 import { cross, dot, subtract } from "../vectors/vector3";
 import type { IPhysicalStanceLimbHip } from "./IPhysicalStanceLimbHip";

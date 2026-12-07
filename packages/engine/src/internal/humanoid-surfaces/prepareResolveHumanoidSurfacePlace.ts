@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanoidSurfaces, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { rotateVector } from "../rotation/quaternion";
 import { prepareResolveHumanoidSurfacePointNormal } from "./prepareResolveHumanoidSurfacePointNormal";
@@ -11,9 +15,7 @@ export function prepareResolveHumanoidSurfacePlace(
   const place: (
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ) => Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> =
-    prepareResolveHumanoidSurfacePointNormal(
-      frame,
-    );
+    prepareResolveHumanoidSurfacePointNormal(frame);
   const forward: IAutoMovieVector3 | undefined = frame.forward;
   return (
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,

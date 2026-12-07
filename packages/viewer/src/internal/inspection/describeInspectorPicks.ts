@@ -1,10 +1,10 @@
-import type { IInspectorPickEntry } from "./IInspectorPickEntry";
-
 import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickHit,
   IAutoMovieInspectionPickPoint,
 } from "@automovie/interface";
+
+import type { IInspectorPickEntry } from "./IInspectorPickEntry";
 
 /**
  * Describe the points a request picks for the inspector: where each is marked

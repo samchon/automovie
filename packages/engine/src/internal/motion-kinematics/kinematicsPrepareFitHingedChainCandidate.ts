@@ -1,56 +1,72 @@
-import type { IAutoMovieFitChainToTargetProps, IAutoMoviePreparedChainPlant, IAutoMovieJointAxes, IAutoMovieQuaternion, IAutoMovieSolvedChainPlant, IAutoMovieVector3, IAutoMovieRestFrame, IAutoMovieResolvedJointAngles, IAutoMovieJointPose, IAutoMovieJointConstraint, IAutoMovieJointRotationFrame, IAutoMovieSwivelArcs, IAutoMovieSwivelNear, IAutoMovieHingedArmSwivel, IAutoMovieHingedArticulation } from "@automovie/interface";
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedArticulation,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMovieJointRotationFrame,
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieRestFrame,
+  IAutoMovieSolvedChainPlant,
+  IAutoMovieSwivelArcs,
+  IAutoMovieSwivelNear,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineDistalEndSwivelReadings } from "../../kinematics/AutoMovieEngineDistalEndSwivelReadings";
 import type { AutoMovieEngineDistalTwistSwivelRange } from "../../kinematics/AutoMovieEngineDistalTwistSwivelRange";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import { clinicalDeviation } from "../pose-resolution/clinicalDeviation";
-import { prepareImmobileAxisSwivels } from "../joint-rom/prepareImmobileAxisSwivels";
-import { prepareDistalEndSwivelArcs } from "../joint-rom/prepareDistalEndSwivelArcs";
-import { prepareDistalEndSwivelMiss } from "../joint-rom/prepareDistalEndSwivelMiss";
-import type { ISwivelJoint } from "../joint-rom/ISwivelJoint";
-import { prepareHingedSwivelFeasible } from "../joint-rom/prepareHingedSwivelFeasible";
-import { prepareDistalEndSwivelNearest } from "../joint-rom/prepareDistalEndSwivelNearest";
-import { prepareBoxExcludedSwivels } from "../joint-rom/prepareBoxExcludedSwivels";
-import { prepareBoxLeastSwivels } from "../joint-rom/prepareBoxLeastSwivels";
-import { prepareHingedArmArticulation } from "../hinged-arm-articulation/prepareHingedArmArticulation";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
 import { AutoMovieEngineSwivelArcs } from "../../kinematics/AutoMovieEngineSwivelArcs";
-import { prepareHingedSwivelRank } from "../kinematics/hinged-swivel/prepareHingedSwivelRank";
-import { prepareDistalEndSwivelAdmitted } from "../joint-rom/prepareDistalEndSwivelAdmitted";
-import { prepareReadsSwingTwistFrame } from "../joint-rom/prepareReadsSwingTwistFrame";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { prepareDistalTwistRange } from "../distal-twist/prepareDistalTwistRange";
+import { prepareHingedArmArticulation } from "../hinged-arm-articulation/prepareHingedArmArticulation";
+import type { IRequest as IFitHingedClosedRootsRequest } from "../hinged-arm-fit/fit-hinged-closed-roots/IRequest";
+import type { IScore as IFitHingedClosedRootsScore } from "../hinged-arm-fit/fit-hinged-closed-roots/IScore";
+import type { ISolved as IFitHingedClosedRootsSolved } from "../hinged-arm-fit/fit-hinged-closed-roots/ISolved";
+import { prepareFitHingedClosedRoots } from "../hinged-arm-fit/fit-hinged-closed-roots/prepareFitHingedClosedRoots";
+import { SIDED as HINGED_CHAIN_SIDE_SIDED } from "../hinged-arm-fit/hinged-chain-side/SIDED";
+import { prepareBound as hingedChainSidePrepareBound } from "../hinged-arm-fit/hinged-chain-side/prepareBound";
+import { preparePeak as hingedChainSidePreparePeak } from "../hinged-arm-fit/hinged-chain-side/preparePeak";
 import { prepareHingedReferenceInterval } from "../hinged-arm-fit/prepareHingedReferenceInterval";
 import { prepareHingedRotationStart } from "../hinged-arm-fit/prepareHingedRotationStart";
 import { prepareHingedTwistStart } from "../hinged-arm-fit/prepareHingedTwistStart";
 import { preparePosedHingeSwing } from "../hinged-arm-fit/preparePosedHingeSwing";
 import { readHingeRange } from "../hinged-arm-fit/readHingeRange";
-import { SIDED as HINGED_CHAIN_SIDE_SIDED } from "../hinged-arm-fit/hinged-chain-side/SIDED";
-import { preparePeak as hingedChainSidePreparePeak } from "../hinged-arm-fit/hinged-chain-side/preparePeak";
-import { prepareBound as hingedChainSidePrepareBound } from "../hinged-arm-fit/hinged-chain-side/prepareBound";
-import type { IRequest as IFitHingedClosedRootsRequest } from "../hinged-arm-fit/fit-hinged-closed-roots/IRequest";
-import type { ISolved as IFitHingedClosedRootsSolved } from "../hinged-arm-fit/fit-hinged-closed-roots/ISolved";
-import { prepareFitHingedClosedRoots } from "../hinged-arm-fit/fit-hinged-closed-roots/prepareFitHingedClosedRoots";
-import type { IScore as IFitHingedClosedRootsScore } from "../hinged-arm-fit/fit-hinged-closed-roots/IScore";
-
-import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-import { kinematicsPrepareFitHingedRotationError } from "./kinematicsPrepareFitHingedRotationError";
-import type { IHingedAngles } from "./IHingedAngles";
-import type { IHingedMid } from "./IHingedMid";
+import type { ISwivelJoint } from "../joint-rom/ISwivelJoint";
+import { prepareBoxExcludedSwivels } from "../joint-rom/prepareBoxExcludedSwivels";
+import { prepareBoxLeastSwivels } from "../joint-rom/prepareBoxLeastSwivels";
+import { prepareDistalEndSwivelAdmitted } from "../joint-rom/prepareDistalEndSwivelAdmitted";
+import { prepareDistalEndSwivelArcs } from "../joint-rom/prepareDistalEndSwivelArcs";
+import { prepareDistalEndSwivelMiss } from "../joint-rom/prepareDistalEndSwivelMiss";
+import { prepareDistalEndSwivelNearest } from "../joint-rom/prepareDistalEndSwivelNearest";
+import { prepareHingedSwivelFeasible } from "../joint-rom/prepareHingedSwivelFeasible";
+import { prepareImmobileAxisSwivels } from "../joint-rom/prepareImmobileAxisSwivels";
+import { prepareReadsSwingTwistFrame } from "../joint-rom/prepareReadsSwingTwistFrame";
+import { prepareHingedSwivelRank } from "../kinematics/hinged-swivel/prepareHingedSwivelRank";
+import { clinicalDeviation } from "../pose-resolution/clinicalDeviation";
 import type { IFitHingedChainCandidateRange } from "./IFitHingedChainCandidateRange";
-import type { IHingedReading } from "./IHingedReading";
-import type { IHingedEnd } from "./IHingedEnd";
-import { prepareHingedEnd } from "./prepareHingedEnd";
-import type { IHingedPoser } from "./IHingedPoser";
-import { INSIDE_SWIVEL } from "./INSIDE_SWIVEL";
-import type { IHingedMiss } from "./IHingedMiss";
-import { overlappingArcs } from "./overlappingArcs";
-import type { IHingedStart } from "./IHingedStart";
-import { startAt } from "./startAt";
-import type { IHingedSearch } from "./IHingedSearch";
 import type { IFitHingedChainCandidateScoreResult } from "./IFitHingedChainCandidateScoreResult";
+import type { IHingedAngles } from "./IHingedAngles";
+import type { IHingedEnd } from "./IHingedEnd";
+import type { IHingedMid } from "./IHingedMid";
+import type { IHingedMiss } from "./IHingedMiss";
+import type { IHingedPoser } from "./IHingedPoser";
+import type { IHingedReading } from "./IHingedReading";
+import type { IHingedSearch } from "./IHingedSearch";
+import type { IHingedStart } from "./IHingedStart";
+import { INSIDE_SWIVEL } from "./INSIDE_SWIVEL";
+import { kinematicsPrepareFitHingedRotationError } from "./kinematicsPrepareFitHingedRotationError";
+import { overlappingArcs } from "./overlappingArcs";
+import { prepareHingedEnd } from "./prepareHingedEnd";
+import { startAt } from "./startAt";
 
 /**
  * The hinged chain's candidate: `prepareHingedArmArticulation`'s swivel sweep with
@@ -154,7 +170,13 @@ export function kinematicsPrepareFitHingedChainCandidate(
   const turn: AutoMovieEngineMotionKinematics.IHingedRotationError | null =
     rotation === undefined
       ? null
-      : kinematicsPrepareFitHingedRotationError(source, prepared, axes, rotation, rig);
+      : kinematicsPrepareFitHingedRotationError(
+          source,
+          prepared,
+          axes,
+          rotation,
+          rig,
+        );
   const root: IAutoMovieVector3 = prepared.upper.worldPosition;
 
   // Across the line from the root along a unit axis.
@@ -415,10 +437,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
           )
         : undefined;
     const above: IAutoMovieQuaternion | undefined = needsAbove
-      ? AutoMovieEngineQuaternion.multiply(
-          turnedUpper!,
-          prepared.lowerRotation,
-        )
+      ? AutoMovieEngineQuaternion.multiply(turnedUpper!, prepared.lowerRotation)
       : undefined;
     const lowerWorld: IAutoMovieQuaternion | undefined =
       obstruction === undefined
@@ -476,9 +495,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
   // Where the mid segment points in the requested rotation's frame at a
   // swivel of a branch (`AutoMovieEngineDistalEndSwivelReadings`), read by the
   // closed-form candidate and by the sweep's bound alike.
-  const length: number = AutoMovieEngineVector3.length(
-    prepared.effectorOffset,
-  );
+  const length: number = AutoMovieEngineVector3.length(prepared.effectorOffset);
   const along: IAutoMovieVector3 | null =
     length > 1e-12
       ? AutoMovieEngineVector3.scale(prepared.effectorOffset, 1 / length)
@@ -523,10 +540,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
           basis: end.basis,
           frame: end.frame,
           constraint: end.constraint,
-          axis: AutoMovieEngineQuaternion.rotateVector(
-            end.restInverse,
-            along,
-          ),
+          axis: AutoMovieEngineQuaternion.rotateVector(end.restInverse, along),
         };
 
   // Whether the hand's rotation error has a closed-form lower bound: a
@@ -651,9 +665,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
     | ((
         direction: (swivel: number) => IAutoMovieVector3,
       ) => IHingedMiss | null)
-    | null = missed
-      ? prepareDistalEndSwivelMiss(pointed!)
-      : null;
+    | null = missed ? prepareDistalEndSwivelMiss(pointed!) : null;
   function missOf(posed: IHingedPoser): IHingedMiss | null {
     const boxed: IHingedMiss | null = boxMiss!(pointing(posed));
     const twisted: IHingedMiss | null =
@@ -954,9 +966,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
         ? referenced(
             geometric,
             upper,
-            lowerReference === null
-              ? 0
-              : apart(posed(0).lower, lowerReference),
+            lowerReference === null ? 0 : apart(posed(0).lower, lowerReference),
           )
         : geometric;
     };

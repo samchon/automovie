@@ -9,19 +9,20 @@ import type {
   IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
+
 import { type ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
-import { readLeggedTableStrides } from "../leggedTable-operations/readLeggedTableStrides";
-import { prepareLeggedTableDuties } from "../leggedTable-operations/prepareLeggedTableDuties";
-import { readLeggedTableLead } from "../leggedTable-operations/readLeggedTableLead";
-import { prepareLeggedTableRow } from "../leggedTable-operations/prepareLeggedTableRow";
 import { prepareLeggedTableCall } from "../leggedTable-operations/prepareLeggedTableCall";
+import { prepareLeggedTableDuties } from "../leggedTable-operations/prepareLeggedTableDuties";
+import { prepareLeggedTableRow } from "../leggedTable-operations/prepareLeggedTableRow";
+import { readLeggedTableLead } from "../leggedTable-operations/readLeggedTableLead";
+import { readLeggedTableStrides } from "../leggedTable-operations/readLeggedTableStrides";
 import type { ILeggedStride } from "./ILeggedStride";
-import type { ILeggedStridesProps } from "./ILeggedStridesProps";
-import { LEGGED_STRIDE_LIMIT } from "./LEGGED_STRIDE_LIMIT";
 import type { ILeggedStrideBlend } from "./ILeggedStrideBlend";
 import type { ILeggedStridePeriods } from "./ILeggedStridePeriods";
 import type { ILeggedStrideReaders } from "./ILeggedStrideReaders";
 import type { ILeggedStrideShift } from "./ILeggedStrideShift";
+import type { ILeggedStridesProps } from "./ILeggedStridesProps";
+import { LEGGED_STRIDE_LIMIT } from "./LEGGED_STRIDE_LIMIT";
 import { prepareLeggedStrideAdmit } from "./prepareLeggedStrideAdmit";
 import { prepareLeggedStrideDeparture } from "./prepareLeggedStrideDeparture";
 import { shiftLeggedStride } from "./shiftLeggedStride";
@@ -63,8 +64,7 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
   ])
     if (!gaits.includes(gait)) gaits.push(gait);
   const cuePlaces: number[] = props.cues.map(
-    (cue: IAutoMovieMotionLegged.ICue<Gait>): number =>
-      gaits.indexOf(cue.gait),
+    (cue: IAutoMovieMotionLegged.ICue<Gait>): number => gaits.indexOf(cue.gait),
   );
   const backwardPlace: number =
     reading.table.backward === undefined

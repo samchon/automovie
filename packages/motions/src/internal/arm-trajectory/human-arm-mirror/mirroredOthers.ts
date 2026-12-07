@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
-import type { IHumanArmBase } from "../kinematics/IHumanArmBase";
 
+import type { IHumanArmBase } from "../kinematics/IHumanArmBase";
 import type { MirroredOthersResult } from "./MirroredOthersResult";
-import { reflected as humanArmMirrorReflected } from "./reflected";
-import { pressed as humanArmMirrorPressed } from "./pressed";
 import { framed as humanArmMirrorFramed } from "./framed";
+import { pressed as humanArmMirrorPressed } from "./pressed";
+import { reflected as humanArmMirrorReflected } from "./reflected";
 
 /**
  * The others reflected, the rests among them as those same reflections, and

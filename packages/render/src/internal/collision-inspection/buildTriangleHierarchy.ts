@@ -1,5 +1,6 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
+
 import type { IPosedSurface } from "./IPosedSurface";
 import type { ITriangleHierarchy } from "./ITriangleHierarchy";
 import { triangleEntry } from "./triangleEntry";

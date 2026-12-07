@@ -1,9 +1,10 @@
-import { foldRootSearch } from "./foldRootSearch";
 import {
   type IAutoMovieRootSearchEvaluation,
   type IAutoMovieRootSearchLimit,
   type IAutoMovieRootSearchSuccess,
 } from "@automovie/interface";
+
+import { foldRootSearch } from "./foldRootSearch";
 
 /**
  * Run the search of `bracketedRoot` on a function that may have no reading.

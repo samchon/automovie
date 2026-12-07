@@ -1,16 +1,20 @@
-import type { IAutoMoviePhysicalSupportPatch, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSupportPatch,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
+import { prepareConvexHull2D } from "../convex-hull/hullQueries";
+import { scale } from "../vectors/vector3";
+import type { IPhysicalBalanceStepPair } from "./IPhysicalBalanceStepPair";
 import { PHYSICAL_BALANCE_MAXIMUM_PASSES } from "./PHYSICAL_BALANCE_MAXIMUM_PASSES";
 import { PHYSICAL_BALANCE_SETTLED_DISTANCE } from "./PHYSICAL_BALANCE_SETTLED_DISTANCE";
-import type { IPhysicalBalanceStepPair } from "./IPhysicalBalanceStepPair";
-import { searchPhysicalBalanceStep } from "./searchPhysicalBalanceStep";
-import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { preparePhysicalBalanceDiverge } from "./preparePhysicalBalanceDiverge";
 import { preparePhysicalBalanceExcess } from "./preparePhysicalBalanceExcess";
 import { preparePhysicalBalanceHeld } from "./preparePhysicalBalanceHeld";
 import { preparePhysicalBalanceSwing } from "./preparePhysicalBalanceSwing";
 import { preparePhysicalBalanceUntil } from "./preparePhysicalBalanceUntil";
-import { scale } from "../vectors/vector3";
+import { searchPhysicalBalanceStep } from "./searchPhysicalBalanceStep";
 
 /**
  * Plan one displacement for the two feet of a diagonal pair.
@@ -62,13 +66,8 @@ export function preparePhysicalBalanceStepPair(
       return held(hullOf([...rest, ...moved(lead, d), ...moved(partner, d)]));
     }
     const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const stillExcess = preparePhysicalBalanceExcess(
-      after(still),
-    );
-    const diverge = preparePhysicalBalanceDiverge(
-      capturePoint,
-      holding,
-    );
+    const stillExcess = preparePhysicalBalanceExcess(after(still));
+    const diverge = preparePhysicalBalanceDiverge(capturePoint, holding);
     function place(xi: IAutoMovieVector3): IAutoMovieVector3 {
       if (stillExcess(xi) <= 0) return still;
       const aim: IAutoMovieVector3 = {

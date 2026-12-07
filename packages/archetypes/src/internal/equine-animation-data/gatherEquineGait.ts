@@ -33,7 +33,13 @@ export function gatherEquineGait(
     ...(change === undefined ? {} : { change }),
     bob: EQUINE_GAIT_BOB[gait],
     nod: { range: EQUINE_GAIT_NOD[gait], timing: nod },
-    fold: { fore: EQUINE_GAIT_FOLD.fore[column]!, hind: EQUINE_GAIT_FOLD.hind[column]! },
-    lift: { fore: EQUINE_GAIT_LIFT.fore[column]!, hind: EQUINE_GAIT_LIFT.hind[column]! },
+    fold: {
+      fore: EQUINE_GAIT_FOLD.fore[column]!,
+      hind: EQUINE_GAIT_FOLD.hind[column]!,
+    },
+    lift: {
+      fore: EQUINE_GAIT_LIFT.fore[column]!,
+      hind: EQUINE_GAIT_LIFT.hind[column]!,
+    },
   };
 }

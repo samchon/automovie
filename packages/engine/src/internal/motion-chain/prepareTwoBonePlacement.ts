@@ -12,8 +12,8 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionTwoBone } from "../../motion/AutoMovieEngineMotionTwoBone";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { lengthRefusal } from "./prepare-two-bone-placement/lengthRefusal";
 import { ROUNDING } from "./prepare-two-bone-placement/ROUNDING";
+import { lengthRefusal } from "./prepare-two-bone-placement/lengthRefusal";
 import { weighted } from "./prepare-two-bone-placement/weighted";
 
 /**

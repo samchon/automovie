@@ -1,5 +1,8 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { blocked as prepareHumanHandTurningButtonBlocked } from "./blocked";
 

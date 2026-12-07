@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -11,14 +16,10 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /**
  * The standing plan carried over the carrier.

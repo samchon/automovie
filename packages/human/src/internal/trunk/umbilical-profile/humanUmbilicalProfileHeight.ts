@@ -1,6 +1,5 @@
-import { HUMAN_UMBILICAL_PROFILE_DEPTH } from "./HUMAN_UMBILICAL_PROFILE_DEPTH";
 import { humanTrunkFeatureProfileBump } from "../trunk-feature-profile/humanTrunkFeatureProfileBump";
-
+import { HUMAN_UMBILICAL_PROFILE_DEPTH } from "./HUMAN_UMBILICAL_PROFILE_DEPTH";
 
 /**
  * The profile's height at a normalised radius.

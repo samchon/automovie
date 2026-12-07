@@ -1,52 +1,53 @@
-import { KNEEL_FOOT_CLEARANCE } from "./KNEEL_FOOT_CLEARANCE";
-import { KNEEL_LEG_REACH } from "./KNEEL_LEG_REACH";
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanKneel,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  AutoMovieHumanSide,
-  IAutoMovieMotionManner,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-  IAutoMovieMotionClock,
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionClockInstant,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanContactWindow,
-} from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { motionManner } from "../../phase-clock/motionManner";
-import { prepareStand } from "../../locomotion/prepareStand";
-import type { IKneelKeys } from "./IKneelKeys";
-import { solveKneelKeys } from "./solveKneelKeys";
-import type { IKneelKey } from "./IKneelKey";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IKneelPhase } from "./IKneelPhase";
-import { kneelPhaseSequence } from "./kneelPhaseSequence";
-import { motionMannerTime } from "../../phase-clock/motionMannerTime";
-import { motionClockSequence } from "../../phase-clock/motionClockSequence";
-import { motionClock } from "../../phase-clock/motionClock";
-import { prepareKneelClock } from "./prepareKneelClock";
-import { prepareKneelPhases } from "./prepareKneelPhases";
-import type { KneelFootTrajectory } from "./KneelFootTrajectory";
-import { prepareKneelWrite } from "./prepareKneelWrite";
-import type { KneelWriter } from "./KneelWriter";
-import { prepareKneelBalance } from "./prepareKneelBalance";
-import type { IKneelLanding } from "./IKneelLanding";
-import type { IKneelHands } from "./IKneelHands";
-import { kneelHands } from "./kneelHands";
-import { kneelContacts } from "./kneelContacts";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionClockInstant,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanKneel,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionManner,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
+import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
+import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
+import { prepareStand } from "../../locomotion/prepareStand";
 import {
   composeMotionHumanAction,
 } from "../../phase-clock/composeMotionHumanAction";
-import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
-import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
-import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
-import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
-import { KNEEL_BALANCE_LAW } from "./KNEEL_BALANCE_LAW";
+import { motionClock } from "../../phase-clock/motionClock";
+import { motionClockSequence } from "../../phase-clock/motionClockSequence";
+import { motionManner } from "../../phase-clock/motionManner";
+import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { EASE } from "./EASE";
+import type { IKneelHands } from "./IKneelHands";
+import type { IKneelKey } from "./IKneelKey";
+import type { IKneelKeys } from "./IKneelKeys";
+import type { IKneelLanding } from "./IKneelLanding";
+import type { IKneelPhase } from "./IKneelPhase";
 import type { IPlanDisplayResult } from "./IPlanDisplayResult";
+import { KNEEL_BALANCE_LAW } from "./KNEEL_BALANCE_LAW";
+import { KNEEL_FOOT_CLEARANCE } from "./KNEEL_FOOT_CLEARANCE";
+import { KNEEL_LEG_REACH } from "./KNEEL_LEG_REACH";
+import type { KneelFootTrajectory } from "./KneelFootTrajectory";
+import type { KneelWriter } from "./KneelWriter";
+import { kneelContacts } from "./kneelContacts";
+import { kneelHands } from "./kneelHands";
+import { kneelPhaseSequence } from "./kneelPhaseSequence";
+import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
+import { prepareKneelBalance } from "./prepareKneelBalance";
+import { prepareKneelClock } from "./prepareKneelClock";
+import { prepareKneelPhases } from "./prepareKneelPhases";
+import { prepareKneelWrite } from "./prepareKneelWrite";
+import { solveKneelKeys } from "./solveKneelKeys";
 
 /**
  * Plan a kneel.
@@ -251,9 +252,7 @@ export function planKneel(
     stepTrajectories,
   );
   const downEnd: number = display.time(phases[2]!.name);
-  const upStart: number = off === undefined
-    ? Infinity
-    : display.time(off.name);
+  const upStart: number = off === undefined ? Infinity : display.time(off.name);
   // The balance option bends them toward the balance trajectory by its
   // weight, and reads the landing's height on that trajectory too.
   function balancing(
@@ -357,14 +356,12 @@ export function planKneel(
   // A kneel that rises leaves the body standing; one that stays down
   // leaves it kneeling (a base transition declares the base it
   // ends in).
-  const trajectory: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction(
-    {
-      base: { ...base, contacts },
-      clock,
-      contact: marks[0]!,
-      primitives: [kneelBody, ...handParts],
-    },
-  );
+  const trajectory: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: { ...base, contacts },
+    clock,
+    contact: marks[0]!,
+    primitives: [kneelBody, ...handParts],
+  });
   const physics = humanPhysicsDeclared(context.params, window);
   const events = display.events();
   function withHold(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {

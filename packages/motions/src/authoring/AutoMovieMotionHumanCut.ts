@@ -3,12 +3,13 @@ import type {
   IAutoMovieMotionHumanCut,
   IAutoMovieMotionHumanInterruptRow,
 } from "@automovie/interface";
-import {
-  readHumanCutBlendSeconds,
-} from "../internal/action-cuts/readHumanCutBlendSeconds";
+
 import { prepareHumanCutRow } from "../internal/action-cuts/prepareHumanCutRow";
 import { prepareHumanCutTable } from "../internal/action-cuts/prepareHumanCutTable";
 import { prepareHumanPhaseCut } from "../internal/action-cuts/prepareHumanPhaseCut";
+import {
+  readHumanCutBlendSeconds,
+} from "../internal/action-cuts/readHumanCutBlendSeconds";
 
 /**
  * Declares where a law's action may be cut into another: the legal window in

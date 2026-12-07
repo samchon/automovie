@@ -1,10 +1,11 @@
-import { solveQuadraticKernel } from "./solveQuadraticKernel";
-import { assembleQuadraticProgram } from "./assembleQuadraticProgram";
-import { measureQuadraticProgramResult } from "./measureQuadraticProgramResult";
 import {
   type IAutoMovieSolveQuadraticKernel,
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
+
+import { assembleQuadraticProgram } from "./assembleQuadraticProgram";
+import { measureQuadraticProgramResult } from "./measureQuadraticProgramResult";
+import { solveQuadraticKernel } from "./solveQuadraticKernel";
 
 /**
  * Solve a nonempty positive-semidefinite diagonal quadratic program.
@@ -19,8 +20,6 @@ export function solveQuadraticProgram(
   input: IAutoMovieSolveQuadraticProgram.IInput,
 ): IAutoMovieSolveQuadraticProgram.IResult {
   const result: IAutoMovieSolveQuadraticKernel.IResult =
-    solveQuadraticKernel(
-      assembleQuadraticProgram(input),
-    );
+    solveQuadraticKernel(assembleQuadraticProgram(input));
   return measureQuadraticProgramResult(input, result);
 }

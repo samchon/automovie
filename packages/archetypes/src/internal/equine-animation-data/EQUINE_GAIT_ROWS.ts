@@ -1,4 +1,5 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
+
 import type { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
 
 /**

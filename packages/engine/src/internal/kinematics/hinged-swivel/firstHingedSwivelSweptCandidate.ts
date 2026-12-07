@@ -1,6 +1,6 @@
+import { HINGED_SWIVEL_SWEEP_STEP } from "./HINGED_SWIVEL_SWEEP_STEP";
 import type { IHingedSwivelSweptBranch } from "./IHingedSwivelSweptBranch";
 import type { IHingedSwivelSweptFirstResult } from "./IHingedSwivelSweptFirstResult";
-import { HINGED_SWIVEL_SWEEP_STEP } from "./HINGED_SWIVEL_SWEEP_STEP";
 
 /**
  * The first candidate the sweep scores, in branch and step order: the first

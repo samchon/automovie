@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { valued } from "./valued";
 import { basis } from "./basis";
+import { valued } from "./valued";
 
 /**
  * Read one default for this performer and occurrence: the number to use and

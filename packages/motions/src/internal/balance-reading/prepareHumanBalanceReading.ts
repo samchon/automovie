@@ -4,15 +4,16 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
+import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
+import { bearing } from "./bearing";
 import { humanBalanceReadingProjected } from "./humanBalanceReadingProjected";
 import { prepareHumanBalanceReadingHeading } from "./prepareHumanBalanceReadingHeading";
 import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
-import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
-import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
-import { bearing } from "./bearing";
 
 /**
  * A posture's balance, read on one solve of it.

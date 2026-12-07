@@ -27,9 +27,7 @@ export function prepareRead(
   const fromRotations: (
     upper: IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
-  ) => IAutoMovieChainBone = prepareFromRotations(
-    source.prepared,
-  );
+  ) => IAutoMovieChainBone = prepareFromRotations(source.prepared);
   return (joints: readonly IAutoMovieJointPose[]): IReading => {
     let upperArticulation: IAutoMovieQuaternion | undefined;
     let lowerArticulation: IAutoMovieQuaternion | undefined;

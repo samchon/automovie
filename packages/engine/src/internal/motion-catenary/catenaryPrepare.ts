@@ -1,12 +1,16 @@
-import type { IAutoMovieMotionCatenary, IAutoMovieMotionPreparationSuccess, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCatenary,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionCatenary } from "../../motion/AutoMovieEngineMotionCatenary";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-
-import type { AutoMovieEngineMotionCatenary } from "../../motion/AutoMovieEngineMotionCatenary";
-import { prepareTaut } from "./prepareTaut";
 import { prepareDoubled } from "./prepareDoubled";
 import { prepareSlack } from "./prepareSlack";
+import { prepareTaut } from "./prepareTaut";
 
 /**
  * Prepare a line between fixed endpoints.

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { solveHumanHoldArrival } from "../../human-contact-windows/solveHumanHoldArrival";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 

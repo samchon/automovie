@@ -14,38 +14,38 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TIP_PROBE } from "../../internal/arm-contact/surface/HUMAN_ARM_TIP_PROBE";
+import { prepareDecodeHumanArm } from "../arm-placement/prepareDecodeHumanArm";
+import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
+import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
+import { preparePlaceHumanArmGeometry } from "../arm-placement/preparePlaceHumanArmGeometry";
+import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
+import { prepareSolveHumanArmShoulder } from "../arm-placement/prepareSolveHumanArmShoulder";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
-import { prepareDecodeHumanArm } from "../arm-placement/prepareDecodeHumanArm";
-import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
-import {
-  prepareHumanArmTrajectoryDistal,
-} from "./prepareHumanArmTrajectoryDistal";
 import {
   prepareHumanContactFreedomHeld,
 } from "../contact-freedom/prepareHumanContactFreedomHeld";
 import {
   prepareHumanContactFreedomPoint,
 } from "../contact-freedom/prepareHumanContactFreedomPoint";
-import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
-import { preparePlaceHumanArmGeometry } from "../arm-placement/preparePlaceHumanArmGeometry";
-import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
-import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
-import { prepareSolveHumanArmShoulder } from "../arm-placement/prepareSolveHumanArmShoulder";
-import type { IHumanArmSwivelChain } from "./kinematics/IHumanArmSwivelChain";
-import { prepareHumanArmSwivelChain } from "./kinematics/prepareHumanArmSwivelChain";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "./human-arm-trajectory-model/prepareRanged";
 import { prepareStepLimit } from "./human-arm-trajectory-model/prepareStepLimit";
-import { preparePad as humanArmTrajectoryPairsPreparePad } from "./human-arm-trajectory-pairs/preparePad";
-import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "./human-arm-trajectory-pairs/prepareDeepest";
 import { prepareEmbedded } from "./human-arm-trajectory-overlap/prepareEmbedded";
-import { prepareLinks as humanArmTrajectorySweepPrepareLinks } from "./human-arm-trajectory-sweep/prepareLinks";
 import { angle as humanArmTrajectoryPairsAngle } from "./human-arm-trajectory-pairs/angle";
+import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "./human-arm-trajectory-pairs/prepareDeepest";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "./human-arm-trajectory-pairs/preparePad";
+import { prepareLinks as humanArmTrajectorySweepPrepareLinks } from "./human-arm-trajectory-sweep/prepareLinks";
+import type { IHumanArmSwivelChain } from "./kinematics/IHumanArmSwivelChain";
+import { prepareHumanArmSwivelChain } from "./kinematics/prepareHumanArmSwivelChain";
+import {
+  prepareHumanArmTrajectoryDistal,
+} from "./prepareHumanArmTrajectoryDistal";
+import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
 
 /**
  * Step a hand contact along a world-space site. Keeping the distal angles fixed

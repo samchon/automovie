@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { EquineFootworkLimbGoal } from "../equine-footing/EquineFootworkLimbGoal";
 import type { IEquineTuckFores } from "../equine-footing/IEquineTuckFores";

@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
-import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 
 /**
  * Furnish a room by relations: pieces against walls, after one another along a

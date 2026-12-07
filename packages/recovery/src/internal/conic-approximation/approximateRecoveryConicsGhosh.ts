@@ -4,6 +4,7 @@ import type {
   IAutoMoviePlanarCurveSource,
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
+
 import { balanceRecoveryGhoshApproximation } from "./balanceRecoveryGhoshApproximation";
 import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";
 import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshApproximation";
@@ -62,10 +63,7 @@ export function approximateRecoveryConicsGhosh(
     b: number;
     depth: number;
   }
-  const errors: string[] = validateRecoveryConicApproximation(
-    curve,
-    options,
-  );
+  const errors: string[] = validateRecoveryConicApproximation(curve, options);
   const diagnostics: Set<string> = new Set(errors);
   let arcs:
     | [IAutoMovieRegisteredConicArc, ...IAutoMovieRegisteredConicArc[]]
@@ -142,10 +140,7 @@ export function approximateRecoveryConicsGhosh(
       const jerk: Readonly<AutoMovieVector2Tuple> = point(t, 3, side);
       const fourth: Readonly<AutoMovieVector2Tuple> = point(t, 4, side);
       if (Math.hypot(...v) === 0) return "Nonregular source jet.";
-      const determinant: number = crossRecoveryConicDirections(
-        v,
-        acceleration,
-      );
+      const determinant: number = crossRecoveryConicDirections(v, acceleration);
       const determinantScale: number =
         Math.hypot(...v) * Math.hypot(...acceleration);
       if ((i === 0 || i === 8) && zeroCurvature(t, v, acceleration, jerk)) {
@@ -163,10 +158,7 @@ export function approximateRecoveryConicsGhosh(
 
       // phi=det(alpha',alpha'')^(1/3); differentiate phi analytically.
       // Combining proposition 2.3 avoids subtraction of two phi derivatives.
-      const first: number = crossRecoveryConicDirections(
-        v,
-        jerk,
-      );
+      const first: number = crossRecoveryConicDirections(v, jerk);
       const second: number = crossRecoveryConicDirections(acceleration, jerk) + crossRecoveryConicDirections(v, fourth);
       const phi: number = Math.cbrt(determinant);
       const positiveTerm: number =
@@ -260,10 +252,7 @@ export function approximateRecoveryConicsGhosh(
     const q: Readonly<AutoMovieVector2Tuple> = point(b);
     const v: Readonly<AutoMovieVector2Tuple> = point(a, 1, "right");
     const z: Readonly<AutoMovieVector2Tuple> = point(b, 1, "left");
-    const determinant: number = crossRecoveryConicDirections(
-      v,
-      z,
-    );
+    const determinant: number = crossRecoveryConicDirections(v, z);
     if (Math.abs(determinant) <= roundoff * Math.hypot(...v) * Math.hypot(...z))
       return undefined;
     const factor: number = crossRecoveryConicDirections(subtract(q, p), z) / determinant;
@@ -283,10 +272,7 @@ export function approximateRecoveryConicsGhosh(
      * Affine barycentric coordinates are linear, including along a normal.
      */
     function coordinates(sample: Sample): Coordinate {
-      const delta: Readonly<AutoMovieVector2Tuple> = subtract(
-        sample.point,
-        p,
-      );
+      const delta: Readonly<AutoMovieVector2Tuple> = subtract(sample.point, p);
       const l1: number = crossRecoveryConicDirections(delta, y) / area;
       const l2: number = crossRecoveryConicDirections(x, delta) / area;
       const n1: number = crossRecoveryConicDirections(sample.normal, y) / area;
@@ -311,22 +297,9 @@ export function approximateRecoveryConicsGhosh(
     // Q=(A,B,E), Q'(0)=2w(B-A), so kappa(0)=|det(B-A,E-A)| /
     // (2w²|B-A|³). Matching each source endpoint curvature gives the exact
     // boundary weights of C_u, without truncating its interior contact range.
-    const accelerationA: Readonly<AutoMovieVector2Tuple> = point(
-      a,
-      2,
-      "right",
-    );
-    const accelerationB: Readonly<AutoMovieVector2Tuple> = point(
-      b,
-      2,
-      "left",
-    );
-    const ka: number = zeroCurvature(
-      a,
-      v,
-      accelerationA,
-      point(a, 3, "right"),
-    )
+    const accelerationA: Readonly<AutoMovieVector2Tuple> = point(a, 2, "right");
+    const accelerationB: Readonly<AutoMovieVector2Tuple> = point(b, 2, "left");
+    const ka: number = zeroCurvature(a, v, accelerationA, point(a, 3, "right"))
       ? 0
       : Math.abs(crossRecoveryConicDirections(v, accelerationA)) / Math.hypot(...v) ** 3;
     const kb: number = zeroCurvature(b, z, accelerationB, point(b, 3, "left"))
@@ -382,10 +355,7 @@ export function approximateRecoveryConicsGhosh(
       const d: number | undefined =
         coordinate === undefined
           ? undefined
-          : displaceRecoveryGhoshApproximation(
-              coordinate,
-              rho,
-            );
+          : displaceRecoveryGhoshApproximation(coordinate, rho);
       if (d === undefined) return undefined;
       maximum = Math.max(maximum, Math.abs(d));
     }

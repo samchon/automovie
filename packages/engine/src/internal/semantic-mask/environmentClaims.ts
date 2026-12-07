@@ -1,7 +1,13 @@
-import { IAutoMovieBuildingUnit, IAutoMovieBuiltBoundary, IAutoMovieBuiltEnvironment, IAutoMovieBuiltOpening } from "@automovie/interface";
-import { buildingOwner } from "./buildingOwner";
-import type { IClaim } from "./IClaim";
+import {
+  IAutoMovieBuildingUnit,
+  IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltOpening,
+} from "@automovie/interface";
+
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { IClaim } from "./IClaim";
+import { buildingOwner } from "./buildingOwner";
 
 /*
  * Claims for one built environment's buildings, spaces, and drawables.

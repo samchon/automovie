@@ -1,5 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanSupportCarry } from "@automovie/interface";
+
 import type { FootCarry } from "./FootCarry";
 import type { IBorne } from "./IBorne";
 import { prepareFootSwing } from "./prepareFootSwing";

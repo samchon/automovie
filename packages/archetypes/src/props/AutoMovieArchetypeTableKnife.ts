@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { HandToolDrawModel } from "../internal/hand-tool-geometry/HandToolDrawModel";
-
 import { createTableKnifeArchetype } from "../internal/hand-tool-geometry/createTableKnifeArchetype";
 
 /**

@@ -1,22 +1,37 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanReach, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { IHumanGripChoiceChosen } from "../../internal/grasp/IHumanGripChoiceChosen";
 import { motionHumanGripChoice } from "../../internal/grasp/motionHumanGripChoice";
-import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import type { IHumanTravelLeafHoldsProps } from "./IHumanTravelLeafHoldsProps";
-import { HUMAN_TRAVEL_LEAF_HOLDS_HOLD } from "./HUMAN_TRAVEL_LEAF_HOLDS_HOLD";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
+import { HUMAN_TRAVEL_LEAF_HOLDS_HOLD } from "./HUMAN_TRAVEL_LEAF_HOLDS_HOLD";
 import type { IHumanTravelLeafHoldsLostFit as IFit } from "./IHumanTravelLeafHoldsLostFit";
 import type { IHumanTravelLeafHoldsLostFittedKnot as IFittedKnot } from "./IHumanTravelLeafHoldsLostFittedKnot";
 import type { IHumanTravelLeafHoldsLostMiss as IMiss } from "./IHumanTravelLeafHoldsLostMiss";
 import type { IHumanTravelLeafHoldsLostPeak as IPeak } from "./IHumanTravelLeafHoldsLostPeak";
-import { humanTravelLeafHoldsLostShoulder as prepareShoulder } from "./humanTravelLeafHoldsLostShoulder";
+import type { IHumanTravelLeafHoldsProps } from "./IHumanTravelLeafHoldsProps";
 import { humanTravelLeafHoldsLostAngle as angle } from "./humanTravelLeafHoldsLostAngle";
+import { humanTravelLeafHoldsLostShoulder as prepareShoulder } from "./humanTravelLeafHoldsLostShoulder";
 
 /**
  * A second at which standing loses the handle, the earliest knot or refined

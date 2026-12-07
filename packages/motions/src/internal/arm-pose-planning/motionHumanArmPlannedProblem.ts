@@ -10,18 +10,19 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
+
+import { prepareHumanArmObservationSite } from "../arm-observation/prepareHumanArmObservationSite";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
+import type { IArm as IHumanArmTrajectoryArm } from "../arm-trajectory/human-arm-trajectory/IArm";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
+import { humanArmRideGripped } from "../arm-trajectory/humanArmRideGripped";
+import { prepareHumanArmRideRiding } from "../arm-trajectory/prepareHumanArmRideRiding";
 import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
 import type { IHumanArmPlannedProblemScope } from "./IHumanArmPlannedProblemScope";
-import { humanArmRideGripped } from "../arm-trajectory/humanArmRideGripped";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanArmObservationSite } from "../arm-observation/prepareHumanArmObservationSite";
-import { prepareHumanArmRideRiding } from "../arm-trajectory/prepareHumanArmRideRiding";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
-import type { IArm as IHumanArmTrajectoryArm } from "../arm-trajectory/human-arm-trajectory/IArm";
+import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
 
 /**
  * The trajectory problem of an arms' plan

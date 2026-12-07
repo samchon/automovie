@@ -1,7 +1,17 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieResolvedBones, IAutoMovieMotionHumanColliders } from "@automovie/interface";
-import { prepareTouchRest } from "./prepareTouchRest";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
-import { AutoMovieEngineBoneIndex, AutoMovieEnginePhysics } from "@automovie/engine";
+import { prepareTouchRest } from "./prepareTouchRest";
 
 /**
  * Place the partner's audited segments and partition them for a resting hand.

@@ -27,10 +27,10 @@ import {
   AutoMovieMotionHumanTerrain,
 } from "@automovie/motions";
 
-import { rest } from "../../../../packages/motions/src/internal/rest-placement/rest";
-import { motionHumanLawSweep } from "../motions/motionHumanLawSweep";
-import { popliteal as seatedPopliteal } from "../../../../packages/motions/src/internal/seated-placement/seated/popliteal";
 import { template as riseTemplate } from "../../../../packages/motions/src/internal/floor-support/recovery/rise/template";
+import { rest } from "../../../../packages/motions/src/internal/rest-placement/rest";
+import { popliteal as seatedPopliteal } from "../../../../packages/motions/src/internal/seated-placement/seated/popliteal";
+import { motionHumanLawSweep } from "../motions/motionHumanLawSweep";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 

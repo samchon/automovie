@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { preparePinnedMany } from "./preparePinnedMany";
 
 /**

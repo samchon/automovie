@@ -1,13 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ZERO } from "../../reference-frames/ZERO";
 import type { IOverheadSweep } from "./IOverheadSweep";
 import { clearsOverheadSweep } from "./clearsOverheadSweep";
-import { ZERO } from "../../reference-frames/ZERO";
 
 /** Certify the origin and short rotation arc used by two custody stop keys. */
 export function clearsOverheadOriginSpan(

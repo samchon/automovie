@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalRootDemand } from "../../physics/AutoMovieEnginePhysicalRootDemand";
 import type { AutoMovieEnginePhysicalStanceBalance } from "../../physics/AutoMovieEnginePhysicalStanceBalance";
-import { add, scale } from "../vectors/vector3";
 import { preparePhysicalStanceBalanceIntegrate } from "../physical-stance/preparePhysicalStanceBalanceIntegrate";
+import { add, scale } from "../vectors/vector3";
 
 /** Prepare the centre-of-pressure integral after a root demand step. */
 export function preparePhysicalRootDemandIntegrate(

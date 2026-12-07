@@ -16,19 +16,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
+import { placeStuntFallAt } from "../human-reaction/fall/stunt-fall-pose/placeStuntFallAt";
+import {
+  prepareStuntFallBlend,
+} from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallBlend";
 import {
   prepareStuntFallOffset,
 } from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallOffset";
 import {
   prepareStuntFallRest,
 } from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallRest";
-import { placeStuntFallAt } from "../human-reaction/fall/stunt-fall-pose/placeStuntFallAt";
-import {
-  prepareStuntFallBlend,
-} from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallBlend";
 import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 
 /**
@@ -181,9 +181,7 @@ export function edgeRescueFaller(
       ? undefined
       : prepareStuntFallBlend(landed, lying);
   const climb: ReturnType<typeof prepareStuntFallBlend> | undefined =
-    climbed === undefined
-      ? undefined
-      : prepareStuntFallBlend(climbed, kneeled);
+    climbed === undefined ? undefined : prepareStuntFallBlend(climbed, kneeled);
   const rise: ((u: number) => IAutoMovieVector3) | undefined =
     climbed === undefined || waypoint === undefined
       ? undefined

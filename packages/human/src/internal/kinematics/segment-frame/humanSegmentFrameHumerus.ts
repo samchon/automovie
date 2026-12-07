@@ -1,5 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 import { humanSegmentFrameMid } from "./humanSegmentFrameMid";
 import { humanSegmentFramePerpendicular } from "./humanSegmentFramePerpendicular";
@@ -15,9 +18,14 @@ export function humanSegmentFrameHumerus(
   el: AutoMovieVector3Tuple,
   em: AutoMovieVector3Tuple,
 ): IAutoMovieHumanSegmentFrame {
-  const Y: AutoMovieVector3Tuple = humanSegmentFrameUnit(AutoMovieEngineSolidVector.sub(gh, humanSegmentFrameMid(el, em)));
+  const Y: AutoMovieVector3Tuple = humanSegmentFrameUnit(
+    AutoMovieEngineSolidVector.sub(gh, humanSegmentFrameMid(el, em)),
+  );
   const X: AutoMovieVector3Tuple = humanSegmentFramePerpendicular(
-    AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.sub(el, gh), AutoMovieEngineSolidVector.sub(em, gh)),
+    AutoMovieEngineSolidVector.cross(
+      AutoMovieEngineSolidVector.sub(el, gh),
+      AutoMovieEngineSolidVector.sub(em, gh),
+    ),
     Y,
   );
   return { origin: gh, axes: [X, Y, AutoMovieEngineSolidVector.cross(X, Y)] };

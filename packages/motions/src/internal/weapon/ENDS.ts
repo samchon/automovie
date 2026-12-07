@@ -1,4 +1,7 @@
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanStrikingRecord } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanStrikingRecord,
+} from "@automovie/interface";
 
 /**
  * Each limb's end joint, as a strike record names it.

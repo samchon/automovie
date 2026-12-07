@@ -1,4 +1,7 @@
-import type { IAutoMovieMotion, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotion,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 /** One skeletal motion with its prepared root-transform reader. */
 export interface IMotionReading {

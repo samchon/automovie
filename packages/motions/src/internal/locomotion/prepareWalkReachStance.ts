@@ -13,19 +13,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { prepareHumanFootAnkle } from "../foot-support/prepareHumanFootAnkle";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
 import { prepareHumanFootSole } from "../foot-support/prepareHumanFootSole";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { WALK_FOOT_STANCE_STRIKE } from "../walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import type { IWalkReachStance } from "./IWalkReachStance";
 import type { IWalkReachStanceEnd } from "./IWalkReachStanceEnd";
 import type { IWalkReachStanceHandover } from "./IWalkReachStanceHandover";
-import { prepareWalkReachStanceEnd } from "./prepareWalkReachStanceEnd";
-import { WALK_FOOT_STANCE_STRIKE } from "../walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 import { WALK_LEG_PLANTAR } from "./WALK_LEG_PLANTAR";
 import { WALK_REACH_STANCE_EASE } from "./WALK_REACH_STANCE_EASE";
@@ -38,6 +37,7 @@ import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
 import { prepareWalkLegRise } from "./prepareWalkLegRise";
 import { prepareWalkLegTrailing } from "./prepareWalkLegTrailing";
+import { prepareWalkReachStanceEnd } from "./prepareWalkReachStanceEnd";
 
 /**
  * Prepare a scheduled stance while its hip varies in the root's height solve:
@@ -64,8 +64,16 @@ export function prepareWalkReachStance(
   rocker: number,
   dorsal?: number,
 ) => (hip: IAutoMovieVector3, solved?: number) => IWalkReachStance {
-  const heel: IWalkReachStanceEnd = prepareWalkReachStanceEnd(body, side, "heel");
-  const ballEnd: IWalkReachStanceEnd = prepareWalkReachStanceEnd(body, side, "mtp");
+  const heel: IWalkReachStanceEnd = prepareWalkReachStanceEnd(
+    body,
+    side,
+    "heel",
+  );
+  const ballEnd: IWalkReachStanceEnd = prepareWalkReachStanceEnd(
+    body,
+    side,
+    "mtp",
+  );
   const toe: ReturnType<typeof prepareHumanFootPoint> = prepareHumanFootPoint(
     body,
     side,

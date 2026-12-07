@@ -1,29 +1,35 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import type { IPrepared as IStepOverPrepared } from "../../body-kinematics/step-over/IPrepared";
+import type { ITrackSource as IStepOverTrackSource } from "../../body-kinematics/step-over/ITrackSource";
+import { SIDES as PREPARE_STEP_OVER_SIDES } from "../../reference-frames/SIDES";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
 import { placeHumanKeys } from "../placeHumanKeys";
 import { prepareHumanJointTrack } from "../prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../prepareHumanLimbTrack";
 import { prepareHumanRootTrack } from "../prepareHumanRootTrack";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-
-import type { IPrepared as IStepOverPrepared } from "../../body-kinematics/step-over/IPrepared";
-import type { ITrackSource as IStepOverTrackSource } from "../../body-kinematics/step-over/ITrackSource";
 import type { ICachedPosture as IPrepareStepOverCachedPosture } from "./ICachedPosture";
-import type { ITrackFit as IPrepareStepOverTrackFit } from "./ITrackFit";
 import type { IFitError as IPrepareStepOverFitError } from "./IFitError";
 import type { IKey as IPrepareStepOverKey } from "./IKey";
-import { keyPostures as prepareStepOverKeyPostures } from "./keyPostures";
-import { prepareVector as prepareStepOverPrepareVector } from "./prepareVector";
-import { prepareFootRead } from "./prepareFootRead";
-import { positionError as prepareStepOverPositionError } from "./positionError";
-import { vectorKeys as prepareStepOverVectorKeys } from "./vectorKeys";
-import { rotationKeys as prepareStepOverRotationKeys } from "./rotationKeys";
+import type { ITrackFit as IPrepareStepOverTrackFit } from "./ITrackFit";
 import { JOINTS as PREPARE_STEP_OVER_JOINTS } from "./JOINTS";
 import { angles as prepareStepOverAngles } from "./angles";
-import { SIDES as PREPARE_STEP_OVER_SIDES } from "../../reference-frames/SIDES";
 import { goal as prepareStepOverGoal } from "./goal";
+import { keyPostures as prepareStepOverKeyPostures } from "./keyPostures";
+import { positionError as prepareStepOverPositionError } from "./positionError";
+import { prepareFootRead } from "./prepareFootRead";
+import { prepareVector as prepareStepOverPrepareVector } from "./prepareVector";
+import { rotationKeys as prepareStepOverRotationKeys } from "./rotationKeys";
+import { vectorKeys as prepareStepOverVectorKeys } from "./vectorKeys";
 
 /**
  * Fit the legacy clearance corrections before playback. The fitted curves
@@ -41,7 +47,9 @@ export function prepareTracks(
   const postures: Map<number, IPrepareStepOverCachedPosture> = new Map();
   function read(time: number): IAutoMovieMotionHumanPosture {
     const revision: number = source.revision(time);
-    const previous: IPrepareStepOverCachedPosture | undefined = postures.get(time);
+    const previous: IPrepareStepOverCachedPosture | undefined = postures.get(
+      time,
+    );
     if (previous !== undefined && previous.revision === revision)
       return previous.posture;
     const posture: IAutoMovieMotionHumanPosture = source.read(time);
@@ -101,9 +109,9 @@ export function prepareTracks(
         throw error;
       const terms: IPrepareStepOverFitError[] = [];
       latest(error.value, terms);
-      const worst: IPrepareStepOverFitError = terms.reduce((a, b) => (b.ratio > a.ratio
-        ? b
-        : a));
+      const worst: IPrepareStepOverFitError = terms.reduce(
+        (a, b) => (b.ratio > a.ratio ? b : a),
+      );
       const toeTimes: readonly number[] | undefined = worst.toeSide === undefined
         ? undefined
         : source.stabilizeToes(worst.toeSide);
@@ -117,7 +125,10 @@ export function prepareTracks(
       });
     }
   }
-  const keys: readonly IPrepareStepOverKey[] = prepareStepOverKeyPostures(read, times);
+  const keys: readonly IPrepareStepOverKey[] = prepareStepOverKeyPostures(
+    read,
+    times,
+  );
   const window: { start: number; end: number } = { start: 0, end: plan.end };
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(

@@ -1,5 +1,8 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The lowest joint's height by the seconds flown.

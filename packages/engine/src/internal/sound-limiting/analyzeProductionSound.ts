@@ -42,9 +42,7 @@ export function analyzeProductionSound(
   }
   let measured: typeof measuredMaster = measuredMaster;
   if (measured === undefined) {
-    const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(
-      2,
-    );
+    const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(2);
     meter.push(pcm);
     measured = meter.measure();
   }

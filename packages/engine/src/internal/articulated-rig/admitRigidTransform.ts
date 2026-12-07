@@ -2,6 +2,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
 import { normalize } from "../rotation/quaternion";
 
 /**

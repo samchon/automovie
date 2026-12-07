@@ -1,4 +1,8 @@
-import type { IAutoMovieProjectile, IAutoMovieMotionHumanThrowObjectLaunch, IAutoMovieMotionPropLaunch } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanThrowObjectLaunch,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieProjectile,
+} from "@automovie/interface";
 
 /**
  * The launch a throw publishes for its prop (`IHumanActionPlan.launches`),

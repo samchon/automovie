@@ -1,26 +1,46 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3, AutoMovieEngineQuaternion, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieResolveBalanceOutcome, AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieQuaternion, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionEvent } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveBalanceOutcome,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanBalanceReadingPlaced } from "../balance-reading/IHumanBalanceReadingPlaced";
-import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanBalanceReadingPlacement } from "../balance-reading/prepareHumanBalanceReadingPlacement";
+import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import { walkLongestStep } from "../locomotion/walkLongestStep";
 import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { ZERO } from "../reference-frames/ZERO";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-
-import type { ICaptureStood } from "./ICaptureStood";
-import type { ICaptureStep } from "./ICaptureStep";
-import type { ICaptureSwing } from "./ICaptureSwing";
 import type { ICaptureFoot } from "./ICaptureFoot";
+import type { ICaptureStep } from "./ICaptureStep";
+import type { ICaptureStood } from "./ICaptureStood";
+import type { ICaptureSwing } from "./ICaptureSwing";
 
 /**
  * Catches a push with capture steps: when the impulse carries the

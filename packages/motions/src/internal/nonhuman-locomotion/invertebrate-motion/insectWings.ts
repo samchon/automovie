@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionWing } from "@automovie/engine";
+
 import type { AutoMovieMotionInvertebrate } from "../../../legged/AutoMovieMotionInvertebrate";
 
 /**

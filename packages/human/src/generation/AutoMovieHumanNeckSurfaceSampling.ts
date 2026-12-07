@@ -38,7 +38,13 @@ export namespace AutoMovieHumanNeckSurfaceSampling {
     phases: readonly number[],
     scale: number,
   ): IAutoMovieHumanNeckSurface.ISection {
-    return humanNeckSurfaceSamplingSection(chain, station, requestedHeight, phases, scale);
+    return humanNeckSurfaceSamplingSection(
+      chain,
+      station,
+      requestedHeight,
+      phases,
+      scale,
+    );
   }
 
   /**

@@ -15,12 +15,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { ORIGIN } from "../../internal/reference-frames/ORIGIN";
 import { AutoMovieMotionHumanThrowing } from "../../sport/AutoMovieMotionHumanThrowing";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
-import { ORIGIN } from "../../internal/reference-frames/ORIGIN";
 
 const RADIUS: number = 0.085;
 const BALL: IAutoMovieMotionHumanProp = {

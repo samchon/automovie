@@ -103,7 +103,10 @@ export function admitConstruction(root: IAutoMovieConstructionNode): void {
             );
         return {
           views: admitConstructionUnion(host.views, part.views),
-          faces: admitConstructionUnion(admitConstructionUnion(host.faces, part.faces), new Set([name])),
+          faces: admitConstructionUnion(
+            admitConstructionUnion(host.faces, part.faces),
+            new Set([name]),
+          ),
         };
       }
       case "continue": {
@@ -351,7 +354,10 @@ export function admitConstruction(root: IAutoMovieConstructionNode): void {
         seen.add(node.band);
         return {
           views: admitConstructionUnion(host.views, part.views),
-          faces: admitConstructionUnion(admitConstructionUnion(host.faces, part.faces), new Set([node.band])),
+          faces: admitConstructionUnion(
+            admitConstructionUnion(host.faces, part.faces),
+            new Set([node.band]),
+          ),
         };
       }
       case "trim": {

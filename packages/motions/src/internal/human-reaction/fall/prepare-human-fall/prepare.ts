@@ -1,16 +1,25 @@
-import { AutoMovieEngineAir, AutoMovieEngineVector3, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanFrame } from "../../../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IHumanFallPath } from "./IHumanFallPath";
-import type { IState } from "./IState";
+import { AutoMovieMotionHumanFrame } from "../../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { ZERO } from "../../../reference-frames/ZERO";
 import type { IDescent } from "./IDescent";
-import { prepareDescent } from "./prepareDescent";
+import type { IHumanFallPath } from "./IHumanFallPath";
+import type { IState } from "./IState";
 import { crossingLimit } from "./crossingLimit";
-import { prepareVertical } from "./prepareVertical";
+import { prepareDescent } from "./prepareDescent";
 import { prepareDragInterval } from "./prepareDragInterval";
+import { prepareVertical } from "./prepareVertical";
 
 /** Bind the air, exit and landing geometry, then prepare each drag interval. */
 export function prepare(

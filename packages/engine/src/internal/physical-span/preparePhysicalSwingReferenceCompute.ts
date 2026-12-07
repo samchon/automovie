@@ -4,7 +4,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalSwingReference } from "../../physics/AutoMovieEnginePhysicalSwingReference";
+import { preparePhysicalJointRelativeRotation } from "../physical-joint-targets/preparePhysicalJointRelativeRotation";
 import {
   inverse,
   multiply,
@@ -14,7 +16,6 @@ import {
 } from "../rotation/quaternion";
 import { add, subtract } from "../vectors/vector3";
 import type { IPhysicalSwingReferenceComputeLink } from "./IPhysicalSwingReferenceComputeLink";
-import { preparePhysicalJointRelativeRotation } from "../physical-joint-targets/preparePhysicalJointRelativeRotation";
 
 export function preparePhysicalSwingReferenceCompute(
   joints: readonly IAutoMoviePhysicalJoint[],
@@ -64,19 +65,10 @@ export function preparePhysicalSwingReferenceCompute(
         );
       const pivot: IAutoMovieVector3 = add(
         parent.position,
-        rotateVector(
-          parent.rotation,
-          link.parentFrame.position,
-        ),
+        rotateVector(parent.rotation, link.parentFrame.position),
       );
       out.push({
-        position: subtract(
-          pivot,
-          rotateVector(
-            rotation,
-            link.childPosition,
-          ),
-        ),
+        position: subtract(pivot, rotateVector(rotation, link.childPosition)),
         rotation,
       });
     }

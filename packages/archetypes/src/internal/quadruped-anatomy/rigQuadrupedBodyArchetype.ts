@@ -1,11 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { conformQuadrupedAttachments } from "../quadruped-equipment/conformQuadrupedAttachments";
 import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
 import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
 import { ofQuadrupedBarrel } from "./ofQuadrupedBarrel";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
 /** A quadruped's joints and landmarks at rest. */
 export function rigQuadrupedBodyArchetype(

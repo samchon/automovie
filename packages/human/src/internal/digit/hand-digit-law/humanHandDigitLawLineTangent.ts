@@ -1,5 +1,11 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandDigit } from "@automovie/interface";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandDigit,
+} from "@automovie/interface";
 
 import { humanHandDigitLawLinePoint } from "./humanHandDigitLawLinePoint";
 

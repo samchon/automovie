@@ -1,8 +1,20 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion, IAutoMovieSwingTwistBasis, IAutoMovieSwingTwistRange, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieSwingTwistBasis,
+  IAutoMovieSwingTwistRange,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareToRigAngle } from "../../joint-rom/prepareToRigAngle";
 import { prepareShortestArcFrom } from "../../rotation/prepareShortestArcFrom";
-import { multiply, normalize, prepareAxisAngle } from "../../rotation/quaternion";
+import {
+  multiply,
+  normalize,
+  prepareAxisAngle,
+} from "../../rotation/quaternion";
 import { prepareNearestAngleAlias } from "../../rotation/rotationOperations";
 import { clamp } from "../../scalar-arithmetic/scalarArithmetic/clamp";
 import { prepareReadSwingTwist } from "./prepareReadSwingTwist";
@@ -42,11 +54,7 @@ export function prepareProjectSwingTwist(
     reading: IAutoMovieSwingTwistRange.IReading = read(q),
   ): IAutoMovieQuaternion => {
     const turned: number = alias(reading.twist);
-    const twist: number = clamp(
-      turned,
-      interval.min,
-      interval.max,
-    );
+    const twist: number = clamp(turned, interval.min, interval.max);
     const limit: number = radius(reading.azimuth);
     if (reading.swing <= limit && twist === turned) return q;
     const swing: number = Math.min(reading.swing, limit);
@@ -54,8 +62,6 @@ export function prepareProjectSwingTwist(
       swing === reading.swing
         ? reading.direction
         : pointed(swing, reading.azimuth);
-    return normalize(
-      multiply(aim(direction), turn(rig(twist)!)),
-    );
+    return normalize(multiply(aim(direction), turn(rig(twist)!)));
   };
 }

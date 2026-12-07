@@ -12,12 +12,12 @@ import type {
 import { prepareFastenAction } from "../internal/fastening/prepareFastenAction";
 import { prepareHarpAction } from "../internal/instrument-performance/prepareHarpAction";
 import { prepareInstrumentPlayAction } from "../internal/instrument-performance/prepareInstrumentPlayAction";
-import { PUT_DOWN_CUTS } from "../internal/put-down/PUT_DOWN_CUTS";
-import { bindPutDownPlaying } from "../internal/put-down/bindPutDownPlaying";
-import { preparePutDownAction } from "../internal/put-down/preparePutDownAction";
 import { PICKUP_CUTS } from "../internal/pickup/PICKUP_CUTS";
 import { preparePickUpAction } from "../internal/pickup/preparePickUpAction";
 import { prepareTakeFromCarrierAction } from "../internal/pickup/prepareTakeFromCarrierAction";
+import { PUT_DOWN_CUTS } from "../internal/put-down/PUT_DOWN_CUTS";
+import { bindPutDownPlaying } from "../internal/put-down/bindPutDownPlaying";
+import { preparePutDownAction } from "../internal/put-down/preparePutDownAction";
 
 /** Handling action templates for grasps, placements, fasteners and instruments. */
 export namespace AutoMovieMotionHumanHandling {

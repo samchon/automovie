@@ -1,16 +1,16 @@
-import { buildTransferSolution } from "./buildTransferSolution";
+import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
 import type { IMotionTransferSolution } from "./IMotionTransferSolution";
 import type { MotionTransferControl } from "./MotionTransferControl";
 import type { MotionTransferLimits } from "./MotionTransferLimits";
+import { buildTransferSolution } from "./buildTransferSolution";
+import { MOTION_TRANSFER_ROOT_TOLERANCE } from "./roots/MOTION_TRANSFER_ROOT_TOLERANCE";
 import { deriveMonicMotionTransferPolynomial } from "./roots/deriveMonicMotionTransferPolynomial";
 import { deriveMotionTransferPolynomial } from "./roots/deriveMotionTransferPolynomial";
 import { evaluateMotionTransferPolynomial } from "./roots/evaluateMotionTransferPolynomial";
-import { MOTION_TRANSFER_ROOT_TOLERANCE } from "./roots/MOTION_TRANSFER_ROOT_TOLERANCE";
 import { refineBracketedMotionTransferRoot } from "./roots/refineBracketedMotionTransferRoot";
 import { solveMotionTransferCubic } from "./roots/solveMotionTransferCubic";
 import { solveMotionTransferQuartic } from "./roots/solveMotionTransferQuartic";
 import { squareMotionTransferValue } from "./squareMotionTransferValue";
-import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
 
 /** Solve the seven section durations at the selected common end time. */
 export function durationTransferProfile(
@@ -426,9 +426,7 @@ export function durationTransferProfile(
         jMax * (jMax * g1 * g1 + vd_vd * vd + 2 * af * g1 * vd) - 6 * af_p4 * jMax * vd + 36 * af_af * jMax_jMax * vd_vd +
         9 * a0_p4 * p1 + 3 * a0_a0 * ph2) / (144 * jMax_jMax * jMax_jMax * ph4);
 
-      const deriv: number[] = deriveMonicMotionTransferPolynomial(
-        polynom,
-      );
+      const deriv: number[] = deriveMonicMotionTransferPolynomial(polynom);
       const dderiv: number[] = deriveMotionTransferPolynomial(deriv);
 
       // Solve 4th order derivative analytically
@@ -487,10 +485,7 @@ export function durationTransferProfile(
           tz -= orig / evaluateMotionTransferPolynomial(dderiv, tz);
         }
 
-        const val_new: number = evaluateMotionTransferPolynomial(
-          polynom,
-          tz,
-        );
+        const val_new: number = evaluateMotionTransferPolynomial(polynom, tz);
         if (Math.abs(val_new) < 64 * Math.abs(evaluateMotionTransferPolynomial(dderiv, tz)) * MOTION_TRANSFER_ROOT_TOLERANCE) {
           if (checkRoot(tz)) {
             return true;
@@ -504,10 +499,7 @@ export function durationTransferProfile(
         }
         tz_current = tz;
       }
-      const val_max: number = evaluateMotionTransferPolynomial(
-        polynom,
-        tz_max,
-      );
+      const val_max: number = evaluateMotionTransferPolynomial(polynom, tz_max);
       if (evaluateMotionTransferPolynomial(polynom, tz_current) * val_max < 0) {
         if (checkRoot(
           refineBracketedMotionTransferRoot(polynom, tz_current, tz_max),
@@ -543,12 +535,8 @@ export function durationTransferProfile(
         jMax * (jMax * g1 * g1 - vd_vd * vd - 2 * af * g1 * vd) - 6 * af_p4 * jMax * vd - 36 * af_af * jMax_jMax * vd_vd +
         8 * a0_p3 * ph2 + 3 * a0_a0 * ph4) / (144 * jMax_jMax * jMax_jMax * jMax_jMax);
 
-      const deriv: number[] = deriveMonicMotionTransferPolynomial(
-        polynom,
-      );
-      const dderiv: number[] = deriveMonicMotionTransferPolynomial(
-        deriv,
-      );
+      const deriv: number[] = deriveMonicMotionTransferPolynomial(polynom);
+      const dderiv: number[] = deriveMonicMotionTransferPolynomial(deriv);
 
       let dd_tz_current = tz_min;
       const extremaIntervals: Array<readonly [number, number]> = [];
@@ -898,7 +886,9 @@ export function durationTransferProfile(
     jMax: number,
   ): boolean {
     if (Math.abs(v0) < Number.EPSILON && Math.abs(a0) < Number.EPSILON && Math.abs(af) < Number.EPSILON) {
-      const h1: number = Math.sqrt(tf_tf * vf_vf + squareMotionTransferValue(4 * pd - tf * vf));
+      const h1: number = Math.sqrt(
+        tf_tf * vf_vf + squareMotionTransferValue(4 * pd - tf * vf),
+      );
       const jf: number = 4 * (4 * pd - 2 * tf * vf + h1) / tf_p3;
 
       times[0] = tf / 4;

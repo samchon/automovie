@@ -1,9 +1,10 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
 
 /**

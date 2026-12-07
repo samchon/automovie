@@ -2,7 +2,6 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { HIGH_JUMP_BAR_SOURCE } from "../internal/track-apparatus/HIGH_JUMP_BAR_SOURCE";
 import { HIGH_JUMP_BOX_SOURCE } from "../internal/track-apparatus/HIGH_JUMP_BOX_SOURCE";
 import { HIGH_JUMP_RULES_SOURCE } from "../internal/track-apparatus/HIGH_JUMP_RULES_SOURCE";
@@ -145,21 +144,13 @@ export namespace AutoMovieArchetypeHighJump {
         "the height the competition sets, from a beginner's 1 m to the 2.45 m men's world record (World Athletics records); a setting, not a measurement",
         true,
       ),
-      length: AutoMovieArchetypeBand.metres(
-        3.98,
-        4.02,
-        HIGH_JUMP_RULES_SOURCE,
-      ),
+      length: AutoMovieArchetypeBand.metres(3.98, 4.02, HIGH_JUMP_RULES_SOURCE),
       diameter: AutoMovieArchetypeBand.metres(
         0.029,
         0.031,
         HIGH_JUMP_BAR_SOURCE,
       ),
-      span: AutoMovieArchetypeBand.metres(
-        4,
-        4.04,
-        HIGH_JUMP_RULES_SOURCE,
-      ),
+      span: AutoMovieArchetypeBand.metres(4, 4.04, HIGH_JUMP_RULES_SOURCE),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         20,
@@ -195,31 +186,11 @@ export namespace AutoMovieArchetypeHighJump {
         0.8,
         `${HIGH_JUMP_WA_SOURCE}, Figure (c) TR28: the standards from the zero line to 0.80 m beyond it`,
       ),
-      boxLength: AutoMovieArchetypeBand.metres(
-        1.08,
-        1.08,
-        HIGH_JUMP_BOX_SOURCE,
-      ),
-      boxFloor: AutoMovieArchetypeBand.metres(
-        1,
-        1,
-        HIGH_JUMP_BOX_SOURCE,
-      ),
-      boxDepth: AutoMovieArchetypeBand.metres(
-        0.2,
-        0.2,
-        HIGH_JUMP_BOX_SOURCE,
-      ),
-      boxWidth: AutoMovieArchetypeBand.metres(
-        0.6,
-        0.6,
-        HIGH_JUMP_BOX_SOURCE,
-      ),
-      boxEnd: AutoMovieArchetypeBand.metres(
-        0.15,
-        0.15,
-        HIGH_JUMP_BOX_SOURCE,
-      ),
+      boxLength: AutoMovieArchetypeBand.metres(1.08, 1.08, HIGH_JUMP_BOX_SOURCE),
+      boxFloor: AutoMovieArchetypeBand.metres(1, 1, HIGH_JUMP_BOX_SOURCE),
+      boxDepth: AutoMovieArchetypeBand.metres(0.2, 0.2, HIGH_JUMP_BOX_SOURCE),
+      boxWidth: AutoMovieArchetypeBand.metres(0.6, 0.6, HIGH_JUMP_BOX_SOURCE),
+      boxEnd: AutoMovieArchetypeBand.metres(0.15, 0.15, HIGH_JUMP_BOX_SOURCE),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         60,

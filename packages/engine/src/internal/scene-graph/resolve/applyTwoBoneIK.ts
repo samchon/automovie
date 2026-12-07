@@ -5,26 +5,27 @@ import {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { blendVector } from "../../animation-channels/blendVector";
-import { readWorld } from "./readWorld";
-import { recompose } from "./recompose";
-import { validateInfluence } from "./validateInfluence";
-import { shortestArcBetween } from "../../rotation/shortestArcBetween";
-import { position, decompose, compose } from "../../matrix/matrix4";
+import { compose, decompose, position } from "../../matrix/matrix4";
 import {
-  rotateVector,
+  multiply,
   prepareAxisAngle,
   prepareSlerp,
-  multiply,
+  rotateVector,
 } from "../../rotation/quaternion";
+import { shortestArcBetween } from "../../rotation/shortestArcBetween";
 import {
-  subtract,
+  add,
+  cross,
   length,
   normalize,
   scale,
-  cross,
-  add,
+  subtract,
 } from "../../vectors/vector3";
+import { readWorld } from "./readWorld";
+import { recompose } from "./recompose";
+import { validateInfluence } from "./validateInfluence";
 
 /**
  * Bend a root, mid and tip chain analytically so its tip reaches the goal.
@@ -54,14 +55,8 @@ export function applyTwoBoneIK(
     readWorld(world, d.goal, "two-bone IK goal"),
   );
 
-  const upper: IAutoMovieVector3 = subtract(
-    midP,
-    rootP,
-  );
-  const lower: IAutoMovieVector3 = subtract(
-    tipP,
-    midP,
-  );
+  const upper: IAutoMovieVector3 = subtract(midP, rootP);
+  const lower: IAutoMovieVector3 = subtract(tipP, midP);
   const l1: number = length(upper);
   const l2: number = length(lower);
   if (l1 <= 0)
@@ -73,10 +68,7 @@ export function applyTwoBoneIK(
       `world driver two-bone IK lower bone length must be > 0, but was ${l2}`,
     );
 
-  const toGoal: IAutoMovieVector3 = subtract(
-    goalP,
-    rootP,
-  );
+  const toGoal: IAutoMovieVector3 = subtract(goalP, rootP);
   const goalLen: number = length(toGoal);
   const reach: number = clamp(
     goalLen,
@@ -84,17 +76,13 @@ export function applyTwoBoneIK(
     l1 + l2 - 1e-5,
   );
   const dir: IAutoMovieVector3 =
-    goalLen < 1e-8
-      ? normalize(upper)
-      : scale(toGoal, 1 / goalLen);
+    goalLen < 1e-8 ? normalize(upper) : scale(toGoal, 1 / goalLen);
 
   // Bend plane: from the pole (when one is wired) else the limb's current bend.
   const poleRef: IAutoMovieVector3 =
     d.pole !== null && d.pole.node !== null
       ? subtract(
-          position(
-            readWorld(world, d.pole.node, "two-bone IK pole"),
-          ),
+          position(readWorld(world, d.pole.node, "two-bone IK pole")),
           rootP,
         )
       : upper;
@@ -117,27 +105,17 @@ export function applyTwoBoneIK(
   );
   const newMid: IAutoMovieVector3 = add(
     rootP,
-    scale(
-      rotateVector(bend, dir),
-      l1,
-    ),
+    scale(rotateVector(bend, dir), l1),
   );
-  const newTip: IAutoMovieVector3 = add(
-    rootP,
-    scale(dir, reach),
-  );
+  const newTip: IAutoMovieVector3 = add(rootP, scale(dir, reach));
 
   const rootDelta: IAutoMovieQuaternion = shortestArcBetween(
     normalize(upper),
-    normalize(
-      subtract(newMid, rootP),
-    ),
+    normalize(subtract(newMid, rootP)),
   );
   const midDelta: IAutoMovieQuaternion = shortestArcBetween(
     normalize(lower),
-    normalize(
-      subtract(newTip, newMid),
-    ),
+    normalize(subtract(newTip, newMid)),
   );
   const rootDec: IAutoMovieMatrix4.IDecomposeResult =
     decompose(rootM);
@@ -171,11 +149,7 @@ export function applyTwoBoneIK(
   );
   world.set(
     tipId,
-    compose(
-      blendVector(tipP, newTip, t),
-      tipDec.rotation,
-      tipDec.scale,
-    ),
+    compose(blendVector(tipP, newTip, t), tipDec.rotation, tipDec.scale),
   );
   recompose(tipId, world, localById, childrenById);
 }
@@ -195,7 +169,5 @@ function anyPerp(v: IAutoMovieVector3): IAutoMovieVector3 {
   });
   return length(c) > 1e-6
     ? normalize(c)
-    : normalize(
-        cross(v, { x: 1, y: 0, z: 0 }),
-      );
+    : normalize(cross(v, { x: 1, y: 0, z: 0 }));
 }

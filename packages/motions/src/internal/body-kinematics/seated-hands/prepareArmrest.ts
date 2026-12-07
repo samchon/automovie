@@ -1,10 +1,20 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieHumanLimbGoal, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 
 /**
  * The bearing wrist that puts the body's flat palm on an armrest, palm down

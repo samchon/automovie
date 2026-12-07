@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
@@ -7,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import type { ISeat } from "./ISeat";
-import { ROUNDING } from "./ROUNDING";
 import type { Place } from "./Place";
+import { ROUNDING } from "./ROUNDING";
 
 /**
  * The normal a flat face rests on at the region: the region's own turned onto

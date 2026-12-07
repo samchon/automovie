@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 export function noRigidSite(axis: string, target: IAutoMovieMotionFrameTargetSite): AutoMovieMotionHumanRefusal {

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanFootSource, IAutoMovieHumanSiteControls } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootSource,
+  IAutoMovieHumanSiteControls,
+} from "@automovie/interface";
 
 /**
  * Consume original local scalars and their anatomical frame directly. The

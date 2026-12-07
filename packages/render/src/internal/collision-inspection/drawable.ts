@@ -1,4 +1,5 @@
 import type { Matrix4 } from "three";
+
 import { isAffineMatrix } from "./isAffineMatrix";
 
 /**

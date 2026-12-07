@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import type { IWalkStepFootStep } from "../IWalkStepFootStep";
 import type { IFootprints } from "./IFootprints";

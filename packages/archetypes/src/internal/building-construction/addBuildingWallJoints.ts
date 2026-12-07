@@ -1,11 +1,14 @@
-import type { IAutoMovieProfilePoint, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieProfilePoint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { addBuildingElement } from "./addBuildingElement";
-import { buildingHorizontalPlate } from "./buildingHorizontalPlate";
-import { buildingRegionModel } from "./buildingRegionModel";
 import type { IBuildingAssembly } from "./IBuildingAssembly";
 import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
 import type { IBuildingWallJoints } from "./IBuildingWallJoints";
+import { addBuildingElement } from "./addBuildingElement";
+import { buildingHorizontalPlate } from "./buildingHorizontalPlate";
+import { buildingRegionModel } from "./buildingRegionModel";
 
 /**
  * Build each planned wall junction.

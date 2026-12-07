@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
+
 import type { ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
 import type { ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
 import type { ILeggedStancesProps } from "./ILeggedStancesProps";
@@ -46,8 +47,8 @@ export function planLeggedStances<Gait extends string, Effector extends string>(
   const halt: (t: number) => number = prepareLeggedStanceHalt(reading, during);
   const stances: IAutoMovieMotionLegged.IStance<Effector>[] = [];
   // Each stride's touchdown second per limb, for the pairs' cues; undefined where a foot did not land.
-  const landed: (number | undefined)[][] = strides.map((): (number | undefined)[] =>
-    limbs.map((): undefined => undefined),
+  const landed: (number | undefined)[][] = strides.map(
+    (): (number | undefined)[] => limbs.map((): undefined => undefined),
   );
   for (let e: number = 0; e < limbs.length; ++e) {
     const effector: Effector = limbs[e]!.effector;

@@ -79,7 +79,11 @@ export function measureSweptCapsuleCollision(
       props.endSeconds,
       cell.end.at,
     );
-    const seconds: number = blend(props.startSeconds, props.endSeconds, fraction);
+    const seconds: number = blend(
+      props.startSeconds,
+      props.endSeconds,
+      fraction,
+    );
     if (seconds <= startSeconds || seconds >= endSeconds)
       return { success: false, reason: "precision", compared };
 

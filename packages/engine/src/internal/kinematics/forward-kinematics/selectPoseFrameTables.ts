@@ -12,9 +12,7 @@ export function selectPoseFrameTables(
   const slots: Int32Array = new Int32Array(source.count);
   const tables: IPoseCompositionTables = {
     count,
-    names: rows.map(
-      (row: number): AutoMovieHumanoidBone => source.names[row]!,
-    ),
+    names: rows.map((row: number): AutoMovieHumanoidBone => source.names[row]!),
     parents: new Int32Array(count),
     rests: new Float64Array(4 * count),
     offsets: new Float64Array(3 * count),

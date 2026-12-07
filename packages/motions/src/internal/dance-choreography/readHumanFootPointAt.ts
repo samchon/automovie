@@ -1,5 +1,11 @@
-import type { IAutoMovieVector3, IAutoMovieMotionHumanFoot } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The common ankle translation and rigid rotation of a prepared local socket.

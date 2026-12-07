@@ -1,10 +1,17 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieCrowdAgent, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieCrowdAgent,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IPassageSearchObstaclePlacement } from "./IPassageSearchObstaclePlacement";
 import { mitrePassageSearch } from "./mitrePassageSearch";
-import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 
 /**
  * A participant as a moving obstacle crowd steering walks round: its

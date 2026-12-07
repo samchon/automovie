@@ -1,7 +1,13 @@
 import { AutoMovieEngineLoftSectionNative } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanGlutealConnection, IAutoMovieHumanGlutealParent, IAutoMovieResult } from "@automovie/interface";
-import { humanGlutealParentCreate } from "../gluteal-parent/humanGlutealParentCreate";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanGlutealConnection,
+  IAutoMovieHumanGlutealParent,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanGlutealParentCreate } from "../gluteal-parent/humanGlutealParentCreate";
 
 /**
  * Derive the internal root from full local AP chords, keeping the independent
@@ -77,9 +83,7 @@ export function humanGlutealConnectionCreate(
     let upperAt: RootLimit | null = null;
     for (let i: number = 0; i < count; i++) {
       const phase: number = (2 * Math.PI * i) / count;
-      const contactResult: IAutoMovieResult<FootprintContact> = chordAt(
-        phase,
-      );
+      const contactResult: IAutoMovieResult<FootprintContact> = chordAt(phase);
       if (!contactResult.success) return contactResult;
       const contact: FootprintContact = contactResult.value;
       if (contact.chord.back.x > lower)

@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareMotionClockWave } from "../phase-clock/prepareMotionClockWave";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
@@ -22,7 +23,6 @@ import { prepareHumanTouchEffectorPad } from "./prepareHumanTouchEffectorPad";
 import { prepareHumanTouchFormTangent } from "./prepareHumanTouchFormTangent";
 import { prepareHumanTouchLaidLie } from "./prepareHumanTouchLaidLie";
 import { prepareHumanTouchUprightTip } from "./prepareHumanTouchUprightTip";
-import { prepareMotionClockWave } from "../phase-clock/prepareMotionClockWave";
 
 /**
  * The goal a touch's arm is carried toward at each second: the effector laid on

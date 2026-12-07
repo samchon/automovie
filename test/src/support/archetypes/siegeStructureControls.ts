@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeSpanObservation } from "./archetypeSpanObservation";
 import { nclose } from "../numeric/nclose";
+import { archetypeSpanObservation } from "./archetypeSpanObservation";
 
 /**
  * Observe the actual pin/drawbar, fixed trestle and cross-post windlass.

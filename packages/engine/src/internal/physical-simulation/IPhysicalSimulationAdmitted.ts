@@ -1,6 +1,7 @@
 import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
+
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";

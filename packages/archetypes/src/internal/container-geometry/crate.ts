@@ -60,5 +60,11 @@ export function crate(
         );
     }
   }
-  surfaceScenicContainerConstruction(builder, "inside", floor, width - 2 * wall, insideDepth);
+  surfaceScenicContainerConstruction(
+    builder,
+    "inside",
+    floor,
+    width - 2 * wall,
+    insideDepth,
+  );
 }

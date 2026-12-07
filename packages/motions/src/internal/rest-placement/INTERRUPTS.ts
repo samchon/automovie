@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 
 // Holding a rest place has no stroke, so it can be cut anywhere.

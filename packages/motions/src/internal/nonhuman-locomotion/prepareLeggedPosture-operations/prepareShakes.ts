@@ -1,8 +1,14 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieArticulatedRig, IAutoMovieMotionLegged, IAutoMovieMotionLeggedFailure, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedFailure,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
+import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { refuseLeggedPosture } from "../refuseLeggedPosture";
 import type { Shake } from "./Shake";
-import { ORIGIN } from "../../reference-frames/ORIGIN";
 
 /** Prepare bounded axial roll windows on branches outside the supports. */
 export function prepareShakes<Link extends string>(

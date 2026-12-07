@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import type { IStationeryDrawPanel } from "./IStationeryDrawPanel";
 import type { StationeryDrawAffordance } from "./StationeryDrawAffordance";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
-import type { IStationeryDrawPanel } from "./IStationeryDrawPanel";
 
 /**
  * Place the near pinch and upper working face of a horizontal panel.

@@ -8,14 +8,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { preparePhysicalRootDemand } from "../internal/physical-root-demand/preparePhysicalRootDemand";
+import { preparePhysicalRootDemandIntegrate } from "../internal/physical-root-demand/preparePhysicalRootDemandIntegrate";
 import type { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
 import type { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import type { AutoMovieEnginePhysicalStanceDemand } from "./AutoMovieEnginePhysicalStanceDemand";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
-import { preparePhysicalRootDemand } from "../internal/physical-root-demand/preparePhysicalRootDemand";
-import { preparePhysicalRootDemandIntegrate } from "../internal/physical-root-demand/preparePhysicalRootDemandIntegrate";
 
 /** The demands {@link physicalRootDemand} computes. */
 export namespace AutoMovieEnginePhysicalRootDemand {

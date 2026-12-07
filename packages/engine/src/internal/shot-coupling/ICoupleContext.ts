@@ -8,8 +8,8 @@ import {
   type IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import type { ParentPath } from "./ParentPath";
 import { prepareSkeletonPoseResolution } from "../kinematics/forward-kinematics/prepareSkeletonPoseResolution";
+import type { ParentPath } from "./ParentPath";
 
 /**
  * The per-node lookups and sinks a follow bake shares within one call.

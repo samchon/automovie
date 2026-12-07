@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-
 import { GROOMING_ALLTUB_SOURCE } from "./GROOMING_ALLTUB_SOURCE";
 import type { GroomingPropDrawModel } from "./GroomingPropDrawModel";
 

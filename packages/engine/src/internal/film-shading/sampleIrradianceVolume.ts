@@ -1,4 +1,8 @@
-import type { IAutoMovieIrradianceProbe, IAutoMovieSampleIrradianceVolume } from "@automovie/interface";
+import type {
+  IAutoMovieIrradianceProbe,
+  IAutoMovieSampleIrradianceVolume,
+} from "@automovie/interface";
+
 import { irradianceOf } from "./irradianceOf";
 
 export function sampleIrradianceVolume(
@@ -51,10 +55,7 @@ export function sampleIrradianceVolume(
         const probe: IAutoMovieIrradianceProbe | undefined =
           volume.probes[i + volume.counts.x * (j + volume.counts.y * k)];
         if (weight === 0 || probe === undefined || !probe.valid) continue;
-        const e: [number, number, number] = irradianceOf(
-          probe,
-          normal,
-        );
+        const e: [number, number, number] = irradianceOf(probe, normal);
         sum[0] += weight * e[0];
         sum[1] += weight * e[1];
         sum[2] += weight * e[2];

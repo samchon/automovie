@@ -1,4 +1,11 @@
-import type { IAutoMoviePhysicalBalanceReference, IAutoMoviePhysicalSegment, IAutoMoviePhysicalTargetInterval, IAutoMovieRigidTransform, IAutoMovieSamplePhysicalTarget } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalBalanceReference,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalTargetInterval,
+  IAutoMovieRigidTransform,
+  IAutoMovieSamplePhysicalTarget,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalTargetInterval } from "../../physics/AutoMovieEnginePhysicalTargetInterval";
 import { preparePhysicalTargetSampler } from "../physical-contact-targets/preparePhysicalTargetSampler";
 import { preparePhysicalTargetIntervalSample } from "../physical-target-interval/preparePhysicalTargetIntervalSample";

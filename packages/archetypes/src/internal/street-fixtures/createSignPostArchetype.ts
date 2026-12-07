@@ -1,10 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeSignPost } from "../../architecture/AutoMovieArchetypeSignPost";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
 import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
-import type { AutoMovieArchetypeSignPost } from "../../architecture/AutoMovieArchetypeSignPost";
 
 /** An upright square post carrying a STOP sign blank above its grip span. */
 export function createSignPostArchetype(

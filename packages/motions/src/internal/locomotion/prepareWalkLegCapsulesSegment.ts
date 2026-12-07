@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
-import type { IWalkLegCapsulesSegment } from "./IWalkLegCapsulesSegment";
 import type { IPrepareWalkLegCapsulesBones as IBones } from "./IPrepareWalkLegCapsulesBones";
+import type { IWalkLegCapsulesSegment } from "./IWalkLegCapsulesSegment";
 import { prepareWalkLegCapsule as capsuleOf } from "./prepareWalkLegCapsule";
 
 /**

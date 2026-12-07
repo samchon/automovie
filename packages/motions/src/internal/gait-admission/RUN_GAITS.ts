@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
+
 import { gait } from "./run-gaits/gait";
 
 /**

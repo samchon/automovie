@@ -1,4 +1,5 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
+
 import { inverseJet } from "../../curve/engineViewParameter/inverseJet";
 
 /**

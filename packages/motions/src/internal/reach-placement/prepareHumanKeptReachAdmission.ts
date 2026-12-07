@@ -1,5 +1,12 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmPlanned, IAutoMovieMotionHumanPosture, IAutoMovieMotionTargetPerson } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionTargetPerson,
+} from "@automovie/interface";
+
 import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";

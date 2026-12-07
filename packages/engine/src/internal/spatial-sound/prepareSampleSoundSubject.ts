@@ -1,7 +1,17 @@
-import type { IAutoMovieCompiledFormation, IAutoMovieCompiledInstanceSet, IAutoMovieCompiledShotSource, IAutoMovieFormationMotion, IAutoMovieSampledChannel, IAutoMovieSampledFormationMotion, IAutoMovieSceneNode, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledFormation,
+  IAutoMovieCompiledInstanceSet,
+  IAutoMovieCompiledShotSource,
+  IAutoMovieFormationMotion,
+  IAutoMovieSampledChannel,
+  IAutoMovieSampledFormationMotion,
+  IAutoMovieSceneNode,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
-import { boxVariance } from "./boxVariance";
 import type { ISoundSubjectSample } from "./ISoundSubjectSample";
+import { boxVariance } from "./boxVariance";
 import { readSampledVector } from "./readSampledVector";
 
 /**

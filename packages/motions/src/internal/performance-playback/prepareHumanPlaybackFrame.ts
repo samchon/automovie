@@ -7,9 +7,9 @@ import type {
 import {
   prepareHumanPerformanceDisplay,
 } from "../human-performance-reading/display/prepareHumanPerformanceDisplay";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind a display demand with the same baked overlays as individual readers. */
 export function prepareHumanPlaybackFrame(

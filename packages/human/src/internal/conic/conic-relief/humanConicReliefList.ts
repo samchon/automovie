@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanConicRelief, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicRelief,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
 import { humanConicReliefTwin } from "./humanConicReliefTwin";
 

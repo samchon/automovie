@@ -1,15 +1,21 @@
 import { AutoMovieEngineLoftRelief } from "@automovie/engine";
-import type { IAutoMovieHumanChordArc, IAutoMovieHumanLegGuides, IAutoMovieHumanLegTube, IAutoMovieHumanSeamKnot, IAutoMoviePolarSector } from "@automovie/interface";
-import { humanGuidePublish } from "../../loft-sampling/guide-publish/humanGuidePublish";
-import { humanLegGuidesShape } from "../leg-guides/humanLegGuidesShape";
-import { HUMAN_LEG_TUBE_COUNT } from "./HUMAN_LEG_TUBE_COUNT";
-import { HUMAN_LEG_TUBE_SPANS } from "./HUMAN_LEG_TUBE_SPANS";
+import type {
+  IAutoMovieHumanChordArc,
+  IAutoMovieHumanLegGuides,
+  IAutoMovieHumanLegTube,
+  IAutoMovieHumanSeamKnot,
+  IAutoMoviePolarSector,
+} from "@automovie/interface";
+
 import { humanChordArcJet } from "../../loft-curves/chord-arc/humanChordArcJet";
-import { humanLegHullGirth } from "../leg-hull/humanLegHullGirth";
+import { humanGuidePublish } from "../../loft-sampling/guide-publish/humanGuidePublish";
 import { humanSeamCarveDent } from "../../seam/seam-carve/humanSeamCarveDent";
 import { humanSeamKnotAssemble } from "../../seam/seam-knot/humanSeamKnotAssemble";
 import { humanSeamUnionBump } from "../../seam/seam-union/humanSeamUnionBump";
-
+import { humanLegGuidesShape } from "../leg-guides/humanLegGuidesShape";
+import { humanLegHullGirth } from "../leg-hull/humanLegHullGirth";
+import { HUMAN_LEG_TUBE_COUNT } from "./HUMAN_LEG_TUBE_COUNT";
+import { HUMAN_LEG_TUBE_SPANS } from "./HUMAN_LEG_TUBE_SPANS";
 
 /**
  * The tube.

@@ -1,39 +1,40 @@
-import { INCHWORM_HAND } from "./INCHWORM_HAND";
-import { INCHWORM_FOOT } from "./INCHWORM_FOOT";
-import { INCHWORM_STEP } from "./INCHWORM_STEP";
-import type { InchwormLimb } from "./InchwormLimb";
-import { INCHWORM_LIMBS } from "./INCHWORM_LIMBS";
-import { INCHWORM_DOWN } from "./INCHWORM_DOWN";
-import { INCHWORM_RISE } from "./INCHWORM_RISE";
+import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanCrawl,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionManner,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionTarget,
-  IAutoMovieMotionHumanSupport,
-  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCrawl,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionManner,
+  IAutoMovieMotionTarget,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { standQuietKey } from "../../locomotion/standQuietKey";
 import { motionManner } from "../../phase-clock/motionManner";
 import type { IFloorEntryStart } from "../IFloorEntryStart";
 import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
-import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { humanFrameForward } from "./humanFrameForward";
 import type { ICrawlChain } from "./ICrawlChain";
+import { INCHWORM_DOWN } from "./INCHWORM_DOWN";
+import { INCHWORM_FOOT } from "./INCHWORM_FOOT";
+import { INCHWORM_HAND } from "./INCHWORM_HAND";
+import { INCHWORM_LIMBS } from "./INCHWORM_LIMBS";
+import { INCHWORM_RISE } from "./INCHWORM_RISE";
+import { INCHWORM_STEP } from "./INCHWORM_STEP";
+import type { InchwormLimb } from "./InchwormLimb";
+import { humanFrameForward } from "./humanFrameForward";
+import type { IPlanResult } from "./prepare-inchworm-crawl/IPlanResult";
+import type { IStep } from "./prepare-inchworm-crawl/IStep";
+import type { IWalkStep } from "./prepare-inchworm-crawl/IWalkStep";
 import { prepareCrawlChain } from "./prepareCrawlChain";
 import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
-import { prepareInchwormCrawlPose } from "./prepareInchwormCrawlPose";
 import { prepareHumanFrame } from "./prepareHumanFrame";
-import { AutoMovieEngineGravity } from "@automovie/engine";
-import { standQuietKey } from "../../locomotion/standQuietKey";
-import type { IPlanResult } from "./prepare-inchworm-crawl/IPlanResult";
-import type { IWalkStep } from "./prepare-inchworm-crawl/IWalkStep";
-import type { IStep } from "./prepare-inchworm-crawl/IStep";
+import { prepareInchwormCrawlPose } from "./prepareInchwormCrawlPose";
 
 /**
  * Plan an inchworm.
@@ -71,12 +72,7 @@ export function prepareInchwormCrawl(
   };
   const forward: ReturnType<typeof humanFrameForward> =
     humanFrameForward(standing.yaw);
-  const chain: ICrawlChain = prepareCrawlChain(
-    body,
-    standing,
-    frame,
-    forward,
-  );
+  const chain: ICrawlChain = prepareCrawlChain(body, standing, frame, forward);
   const laid: ReturnType<typeof prepareCrawlLaidPalms> =
     prepareCrawlLaidPalms(body, forward);
   const posed: ReturnType<typeof prepareInchwormCrawlPose> =

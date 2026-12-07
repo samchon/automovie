@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 import type { Sample } from "./Sample";
 import { prepareEvaluation } from "./prepareEvaluation";

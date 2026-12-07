@@ -1,4 +1,11 @@
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanCalibrationBone, IAutoMovieHumanLegConstruction, IAutoMovieLoftChain, IAutoMovieLoftContract } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
+
 import { humanLegChainOf } from "../leg-chain/humanLegChainOf";
 
 /**
@@ -21,21 +28,9 @@ export function humanLegConstructionApply(
     chains: calibration.chains.map(
       (c: IAutoMovieLoftChain): IAutoMovieLoftChain =>
         c.name === "leg.left"
-          ? humanLegChainOf(
-              calibration,
-              "left",
-              inputs,
-              skeleton,
-              found,
-            )
+          ? humanLegChainOf(calibration, "left", inputs, skeleton, found)
           : c.name === "leg.right"
-            ? humanLegChainOf(
-                calibration,
-                "right",
-                inputs,
-                skeleton,
-                found,
-              )
+            ? humanLegChainOf(calibration, "right", inputs, skeleton, found)
             : c,
     ),
   };

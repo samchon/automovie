@@ -1,6 +1,6 @@
 import type { IAutoMovieScheduleEntry } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { refuse } from "./refuse";
 
 /**

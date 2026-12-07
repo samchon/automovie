@@ -1,7 +1,7 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
-import type { ISockObservedSolid } from "../ISockObservedSolid";
 
+import type { ISockObservedSolid } from "../ISockObservedSolid";
 import type { ISockProbe } from "./ISockProbe";
 
 /**

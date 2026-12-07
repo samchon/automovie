@@ -3,15 +3,16 @@ import type {
   IAutoMovieMotionHumanIntercept,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanCourt,
-} from "../../sport/AutoMovieMotionHumanCourt";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanIntercept,
 } from "../../authoring/AutoMovieMotionHumanIntercept";
+import type {
+  AutoMovieMotionHumanCourt,
+} from "../../sport/AutoMovieMotionHumanCourt";
 import { CATCH_ACCEPTS } from "./prepare-court-stage-catch/CATCH_ACCEPTS";
 import { CATCH_INTERRUPTS } from "./prepare-court-stage-catch/CATCH_INTERRUPTS";
 import {

@@ -1,16 +1,17 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieJointPose,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { prepareHanging } from "./prepareHanging";
-import type { IHangingResolved } from "./IHangingResolved";
-import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
+
 import { preparePoseBones } from "../preparePoseBones";
+import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
 import { DIGIT } from "./DIGIT";
+import type { IHangingResolved } from "./IHangingResolved";
 import type { IJoints } from "./IJoints";
+import type { prepareHanging } from "./prepareHanging";
 
 /**
  * The quiet stance with its arms hung at a shoulder abduction, resolved whole,

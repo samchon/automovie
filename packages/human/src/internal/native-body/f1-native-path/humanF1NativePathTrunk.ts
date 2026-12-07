@@ -1,7 +1,12 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanF1Placement, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1Placement,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
+
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
-import { humanF1TrunkLengthMap } from "../../trunk/f1-trunk-length/humanF1TrunkLengthMap";
 import { humanMaterialPathCreate } from "../../kinematics/material-path/humanMaterialPathCreate";
+import { humanF1TrunkLengthMap } from "../../trunk/f1-trunk-length/humanF1TrunkLengthMap";
 
 /**
  * The trunk's path at the person in f1's material stations: the placed straight path read through the trunk's own map

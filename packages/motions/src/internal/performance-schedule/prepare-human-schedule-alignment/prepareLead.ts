@@ -1,4 +1,11 @@
-import type { IAutoMovieIntent, IAutoMovieIntentTiming, IAutoMovieMotionEvent, IAutoMovieMotionHumanSegment, IAutoMovieScheduleEntry } from "@automovie/interface";
+import type {
+  IAutoMovieIntent,
+  IAutoMovieIntentTiming,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieScheduleEntry,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePlaceHumanIntent } from "../../action-placement/preparePlaceHumanIntent";
 import type { IHumanPlacedPrefix } from "../../frame-composition/IHumanPlacedPrefix";

@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltSpace,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   builtSpaceContainmentSlack,
 } from "../built-space-slice/builtSpaceContainmentSlack";

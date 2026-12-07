@@ -1,5 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropFlight, IAutoMovieProjectileState, IAutoMovieVector3, IAutoMovieProjectileContinue } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieProjectileContinue,
+  IAutoMovieProjectileState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareDecide as humanPropOutcomePrepareDecide } from "./prepareDecide";
 

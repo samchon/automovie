@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { subtract } from "../../vectors/vector3";
-import { column } from "./column";
 import type { IFold } from "./IFold";
 import type { IJacobianProps } from "./IJacobianProps";
 import type { IJacobianVariable } from "./IJacobianVariable";
+import { column } from "./column";
 import { prepareFold } from "./prepareFold";
 
 export function preparePointJacobian(

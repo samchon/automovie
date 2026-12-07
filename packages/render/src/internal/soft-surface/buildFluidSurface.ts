@@ -1,10 +1,14 @@
-import type { IAutoMovieFluidSurface, IAutoMovieFluidSurfaceBounds } from "@automovie/interface";
+import type {
+  IAutoMovieFluidSurface,
+  IAutoMovieFluidSurfaceBounds,
+} from "@automovie/interface";
 import * as THREE from "three";
-import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+
 import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/IAutoMovieRenderFluidSurfaceObject";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import type { IBuildFluidSurfaceObjectProps } from "./IBuildFluidSurfaceObjectProps";
 import { prepareFluidSurfaceAttribute } from "./prepareFluidSurfaceAttribute";
 import { prepareFluidSurfaceIndex } from "./prepareFluidSurfaceIndex";
-import type { IBuildFluidSurfaceObjectProps } from "./IBuildFluidSurfaceObjectProps";
 
 /**
  * Project one engine-derived free surface into a `three.js` mesh.

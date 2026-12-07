@@ -1,5 +1,10 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootToeBreadth, IAutoMovieHumanFootToeLines } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootToeBreadth,
+  IAutoMovieHumanFootToeLines,
+} from "@automovie/interface";
+
 import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
 import { humanFootToePulpPrepareFactor } from "../foot-toe-pulp/humanFootToePulpPrepareFactor";
 import { humanFootToeRootFlarePrepareFactor } from "../foot-toe-root-flare/humanFootToeRootFlarePrepareFactor";
@@ -31,20 +36,13 @@ export function humanFootToeBreadthOf(
   ]
     .filter((i: number): boolean => i >= 0 && i < input.lines.length)
     .map((i: number): IAutoMovieHumanFootToeLines.ILine => input.lines[i]!);
-  const shaft: number = humanFootToeShaftHalf(
-    input.frame,
-    input.index,
-  );
+  const shaft: number = humanFootToeShaftHalf(input.frame, input.index);
 
   // The toe's own half breadth: the shaft tapered by the span law, widened
   // by the root's flare and the pulp.
   const flare: (s: number) => number =
     humanFootToeRootFlarePrepareFactor(length);
-  const taper = humanFootToeTaperPrepareTaper(
-    input.index,
-    length,
-    shaft,
-  );
+  const taper = humanFootToeTaperPrepareTaper(input.index, length, shaft);
   const pulp: (ratio: number) => number =
     humanFootToePulpPrepareFactor(input.index);
   function shape(s: number): number {

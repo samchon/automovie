@@ -1,5 +1,5 @@
-import type { IShareHolder } from "./IShareHolder";
 import type { IShareHands } from "./IShareHands";
+import type { IShareHolder } from "./IShareHolder";
 
 /** Keep the grip window boundaries and only the course keys inside it. */
 export function handTimes(setup: IShareHands, holder: IShareHolder): readonly number[] {

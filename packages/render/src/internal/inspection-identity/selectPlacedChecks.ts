@@ -3,11 +3,11 @@ import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/I
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "../../scene/IAutoMovieRenderSelectPlacedChecksSupportPhase";
 import type { IScheduleEntry } from "./IScheduleEntry";
-import { readGripExpected } from "./readGripExpected";
-import { windowContains } from "./windowContains";
 import { envelope } from "./envelope";
 import { holderOf } from "./holderOf";
+import { readGripExpected } from "./readGripExpected";
 import { trackChecks } from "./trackChecks";
+import { windowContains } from "./windowContains";
 
 /**
  * Select check windows and continuity at the current placement.

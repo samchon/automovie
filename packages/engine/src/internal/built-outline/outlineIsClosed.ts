@@ -2,6 +2,7 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineBuiltPlanarEpsilon,
 } from "../../architecture/AutoMovieEngineBuiltPlanarEpsilon";

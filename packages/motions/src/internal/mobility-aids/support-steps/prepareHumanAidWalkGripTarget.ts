@@ -9,8 +9,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanRideHandsMaterialGrip } from "../../rider-placement/riding/IHumanRideHandsMaterialGrip";
+
 import { preparePlaceRideReinPalm } from "../../rider-placement/equestrian/preparePlaceRideReinPalm";
+import type { IHumanRideHandsMaterialGrip } from "../../rider-placement/riding/IHumanRideHandsMaterialGrip";
 
 /**
  * Prepare the conversion of a model grip into the world grip role the native

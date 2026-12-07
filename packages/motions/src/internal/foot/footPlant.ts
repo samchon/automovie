@@ -1,13 +1,24 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPreparedPart, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
-
 import { forward } from "./forward";
 import { prepareReachable } from "./prepareReachable";
 import { support as supportInternal } from "./support";

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanHand, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHand,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import {
   prepareHumanBendSearchStrainOf,
 } from "./prepareHumanBendSearchStrainOf";

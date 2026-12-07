@@ -1,5 +1,9 @@
 import { AutoMovieEngineLoftJet } from "@automovie/engine";
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanBodySurfaceNormals, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanBodySurfaceNormals,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 import { HUMAN_BODY_SURFACE_NORMALS_AGREE } from "./HUMAN_BODY_SURFACE_NORMALS_AGREE";
 import { humanBodySurfaceNormalsPlace } from "./humanBodySurfaceNormalsPlace";
@@ -31,7 +35,9 @@ export function humanBodySurfaceNormals(
   mesh: number[],
 ): number[] {
   const out: number[] = [...mesh];
-  const cosine: number = Math.cos((HUMAN_BODY_SURFACE_NORMALS_AGREE * Math.PI) / 180);
+  const cosine: number = Math.cos(
+    (HUMAN_BODY_SURFACE_NORMALS_AGREE * Math.PI) / 180,
+  );
   const cache: Map<
     number,
     Map<number, IAutoMovieHumanBodySurfaceNormals.IStationJet>
@@ -79,8 +85,16 @@ export function humanBodySurfaceNormals(
       jet = humanBodySurfaceNormalsStationJet(target, s);
       stations.set(s, jet);
     }
-    const a: [number, number, number] = humanBodySurfaceNormalsPlace(target, jet.lo, t);
-    const b: [number, number, number] = humanBodySurfaceNormalsPlace(target, jet.hi, t);
+    const a: [number, number, number] = humanBodySurfaceNormalsPlace(
+      target,
+      jet.lo,
+      t,
+    );
+    const b: [number, number, number] = humanBodySurfaceNormalsPlace(
+      target,
+      jet.hi,
+      t,
+    );
     const dt: [number, number, number] = jet.here(t).t;
     const ds: number[] = [0, 1, 2].map((k: number): number => b[k]! - a[k]!);
     const n: number[] = [

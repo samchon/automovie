@@ -1,5 +1,5 @@
-import type { ITriangleTree } from "./ITriangleTree";
 import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
+import type { ITriangleTree } from "./ITriangleTree";
 
 /*
  * Build a balanced index over projected triangles by widest-axis median. Eight

@@ -1,13 +1,12 @@
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../human-arm-trajectory-model/ISite";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
 import { prepareHumanArmSeedHold } from "../../prepareHumanArmSeedHold";
 import { prepareHumanArmSeedInstant } from "../../prepareHumanArmSeedInstant";
-
-import type { IProblem as IHumanArmSeedProblem } from "./IProblem";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
-import type { IHolds as IHumanArmSeedHolds } from "./IHolds";
-import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
-import { prepareStill } from "./prepareStill";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../../human-arm-trajectory-model/ISite";
 import type { IHold as IHumanArmSeedHold } from "./IHold";
+import type { IHolds as IHumanArmSeedHolds } from "./IHolds";
+import type { IProblem as IHumanArmSeedProblem } from "./IProblem";
+import { prepareStill } from "./prepareStill";
 
 /*
  * Hold poses solved by inverse kinematics, plus the initial path connecting

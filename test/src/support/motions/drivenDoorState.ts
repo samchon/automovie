@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 
+import type { IHumanPerformanceState } from "../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 import { actingPerformanceState } from "./actingPerformanceState";
 import { testAffordance } from "./testAffordance";
-import type { IHumanPerformanceState } from "../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /**
  * A performance state whose person drives a door's hinge, for unit tests of the

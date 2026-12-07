@@ -1,8 +1,23 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPrepared, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanPhases, AutoMovieMotionHumanBase, AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanFoot, AutoMovieMotionHumanGrip, AutoMovieMotionHumanLook } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanFoot,
+  AutoMovieMotionHumanGrip,
+  AutoMovieMotionHumanLook,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleCabin } from "../../carrier/AutoMovieMotionHumanVehicleCabin";
+import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import type { ICues } from "./ICues";
 
 /** Put the same seated contacts and two-hand division on either cabin clock. */

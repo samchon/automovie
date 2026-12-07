@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionCrowd } from "@automovie/engine";
+
 import type { AutoMovieMotionFlock } from "../../../entity/AutoMovieMotionFlock";
 
 /**

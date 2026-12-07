@@ -1,6 +1,6 @@
+import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 import { DONKEY_VERACRUZ_SOURCE } from "./DONKEY_VERACRUZ_SOURCE";
 

@@ -1,11 +1,19 @@
-import type { IAutoMovieHingedArmSwivel, IAutoMovieHingedArticulation, IAutoMovieQuaternion, IAutoMovieSwivelNear, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedArticulation,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineKinematicsTypes } from "../../kinematics/AutoMovieEngineKinematicsTypes";
 import type { IHingedArmBranch } from "../hinged-arm-fit/IHingedArmBranch";
 import type { IHingedArmScored } from "../hinged-arm-fit/IHingedArmScored";
 import type { IHingedArmSweep } from "../hinged-arm-fit/IHingedArmSweep";
 import { prepareRefineHingedSwivel } from "../hinged-arm-fit/prepareRefineHingedSwivel";
-import { firstHingedSwivelSweptCandidate } from "../kinematics/hinged-swivel/firstHingedSwivelSweptCandidate";
+import { HINGED_SWIVEL_REFINEMENTS } from "../kinematics/hinged-swivel/HINGED_SWIVEL_REFINEMENTS";
 import { HINGED_SWIVEL_SWEEP_STEP } from "../kinematics/hinged-swivel/HINGED_SWIVEL_SWEEP_STEP";
+import type { IHingedArmSwivelPoseResult } from "../kinematics/hinged-swivel/IHingedArmSwivelPoseResult";
 import type { IHingedSwivelBoundedBranch } from "../kinematics/hinged-swivel/IHingedSwivelBoundedBranch";
 import type { IHingedSwivelBoundedSweepProps } from "../kinematics/hinged-swivel/IHingedSwivelBoundedSweepProps";
 import type { IHingedSwivelBoundedSweepResult } from "../kinematics/hinged-swivel/IHingedSwivelBoundedSweepResult";
@@ -15,6 +23,7 @@ import type { IHingedSwivelPoleBranch } from "../kinematics/hinged-swivel/IHinge
 import type { IHingedSwivelPoleSearchProps } from "../kinematics/hinged-swivel/IHingedSwivelPoleSearchProps";
 import type { IHingedSwivelSweepResult } from "../kinematics/hinged-swivel/IHingedSwivelSweepResult";
 import type { IHingedSwivelSweptBranch } from "../kinematics/hinged-swivel/IHingedSwivelSweptBranch";
+import { firstHingedSwivelSweptCandidate } from "../kinematics/hinged-swivel/firstHingedSwivelSweptCandidate";
 import { prepareBoundedHingedSwivelSweep } from "../kinematics/hinged-swivel/prepareBoundedHingedSwivelSweep";
 import { prepareHingedSwivelAhead } from "../kinematics/hinged-swivel/prepareHingedSwivelAhead";
 import { prepareHingedSwivelNear } from "../kinematics/hinged-swivel/prepareHingedSwivelNear";
@@ -29,8 +38,6 @@ import type { IHingedArmArticulationPruned } from "./IHingedArmArticulationPrune
 import type { IHingedArmArticulationSweepResult } from "./IHingedArmArticulationSweepResult";
 import type { IPlacedEdge } from "./IPlacedEdge";
 import { SWIVEL_EDGE_BISECTIONS } from "./SWIVEL_EDGE_BISECTIONS";
-import { HINGED_SWIVEL_REFINEMENTS } from "../kinematics/hinged-swivel/HINGED_SWIVEL_REFINEMENTS";
-import type { IHingedArmSwivelPoseResult } from "../kinematics/hinged-swivel/IHingedArmSwivelPoseResult";
 
 export function prepareHingedArmArticulation(
   fixed: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationFixed,
@@ -365,9 +372,7 @@ export function prepareHingedArmArticulation(
       const stop: IHingedArmBranch = { ...found[branch]!, branch };
       const posed: (
       swivel: number,
-    ) => IHingedArmSwivelPoseResult = props.prepared.pose(
-      stop.theta,
-    );
+    ) => IHingedArmSwivelPoseResult = props.prepared.pose(stop.theta);
 
     // A continued placed fit answers at its pole where the pole is legal,
     // and otherwise follows it from the seed within the legal interval the
@@ -378,10 +383,7 @@ export function prepareHingedArmArticulation(
     // legal is refined as any other.
       if (fixed.placed === true && props.pole !== undefined) {
         const target: number | null = props.pole(posed);
-        const probe: (angle: number) => IHingedArmScored = prober(
-          stop,
-          posed,
-        );
+        const probe: (angle: number) => IHingedArmScored = prober(stop, posed);
         if (target !== null) {
           const at: IHingedArmScored = probe(target);
           if (legal(at)) return answer(at, at.shortfall);

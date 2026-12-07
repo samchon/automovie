@@ -72,32 +72,17 @@ export function arrangePlantingCluster(
           x: between(
             cluster.scale.min.x,
             cluster.scale.max.x,
-            seededValue(
-              cluster.seed,
-              slot,
-              SALT_PLACE_SCALE,
-              0,
-            ),
+            seededValue(cluster.seed, slot, SALT_PLACE_SCALE, 0),
           ),
           y: between(
             cluster.scale.min.y,
             cluster.scale.max.y,
-            seededValue(
-              cluster.seed,
-              slot,
-              SALT_PLACE_SCALE,
-              1,
-            ),
+            seededValue(cluster.seed, slot, SALT_PLACE_SCALE, 1),
           ),
           z: between(
             cluster.scale.min.z,
             cluster.scale.max.z,
-            seededValue(
-              cluster.seed,
-              slot,
-              SALT_PLACE_SCALE,
-              2,
-            ),
+            seededValue(cluster.seed, slot, SALT_PLACE_SCALE, 2),
           ),
         },
       });

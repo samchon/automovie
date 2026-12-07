@@ -9,19 +9,23 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
+import { placeHumanArmFamily } from "../arm-targeting/placeHumanArmFamily";
+import { prepareHeld as humanArmSeedPrepareHeld } from "../arm-trajectory/clearance/human-arm-seed/prepareHeld";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../arm-trajectory/human-arm-trajectory-model/IContext";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
+import type { IHumanArmTrajectoryContextProblem } from "../arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
+import {
+  prepareHumanArmTrajectoryContext,
+} from "../arm-trajectory/prepareHumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryTrajectory } from "../arm-trajectory/solver/prepareHumanArmTrajectoryTrajectory";
 import type {
   IHumanArmTrajectoryTiming,
 } from "../arm-trajectory/timing/IHumanArmTrajectoryTiming";
 import {
   prepareHumanArmTrajectoryTiming,
 } from "../arm-trajectory/timing/prepareHumanArmTrajectoryTiming";
-import type { IHumanArmTrajectoryContextProblem } from "../arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
-import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
-import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
-import {
-  prepareHumanArmTrajectoryContext,
-} from "../arm-trajectory/prepareHumanArmTrajectoryContext";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_ARM_PLANNED_LEAST } from "./HUMAN_ARM_PLANNED_LEAST";
 import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";
@@ -36,11 +40,7 @@ import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
 import { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
 import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import { motionHumanArmPlannedSolve } from "./motionHumanArmPlannedSolve";
-import { placeHumanArmFamily } from "../arm-targeting/placeHumanArmFamily";
-import { prepareHumanArmTrajectoryTrajectory } from "../arm-trajectory/solver/prepareHumanArmTrajectoryTrajectory";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../arm-trajectory/human-arm-trajectory-model/IContext";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
-import { prepareHeld as humanArmSeedPrepareHeld } from "../arm-trajectory/clearance/human-arm-seed/prepareHeld";
+import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
 
 /**
  * Arms solved as one trajectory problem over their span

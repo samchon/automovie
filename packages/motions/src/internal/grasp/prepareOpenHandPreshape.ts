@@ -1,3 +1,4 @@
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -5,11 +6,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreshape,
 } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
-import { prepareHumanGripAperture } from "./prepareHumanGripAperture";
+
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
+import { prepareHumanGripAperture } from "./prepareHumanGripAperture";
 
 /**
  * The open pre-shape whose thumb-index aperture is the peak aperture for a

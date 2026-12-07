@@ -8,14 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
+import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
 import {
   prepareClimbStairsFlightFlight,
 } from "../../internal/stair-contact/prepareClimbStairsFlightFlight";
 import {
   prepareClimbStairsFlightSurface,
 } from "../../internal/stair-contact/prepareClimbStairsFlightSurface";
-import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
-import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
 import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";

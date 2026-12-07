@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-
 import { createPendantLampArchetype } from "../internal/practical-lighting/createPendantLampArchetype";
+import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
 /** Constructs a suspended lamp with a ceiling hook and downward shade socket. */
 export namespace AutoMovieArchetypePendantLamp {

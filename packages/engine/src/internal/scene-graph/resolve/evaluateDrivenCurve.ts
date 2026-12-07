@@ -1,4 +1,5 @@
 import { IAutoMovieDrivenCurve } from "@automovie/interface";
+
 import { prepareEvaluateDrivenCurve } from "./prepareEvaluateDrivenCurve";
 
 /**

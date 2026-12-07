@@ -15,6 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanTouchLaidRest } from "../prepareHumanTouchLaidRest";
+import { prepareHumanTouchUprightTip } from "../prepareHumanTouchUprightTip";
 import { HUMAN_DRINKING_LEAN_MOST } from "./HUMAN_DRINKING_LEAN_MOST";
 import { HUMAN_DRINKING_LEAN_STEP } from "./HUMAN_DRINKING_LEAN_STEP";
 import { humanDrinkingArmRefused } from "./humanDrinkingArmRefused";
@@ -23,8 +25,6 @@ import { humanTouchDrinkHolds } from "./humanTouchDrinkHolds";
 import { prepareHumanDrinkingArmNearer } from "./prepareHumanDrinkingArmNearer";
 import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
 import { prepareHumanDrinkingLeanLeast } from "./prepareHumanDrinkingLeanLeast";
-import { prepareHumanTouchLaidRest } from "../prepareHumanTouchLaidRest";
-import { prepareHumanTouchUprightTip } from "../prepareHumanTouchUprightTip";
 
 /**
  * The least lean toward the face at which a vessel the hand holds by a kept

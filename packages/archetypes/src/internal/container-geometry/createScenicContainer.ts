@@ -1,12 +1,11 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { CreateScenicContainerAffordance } from "./CreateScenicContainerAffordance";
+import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
+import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
 import { createMoldedCrateArchetype } from "./createMoldedCrateArchetype";
 import { createPlankCofferArchetype } from "./createPlankCofferArchetype";
 import { createScenicBasketArchetype } from "./createScenicBasketArchetype";
 import { scenicPodScenicContainerConstruction } from "./scenicPodScenicContainerConstruction";
-
-import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
-import type { CreateScenicContainerAffordance } from "./CreateScenicContainerAffordance";
-import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 
 /**
  * Replay a saved scenicContainer variant with the original dimensions,
@@ -38,7 +37,10 @@ export function createScenicContainer(
     case "cargoPod":
       return scenicPodScenicContainerConstruction(params, seed);
     case "coilBasket":
-      return createScenicBasketArchetype({ ...params, kind: "coilBasket" }, seed);
+      return createScenicBasketArchetype(
+        { ...params, kind: "coilBasket" },
+        seed,
+      );
     case "woodenFishBasket":
       return createScenicBasketArchetype(
         { ...params, kind: "woodenFishBasket" },

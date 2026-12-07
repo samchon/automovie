@@ -3,6 +3,7 @@ import type {
   IAutoMovieMovablePanel,
   IAutoMovieTravelMotion,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineFullTurnEpsilon,
 } from "../../architecture/AutoMovieEngineFullTurnEpsilon";

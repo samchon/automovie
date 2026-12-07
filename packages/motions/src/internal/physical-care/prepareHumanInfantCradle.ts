@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -14,6 +14,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
 import { AutoMovieMotionHumanRefusal } from "../../law";
+import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 
 /** Plan the infant's cradle and its entry custody. */
 export function prepareHumanInfantCradle(

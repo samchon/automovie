@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
+import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
 import { humanArmSwingAbduction as abduction } from "../humanArmSwingAbduction";
+import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
 import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
 import { prepareHumanArmSwing } from "./prepareHumanArmSwing";
-import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
 
 /**
  * Sample the expensive search over a fixed ground phase. Playback uses the

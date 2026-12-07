@@ -10,14 +10,15 @@ import type {
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
-import { IDENTITY } from "../reference-frames/IDENTITY";
-import { HumanFootRotation } from "../foot-support/HumanFootRotation";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
-import { entered as humanSupportFrameEntered } from "../carrier-support/human-support-frame/entered";
-import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
+
 import { posture as humanSupportCarryPosture } from "../carrier-support/human-support-carry/posture";
 import { transformPosture } from "../carrier-support/human-support-carry/transformPosture";
+import { entered as humanSupportFrameEntered } from "../carrier-support/human-support-frame/entered";
+import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 
 /**
  * Plan a walk at the level its entry stands on, as the floor gait at that

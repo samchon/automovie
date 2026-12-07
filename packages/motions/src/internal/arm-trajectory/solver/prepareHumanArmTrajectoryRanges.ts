@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { HUMAN_ARM_CHART_SCALE } from "../kinematics/HUMAN_ARM_CHART_SCALE";
-import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
-import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
-import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { HUMAN_ARM_CHART_SCALE } from "../kinematics/HUMAN_ARM_CHART_SCALE";
+import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
+import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
+import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
 
 /**
  * Build the elastic domain rows at one arm's inner waypoint.

@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { hospitalBedConstruction } from "./hospitalBedConstruction";
-
 import type { AutoMovieArchetypeHospitalBed } from "../../furniture/AutoMovieArchetypeHospitalBed";
+import { hospitalBedConstruction } from "./hospitalBedConstruction";
 
 /** Build a hospital bed with four casters, a litter, a mattress and fixed rails. */
 export function createHospitalBedArchetype(

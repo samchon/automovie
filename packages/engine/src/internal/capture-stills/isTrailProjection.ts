@@ -1,6 +1,6 @@
+import { isPoint } from "../capture-inspection/isPoint";
 import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
-import { isPoint } from "../capture-inspection/isPoint";
 
 /**
  * Check a stored projection: a status, with a normalized device point exactly

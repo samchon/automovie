@@ -1,4 +1,13 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanIntercept, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanIntercept,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IArm } from "./prepare-human-reach-intercept/IArm";
 import type { IFlight } from "./prepare-human-reach-intercept/IFlight";

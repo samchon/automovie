@@ -1,24 +1,24 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+
 import type { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 import type { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
-import { admitEquineBankArchetype } from "../equine-body-placement/admitEquineBankArchetype";
-import { admitEquineScrambleArchetype } from "../equine-body-placement/admitEquineScrambleArchetype";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IEquineEdgeEdge } from "../equine-body-placement/IEquineEdgeEdge";
+import type { IEquineLateralWindow } from "../equine-body-placement/IEquineLateralWindow";
+import { admitEquineBankArchetype } from "../equine-body-placement/admitEquineBankArchetype";
+import { admitEquineLateral } from "../equine-body-placement/admitEquineLateral";
+import { admitEquineScrambleArchetype } from "../equine-body-placement/admitEquineScrambleArchetype";
 import { ofEquineEdge } from "../equine-body-placement/ofEquineEdge";
 import type { IEquineJumpRequest } from "../equine-flight/IEquineJumpRequest";
 import { admitEquineJump } from "../equine-flight/admitEquineJump";
-import type { IEquineLateralWindow } from "../equine-body-placement/IEquineLateralWindow";
-import { admitEquineLateral } from "../equine-body-placement/admitEquineLateral";
-
-import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
-import type { IEquineFootworkInstant } from "./IEquineFootworkInstant";
-import type { IEquineFootworkSlide } from "./IEquineFootworkSlide";
 import type { EquineFootworkTechnique } from "./EquineFootworkTechnique";
+import type { IEquineFootworkInstant } from "./IEquineFootworkInstant";
+import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
+import type { IEquineFootworkSlide } from "./IEquineFootworkSlide";
 
 /**
  * Freeze authored equine technique choices after validating their route

@@ -1,6 +1,6 @@
-import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeEquineGaitedProfile } from "../../animals/AutoMovieArchetypeEquineGaitedProfile";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
 import { GAITED_PROFILE_GAITS } from "./GAITED_PROFILE_GAITS";
 
 /** A breed's table: the ordinary horse's, with its ambling gait explicit-only. */

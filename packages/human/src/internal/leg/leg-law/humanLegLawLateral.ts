@@ -1,5 +1,8 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanLegConstruction, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
 
 /** The axis's place off the midline at fraction u, calibration mm. */
 export function humanLegLawLateral(

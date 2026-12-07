@@ -1,19 +1,22 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
-
-import type { IBoatOarsGeometry } from "./IBoatOarsGeometry";
-import { geometryBoatOars } from "./geometryBoatOars";
-import { BOAT_OARS_LOOM } from "./BOAT_OARS_LOOM";
-import { BOAT_OARS_GRIP } from "./BOAT_OARS_GRIP";
-import { BOAT_OARS_HANDLE } from "./BOAT_OARS_HANDLE";
-import { BOAT_OARS_THICKNESS } from "./BOAT_OARS_THICKNESS";
 import { BOAT_OARS_ARC } from "./BOAT_OARS_ARC";
 import { BOAT_OARS_BLADE_PAINT } from "./BOAT_OARS_BLADE_PAINT";
+import { BOAT_OARS_GRIP } from "./BOAT_OARS_GRIP";
+import { BOAT_OARS_HANDLE } from "./BOAT_OARS_HANDLE";
+import { BOAT_OARS_LOOM } from "./BOAT_OARS_LOOM";
+import { BOAT_OARS_THICKNESS } from "./BOAT_OARS_THICKNESS";
 import { BOAT_OARS_WOOD } from "./BOAT_OARS_WOOD";
+import type { IBoatOarsGeometry } from "./IBoatOarsGeometry";
+import { geometryBoatOars } from "./geometryBoatOars";
 
 /**
  * Add both oars in their oarlocks, at rest: square to the boat, the blades at
@@ -61,10 +64,16 @@ export function buildBoatOars(
       at(g.outboard - d.bladeLength!),
       { color: BOAT_OARS_WOOD, surface: "wood" },
     );
-    builder.rod(grip, BOAT_OARS_HANDLE / 2, at(-g.inboard), at(-g.inboard + BOAT_OARS_GRIP), {
-      color: BOAT_OARS_WOOD,
-      surface: "wood",
-    });
+    builder.rod(
+      grip,
+      BOAT_OARS_HANDLE / 2,
+      at(-g.inboard),
+      at(-g.inboard + BOAT_OARS_GRIP),
+      {
+        color: BOAT_OARS_WOOD,
+        surface: "wood",
+      },
+    );
     builder.box(
       blade,
       AutoMovieEngineVector3.create(d.bladeLength!, d.bladeWidth!, BOAT_OARS_THICKNESS),
@@ -108,11 +117,7 @@ export function buildBoatOars(
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
         at(-g.inboard + BOAT_OARS_GRIP / 2),
-        AutoMovieEngineVector3.create(
-          sign * Math.sin(rest),
-          Math.cos(rest),
-          0,
-        ),
+        AutoMovieEngineVector3.create(sign * Math.sin(rest), Math.cos(rest), 0),
         out,
       ),
       extent: null,

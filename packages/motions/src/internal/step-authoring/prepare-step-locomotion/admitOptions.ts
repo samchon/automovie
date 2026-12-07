@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { unsupported as prepareStepLocomotionUnsupported } from "./unsupported";
 
 /** Admit the stepping options the existing level gait supports. */

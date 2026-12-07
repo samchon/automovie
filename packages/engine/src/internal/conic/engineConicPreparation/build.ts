@@ -1,8 +1,13 @@
-import type { IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieResult, IAutoMovieViewConic } from "@automovie/interface";
-import { curvature } from "../engineConicArcField/curvature";
+import type {
+  IAutoMovieConicFieldJet,
+  IAutoMovieConicHermite,
+  IAutoMovieResult,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
 
-import { end } from "./end";
+import { curvature } from "../engineConicArcField/curvature";
 import type { Own } from "./Own";
+import { end } from "./end";
 
 /**
  * Build one preparation's quarters.
@@ -43,9 +48,7 @@ export function build<T>(
         b,
         r,
         curvatures[q]!,
-        own === null
-          ? curvature(ops, a, b, r)
-          : own.after[q]!,
+        own === null ? curvature(ops, a, b, r) : own.after[q]!,
       );
     const terminal: IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null> =
       end(
@@ -54,9 +57,7 @@ export function build<T>(
         a,
         r,
         curvatures[(q + 1) % 4]!,
-        own === null
-          ? curvature(ops, b, a, r)
-          : own.before[(q + 1) % 4]!,
+        own === null ? curvature(ops, b, a, r) : own.before[(q + 1) % 4]!,
       );
     if (!start.success)
       return {

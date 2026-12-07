@@ -1,10 +1,14 @@
 import { AutoMovieEngineResolve } from "@automovie/engine";
-import type { IAutoMoviePropArticulation, IAutoMoviePropSpec } from "@automovie/interface";
+import type {
+  IAutoMoviePropArticulation,
+  IAutoMoviePropSpec,
+} from "@automovie/interface";
 import * as THREE from "three";
-import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
+
 import type { IAutoMovieRenderBuildPropArticulationProps } from "../../scene/IAutoMovieRenderBuildPropArticulationProps";
 import type { IAutoMovieRenderBuiltPropArticulation } from "../../scene/IAutoMovieRenderBuiltPropArticulation";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import type { IJointRest } from "./IJointRest";
 
 /**
@@ -112,9 +116,7 @@ export function buildScenePropArticulation(
   >();
   const rests: IJointRest[] = [];
   for (const placement of props.scene.nodes) {
-    const spec: IAutoMoviePropSpec | undefined = registry.get(
-      placement.model,
-    );
+    const spec: IAutoMoviePropSpec | undefined = registry.get(placement.model);
     // A placement no prop registry claims is a set piece or an actor, and a
     // rigid prop declares no joints; both stand exactly as the host built them.
     if (spec === undefined || spec.articulation === null) continue;

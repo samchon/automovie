@@ -1,4 +1,7 @@
-import { IAutoMovieSubjectReviewViewpoint, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  IAutoMovieSubjectReviewViewpoint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * Throw unless every viewpoint has a unique id, a positive distance and a unit

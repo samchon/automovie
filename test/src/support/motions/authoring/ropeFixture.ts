@@ -22,11 +22,11 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { humanFixtureBody } from "../humanFixtureBody";
-import { testAffordance } from "../testAffordance";
-import { motionActionContext } from "../motionActionContext";
 import { nclose } from "../../numeric/nclose";
 import { vclose } from "../../numeric/vclose";
+import { humanFixtureBody } from "../humanFixtureBody";
+import { motionActionContext } from "../motionActionContext";
+import { testAffordance } from "../testAffordance";
 
 /** Stage a rope course and read its displayed grip and foot contacts. */
 export async function ropeFixture() {

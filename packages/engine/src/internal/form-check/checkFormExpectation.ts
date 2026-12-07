@@ -1,12 +1,20 @@
-import type { IAutoMovieFormCheck, IAutoMovieFormExpectation, IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFormCheck,
+  IAutoMovieFormExpectation,
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { buildConvexHull } from "../mesh-building/buildConvexHull";
+import { MUTANTS } from "./MUTANTS";
+import { SHAPE_FIELDS } from "./SHAPE_FIELDS";
 import { boxOf } from "./boxOf";
 import { checkFormExpectationShape } from "./checkFormExpectationShape";
 import { merged } from "./merged";
-import { MUTANTS } from "./MUTANTS";
 import { pairs } from "./pairs";
 import { pointsOf } from "./pointsOf";
-import { SHAPE_FIELDS } from "./SHAPE_FIELDS";
 
 export function checkFormExpectation(
   model: IAutoMovieModel,

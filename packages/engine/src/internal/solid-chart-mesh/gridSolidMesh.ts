@@ -412,7 +412,9 @@ export function gridSolidMesh(
     ),
   };
   const tie: "first" | "other" =
-    sums.other < sums.first * (1 - GRID_SOLID_MESH_DIAGONAL_ROUNDING) ? "other" : "first";
+    sums.other < sums.first * (1 - GRID_SOLID_MESH_DIAGONAL_ROUNDING)
+      ? "other"
+      : "first";
   for (const cut of cuts)
     if ((cut.choice === "tie" ? tie : cut.choice) === "other")
       full.push(

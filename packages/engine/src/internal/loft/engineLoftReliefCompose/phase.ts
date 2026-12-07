@@ -1,10 +1,13 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftRelief,
+  IAutoMovieLoftSurfaceJet,
+} from "@automovie/interface";
+
 import { bearing } from "../engineLoftRelief/bearing";
 import { direction } from "../engineLoftRelief/direction";
 import { height } from "../engineLoftRelief/height";
-
 import { admitPole } from "./admitPole";
-
 
 /** Add every relief's displacement to a phase reading in place. */
 export function phase(
@@ -15,11 +18,7 @@ export function phase(
   collapsed: boolean = false,
 ): void {
   for (const relief of reliefs) {
-    const h: [number, number, number] = height(
-      relief,
-      s,
-      t,
-    );
+    const h: [number, number, number] = height(relief, s, t);
     admitPole(h, collapsed);
     // A direction field turns with the phase by its own net's phase derivative (`bearing`).
     const [e, e1]: AutoMovieVector3Tuple[] =

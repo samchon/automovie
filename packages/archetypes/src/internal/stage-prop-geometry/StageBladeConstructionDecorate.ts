@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeStageBladeProp } from "../../props/AutoMovieArchetypeStageBladeProp";
-
 import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 
 /**

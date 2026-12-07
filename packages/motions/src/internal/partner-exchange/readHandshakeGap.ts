@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandshake,
 } from "@automovie/interface";
-import type { IHandshakeOfferShape } from "./IHandshakeOfferShape";
+
 import { HANDSHAKE_AMPLITUDE } from "./HANDSHAKE_AMPLITUDE";
 import { HANDSHAKE_OFFER_ELBOW } from "./HANDSHAKE_OFFER_ELBOW";
 import { HANDSHAKE_OFFER_SHOULDER } from "./HANDSHAKE_OFFER_SHOULDER";
+import type { IHandshakeOfferShape } from "./IHandshakeOfferShape";
 import { handshakeStance } from "./handshakeStance";
 import { readHandshakeForearm } from "./readHandshakeForearm";
 import { readHandshakeOfferShape } from "./readHandshakeOfferShape";

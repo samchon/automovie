@@ -6,6 +6,7 @@ import type {
   IAutoMovieSimplexBudget,
   IAutoMovieSimplexMinimum,
 } from "@automovie/interface";
+
 import { measureRecoveryFeasibleArithmetic } from "./measureRecoveryFeasibleArithmetic";
 
 /** Solve the tilted direction model in a common metric chart. */

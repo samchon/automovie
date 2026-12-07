@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import type { ICatchPreferredPalm } from "./ICatchPreferredPalm";
 import { prepareCatchObjectFingers } from "../prepareCatchObjectFingers";
+import type { ICatchPreferredPalm } from "./ICatchPreferredPalm";
 
 /**
  * One arm's preferred material contact and its finger orientation reader.

@@ -1,6 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * Turn each joint of a chain about the lateral axis, carrying everything

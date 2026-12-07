@@ -10,15 +10,15 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { prepareStageCatch } from "../prop-interception/prepareStageCatch";
-import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import type { IHumanPlan } from "./IHumanPlan";
-import { planHumanAction } from "./planHumanAction";
-import { prepareHumanPlan } from "./prepareHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import { prepareStageCatch } from "../prop-interception/prepareStageCatch";
+import type { IHumanPlan } from "./IHumanPlan";
+import { planHumanAction } from "./planHumanAction";
+import { prepareHumanPlan } from "./prepareHumanPlan";
 
 /** Bind the staged spherical reception and the base it takes over. */
 export function prepareHumanPairedIntercept(

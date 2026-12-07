@@ -1,5 +1,9 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieBone } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
 /**
  * Whether a bone is another one or lies below it.

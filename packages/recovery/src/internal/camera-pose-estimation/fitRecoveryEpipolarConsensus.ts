@@ -7,6 +7,7 @@ import type {
   IAutoMovieRecoveryEpipolarMatrixFitting,
   IAutoMovieRecoveryEpipolarModelRefinement,
 } from "@automovie/interface";
+
 import {
   isRecoveryCameraNumericalRefusal,
 } from "../camera-constraints/isRecoveryCameraNumericalRefusal";
@@ -95,11 +96,7 @@ export function fitRecoveryEpipolarConsensus(
           budget.maxSingularSweeps,
         ).fundamental;
         const errors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
-          measureRecoveryEpipolarErrors(
-            candidate,
-            firstPoints,
-            secondPoints,
-          );
+          measureRecoveryEpipolarErrors(candidate, firstPoints, secondPoints);
         candidateScore = scoreRecoveryCameraResiduals(
           errors.map(
             (error: (typeof errors)[number]): number | null =>

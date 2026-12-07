@@ -6,21 +6,22 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareHumanFootAt } from "../floor-support/crawl/prepareHumanFootAt";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
-import { prepareHumanFootAt } from "../floor-support/crawl/prepareHumanFootAt";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { WALK_STEP_FOOT_PUSH } from "../locomotion/WALK_STEP_FOOT_PUSH";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { type IWalkHeadingSeparated } from "./IWalkHeadingSeparated";
+import { WALK_FOOT_STANCE_WALKING_SWING } from "../walk-foot-contacts/WALK_FOOT_STANCE_WALKING_SWING";
 import { type IWalkStepFootStep } from "../walk-step-schedule/IWalkStepFootStep";
+import type { IWalkStrideFlight } from "../walk-step-schedule/IWalkStrideFlight";
+import { type IWalkHeadingSeparated } from "./IWalkHeadingSeparated";
 import type { IWalkStepsFootprintsFootprints } from "./IWalkStepsFootprintsFootprints";
 import type { IWalkStepsFootprintsScope } from "./IWalkStepsFootprintsScope";
-import type { IWalkStrideFlight } from "../walk-step-schedule/IWalkStrideFlight";
-import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
-import { WALK_FOOT_STANCE_WALKING_SWING } from "../walk-foot-contacts/WALK_FOOT_STANCE_WALKING_SWING";
 import { WALK_HEADING_ROLL } from "./WALK_HEADING_ROLL";
-import { WALK_STEP_FOOT_PUSH } from "../locomotion/WALK_STEP_FOOT_PUSH";
 import { prepareWalkHeadingAround } from "./prepareWalkHeadingAround";
 import { prepareWalkHeadingLeaned } from "./prepareWalkHeadingLeaned";
 import { prepareWalkHeadingSeparated } from "./prepareWalkHeadingSeparated";

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
+
 import { prepareReadHumanEntry } from "../human-performance-reading/prepareReadHumanEntry";
 
 /**

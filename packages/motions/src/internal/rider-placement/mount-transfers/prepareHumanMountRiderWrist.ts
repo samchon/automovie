@@ -1,9 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanMountRider, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanMountRider,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanRideHandsMaterialGrip } from "../riding/IHumanRideHandsMaterialGrip";
-import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
-import { HUMAN_MOUNT_RIDER_PALM } from "./HUMAN_MOUNT_RIDER_PALM";
 import { HUMAN_MOUNT_RIDER_CENTRE } from "./HUMAN_MOUNT_RIDER_CENTRE";
+import { HUMAN_MOUNT_RIDER_PALM } from "./HUMAN_MOUNT_RIDER_PALM";
+import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
 import { forward } from "./prepareHumanMountRiderWrist-operations/forward";
 
 /**

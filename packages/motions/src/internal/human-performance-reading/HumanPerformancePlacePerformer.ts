@@ -4,12 +4,12 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { findHumanPersonSlot } from "../action-placement/findHumanPersonSlot";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import {
   prepareHumanPerformancePerformer,
 } from "./prepareHumanPerformancePerformer";
-import { findHumanPersonSlot } from "../action-placement/findHumanPersonSlot";
 import { refuseHumanMissing } from "./refuseHumanMissing";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * The reader of another performer a placed action's context gives

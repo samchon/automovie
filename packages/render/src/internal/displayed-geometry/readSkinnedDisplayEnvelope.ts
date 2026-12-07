@@ -1,5 +1,6 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { finiteAffine } from "./finiteAffine";

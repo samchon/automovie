@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../../authoring/AutoMovieMotionHumanAuthoring";
@@ -41,16 +42,16 @@ import {
 import {
   AutoMovieMotionHumanVariation,
 } from "../../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
-import { RISE } from "./flinch/RISE";
-import { RETURN } from "./flinch/RETURN";
-import { LEAN } from "./flinch/LEAN";
-import { SHIFT } from "./flinch/SHIFT";
-import { DUCK } from "./flinch/DUCK";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { ContactResponseInstant } from "./ContactResponseInstant";
+import { DUCK } from "./flinch/DUCK";
+import { LEAN } from "./flinch/LEAN";
+import { RETURN } from "./flinch/RETURN";
+import { RISE } from "./flinch/RISE";
+import { SHIFT } from "./flinch/SHIFT";
 
 /**
  * A flinch's act: the reflex rise to the stroke and the return.

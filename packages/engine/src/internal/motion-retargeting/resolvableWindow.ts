@@ -1,4 +1,8 @@
-import { type IAutoMoviePlantChain, type IAutoMovieSkeletonTopology, AutoMovieHumanoidBone } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  type IAutoMoviePlantChain,
+  type IAutoMovieSkeletonTopology,
+} from "@automovie/interface";
 
 /**
  * Every bone of the chain resolves on the rig's FK walk.

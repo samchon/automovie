@@ -3,8 +3,14 @@ import { assert, test } from "./support/unit";
 
 void test("accumulates separately authored option groups without changing the argv", () => {
   const argv = [
-    "--exclude", "slow", "--include=target", "--include", " first ", "second",
-    "--exclude=old", "--shard=1/3",
+    "--exclude",
+    "slow",
+    "--include=target",
+    "--include",
+    " first ",
+    "second",
+    "--exclude=old",
+    "--shard=1/3",
   ];
   const original = argv.slice();
   assert.deepEqual(parseScenarioSelection(argv), {

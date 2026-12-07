@@ -1,4 +1,9 @@
-import type { IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConicFieldJet,
+  IAutoMovieConicHermite,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { norm } from "../engineConicArcField/norm";
 import { weight } from "../engineConicArcField/weight";
 

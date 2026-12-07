@@ -7,8 +7,8 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { frameEquineStanceArchetype } from "./frameEquineStanceArchetype";
 import { heightEquineStanceArchetype } from "./heightEquineStanceArchetype";
 import { partEquineStanceArchetype } from "./partEquineStanceArchetype";

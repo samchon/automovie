@@ -1,22 +1,25 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMoviePhysicalShapePairContact } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMoviePhysicalShapePairContact,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import type { IHumanArmPartContact } from "../clearance/IHumanArmPartContact";
 import { emptyHumanArmTrajectoryBox } from "../clearance/emptyHumanArmTrajectoryBox";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
-import { readHumanArmExcessBucket } from "../solver/readHumanArmExcessBucket";
-
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { readHumanArmExcessBucket } from "../solver/readHumanArmExcessBucket";
 import type { BodyContacts } from "./BodyContacts";
-import type { IFixedBodyPart } from "./IFixedBodyPart";
-import { includeBodyBox } from "./includeBodyBox";
 import type { IBodyContactAt } from "./IBodyContactAt";
-import { partOf } from "./partOf";
+import type { IFixedBodyPart } from "./IFixedBodyPart";
 import type { IMovingBodyPart } from "./IMovingBodyPart";
+import { includeBodyBox } from "./includeBodyBox";
 import { note } from "./note";
 import { noteExact } from "./noteExact";
+import { partOf } from "./partOf";
 
 /** Prepare the audit's solid constraint in addition to both probe directions. */
 export function prepareBodyContacts(

@@ -1,5 +1,5 @@
-import { MACHEP } from "./MACHEP";
 import type { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
+import { MACHEP } from "./MACHEP";
 
 /**
  * Prepare the Jacobian elliptic functions sn, cn, dn and amplitude phi at

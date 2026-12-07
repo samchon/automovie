@@ -1,7 +1,7 @@
 import type { IAutoMovieViewChain } from "@automovie/interface";
+
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
-
 import { towards } from "./towards";
 
 /** Read a chain's arc point at a phase, without derivatives. */

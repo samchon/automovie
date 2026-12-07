@@ -1,11 +1,12 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
-import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
-import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
-import { measureCollisionDisplacement } from "../collision-inspection/measureCollisionDisplacement";
+
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { ILayerState } from "./ILayerState";
+import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
+import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
+import { measureCollisionDisplacement } from "../collision-inspection/measureCollisionDisplacement";
 import type { ICandidatesSweptItem } from "./ICandidatesSweptItem";
+import type { ILayerState } from "./ILayerState";
 
 /**
  * External pairs whose motion over the span can carry one through the other:

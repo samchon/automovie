@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanConduct,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import { prepareHumanConduct } from "../internal/conducting/prepareHumanConduct";
+
 import {
   prepareHumanBowViolin,
 } from "../internal/bowed-string-motion/prepareHumanBowViolin";
+import { prepareHumanConduct } from "../internal/conducting/prepareHumanConduct";
 
 /** Conducting and bowed-string action templates. */
 export namespace AutoMovieMotionHumanMusic {

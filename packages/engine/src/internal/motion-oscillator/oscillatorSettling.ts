@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionOscillator } from "@automovie/interface";
 
-import { omega } from "./omega";
 import { hyperbolic } from "./hyperbolic";
+import { omega } from "./omega";
 
 /**
  * Seconds for the slowest exponential to decay to the supplied share.

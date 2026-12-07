@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
+
 import { prepareSweepAndPrune } from "../spatial-search/prepareSweepAndPrune";
 import type { IXpbdCandidateBody } from "./IXpbdCandidateBody";
 import type { IXpbdContactCandidate } from "./IXpbdContactCandidate";

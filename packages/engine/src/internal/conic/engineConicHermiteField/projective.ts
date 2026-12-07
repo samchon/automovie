@@ -1,4 +1,8 @@
-import type { IAutoMovieAlgebra, IAutoMovieConicHermite, IAutoMovieConicHermiteField } from "@automovie/interface";
+import type {
+  IAutoMovieAlgebra,
+  IAutoMovieConicHermite,
+  IAutoMovieConicHermiteField,
+} from "@automovie/interface";
 
 import { sumAtMaximum } from "./sumAtMaximum";
 

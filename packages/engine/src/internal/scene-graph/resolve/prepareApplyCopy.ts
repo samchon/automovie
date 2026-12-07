@@ -4,6 +4,7 @@ import {
   IAutoMovieNode,
   type IAutoMovieSampledChannel,
 } from "@automovie/interface";
+
 import { lerpChannelValues } from "../../animation-channels/lerpChannelValues";
 import { prepareSlerpChannelValues } from "../../animation-channels/prepareSlerpChannelValues";
 import { deferPreparation } from "./deferPreparation";
@@ -28,16 +29,10 @@ export function prepareApplyCopy(
     );
     const channel: IAutoMovieChannel = { kind: "node", node: d.owner, path };
     const blend = path === "rotation"
-      ? (a: number[], b: number[]) =>
-          prepareSlerpChannelValues(a, b)(influence)
+      ? (a: number[], b: number[]) => prepareSlerpChannelValues(a, b)(influence)
       : (a: number[], b: number[]) => lerpChannelValues(a, b, influence);
     return (sampled: Map<string, IAutoMovieSampledChannel>): void =>
-      setChannel(
-        sampled,
-        key,
-        channel,
-        blend(owner(sampled), source(sampled)),
-      );
+      setChannel(sampled, key, channel, blend(owner(sampled), source(sampled)));
   });
   return (sampled): void => {
     admit();

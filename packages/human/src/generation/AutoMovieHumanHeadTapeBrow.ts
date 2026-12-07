@@ -45,6 +45,13 @@ export namespace AutoMovieHumanHeadTapeBrow {
     seed?: IAutoMovieHumanHeadTapeBrow.MaximumSeed,
     mode: IAutoMovieHumanHeadTapeBrow.Mode | undefined = undefined,
   ): IAutoMovieHumanHeadTape.IPath {
-    return humanHeadTapeBrowMaximum(reader, first, brow, attachments, seed, mode);
+    return humanHeadTapeBrowMaximum(
+      reader,
+      first,
+      brow,
+      attachments,
+      seed,
+      mode,
+    );
   }
 }

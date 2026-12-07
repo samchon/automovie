@@ -6,6 +6,7 @@ import type {
   IAutoMovieBuiltPopulation,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { environmentPartBoxes } from "../built-placement/environmentPartBoxes";
 import { resolvePlacementBody } from "../built-placement/resolvePlacementBody";
 import type { IResolveBodiesResult } from "./IResolveBodiesResult";

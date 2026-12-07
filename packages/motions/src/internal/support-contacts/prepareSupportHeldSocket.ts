@@ -3,13 +3,13 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
-import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import type { PrepareSupportHeldFramesSocket } from "../locomotion/PrepareSupportHeldFramesSocket";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportPlanKey } from "./ISupportPlanKey";
-import type { PrepareSupportHeldFramesSocket } from "../locomotion/PrepareSupportHeldFramesSocket";
 import type { SupportContactForm } from "./SupportContactForm";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 

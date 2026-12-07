@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanCustodyDemands } from "../prop-custody/prepareHumanCustodyDemands";
-
 import { admitPutDown } from "./admitPutDown";
 
 /** Bind admitted placement to the earlier grasp demand for its held prop. */

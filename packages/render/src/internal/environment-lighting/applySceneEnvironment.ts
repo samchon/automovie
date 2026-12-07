@@ -1,5 +1,6 @@
 import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
+
 import { configureEnvironmentTexture } from "./configureEnvironmentTexture";
 import { environmentColorSpace } from "./environmentColorSpace";
 

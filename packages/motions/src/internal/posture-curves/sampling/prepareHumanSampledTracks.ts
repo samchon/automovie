@@ -1,8 +1,8 @@
 import type { HumanSampledTrajectorySpans } from "./HumanSampledTrajectorySpans";
+import type { IPrepareHumanSampledTracksForcedKnot as IForcedKnot } from "./IPrepareHumanSampledTracksForcedKnot";
+import type { IPrepareHumanSampledTracksSampledTrack as ISampledTrack } from "./IPrepareHumanSampledTracksSampledTrack";
 import { humanSampledTrajectoryClock as clock } from "./humanSampledTrajectoryClock";
 import { prepareHumanSampledTrajectoryLay as lay } from "./prepareHumanSampledTrajectoryLay";
-import type { IPrepareHumanSampledTracksSampledTrack as ISampledTrack } from "./IPrepareHumanSampledTracksSampledTrack";
-import type { IPrepareHumanSampledTracksForcedKnot as IForcedKnot } from "./IPrepareHumanSampledTracksForcedKnot";
 
 /** Prepare a shared sampled clock for multiple tracks. */
 export function prepareHumanSampledTracks<T>(

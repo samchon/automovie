@@ -1,5 +1,8 @@
-import type { IAutoMovieMotionHumanMeeting, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A hand contact's outward normal at the floor direction to its partner.

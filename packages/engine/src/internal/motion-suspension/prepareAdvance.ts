@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IState as IDampedOscillatorState } from "../secondary-motion/damped-oscillator/IState";
 import { prepareDampedOscillator } from "../secondary-motion/damped-oscillator/prepareDampedOscillator";
-
-import type { IPrepareAdvance } from "./IPrepareAdvance";
 import type { IAdvance } from "./IAdvance";
 import type { ILine } from "./ILine";
+import type { IPrepareAdvance } from "./IPrepareAdvance";
 
 /**
  * Bind the initial state and drive line to an elapsed-seconds reader.

@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
-import type { CreateConstructionProfilePhaseChart } from "./CreateConstructionProfilePhaseChart";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import type { CreateConstructionProfilePhaseChart } from "./CreateConstructionProfilePhaseChart";
 
 export function createConstructionProfilePhase(
   source: IAutoMovieConstructionProfileSource,
@@ -31,7 +31,9 @@ export function createConstructionProfilePhase(
     station: number,
     coordinate: number,
   ): IAutoMovieConstructionProfilePhase.IReading => {
-    const chart: CreateConstructionProfilePhaseChart | undefined = charts.get(piece);
+    const chart: CreateConstructionProfilePhaseChart | undefined = charts.get(
+      piece,
+    );
     if (
       chart === undefined ||
       station < chart.domain[0] ||

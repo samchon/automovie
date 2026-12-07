@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
 import { prepareHumanTargetFallback } from "../../internal/reference-frames/prepareHumanTargetFallback";
 import { prepareHumanTargetGridNearest } from "../../internal/target-grid/prepareHumanTargetGridNearest";
 import { preparePlaceHumanTargetGrid } from "../../internal/target-grid/preparePlaceHumanTargetGrid";
-import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 
 /*

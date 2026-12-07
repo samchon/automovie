@@ -1,5 +1,9 @@
 import { AutoMovieEngineViewLoft } from "@automovie/engine";
-import type { IAutoMovieHumanNeckConstruction, IAutoMovieHumanNeckSource, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanNeckConstruction,
+  IAutoMovieHumanNeckSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanNeckConstructionDefine } from "./humanNeckConstructionDefine";
 

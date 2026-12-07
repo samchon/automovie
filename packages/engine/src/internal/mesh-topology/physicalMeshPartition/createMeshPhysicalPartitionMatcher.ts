@@ -2,6 +2,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieResolvedPhysicalVertices,
 } from "@automovie/interface";
+
 import { AutoMovieEngineGeometry } from "../../../geometry/AutoMovieEngineGeometry";
 import { triangleIndicesOf } from "../triangleIndicesOf";
 import type { IMeshPhysicalPartitionCapture } from "./IMeshPhysicalPartitionCapture";

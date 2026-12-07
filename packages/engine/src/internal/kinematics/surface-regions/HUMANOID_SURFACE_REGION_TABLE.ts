@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaceRegions } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaceRegions,
+} from "@automovie/interface";
 
 import { HUMANOID_SURFACE_REGION_LIST } from "./HUMANOID_SURFACE_REGION_LIST";
 import type { IHumanoidSurfaceRegion } from "./IHumanoidSurfaceRegion";

@@ -1,5 +1,12 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineViewAxisJet } from "@automovie/engine";
-import type { IAutoMovieHumanConicRecentre, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineViewAxisJet,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanConicRecentre,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
 
 /**
  * The base path with its origin moved along the origin line, every section plane and chart direction kept: at a station the origin

@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineMotionStack,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
@@ -6,15 +10,15 @@ import type {
   IAutoMovieMotionInfluence,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
-import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieEngineMotionStack, AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
-import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
+import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
+import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
+import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
+import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
+import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
 import { prepareLeantHumanBalance } from "./prepareLeantHumanBalance";
 import { prepareTippedHumanBalance } from "./prepareTippedHumanBalance";
 

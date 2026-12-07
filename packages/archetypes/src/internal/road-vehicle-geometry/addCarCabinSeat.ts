@@ -1,11 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import { UP } from "../world-axes/UP";
 import { CAR_SEAT_CLOTH } from "./CAR_SEAT_CLOTH";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
-import { UP } from "../world-axes/UP";
 
 /**
  * Add one seat: a cushion and a back, its `seat` affordance on the cushion's

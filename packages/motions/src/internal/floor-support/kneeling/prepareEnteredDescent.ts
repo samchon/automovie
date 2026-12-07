@@ -1,28 +1,29 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPrepared,
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanPrepared,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanPosture,
 } from "../../../posture/AutoMovieMotionHumanPosture";
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
-import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { planKneel } from "./planKneel";
 import { unavailable } from "./unavailable";
 

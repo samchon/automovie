@@ -1,10 +1,15 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanWeb, IAutoMovieHumanWebChild, IAutoMovieHumanWebColumnPlain } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanWeb,
+  IAutoMovieHumanWebChild,
+  IAutoMovieHumanWebColumnPlain,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanWebSurface } from "../../../generation/AutoMovieHumanWebSurface";
 import { humanSeamAdopt } from "../../seam/seam/humanSeamAdopt";
 import { humanSeamQuintic } from "../../seam/seam/humanSeamQuintic";
 import { humanWebCurveSampled } from "../../shape-curves/web-curve/humanWebCurveSampled";
-
 
 /** The surface's laws for a count of rows.
  *
@@ -90,16 +95,16 @@ export function humanWebSurfaceOf(
       const v: number =
         Math.sign(col.side) * Math.sqrt(Math.max(0, (h - x) / 2));
       return AutoMovieEngineSolidVector.add(
-        AutoMovieEngineSolidVector.sub(
-          own.own(col.web.rho * u * u),
-          col.web.S,
-        ),
+        AutoMovieEngineSolidVector.sub(own.own(col.web.rho * u * u), col.web.S),
         lip(col.web, Math.sign(v) || col.side, 1 - v * v),
       );
     }
     const top: number = levelOf(0, own, col.web);
     const bottom: number = levelOf(rows, own, col.web);
-    const topOffset: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(col.p, at(top));
+    const topOffset: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      col.p,
+      at(top),
+    );
     const bottomOffset: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
       col.q,
       at(bottom),

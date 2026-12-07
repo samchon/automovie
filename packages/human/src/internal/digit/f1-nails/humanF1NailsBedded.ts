@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanF1Nails, IAutoMovieHumanNail } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1Nails,
+  IAutoMovieHumanNail,
+} from "@automovie/interface";
 
 /**
  * A digit's family with its nail's bed: the family every reader of the digit takes, so the skin under the plate is the bed's.

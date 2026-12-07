@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
+import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 import {
   add,
   length as lengthVector3,
@@ -7,7 +9,6 @@ import {
   subtract,
 } from "../vectors/vector3";
 import type { IPhysicalStanceSupportShrinkLine } from "./IPhysicalStanceSupportShrinkLine";
-import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 
 export function preparePhysicalStanceSupportShrink(
   margin: number,
@@ -20,8 +21,7 @@ export function preparePhysicalStanceSupportShrink(
     return polygon.map((p) => ({ ...p }));
     const mean: IAutoMovieVector3 = scale(
       polygon.reduce(
-        (sum: IAutoMovieVector3, p: IAutoMovieVector3) =>
-          add(sum, p),
+        (sum: IAutoMovieVector3, p: IAutoMovieVector3) => add(sum, p),
         { x: 0, y: 0, z: 0 },
       ),
       1 / polygon.length,

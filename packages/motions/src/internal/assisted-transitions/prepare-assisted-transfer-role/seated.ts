@@ -1,24 +1,25 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAssistedTransfer,
+  IAutoMovieMotionHumanSeated,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanSeated,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { ISeat } from "./ISeat";
-import { refuse } from "./refuse";
+
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../authoring/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanObject,
 } from "../../../perform/AutoMovieMotionHumanObject";
+import { FORWARD } from "../../reference-frames/FORWARD";
+import type { ISeat } from "./ISeat";
 import { at } from "./at";
 import { offset } from "./offset";
-import { FORWARD } from "../../reference-frames/FORWARD";
+import { refuse } from "./refuse";
 
 /**
  * Resolve a named seat on the staged prop: a level, bounded seat below 0.4 of

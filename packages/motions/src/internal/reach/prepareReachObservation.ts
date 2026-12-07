@@ -1,10 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { humanReachEntityOf } from "../reach-placement/humanReachEntityOf";
 import { prepareHumanReachObservation } from "../reach-placement/prepareHumanReachObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-
-import type { IReachObservation } from "./IReachObservation";
 import type { IObservedReachFit } from "./IObservedReachFit";
+import type { IReachObservation } from "./IReachObservation";
 import { prepareObservedReachFit } from "./prepareObservedReachFit";
 
 /** Bind the prop for an observed Touch's first hold or back-and-forth stroke. */

@@ -1,25 +1,29 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanWalkSteps } from "@automovie/interface";
-import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanWalkSteps,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import type { IWalkLocomoteSolveContext } from "./IWalkLocomoteSolveContext";
 import type { IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
-import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 import type { IWalkPostureSettled } from "../locomotion/IWalkPostureSettled";
-import { type IWalkReachGround } from "./IWalkReachGround";
-import type { IWalkStepFootScheduled } from "../walk-step-schedule/IWalkStepFootScheduled";
-import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./WALK_LOCOMOTE_LOWERING_TOLERANCE";
 import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
-import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
 import { walkReachPrepareSwing } from "../locomotion/walkReachPrepareSwing";
-import type { Ranged } from "./prepare-walk-locomote-solve/Ranged";
+import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
+import type { IWalkStepFootScheduled } from "../walk-step-schedule/IWalkStepFootScheduled";
+import type { IWalkLocomoteSolveContext } from "./IWalkLocomoteSolveContext";
+import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import { type IWalkReachGround } from "./IWalkReachGround";
+import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./WALK_LOCOMOTE_LOWERING_TOLERANCE";
+import type { IPlanned } from "./prepare-walk-locomote-solve/IPlanned";
+import type { IReach } from "./prepare-walk-locomote-solve/IReach";
 import type { ISwing } from "./prepare-walk-locomote-solve/ISwing";
 import type { PrepareWalkSolve } from "./prepare-walk-locomote-solve/PrepareWalkSolve";
+import type { Ranged } from "./prepare-walk-locomote-solve/Ranged";
 import type { WalkSolve } from "./prepare-walk-locomote-solve/WalkSolve";
-import type { IPlanned } from "./prepare-walk-locomote-solve/IPlanned";
 import { leaving } from "./prepare-walk-locomote-solve/leaving";
 import { prepareFlexion } from "./prepare-walk-locomote-solve/prepareFlexion";
-import type { IReach } from "./prepare-walk-locomote-solve/IReach";
 import { prepareReach } from "./prepare-walk-locomote-solve/prepareReach";
+import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
 
 /**
  * Prepare the legs' solve: both legs' range readers, the footfalls taken in

@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import type { LongImplementDrawAffordance } from "./LongImplementDrawAffordance";
 import type { LongImplementDrawBands } from "./LongImplementDrawBands";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";

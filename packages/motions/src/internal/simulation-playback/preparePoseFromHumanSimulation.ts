@@ -1,8 +1,9 @@
 import type {
-  IAutoMoviePose,
   IAutoMovieMotionHumanSimulation,
   IAutoMoviePhysicalSegment,
+  IAutoMoviePose,
 } from "@automovie/interface";
+
 import type { IHumanSimulatedPerformer } from "./IHumanSimulatedPerformer";
 import type { IHumanSimulationReading } from "./IHumanSimulationReading";
 

@@ -4,14 +4,15 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineGroundImprint } from "../../space/AutoMovieEngineGroundImprint";
 import { prepareFirstContaining } from "../keyframes/keyframeSearch/prepareFirstContaining";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-import { admitGroundImprintRectangle } from "./admitGroundImprintRectangle";
-import { groundImprintStampOverlaps } from "./groundImprintStampOverlaps";
 import type { IGroundImprintBounds } from "./IGroundImprintBounds";
 import type { IGroundImprintStamp } from "./IGroundImprintStamp";
+import { admitGroundImprintRectangle } from "./admitGroundImprintRectangle";
+import { groundImprintStampOverlaps } from "./groundImprintStampOverlaps";
 import { prepareGroundImprintGrid } from "./prepareGroundImprintGrid";
 import { prepareGroundImprintHistory } from "./prepareGroundImprintHistory";
 import { prepareGroundImprintStamp } from "./prepareGroundImprintStamp";
@@ -185,9 +186,7 @@ export function prepareGroundImprint(
       );
     const holds: (t: number) => IAutoMovieMotionInterval | undefined =
       prepareFirstContaining([{ start, end }]);
-    sinks.push((t: number): number =>
-      holds(t) === undefined ? 0 : penetration,
-    );
+    sinks.push((t: number): number => holds(t) === undefined ? 0 : penetration);
     if (grid === null)
       stamps.push({
         bounds,

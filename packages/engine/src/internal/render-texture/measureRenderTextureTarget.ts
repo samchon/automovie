@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
+
 import { readTextureFormatBytes } from "../render-inventory/readTextureFormatBytes";
 import { measureTextureStorage } from "./measureTextureStorage";
 

@@ -1,7 +1,11 @@
 import { AutoMovieEngineAir } from "@automovie/engine";
-import type { IAutoMovieMotionHumanFlightLeapt, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { prepareJumpLanding } from "./prepareJumpLanding";
+import type {
+  IAutoMovieMotionHumanFlightLeapt,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import type { ISeatedLeapCarry } from "./ISeatedLeapCarry";
+import { prepareJumpLanding } from "./prepareJumpLanding";
 
 export interface ISeatedLeap {
   measure: IAutoMovieMotionHumanFlightLeapt;

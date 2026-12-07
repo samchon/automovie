@@ -1,4 +1,10 @@
-import type { AutoMovieSolidChartVector4, AutoMovieVector3Tuple, IAutoMovieSolidIntersection, IAutoMovieSolidSurface, IAutoMovieSolidTraceLaw } from "@automovie/interface";
+import type {
+  AutoMovieSolidChartVector4,
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidSurface,
+  IAutoMovieSolidTraceLaw,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -57,14 +63,8 @@ export function solidTraceSolvePoint(
     return recordSolidTraceFailure(observation, "singular-second-rate", x, face);
 
   // The angle between the tangent planes from the normals' cross product.
-  const na: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
-    a.u,
-    a.v,
-  );
-  const nb: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
-    b.u,
-    b.v,
-  );
+  const na: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(a.u, a.v);
+  const nb: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(b.u, b.v);
   const sine: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.cross(na, nb)) / (AutoMovieEngineSolidVector.norm(na) * AutoMovieEngineSolidVector.norm(nb));
 
   return {

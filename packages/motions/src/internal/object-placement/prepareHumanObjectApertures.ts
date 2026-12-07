@@ -6,6 +6,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanObjectFrame } from "./prepareHumanObjectFrame";
 
 /** Place admitted apertures in affordance order with their horizontal width axes. */

@@ -1,12 +1,18 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
+
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
-import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
 import type { IHumanGripChoiceChosen } from "../grasp/IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "../grasp/IHumanGripChoiceProps";
+import { atGripPoint } from "../grasp/atGripPoint";
 import { motionHumanGripChoice } from "../grasp/motionHumanGripChoice";
 import { preparePickUpDigitTrajectory } from "../pickup/preparePickUpDigitTrajectory";
-import { atGripPoint } from "../grasp/atGripPoint";
-
+import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
 import type { ICalibratedGrip } from "./ICalibratedGrip";
 
 /**

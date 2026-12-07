@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_UNDER_FACES } from "./HUMAN_UNDER_FACES";
-import { prepareHumanPerformerReferenceReader } from "./prepareHumanPerformerReferenceReader";
-import { prepareHumanPostureLinkFrame } from "./prepareHumanPostureLinkFrame";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
+import { prepareHumanPerformerReferenceReader } from "./prepareHumanPerformerReferenceReader";
+import { prepareHumanPostureLinkFrame } from "./prepareHumanPostureLinkFrame";
 import { preparePointHumanLink } from "./preparePointHumanLink";
 
 /** Read the lowest authored link face, breaking ties in the original order. */

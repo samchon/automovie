@@ -1,12 +1,20 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmAngles, IAutoMovieMotionHumanArmPlanned, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { humanArmCarryCarried } from "../../arm-trajectory/humanArmCarryCarried";
 import { prepareHumanArmTargetSurfaceGoal } from "../../arm-targeting/prepareHumanArmTargetSurfaceGoal";
+import { humanArmCarryCarried } from "../../arm-trajectory/humanArmCarryCarried";
+import type { IBrace as IBraceOnThighBrace } from "./brace-on-thigh/IBrace";
 import type { Read as BraceOnThighRead } from "./brace-on-thigh/Read";
 import { preparePalm as braceOnThighPreparePalm } from "./brace-on-thigh/preparePalm";
-import type { IBrace as IBraceOnThighBrace } from "./brace-on-thigh/IBrace";
 
 /**
  * A palm carried from the angles the arm held onto its own thigh just above the

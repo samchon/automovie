@@ -1,13 +1,38 @@
-import type { AutoMovieHumanoidBone, IAutoMovieBodyMeasure, IAutoMoviePhysicalHullFaces, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieSkeleton, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBodyMeasure,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import { measureHumanoidNeutralBounds } from "../kinematics/rest-geometry/measureHumanoidNeutralBounds";
 import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
 import { physicalShapeCore } from "../physical-shape-reads/physicalShapeCore";
-import { multiply, prepareAxisAngle, rotateVector } from "../rotation/quaternion";
+import {
+  multiply,
+  prepareAxisAngle,
+  rotateVector,
+} from "../rotation/quaternion";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { add, create, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import {
+  add,
+  create,
+  cross,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import { UP } from "../vectors/vector3/UP";
 import type { IHumanoidNeutralBounds } from "./IHumanoidNeutralBounds";
 import type { IMeasureHumanoidBodyRunChest } from "./IMeasureHumanoidBodyRunChest";
@@ -45,9 +70,7 @@ export function measureHumanoidBody(
     a: AutoMovieHumanoidBone,
     b: AutoMovieHumanoidBone,
   ): number {
-    return length(
-      subtract(at(a), at(b)),
-    );
+    return length(subtract(at(a), at(b)));
   }
   // Each bone's first segment and that segment's bounds, by the bone's index.
   const segments: (IAutoMoviePhysicalSegment | undefined)[] = [];
@@ -72,8 +95,7 @@ export function measureHumanoidBody(
   }
   function segment(name: AutoMovieHumanoidBone): IAutoMoviePhysicalSegment {
     const s: IAutoMoviePhysicalSegment | undefined = find(name);
-    if (s === undefined)
-      throw new Error(`The humanoid profile lacks ${name}`);
+    if (s === undefined) throw new Error(`The humanoid profile lacks ${name}`);
     return s;
   }
   function bounds(
@@ -204,10 +226,7 @@ export function measureHumanoidBody(
                     part.neutral.rotation,
                     add(
                       shape.transform.position,
-                      rotateVector(
-                        shape.transform.rotation,
-                        local,
-                      ),
+                      rotateVector(shape.transform.rotation, local),
                     ),
                   ),
                 ),
@@ -265,23 +284,14 @@ export function measureHumanoidBody(
   // (`AutoMovieMotionHumanBody.create`).
   function knuckleBreadth(side: "left" | "right"): number {
     const long: IAutoMovieVector3 = normalize(
-      subtract(
-        at(bone(side, "MiddleProximal")),
-        at(bone(side, "Hand")),
-      ),
+      subtract(at(bone(side, "MiddleProximal")), at(bone(side, "Hand"))),
     );
     const offset: IAutoMovieVector3 = subtract(
       at(bone(side, "IndexProximal")),
       at(bone(side, "LittleProximal")),
     );
     const across: IAutoMovieVector3 = normalize(
-      subtract(
-        offset,
-        scale(
-          long,
-          dot(offset, long),
-        ),
-      ),
+      subtract(offset, scale(long, dot(offset, long))),
     );
     const axis: IAutoMovieVector3 = cross(across, {
       x: 1,
@@ -294,23 +304,15 @@ export function measureHumanoidBody(
         ? across.x > 0
           ? { x: 0, y: 0, z: 0, w: 1 }
           : turnUp(180)
-        : prepareAxisAngle(axis)(
-            (Math.atan2(sine, across.x) * 180) / Math.PI,
-          );
+        : prepareAxisAngle(axis)((Math.atan2(sine, across.x) * 180) / Math.PI);
     const part: IAutoMoviePhysicalSegment = segment(bone(side, "Hand"));
     let min: number = Infinity;
     let max: number = -Infinity;
     for (const shape of part.shapes) {
       const turned: IAutoMoviePhysicalShapeBounds.IResult =
         preparePhysicalShapeBounds(shape)({
-          position: rotateVector(
-            turn,
-            part.neutral.position,
-          ),
-          rotation: multiply(
-            turn,
-            part.neutral.rotation,
-          ),
+          position: rotateVector(turn, part.neutral.position),
+          rotation: multiply(turn, part.neutral.rotation),
         });
       min = Math.min(min, turned.min.x);
       max = Math.max(max, turned.max.x);

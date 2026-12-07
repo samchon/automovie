@@ -68,7 +68,9 @@ export function insertSolidMeshPointsCavity(
         edge.b,
         edge.last - edge.first,
       );
-      const previous: IInsertSolidMeshPointsBoundary | undefined = boundary.get(identity);
+      const previous: IInsertSolidMeshPointsBoundary | undefined = boundary.get(
+        identity,
+      );
       if (previous !== undefined) {
         if (constraints.has(identity))
           return {

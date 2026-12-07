@@ -1,22 +1,23 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  AutoMovieHumanoidRegion,
-  IAutoMovieVector3,
-  IAutoMovieResolvedBone,
-  IAutoMovieMotionHumanCarriedCouplingPose,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type {
   prepareHumanCarriedGripGapsGap,
 } from "../../prepareHumanCarriedGripGapsGap";
-import type { Gap } from "./Gap";
 import type {
   IHumanCarriedCouplingFitRead,
 } from "../IHumanCarriedCouplingFitRead";
+import type { Gap } from "./Gap";
 
 /**
  * Prepare one hand's gap past its arm at the borne region it grips.

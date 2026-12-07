@@ -1,4 +1,8 @@
-import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+} from "@automovie/interface";
 
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
 

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionModifier } from "@automovie/interface";
+
 import { STAGES } from "./STAGES";
 
 /**
@@ -12,8 +13,6 @@ export function order<
   Modifier extends Pick<IAutoMovieMotionModifier<string, unknown>, "stage">,
 >(modifiers: readonly Modifier[]): Modifier[] {
   return STAGES.flatMap((stage: IAutoMovieMotionModifier.Stage): Modifier[] =>
-    modifiers.filter(
-      (modifier: Modifier): boolean => modifier.stage === stage,
-    ),
+    modifiers.filter((modifier: Modifier): boolean => modifier.stage === stage),
   );
 }

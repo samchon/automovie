@@ -27,8 +27,7 @@ export function complementArcs(
   const last: IAutoMovieSwivelArcs.IArc = inside[inside.length - 1]!;
   if (last.to < first.from + 360)
     gaps.push({ from: last.to, to: first.from + 360 });
-  return gaps.map(
-    (gap: IAutoMovieSwivelArcs.IArc): IAutoMovieSwivelArcs.IArc =>
-      gap.from >= 360 ? { from: gap.from - 360, to: gap.to - 360 } : gap,
+  return gaps.map((gap: IAutoMovieSwivelArcs.IArc): IAutoMovieSwivelArcs.IArc =>
+    gap.from >= 360 ? { from: gap.from - 360, to: gap.to - 360 } : gap,
   );
 }

@@ -1,7 +1,7 @@
+import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { DOOR_LEAF } from "./DOOR_LEAF";
 import { DOOR_SWING } from "./DOOR_SWING";

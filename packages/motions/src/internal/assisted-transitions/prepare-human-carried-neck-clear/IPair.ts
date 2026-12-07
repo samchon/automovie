@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
 import type { AutoMovieEnginePhysics } from "@automovie/engine";
+import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
 /**
  * One shape of the pelvis against one of the neck: their poses and the

@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -29,10 +30,7 @@ export function createTablewareArchetype(
   const kind: AutoMovieArchetypeTableware.Kind = params.kind;
   const drawn: Partial<
     Record<AutoMovieArchetypeTableware.Dimension, number>
-  > = draw.dimensions(
-    TABLEWARE_BANDS[kind],
-    TABLEWARE_BANDS,
-  );
+  > = draw.dimensions(TABLEWARE_BANDS[kind], TABLEWARE_BANDS);
   // A round plate or a platter is one of the read models whole: IKEA's, Rosenthal's or Thomas's.
   const model: ITablewareModel = draw.model<AutoMovieArchetypeTableware.Model>(
     "model",

@@ -1,4 +1,5 @@
 import * as readline from "node:readline/promises";
+
 import { DEFAULT_PROJECT_NAME } from "./DEFAULT_PROJECT_NAME";
 
 /** Ask for a project name on an interactive terminal. */

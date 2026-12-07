@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
-import type { IHumanSocialBumpParams } from "./IHumanSocialBumpParams";
+
 import type { HumanMutualPairRole } from "./HumanMutualPairRole";
+import type { IHumanSocialBumpParams } from "./IHumanSocialBumpParams";
 
 /**
  * A fist bump between two people: both perform `fistBump`. With `window`,

@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
+import { FORWARD } from "../../reference-frames/FORWARD";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import type { IHumanMountFoot } from "./IHumanMountFoot";
-import { FORWARD } from "../../reference-frames/FORWARD";
 
 /**
  * Where an entry foot is, as a placement to hold or to leave from: its

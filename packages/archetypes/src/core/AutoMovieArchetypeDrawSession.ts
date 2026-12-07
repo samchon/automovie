@@ -1,12 +1,11 @@
-import type { AutoMovieArchetypeBandUnit } from "./AutoMovieArchetypeBandUnit";
-import type { IAutoMovieArchetypeBand } from "./IAutoMovieArchetypeBand";
-
 import type { IArchetypeDrawState } from "../internal/seeded-parameters/IArchetypeDrawState";
 import { createArchetypeDrawState } from "../internal/seeded-parameters/createArchetypeDrawState";
 import { drawArchetypeDimensions } from "../internal/seeded-parameters/drawArchetypeDimensions";
 import { recordDerivedArchetypeDimension } from "../internal/seeded-parameters/recordDerivedArchetypeDimension";
 import { selectArchetypeCatalogueModel } from "../internal/seeded-parameters/selectArchetypeCatalogueModel";
 import { snapshotArchetypeDrawProvenance } from "../internal/seeded-parameters/snapshotArchetypeDrawProvenance";
+import type { AutoMovieArchetypeBandUnit } from "./AutoMovieArchetypeBandUnit";
+import type { IAutoMovieArchetypeBand } from "./IAutoMovieArchetypeBand";
 
 /**
  * Collects a producer's band values, selected catalogue entries and derived
@@ -194,7 +193,13 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
         >
       | undefined,
   ): AutoMovieArchetypeDrawSession.IModel<Name, Dimension> {
-    return selectArchetypeCatalogueModel(this.archetype, this.#draw, axis, value, models);
+    return selectArchetypeCatalogueModel(
+      this.archetype,
+      this.#draw,
+      axis,
+      value,
+      models,
+    );
   }
 }
 

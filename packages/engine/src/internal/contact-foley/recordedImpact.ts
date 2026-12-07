@@ -1,4 +1,8 @@
-import type { IAutoMovieCompiledShotSource, IAutoMovieInteractionEvent, IAutoMovieShotEventContract } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledShotSource,
+  IAutoMovieInteractionEvent,
+  IAutoMovieShotEventContract,
+} from "@automovie/interface";
 
 /**
  * The shot's interaction event that records this contact's impact: one with a

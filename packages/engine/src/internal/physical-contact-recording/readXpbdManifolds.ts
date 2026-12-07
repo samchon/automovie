@@ -1,8 +1,8 @@
 import type {
   AutoMovieEngineXpbdWorld,
 } from "../../physics/AutoMovieEngineXpbdWorld";
-import { add, scale } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
+import { add, scale } from "../vectors/vector3";
 
 export function readXpbdManifolds(
   contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
@@ -40,17 +40,11 @@ export function readXpbdManifolds(
         add(
           add(
             contact.a.body.center,
-            rotateVector(
-              contact.a.body.orientation,
-              contact.localA,
-            ),
+            rotateVector(contact.a.body.orientation, contact.localA),
           ),
           add(
             contact.b.body.center,
-            rotateVector(
-              contact.b.body.orientation,
-              contact.localB,
-            ),
+            rotateVector(contact.b.body.orientation, contact.localB),
           ),
         ),
         0.5,

@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftChain, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
 
 import { validate } from "./validate";
 

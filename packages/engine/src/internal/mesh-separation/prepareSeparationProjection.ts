@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { ISeparationProjection } from "./ISeparationProjection";
 import { measureProjectionInterval } from "./measureProjectionInterval";
 import { measureProjectionNormUpper } from "./measureProjectionNormUpper";
@@ -13,7 +14,11 @@ export function prepareSeparationProjection(
   let low: number = Infinity;
   let high: number = -Infinity;
   for (const point of points) {
-    const interval: [number, number] = measureProjectionInterval(point, direction, origin);
+    const interval: [number, number] = measureProjectionInterval(
+      point,
+      direction,
+      origin,
+    );
     low = Math.min(low, interval[0]);
     high = Math.max(high, interval[1]);
   }

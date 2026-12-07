@@ -1,4 +1,7 @@
-import type { IAutoMovieTravelMotion, IAutoMovieViolationAppendSink } from "@automovie/interface";
+import type {
+  IAutoMovieTravelMotion,
+  IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
 
 import { FULL_TURN_EPSILON } from "../built-environment-limits/FULL_TURN_EPSILON";
 import { length as lengthOwner } from "../vectors/vector3/length";

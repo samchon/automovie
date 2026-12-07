@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
-
 import { createOvalBallArchetype } from "../internal/ball-equipment/createOvalBallArchetype";
+import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
 
 /** Canonical producer and authoring contract for Oval Ball. */
 export namespace AutoMovieArchetypeOvalBall {

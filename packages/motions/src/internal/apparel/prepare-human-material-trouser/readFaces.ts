@@ -1,7 +1,14 @@
-import { AutoMovieEngineVector3, AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieVector3, IAutoMovieRigidTransform } from "@automovie/interface";
-import { ORIGIN } from "../../reference-frames/ORIGIN";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { ORIGIN } from "../../reference-frames/ORIGIN";
 import type { IObservedFace } from "./IObservedFace";
 import type { ShapeContact } from "./ShapeContact";
 import { vertex } from "./vertex";

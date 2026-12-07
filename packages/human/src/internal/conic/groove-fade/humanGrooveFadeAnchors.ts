@@ -1,9 +1,6 @@
 import type { AutoMovieHumanGrooveFade } from "../../../generation/AutoMovieHumanGrooveFade";
 import { humanGrooveFadeAdmit } from "./humanGrooveFadeAdmit";
 
-
-type IAnchors = AutoMovieHumanGrooveFade.IAnchors;
-
 /**
  * A back median groove's anchors on the `+v` side of a section whose crests reach `back` mm behind the path.
  *
@@ -28,3 +25,5 @@ export function humanGrooveFadeAnchors(groove: AutoMovieHumanGrooveFade.IGroove,
     floor: [-back + groove.depth, 0],
   };
 }
+
+type IAnchors = AutoMovieHumanGrooveFade.IAnchors;

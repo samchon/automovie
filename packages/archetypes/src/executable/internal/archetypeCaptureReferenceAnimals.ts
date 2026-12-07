@@ -12,8 +12,8 @@ import { buildCamelBody } from "../../internal/quadruped-anatomy/buildCamelBody"
 import { buildDeerBody } from "../../internal/quadruped-anatomy/buildDeerBody";
 import { buildOxBody } from "../../internal/quadruped-anatomy/buildOxBody";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
 /**
  * Reference species, equipment and authored faster-gait consumers.
@@ -88,7 +88,11 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     73,
   );
   const entries: Record<string, IArchetypeCaptureSubject> = {
-    "reference-quadrupeds": createStillArchetypeCaptureSubject({ ox, camel, deer }),
+    "reference-quadrupeds": createStillArchetypeCaptureSubject({
+      ox,
+      camel,
+      deer,
+    }),
     "equipped-quadrupeds": createStillArchetypeCaptureSubject({
       "yoked-packed-led-ox": equippedOx,
       "packed-led-camel": equippedCamel,

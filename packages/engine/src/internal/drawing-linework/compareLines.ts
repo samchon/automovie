@@ -1,7 +1,7 @@
 import type { IAutoMovieDrawingLine } from "@automovie/interface";
 
-import { DRAWING_ROLES } from "./DRAWING_ROLES";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { DRAWING_ROLES } from "./DRAWING_ROLES";
 import { compareDrawingPoints } from "./compareDrawingPoints";
 
 /*

@@ -50,9 +50,7 @@ export function appendConstructionProfileBody(
       const key: string = i + "/" + row + "/" + column;
       const old: number | undefined = known.get(key);
       if (old !== undefined) return old;
-      const surface: IAutoMovieSolidSurface = prepared.surfaces.get(
-        piece.id,
-      )!;
+      const surface: IAutoMovieSolidSurface = prepared.surfaces.get(piece.id)!;
       const station: number = grid.stations[row]!;
       const phase: number = phases[column]!;
       const id: number = AutoMovieEngineSolidMeshWrite.vertex(
@@ -72,9 +70,7 @@ export function appendConstructionProfileBody(
 
     for (let i: number = 0; i < pieces.length; i++) {
       const piece: (typeof pieces)[number] = pieces[i]!;
-      const surface: IAutoMovieSolidSurface = prepared.surfaces.get(
-        piece.id,
-      )!;
+      const surface: IAutoMovieSolidSurface = prepared.surfaces.get(piece.id)!;
       const phases: number[] = grid.phases.get(piece.id)!;
       const loops: IAutoMovieSolidMesh.ILoop[] = [];
       if (surface.period !== undefined) {

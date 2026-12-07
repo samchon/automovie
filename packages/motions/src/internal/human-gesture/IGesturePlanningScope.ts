@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+
 import type { IAdmittedGesture } from "./IAdmittedGesture";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import type { IMovingGestureArm } from "./IMovingGestureArm";

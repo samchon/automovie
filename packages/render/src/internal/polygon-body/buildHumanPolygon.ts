@@ -11,17 +11,17 @@ import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IBuildHumanPolygonOptions } from "./IBuildHumanPolygonOptions";
 import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
 import type { IHumanPolygonDrawing } from "./IHumanPolygonDrawing";
-import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
-import { prepareHumanPolygonPose } from "./prepareHumanPolygonPose";
 import type { IHumanPolygonSection } from "./IHumanPolygonSection";
 import { buildHumanPolygonModule } from "./buildHumanPolygonModule";
-import { readHumanPolygonFront } from "./readHumanPolygonFront";
 import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
 import { createHumanPolygonPalette } from "./createHumanPolygonPalette";
-import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
 import { declareHumanPolygonBody } from "./declareHumanPolygonBody";
+import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
+import { prepareHumanPolygonPose } from "./prepareHumanPolygonPose";
 import { prepareHumanPolygonPresentation } from "./prepareHumanPolygonPresentation";
+import { readHumanPolygonFront } from "./readHumanPolygonFront";
 import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors";
+import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
 
 /**
  * Draw a rigid polygon blockout from the generated skeleton, in metres.
@@ -319,10 +319,10 @@ export function buildHumanPolygon(
       seconds: number,
       actorFrame?: IHumanPolygonActorFrame,
     ): void => {
-      if (samplePresentation === undefined)
+    if (samplePresentation === undefined)
         throw new Error("Polygon drawing is disposed");
-      setPose(samplePresentation(seconds), actorFrame);
-    };
+    setPose(samplePresentation(seconds), actorFrame);
+  };
   return drawing;
 
   /**

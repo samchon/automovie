@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
-import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
 import type { IVertexShaderSource } from "./IVertexShaderSource";
+import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
 
 /**
  * One dual quaternion skinning operation for the material compile hook. It

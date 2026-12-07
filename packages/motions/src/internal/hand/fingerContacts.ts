@@ -1,17 +1,23 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHandSites, IAutoMovieMotionHumanHand, IAutoMovieRigidTransform, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHandSites,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { fingerSites } from "../hand-kinematics/fingerSites";
-
-import type { IContactPress } from "./IContactPress";
-import { SIDES } from "../reference-frames/SIDES";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { fingerSites } from "../hand-kinematics/fingerSites";
+import { SIDES } from "../reference-frames/SIDES";
+import type { IContactPress } from "./IContactPress";
 import type { IStraightDigit } from "./IStraightDigit";
-import { straightDigits } from "./straightDigits";
 import { TIPS } from "./TIPS";
 import { pressWristReader } from "./pressWristReader";
+import { straightDigits } from "./straightDigits";
 
 /**
  * The digit of each contact, finger by finger and hand by hand, with the hand

@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
-import { AutoMovieEngineRandom } from "../random/AutoMovieEngineRandom";
 import { heskestadFlameHeight as internalHeskestadFlameHeight } from "../internal/flame-physics/heskestadFlameHeight";
 import { puffingFrequency as internalPuffingFrequency } from "../internal/flame-physics/puffingFrequency";
 import { appendFlamesArtifact } from "../internal/shot-artifacts/appendFlamesArtifact";
+import { AutoMovieEngineRandom } from "../random/AutoMovieEngineRandom";
 
 /** Public operations for Auto Movie Engine Flame. */
 export namespace AutoMovieEngineFlame {

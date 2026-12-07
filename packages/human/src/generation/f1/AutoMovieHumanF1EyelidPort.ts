@@ -1,13 +1,13 @@
 import { AutoMovieEngineViewLoft } from "@automovie/engine";
 import type {
-  AutoMovieVector2Tuple as V2,
-  AutoMovieVector3Tuple as V3,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieHumanF1,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieSolidSurface,
   IAutoMovieViewPart,
+  AutoMovieVector2Tuple as V2,
+  AutoMovieVector3Tuple as V3,
 } from "@automovie/interface";
 
 import { AutoMovieHumanHeadMath as HeadMath } from "../AutoMovieHumanHeadMath";

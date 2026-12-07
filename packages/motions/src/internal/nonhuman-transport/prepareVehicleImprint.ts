@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieVehicle,
 } from "@automovie/interface";
+
 import type { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
 import { UP } from "../reference-frames/UP";
 import { refuseImprintContact } from "./imprint-refusal/refuseImprintContact";

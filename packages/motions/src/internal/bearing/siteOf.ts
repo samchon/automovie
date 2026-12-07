@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
+} from "@automovie/interface";
 
 /**
  * The entity site a target names through any offsets, or null.

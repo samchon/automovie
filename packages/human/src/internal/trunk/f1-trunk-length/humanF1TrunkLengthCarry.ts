@@ -1,12 +1,15 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { IAutoMovieHumanF1Placement, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  IAutoMovieHumanF1Placement,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
+
+import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import { humanF1PlacementFrame } from "../../native-body/f1-placement/humanF1PlacementFrame";
 import { humanF1PlacementFrames } from "../../native-body/f1-placement/humanF1PlacementFrames";
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
 import { humanF1TrunkLengthLag } from "./humanF1TrunkLengthLag";
 import { humanF1TrunkLengthMap } from "./humanF1TrunkLengthMap";
-import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
-
 
 /**
  * The chain with the thorax's children below suprasternale carried by the

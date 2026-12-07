@@ -13,11 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { prepareClosePreparedLimb } from "../prepareClosePreparedLimb";
 import { preparePlacePreparedBone } from "../preparePlacePreparedBone";
 import { prepareReadPreparedLimb } from "../prepareReadPreparedLimb";
 import { prepareReadPreparedScalar } from "../prepareReadPreparedScalar";
-import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import type { IGripArrivalRates } from "./IGripArrivalRates";
 
 /** Stages the closed-form display of the wrist on the two sides of its tangent. */

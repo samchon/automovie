@@ -13,8 +13,8 @@ import type {
 
 import { humanLimbReads } from "../limb-chain-placement/humanLimbReads";
 import { humanSettledJoints } from "./humanSettledJoints";
-import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
 import { narrowed } from "./narrow-human-body/narrowed";
+import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
 
 /** Clamp selected joints on the original rig and rebuild its bound readers. */
 export function narrowHumanBody(

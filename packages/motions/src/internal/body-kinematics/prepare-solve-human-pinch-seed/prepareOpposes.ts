@@ -1,7 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IPads } from "./IPads";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { HUMAN_PINCH_CONTACT } from "../../hand-kinematics/HUMAN_PINCH_CONTACT";
+import type { IPads } from "./IPads";
 
 /** Whether the pads oppose along the line between them within the tilt at
  * which a face still touches the pad itself (the radius times the tilt's sine

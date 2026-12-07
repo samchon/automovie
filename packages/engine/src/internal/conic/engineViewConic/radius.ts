@@ -1,4 +1,7 @@
-import type { IAutoMoviePolarSector, IAutoMovieViewConic } from "@automovie/interface";
+import type {
+  IAutoMoviePolarSector,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
 
 import { read } from "./read";
 import { unread } from "./unread";

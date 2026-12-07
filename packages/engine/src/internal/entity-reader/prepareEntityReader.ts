@@ -1,4 +1,14 @@
-import type { IAutoMovieLinkBody, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionEntityReader, IAutoMovieMotionFrameSample, IAutoMovieMotionFrameTargetSegment, IAutoMovieMotionSlot, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieLinkBody,
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionEntityReader,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionFrameTargetSegment,
+  IAutoMovieMotionSlot,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IPlacedEntity } from "../entity-preparation/IPlacedEntity";
 import type { IPlacedFrames } from "../entity-preparation/IPlacedFrames";
 import { preparePlacedEntity } from "../entity-preparation/preparePlacedEntity";

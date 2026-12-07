@@ -1,45 +1,55 @@
-import type { IAutoMovieCapturePlanRequest, IAutoMovieInspectionDiagnostics, IAutoMovieInspectionPick, IAutoMovieInspectionPickPoint, IAutoMovieInspectionTrail } from "@automovie/interface";
-import { AutoMovieRenderCapture, AutoMovieRenderDraw, AutoMovieRenderInspection, AutoMovieRenderInspectionCamera, AutoMovieRenderInspectionOverlay, type IAutoMovieRenderDrawScene, type IAutoMovieRenderInspectionHandle } from "@automovie/render";
+import type {
+  IAutoMovieCapturePlanRequest,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionPickPoint,
+  IAutoMovieInspectionTrail,
+} from "@automovie/interface";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderDraw,
+  AutoMovieRenderInspection,
+  AutoMovieRenderInspectionCamera,
+  AutoMovieRenderInspectionOverlay,
+  type IAutoMovieRenderDrawScene,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import * as THREE from "three";
+
+import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 import type { IInspectorBeauty } from "./IInspectorBeauty";
-import { createInspectorBeauty } from "./createInspectorBeauty";
-import { disposeInspectorBeauty } from "./disposeInspectorBeauty";
-import { drawInspectorBeauty } from "./drawInspectorBeauty";
 import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
-import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
-import { disposeInspectorDiagnosticLog } from "./disposeInspectorDiagnosticLog";
-import { observeInspectorDiagnostics } from "./observeInspectorDiagnostics";
-import type { IInspectorTransition } from "./IInspectorTransition";
-import { createInspectorTransition } from "./createInspectorTransition";
-import { disposeInspectorTransition } from "./disposeInspectorTransition";
-import { finishInspectorTransition } from "./finishInspectorTransition";
-import { isInspectorTransitionByShot } from "./isInspectorTransitionByShot";
-import { overInspectorTransition } from "./overInspectorTransition";
-import { placeInspectorTransition } from "./placeInspectorTransition";
 import type { IInspectorLive } from "./IInspectorLive";
+import type { IInspectorTransition } from "./IInspectorTransition";
 import { assertInspectorRaster } from "./assertInspectorRaster";
 import { changesObservedScene } from "./changesObservedScene";
+import { createInspectorBeauty } from "./createInspectorBeauty";
+import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
+import { createInspectorTransition } from "./createInspectorTransition";
+import { disposeInspectorBeauty } from "./disposeInspectorBeauty";
+import { disposeInspectorDiagnosticLog } from "./disposeInspectorDiagnosticLog";
+import { disposeInspectorTransition } from "./disposeInspectorTransition";
+import { drawInspectorBeauty } from "./drawInspectorBeauty";
+import { finishInspectorTransition } from "./finishInspectorTransition";
 import { firstInspectorSecond } from "./firstInspectorSecond";
 import { followInspectorSize } from "./followInspectorSize";
 import { inspectInspectorRequest } from "./inspectInspectorRequest";
 import { installInspectorRequest } from "./installInspectorRequest";
+import { isInspectorTransitionByShot } from "./isInspectorTransitionByShot";
 import { messageOfInspectorError } from "./messageOfInspectorError";
+import { observeInspectorDiagnostics } from "./observeInspectorDiagnostics";
+import { overInspectorTransition } from "./overInspectorTransition";
+import { placeInspectorTransition } from "./placeInspectorTransition";
+import { readInspectorAddress } from "./readInspectorAddress";
 import { readInspectorFacts } from "./readInspectorFacts";
 import { readsInspectorPlacedScene } from "./readsInspectorPlacedScene";
 import { releaseInspectorSteps } from "./releaseInspectorSteps";
 import { reportInspectorLabels } from "./reportInspectorLabels";
 import { resolveInspectorCamera } from "./resolveInspectorCamera";
 import { writeInspectorInspection } from "./writeInspectorInspection";
-import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
-import { readInspectorAddress } from "./readInspectorAddress";
-
-interface IMountInspectorScenePaintTraced {
-  request: IAutoMovieCapturePlanRequest;
-  trails: readonly IAutoMovieInspectionTrail[];
-}
 
 export function mountInspectorScene(
   props: AutoMovieViewerInspector.ISceneProps,
@@ -157,12 +167,10 @@ export function mountInspectorScene(
     const held: (() => void)[] = [(): void => instance.dispose()];
     try {
       // Facts are read before the inspection adds its own objects to the scene.
-      const facts: IAutoMovieViewerInspectorScene.IFacts = readInspectorFacts(
-        {
-          instance,
-          seconds,
-        },
-      );
+      const facts: IAutoMovieViewerInspectorScene.IFacts = readInspectorFacts({
+        instance,
+        seconds,
+      });
       const { marks } = facts;
 
       const {
@@ -664,4 +672,9 @@ export function mountInspectorScene(
       ]);
     },
   };
+}
+
+interface IMountInspectorScenePaintTraced {
+  request: IAutoMovieCapturePlanRequest;
+  trails: readonly IAutoMovieInspectionTrail[];
 }

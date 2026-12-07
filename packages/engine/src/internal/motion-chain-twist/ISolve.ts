@@ -1,5 +1,4 @@
 import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
-
 import type { ISolution } from "./ISolution";
 
 /**

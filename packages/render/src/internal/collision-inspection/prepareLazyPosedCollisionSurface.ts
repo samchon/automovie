@@ -2,9 +2,9 @@ import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRen
 import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
-import { admitCollisionVertices } from "./admitCollisionVertices";
 import type { IPosedSurface } from "./IPosedSurface";
 import type { IPreparedSurfaceRead } from "./IPreparedSurfaceRead";
+import { admitCollisionVertices } from "./admitCollisionVertices";
 import { poseSurface } from "./poseSurface";
 
 /** Prepare the live vertex reader and its error only after admission. */

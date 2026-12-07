@@ -1,9 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanSeated, IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
-
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 import type { IReachLeg as ISitPlaceReachLeg } from "./IReachLeg";
 import { band as sitPlaceBand } from "./band";
@@ -70,9 +75,7 @@ export function prepareReach(
         const near: number = Math.sqrt(
           Math.max(0, shortest * shortest - dy * dy),
         );
-        const far: number = Math.sqrt(
-          Math.max(0, longest * longest - dy * dy),
-        );
+        const far: number = Math.sqrt(Math.max(0, longest * longest - dy * dy));
         const edge: number = Math.hypot(hip.x - seat.at.x, hip.z - seat.at.z);
         throw new AutoMovieMotionHumanRefusal({
         kind: "reach",

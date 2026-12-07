@@ -2,6 +2,9 @@ import type { AutoMovieEnginePhysicalFootstepAdjustor } from "../../physics/Auto
 import type { AutoMovieEnginePhysicalOneStepCaptureRegion } from "../../physics/AutoMovieEnginePhysicalOneStepCaptureRegion";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import type { AutoMovieEnginePhysicalPushRecovery } from "../../physics/AutoMovieEnginePhysicalPushRecovery";
+import { advanceGlitchFilter } from "../glitch-filter/advanceGlitchFilter";
+import { glitchFilterTicks } from "../glitch-filter/glitchFilterTicks";
+import { setGlitchFilter } from "../glitch-filter/setGlitchFilter";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
 import { PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN } from "./PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN";
 import { PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW } from "./PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW";
@@ -9,9 +12,6 @@ import { physicalPushRecoverySelectSwingTime } from "./physicalPushRecoverySelec
 import { physicalPushRecoverySwingTimes } from "./physicalPushRecoverySwingTimes";
 import { preparePhysicalCaptureRegionComputeAt } from "./preparePhysicalCaptureRegionComputeAt";
 import { preparePhysicalFootstepAdjustorAdjust } from "./preparePhysicalFootstepAdjustorAdjust";
-import { advanceGlitchFilter } from "../glitch-filter/advanceGlitchFilter";
-import { glitchFilterTicks } from "../glitch-filter/glitchFilterTicks";
-import { setGlitchFilter } from "../glitch-filter/setGlitchFilter";
 
 export function preparePhysicalPushRecoveryCheckAndUpdate(
   periods: AutoMovieEnginePhysicalPushRecovery.IPeriods,
@@ -26,7 +26,10 @@ export function preparePhysicalPushRecoveryCheckAndUpdate(
   );
   const prepareFoot =
     preparePhysicalCaptureRegionComputeAt(region);
-  const defaultTimes: readonly number[] = physicalPushRecoverySwingTimes(1.0, periods.dt);
+  const defaultTimes: readonly number[] = physicalPushRecoverySwingTimes(
+    1.0,
+    periods.dt,
+  );
   return (foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[]) => {
     const at = prepareFoot(foot);
     const support: AutoMovieEnginePhysicalPlanarPolygon.IPoint =

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IWelded } from "./IWelded";
 import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
+import type { IWelded } from "./IWelded";
 
 /*
  * A world point with its grid coordinates and welding key.

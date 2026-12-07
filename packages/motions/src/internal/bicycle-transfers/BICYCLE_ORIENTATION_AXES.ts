@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { UP } from "../reference-frames/UP";
+
 import { FORWARD } from "../reference-frames/FORWARD";
+import { UP } from "../reference-frames/UP";
 
 /**
  * Two independent axes exposed by the bicycle's rigid frame.

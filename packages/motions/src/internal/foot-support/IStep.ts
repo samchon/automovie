@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import { prepareWalkFootSwing } from "../walk-foot-contacts/prepareWalkFootSwing";
 
 /**

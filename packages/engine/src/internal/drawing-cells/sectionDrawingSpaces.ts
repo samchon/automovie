@@ -1,11 +1,15 @@
-import type { IAutoMovieDrawingPoint, IAutoMovieDrawingRegion, IAutoMovieSectionDrawingSpaces } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingPoint,
+  IAutoMovieDrawingRegion,
+  IAutoMovieSectionDrawingSpaces,
+} from "@automovie/interface";
 
-import type { ISectionDrawingSpacesSection } from "./ISectionDrawingSpacesSection";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { drawingCellSection } from "./drawingCellSection";
-import { drawingPolygonArea } from "../drawing-triangles/drawingPolygonArea";
 import { roundDrawingPoint } from "../drawing-rounding/roundDrawingPoint";
 import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
+import { drawingPolygonArea } from "../drawing-triangles/drawingPolygonArea";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { ISectionDrawingSpacesSection } from "./ISectionDrawingSpacesSection";
+import { drawingCellSection } from "./drawingCellSection";
 import { spaceFinishes } from "./spaceFinishes";
 
 export function sectionDrawingSpaces(
@@ -44,9 +48,7 @@ export function sectionDrawingSpaces(
         cell: cell.id,
         kind: space.kind,
         polygon,
-        area: roundDrawingScalar(
-          drawingPolygonArea(polygon),
-        ),
+        area: roundDrawingScalar(drawingPolygonArea(polygon)),
         finish: finishes.get(space.id) ?? null,
       });
     }
@@ -58,9 +60,7 @@ export function sectionDrawingSpaces(
   );
   return {
     regions,
-    faceted: faceted.sort(
-      compareCodeUnits,
-    ),
+    faceted: faceted.sort(compareCodeUnits),
     shelled,
     unbounded,
   };

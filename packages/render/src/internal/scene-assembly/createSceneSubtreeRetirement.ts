@@ -1,7 +1,8 @@
 import type * as THREE from "three";
-import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
-import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+
 import type { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import { collectOwnedResources } from "./collectOwnedResources";
 
 /**

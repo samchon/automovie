@@ -3,7 +3,6 @@ import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDr
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CLIMBING_HOLD_BANDS } from "../internal/mounted-fixtures/CLIMBING_HOLD_BANDS";
 import { CLIMBING_HOLD_UNITS } from "../internal/mounted-fixtures/CLIMBING_HOLD_UNITS";
-
 import { createClimbingHoldArchetype } from "../internal/mounted-fixtures/createClimbingHoldArchetype";
 
 /**

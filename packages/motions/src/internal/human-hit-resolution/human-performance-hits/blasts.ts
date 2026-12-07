@@ -1,11 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieInteractionEvent, IAutoMovieVector3 } from "@automovie/interface";
-import { readHumanPerformanceInstant } from "../../performance-layers/readHumanPerformanceInstant";
-import { readHumanBlastImpulse } from "../readHumanBlastImpulse";
+import type {
+  IAutoMovieInteractionEvent,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { ITargetReaders } from "./ITargetReaders";
-import type { IPersonResult } from "./IPersonResult";
+import { readHumanPerformanceInstant } from "../../performance-layers/readHumanPerformanceInstant";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { readHumanBlastImpulse } from "../readHumanBlastImpulse";
+import type { IPersonResult } from "./IPersonResult";
+import type { ITargetReaders } from "./ITargetReaders";
 
 /**
  * The blasts' hits.

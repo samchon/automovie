@@ -48,10 +48,7 @@ export function normalizeRecoveryOpenPath(
           ],
         )
     : [...curve.spans];
-  AutoMovieEngineCurve.compileNormalizedPhases64(
-    phaseIntervals,
-    spans.length,
-  );
+  AutoMovieEngineCurve.compileNormalizedPhases64(phaseIntervals, spans.length);
   return {
     ...curve,
     closed: false,

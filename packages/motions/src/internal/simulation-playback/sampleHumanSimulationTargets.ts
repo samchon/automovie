@@ -1,11 +1,16 @@
-import type { IAutoMovieMotionHumanPerformance, AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieResolvedBone } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import type { IClock } from "./place-human-simulation-impulses/IClock";
-import type { IResult } from "./sample-human-simulation-targets/IResult";
-import { weldHumanSimulationProfile } from "./weldHumanSimulationProfile";
 import { prepareAdmitHumanSimulationTargets } from "./prepareAdmitHumanSimulationTargets";
+import type { IResult } from "./sample-human-simulation-targets/IResult";
 import { prepareSampledBones } from "./sample-human-simulation-targets/prepareSampledBones";
+import { weldHumanSimulationProfile } from "./weldHumanSimulationProfile";
 
 /** Sample welded target bones and retain only the site frames used by impulses. */
 export function sampleHumanSimulationTargets(

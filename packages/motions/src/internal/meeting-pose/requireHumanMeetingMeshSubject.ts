@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingRole,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Require the performer placed in this mesh role. */

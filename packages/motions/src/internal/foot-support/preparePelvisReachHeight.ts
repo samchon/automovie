@@ -10,9 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PELVIS_REACH_STRAIGHT } from "./PELVIS_REACH_STRAIGHT";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { PELVIS_REACH_STRAIGHT } from "./PELVIS_REACH_STRAIGHT";
 import { prepareDrop } from "./prepareDrop";
 
 /**

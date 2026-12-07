@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
-
 import { createStageHammerPropArchetype } from "../internal/stage-prop-geometry/createStageHammerPropArchetype";
+import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 
 /** Public operations for Auto Movie Archetype Stage Hammer Prop. */
 export namespace AutoMovieArchetypeStageHammerProp {

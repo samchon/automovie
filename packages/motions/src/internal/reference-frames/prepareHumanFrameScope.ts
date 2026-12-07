@@ -28,11 +28,15 @@ export function prepareHumanFrameScope(
 ): (before?: HumanFrameBefore) => IHumanFrameScope {
   return (before?: HumanFrameBefore): IHumanFrameScope => {
     const actor: () => IHumanFrameEntityReader =
-      prepareFirstHumanBinding(() => prepareHumanFrameScopeActing(context, before));
+      prepareFirstHumanBinding(() =>
+        prepareHumanFrameScopeActing(context, before),
+      );
     return {
       actor: context.subject,
       reader: (entity: string): IHumanFrameEntityReader =>
-        entity === context.subject ? actor() : prepareHumanFrameScopeOther(context, entity, delay),
+        entity === context.subject
+          ? actor()
+          : prepareHumanFrameScopeOther(context, entity, delay),
     };
   };
 }

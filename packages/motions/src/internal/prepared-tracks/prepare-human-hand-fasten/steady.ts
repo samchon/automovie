@@ -13,8 +13,8 @@ import type {
 
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { fastenAffordance } from "../../fastening/prepare-human-fasten-geometry/fastenAffordance";
-import { fixedFastenProp } from "../../fastening/prepare-human-fasten-geometry/fixedFastenProp";
 import { fastenSite as prepareHumanFastenGeometryFastenSite } from "../../fastening/prepare-human-fasten-geometry/fastenSite";
+import { fixedFastenProp } from "../../fastening/prepare-human-fasten-geometry/fixedFastenProp";
 import { reachable } from "./reachable";
 
 /** The other hand braces its fixed site during the stroke. */

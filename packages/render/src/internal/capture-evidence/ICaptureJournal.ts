@@ -1,6 +1,10 @@
-import type { IAutoMovieCaptureCell, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import type { ICaptureJournalReuse } from "./ICaptureJournalReuse";
+import type {
+  IAutoMovieCaptureCell,
+  IAutoMovieInspectionDiagnostics,
+} from "@automovie/interface";
+
 import type { CaptureJournalDrawnRow } from "./CaptureJournalDrawnRow";
+import type { ICaptureJournalReuse } from "./ICaptureJournalReuse";
 
 /** What a run does with its journal. */
 export interface ICaptureJournal {

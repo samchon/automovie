@@ -9,6 +9,15 @@ import type {
 } from "@automovie/interface";
 
 import { preparePosedHumanArmClearance } from "../../arm-clearance/HumanArmClearance";
+import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
+import type { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
+import { captureHumanArmFitInput } from "../../arm-targeting/captureHumanArmFitInput";
+import { sameHumanArmFitInput } from "../../arm-targeting/sameHumanArmFitInput";
+import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
+import { HumanLimbVanishedRefusal } from "../../limb-chain-placement/HumanLimbVanishedRefusal";
+import type { IHumanArmTrajectoryProps } from "../IHumanArmTrajectoryProps";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
+import { humanArmTrajectoryGrid } from "../humanArmTrajectoryGrid";
 import { HumanArmTrajectoryContactContinuation } from "./HumanArmTrajectoryContactContinuation";
 import type {
   IAdmittedHumanArmTrajectory,
@@ -16,15 +25,6 @@ import type {
 import {
   prepareAdmittedHumanArmTrajectory,
 } from "./prepareAdmittedHumanArmTrajectory";
-import { HumanLimbVanishedRefusal } from "../../limb-chain-placement/HumanLimbVanishedRefusal";
-import type { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
-import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
-import type { IHumanArmTrajectoryProps } from "../IHumanArmTrajectoryProps";
-import { captureHumanArmFitInput } from "../../arm-targeting/captureHumanArmFitInput";
-import { humanArmTrajectoryGrid } from "../humanArmTrajectoryGrid";
-import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
-import { sameHumanArmFitInput } from "../../arm-targeting/sameHumanArmFitInput";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 
 /**
  * The group's trajectory: its trajectories and whether the model admits them;

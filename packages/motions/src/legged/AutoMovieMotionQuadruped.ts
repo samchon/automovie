@@ -1,9 +1,10 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
+
 import {
-  sit as sitImplementation,
-  stand as standImplementation,
   attend as attendImplementation,
   shake as shakeImplementation,
+  sit as sitImplementation,
+  stand as standImplementation,
 } from "../internal/nonhuman-locomotion/quadruped";
 
 /**

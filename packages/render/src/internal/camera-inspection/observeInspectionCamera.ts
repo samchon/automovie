@@ -1,4 +1,5 @@
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
+
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { observeCameraSubject } from "./observeCameraSubject";
 

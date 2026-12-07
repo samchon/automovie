@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { expectHumanBase } from "../entry-support/expectHumanBase";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { prepareBaseLower } from "../action-preparation/prepareBaseLower";
+import { expectHumanBase } from "../entry-support/expectHumanBase";
 
 /**
  * Lower from standing so a palm reaches a low point, then stand upright.

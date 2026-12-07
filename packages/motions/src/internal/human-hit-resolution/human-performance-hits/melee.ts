@@ -1,15 +1,19 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieInteractionEvent, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  IAutoMovieInteractionEvent,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
 import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { IHumanSweptWeapon } from "../IHumanSweptWeapon";
 import { prepareSweepHumanWeapon } from "../prepareSweepHumanWeapon";
-
-import type { ITargetReaders } from "./ITargetReaders";
 import type { IDistal } from "./IDistal";
 import type { IPersonResult } from "./IPersonResult";
-import { distalMass } from "./distalMass";
+import type { ITargetReaders } from "./ITargetReaders";
 import { distal } from "./distal";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { distalMass } from "./distalMass";
 
 /**
  * The melee stops.

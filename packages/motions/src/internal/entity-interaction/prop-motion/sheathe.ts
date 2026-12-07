@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
 } from "@automovie/interface";
+
 import { sheatheProp } from "../sheatheProp";
 
 /**

@@ -1,12 +1,18 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareRoutedHumanTravel as prepareRouted } from "../gait-admission/prepareRoutedHumanTravel";
-import { prepareStand } from "./prepareStand";
 import { planHumanTravelPassing as passing } from "./planHumanTravelPassing";
-import { prepareHumanTravelPosture as prepareTravelPosture } from "./prepareHumanTravelPosture";
 import { prepareHumanTravelArrived as prepareArrived } from "./prepareHumanTravelArrived";
+import { prepareHumanTravelPosture as prepareTravelPosture } from "./prepareHumanTravelPosture";
+import { prepareStand } from "./prepareStand";
 
 /**
  * A travel's plan: the entry held, the route's walks and a quiet stand from the

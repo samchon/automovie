@@ -1,17 +1,30 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieVector3, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMoviePhysicalShape } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeometry } from "./IHumanFastenGeometry";
-import { fastenAffordance } from "./fastenAffordance";
-import { fixedFastenProp } from "./fixedFastenProp";
-import { fastenSite as prepareHumanFastenGeometryFastenSite } from "./fastenSite";
-import { X as PREPARE_HUMAN_FASTEN_GEOMETRY_X } from "./X";
-import { outward as prepareHumanFastenGeometryOutward } from "./outward";
 import { OPPOSITION as PREPARE_HUMAN_FASTEN_GEOMETRY_OPPOSITION } from "./OPPOSITION";
+import { X as PREPARE_HUMAN_FASTEN_GEOMETRY_X } from "./X";
 import { buttonOpposite as prepareHumanFastenGeometryButtonOpposite } from "./buttonOpposite";
+import { fastenAffordance } from "./fastenAffordance";
+import { fastenSite as prepareHumanFastenGeometryFastenSite } from "./fastenSite";
+import { fixedFastenProp } from "./fixedFastenProp";
 import { flatButtonIndex } from "./flatButtonIndex";
 import { flatButtonOpening } from "./flatButtonOpening";
+import { outward as prepareHumanFastenGeometryOutward } from "./outward";
 
 /** Port the fixed button and zip admissions into the hand command. */
 export function prepare(
@@ -113,7 +126,11 @@ export function prepare(
     const target: IAutoMovieMotionFrameTargetSite = fastener.pull[1];
     if (target.entity !== subject || target.site === thumb.id)
       fastenAffordance(axis, fastener.pull, "the pull needs two distinct sites on one prop", "name its thumb and index faces");
-    const index: IAutoMovieAffordance = prepareHumanFastenGeometryFastenSite(reader, target.site, axis);
+    const index: IAutoMovieAffordance = prepareHumanFastenGeometryFastenSite(
+      reader,
+      target.site,
+      axis,
+    );
     const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       thumb.frame.translation,
       index.frame.translation,
@@ -157,14 +174,7 @@ export function prepare(
         shape,
         thumb,
       );
-      flatButtonOpening(
-        reader,
-        opening,
-        shape,
-        initial,
-        localDelta,
-        direction,
-      );
+      flatButtonOpening(reader, opening, shape, initial, localDelta, direction);
       opposite = AutoMovieEngineVector3.add(index.frame.translation, initial);
       indexSite = index.id;
     }
@@ -180,7 +190,10 @@ export function prepare(
     index: world(opposite),
     delta: worldDirection(localDelta),
     forward: worldDirection(
-      AutoMovieEngineQuaternion.rotateVector(thumb.frame.rotation, PREPARE_HUMAN_FASTEN_GEOMETRY_X),
+      AutoMovieEngineQuaternion.rotateVector(
+        thumb.frame.rotation,
+        PREPARE_HUMAN_FASTEN_GEOMETRY_X,
+      ),
     ),
     thumbSite: thumb.id,
     ...(indexSite === undefined ? {} : { indexSite }),

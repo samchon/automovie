@@ -1,9 +1,10 @@
 import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
+
+import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/IAutoMovieRenderSceneSoftProps";
-import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
-import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
 
 /**
  * Route soft prop surfaces from a producer into the draw subject's scene. The

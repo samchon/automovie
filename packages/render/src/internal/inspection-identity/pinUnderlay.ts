@@ -1,6 +1,10 @@
-import type { IAutoMovieInspectionUnderlay, IAutoMovieInspectionUnderlayPins } from "@automovie/interface";
-import { readInspectionNumber } from "./readInspectionNumber";
+import type {
+  IAutoMovieInspectionUnderlay,
+  IAutoMovieInspectionUnderlayPins,
+} from "@automovie/interface";
+
 import { UNDERLAY_OPACITY } from "./UNDERLAY_OPACITY";
+import { readInspectionNumber } from "./readInspectionNumber";
 
 /**
  * The pin form `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1` with optional `@y=` and

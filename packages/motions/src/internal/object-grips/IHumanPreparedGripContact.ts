@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
 import type { IHumanGripContact } from "./IHumanGripContact";
 
 /** A fixed or sampled grip contact with its prop-local position and rotation. */

@@ -1,7 +1,13 @@
-import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonPoseResolution,
+} from "@automovie/interface";
+
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { prepareArmSample } from "./prepareArmSample";
 import { ARMS } from "./ARMS";
+import { prepareArmSample } from "./prepareArmSample";
 
 /**
  * Both arms' sample of the preceding support at a second.

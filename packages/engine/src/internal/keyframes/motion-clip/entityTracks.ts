@@ -1,4 +1,5 @@
 import { IAutoMovieTrack } from "@automovie/interface";
+
 import type { ITransformKeys } from "./ITransformKeys";
 
 /** Build a node's linear translation and rotation tracks from its keys. */

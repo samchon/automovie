@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IInterval } from "../built-space-slice/IInterval";
 import type { ILinear } from "./ILinear";
 import { between } from "./between";

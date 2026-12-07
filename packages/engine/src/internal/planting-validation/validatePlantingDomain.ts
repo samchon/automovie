@@ -197,16 +197,8 @@ export function validatePlantingDomain(
     );
 
   if (domain.pruning.kind === "box") {
-    validateSoftVector(
-      out,
-      `${root}.pruning.min`,
-      domain.pruning.min,
-    );
-    validateSoftVector(
-      out,
-      `${root}.pruning.max`,
-      domain.pruning.max,
-    );
+    validateSoftVector(out, `${root}.pruning.min`, domain.pruning.min);
+    validateSoftVector(out, `${root}.pruning.max`, domain.pruning.max);
     for (const axis of ["x", "y", "z"] as const)
       if (domain.pruning.max[axis] <= domain.pruning.min[axis])
         out.push(
@@ -216,11 +208,7 @@ export function validatePlantingDomain(
           domain.pruning.max[axis],
         );
   } else if (domain.pruning.kind === "sphere") {
-    validateSoftVector(
-      out,
-      `${root}.pruning.center`,
-      domain.pruning.center,
-    );
+    validateSoftVector(out, `${root}.pruning.center`, domain.pruning.center);
     validateSoftNumeric(
       out,
       `${root}.pruning.radius`,

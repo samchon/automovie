@@ -4,9 +4,9 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type { Loop } from "../solid-construction/Loop";
 import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
 import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
-import type { Loop } from "../solid-construction/Loop";
 
 /*
  * The loop of a band of a split into more than two as one curve of its clock,
@@ -38,7 +38,11 @@ export function constructionSplitRealizeFanLoop(
               s.from + (s.to - s.from) * f,
               (s.to - s.from) * rate,
             )
-          : constructionSplitRealizeOnSeam(s.curve, s.forward ? f : 1 - f, s.forward ? rate : -rate);
+          : constructionSplitRealizeOnSeam(
+              s.curve,
+              s.forward ? f : 1 - f,
+              s.forward ? rate : -rate,
+            );
       }
       k += s.columns;
     }

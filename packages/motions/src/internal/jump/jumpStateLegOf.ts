@@ -1,4 +1,5 @@
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
+
 import type { IJumpStateLeg } from "./IJumpStateLeg";
 
 /**

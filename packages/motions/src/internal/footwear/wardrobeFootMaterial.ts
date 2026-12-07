@@ -14,8 +14,8 @@ import type {
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HUMAN_ARM_CLEARANCE_DIGITS";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
-import type { IMaterialPair } from "./wardrobe-foot-material/IMaterialPair";
 import type { IWardrobeFootMaterialWitness } from "./IWardrobeFootMaterialWitness";
+import type { IMaterialPair } from "./wardrobe-foot-material/IMaterialPair";
 
 /**
  * Bind the garment and chair solids to the body's displayed material parts.
@@ -70,8 +70,15 @@ export function wardrobeFootMaterial(
         bind(index, bone, segments[index]!.shapes, leg.index, leg.bone,
           segments[leg.index]!.shapes, pairDepth);
   for (const { bone, index } of parts) {
-    bind(index, bone, segments[index]!.shapes, shoeIndex, shoe.subject,
-      shoe.shapes ?? [], solidDepth);
+    bind(
+      index,
+      bone,
+      segments[index]!.shapes,
+      shoeIndex,
+      shoe.subject,
+      shoe.shapes ?? [],
+      solidDepth,
+    );
     if (chair !== undefined &&
         (arms.some((arm) => arm.index === index) ||
           bone === `${side}LowerLeg` || bone === `${side}Foot` ||

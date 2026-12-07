@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
+
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 
 /** The given wrist's fits at the response's landmarks and its refined position. */

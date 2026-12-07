@@ -2,6 +2,7 @@ import type {
   IAutoMovieSequenceRenderAndSeeRequest,
   IAutoMovieSequenceRenderAndSeeResult,
 } from "@automovie/interface";
+
 import { planRenderSequence } from "./planRenderSequence";
 import { renderChunkedSequence } from "./renderChunkedSequence";
 
@@ -12,15 +13,13 @@ import { renderChunkedSequence } from "./renderChunkedSequence";
 export async function renderChunkedSequenceAndSee(
   request: IAutoMovieSequenceRenderAndSeeRequest,
 ): Promise<IAutoMovieSequenceRenderAndSeeResult> {
-  const plan: ReturnType<typeof planRenderSequence> = planRenderSequence(
-    {
-      sequence: request.sequence,
-      shots: request.shots,
-      spec: request.spec,
-      frameDir: request.frameDir,
-      outputPath: request.outputPath,
-    },
-  );
+  const plan: ReturnType<typeof planRenderSequence> = planRenderSequence({
+    sequence: request.sequence,
+    shots: request.shots,
+    spec: request.spec,
+    frameDir: request.frameDir,
+    outputPath: request.outputPath,
+  });
   return {
     spec: { ...request.spec },
     sequence: { id: request.sequence.id, fps: request.sequence.fps },

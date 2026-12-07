@@ -12,6 +12,7 @@ import type {
   IAutoMovieRecoveryNativeCurveOwner,
   IAutoMovieRecoveryNativeEndpoint,
 } from "@automovie/interface";
+
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 import {
   readRecoveryFullParentControls,
@@ -68,10 +69,7 @@ export function compileRecoveryNativeNamedChart(
         throw new Error(
           "One native cubic authority has distinct raw coefficients",
         );
-      parents.set(
-        p.source.authority,
-        readRecoveryFullParentControls(p.source),
-      );
+      parents.set(p.source.authority, readRecoveryFullParentControls(p.source));
     }
   const owners: Map<string, IAutoMovieRecoveryNativeCurveOwner> = new Map();
   const endpoints: Map<string, IAutoMovieRecoveryNativeEndpoint> = new Map();

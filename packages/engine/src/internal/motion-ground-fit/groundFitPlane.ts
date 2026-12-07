@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieMotionGroundFit } from "@automovie/interface";
+import type {
+  IAutoMovieMotionGroundFit,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { COLLINEAR } from "./COLLINEAR";
 

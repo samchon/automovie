@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanF1Engineering, IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
+import type {
+  IAutoMovieHumanF1Engineering,
+  IAutoMovieHumanF1NativeLaw,
+} from "@automovie/interface";
 
 /**
  * Resolve the original five tape-driven engineering cases and distinct direct-field falsifiers.

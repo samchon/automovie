@@ -1,4 +1,10 @@
-import type { IAutoMoviePreparedSurfaceFrame, IAutoMovieSurfaceFrame, IAutoMovieSweepFrame, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePreparedSurfaceFrame,
+  IAutoMovieSurfaceFrame,
+  IAutoMovieSweepFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { representableVector } from "../geometry-admission/representableVector";
 import { cross } from "../vectors/vector3/cross";
 import { dot } from "../vectors/vector3/dot";
@@ -15,24 +21,15 @@ export function prepareSurfaceFrame(
   if (points.length !== 3)
     throw new Error("Surface preparation requires exactly three points.");
 
-  const first: IAutoMovieVector3 = subtract(
-    points[1],
-    points[0],
-  );
-  const second: IAutoMovieVector3 = subtract(
-    points[2],
-    points[0],
-  );
+  const first: IAutoMovieVector3 = subtract(points[1], points[0]);
+  const second: IAutoMovieVector3 = subtract(points[2], points[0]);
 
   // Detects overflow of this code's own point differences, not an invalid
   // input.
   if (!representableVector(first) || !representableVector(second))
     throw new Error("Surface point differences overflow.");
 
-  let normal: IAutoMovieVector3 = cross(
-    normalize(first),
-    normalize(second),
-  );
+  let normal: IAutoMovieVector3 = cross(normalize(first), normalize(second));
   if (referenceNormal !== undefined) {
     if (length(referenceNormal) === 0)
       throw new Error("Surface reference normal must be nonzero.");

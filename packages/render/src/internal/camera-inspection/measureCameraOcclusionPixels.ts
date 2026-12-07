@@ -1,5 +1,11 @@
-import type { IAutoMovieSemanticMaskBinding, IAutoMovieSemanticMaskEntry } from "@automovie/interface";
+import type {
+  IAutoMovieSemanticMaskBinding,
+  IAutoMovieSemanticMaskEntry,
+} from "@automovie/interface";
 import * as THREE from "three";
+
+import { maskRoots } from "../semantic-mask/maskRoots";
+import { nearestSemanticMaskRoot } from "../semantic-mask/nearestSemanticMaskRoot";
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import { isLine } from "../three-kinds/isLine";
@@ -7,19 +13,17 @@ import { isMaterial } from "../three-kinds/isMaterial";
 import { isMesh } from "../three-kinds/isMesh";
 import { isPoints } from "../three-kinds/isPoints";
 import { isSprite } from "../three-kinds/isSprite";
-import { maskRoots } from "../semantic-mask/maskRoots";
-import { nearestSemanticMaskRoot } from "../semantic-mask/nearestSemanticMaskRoot";
-import { renderCameraOcclusionMasks } from "./renderCameraOcclusionMasks";
-import type { ICameraOcclusionDrawable } from "./ICameraOcclusionDrawable";
 import type { ICameraOcclusionDrawRange } from "./ICameraOcclusionDrawRange";
+import type { ICameraOcclusionDrawable } from "./ICameraOcclusionDrawable";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
-import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
 import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
-import { subjectRegion } from "./subjectRegion";
-import { nativeRenderCallbacks } from "./nativeRenderCallbacks";
-import { nativeOpaqueMaterial } from "./nativeOpaqueMaterial";
-import { projectRange } from "./projectRange";
+import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
 import type { IMeasureCameraOcclusionPixelsProps } from "./IMeasureCameraOcclusionPixelsProps";
+import { nativeOpaqueMaterial } from "./nativeOpaqueMaterial";
+import { nativeRenderCallbacks } from "./nativeRenderCallbacks";
+import { projectRange } from "./projectRange";
+import { renderCameraOcclusionMasks } from "./renderCameraOcclusionMasks";
+import { subjectRegion } from "./subjectRegion";
 
 /**
  * Measure target-only and composited pixel occupancy for an admitted Draw
@@ -152,8 +156,7 @@ export function measureCameraOcclusionPixels(
       return;
     }
     const material: THREE.Material | THREE.Material[] = object.material;
-    if (isMaterial(material) && !material.visible)
-      return;
+    if (isMaterial(material) && !material.visible) return;
     const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
       object.geometry.getAttribute("position");
     if (

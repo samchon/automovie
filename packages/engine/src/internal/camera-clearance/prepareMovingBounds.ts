@@ -8,9 +8,9 @@ import {
 } from "@automovie/interface";
 
 import { foldRoot } from "../beat-snapshot/foldRoot";
-import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 import { prepareSampleRoot } from "../keyframes/motionSampling";
 import { channelKey } from "../scene-graph/resolve/channelKey";
+import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 
 /**
  * Prepare the box around a moving node's current root that holds its
@@ -27,9 +27,7 @@ export function prepareMovingBounds(
 ) => IAutoMovieSubjectBox {
   const node: IAutoMovieScene["nodes"][number] = obstacle.node;
   const rootAt: ((t: number) => IAutoMovieTransform | null) | undefined =
-    actorMotion === undefined
-      ? undefined
-      : prepareSampleRoot(actorMotion);
+    actorMotion === undefined ? undefined : prepareSampleRoot(actorMotion);
   const translationAt: number = keys.indexOf(
     channelKey({
       kind: "node",

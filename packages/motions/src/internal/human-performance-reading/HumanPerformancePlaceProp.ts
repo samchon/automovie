@@ -10,39 +10,39 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "../prop-flight/HUMAN_PERFORMANCE_PROP_FLIGHT";
+import {
+  findHumanProp,
+} from "../action-placement";
+import { prepareGripClosure } from "../human-contact-windows/human-performance-hold/prepareGripClosure";
+import { prepareHolder as humanPerformanceHoldPrepareHolder } from "../human-contact-windows/human-performance-hold/prepareHolder";
+import { prepareMount as humanPerformanceHoldPrepareMount } from "../human-contact-windows/human-performance-hold/prepareMount";
+import { prepareWearer as humanPerformanceHoldPrepareWearer } from "../human-contact-windows/human-performance-hold/prepareWearer";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
-import {
-  prepareHumanObjectState,
-} from "../object-articulation/prepareHumanObjectState";
-import {
-  prepareHumanPerformanceProp,
-} from "./prepareHumanPerformanceProp";
-import type { IHumanPerformancePropFlightReader } from "../prop-flight/IHumanPerformancePropFlightReader";
 import type {
   IHumanPerformancePropMaterialReader,
 } from "../material-contact/site/IHumanPerformancePropMaterialReader";
 import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
 import {
-  findHumanProp,
-} from "../action-placement";
+  prepareHumanObjectState,
+} from "../object-articulation/prepareHumanObjectState";
+import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
+import { prepareHumanPropSites } from "../object-articulation/prepareHumanPropSites";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import {
   prepareHumanPerformancePropSnapshot,
 } from "../performance-state/prepareHumanPerformancePropSnapshot";
-import { prepareHumanPerformanceRest } from "./prepareHumanPerformanceRest";
-import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
-import { prepareHumanPropSites } from "../object-articulation/prepareHumanPropSites";
-import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
-import { refuseHumanMissing } from "./refuseHumanMissing";
+import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "../prop-flight/HUMAN_PERFORMANCE_PROP_FLIGHT";
+import type { IHumanPerformancePropFlightReader } from "../prop-flight/IHumanPerformancePropFlightReader";
+import type { IApproach as IHumanPropCatchHandsApproach } from "../prop-interception/human-prop-catch-hands/IApproach";
 import { prepareActive as humanPropFlightPrepareActive } from "./human-prop-flight/prepareActive";
 import { prepareApproach } from "./human-prop-flight/prepareApproach";
-import type { IApproach as IHumanPropCatchHandsApproach } from "../prop-interception/human-prop-catch-hands/IApproach";
 import { prepareOwnership } from "./human-prop-flight/prepareOwnership";
-import { prepareMount as humanPerformanceHoldPrepareMount } from "../human-contact-windows/human-performance-hold/prepareMount";
-import { prepareHolder as humanPerformanceHoldPrepareHolder } from "../human-contact-windows/human-performance-hold/prepareHolder";
-import { prepareGripClosure } from "../human-contact-windows/human-performance-hold/prepareGripClosure";
-import { prepareWearer as humanPerformanceHoldPrepareWearer } from "../human-contact-windows/human-performance-hold/prepareWearer";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import {
+  prepareHumanPerformanceProp,
+} from "./prepareHumanPerformanceProp";
+import { prepareHumanPerformanceRest } from "./prepareHumanPerformanceRest";
+import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /**
  * The reader of a prop a placed action's context gives
@@ -115,9 +115,7 @@ export function HumanPerformancePlaceProp(
     const caught: readonly AutoMovieHumanSide[] =
       catching?.prop === subject ? catching.hands : [];
     const ordinaryApproach =
-      caught.length === 0
-        ? prepareApproach(self, subject)
-        : undefined;
+      caught.length === 0 ? prepareApproach(self, subject) : undefined;
     function flightApproach(
       t: number,
       before: number,

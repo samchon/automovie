@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import { CAR_RECIPE_BALL } from "./CAR_RECIPE_BALL";
@@ -17,10 +18,9 @@ import { CAR_RECIPE_ROCKER } from "./CAR_RECIPE_ROCKER";
 import { CAR_RECIPE_WHEEL_AFT } from "./CAR_RECIPE_WHEEL_AFT";
 import { CAR_RECIPE_WHEEL_HEIGHT } from "./CAR_RECIPE_WHEEL_HEIGHT";
 import { CAR_RECIPE_WINDOW } from "./CAR_RECIPE_WINDOW";
+import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { pedalPlaneCarRecipe } from "./pedalPlaneCarRecipe";
 import { seatAftCarRecipe } from "./seatAftCarRecipe";
-
-import type { ICarBodyLayout } from "./ICarBodyLayout";
 
 /**
  * The layout of a car from its class, its driving side and its dimensions.

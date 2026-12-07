@@ -7,4 +7,7 @@ import { standingWorkoutLegs } from "./standingWorkoutLegs";
 import { standingWorkoutPitched } from "./standingWorkoutPitched";
 
 export const STANDING_WORKOUT_CLEAN_START: IAutoMovieMotionHumanExerciseKey.IKey =
-  standingWorkoutPitched(65, 0, { ...standingWorkoutLegs(115, 75, 25), ...standingWorkoutArms([65, 0, 0], 3) });
+  standingWorkoutPitched(65, 0, {
+    ...standingWorkoutLegs(115, 75, 25),
+    ...standingWorkoutArms([65, 0, 0], 3),
+  });

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanDefault, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanTraceSize } from "../../trace-placement/IHumanTraceSize";
 
 export interface IHumanTraceTimedBase {

@@ -1,8 +1,12 @@
-import type { IAutoMovieIntegrateAirborneRotation, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import type { IPreparedPhysicalInertiaFactor } from "../../physical-inertia/IPreparedPhysicalInertiaFactor";
 import { airborneInstantFactor } from "../airborneInstantFactor";
-
 import type { MomentumTolerance } from "./MomentumTolerance";
 import { physicalScale } from "./physicalScale";
 

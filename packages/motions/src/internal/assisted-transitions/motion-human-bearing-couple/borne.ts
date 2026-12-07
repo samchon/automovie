@@ -1,35 +1,36 @@
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBearing,
-  IAutoMovieMotionCoupling,
-  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanBody,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanCarriedCouplingPose,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import type { IWindow } from "./IWindow";
-import type { IMembers } from "./IMembers";
-import type { ICoupled } from "./ICoupled";
-import {
-  prepareHumanCarriedCouplingPosePosture,
-} from "../placement/prepareHumanCarriedCouplingPosePosture";
-import { row } from "./row";
-import type { IMember } from "./IMember";
-import type { Shown } from "./Shown";
-import { GROUND } from "./GROUND";
-import { subjectOf } from "./subjectOf";
-import type { CastRole } from "./CastRole";
-import type { Posture } from "./Posture";
-import { prepareDown } from "./prepareDown";
-import type { ILift } from "./ILift";
-import { prepareLift } from "./prepareLift";
-import { prepareHeld } from "./prepareHeld";
+
 import {
   prepareReadHumanStance,
 } from "../../foot-support/prepareReadHumanStance";
+import {
+  prepareHumanCarriedCouplingPosePosture,
+} from "../placement/prepareHumanCarriedCouplingPosePosture";
 import { ALL } from "./ALL";
+import type { CastRole } from "./CastRole";
+import { GROUND } from "./GROUND";
+import type { ICoupled } from "./ICoupled";
+import type { ILift } from "./ILift";
+import type { IMember } from "./IMember";
+import type { IMembers } from "./IMembers";
+import type { IWindow } from "./IWindow";
+import type { Posture } from "./Posture";
+import type { Shown } from "./Shown";
+import { prepareDown } from "./prepareDown";
+import { prepareHeld } from "./prepareHeld";
+import { prepareLift } from "./prepareLift";
+import { row } from "./row";
+import { subjectOf } from "./subjectOf";
 
 /**
  * The borne role's part: the whole body on its bearers over the hold.

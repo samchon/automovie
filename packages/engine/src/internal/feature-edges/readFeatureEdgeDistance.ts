@@ -1,4 +1,8 @@
-import type { IAutoMovieFeatureEdgeDistance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFeatureEdgeDistance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IFeatureEdgeReader } from "./IFeatureEdgeReader";
 
 export function readFeatureEdgeDistance(

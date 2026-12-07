@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameSample, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { HumanPostureAt } from "./HumanPostureAt";
 

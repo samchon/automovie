@@ -1,10 +1,27 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmClearance, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieResolvedJointAngles } from "@automovie/interface";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieResolvedJointAngles,
+} from "@automovie/interface";
+
 import { prepareClearedHumanArm } from "../arm-clearance/HumanArmClearance";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
 import type { IHangingArm } from "./IHangingArm";
 
 /** Keep an unoccupied arm's hanging attitude as the shoulder moves. */

@@ -1,14 +1,26 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSex, AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandBones, IAutoMovieHumanHandFrame, IAutoMovieHumanHandMeasures, IAutoMovieHumanHandPosture, IAutoMovieLoftContract } from "@automovie/interface";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSex,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanHandBones,
+  IAutoMovieHumanHandFrame,
+  IAutoMovieHumanHandMeasures,
+  IAutoMovieHumanHandPosture,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
+import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanDigitJointsAt } from "../../digit/digit-joints/humanDigitJointsAt";
-import { humanHandBonesCrease } from "./humanHandBonesCrease";
+import { turnHumanDigitTowardPalm } from "../../digit/turnHumanDigitTowardPalm";
 import { humanHandJointsProximal } from "../hand-joints/humanHandJointsProximal";
 import { humanHandPostureThumbRest } from "../hand-posture/humanHandPostureThumbRest";
 import { humanHandVectorAcross } from "../hand-vector/humanHandVectorAcross";
-
-import { turnHumanDigitTowardPalm } from "../../digit/turnHumanDigitTowardPalm";
+import { humanHandBonesCrease } from "./humanHandBonesCrease";
 
 /**
  * Place a hand without constructing or measuring a palm, digit or mesh.
@@ -200,7 +212,11 @@ export function humanHandBonesOf(
     frame.palmar,
     rest.mcp,
   );
-  const distal: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(proximal, frame.palmar, rest.ip);
+  const distal: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
+    proximal,
+    frame.palmar,
+    rest.ip,
+  );
   const ip: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
     mcp,
     AutoMovieEngineSolidVector.scale(

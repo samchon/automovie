@@ -1,8 +1,12 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanLegConstruction, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
+
 import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyLawSlider } from "./humanBodyLawSlider";
 import { humanBodyLawStatureOf } from "./humanBodyLawStatureOf";
-
 
 /**
  * The person's leg tapes in calibration millimetres: the world tape over the

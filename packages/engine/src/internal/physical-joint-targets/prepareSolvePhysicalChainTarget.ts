@@ -12,6 +12,20 @@ import {
 import {
   prepareSeedPhysicalChainTarget,
 } from "../physical-simulation/prepareSeedPhysicalChainTarget";
+import {
+  inverse,
+  multiply,
+  prepareAxisAngle,
+  rotateVector,
+} from "../rotation/quaternion";
+import {
+  add,
+  component,
+  cross,
+  dot,
+  length,
+  subtract,
+} from "../vectors/vector3";
 import { DAMPING_MAXIMUM } from "./DAMPING_MAXIMUM";
 import { DAMPING_THRESHOLD } from "./DAMPING_THRESHOLD";
 import type {
@@ -32,20 +46,6 @@ import {
 } from "./prepareSetPhysicalTargetJointRotation";
 import { smallestEigenvalue } from "./smallestEigenvalue";
 import { solve3 } from "./solve3";
-import {
-  add,
-  component,
-  cross,
-  dot,
-  length,
-  subtract,
-} from "../vectors/vector3";
-import {
-  inverse,
-  multiply,
-  prepareAxisAngle,
-  rotateVector,
-} from "../rotation/quaternion";
 
 export function prepareSolvePhysicalChainTarget(
   fixed: Omit<IAutoMovieSolvePhysicalChainTarget.IInput, "targets" | "goal">,
@@ -144,9 +144,7 @@ export function prepareSolvePhysicalChainTarget(
     targets: Readonly<Record<string, IAutoMovieRigidTransform>>,
     goal: IAutoMovieVector3,
   ): number {
-    return length(
-      subtract(tipOf(targets[endpoint]!), goal),
-    );
+    return length(subtract(tipOf(targets[endpoint]!), goal));
   }
   // A rotation about one free axis can create a locked quaternion coordinate
   // or move another free coordinate outside its box. Admit all of them.
@@ -158,22 +156,13 @@ export function prepareSolvePhysicalChainTarget(
     const parent: IAutoMovieRigidTransform = targets[joint.parent]!;
     const child: IAutoMovieRigidTransform = targets[joint.child]!;
     const frame: IAutoMovieRigidTransform["rotation"] =
-      multiply(
-        parent.rotation,
-        joint.parentFrame.rotation,
-      );
+      multiply(parent.rotation, joint.parentFrame.rotation);
     const relative: IAutoMovieRigidTransform["rotation"] =
       multiply(
         inverse(frame),
-        multiply(
-          child.rotation,
-          joint.childFrame.rotation,
-        ),
+        multiply(child.rotation, joint.childFrame.rotation),
       );
-    return set(
-      targets,
-      project(multiply(turn, relative)),
-    );
+    return set(targets, project(multiply(turn, relative)));
   }
   return (
     moment: Pick<
@@ -224,31 +213,19 @@ export function prepareSolvePhysicalChainTarget(
     // lambda_max^2 (1 - (sigma / epsilon)^2), so a straightening chain whose
     // stretch row vanishes still steps along it instead of stalling.
       const tip: IAutoMovieVector3 = tipOf(targets[endpoint]!);
-      const error: IAutoMovieVector3 = subtract(
-        moment.goal,
-        tip,
-      );
+      const error: IAutoMovieVector3 = subtract(moment.goal, tip);
       const columns: ISolvePhysicalChainTargetColumn[] = [];
       let scale: number = 0;
       for (const link of chain) {
         const { joint } = link;
         const parent: IAutoMovieRigidTransform = targets[joint.parent]!;
         const frame: IAutoMovieRigidTransform["rotation"] =
-        multiply(
-          parent.rotation,
-          joint.parentFrame.rotation,
-        );
+        multiply(parent.rotation, joint.parentFrame.rotation);
         const pivot: IAutoMovieVector3 = add(
           parent.position,
-          rotateVector(
-            parent.rotation,
-            joint.parentFrame.position,
-          ),
+          rotateVector(parent.rotation, joint.parentFrame.position),
         );
-        const lever: IAutoMovieVector3 = subtract(
-          tip,
-          pivot,
-        );
+        const lever: IAutoMovieVector3 = subtract(tip, pivot);
         scale = Math.max(scale, length(lever));
         for (const { unit, turn } of link.axes) {
           const direction: IAutoMovieVector3 =

@@ -3,12 +3,12 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
-import type { AutoMovieHumanSkinDatum } from "./AutoMovieHumanSkinDatum";
+
 import { HUMAN_F1_DATUMS_SKIN } from "../internal/native-body/f1-datums/HUMAN_F1_DATUMS_SKIN";
 import { humanF1DatumsEar } from "../internal/native-body/f1-datums/humanF1DatumsEar";
 import { humanF1DatumsLegOrigin } from "../internal/native-body/f1-datums/humanF1DatumsLegOrigin";
 import { humanF1DatumsPoint } from "../internal/native-body/f1-datums/humanF1DatumsPoint";
-
+import type { AutoMovieHumanSkinDatum } from "./AutoMovieHumanSkinDatum";
 
 /**
  * f1's datums that the native path moved by the trunk's tissue field, each declared as a bone

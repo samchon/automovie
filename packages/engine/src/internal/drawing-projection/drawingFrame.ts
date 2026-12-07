@@ -1,11 +1,15 @@
-import type { IAutoMovieDrawingFrame, IAutoMovieDrawingView, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingFrame,
+  IAutoMovieDrawingView,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { DRAWING_EPSILON } from "./DRAWING_EPSILON";
 import { cross as crossVector3 } from "../vectors/vector3/cross";
 import { length as lengthVector3 } from "../vectors/vector3/length";
 import { normalize as normalizeVector3 } from "../vectors/vector3/normalize";
-import { requireOptionalDepth } from "./requireOptionalDepth";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { DRAWING_EPSILON } from "./DRAWING_EPSILON";
+import { requireOptionalDepth } from "./requireOptionalDepth";
 
 export function drawingFrame(
   view: IAutoMovieDrawingView,
@@ -27,10 +31,7 @@ export function drawingFrame(
   const normal: IAutoMovieVector3 = normalizeVector3(
     scaleVector3(view.direction, -1),
   );
-  const raw: IAutoMovieVector3 = crossVector3(
-    view.up,
-    normal,
-  );
+  const raw: IAutoMovieVector3 = crossVector3(view.up, normal);
   if (lengthVector3(raw) <= DRAWING_EPSILON)
     throw new Error(
       `drawing view "${view.id}" up must not be parallel to its direction`,

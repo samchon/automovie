@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import type { IWalkStationPlan } from "../IWalkStationPlan";
 import type { IWalkTempoClock } from "../IWalkTempoClock";
 import { makeWalkTempoClock as makeClock } from "../makeWalkTempoClock";

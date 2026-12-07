@@ -1,5 +1,17 @@
-import { AutoMovieEngineConstruction, AutoMovieEngineMath, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionPortLoop, IAutoMovieHumanF1NativeRoot, IAutoMovieLoftSectionFrame, IAutoMovieLoftViewFullSource, IAutoMovieSolidSurface, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineMath,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionPortLoop,
+  IAutoMovieHumanF1NativeRoot,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import type { IHumanF1NativeRootLevelField } from "./IHumanF1NativeRootLevelField";
 import { humanF1NativeRootLevelRadius } from "./humanF1NativeRootLevelRadius";
@@ -112,7 +124,10 @@ export function prepareHumanF1RootLevel(
         observation.address = address;
         observation.operation = "point";
         observation.level = "unavailable:not yet computed at this query";
-        const point: AutoMovieVector3Tuple = reader.point(address[0], address[1]);
+        const point: AutoMovieVector3Tuple = reader.point(
+          address[0],
+          address[1],
+        );
         observation.point = point;
         observation.operation = "level";
         const result: number = field.value(point);
@@ -122,11 +137,7 @@ export function prepareHumanF1RootLevel(
       if (footprint !== undefined) {
         const q: number = footprint.shape?.[k] ?? 1;
         const address: [number, number] =
-          AutoMovieEngineConstruction.constructionPortAddress(
-            footprint,
-            c,
-            q,
-          );
+          AutoMovieEngineConstruction.constructionPortAddress(footprint, c, q);
         const jet: IAutoMovieSolidSurface.IJet = reader.jet(...address);
         const ray: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
           AutoMovieEngineSolidVector.scale(jet.u, ds),
@@ -191,7 +202,10 @@ export function prepareHumanF1RootLevel(
         const address: [number, number] = at(q);
         observation.address = address;
         observation.operation = "point";
-        const point: AutoMovieVector3Tuple = reader.point(address[0], address[1]);
+        const point: AutoMovieVector3Tuple = reader.point(
+          address[0],
+          address[1],
+        );
         observation.point = point;
         observation.operation = "physical2";
         const jet: IAutoMovieSolidSurface.IJet = reader.jet(

@@ -3,8 +3,8 @@ import type {
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
 
-import { readPhysicalTargetVelocity } from "./readPhysicalTargetVelocity";
 import { subtract } from "../vectors/vector3";
+import { readPhysicalTargetVelocity } from "./readPhysicalTargetVelocity";
 
 /** Prepare an interval's constant velocities where both poses are already known. */
 export function preparePhysicalTargetVelocity(

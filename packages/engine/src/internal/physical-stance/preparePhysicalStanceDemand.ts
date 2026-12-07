@@ -3,6 +3,7 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBipedPressure } from "../../physics/AutoMovieEnginePhysicalBipedPressure";
 import type { AutoMovieEnginePhysicalLegCapacity } from "../../physics/AutoMovieEnginePhysicalLegCapacity";
 import type { AutoMovieEnginePhysicalStanceAllocation } from "../../physics/AutoMovieEnginePhysicalStanceAllocation";
@@ -12,7 +13,13 @@ import type { AutoMovieEnginePhysicalStancePressure } from "../../physics/AutoMo
 import type { AutoMovieEnginePhysicalStanceSupport } from "../../physics/AutoMovieEnginePhysicalStanceSupport";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
+import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 import { preparePhysicalSupportFootprint } from "../physical-balance/preparePhysicalSupportFootprint";
+import { preparePhysicalBipedPressureCompute } from "../physical-biped-pressure/preparePhysicalBipedPressureCompute";
+import { physicalLegCapacityIntersect } from "../physical-leg-capacity/physicalLegCapacityIntersect";
+import { physicalLegCapacityRegion } from "../physical-leg-capacity/physicalLegCapacityRegion";
+import { preparePhysicalLegCapacityCompute } from "../physical-leg-capacity/preparePhysicalLegCapacityCompute";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { rotateVector } from "../rotation/quaternion";
 import {
   add,
@@ -21,25 +28,19 @@ import {
   scale,
   subtract,
 } from "../vectors/vector3";
-import { centroidPhysicalStanceSupport } from "./centroidPhysicalStanceSupport";
 import type { IPhysicalStanceDemandBearingItem } from "./IPhysicalStanceDemandBearingItem";
 import type { IPhysicalStanceDemandCarriedItem } from "./IPhysicalStanceDemandCarriedItem";
 import type { IPhysicalStanceDemandOutline } from "./IPhysicalStanceDemandOutline";
-import { lawPhysicalStanceAllocation } from "./lawPhysicalStanceAllocation";
-import { objectivePhysicalStancePressure } from "./objectivePhysicalStancePressure";
 import { PHYSICAL_STANCE_BALANCE_BAND } from "./PHYSICAL_STANCE_BALANCE_BAND";
 import { PHYSICAL_STANCE_BALANCE_MARGIN } from "./PHYSICAL_STANCE_BALANCE_MARGIN";
+import { centroidPhysicalStanceSupport } from "./centroidPhysicalStanceSupport";
+import { lawPhysicalStanceAllocation } from "./lawPhysicalStanceAllocation";
+import { objectivePhysicalStancePressure } from "./objectivePhysicalStancePressure";
 import { preparePhysicalStanceAllocationAllocate } from "./preparePhysicalStanceAllocationAllocate";
 import { preparePhysicalStanceHip } from "./preparePhysicalStanceHip";
 import { preparePhysicalStanceHipRoom } from "./preparePhysicalStanceHipRoom";
 import { preparePhysicalStanceSupport } from "./preparePhysicalStanceSupport";
 import { preparePhysicalStanceSupportShrink } from "./preparePhysicalStanceSupportShrink";
-import { physicalLegCapacityIntersect } from "../physical-leg-capacity/physicalLegCapacityIntersect";
-import { physicalLegCapacityRegion } from "../physical-leg-capacity/physicalLegCapacityRegion";
-import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
-import { preparePhysicalBipedPressureCompute } from "../physical-biped-pressure/preparePhysicalBipedPressureCompute";
-import { preparePhysicalLegCapacityCompute } from "../physical-leg-capacity/preparePhysicalLegCapacityCompute";
-import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 
 export function preparePhysicalStanceDemand(
   prepared: AutoMovieEnginePhysicalStanceDemand.IPrepareInput,
@@ -69,9 +70,7 @@ export function preparePhysicalStanceDemand(
   const shrink: (
     polygon: readonly IAutoMovieVector3[],
   ) => IAutoMovieVector3[] =
-    preparePhysicalStanceSupportShrink(
-      PHYSICAL_STANCE_BALANCE_MARGIN,
-    );
+    preparePhysicalStanceSupportShrink(PHYSICAL_STANCE_BALANCE_MARGIN);
   const support: <T>(
     feet: readonly AutoMovieEnginePhysicalStanceSupport.ISupportFeetItem<T>[],
   ) => AutoMovieEnginePhysicalStanceSupport.ISupportResult<T> =
@@ -136,7 +135,9 @@ export function preparePhysicalStanceDemand(
   // The reference lies on the planted polygon; the command on what can bear
   // now (`support`).
     const planted: IAutoMovieVector3[] = shrink(
-      hullOf(outlines.flatMap((entry: IPhysicalStanceDemandOutline) => entry.outline)),
+      hullOf(
+        outlines.flatMap((entry: IPhysicalStanceDemandOutline) => entry.outline),
+      ),
     );
     let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -144,10 +145,7 @@ export function preparePhysicalStanceDemand(
       const rigid: AutoMovieEngineXpbdBody = segments[index]!;
       const at: IAutoMovieVector3 = add(
         rigid.translation(),
-        rotateVector(
-          rigid.rotation(),
-          segment.centerOfMass,
-        ),
+        rotateVector(rigid.rotation(), segment.centerOfMass),
       );
       const share: number = shared[index]!;
       center = add(
@@ -213,22 +211,22 @@ export function preparePhysicalStanceDemand(
   // its present pose (`AutoMovieEnginePhysicalLegCapacity`): the command's region is the
   // support cut to where every foot's share stays within its capacity.
       const limits = bearing.map(({ limb, points }) => {
-    const middle: IAutoMovieVector3 = scale(
-      points.reduce(
-        (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
-          add(sum, p),
-        { x: 0, y: 0, z: 0 },
-      ),
-      1 / Math.max(1, points.length),
-    );
-    const point: IAutoMovieVector3 = { ...middle, y: floor };
-    return {
-      limb,
-      point,
-      points,
-      share: capacities[limb.limb]!({ segments, point }) / lift,
-    };
-  });
+        const middle: IAutoMovieVector3 = scale(
+          points.reduce(
+            (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
+              add(sum, p),
+            { x: 0, y: 0, z: 0 },
+          ),
+          1 / Math.max(1, points.length),
+        );
+        const point: IAutoMovieVector3 = { ...middle, y: floor };
+        return {
+          limb,
+          point,
+          points,
+          share: capacities[limb.limb]!({ segments, point }) / lift,
+        };
+      });
       const capacity: IAutoMovieVector3[] | undefined =
     physicalLegCapacityRegion(limits);
   // Each bearing foot's present load at its bearing points' middle: its
@@ -261,7 +259,9 @@ export function preparePhysicalStanceDemand(
     input.intended
       ? hip({
           segments,
-          stance: input.stance.map((foot: AutoMovieEnginePhysicalStanceDemand.IInputFoot): number => foot.limb),
+          stance: input.stance.map(
+            (foot: AutoMovieEnginePhysicalStanceDemand.IInputFoot): number => foot.limb,
+          ),
           intended: input.intended,
         })
       : undefined;
@@ -338,19 +338,14 @@ export function preparePhysicalStanceDemand(
     const most: number = body.maximumRootForce * input.strength;
     const size: number = icp ? lengthVector3(aimed) : 0;
     const force: IAutoMovieVector3 =
-    icp && size > most
-      ? scale(aimed, most / size)
-      : aimed;
+    icp && size > most ? scale(aimed, most / size) : aimed;
     const reaction: IAutoMovieVector3 = {
       x: -(pressure.z - pivot.z) * lift,
       y: input.torque.y,
       z: (pressure.x - pivot.x) * lift,
     };
     const torque: IAutoMovieVector3 = add(
-      cross(
-        subtract(center, input.origin),
-        force,
-      ),
+      cross(subtract(center, input.origin), force),
       scale(reaction, input.strength),
     );
     const objective: AutoMovieEnginePhysicalStanceDemand.IResult["objective"] = icp

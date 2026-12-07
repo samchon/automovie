@@ -1,4 +1,5 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
@@ -6,7 +7,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import "../internal/building-access/ADA_RANGES";
 import { WINDOW_BANDS } from "../internal/building-openings/WINDOW_BANDS";
 import { WINDOW_UNITS } from "../internal/building-openings/WINDOW_UNITS";
-
 import { createWindowArchetype } from "../internal/building-openings/createWindowArchetype";
 
 /** Constructs a composite window with a movable glazed sash and fixed sill. */

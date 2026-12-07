@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { prepareContactLineTurnRigidContactFrames } from "./prepareContactLineTurnRigidContactFrames";
 
 /** Evaluate a single turn about a world line while keeping its pivot fixed. */

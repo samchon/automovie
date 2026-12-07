@@ -1,6 +1,5 @@
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { EQUINE_ICELANDIC_PROFILE_TABLE } from "./EQUINE_ICELANDIC_PROFILE_TABLE";
 
 /*

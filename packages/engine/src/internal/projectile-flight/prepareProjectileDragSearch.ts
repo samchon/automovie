@@ -1,4 +1,7 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileFlight } from "@automovie/interface";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFlight,
+} from "@automovie/interface";
 
 import type { IProjectileDragSearch } from "./IProjectileDragSearch";
 import type { IUnrestrictedProjectileFlight } from "./IUnrestrictedProjectileFlight";
@@ -13,6 +16,8 @@ export function prepareProjectileDragSearch(
   const source: IAutoMovieProjectileFlight =
     projectile.flight ?? prepareProjectileDragFlight(projectile);
   return projectileDragSearchStart in source
-    ? (source as IUnrestrictedProjectileFlight)[projectileDragSearchStart](through)
+    ? (source as IUnrestrictedProjectileFlight)[projectileDragSearchStart](
+        through,
+      )
     : undefined;
 }

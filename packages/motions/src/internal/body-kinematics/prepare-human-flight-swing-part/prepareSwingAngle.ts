@@ -1,13 +1,14 @@
-import type {
-  IAutoMovieVector3,
-  IAutoMovieQuaternion,
-} from "@automovie/interface";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type {
   IHumanSwingFlight as IPrepareHumanFlightSwingHumanSwingFlight,
 } from "../../airborne-motion/prepare-human-flight-swing/IHumanSwingFlight";

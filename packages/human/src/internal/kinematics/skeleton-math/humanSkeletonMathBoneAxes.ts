@@ -1,5 +1,9 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanJointCentres, IAutoMovieHumanSkeletonMath } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanJointCentres,
+  IAutoMovieHumanSkeletonMath,
+} from "@automovie/interface";
 
 import { humanSegmentFrameUnit } from "../segment-frame/humanSegmentFrameUnit";
 
@@ -21,20 +25,37 @@ export function humanSkeletonMathBoneAxes(
     abd: AutoMovieVector3Tuple,
     twistSign: number,
   ): IAutoMovieHumanSkeletonMath.IAxes {
-    const f: AutoMovieVector3Tuple = humanSegmentFrameUnit(AutoMovieEngineSolidVector.cross(d, perp(flex, d)));
-    const a0: AutoMovieVector3Tuple = humanSegmentFrameUnit(AutoMovieEngineSolidVector.cross(d, perp(abd, d)));
+    const f: AutoMovieVector3Tuple = humanSegmentFrameUnit(
+      AutoMovieEngineSolidVector.cross(d, perp(flex, d)),
+    );
+    const a0: AutoMovieVector3Tuple = humanSegmentFrameUnit(
+      AutoMovieEngineSolidVector.cross(d, perp(abd, d)),
+    );
     return {
       flexion: f,
-      abduction: humanSegmentFrameUnit(AutoMovieEngineSolidVector.sub(a0, AutoMovieEngineSolidVector.scale(f, AutoMovieEngineSolidVector.dot(a0, f)))),
+      abduction: humanSegmentFrameUnit(
+        AutoMovieEngineSolidVector.sub(
+          a0,
+          AutoMovieEngineSolidVector.scale(
+            f,
+            AutoMovieEngineSolidVector.dot(a0, f),
+          ),
+        ),
+      ),
       twist: AutoMovieEngineSolidVector.scale(d, twistSign),
     };
   }
   function foot(): IAutoMovieHumanSkeletonMath.IAxes {
-    const f: AutoMovieVector3Tuple = humanSegmentFrameUnit(AutoMovieEngineSolidVector.cross(d, perp(UP, d)));
+    const f: AutoMovieVector3Tuple = humanSegmentFrameUnit(
+      AutoMovieEngineSolidVector.cross(d, perp(UP, d)),
+    );
     return {
       flexion: f,
       abduction: AutoMovieEngineSolidVector.scale(d, -s),
-      twist: AutoMovieEngineSolidVector.scale(humanSegmentFrameUnit(AutoMovieEngineSolidVector.cross(f, d)), -s),
+      twist: AutoMovieEngineSolidVector.scale(
+        humanSegmentFrameUnit(AutoMovieEngineSolidVector.cross(f, d)),
+        -s,
+      ),
     };
   }
 
@@ -84,7 +105,14 @@ export function humanSkeletonMathBoneAxes(
     AutoMovieEngineSolidVector.sub(at("IndexProximal"), at("LittleProximal")),
   );
   const palmar: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
-    humanSegmentFrameUnit(AutoMovieEngineSolidVector.cross(radial, humanSegmentFrameUnit(AutoMovieEngineSolidVector.sub(at("MiddleProximal"), at("Hand"))))),
+    humanSegmentFrameUnit(
+      AutoMovieEngineSolidVector.cross(
+        radial,
+        humanSegmentFrameUnit(
+          AutoMovieEngineSolidVector.sub(at("MiddleProximal"), at("Hand")),
+        ),
+      ),
+    ),
     s,
   );
   if (bone.includes("Thumb"))
@@ -94,7 +122,11 @@ export function humanSkeletonMathBoneAxes(
       bone.endsWith("Metacarpal") ? -s : s,
     );
   const ulnar: boolean = bone.includes("Ring") || bone.includes("Little");
-  return toward(palmar, AutoMovieEngineSolidVector.scale(radial, ulnar ? -1 : 1), s);
+  return toward(
+    palmar,
+    AutoMovieEngineSolidVector.scale(radial, ulnar ? -1 : 1),
+    s,
+  );
 }
 
 /**
@@ -113,7 +145,8 @@ function perp(
   v: AutoMovieVector3Tuple,
   n: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  return AutoMovieEngineSolidVector.sub(v, AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(v, n)));
+  return AutoMovieEngineSolidVector.sub(
+    v,
+    AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(v, n)),
+  );
 }
-
-

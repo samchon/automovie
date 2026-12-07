@@ -1,8 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanApproach, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanApproach,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { humanGap } from "../approach-placement/humanGap";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanGap } from "../approach-placement/humanGap";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { WALK_APPROACH_CLEARANCE } from "./WALK_APPROACH_CLEARANCE";
 import { WALK_APPROACH_HORIZON } from "./WALK_APPROACH_HORIZON";
@@ -10,10 +17,10 @@ import { WALK_APPROACH_LAG } from "./WALK_APPROACH_LAG";
 import { WALK_APPROACH_REST_MOVE } from "./WALK_APPROACH_REST_MOVE";
 import { WALK_APPROACH_REST_STEP } from "./WALK_APPROACH_REST_STEP";
 import { WALK_APPROACH_REST_TURN } from "./WALK_APPROACH_REST_TURN";
+import { planWalkApproachTo as to } from "./planWalkApproachTo";
+import { planWalkApproachTurnBetween as turnBetween } from "./planWalkApproachTurnBetween";
 import { prepareWalkStation } from "./prepareWalkStation";
 import { walkDelayed } from "./walkDelayed";
-import { planWalkApproachTurnBetween as turnBetween } from "./planWalkApproachTurnBetween";
-import { planWalkApproachTo as to } from "./planWalkApproachTo";
 
 /**
  * Plan an approach: the stop point from the gap, waypoints round the people

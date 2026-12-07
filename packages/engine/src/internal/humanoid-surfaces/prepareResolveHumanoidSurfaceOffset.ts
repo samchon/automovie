@@ -1,12 +1,29 @@
-import type { AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaceRays, IAutoMovieHumanoidSurfaceRegions, IAutoMovieHumanoidSurfaces, IAutoMoviePhysicalProfile, IAutoMovieSkeleton, IAutoMovieVector3 } from "@automovie/interface";
-import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaceRays,
+  IAutoMovieHumanoidSurfaceRegions,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMoviePhysicalProfile,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HUMANOID_SURFACE_REGION_TABLE } from "../kinematics/surface-regions/HUMANOID_SURFACE_REGION_TABLE";
+import {
+  add,
+  cross,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
+import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
+import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
+import { prepareHumanoidSurfaceRayTools } from "./prepareHumanoidSurfaceRayTools";
 import { regionRayOrigin } from "./regionRayOrigin";
 import { resolveHumanoidSurfaceMirrored } from "./resolveHumanoidSurfaceMirrored";
 import { resolveHumanoidSurfaceTwin } from "./resolveHumanoidSurfaceTwin";
-import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
-import { HUMANOID_SURFACE_REGION_TABLE } from "../kinematics/surface-regions/HUMANOID_SURFACE_REGION_TABLE";
-import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
-import { prepareHumanoidSurfaceRayTools } from "./prepareHumanoidSurfaceRayTools";
 
 export function prepareResolveHumanoidSurfaceOffset(
   skeleton: IAutoMovieSkeleton,
@@ -27,11 +44,7 @@ export function prepareResolveHumanoidSurfaceOffset(
     const twin: (
       tangent: IAutoMovieHumanoidSurfaces.ITangent,
     ) => IAutoMovieHumanoidSurfaces.IFrame =
-      prepareResolveHumanoidSurfaceOffset(
-        skeleton,
-        profile,
-        right,
-      );
+      prepareResolveHumanoidSurfaceOffset(skeleton, profile, right);
     return (
       tangent: IAutoMovieHumanoidSurfaces.ITangent,
     ): IAutoMovieHumanoidSurfaces.IFrame =>
@@ -48,19 +61,11 @@ export function prepareResolveHumanoidSurfaceOffset(
     region,
     def.station,
   );
-  const d: IAutoMovieVector3 = normalize(
-    def.direction,
-  );
+  const d: IAutoMovieVector3 = normalize(def.direction);
   const reference: IAutoMovieVector3 =
     Math.abs(d.y) > 0.9 ? { x: 0, y: 0, z: 1 } : { x: 0, y: 1, z: 0 };
   const up: IAutoMovieVector3 = normalize(
-    subtract(
-      reference,
-      scale(
-        d,
-        dot(reference, d),
-      ),
-    ),
+    subtract(reference, scale(d, dot(reference, d))),
   );
   const out: IAutoMovieVector3 = cross(up, d);
   const left: IAutoMovieVector3 = exit(def.station.bone, origin, d);
@@ -68,13 +73,7 @@ export function prepareResolveHumanoidSurfaceOffset(
     tangent: IAutoMovieHumanoidSurfaces.ITangent,
   ): IAutoMovieHumanoidSurfaces.IFrame => {
     const ray: IAutoMovieVector3 = subtract(
-      add(
-        left,
-        add(
-          scale(up, tangent.up),
-          scale(out, tangent.out),
-        ),
-      ),
+      add(left, add(scale(up, tangent.up), scale(out, tangent.out))),
       origin,
     );
     const toward: IAutoMovieVector3 =

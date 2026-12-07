@@ -1,8 +1,8 @@
 import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 
-import { createInspectionDiagnosticOverlay } from "./createInspectionDiagnosticOverlay";
 import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "../../scene/IAutoMovieRenderInspectionDiagnosticOverlay";
 import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../scene/IAutoMovieRenderInspectionDiagnosticsProps";
+import { createInspectionDiagnosticOverlay } from "./createInspectionDiagnosticOverlay";
 
 /**
  * Render one review picture with translucent red wire cubes for confirmed

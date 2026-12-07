@@ -1,9 +1,14 @@
-import type { IAutoMovieMotionHumanAquaticCrew, IAutoMovieAffordance, IAutoMovieMotionSlot, IAutoMovieRigidTransform } from "@automovie/interface";
-import { prepareScullSeatPoint } from "../aquatic-ensemble/prepare-scull-station/prepareScullSeatPoint";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanAquaticCrew,
+  IAutoMovieMotionSlot,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { prepareScullSeatPoint } from "../aquatic-ensemble/prepare-scull-station/prepareScullSeatPoint";
+import type { Links } from "./Links";
 import type { SiteRead } from "./SiteRead";
 import type { StationRead } from "./StationRead";
-import type { Links } from "./Links";
 
 /** Bind the seven sites of one station to the prepared world link slots. */
 export function prepareStation(

@@ -1,12 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { STRAIGHT } from "./STRAIGHT";
+
 import { ZERO } from "../../reference-frames/ZERO";
+import { STRAIGHT } from "./STRAIGHT";
 import { prepareAdvance } from "./prepareAdvance";
 
 /**
@@ -53,8 +57,7 @@ export function readLeggedArticulationSide(
     ),
   );
   const length: number = AutoMovieEngineVector3.length(across);
-  if (length <= STRAIGHT * AutoMovieEngineVector3.length(offset))
-    return null;
+  if (length <= STRAIGHT * AutoMovieEngineVector3.length(offset)) return null;
   const carrier: IAutoMovieQuaternion =
     first === 0 ? { x: 0, y: 0, z: 0, w: 1 } : frames[first - 1]!.rotation;
   return AutoMovieEngineQuaternion.rotateVector(

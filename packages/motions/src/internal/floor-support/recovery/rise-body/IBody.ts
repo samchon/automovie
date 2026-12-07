@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPosture, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /**
  * A rise's body.

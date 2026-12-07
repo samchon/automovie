@@ -1,12 +1,21 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanPerformanceHold, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform } from "@automovie/interface";
-import { prepareHumanObjectState } from "../../object-articulation/prepareHumanObjectState";
-import { prepareHumanObjectPose } from "../../object-articulation/prepareHumanObjectPose";
-import type { IHumanHoldCarrier } from "../IHumanHoldCarrier";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanPerformanceHold,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { findHumanProp } from "../../action-placement";
 import { refuseHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
+import { prepareHumanObjectPose } from "../../object-articulation/prepareHumanObjectPose";
+import { prepareHumanObjectState } from "../../object-articulation/prepareHumanObjectState";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
-
+import type { IHumanHoldCarrier } from "../IHumanHoldCarrier";
 import { socket } from "./socket";
 
 /**

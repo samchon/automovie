@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";

@@ -12,6 +12,7 @@ import type {
   IAutoMovieRecoveryImageFeaturesMatching,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   isRecoveryCameraNumericalRefusal,
 } from "../camera-constraints/isRecoveryCameraNumericalRefusal";
@@ -226,11 +227,7 @@ export function createRecoveryCameraEstimate(
       )
         refusalReasons.push("low-parallax");
       const allErrors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
-        measureRecoveryEpipolarErrors(
-          pose.fundamental,
-          first,
-          second,
-        );
+        measureRecoveryEpipolarErrors(pose.fundamental, first, second);
       const actualScore: IAutoMovieRecoveryCameraResidualsScore.IResult =
         scoreRecoveryCameraResiduals(
           allErrors.map(

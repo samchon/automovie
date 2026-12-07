@@ -34,6 +34,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import {
   connectorCarriagePlacements as connectorCarriagePlacementsImplementation,
 } from "../internal/built-connector/connectorCarriagePlacements";
@@ -214,7 +215,11 @@ export namespace AutoMovieEngineBuiltEnvironment {
     connectorId: string,
     stateId?: string,
   ): IAutoMovieConnectorCarriagePlacement[] {
-    return connectorCarriagePlacementsImplementation(environment, connectorId, stateId);
+    return connectorCarriagePlacementsImplementation(
+      environment,
+      connectorId,
+      stateId,
+    );
   }
 
   /**
@@ -720,7 +725,11 @@ export namespace AutoMovieEngineBuiltEnvironment {
     openingId: string,
     stateId?: string,
   ): IAutoMovieOpeningPanelPlacement[] {
-    return openingPanelPlacementsImplementation(environment, openingId, stateId);
+    return openingPanelPlacementsImplementation(
+      environment,
+      openingId,
+      stateId,
+    );
   }
 
   /**
@@ -761,7 +770,13 @@ export namespace AutoMovieEngineBuiltEnvironment {
     label: string,
     collector: IAutoMovieViolationAppendSink,
   ): boolean {
-    return outlineIsClosedImplementation(outline, least, path, label, collector);
+    return outlineIsClosedImplementation(
+      outline,
+      least,
+      path,
+      label,
+      collector,
+    );
   }
 
   /**
@@ -846,11 +861,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
     options: IAutoMovieSpaceObservationStation.IOptions | undefined = undefined,
   ): IAutoMovieSpaceObservationStation[] {
-    return prepareSpaceObservationStations(
-      environment,
-      spaceId,
-      options,
-    );
+    return prepareSpaceObservationStations(environment, spaceId, options);
   }
 
   /**

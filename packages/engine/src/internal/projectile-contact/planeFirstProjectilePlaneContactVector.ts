@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import type { IFirstProjectilePlaneContactPlaneVector } from "./IFirstProjectilePlaneContactPlaneVector";
 

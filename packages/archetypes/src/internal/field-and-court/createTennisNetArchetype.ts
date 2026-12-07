@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeTennisNet } from "../../sport/AutoMovieArchetypeTennisNet";
 import { buildTennisCourtNet } from "./buildTennisCourtNet";
 import { drawGoalBuild } from "./drawGoalBuild";
-import { AutoMovieArchetypeTennisNet } from "../../sport/AutoMovieArchetypeTennisNet";
 
 /** A tennis net with centre strap, sagging cord and post grips. */
 export function createTennisNetArchetype(

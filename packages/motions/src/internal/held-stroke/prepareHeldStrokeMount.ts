@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanHeldWork,
   IAutoMovieMotionPropMount,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**

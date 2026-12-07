@@ -1,4 +1,7 @@
-import type { AutoMovieHumanLimb, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
 /** A free curve knot's leg: its anchored seed and the turn its swivel unwraps by. */
 export interface IHumanFreeCurveSeedLeg {

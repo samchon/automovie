@@ -1,4 +1,7 @@
-import type { IAutoMovieConicFieldJet, IAutoMovieViewConic } from "@automovie/interface";
+import type {
+  IAutoMovieConicFieldJet,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
 
 import { build } from "./build";
 

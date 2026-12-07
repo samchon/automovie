@@ -1,9 +1,10 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
 import { isUnresolvedRequiredCoverage } from "../delivery-verification/isUnresolvedRequiredCoverage";
 import { sameInspectionShotClock } from "../inspection-identity/sameInspectionShotClock";
-import type { IMutableEpisode } from "./IMutableEpisode";
 import type { IMutableCoverage } from "./IMutableCoverage";
+import type { IMutableEpisode } from "./IMutableEpisode";
 import type { IOpenScope } from "./IOpenScope";
 import { appendCoverage } from "./appendCoverage";
 import { appendEpisodes } from "./appendEpisodes";

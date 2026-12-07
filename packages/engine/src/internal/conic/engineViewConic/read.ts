@@ -1,9 +1,12 @@
-import type { IAutoMovieConicArc, IAutoMovieViewConic } from "@automovie/interface";
+import type {
+  IAutoMovieConicArc,
+  IAutoMovieViewConic,
+} from "@automovie/interface";
+
 import { locate as arcLocate } from "../engineConicArc/locate";
 import { orient } from "../engineConicArcField/orient";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { locate as hermiteLocate } from "../engineConicHermite/locate";
-
 import type { Selection } from "./Selection";
 import { selectPiece } from "./selectPiece";
 

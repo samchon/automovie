@@ -1,7 +1,7 @@
 import type { AutoMovieEnginePhysicalDisturbanceForm } from "../../physics/AutoMovieEnginePhysicalDisturbanceForm";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
-import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
 import type { IPhysicalDisturbanceFormCenterError } from "./IPhysicalDisturbanceFormCenterError";
+import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
 import { preparePhysicalDisturbanceFormParticular } from "./preparePhysicalDisturbanceFormParticular";
 
 export function preparePhysicalDisturbanceFormCenter(

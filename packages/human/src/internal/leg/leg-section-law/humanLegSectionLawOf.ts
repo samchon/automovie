@@ -1,14 +1,26 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanLegConstruction, IAutoMovieHumanLegCrotchRoot, IAutoMovieHumanLegProfile, IAutoMovieHumanLegRingRow, IAutoMovieHumanLegSectionLaw, IAutoMovieHumanLegStations, IAutoMovieHumanLegTube, IAutoMovieLoftContract } from "@automovie/interface";
-import { humanLegReliefsOf } from "../leg-reliefs/humanLegReliefsOf";
-import { HUMAN_LEG_SECTION_ROWS_GUIDES } from "../leg-section-rows/HUMAN_LEG_SECTION_ROWS_GUIDES";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieHumanLegCrotchRoot,
+  IAutoMovieHumanLegProfile,
+  IAutoMovieHumanLegRingRow,
+  IAutoMovieHumanLegSectionLaw,
+  IAutoMovieHumanLegStations,
+  IAutoMovieHumanLegTube,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
+
 import { humanLegAnkleSeamRing } from "../../foot/leg-ankle-seam/humanLegAnkleSeamRing";
+import { humanPolarSectionMeasure } from "../../loft-curves/polar-section/humanPolarSectionMeasure";
 import { humanLegCrotchRootOf } from "../leg-crotch-root/humanLegCrotchRootOf";
 import { humanLegCrotchRootRing } from "../leg-crotch-root/humanLegCrotchRootRing";
 import { humanLegGirthOf } from "../leg-girth/humanLegGirthOf";
 import { humanLegProfileReach } from "../leg-profile/humanLegProfileReach";
+import { humanLegReliefsOf } from "../leg-reliefs/humanLegReliefsOf";
 import { humanLegRingRowOf } from "../leg-ring-row/humanLegRingRowOf";
+import { HUMAN_LEG_SECTION_ROWS_GUIDES } from "../leg-section-rows/HUMAN_LEG_SECTION_ROWS_GUIDES";
 import { humanLegTubeOf } from "../leg-tube/humanLegTubeOf";
-import { humanPolarSectionMeasure } from "../../loft-curves/polar-section/humanPolarSectionMeasure";
 
 /**
  * One leg's law.
@@ -90,12 +102,7 @@ export function humanLegSectionLawOf(
     bottom,
     "bottom",
   );
-  const crotchReach: number = humanLegProfileReach(
-    rows,
-    bones,
-    top,
-    "top",
-  );
+  const crotchReach: number = humanLegProfileReach(rows, bones, top, "top");
 
   // The rings as rows: the ankle ring about its centroid, and the trunk's
   // rounded loop at depth 0 (the arc closed by the slit) about the arc's.

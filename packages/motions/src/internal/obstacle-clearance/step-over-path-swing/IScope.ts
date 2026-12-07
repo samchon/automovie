@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
-import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
-import { prepareHumanFootRotation } from "../../foot-support/prepareHumanFootRotation";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IObstacle as IHumanObstacleObstacle } from "../human-obstacle/IObstacle";
+import { prepareHumanFootRotation } from "../../foot-support/prepareHumanFootRotation";
 import type { IPlan as IStepOverPathPlan } from "../../foot-support/step-over-path/IPlan";
+import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
+import type { IObstacle as IHumanObstacleObstacle } from "../human-obstacle/IObstacle";
 
 /**
  * What a crossing lays its swings from.

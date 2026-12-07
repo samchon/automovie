@@ -1,4 +1,5 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 
 /**

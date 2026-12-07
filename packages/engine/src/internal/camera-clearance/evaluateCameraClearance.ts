@@ -8,14 +8,14 @@ import {
   type IAutoMovieEvaluateCameraClearanceBox,
 } from "@automovie/interface";
 
+import { prepareWindowSampleTimes } from "../keyframes/motionSampling";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { admitObstacles } from "./admitObstacles";
 import { inflateBox } from "./inflateBox";
 import { rotationArcMargin } from "./rotationArcMargin";
 import { segmentIntersectsBox } from "./segmentIntersectsBox";
 import { sphereCenter } from "./sphereCenter";
 import { unionBoxes } from "./unionBoxes";
-import { prepareWindowSampleTimes } from "../keyframes/motionSampling";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function evaluateCameraClearance(
   input: IAutoMovieCameraClearanceEvaluation,
@@ -61,9 +61,7 @@ export function evaluateCameraClearance(
 
   const obstacleMaps: Map<string, IAutoMovieEvaluateCameraClearanceBox>[] =
     input.samples.map(admitObstacles);
-  const nodes: string[] = [...obstacleMaps[0]!.keys()].sort(
-    compareCodeUnits,
-  );
+  const nodes: string[] = [...obstacleMaps[0]!.keys()].sort(compareCodeUnits);
   for (let index: number = 1; index < obstacleMaps.length; index++) {
     const current: ReadonlyMap<string, IAutoMovieEvaluateCameraClearanceBox> =
       obstacleMaps[index]!;
@@ -113,9 +111,7 @@ export function evaluateCameraClearance(
         previousCenters[partIndex] ??
         sphereCenter(first.camera, sphere.center);
       const end: IAutoMovieVector3 =
-        previous === index
-          ? start
-          : sphereCenter(second.camera, sphere.center);
+        previous === index ? start : sphereCenter(second.camera, sphere.center);
       previousCenters[partIndex] = end;
       const radius: number =
         sphere.radius * scale +

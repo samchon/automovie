@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createBathtubArchetype } from "../internal/mounted-fixtures/createBathtubArchetype";
 
 /** Public operations for Auto Movie Archetype Bathtub. */

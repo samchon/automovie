@@ -1,7 +1,7 @@
 import type { IAutoMovieComputeModelRestExtent } from "@automovie/interface";
 
-import { measureRestVertices } from "./measureRestVertices";
 import type { IModelRestPart } from "./IModelRestPart";
+import { measureRestVertices } from "./measureRestVertices";
 
 /**
  * The axis-aligned model-space box of parts placed by modelRestParts, or null

@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropFlight } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropFlight,
+} from "@automovie/interface";
+
 import { findHumanProp } from "../../action-placement/index";
-import { prepareSelectHumanFlight } from "../../prop-custody/prepareSelectHumanFlight";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareSelectHumanFlight } from "../../prop-custody/prepareSelectHumanFlight";
 
 /**
  * Find the latest flight still displaying this prop at the given film second.

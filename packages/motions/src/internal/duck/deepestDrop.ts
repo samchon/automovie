@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { HUMAN_TRUNK_POSE_CROUCH_ANKLE } from "../trunk-pose/HUMAN_TRUNK_POSE_CROUCH_ANKLE";
 
+import { HUMAN_TRUNK_POSE_CROUCH_ANKLE } from "../trunk-pose/HUMAN_TRUNK_POSE_CROUCH_ANKLE";
 import { flexion } from "./flexion";
 
 /**

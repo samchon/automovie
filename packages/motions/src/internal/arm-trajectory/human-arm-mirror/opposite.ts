@@ -1,8 +1,8 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import { otherSide } from "./otherSide";
 import { OPPOSITES } from "./OPPOSITES";
+import { otherSide } from "./otherSide";
 
 /**
  * A bone's name on the other side.

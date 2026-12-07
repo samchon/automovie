@@ -1,8 +1,9 @@
+import type { IAutoMovieRenderPrototypeCost } from "@automovie/interface";
+
 import { AutoMovieEngineIndexBytes } from "../../render/AutoMovieEngineIndexBytes";
 import { AutoMovieEngineNormalBytes } from "../../render/AutoMovieEngineNormalBytes";
 import { AutoMovieEnginePositionBytes } from "../../render/AutoMovieEnginePositionBytes";
 import { AutoMovieEngineUvBytes } from "../../render/AutoMovieEngineUvBytes";
-import type { IAutoMovieRenderPrototypeCost } from "@automovie/interface";
 
 /**
  * Device bytes one instanced prototype's own buffers occupy.

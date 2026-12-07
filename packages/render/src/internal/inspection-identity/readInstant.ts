@@ -1,13 +1,17 @@
-import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieSceneCollision } from "@automovie/interface";
+import type {
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieSceneCollision,
+} from "@automovie/interface";
+
+import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { ICollectCollisionPartsBudget } from "../collision-inspection/ICollectCollisionPartsBudget";
+import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { prepareCollisionSolidLookup } from "../collision-inspection/prepareCollisionSolidLookup";
 import { readCollisionMotion } from "../collision-inspection/readCollisionMotion";
-import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
-import type { ICollectCollisionPartsBudget } from "../collision-inspection/ICollectCollisionPartsBudget";
 
 /**
  * Collect every layer at this placement and record feature poses for a swept
@@ -31,9 +35,7 @@ export function readInstant(
     for (const part of collected.parts) {
       parts.set(part.id, part);
       if (readMotion) {
-        const pose: ICollisionMotionPose | null = readCollisionMotion(
-          part,
-        );
+        const pose: ICollisionMotionPose | null = readCollisionMotion(part);
         if (pose !== null) motion.set(part.id, pose);
       }
     }
@@ -46,10 +48,7 @@ export function readInstant(
       collected,
       parts,
       motion,
-      solidOf: prepareCollisionSolidLookup(
-        parts,
-        collected.surfaces,
-      ),
+      solidOf: prepareCollisionSolidLookup(parts, collected.surfaces),
     });
   }
   return { seconds, layers: states };

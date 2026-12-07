@@ -14,6 +14,8 @@ import {
 } from "@automovie/interface";
 
 import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
+import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
+import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 import type { IClearanceClockSample } from "./IClearanceClockSample";
 import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 import type { IObstacleState } from "./IObstacleState";
@@ -24,8 +26,6 @@ import { evaluateCameraClearance } from "./evaluateCameraClearance";
 import { measureObstacles } from "./measureObstacles";
 import { prepareMovingBounds } from "./prepareMovingBounds";
 import { refuseEvaluation } from "./refuseEvaluation";
-import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
-import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 
 export function compileCameraClearanceReports(
   props: IAutoMovieCompileCameraClearanceReports.IProps,
@@ -63,13 +63,8 @@ export function compileCameraClearanceReports(
     props.hero.motion,
     props.hero.camera,
   );
-  props.coverage.forEach(
-    (take: IAutoMovieShotCoverage, index: number): void =>
-      addTake(
-        take.camera,
-        `$input.coverage[${index}].camera`,
-        take.cameraMotion,
-      ),
+  props.coverage.forEach((take: IAutoMovieShotCoverage, index: number): void =>
+    addTake(take.camera, `$input.coverage[${index}].camera`, take.cameraMotion),
   );
   if (refused() || takes.length === 0) return undefined;
   const runtime: IAutoMovieCameraClearanceRuntime | undefined = props.runtime;
@@ -215,9 +210,7 @@ export function compileCameraClearanceReports(
         [];
       for (const sample of scheduledTake.clock) {
         const { time, place } = sample;
-        const resolved: IAutoMovieResolvedCamera = scheduledTake.cameraAt(
-          time,
-        );
+        const resolved: IAutoMovieResolvedCamera = scheduledTake.cameraAt(time);
         let obstacles: IObstacleState[] | undefined = obstacleSamples[place];
         if (obstacles === undefined) {
           obstacles = sampleObstacles(time);

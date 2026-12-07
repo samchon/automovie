@@ -1,4 +1,5 @@
 import { AutoMovieEnginePopulationFormation } from "@automovie/engine";
+
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import { prepareFormationCadenceSegment } from "./prepareFormationCadenceSegment";
 import { writeFormationCycleCadence } from "./writeFormationCycleCadence";

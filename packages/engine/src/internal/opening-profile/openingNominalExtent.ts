@@ -1,4 +1,8 @@
-import type { IAutoMovieBuiltOpening, IAutoMovieDrawingDesignIndex, IAutoMovieOpeningNominalExtent } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltOpening,
+  IAutoMovieDrawingDesignIndex,
+  IAutoMovieOpeningNominalExtent,
+} from "@automovie/interface";
 
 import { elementOf } from "../drawing-design/elementOf";
 import { readOpeningNominalExtent } from "./readOpeningNominalExtent";

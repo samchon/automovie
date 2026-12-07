@@ -1,8 +1,15 @@
-import { IAutoMovieBuiltEnvironment, IAutoMovieBuiltSpace, IAutoMovieVector3, type IAutoMovieRoomVisibility, type IAutoMovieRoomVisibilityQuery } from "@automovie/interface";
+import {
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltSpace,
+  IAutoMovieVector3,
+  type IAutoMovieRoomVisibility,
+  type IAutoMovieRoomVisibilityQuery,
+} from "@automovie/interface";
+
 import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
-import { reach } from "./reach";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { reach } from "./reach";
 
 export function roomVisibility(
   props: IAutoMovieRoomVisibilityQuery,

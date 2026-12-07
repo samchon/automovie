@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** One ankle placed on its stretcher with the foot's ball bearing. */
 export interface IScullStretcher {

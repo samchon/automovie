@@ -1,8 +1,7 @@
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
+import { splitHumanArmCoordinates } from "../../kinematics/splitHumanArmCoordinates";
 import { prepareReadHumanArmSeedPathAt } from "../../prepareReadHumanArmSeedPathAt";
 import { readHumanArmSeedSpace } from "../../readHumanArmSeedSpace";
-import { splitHumanArmCoordinates } from "../../kinematics/splitHumanArmCoordinates";
-
-import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
 import type { IHolds as IHumanArmSeedHolds } from "./IHolds";
 import { preparePath } from "./preparePath";
 

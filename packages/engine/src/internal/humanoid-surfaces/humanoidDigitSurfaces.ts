@@ -1,6 +1,21 @@
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaceRays, IAutoMovieHumanoidSurfaceReader, IAutoMovieHumanoidSurfaces, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaceRays,
+  IAutoMovieHumanoidSurfaceReader,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { dot, normalize, prepareLerp, scale, subtract } from "../vectors/vector3";
+import {
+  dot,
+  normalize,
+  prepareLerp,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import { DIGITS } from "./DIGITS";
 import { humanoidDigitBones } from "./humanoidDigitBones";
 
@@ -19,9 +34,7 @@ export function humanoidDigitSurfaces(
     ["right", "Right"],
   ] as const) {
     for (const digit of DIGITS) {
-      const [, before, distal] = humanoidDigitBones(
-        `${side}${digit}`,
-      );
+      const [, before, distal] = humanoidDigitBones(`${side}${digit}`);
       const joint: IAutoMovieVector3 = rays.at(distal).worldPosition;
       const along: IAutoMovieVector3 = subtract(
         joint,
@@ -50,13 +63,7 @@ export function humanoidDigitSurfaces(
       // The pad: from the phalanx's middle toward the palm's side.
       const unit: IAutoMovieVector3 = normalize(along);
       const palmar: IAutoMovieVector3 = normalize(
-        subtract(
-          down,
-          scale(
-            unit,
-            dot(down, unit),
-          ),
-        ),
+        subtract(down, scale(unit, dot(down, unit))),
       );
       const pad: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = rays.surface(
         phalanx,

@@ -2,8 +2,8 @@ import type { IEvidenceReference } from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import path from "node:path";
 
-import { readSettingsFiles } from "../../manuscript/readSettingsFiles";
 import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
+import { readSettingsFiles } from "../../manuscript/readSettingsFiles";
 import { referenceLocation } from "../referenceLocation";
 
 /**

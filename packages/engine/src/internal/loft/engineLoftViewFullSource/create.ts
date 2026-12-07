@@ -1,4 +1,14 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftSectionFrame, IAutoMovieLoftSurfaceJet, IAutoMovieLoftViewFullSource, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieResult, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftSurfaceJet,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieLoftViewRead,
+  IAutoMovieLoftViewSource,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineLoftFrame } from "../../../geometry/AutoMovieEngineLoftFrame";
 import { AutoMovieEngineLoftReliefCompose } from "../../../geometry/AutoMovieEngineLoftReliefCompose";

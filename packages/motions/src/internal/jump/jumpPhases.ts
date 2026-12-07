@@ -1,5 +1,17 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMotionSampling, AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanJump, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanJump,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { HumanArmSwingAngles } from "../arm-trajectory/swing/HumanArmSwingAngles";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";

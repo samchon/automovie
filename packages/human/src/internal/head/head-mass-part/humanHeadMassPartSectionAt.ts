@@ -1,5 +1,16 @@
-import { AutoMovieEngineViewCurves, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineViewSection, AutoMovieEngineViewSectionConic } from "@automovie/engine";
-import type { IAutoMovieViewCurves, IAutoMovieViewOutline, IAutoMovieViewPart, IAutoMovieViewSection } from "@automovie/interface";
+import {
+  AutoMovieEngineViewCurves,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewSection,
+  AutoMovieEngineViewSectionConic,
+} from "@automovie/engine";
+import type {
+  IAutoMovieViewCurves,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
 
 import type { IHumanHeadMassPartSectionAtResult } from "./IHumanHeadMassPartSectionAtResult";
 

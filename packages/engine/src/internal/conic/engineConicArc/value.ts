@@ -1,8 +1,7 @@
 import { point as fieldPoint } from "../engineConicArcField/point";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
-
-import { outside } from "./outside";
 import { inverse } from "./inverse";
+import { outside } from "./outside";
 import type { Inverse } from "./types/Inverse";
 
 /**

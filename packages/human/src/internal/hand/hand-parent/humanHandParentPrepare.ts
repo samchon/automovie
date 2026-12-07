@@ -1,5 +1,13 @@
-import { AutoMovieEngineLoftViewSource, AutoMovieEngineViewAxis } from "@automovie/engine";
-import type { IAutoMovieHumanHandParent, IAutoMovieHumanSourceDefinition, IAutoMovieLoftViewSource, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftViewSource,
+  AutoMovieEngineViewAxis,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHandParent,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieLoftViewSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /** Prepare the final normalized parent once; failed originals never become substitutes. */
 export function humanHandParentPrepare(

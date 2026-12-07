@@ -11,7 +11,11 @@ import type { IZipSlider } from "./IZipSlider";
 
 /** Read a named part's independent rigid slider and its world travel axis. */
 export function slider(reader: IAutoMovieMotionHumanPropReader, id: string): IZipSlider {
-  const site: IAutoMovieAffordance = fastenSite(reader, id, "fastener.articulation");
+  const site: IAutoMovieAffordance = fastenSite(
+    reader,
+    id,
+    "fastener.articulation",
+  );
   if (
     site.kind !== "slider" ||
     site.travel === undefined ||

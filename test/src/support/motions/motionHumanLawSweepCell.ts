@@ -4,14 +4,14 @@ import type {
   IAutoMovieMotionHumanAuditMeasure,
 } from "@automovie/interface";
 
-import { runHumanMotionAudit } from "../../../../packages/motions/src/internal/human-motion-verdict/runHumanMotionAudit";
+import { measureHumanAuditPartnerContact } from "../../../../packages/motions/src/internal/collider-audit/measureHumanAuditPartnerContact";
 import { HUMAN_AUDIT_PLANT_SPEED } from "../../../../packages/motions/src/internal/floor-contact-audit/HUMAN_AUDIT_PLANT_SPEED";
 import { measureHumanAuditFootContact } from "../../../../packages/motions/src/internal/floor-contact-audit/measureHumanAuditFootContact";
-import { measureHumanAuditPartnerContact } from "../../../../packages/motions/src/internal/collider-audit/measureHumanAuditPartnerContact";
-import { measureHumanAuditJointRange } from "../../../../packages/motions/src/internal/joint-range-audit/measureHumanAuditJointRange";
-import { measureHumanAuditBoneSpin } from "../../../../packages/motions/src/internal/motion-continuity-audit/measureHumanAuditBoneSpin";
-import { readHumanAuditTimingFaults } from "../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditTimingFaults";
 import { HUMAN_FOOT_BEARING } from "../../../../packages/motions/src/internal/foot-support/HUMAN_FOOT_BEARING";
+import { runHumanMotionAudit } from "../../../../packages/motions/src/internal/human-motion-verdict/runHumanMotionAudit";
+import { measureHumanAuditJointRange } from "../../../../packages/motions/src/internal/joint-range-audit/measureHumanAuditJointRange";
+import { readHumanAuditTimingFaults } from "../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditTimingFaults";
+import { measureHumanAuditBoneSpin } from "../../../../packages/motions/src/internal/motion-continuity-audit/measureHumanAuditBoneSpin";
 import type { motionHumanLaw } from "./motionHumanLaw";
 import type { motionHumanLawSweep } from "./motionHumanLawSweep";
 import { motionHumanRepeat } from "./motionHumanRepeat";
@@ -58,9 +58,7 @@ export function motionHumanLawSweepCell(
 
   for (const one of scene.people) {
     const who: string = one.subject;
-    const faults: string[] = readHumanAuditTimingFaults(
-      film.segments(who),
-    );
+    const faults: string[] = readHumanAuditTimingFaults(film.segments(who));
     for (const fault of faults) say(who, `timing ${fault}`);
     const report: IAutoMovieMotionHumanAudit.IReport =
       runHumanMotionAudit(film, who, one.body, {
@@ -90,12 +88,7 @@ export function motionHumanLawSweepCell(
         .overshoot,
       0.01,
     );
-    measured(
-      who,
-      "turn",
-      measureHumanAuditBoneSpin(film, who).turn,
-      5,
-    );
+    measured(who, "turn", measureHumanAuditBoneSpin(film, who).turn, 5);
   }
   for (let i: number = 0; i < scene.people.length; i++)
     for (let j: number = i + 1; j < scene.people.length; j++)

@@ -15,37 +15,38 @@ import type {
   IAutoMovieMotionHumanStagger,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   HUMAN_ARM_TRAJECTORY_STEP,
 } from "../../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import { composeMotionHumanAction } from "../../../phase-clock/composeMotionHumanAction";
-import { humanBaseStill } from "../../../stance-preparation/humanBaseStill";
-import { humanTimingSeconds } from "../humanTimingSeconds";
-import { motionClock } from "../../../phase-clock/motionClock";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import {
+  prepareResolveHumanPosture,
+} from "../../../body-kinematics/prepareResolveHumanPosture";
+import {
+  prepareHumanLimbReference,
+} from "../../../mobility-aids/crutches/prepareHumanLimbReference";
+import { composeMotionHumanAction } from "../../../phase-clock/composeMotionHumanAction";
+import { motionClock } from "../../../phase-clock/motionClock";
 import type {
   IPrepareHumanKnotTrajectoryTrajectory,
 } from "../../../posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
 import { prepareHumanAdaptiveKnots } from "../../../posture-curves/prepareHumanAdaptiveKnots";
-import {
-  prepareHumanLimbReference,
-} from "../../../mobility-aids/crutches/prepareHumanLimbReference";
-import {
-  prepareResolveHumanPosture,
-} from "../../../body-kinematics/prepareResolveHumanPosture";
+import { humanBaseStill } from "../../../stance-preparation/humanBaseStill";
 import type { StaggerFeet } from "../StaggerFeet";
-import { prepareStaggerFeet } from "../stagger-feet/prepareStaggerFeet";
+import { humanTimingSeconds } from "../humanTimingSeconds";
 import { prepareStaggerArms } from "../prepareStaggerArms";
 import { prepareStaggerResolved } from "../prepareStaggerResolved";
 import { prepareStaggerRocking } from "../prepareStaggerRocking";
 import { STAGGER_REACTION } from "../stagger-bounds/STAGGER_REACTION";
-import { staggerContacts } from "../staggerContacts";
-import type { IStaggerRecoveryStep } from "../stagger-recover/IStaggerRecoveryStep";
+import { prepareStaggerFeet } from "../stagger-feet/prepareStaggerFeet";
 import type { IStaggerRecovery } from "../stagger-recover/IStaggerRecovery";
+import type { IStaggerRecoveryStep } from "../stagger-recover/IStaggerRecoveryStep";
 import type { StaggerFixedEntry } from "../stagger-recovery/StaggerFixedEntry";
 import type { IStaggerResolvedReader } from "../stagger-resolved/IStaggerResolvedReader";
+import { staggerContacts } from "../staggerContacts";
 import { staggerShift } from "../staggerShift";
 
 /**
@@ -205,9 +206,7 @@ export function planRecoveredStagger(
         start: 0,
         end: duration,
         evaluate: (t: number): readonly number[] => {
-          const shown: IAutoMovieVector3 = resolved.centre(
-            composed.posture(t),
-          );
+          const shown: IAutoMovieVector3 = resolved.centre(composed.posture(t));
           const travel: IAutoMovieVector3 = recovery.trajectory(t);
           return [
             recovery.centre.x + travel.x - shown.x,

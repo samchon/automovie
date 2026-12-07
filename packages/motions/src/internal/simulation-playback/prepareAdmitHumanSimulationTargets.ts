@@ -1,8 +1,19 @@
-import type { IAutoMoviePhysicalProfile, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMoviePhysicalSegment, IAutoMoviePhysicalJoint, IAutoMovieResolvedBone, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import { boneIndex } from "./prepare-admit-human-simulation-targets/boneIndex";
 import type { ILink } from "./prepare-admit-human-simulation-targets/ILink";
+import { boneIndex } from "./prepare-admit-human-simulation-targets/boneIndex";
 import { linked } from "./prepare-admit-human-simulation-targets/linked";
 
 /**

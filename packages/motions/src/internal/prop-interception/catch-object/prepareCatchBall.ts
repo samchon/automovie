@@ -1,5 +1,9 @@
-import type { IAutoMovieMotionHumanColliders, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The ball as a sphere at its centre.

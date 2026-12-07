@@ -1,9 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
 import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
-import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
 import { prepareHumanShapeFramingPlanes as planes } from "./prepareHumanShapeFramingPlanes";
+import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
 
 /**
  * A placed shape's bounding sphere (`sphere`) and, for a hull, its face planes,

@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanTrunkConstruction, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanTrunkConstruction,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import { humanTrunkChainsBuild } from "../trunk-chains/humanTrunkChainsBuild";
 
 /**
@@ -14,10 +19,10 @@ import { humanTrunkChainsBuild } from "../trunk-chains/humanTrunkChainsBuild";
 export function humanTrunkConstructionLoft(
   prepared: IAutoMovieHumanTrunkConstruction.IPlacement,
 ): IAutoMovieHumanBodyCalibration {
-  const made: IAutoMovieLoftChain[] = humanTrunkChainsBuild(
-    prepared.solution,
-    { samples: SAMPLES, rule: "sagittal" },
-  );
+  const made: IAutoMovieLoftChain[] = humanTrunkChainsBuild(prepared.solution, {
+    samples: SAMPLES,
+    rule: "sagittal",
+  });
   return {
     ...prepared.calibration,
     chains: [

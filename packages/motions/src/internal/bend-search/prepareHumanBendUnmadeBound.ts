@@ -1,18 +1,27 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineSwivelArcs, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieSwivelArcs, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSwivelArcs,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelArcs,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanBendEnclosureInterval } from "../bend-enclosure/IHumanBendEnclosureInterval";
-import type { IHumanBendUnmadeBoundProps } from "./IHumanBendUnmadeBoundProps";
 import { prepareHumanBendEnclosureAt } from "../bend-enclosure/prepareHumanBendEnclosureAt";
 import { prepareHumanBendEnclosureExcess } from "../bend-enclosure/prepareHumanBendEnclosureExcess";
 import { prepareHumanBendEnclosureMiddle } from "../bend-enclosure/prepareHumanBendEnclosureMiddle";
 import { prepareHumanBendEnclosureOuter } from "../bend-enclosure/prepareHumanBendEnclosureOuter";
-import { NONE } from "./NONE";
 import type { ICharted } from "./ICharted";
+import type { IHumanBendUnmadeBoundProps } from "./IHumanBendUnmadeBoundProps";
 import type { IPointed } from "./IPointed";
 import type { IPointing } from "./IPointing";
 import type { IProbe } from "./IProbe";
 import type { IReserve } from "./IReserve";
 import type { IWrist } from "./IWrist";
+import { NONE } from "./NONE";
 import { UNMADE_BOUND_PREMISE } from "./UNMADE_BOUND_PREMISE";
 import { fitUnmadeBoundSinusoid } from "./fitUnmadeBoundSinusoid";
 import { prepareUnmadeBoundCharted } from "./prepareUnmadeBoundCharted";
@@ -82,7 +91,9 @@ export function prepareHumanBendUnmadeBound(
       halves.map((q: IAutoMovieQuaternion): number => q.w),
     );
     const s: IAutoMovieSwivelArcs.ISinusoid = fitUnmadeBoundSinusoid(
-      halves.map((q: IAutoMovieQuaternion): number => AutoMovieEngineVector3.dot(q, unit)),
+      halves.map((q: IAutoMovieQuaternion): number =>
+        AutoMovieEngineVector3.dot(q, unit),
+      ),
     );
     const probes: readonly IProbe[] = [45, 225].map(
       (swivel: number): IProbe => ({ swivel, turn: turn(swivel) }),

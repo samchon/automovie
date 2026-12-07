@@ -15,6 +15,7 @@ import type {
   IAutoMovieRecoverySavedCurveBinding,
   IAutoMovieRecoverySectionObservation,
 } from "@automovie/interface";
+
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
@@ -334,11 +335,19 @@ function sameGeometry(
 function coordinates(
   curve: IAutoMovieCubicBezierCurve64 | IAutoMovieRecoveryHermiteCurve,
 ): number[] {
-  const xyz = (p: Readonly<AutoMovieVector3Tuple>): number[] => [p[0], p[1], p[2]];
+  const xyz = (p: Readonly<AutoMovieVector3Tuple>): number[] => [
+    p[0],
+    p[1],
+    p[2],
+  ];
   return curve.type === "cubicBezier"
-    ? curve.spans.flatMap((net: AutoMovieCubicBezierControls3): number[] => net.flatMap(xyz))
+    ? curve.spans.flatMap((net: AutoMovieCubicBezierControls3): number[] =>
+        net.flatMap(xyz),
+      )
     : curve.spans.flatMap((span: IAutoMovieRecoveryHermiteSpan): number[] =>
-        [span.start, span.end, span.startDerivative, span.endDerivative].flatMap(xyz),
+        [span.start, span.end, span.startDerivative, span.endDerivative].flatMap(
+          xyz,
+        ),
       );
 }
 

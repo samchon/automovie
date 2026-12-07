@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createShowerArchetype } from "../internal/mounted-fixtures/createShowerArchetype";
 
 /** Public operations for Auto Movie Archetype Shower. */

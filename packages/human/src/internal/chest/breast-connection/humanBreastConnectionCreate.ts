@@ -1,7 +1,14 @@
 import { AutoMovieEngineLoftSectionNative } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBreastConnection, IAutoMovieHumanGlutealParent, IAutoMovieHumanMassSource, IAutoMovieResult } from "@automovie/interface";
-import { humanGlutealParentTrunkOnly } from "../../trunk/gluteal-parent/humanGlutealParentTrunkOnly";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBreastConnection,
+  IAutoMovieHumanGlutealParent,
+  IAutoMovieHumanMassSource,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanGlutealParentTrunkOnly } from "../../trunk/gluteal-parent/humanGlutealParentTrunkOnly";
 import type { IHumanBreastConnectionContact } from "./IHumanBreastConnectionContact";
 
 /**

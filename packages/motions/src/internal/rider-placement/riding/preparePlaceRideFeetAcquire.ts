@@ -9,6 +9,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 

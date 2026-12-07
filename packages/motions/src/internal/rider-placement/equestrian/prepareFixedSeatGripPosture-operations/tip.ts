@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IClavicle } from "./IClavicle";
 
 export function tip(arm: IClavicle, f: number, a: number): IAutoMovieVector3 {

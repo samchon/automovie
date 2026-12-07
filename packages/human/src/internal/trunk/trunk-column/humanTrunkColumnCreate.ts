@@ -1,8 +1,14 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanTrunkColumn, IAutoMovieHumanTrunkKey, IAutoMovieHumanTrunkSection, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkKey,
+  IAutoMovieHumanTrunkSection,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
+
 import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone-cubic/humanMonotoneCubicPrepareInterpolate";
-import { HUMAN_TRUNK_GUIDES_SHARE } from "../trunk-guides/HUMAN_TRUNK_GUIDES_SHARE";
 import { humanTrunkGlutealCleftAt } from "../trunk-gluteal-cleft/humanTrunkGlutealCleftAt";
+import { HUMAN_TRUNK_GUIDES_SHARE } from "../trunk-guides/HUMAN_TRUNK_GUIDES_SHARE";
 import { humanTrunkInguinalFoldAt } from "../trunk-inguinal-fold/humanTrunkInguinalFoldAt";
 import { humanTrunkProfileBackCreate } from "../trunk-profile-back/humanTrunkProfileBackCreate";
 import { humanTrunkProfileFrontCreate } from "../trunk-profile-front/humanTrunkProfileFrontCreate";

@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionHumanMeasureFailure } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanCustodyPaced,
+  IAutoMovieMotionHumanMeasureFailure,
+} from "@automovie/interface";
+
 import { measureCustodyPace } from "../prop-custody/measureCustodyPace";
 
 /**

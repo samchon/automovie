@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPosture,
 } from "@automovie/interface";
-import { prepareReadsPreparedTrack } from "../prepared-track-sampling/prepareReadsPreparedTrack";
 
+import { prepareReadsPreparedTrack } from "../prepared-track-sampling/prepareReadsPreparedTrack";
 import type { IStep } from "./IStep";
 import type { Lay } from "./Lay";
-import { prepareStep } from "./prepareStep";
 import { boneDependencies } from "./boneDependencies";
+import { prepareStep } from "./prepareStep";
 
 /**
  * A motion's tracks, in its order.

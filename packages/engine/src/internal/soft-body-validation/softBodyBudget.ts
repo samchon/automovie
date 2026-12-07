@@ -25,9 +25,7 @@ export function softBodyBudget(
   domain: ISoftBodyDomainOrCloth,
 ): IAutoMovieSoftBodyBudget {
   if (!("lattice" in domain)) {
-    const topology: IIndexedSoftClothTopology = prepareIndexedSoftCloth(
-      domain,
-    );
+    const topology: IIndexedSoftClothTopology = prepareIndexedSoftCloth(domain);
     const particles: number = domain.mass.length;
     const structural: number = topology.edges.length;
     const triangles: number = topology.triangles.length;

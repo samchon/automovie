@@ -1,9 +1,9 @@
 import type { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
 import type { FrameTarget } from "./FrameTarget";
-import type { IFramePlan } from "./IFramePlan";
 import type { IEntityBinding } from "./IEntityBinding";
-import { compileFrame } from "./compileFrame";
+import type { IFramePlan } from "./IFramePlan";
 import { captureBinding } from "./captureBinding";
+import { compileFrame } from "./compileFrame";
 
 /** Resolve each authored entity once, in the order it occurs in the shape. */
 export function prepareFrame<Input>(

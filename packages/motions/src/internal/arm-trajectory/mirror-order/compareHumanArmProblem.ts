@@ -29,7 +29,11 @@ export function compareHumanArmProblem(
       x.side === y.side ? 0 : x.side === "right" ? -1 : 1,
   );
   if (sides !== 0) return sides;
-  const bases: number = compareLexicographic(a.bases, b.bases, compareHumanArmBase);
+  const bases: number = compareLexicographic(
+    a.bases,
+    b.bases,
+    compareHumanArmBase,
+  );
   if (bases !== 0) return bases;
   return compareLexicographic(
     a.arms,

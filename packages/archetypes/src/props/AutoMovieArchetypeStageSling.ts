@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
-
 import { createStageSlingArchetype } from "../internal/hand-tool-geometry/createStageSlingArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Sling. */

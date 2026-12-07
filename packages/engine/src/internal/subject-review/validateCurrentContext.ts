@@ -1,4 +1,8 @@
-import { IAutoMovieSubjectReviewUnit, type IAutoMovieSubjectReviewCurrentContext } from "@automovie/interface";
+import {
+  IAutoMovieSubjectReviewUnit,
+  type IAutoMovieSubjectReviewCurrentContext,
+} from "@automovie/interface";
+
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 
 /*

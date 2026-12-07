@@ -1,6 +1,7 @@
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
-import { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionTrails";
+
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionTrails";
 
 /**
  * Sample world origins for the shallowest matching object paths. Await each

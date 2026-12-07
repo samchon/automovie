@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
 

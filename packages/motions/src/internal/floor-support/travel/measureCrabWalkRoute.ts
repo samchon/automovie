@@ -1,6 +1,7 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { ICrabWalkRoute } from "./ICrabWalkRoute";
 import { countCrabWalkCycles } from "./countCrabWalkCycles";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Measure the horizontal route before laying out its contact times. */
 export function measureCrabWalkRoute(

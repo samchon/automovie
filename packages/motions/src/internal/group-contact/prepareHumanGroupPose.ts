@@ -1,16 +1,22 @@
-import type { IAutoMovieMotionHumanSegment, AutoMovieHumanoidBone, IAutoMoviePhysicalShape, IAutoMovieResolvedBones } from "@automovie/interface";
-import type { IHumanGroupEndpoint as IEndpoint } from "./IHumanGroupEndpoint";
-import type { IHumanGroupPose as IGroupPose } from "./IHumanGroupPose";
-import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
+import { AutoMovieEnginePhysics } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
-import type { IHumanGroupShapeQuery as IShapeQuery } from "./IHumanGroupShapeQuery";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
-import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
+import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
+import type { IHumanGroupEndpoint as IEndpoint } from "./IHumanGroupEndpoint";
+import type { IHumanGroupPose as IGroupPose } from "./IHumanGroupPose";
 import type { IHumanGroupShape as IShape } from "./IHumanGroupShape";
-import type { IHumanGroupSite as ISite } from "./IHumanGroupSite";
+import type { IHumanGroupShapeQuery as IShapeQuery } from "./IHumanGroupShapeQuery";
 import type { IHumanGroupShapeRange as IShapeRange } from "./IHumanGroupShapeRange";
+import type { IHumanGroupSite as ISite } from "./IHumanGroupSite";
 import { prepareGroupContactShapeRanges } from "./prepareGroupContactShapeRanges";
+import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
 
 /** Use the displayed pose and reuse shape bindings through preparation. */
 export function prepareHumanGroupPose(

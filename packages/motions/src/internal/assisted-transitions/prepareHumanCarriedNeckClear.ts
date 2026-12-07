@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
+import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import type { IHumanCarriedCouplingFitRead } from "./placement/IHumanCarriedCouplingFitRead";
 import type { IPair } from "./prepare-human-carried-neck-clear/IPair";
 

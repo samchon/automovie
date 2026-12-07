@@ -1,32 +1,33 @@
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { StaggerPendulum } from "../StaggerPendulum";
-import type {
-  IStaggerRecoveryStep,
-} from "../stagger-recover/IStaggerRecoveryStep";
-import type {
-  IStaggerRecoveryState,
-} from "../stagger-recover/IStaggerRecoveryState";
-import type { IStaggerStepResult } from "./IStaggerStepResult";
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import { humanTimingSeconds } from "../humanTimingSeconds";
+
 import {
   prepareHumanFootPoint,
 } from "../../../dance-choreography/prepareHumanFootPoint";
-import {
-  projectStaggerVectorToFloor,
-} from "../stagger-pendulum/projectStaggerVectorToFloor";
-import { STAGGER_REACTION } from "../stagger-bounds/STAGGER_REACTION";
-import { STAGGER_TRANSFER } from "../stagger-bounds/STAGGER_TRANSFER";
-import { STAGGER_STEP_TIME } from "../stagger-bounds/STAGGER_STEP_TIME";
-import { STAGGER_LATERAL } from "../stagger-bounds/STAGGER_LATERAL";
-import { STAGGER_STEP_LENGTH } from "../stagger-bounds/STAGGER_STEP_LENGTH";
+import type { StaggerPendulum } from "../StaggerPendulum";
+import { humanTimingSeconds } from "../humanTimingSeconds";
 import {
   STAGGER_ADAPTED_TOLERANCE,
 } from "../stagger-bounds/STAGGER_ADAPTED_TOLERANCE";
+import { STAGGER_LATERAL } from "../stagger-bounds/STAGGER_LATERAL";
+import { STAGGER_REACTION } from "../stagger-bounds/STAGGER_REACTION";
+import { STAGGER_STEP_LENGTH } from "../stagger-bounds/STAGGER_STEP_LENGTH";
+import { STAGGER_STEP_TIME } from "../stagger-bounds/STAGGER_STEP_TIME";
+import { STAGGER_TRANSFER } from "../stagger-bounds/STAGGER_TRANSFER";
+import {
+  projectStaggerVectorToFloor,
+} from "../stagger-pendulum/projectStaggerVectorToFloor";
+import type {
+  IStaggerRecoveryState,
+} from "../stagger-recover/IStaggerRecoveryState";
+import type {
+  IStaggerRecoveryStep,
+} from "../stagger-recover/IStaggerRecoveryStep";
+import type { IStaggerStepResult } from "./IStaggerStepResult";
 import type {
   IStaggerStepFootPoints,
 } from "./prepare-stagger-step/IStaggerStepFootPoints";
@@ -95,9 +96,7 @@ export function prepareStaggerStep(
     const stance: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const read: IStaggerStepFootPoints = points[side];
     let moved: IStaggerRecoveryState =
-      reaction > 0
-        ? pendulum.bear(state, ["left", "right"], reaction)
-        : state;
+      reaction > 0 ? pendulum.bear(state, ["left", "right"], reaction) : state;
 
     // The leg a sideways push unloads leaves the floor sooner and swings
     // longer than a forward or backward step's (`LATERAL`).

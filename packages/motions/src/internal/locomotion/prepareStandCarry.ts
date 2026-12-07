@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
+
 import { prepareOf as humanSupportCarryPrepareOf } from "../carrier-support/human-support-carry/prepareOf";
+import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
 
 /**
  * Carry the stance from its entry world frame along its bearing prop.

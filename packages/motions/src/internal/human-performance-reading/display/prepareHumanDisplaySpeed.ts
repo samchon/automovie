@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanPreparedRoot, IAutoMovieMotionHumanSegment, IAutoMovieMotionInterval, IAutoMovieVector3 } from "@automovie/interface";
-import { hasDirectHumanDisplay as hasDirectDisplay } from "./hasDirectHumanDisplay";
+import type {
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { hasDirectHumanDisplay as hasDirectDisplay } from "./hasDirectHumanDisplay";
 import { affineRate } from "./prepare-human-display-speed/affineRate";
 
 /**

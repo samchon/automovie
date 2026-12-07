@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IFilmResponseStage } from "../internal/film-compositing/IFilmResponseStage";
 import { accumulateFilmResponseSample } from "../internal/film-compositing/accumulateFilmResponseSample";
 import { createFilmResponseStage } from "../internal/film-compositing/createFilmResponseStage";
 import { disposeFilmResponseStage } from "../internal/film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../internal/film-compositing/drawFilmResponseStage";
-import type { IFilmResponseStage } from "../internal/film-compositing/IFilmResponseStage";
 import { planFilmGlareImplementation } from "../internal/film-compositing/planFilmGlareImplementation";
 import { resolveFilmBeautyCompositionImplementation } from "../internal/film-compositing/resolveFilmBeautyCompositionImplementation";
 import type { AutoMovieRenderFilmAlpha } from "./AutoMovieRenderFilmAlpha";

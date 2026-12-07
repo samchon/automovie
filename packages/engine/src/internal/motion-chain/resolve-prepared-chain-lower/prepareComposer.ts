@@ -1,7 +1,7 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
-import { prepareJointToQuaternion } from "../../pose-resolution/prepareJointToQuaternion";
-import type { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
 
+import type { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
+import { prepareJointToQuaternion } from "../../pose-resolution/prepareJointToQuaternion";
 import type { IResolvePreparedChainLowerSource } from "./IResolvePreparedChainLowerSource";
 
 /**

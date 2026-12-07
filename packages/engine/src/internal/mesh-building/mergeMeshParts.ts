@@ -1,4 +1,10 @@
-import type { IAutoMovieMesh, IAutoMovieMeshAssembly, IAutoMovieMeshGroup, IAutoMovieMeshPart } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshAssembly,
+  IAutoMovieMeshGroup,
+  IAutoMovieMeshPart,
+} from "@automovie/interface";
+
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { mergeMeshes } from "./mergeMeshes";
 import { transformMesh } from "./transformMesh";

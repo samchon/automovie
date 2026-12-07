@@ -1,13 +1,28 @@
 import { AutoMovieEngineMotionCycle } from "@automovie/engine";
-import type { IAutoMovieEntity, IAutoMovieMotionCycle, IAutoMovieMotionTrajectory, IAutoMovieVector3, IAutoMovieVehicle } from "@automovie/interface";
-import { type IVehicleRollGridInput, type IVehicleRollSample, type IPreparedVehicleRollGrid, type IPreparedVehicleRoll, type IPreparedVehicleRollDistance, prepareVehicleRollGrid, prepareVehicleWheelRoll } from "../vehicleRoll";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieVector3,
+  IAutoMovieVehicle,
+} from "@automovie/interface";
+
+import {
+  prepareVehicleRollGrid,
+  prepareVehicleWheelRoll,
+  type IPreparedVehicleRoll,
+  type IPreparedVehicleRollDistance,
+  type IPreparedVehicleRollGrid,
+  type IVehicleRollGridInput,
+  type IVehicleRollSample,
+} from "../vehicleRoll";
 import type { IPreparedVehicleWheels } from "./IPreparedVehicleWheels";
 import type { ISpin } from "./ISpin";
 import { prepareVehicleWheelFactor } from "./prepareVehicleWheelFactor";
 import { prepareVehicleWheelTravel } from "./prepareVehicleWheelTravel";
-import { readVehicleWheelRestFrames } from "./readVehicleWheelRestFrames";
-import type { IRolling } from "./prepareVehicleWheels-operations/IRolling";
 import { DEGREES } from "./prepareVehicleWheels-operations/DEGREES";
+import type { IRolling } from "./prepareVehicleWheels-operations/IRolling";
+import { readVehicleWheelRestFrames } from "./readVehicleWheelRestFrames";
 
 /**
  * Prepare a vehicle's wheels.

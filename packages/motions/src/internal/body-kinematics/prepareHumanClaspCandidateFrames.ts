@@ -11,12 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { preparePoseBones } from "./preparePoseBones";
 import { bones as humanClaspClearanceBones } from "../meeting-contacts/human-clasp-clearance/bones";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type {
   IHumanClaspCandidateFramesResult,
 } from "./prepare-human-clasp-candidate-frames/IHumanClaspCandidateFramesResult";
+import { preparePoseBones } from "./preparePoseBones";
 
 /**
  * The clasp candidates an arm may take, and the displayed frames their

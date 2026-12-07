@@ -1,5 +1,15 @@
-import { AutoMovieEngineViewCurves, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
-import type { IAutoMovieHumanEar, IAutoMovieHumanHeadEarFrame, IAutoMovieHumanHeadLayout, IAutoMovieViewCurves, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineViewCurves,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanEar,
+  IAutoMovieHumanHeadEarFrame,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieViewCurves,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { HUMAN_HEAD_EAR_FRAME_LEAN } from "./HUMAN_HEAD_EAR_FRAME_LEAN";
 import { HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH } from "./HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH";
@@ -47,10 +57,27 @@ export function humanHeadEarFrameOf(
     sign,
   ]);
   const a: [number, number, number] = unit(
-    reject([-Math.sin(HUMAN_HEAD_EAR_FRAME_LEAN), Math.cos(HUMAN_HEAD_EAR_FRAME_LEAN), 0], n),
+    reject(
+      [
+        -Math.sin(HUMAN_HEAD_EAR_FRAME_LEAN),
+        Math.cos(HUMAN_HEAD_EAR_FRAME_LEAN),
+        0,
+      ],
+      n,
+    ),
   );
   const b: [number, number, number] = unit(
-    reject(reject([Math.cos(HUMAN_HEAD_EAR_FRAME_LEAN), Math.sin(HUMAN_HEAD_EAR_FRAME_LEAN), 0], n), a),
+    reject(
+      reject(
+        [
+          Math.cos(HUMAN_HEAD_EAR_FRAME_LEAN),
+          Math.sin(HUMAN_HEAD_EAR_FRAME_LEAN),
+          0,
+        ],
+        n,
+      ),
+      a,
+    ),
   );
   const length: number = ear.length * plan.scale;
   const highest: number = top ?? plan.subnasale + length * a[1];

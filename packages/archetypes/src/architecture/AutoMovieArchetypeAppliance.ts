@@ -1,13 +1,12 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { APPLIANCE_BANDS } from "../internal/cabinet-and-appliance/APPLIANCE_BANDS";
+import { createApplianceArchetype } from "../internal/mounted-fixtures/createApplianceArchetype";
+import { fixtureDrawAppliance } from "../internal/mounted-fixtures/fixtureDrawAppliance";
 import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
 import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
-import { APPLIANCE_BANDS } from "../internal/cabinet-and-appliance/APPLIANCE_BANDS";
-import { fixtureDrawAppliance } from "../internal/mounted-fixtures/fixtureDrawAppliance";
-
-import { createApplianceArchetype } from "../internal/mounted-fixtures/createApplianceArchetype";
 
 /** Constructs the appliance archetype from its recipe. */
 export namespace AutoMovieArchetypeAppliance {

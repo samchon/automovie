@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
+import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 import { SCENIC_CONTAINER_COFFER_SOURCE } from "./SCENIC_CONTAINER_COFFER_SOURCE";
 import { SCENIC_CONTAINER_COIL_SOURCE } from "./SCENIC_CONTAINER_COIL_SOURCE";
 import { SCENIC_CONTAINER_CRATE_SOURCE } from "./SCENIC_CONTAINER_CRATE_SOURCE";

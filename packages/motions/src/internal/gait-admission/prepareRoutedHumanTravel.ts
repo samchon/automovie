@@ -12,12 +12,12 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
-import { WALK_FROUDE } from "./WALK_FROUDE";
-import { planHumanGait } from "./planHumanGait";
 import { prepareStoodHumanTravel as prepareStood } from "../body-kinematics/prepareStoodHumanTravel";
-import { runGait } from "./runGait";
 import { runningHumanTravel as running } from "../locomotion/runningHumanTravel";
 import { walkWalking } from "../locomotion/walkWalking";
+import { WALK_FROUDE } from "./WALK_FROUDE";
+import { planHumanGait } from "./planHumanGait";
+import { runGait } from "./runGait";
 
 /**
  * A route's walk or run as the gait law plans it from the entry, or from the

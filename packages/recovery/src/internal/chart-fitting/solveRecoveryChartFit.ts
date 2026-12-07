@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryChartFitSolve,
   IAutoMovieRecoveryChartFitSystem,
 } from "@automovie/interface";
+
 import { solveRecoveryChartBox } from "../chart-constraints/solveRecoveryChartBox";
 
 /**

@@ -1,4 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame, IAutoMovieHumanFootGuide, IAutoMovieHumanFootKnots, IAutoMovieHumanFootWebLine } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootGuide,
+  IAutoMovieHumanFootKnots,
+  IAutoMovieHumanFootWebLine,
+} from "@automovie/interface";
+
 import { humanFootAchillesKnots } from "../foot-achilles/humanFootAchillesKnots";
 import { humanFootColumnKnots } from "../foot-column/humanFootColumnKnots";
 import { humanFootCrestForefootKnots } from "../foot-crest-forefoot/humanFootCrestForefootKnots";

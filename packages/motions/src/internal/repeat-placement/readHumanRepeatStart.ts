@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRepeat,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
-import { humanStrokeMeetingFrame } from "./humanStrokeMeetingFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanStrokeMeetingFrame } from "./humanStrokeMeetingFrame";
 
 /** Read the starting frame of the repeated stroke. */
 export function readHumanRepeatStart(

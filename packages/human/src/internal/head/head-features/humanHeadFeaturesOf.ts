@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanHeadDome, IAutoMovieHumanHeadFeatures, IAutoMovieHumanHeadLayout, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadDome,
+  IAutoMovieHumanHeadFeatures,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanHeadFeaturesPrepare } from "./humanHeadFeaturesPrepare";
 

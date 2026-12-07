@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type {
   IHumanHandTargetPosture as IPosture,
 } from "./IHumanHandTargetPosture";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
 
 /**

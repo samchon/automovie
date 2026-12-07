@@ -1,13 +1,19 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieMotionTrajectory, IAutoMovieQuaternion, IAutoMovieMotionFrameSample } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionRotorcraft } from "../../motion/AutoMovieEngineMotionRotorcraft";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { prepareRotorcraftVariableArc } from "../rotorcraft-motion/prepareRotorcraftVariableArc";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-
-import type { AutoMovieEngineMotionRotorcraft } from "../../motion/AutoMovieEngineMotionRotorcraft";
+import { prepareRotorcraftVariableArc } from "../rotorcraft-motion/prepareRotorcraftVariableArc";
 import { isBalancedQuad } from "./isBalancedQuad";
 
 /**
@@ -202,9 +208,7 @@ export function rotorcraftPrepare(
       turns: (t: number): number[] => {
         if (t <= 0) return stopped.slice();
         if (t >= end) return endAngles.slice();
-        return readAngles.map((read: (t: number) => number): number =>
-          read(t),
-        );
+        return readAngles.map((read: (t: number) => number): number => read(t));
       },
     },
   };

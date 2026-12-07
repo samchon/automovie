@@ -1,16 +1,21 @@
 import { AutoMovieEngineCompositionContact } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPreparedWeapon, IAutoMovieMotionHumanSegment, IAutoMovieResolveContactEvents } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPreparedWeapon,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolveContactEvents,
+} from "@automovie/interface";
 
 import { CONTACT } from "../action-placement/human-segment-clock/CONTACT";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
-import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
 import type { IStriking } from "./arrest-human-strikes/IStriking";
 import { incomingVelocity } from "./arrest-human-strikes/incomingVelocity";
 import { limbOf } from "./arrest-human-strikes/limbOf";
 import { prepareBody } from "./arrest-human-strikes/prepareBody";
 import { stopped } from "./arrest-human-strikes/stopped";
+import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
 
 /**
  * Where each striking limb first meets another body, and its arrest there as

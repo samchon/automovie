@@ -1,5 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -30,12 +34,7 @@ export function createKayakArchetype(
   AutoMovieArchetypeKayak.Dimension
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeKayak.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "kayak",
-      KAYAK_UNITS,
-      seed,
-      params,
-    );
+    new AutoMovieArchetypeDrawSession("kayak", KAYAK_UNITS, seed, params);
   const dimensions: Record<AutoMovieArchetypeKayak.Dimension, number> =
     draw.dimensions(KAYAK_BANDS);
   const builder: KayakBuilder = new AutoMovieArchetypeBuilder({

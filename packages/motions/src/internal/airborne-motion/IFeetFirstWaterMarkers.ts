@@ -1,4 +1,9 @@
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { FeetFirstFootSocket } from "./FeetFirstFootSocket";
 
 export interface IFeetFirstWaterMarkers {

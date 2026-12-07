@@ -1,29 +1,33 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelBar";
-import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { EquineBodyPoseLimb } from "../equine-body-placement/EquineBodyPoseLimb";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { partEquineModel } from "../equine-body-placement/partEquineModel";
 import { pointEquineBodyPose } from "../equine-body-placement/pointEquineBodyPose";
 import { radiusEquineBar } from "../equine-body-placement/radiusEquineBar";
 import { turnEquineBodyPose } from "../equine-body-placement/turnEquineBodyPose";
-import { EQUINE_LIBERTY_CONSTANTS_HUMERUS_DROP } from "./EQUINE_LIBERTY_CONSTANTS_HUMERUS_DROP";
-import { EQUINE_LIBERTY_CONSTANTS_STRETCH } from "./EQUINE_LIBERTY_CONSTANTS_STRETCH";
-import { ZERO } from "../world-axes/ZERO";
-import type { EquineLibertyConstantsEnd } from "./EquineLibertyConstantsEnd";
-import type { EquineLibertyConstantsFore } from "./EquineLibertyConstantsFore";
-import type { EquineLibertyConstantsTrunk } from "./EquineLibertyConstantsTrunk";
-import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
 import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsPlan";
+import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
 import { alongEquineStanceSupport } from "../equine-footing/alongEquineStanceSupport";
 import { headingEquineStanceSupport } from "../equine-footing/headingEquineStanceSupport";
 import { placedEquineStanceSupport } from "../equine-footing/placedEquineStanceSupport";
 import { stillEquineStanceSupport } from "../equine-footing/stillEquineStanceSupport";
+import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelBar";
+import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel";
+import { ZERO } from "../world-axes/ZERO";
+import { EQUINE_LIBERTY_CONSTANTS_HUMERUS_DROP } from "./EQUINE_LIBERTY_CONSTANTS_HUMERUS_DROP";
+import { EQUINE_LIBERTY_CONSTANTS_STRETCH } from "./EQUINE_LIBERTY_CONSTANTS_STRETCH";
+import type { EquineLibertyConstantsEnd } from "./EquineLibertyConstantsEnd";
+import type { EquineLibertyConstantsFore } from "./EquineLibertyConstantsFore";
+import type { EquineLibertyConstantsTrunk } from "./EquineLibertyConstantsTrunk";
 import { kneelEquineLibertyRows } from "./kneelEquineLibertyRows";
 import { liftedEquineLibertyRows } from "./liftedEquineLibertyRows";
 import { prepareBlendEquineLibertyRows } from "./prepareBlendEquineLibertyRows";
@@ -47,9 +51,7 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
     stillEquineStanceSupport(start),
     AutoMovieArchetypeFrame.upright(ZERO),
   );
-  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(
-    start.trunk,
-  );
+  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(start.trunk);
   const forward: IAutoMovieVector3 = alongEquineStanceSupport(start.trunk, {
     x: 0,
     y: 0,
@@ -82,13 +84,7 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
     pivot: IAutoMovieVector3,
   ): AutoMovieArchetypeFrame.IMotion {
     return AutoMovieArchetypeFrame.chain(
-      turnEquineBodyPose(
-        degrees,
-        0,
-        pivot,
-        ZERO,
-        heading,
-      ),
+      turnEquineBodyPose(degrees, 0, pivot, ZERO, heading),
       start.trunk,
     );
   }

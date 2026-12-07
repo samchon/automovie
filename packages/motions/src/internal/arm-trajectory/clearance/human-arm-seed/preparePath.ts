@@ -1,20 +1,19 @@
-import { HUMAN_ARM_COORDINATE_RATES } from "../../timing/HUMAN_ARM_COORDINATE_RATES";
-import { HUMAN_ARM_DIMENSIONS } from "../../kinematics/HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { IHumanArmMotionBoundWaypoint } from "../IHumanArmMotionBoundWaypoint";
-import { prepareHumanArmMotionBoundWaypoints } from "../prepareHumanArmMotionBoundWaypoints";
-import { prepareHumanArmMotionBoundStates } from "../prepareHumanArmMotionBoundStates";
-import { prepareHumanArmMotionCoverage } from "../prepareHumanArmMotionCoverage";
-import type { IHumanArmMotionBoundState } from "../IHumanArmMotionBoundState";
+import type { IHumanArmSeedSpace } from "../../IHumanArmSeedSpace";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
+import { HUMAN_ARM_DIMENSIONS } from "../../kinematics/HUMAN_ARM_DIMENSIONS";
+import { splitHumanArmCoordinates } from "../../kinematics/splitHumanArmCoordinates";
+import type { Cover as HumanArmConnectCover } from "../../solver/human-arm-connect/Cover";
+import { connect as humanArmConnectConnect } from "../../solver/human-arm-connect/connect";
+import { HUMAN_ARM_COORDINATE_RATES } from "../../timing/HUMAN_ARM_COORDINATE_RATES";
 import type { IHumanArmMotionBoundComparison } from "../IHumanArmMotionBoundComparison";
 import type { IHumanArmMotionBoundRead } from "../IHumanArmMotionBoundRead";
-import type { IHumanArmSeedSpace } from "../../IHumanArmSeedSpace";
-import { splitHumanArmCoordinates } from "../../kinematics/splitHumanArmCoordinates";
-
-import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
+import type { IHumanArmMotionBoundState } from "../IHumanArmMotionBoundState";
+import type { IHumanArmMotionBoundWaypoint } from "../IHumanArmMotionBoundWaypoint";
+import { prepareHumanArmMotionBoundStates } from "../prepareHumanArmMotionBoundStates";
+import { prepareHumanArmMotionBoundWaypoints } from "../prepareHumanArmMotionBoundWaypoints";
+import { prepareHumanArmMotionCoverage } from "../prepareHumanArmMotionCoverage";
 import { prepareNearest } from "./prepareNearest";
-import { connect as humanArmConnectConnect } from "../../solver/human-arm-connect/connect";
-import type { Cover as HumanArmConnectCover } from "../../solver/human-arm-connect/Cover";
 
 /**
  * Search in joint space and time. A state approaching a hold uses the
@@ -41,10 +40,7 @@ export function preparePath(
   );
   const waypoints: readonly IHumanArmMotionBoundWaypoint[] =
     prepareHumanArmMotionBoundWaypoints(scene);
-  const { read, compared } = prepareHumanArmMotionBoundStates(
-    scene,
-    waypoints,
-  );
+  const { read, compared } = prepareHumanArmMotionBoundStates(scene, waypoints);
   const covers: ReturnType<typeof prepareHumanArmMotionCoverage> =
     prepareHumanArmMotionCoverage(scene);
   return (

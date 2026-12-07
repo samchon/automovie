@@ -8,12 +8,13 @@ import type {
   IAutoMovieResolvedJointAngles,
   IAutoMovieRestFrame,
 } from "@automovie/interface";
+
+import { prepareJointRomOvershoot } from "../../joint-rom/prepareJointRomOvershoot";
+import { alternateRigJointAngles } from "../../pose-resolution/alternateRigJointAngles";
 import type { IJointRotationScore } from "./IJointRotationScore";
 import { boxJointOvershoot } from "./boxJointOvershoot";
 import { prepareAlignJointAngles } from "./prepareAlignJointAngles";
 import { prepareClinicalJointAngles } from "./prepareClinicalJointAngles";
-import { prepareJointRomOvershoot } from "../../joint-rom/prepareJointRomOvershoot";
-import { alternateRigJointAngles } from "../../pose-resolution/alternateRigJointAngles";
 
 /**
  * Prepare the lift of rig angles to the clinical reading with least overshoot.

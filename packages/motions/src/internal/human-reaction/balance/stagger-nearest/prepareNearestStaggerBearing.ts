@@ -1,7 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import { prepareEdge } from "./prepare-nearest-stagger-bearing/prepareEdge";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { EdgeReader } from "./prepare-nearest-stagger-bearing/EdgeReader";
+import { prepareEdge } from "./prepare-nearest-stagger-bearing/prepareEdge";
 
 /**
  * Prepare one fixed outline for many queries.

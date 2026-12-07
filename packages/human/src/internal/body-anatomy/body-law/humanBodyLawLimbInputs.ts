@@ -1,12 +1,19 @@
-import type { IAutoMovieHumanBodyLaw, IAutoMovieHumanBodyMeasures, IAutoMovieHumanExtremityDimensions, IAutoMovieHumanHandMeasures, IAutoMovieHumanLegConstruction, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyLaw,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanExtremityDimensions,
+  IAutoMovieHumanHandMeasures,
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
+
 import { humanArmConstructionExpected } from "../../arm/arm-construction/humanArmConstructionExpected";
+import { humanFootConstructionExpected } from "../../foot/foot-construction/humanFootConstructionExpected";
+import { humanLegCrotchHeightOf } from "../../leg/leg-crotch-height/humanLegCrotchHeightOf";
 import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyLawFeet } from "./humanBodyLawFeet";
 import { humanBodyLawStatureOf } from "./humanBodyLawStatureOf";
 import { humanBodyLawTapes } from "./humanBodyLawTapes";
-import { humanFootConstructionExpected } from "../../foot/foot-construction/humanFootConstructionExpected";
-import { humanLegCrotchHeightOf } from "../../leg/leg-crotch-height/humanLegCrotchHeightOf";
-
 
 /**
  * Resolve the exact production limb inputs without generating a body. This
@@ -24,7 +31,10 @@ export function humanBodyLawLimbInputs(
   params: IAutoMovieHumanParameters,
 ): IAutoMovieHumanBodyLaw.ILimbInputs {
   const stature: number = humanBodyLawStatureOf(params);
-  const legs: IAutoMovieHumanLegConstruction.IInputs = humanBodyLawTapes(params, stature);
+  const legs: IAutoMovieHumanLegConstruction.IInputs = humanBodyLawTapes(
+    params,
+    stature,
+  );
   return {
     stature,
     legs,

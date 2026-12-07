@@ -1,5 +1,11 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanDigitLine } from "@automovie/interface";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanDigitLine,
+} from "@automovie/interface";
 
 /**
  * Build a line.

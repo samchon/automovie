@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
 
 /**
  * Keep the same first matching bone, collider and material within each profile.

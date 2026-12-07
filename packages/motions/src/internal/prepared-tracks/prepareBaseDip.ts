@@ -13,18 +13,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { admitBasePhaseSupport } from "../phase-clock/admitBasePhaseSupport";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { band as sitPlaceBand } from "../vehicle-transfers/sit-place/band";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { admitBasePhaseSupport } from "../phase-clock/admitBasePhaseSupport";
-import { band as sitPlaceBand } from "../vehicle-transfers/sit-place/band";
 
 /**
  * Prepare the planted part of the curtsy in everyday/internal/curtsy.ts.

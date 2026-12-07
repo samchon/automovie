@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IStraightDigit } from "./IStraightDigit";
-import { straightDigits } from "./straightDigits";
 import { pressWristReader } from "./pressWristReader";
+import { straightDigits } from "./straightDigits";
 
 /**
  * Prepares where the wrist stands for a press: the hand turned as given, the pressing

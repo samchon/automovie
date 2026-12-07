@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { SANITARY_CONSTRUCTION_CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
+import { SANITARY_CONSTRUCTION_ESTIMATES } from "./SANITARY_CONSTRUCTION_ESTIMATES";
+import { SANITARY_CONSTRUCTION_LIFT } from "./SANITARY_CONSTRUCTION_LIFT";
 import type { SanitaryConstructionBuilder } from "./SanitaryConstructionBuilder";
 import type { SanitaryConstructionDrawn } from "./SanitaryConstructionDrawn";
-import { SANITARY_CONSTRUCTION_ESTIMATES } from "./SANITARY_CONSTRUCTION_ESTIMATES";
-import { SANITARY_CONSTRUCTION_CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
-import { SANITARY_CONSTRUCTION_LIFT } from "./SANITARY_CONSTRUCTION_LIFT";
 
 /**
  * A close-coupled toilet: the bowl as one block up to the seat ring, the
@@ -35,7 +35,11 @@ export function toiletSanitaryConstruction(builder: SanitaryConstructionBuilder,
   );
   builder.box(
     "ring",
-    AutoMovieEngineVector3.create(width, SANITARY_CONSTRUCTION_ESTIMATES.ring, d.seatDepth!),
+    AutoMovieEngineVector3.create(
+      width,
+      SANITARY_CONSTRUCTION_ESTIMATES.ring,
+      d.seatDepth!,
+    ),
     AutoMovieEngineVector3.create(
       0,
       seat - SANITARY_CONSTRUCTION_ESTIMATES.ring / 2,
@@ -47,7 +51,11 @@ export function toiletSanitaryConstruction(builder: SanitaryConstructionBuilder,
   // The lid stands open, upright on the hinge line just in front of the tank, and its travel lays it on the ring.
   builder.box(
     "lid",
-    AutoMovieEngineVector3.create(width, d.seatDepth!, SANITARY_CONSTRUCTION_ESTIMATES.lid),
+    AutoMovieEngineVector3.create(
+      width,
+      d.seatDepth!,
+      SANITARY_CONSTRUCTION_ESTIMATES.lid,
+    ),
     AutoMovieEngineVector3.create(
       0,
       seat + d.seatDepth! / 2,

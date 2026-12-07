@@ -4,11 +4,16 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
+import { UP } from "../world-axes/UP";
+import { EQUINE_STANCE_LIFT } from "./EQUINE_STANCE_LIFT";
+import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
+import { EQUINE_STANCE_MOVES_STEP } from "./EQUINE_STANCE_MOVES_STEP";
 import type { IEquineStanceRowsEvent } from "./IEquineStanceRowsEvent";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
 import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
@@ -17,11 +22,6 @@ import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
 import { prepareArcEquineStanceSupport } from "./prepareArcEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSupport";
 import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
-
-import { EQUINE_STANCE_MOVES_STEP } from "./EQUINE_STANCE_MOVES_STEP";
-import { EQUINE_STANCE_LIFT } from "./EQUINE_STANCE_LIFT";
-import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
-import { UP } from "../world-axes/UP";
 
 /**
  * A spin on the haunches or on the centre: the horse turns `degrees` about

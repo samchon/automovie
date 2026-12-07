@@ -1,15 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
-
-import { SANITARY_BANDS } from "../plumbing-fixtures/SANITARY_BANDS";
-
-import { installedFixtureDraw } from "./installedFixtureDraw";
-import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
-
-import { showerSanitaryConstruction } from "../plumbing-fixtures/showerSanitaryConstruction";
-
 import type { AutoMovieArchetypeShower } from "../../architecture/AutoMovieArchetypeShower";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { SANITARY_BANDS } from "../plumbing-fixtures/SANITARY_BANDS";
+import { showerSanitaryConstruction } from "../plumbing-fixtures/showerSanitaryConstruction";
+import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
+import { installedFixtureDraw } from "./installedFixtureDraw";
 
 /**
  * A front-entry transfer shower with a threshold, floor, wall seat and opposite

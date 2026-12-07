@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
+
 import { typeTextTiming } from "../device-touch/typeTextTiming";
 
 /**

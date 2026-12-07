@@ -1,4 +1,9 @@
-import type { IAutoMovieInspectionKindStyle, IAutoMovieInspectionLegendEntry, IAutoMovieMark } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionKindStyle,
+  IAutoMovieInspectionLegendEntry,
+  IAutoMovieMark,
+} from "@automovie/interface";
+
 import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
 import type { ILegendInspectionMarksCountsEntry } from "./ILegendInspectionMarksCountsEntry";
 
@@ -21,7 +26,9 @@ export function legendInspectionMarks(
     { plain: number; flagged: number }
   >();
   for (const mark of marks) {
-    let count: ILegendInspectionMarksCountsEntry | undefined = counts.get(mark.kind);
+    let count: ILegendInspectionMarksCountsEntry | undefined = counts.get(
+      mark.kind,
+    );
     if (count === undefined) {
       count = { plain: 0, flagged: 0 };
       counts.set(mark.kind, count);

@@ -1,21 +1,21 @@
+import {
+  MOTION_KEY_ONE,
+  MOTION_KEY_ZERO,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  integerMotionKeyCoefficients,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+  type IMotionKeyFraction,
+} from "../motionKeyFraction";
 import type { ICountedInterval } from "./ICountedInterval";
 import type { IUnitPolynomialRootInterval } from "./IUnitPolynomialRootInterval";
 import { estimateClosedFormRoots } from "./estimateClosedFormRoots";
-import { trim } from "./trim";
-import { prepareSturm } from "./prepareSturm";
-import { openRootCount } from "./openRootCount";
 import { evaluate } from "./evaluate";
-import {
-  type IMotionKeyFraction,
-  integerMotionKeyCoefficients,
-  MOTION_KEY_ZERO,
-  MOTION_KEY_ONE,
-  toMotionKeyFraction,
-  compareMotionKeyFractions,
-  subtractMotionKeyFractions,
-  scaleMotionKeyFraction,
-  addMotionKeyFractions,
-} from "../motionKeyFraction";
+import { openRootCount } from "./openRootCount";
+import { prepareSturm } from "./prepareSturm";
+import { trim } from "./trim";
 
 /**
  * Isolate a polynomial's distinct roots in (0, 1) until `accept` returns a
@@ -50,8 +50,12 @@ export function solveUnitPolynomialRoots<T>(
     .filter((x: number): boolean => x > 0 && x < 1)
     .sort((a: number, b: number): number => a - b);
   for (const guess of guesses) {
-    const low: IMotionKeyFraction = toMotionKeyFraction(Math.max(0, guess - radius));
-    const high: IMotionKeyFraction = toMotionKeyFraction(Math.min(1, guess + radius));
+    const low: IMotionKeyFraction = toMotionKeyFraction(
+      Math.max(0, guess - radius),
+    );
+    const high: IMotionKeyFraction = toMotionKeyFraction(
+      Math.min(1, guess + radius),
+    );
     const previous: ICountedInterval | undefined = intervals.at(-1);
     if (previous !== undefined && compareMotionKeyFractions(previous.high, low) >= 0) continue;
     const inside: number = count(low, high);
@@ -85,7 +89,11 @@ export function solveUnitPolynomialRoots<T>(
     }
     if (width.numerator === 0n) return accept(intervals);
     const { low, high, count: found }: ICountedInterval = intervals[selected]!;
-    const middle: IMotionKeyFraction = scaleMotionKeyFraction(addMotionKeyFractions(low, high), 1n, 2n);
+    const middle: IMotionKeyFraction = scaleMotionKeyFraction(
+      addMotionKeyFractions(low, high),
+      1n,
+      2n,
+    );
     const left: number = count(low, middle);
     const exact: number = evaluate(squareFree, middle) === 0n ? 1 : 0;
     const right: number = found - left - exact;

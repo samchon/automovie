@@ -1,4 +1,9 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -13,23 +18,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
-import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
-import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { prepareWardrobeArm } from "./prepareWardrobeArm";
-import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
-import { prepareWardrobeHandPath } from "./prepareWardrobeHandPath";
-import { prepareVerifyWardrobeGrip } from "./prepareVerifyWardrobeGrip";
-import { createWardrobeRefusal } from "./createWardrobeRefusal";
+import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { HUMAN_BONES_ARMS } from "../../body-kinematics/HUMAN_BONES_ARMS";
 import { HUMAN_HAND_OWN_BONES } from "../../hand-kinematics/HUMAN_HAND_OWN_BONES";
-import { prepareHumanThreadRoll } from "./prepareHumanThreadRoll";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { createWardrobeRefusal } from "./createWardrobeRefusal";
 import type { IMaterialTimes } from "./prepare-human-material-thread/IMaterialTimes";
 import type { IRimPassage } from "./prepare-human-material-thread/IRimPassage";
 import { prepareRimPassage } from "./prepare-human-material-thread/prepareRimPassage";
+import { prepareHumanThreadRoll } from "./prepareHumanThreadRoll";
+import { prepareVerifyWardrobeGrip } from "./prepareVerifyWardrobeGrip";
+import { prepareWardrobeArm } from "./prepareWardrobeArm";
+import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
+import { prepareWardrobeHandPath } from "./prepareWardrobeHandPath";
 
 /** Fit the free arm through an independently solved, held material rim. */
 export function prepareHumanMaterialThread<Instant extends string>(
@@ -179,14 +184,7 @@ export function prepareHumanMaterialThread<Instant extends string>(
     end,
     [],
   );
-  const place = prepareWardrobeArm(
-    body,
-    base.posture,
-    side,
-    path,
-    end,
-    times,
-  );
+  const place = prepareWardrobeArm(body, base.posture, side, path, end, times);
   const posture = (t: number): IAutoMovieMotionHumanPosture => place(
     base.posture(t),
     t,

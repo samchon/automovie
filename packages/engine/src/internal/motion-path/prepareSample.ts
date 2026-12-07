@@ -1,8 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-
-import type { IPlacedLeaf } from "./IPlacedLeaf";
 import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
+import type { IPlacedLeaf } from "./IPlacedLeaf";
 import { prepareRunOn } from "./prepareRunOn";
 
 export function prepareSample(

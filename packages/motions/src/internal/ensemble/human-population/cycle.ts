@@ -1,11 +1,17 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPopulation, IAutoMovieMotionEvent, IAutoMoviePose, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanPopulation,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IPerformance as IHumanPopulationPerformance } from "./IPerformance";
-import type { ISegment as IHumanPopulationSegment } from "./ISegment";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ICycleNextS } from "./ICycleNextS";
 import type { ICycleStrikesB } from "./ICycleStrikesB";
+import type { IPerformance as IHumanPopulationPerformance } from "./IPerformance";
+import type { ISegment as IHumanPopulationSegment } from "./ISegment";
 import { prepareTravelled } from "./prepareTravelled";
 
 /*

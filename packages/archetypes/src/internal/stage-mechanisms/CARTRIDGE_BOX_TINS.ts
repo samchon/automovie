@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
 import type { ICartridgeBoxTins } from "./ICartridgeBoxTins";
 
 /*

@@ -1,8 +1,8 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { prepareMotionArticulation } from "./prepareMotionArticulation";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { copyMotionArticulation } from "./copyMotionArticulation";
+import { prepareMotionArticulation } from "./prepareMotionArticulation";
 
 /** Creates a caller-owned rigid motion for the supplied travel. */
 export function motionArticulationArchetype(

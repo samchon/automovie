@@ -1,13 +1,25 @@
-import type { IHandoverMeetingKindProps } from "./IHandoverMeetingKindProps";
-import type { IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole, IAutoMovieMotionHumanHandover, IAutoMovieVector3, IAutoMovieResolveMutualGoal, IAutoMovieMotionMeetingTiming, AutoMovieHumanSide } from "@automovie/interface";
-import { prepareHandoverGoal } from "./prepareHandoverGoal";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineCompositionPose,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanHandover,
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionMeetingTiming,
+  IAutoMovieResolveMutualGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
+import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
+import { meetHumanSeatedReachGoal } from "../seated-reach/meetHumanSeatedReachGoal";
 import { HANDOVER_GIVER_ROLE } from "./HANDOVER_GIVER_ROLE";
 import { HANDOVER_RECEIVER_ROLE } from "./HANDOVER_RECEIVER_ROLE";
-import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import type { IHandoverGoal } from "./IHandoverGoal";
-import { AutoMovieEngineCompositionPose, AutoMovieEngineBoneIndex } from "@automovie/engine";
-import { meetHumanSeatedReachGoal } from "../seated-reach/meetHumanSeatedReachGoal";
+import type { IHandoverMeetingKindProps } from "./IHandoverMeetingKindProps";
+import { prepareHandoverGoal } from "./prepareHandoverGoal";
 import { prepareHandshakeArm } from "./prepareHandshakeArm";
 
 /**
@@ -21,7 +33,9 @@ import { prepareHandshakeArm } from "./prepareHandshakeArm";
 export function createHandoverMeetingKind(props: IHandoverMeetingKindProps): IAutoMovieMotionMeetingKind {
   // The exchange share is fixed by the handover; the partners come with the
   // roles.
-  const goalOf: ReturnType<typeof prepareHandoverGoal> = prepareHandoverGoal(props.exchange);
+  const goalOf: ReturnType<typeof prepareHandoverGoal> = prepareHandoverGoal(
+    props.exchange,
+  );
   const aimed: ReturnType<typeof prepareHumanTimingAimed> =
     prepareHumanTimingAimed(0);
   function person(

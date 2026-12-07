@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanStrikingAdvance } from "@automovie/interface";
+
 import type { IHumanStagePropBeatPose } from "./IHumanStagePropBeatPose";
 
 /**

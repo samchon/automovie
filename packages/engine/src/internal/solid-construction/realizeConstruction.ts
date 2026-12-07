@@ -285,12 +285,7 @@ export function realizeConstruction(
       const prepared:
         | IAutoMovieConstructionSharedLoop.IPrepared
         | IAutoMovieConstructionSharedLoop.IRefusal =
-        createConstructionSharedLoop(
-          node,
-          partSurface,
-          atlas,
-          face,
-        );
+        createConstructionSharedLoop(node, partSurface, atlas, face);
       if (!prepared.success) return fail(prepared.contract, prepared.detail);
       input = prepared.join;
     } else {
@@ -332,11 +327,7 @@ export function realizeConstruction(
           (node.contactPort !== undefined && r.diagnostics.length !== 0)
         ) {
           absorb(node.name, r.diagnostics);
-          return restoreConstructionState(
-            body,
-            state,
-            snapshot,
-          );
+          return restoreConstructionState(body, state, snapshot);
         }
         traced = {
           curve: r.curve,
@@ -395,14 +386,7 @@ export function realizeConstruction(
               node.contactPort * CONSTRUCTION_VIEWS_SCALE,
             );
         if (port !== null) {
-          constructionPortRealize(
-            port,
-            body,
-            state,
-            walk,
-            report,
-            snapshot,
-          );
+          constructionPortRealize(port, body, state, walk, report, snapshot);
           if (!state.faces.has(node.name)) absorb(node.name, merged.diagnostics);
           return;
         }
@@ -435,13 +419,7 @@ export function realizeConstruction(
    * realized.
    */
   function continuation(node: IAutoMovieConstructionContinuation): void {
-    constructionContinuationRealize(
-      node,
-      body,
-      state,
-      walk,
-      report,
-    );
+    constructionContinuationRealize(node, body, state, walk, report);
   }
 
   /**
@@ -535,21 +513,9 @@ export function realizeConstruction(
       case "continue":
         return continuation(node);
       case "split":
-        return constructionSplitRealize(
-          node,
-          body,
-          state,
-          walk,
-          report,
-        );
+        return constructionSplitRealize(node, body, state, walk, report);
       case "port":
-        return constructionPortRealize(
-          node,
-          body,
-          state,
-          walk,
-          report,
-        );
+        return constructionPortRealize(node, body, state, walk, report);
       case "trim":
         return trim(node);
     }
@@ -563,12 +529,7 @@ export function realizeConstruction(
         report(face, "face triangulation", detail),
     );
     closeConstructionSkin(body, state, open);
-    constructionProfileSkin(
-      body,
-      state.profileEnds ?? [],
-      open,
-      report,
-    );
+    constructionProfileSkin(body, state.profileEnds ?? [], open, report);
 
     // The fills a split or a merge declares, and the construction's own fills about its datum points (`IAutoMovieConstruction.fills`), once
     // every face is drawn and closed, so each region reads the whole skin round it. A region about a surface (a merge's blend) starts from

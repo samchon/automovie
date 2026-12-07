@@ -1,6 +1,6 @@
+import { buildInstancedInstanceSet as buildInstancedInstanceSetInternal } from "../internal/formation-instancing/buildInstancedInstanceSet";
 import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "./IAutoMovieRenderBuildInstancedInstanceSetProps";
 import type { IAutoMovieRenderInstanceSetViewerObject } from "./IAutoMovieRenderInstanceSetViewerObject";
-import { buildInstancedInstanceSet as buildInstancedInstanceSetInternal } from "../internal/formation-instancing/buildInstancedInstanceSet";
 
 /** Public operations for Auto Movie Render Instance Set. */
 export namespace AutoMovieRenderInstanceSet {

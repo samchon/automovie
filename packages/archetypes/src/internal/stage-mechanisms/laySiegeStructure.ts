@@ -1,15 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
-import type { SIEGE_ARM_ESTIMATES } from "./SIEGE_ARM_ESTIMATES";
-import { boxSiegeClearance } from "./boxSiegeClearance";
-import { cylinderSiegeClearance } from "./cylinderSiegeClearance";
-
-import { cradleSiegeStructure } from "./cradleSiegeStructure";
-import { SIEGE_STRUCTURE_CORD_RADIUS } from "./SIEGE_STRUCTURE_CORD_RADIUS";
 import type { ISiegeStructureBox } from "./ISiegeStructureBox";
+import type { SIEGE_ARM_ESTIMATES } from "./SIEGE_ARM_ESTIMATES";
+import { SIEGE_STRUCTURE_CORD_RADIUS } from "./SIEGE_STRUCTURE_CORD_RADIUS";
+import { boxSiegeClearance } from "./boxSiegeClearance";
+import { cradleSiegeStructure } from "./cradleSiegeStructure";
+import { cylinderSiegeClearance } from "./cylinderSiegeClearance";
 
 /**
  * Construct connected fittings inside the existing authored section
@@ -87,7 +87,14 @@ export function laySiegeStructure(
     );
     admit(
       `sling-${side}`,
-      cylinderSiegeClearance(from, to, SIEGE_STRUCTURE_CORD_RADIUS, axle, first, last),
+      cylinderSiegeClearance(
+        from,
+        to,
+        SIEGE_STRUCTURE_CORD_RADIUS,
+        axle,
+        first,
+        last,
+      ),
     );
     builder.span(
       `sling-${side}`,

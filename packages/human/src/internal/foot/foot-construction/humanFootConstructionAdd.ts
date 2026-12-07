@@ -1,17 +1,34 @@
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieHumanBranchEvent, IAutoMovieHumanBranchSplit, IAutoMovieHumanFootBody, IAutoMovieHumanFootBones, IAutoMovieHumanFootConstruction, IAutoMovieHumanFootFrame, IAutoMovieHumanFootPrior, IAutoMovieHumanFootToeSpan, IAutoMovieHumanFootWebLine, IAutoMovieHumanFootWebRing, IAutoMovieHumanNailWindow, IAutoMovieHumanSurfacePole, IAutoMovieLoftChain, IAutoMovieLoftContract } from "@automovie/interface";
-import { HUMAN_FOOT_GEOMETRY_TWO_PI } from "../foot-geometry/HUMAN_FOOT_GEOMETRY_TWO_PI";
-import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanBranchEvent,
+  IAutoMovieHumanBranchSplit,
+  IAutoMovieHumanFootBody,
+  IAutoMovieHumanFootBones,
+  IAutoMovieHumanFootConstruction,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootPrior,
+  IAutoMovieHumanFootToeSpan,
+  IAutoMovieHumanFootWebLine,
+  IAutoMovieHumanFootWebRing,
+  IAutoMovieHumanNailWindow,
+  IAutoMovieHumanSurfacePole,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
+
+import { humanFootToeChainNail } from "../../digit/foot-toe-chain/humanFootToeChainNail";
+import { humanFootToeChainOf } from "../../digit/foot-toe-chain/humanFootToeChainOf";
+import { humanFootToeSpanOf } from "../../digit/foot-toe-span/humanFootToeSpanOf";
 import { humanFootBodyChainOf } from "../foot-body-chain/humanFootBodyChainOf";
 import { humanFootBodyOf } from "../foot-body/humanFootBodyOf";
 import { humanFootBonesOf } from "../foot-bones/humanFootBonesOf";
 import { humanFootCrestForefootPrepareDepth } from "../foot-crest-forefoot/humanFootCrestForefootPrepareDepth";
+import { HUMAN_FOOT_GEOMETRY_TWO_PI } from "../foot-geometry/HUMAN_FOOT_GEOMETRY_TWO_PI";
 import { humanFootGeometrySided } from "../foot-geometry/humanFootGeometrySided";
 import { humanFootKnotsGuides } from "../foot-knots/humanFootKnotsGuides";
 import { humanFootMalleolusOf } from "../foot-malleolus/humanFootMalleolusOf";
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { humanFootReflectionArcs } from "../foot-reflection/humanFootReflectionArcs";
-import { humanFootToeChainNail } from "../../digit/foot-toe-chain/humanFootToeChainNail";
-import { humanFootToeChainOf } from "../../digit/foot-toe-chain/humanFootToeChainOf";
-import { humanFootToeSpanOf } from "../../digit/foot-toe-span/humanFootToeSpanOf";
 import { humanFootWebLineOf } from "../foot-web-line/humanFootWebLineOf";
 import { humanFootWebRingOf } from "../foot-web-ring/humanFootWebRingOf";
 

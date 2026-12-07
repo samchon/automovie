@@ -4,6 +4,14 @@ const path: typeof import("node:path") = require("node:path");
 const key = "automovie.motionBenchmark.ownerCounters";
 const declaration = `const __bench = globalThis[Symbol.for(${JSON.stringify(key)})];\n`;
 
+/** Source-level probe hooks and summary reader for benchmark owner counters. */
+export type ownerCounters = {
+  /** Instrument a loaded source file when it belongs to an observed owner. */
+  source(file: string, text: string): string;
+  /** Return the aggregated probe counts and verification hashes. */
+  result(): ICounterReport;
+};
+
 interface IProbeFile {
   file: string;
   hash: string;
@@ -18,14 +26,6 @@ interface ICounterReport {
   palmGapHash: string | null;
   palmEndpointHash: string | null;
 }
-
-/** Source-level probe hooks and summary reader for benchmark owner counters. */
-export type ownerCounters = {
-  /** Instrument a loaded source file when it belongs to an observed owner. */
-  source(file: string, text: string): string;
-  /** Return the aggregated probe counts and verification hashes. */
-  result(): ICounterReport;
-};
 
 interface IPositionedShape {
   position: { x: number; y: number; z: number };
@@ -143,11 +143,17 @@ function prepareOwnerCounters(workload: string): ownerCounters {
   return {
     source,
     result: () => ({
-      files, counts, physicalStationIntervals: stations.size,
+      files,
+      counts,
+      physicalStationIntervals: stations.size,
       maxNominalStationGap: stations.size > 0 ? maxNominal : null,
       maxFittedStationGap: stations.size > 0 ? maxFitted : null,
-      palmGapHash: counts.palmPairQueries === undefined ? null : gaps.digest("hex"),
-      palmEndpointHash: counts.palmBrackets === undefined ? null : endpoints.digest("hex"),
+      palmGapHash: counts.palmPairQueries === undefined
+        ? null
+        : gaps.digest("hex"),
+      palmEndpointHash: counts.palmBrackets === undefined
+        ? null
+        : endpoints.digest("hex"),
     }),
   };
 }

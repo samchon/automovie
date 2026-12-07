@@ -4,8 +4,8 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { foldRoot } from "./foldRoot";
 import { prepareSampleRoot } from "../keyframes/motionSampling";
+import { foldRoot } from "./foldRoot";
 
 /**
  * Prepare the clip's root at `t`, folded through the node's staged placement.

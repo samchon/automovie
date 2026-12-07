@@ -1,12 +1,19 @@
-import type { IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBones, IAutoMovieSkeleton, IAutoMovieIntegrateAirborneRotation, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
-import type { AutoMovieEngineKinematicsTypes } from "../kinematics/AutoMovieEngineKinematicsTypes";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { airborneRotationPrepareFixed } from "../internal/motion-airborne-rotation/airborneRotationPrepareFixed";
 import { airborneRotationPrepareHistory } from "../internal/motion-airborne-rotation/airborneRotationPrepareHistory";
+import { airborneRotationPrepareIntegrate } from "../internal/motion-airborne-rotation/airborneRotationPrepareIntegrate";
+import { airborneRotationPrepareRate } from "../internal/motion-airborne-rotation/airborneRotationPrepareRate";
 import { airborneRotationPrepareRated } from "../internal/motion-airborne-rotation/airborneRotationPrepareRated";
 import { airborneRotationPrepareTabulated } from "../internal/motion-airborne-rotation/airborneRotationPrepareTabulated";
-import { airborneRotationPrepareRate } from "../internal/motion-airborne-rotation/airborneRotationPrepareRate";
-import { airborneRotationPrepareIntegrate } from "../internal/motion-airborne-rotation/airborneRotationPrepareIntegrate";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import type { AutoMovieEngineKinematicsTypes } from "../kinematics/AutoMovieEngineKinematicsTypes";
 
 /**
  * A body's root orientation in torque-free flight. Its whole-body angular

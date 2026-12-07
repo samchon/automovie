@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-
 import type { IQuadrupedTimedCuesCue } from "./IQuadrupedTimedCuesCue";
 
 /** A timed path with its cues. */

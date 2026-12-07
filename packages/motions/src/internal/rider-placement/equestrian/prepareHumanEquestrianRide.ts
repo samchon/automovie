@@ -1,21 +1,34 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanRide, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { readHumanBone } from "../../body-kinematics/readHumanBone";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanRide,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import type { IHumanEquestrianRhythmJump } from "./IHumanEquestrianRhythmJump";
 import type { IHumanEquestrianRhythmResponse } from "./IHumanEquestrianRhythmResponse";
 import { prepareHumanEquestrianRhythm } from "./prepareHumanEquestrianRhythm";
 import type { Context } from "./prepareHumanEquestrianRide-operations/Context";
 import type { ILook } from "./prepareHumanEquestrianRide-operations/ILook";
 import type { IPrepared } from "./prepareHumanEquestrianRide-operations/IPrepared";
-import { instant } from "./prepareHumanEquestrianRide-operations/instant";
 import type { IStrideWindow } from "./prepareHumanEquestrianRide-operations/IStrideWindow";
-import { strideWindows } from "./prepareHumanEquestrianRide-operations/strideWindows";
-import { prepareStrideAt } from "./prepareHumanEquestrianRide-operations/prepareStrideAt";
 import type { ITrunkJoint } from "./prepareHumanEquestrianRide-operations/ITrunkJoint";
+import { instant } from "./prepareHumanEquestrianRide-operations/instant";
 import { prepareBounded } from "./prepareHumanEquestrianRide-operations/prepareBounded";
+import { prepareStrideAt } from "./prepareHumanEquestrianRide-operations/prepareStrideAt";
 import { refuse } from "./prepareHumanEquestrianRide-operations/refuse";
+import { strideWindows } from "./prepareHumanEquestrianRide-operations/strideWindows";
 
 /**
  * Prepare opt-in riding articulation from the support's film cues. Collected

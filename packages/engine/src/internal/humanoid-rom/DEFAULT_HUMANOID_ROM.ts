@@ -1,16 +1,20 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint } from "@automovie/interface";
-import { range } from "./range";
-import { constraint } from "./constraint";
-import { ballConstraint } from "./ballConstraint";
-import { KNUCKLE } from "./KNUCKLE";
-import { HIP_FLEXED_ABDUCTION } from "./HIP_FLEXED_ABDUCTION";
-import { MIDDLE_JOINT } from "./MIDDLE_JOINT";
-import { END_JOINT } from "./END_JOINT";
-import { THUMB_BASE } from "./THUMB_BASE";
-import { THUMB_MIDDLE } from "./THUMB_MIDDLE";
-import { THUMB_END } from "./THUMB_END";
-import { REACH } from "./REACH";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
+
 import { ANKLE_DORSIFLEXION } from "./ANKLE_DORSIFLEXION";
+import { END_JOINT } from "./END_JOINT";
+import { HIP_FLEXED_ABDUCTION } from "./HIP_FLEXED_ABDUCTION";
+import { KNUCKLE } from "./KNUCKLE";
+import { MIDDLE_JOINT } from "./MIDDLE_JOINT";
+import { REACH } from "./REACH";
+import { THUMB_BASE } from "./THUMB_BASE";
+import { THUMB_END } from "./THUMB_END";
+import { THUMB_MIDDLE } from "./THUMB_MIDDLE";
+import { ballConstraint } from "./ballConstraint";
+import { constraint } from "./constraint";
+import { range } from "./range";
 
 /** Baseline clinical joint limits of the canonical humanoid. */
 export const DEFAULT_HUMANOID_ROM: Partial<

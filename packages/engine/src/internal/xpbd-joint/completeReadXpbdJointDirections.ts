@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { addScaled as addScaledVector3 } from "../vectors/vector3/addScaled";
 import { cross as crossVector3 } from "../vectors/vector3/cross";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
@@ -21,11 +22,7 @@ export function completeReadXpbdJointDirections(
   if (free.length === 1) {
     const f: IAutoMovieVector3 = normalizeVector3(free[0]!);
     const l: IAutoMovieVector3 = normalizeVector3(
-      addScaledVector3(
-        locked[0]!,
-        f,
-        -dotVector3(locked[0]!, f),
-      ),
+      addScaledVector3(locked[0]!, f, -dotVector3(locked[0]!, f)),
     );
     return [free[0]!, l, crossVector3(f, l)];
   }

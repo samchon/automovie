@@ -1,12 +1,12 @@
 import {
-  type IMotionKeyFraction,
-  roundMotionKeyFraction,
-  minMotionKeyFraction,
-  maxMotionKeyFraction,
   MOTION_KEY_ZERO,
   addMotionKeyFractions,
+  maxMotionKeyFraction,
+  minMotionKeyFraction,
   multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
   sqrtMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { IMotionKeyHull } from "./key-bounds/IMotionKeyHull";
 
@@ -49,5 +49,5 @@ export function prepareMotionKeyBounds(
 }
 
 export type { IMotionKeyHull } from "./key-bounds/IMotionKeyHull";
-export { motionKeyWithin } from "./key-bounds/motionKeyWithin";
 export { motionKeyBox } from "./key-bounds/motionKeyBox";
+export { motionKeyWithin } from "./key-bounds/motionKeyWithin";

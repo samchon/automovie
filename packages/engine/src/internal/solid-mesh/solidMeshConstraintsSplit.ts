@@ -1,4 +1,8 @@
-import type { AutoMovieVector2Tuple, IAutoMovieResult, IAutoMovieSolidMeshConstraints } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieResult,
+  IAutoMovieSolidMeshConstraints,
+} from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
@@ -103,7 +107,12 @@ export function solidMeshConstraintsSplit(
     ) {
       const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] =
         sorted[k]!;
-      const shifts: number[] = solidMeshConstraintsImages(point[1], a[1], b[1], period);
+      const shifts: number[] = solidMeshConstraintsImages(
+        point[1],
+        a[1],
+        b[1],
+        period,
+      );
       for (const turn of shifts) {
         const lifted: Readonly<AutoMovieVector2Tuple> = [
           point[0],
@@ -151,8 +160,7 @@ export function solidMeshConstraintsSplit(
       const key: string = `${edge.a}/${edge.b}/${edge.turn}`;
       const known: IAutoMovieSolidMeshConstraints.IEdge | undefined =
         pieces.get(key);
-      if (known === undefined)
-        pieces.set(key, { ...edge, sources: [source] });
+      if (known === undefined) pieces.set(key, { ...edge, sources: [source] });
       else if (known.sources[known.sources.length - 1] !== source)
         known.sources.push(source);
     }
@@ -189,7 +197,12 @@ export function solidMeshConstraintsSplit(
     for (let j: number = i + 1; j < prepared.length; j++) {
       const other: ISolidMeshConstraintsPreparedSubconstraint = prepared[j]!;
       if (maxX < other.minX || other.maxX < minX) continue;
-      const shifts: number[] = solidMeshConstraintsImages(other.a[1], a[1], b[1], period);
+      const shifts: number[] = solidMeshConstraintsImages(
+        other.a[1],
+        a[1],
+        b[1],
+        period,
+      );
       for (const turn of shifts) {
         const cy: number = other.a[1] + turn * phasePeriod;
         const dy: number =

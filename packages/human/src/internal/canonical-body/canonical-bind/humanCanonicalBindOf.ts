@@ -1,25 +1,37 @@
 import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
-import type { AutoMovieHumanSex, AutoMovieVector3Tuple, IAutoMovieHumanBodySources, IAutoMovieHumanEyeSeat, IAutoMovieHumanFootFrame, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadPrior, IAutoMovieHumanLimbRest, IAutoMovieHumanNeckSource, IAutoMovieHumanParameters, IAutoMovieHumanSkeletonLaw } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodySources,
+  IAutoMovieHumanEyeSeat,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadPrior,
+  IAutoMovieHumanLimbRest,
+  IAutoMovieHumanNeckSource,
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanSkeletonLaw,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/AutoMovieHumanCanonicalBind";
-import { humanHeadLandmarksCompile } from "../../head/head-landmarks/humanHeadLandmarksCompile";
-import { humanHeadLandmarksLayout } from "../../head/head-landmarks/humanHeadLandmarksLayout";
 import { humanShoulderDatumCreate } from "../../arm/shoulder-datum/humanShoulderDatumCreate";
-import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
-import { HUMAN_HEAD_LANDMARKS_NONE } from "../../head/head-landmarks/HUMAN_HEAD_LANDMARKS_NONE";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../../head/head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanBodyAnatomySexOf } from "../../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
-import { humanEarPlaceAboveTragion } from "../../head/ear-place/humanEarPlaceAboveTragion";
 import { humanFootFrameOf } from "../../foot/foot-frame/humanFootFrameOf";
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
+import { humanEarPlaceAboveTragion } from "../../head/ear-place/humanEarPlaceAboveTragion";
 import { humanHeadArcsTragionDrop } from "../../head/head-arcs/humanHeadArcsTragionDrop";
+import { HUMAN_HEAD_LANDMARKS_NONE } from "../../head/head-landmarks/HUMAN_HEAD_LANDMARKS_NONE";
 import { humanHeadLandmarksAtTragion } from "../../head/head-landmarks/humanHeadLandmarksAtTragion";
+import { humanHeadLandmarksCompile } from "../../head/head-landmarks/humanHeadLandmarksCompile";
+import { humanHeadLandmarksLayout } from "../../head/head-landmarks/humanHeadLandmarksLayout";
 import { humanHeadMedianProfileProfileAt } from "../../head/head-median-profile/humanHeadMedianProfileProfileAt";
 import { humanHeadNeckScalarsAxis } from "../../head/head-neck-scalars/humanHeadNeckScalarsAxis";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../../head/head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanLimbRestCreate } from "../../kinematics/limb-rest/humanLimbRestCreate";
-import { humanNeckSourceOf } from "../../neck/neck-source/humanNeckSourceOf";
 import { humanSkeletonLawBody } from "../../kinematics/skeleton-law/humanSkeletonLawBody";
 import { humanSkeletonLawComplete } from "../../kinematics/skeleton-law/humanSkeletonLawComplete";
-
+import { humanNeckSourceOf } from "../../neck/neck-source/humanNeckSourceOf";
 
 /**
  * Place the stock bind skeleton, heel planes and ear ray station from Human

@@ -1,18 +1,34 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSegment, IAutoMovieMotionInterval, IAutoMovieRigidTransform, IAutoMovieSoftAnchor, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
+  IAutoMovieRigidTransform,
+  IAutoMovieSoftAnchor,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
-import { prepareHumanPerformanceBones } from "./prepareHumanPerformanceBones";
-import { readHumanPerformancePerson } from "./readHumanPerformancePerson";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareHumanDisplaySpeed } from "./display/prepareHumanDisplaySpeed";
 import { prepareStationaryHumanDisplay } from "./display/prepareStationaryHumanDisplay";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-
 import type { CuffHand } from "./prepare-human-performance-cuff-handoff/CuffHand";
 import type { CuffPointReader } from "./prepare-human-performance-cuff-handoff/CuffPointReader";
 import type { ICuffHandoff } from "./prepare-human-performance-cuff-handoff/ICuffHandoff";
 import type { ICuffPin } from "./prepare-human-performance-cuff-handoff/ICuffPin";
 import type { IHandFrames } from "./prepare-human-performance-cuff-handoff/IHandFrames";
+import { prepareHumanPerformanceBones } from "./prepareHumanPerformanceBones";
+import { readHumanPerformancePerson } from "./readHumanPerformancePerson";
 
 /** Resolve named cuff pins against the displayed holder and receiving foot. */
 export function prepareHumanPerformanceCuffHandoff(
@@ -125,7 +141,9 @@ export function prepareHumanPerformanceCuffHandoff(
     const read = prepareHumanPerformanceBones(state, actor, [hand]);
     // A reader may reuse its frames, so each kept transform owns its values.
     function pointAt(t: number): CuffPointReader {
-      const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(read(t)[bone]!);
+      const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+        read(t)[bone]!,
+      );
       return AutoMovieEngineRigidTransform.preparePoint({
         position: { ...frame.position },
         rotation: { ...frame.rotation },

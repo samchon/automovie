@@ -1,9 +1,12 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact } from "@automovie/interface";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import type { ISceneFlightData } from "./ISceneFlightData";
-import { SCENE_FLIGHT } from "./SCENE_FLIGHT";
 import type { IStagedRound } from "./IStagedRound";
+import { SCENE_FLIGHT } from "./SCENE_FLIGHT";
 import { firstSceneContact } from "./firstSceneContact";
 
 export function ballisticContact(

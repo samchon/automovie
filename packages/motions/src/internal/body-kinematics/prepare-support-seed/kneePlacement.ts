@@ -1,14 +1,15 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { IBest } from "./IBest";
+import type { ICap } from "./ICap";
 import type { ILimb } from "./ILimb";
 import type { IMoved } from "./IMoved";
-import type { SeedPoint } from "./SeedPoint";
-import type { ICap } from "./ICap";
-import type { IBest } from "./IBest";
 import { SPHERE_ROUNDOFF } from "./SPHERE_ROUNDOFF";
+import type { SeedPoint } from "./SeedPoint";
 import { directions } from "./directions";
 
 /**

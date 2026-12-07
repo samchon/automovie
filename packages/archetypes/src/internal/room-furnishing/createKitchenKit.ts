@@ -6,15 +6,15 @@ import type {
   IAutoMoviePropBox,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createRangeArchetype } from "../cabinet-and-appliance/createRangeArchetype";
 import { createRefrigeratorArchetype } from "../cabinet-and-appliance/createRefrigeratorArchetype";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
-import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
-import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 
 /**
  * Furnish a kitchen: one run along the `-z` wall of a refrigerator, a counter,
@@ -56,10 +56,7 @@ export function createKitchenKit(
       { kind: "counter" },
       draw("counter"),
     );
-    const range: IAutoMovieModel = createRangeArchetype(
-      {},
-      draw("range"),
-    );
+    const range: IAutoMovieModel = createRangeArchetype({}, draw("range"));
     const aisle: number = (
       cooks === 1 ? ROOM_CLEARANCES.workAisle : ROOM_CLEARANCES.sharedWorkAisle
     ).depth;

@@ -1,4 +1,5 @@
 import type { IAutoMovieSweepRotation } from "@automovie/interface";
+
 import { normalizeQuaternionRow } from "./normalizeQuaternionRow";
 
 /** Write and normalize the completed X/Y/Z/W components at the offset. */

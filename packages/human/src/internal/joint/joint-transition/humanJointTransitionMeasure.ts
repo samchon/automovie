@@ -1,12 +1,15 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanJointTransition } from "@automovie/interface";
-import { HUMAN_JOINT_TRANSITION_SECTORS } from "./HUMAN_JOINT_TRANSITION_SECTORS";
-import { HUMAN_JOINT_TRANSITION_STRETCH } from "./HUMAN_JOINT_TRANSITION_STRETCH";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanJointTransition,
+} from "@automovie/interface";
+
 import { HUMAN_SKIN_STEP_LEVEL } from "../../anatomical-support/skin-step/HUMAN_SKIN_STEP_LEVEL";
 import { HUMAN_SKIN_STEP_SLOPE } from "../../anatomical-support/skin-step/HUMAN_SKIN_STEP_SLOPE";
-import { humanJointTransitionEvaluate } from "./humanJointTransitionEvaluate";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-
+import { HUMAN_JOINT_TRANSITION_SECTORS } from "./HUMAN_JOINT_TRANSITION_SECTORS";
+import { HUMAN_JOINT_TRANSITION_STRETCH } from "./HUMAN_JOINT_TRANSITION_STRETCH";
+import { humanJointTransitionEvaluate } from "./humanJointTransitionEvaluate";
 
 /**
  * Measure a transition's half width per sector.
@@ -38,7 +41,9 @@ export function humanJointTransitionMeasure(
   let widest: number = input.least;
   let bins: number[] = [];
   for (let pass: number = 0; pass < 2; pass++) {
-    const rho: number[] = new Array<number>(HUMAN_JOINT_TRANSITION_SECTORS).fill(0);
+    const rho: number[] = new Array<number>(HUMAN_JOINT_TRANSITION_SECTORS).fill(
+      0,
+    );
     for (let i: number = 0; i < points.length / 3; i++) {
       if (!input.held(i)) continue;
       const r: AutoMovieVector3Tuple = [
@@ -83,7 +88,6 @@ export function humanJointTransitionMeasure(
   terms[0] += short;
   return { u, v, terms, least: input.least, most: Math.min(most, widest) };
 }
-
 
 /**
  * Forward in the registered frame.

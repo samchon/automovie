@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanConicSection } from "@automovie/interface";
+
 import { humanConicSectionClamp } from "../../conic/conic-section/humanConicSectionClamp";
 import { humanConicSectionOffsets } from "../../conic/conic-section/humanConicSectionOffsets";
 

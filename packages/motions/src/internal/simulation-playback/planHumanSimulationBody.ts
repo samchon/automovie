@@ -1,16 +1,21 @@
-import type { IAutoMoviePhysicalSimulationInput, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalContactBinding } from "@automovie/interface";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import type {
+  IAutoMoviePhysicalContactBinding,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalSimulationInput,
+} from "@automovie/interface";
 
-import type { IProps as IPlanHumanSimulationBodyProps } from "./plan-human-simulation-body/IProps";
 import type { IGrip as IBindHumanSimulationGripsGrip } from "./bind-human-simulation-grips/IGrip";
-import type { IImpulse as IPlanHumanSimulationBodyImpulse } from "./plan-human-simulation-body/IImpulse";
-import type { ISpan as IPlanHumanSimulationBodySpan } from "./plan-human-simulation-body/ISpan";
-import { ITERATIONS as IPlanHumanSimulationBodyTERATIONS } from "./plan-human-simulation-body/ITERATIONS";
 import { CONTACT_TOLERANCE as PLAN_HUMAN_SIMULATION_BODY_CONTACT_TOLERANCE } from "./plan-human-simulation-body/CONTACT_TOLERANCE";
 import { HANDOFF as PLAN_HUMAN_SIMULATION_BODY_HANDOFF } from "./plan-human-simulation-body/HANDOFF";
-import { prepareClosure } from "./plan-human-simulation-body/prepareClosure";
 import type { IBound } from "./plan-human-simulation-body/IBound";
+import type { IImpulse as IPlanHumanSimulationBodyImpulse } from "./plan-human-simulation-body/IImpulse";
+import type { IProps as IPlanHumanSimulationBodyProps } from "./plan-human-simulation-body/IProps";
+import type { ISpan as IPlanHumanSimulationBodySpan } from "./plan-human-simulation-body/ISpan";
 import type { IStruck } from "./plan-human-simulation-body/IStruck";
+import { ITERATIONS as IPlanHumanSimulationBodyTERATIONS } from "./plan-human-simulation-body/ITERATIONS";
+import { prepareClosure } from "./plan-human-simulation-body/prepareClosure";
 
 /**
  * One performer of a simulated window as a body of the engine's input: its

@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import type { SanitaryConstructionBuilder } from "./SanitaryConstructionBuilder";
-import type { SanitaryConstructionDrawn } from "./SanitaryConstructionDrawn";
-import { SANITARY_CONSTRUCTION_ESTIMATES } from "./SANITARY_CONSTRUCTION_ESTIMATES";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { SANITARY_CONSTRUCTION_CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { SANITARY_CONSTRUCTION_CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
+import { SANITARY_CONSTRUCTION_ESTIMATES } from "./SANITARY_CONSTRUCTION_ESTIMATES";
 import { SANITARY_CONSTRUCTION_VALVE } from "./SANITARY_CONSTRUCTION_VALVE";
+import type { SanitaryConstructionBuilder } from "./SanitaryConstructionBuilder";
+import type { SanitaryConstructionDrawn } from "./SanitaryConstructionDrawn";
 
 /**
  * A one-piece transfer shower: a tray the threshold's height under the inside
@@ -63,7 +63,11 @@ export function showerSanitaryConstruction(builder: SanitaryConstructionBuilder,
   const out: number = half - d.seatDepth!;
   builder.box(
     "seat",
-    AutoMovieEngineVector3.create(d.seatDepth!, SANITARY_CONSTRUCTION_ESTIMATES.seatThickness, run),
+    AutoMovieEngineVector3.create(
+      d.seatDepth!,
+      SANITARY_CONSTRUCTION_ESTIMATES.seatThickness,
+      run,
+    ),
     AutoMovieEngineVector3.create(
       (half + out) / 2,
       seat - SANITARY_CONSTRUCTION_ESTIMATES.seatThickness / 2,

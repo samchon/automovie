@@ -1,8 +1,14 @@
-import type { IAutoMovieHumanEyeSeat, IAutoMovieHumanHeadAttachmentLandmarks, IAutoMovieHumanHeadLayout, IAutoMovieHumanLoftAperture } from "@automovie/interface";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import type {
+  IAutoMovieHumanEyeSeat,
+  IAutoMovieHumanHeadAttachmentLandmarks,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanLoftAperture,
+} from "@automovie/interface";
+
+import { humanLoftApertureEvaluate } from "../../loft-sampling/loft-aperture/humanLoftApertureEvaluate";
 import { humanHeadEyeMargin } from "../head-eye-margin/humanHeadEyeMargin";
 import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
-import { humanLoftApertureEvaluate } from "../../loft-sampling/loft-aperture/humanLoftApertureEvaluate";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 
 /**
  * Publish the head's attachment sites in calibration millimetres.

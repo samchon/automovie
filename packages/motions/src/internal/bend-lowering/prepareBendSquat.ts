@@ -18,36 +18,36 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { BEND_LOWER_ANKLE } from "./BEND_LOWER_ANKLE";
-import { BEND_LOWER_HEEL } from "./BEND_LOWER_HEEL";
-import { BEND_LOWER_KNEE } from "./BEND_LOWER_KNEE";
+import { RADIANS } from "../angle-units/RADIANS";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanPosture } from "../body-kinematics/prepareFitHumanPosture";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
-import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
-import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareSeatedPairDepth } from "../seated-placement/prepareSeatedPairDepth";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import type { IBrace as IBraceOnThighBrace } from "../floor-support/bracing/brace-on-thigh/IBrace";
 import type { Read as BraceOnThighRead } from "../floor-support/bracing/brace-on-thigh/Read";
 import { preparePalm as braceOnThighPreparePalm } from "../floor-support/bracing/brace-on-thigh/preparePalm";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import type { IBrace as IBraceOnThighBrace } from "../floor-support/bracing/brace-on-thigh/IBrace";
 import { SIDES } from "../reference-frames/SIDES";
-import { RADIANS } from "../angle-units/RADIANS";
-import type { Strategy } from "./Strategy";
-import type { Wrist } from "./Wrist";
-import type { Trajectory } from "./Trajectory";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { prepareSeatedPairDepth } from "../seated-placement/prepareSeatedPairDepth";
 import type { Angles } from "./Angles";
-import type { ITrial } from "./ITrial";
-import type { IPair } from "./IPair";
+import { BEND_LOWER_ANKLE } from "./BEND_LOWER_ANKLE";
+import { BEND_LOWER_HEEL } from "./BEND_LOWER_HEEL";
+import { BEND_LOWER_KNEE } from "./BEND_LOWER_KNEE";
 import type { IFoot } from "./IFoot";
+import type { IPair } from "./IPair";
+import type { ITrial } from "./ITrial";
+import type { Strategy } from "./Strategy";
+import type { Trajectory } from "./Trajectory";
+import type { Wrist } from "./Wrist";
 import { prepareKneePlanes } from "./prepareKneePlanes";
 
 /**

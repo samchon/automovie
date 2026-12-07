@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
@@ -57,8 +61,7 @@ export function prepareArchetypeContactReader(
     );
     if (spanGuard !== undefined)
       for (const [anchor, admitted] of spanGuard.anchors)
-        if (!sameCarrierFrame(admitted, pose.frame(anchor)!))
-          return undefined;
+        if (!sameCarrierFrame(admitted, pose.frame(anchor)!)) return undefined;
     return { ...contact, frame: pose.frame(id)! };
   };
 }

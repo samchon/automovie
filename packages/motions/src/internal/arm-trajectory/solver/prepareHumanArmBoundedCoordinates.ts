@@ -1,4 +1,3 @@
-
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /** Capture each bounded coordinate and its original slot among the free ones. */

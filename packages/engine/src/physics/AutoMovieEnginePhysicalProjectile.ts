@@ -1,15 +1,15 @@
 import type {
+  IAutoMovieHit,
   IAutoMovieMotionInterval,
-  IAutoMovieProjectileFirstContact,
   IAutoMovieMotionPreparationSuccess,
+  IAutoMoviePhysicalShape,
   IAutoMovieProjectile,
   IAutoMovieProjectileContinue,
-  IAutoMovieHit,
-  IAutoMovieProjectileState,
+  IAutoMovieProjectileFirstContact,
   IAutoMovieProjectileFlight,
-  IAutoMovieVector3,
-  IAutoMoviePhysicalShape,
+  IAutoMovieProjectileState,
   IAutoMovieSphere,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { createProjectilePlaneCollider } from "../internal/projectile-contact/createProjectilePlaneCollider";
@@ -21,10 +21,10 @@ import { findProjectileSphereHit } from "../internal/projectile-contact/findProj
 import { intersectProjectileSegmentSphere } from "../internal/projectile-contact/intersectProjectileSegmentSphere";
 import { prepareProjectileContactSpeed } from "../internal/projectile-contact/prepareProjectileContactSpeed";
 import { prepareProjectileContactStep } from "../internal/projectile-contact/prepareProjectileContactStep";
+import { PROJECTILE_DRAG_INTEGRATION } from "../internal/projectile-flight/PROJECTILE_DRAG_INTEGRATION";
 import { prepareContinuedProjectile } from "../internal/projectile-flight/prepareContinuedProjectile";
 import { prepareProjectileContinue } from "../internal/projectile-flight/prepareProjectileContinue";
 import { prepareProjectileDragFlight } from "../internal/projectile-flight/prepareProjectileDragFlight";
-import { PROJECTILE_DRAG_INTEGRATION } from "../internal/projectile-flight/PROJECTILE_DRAG_INTEGRATION";
 import type { AutoMovieEngineMotionBallistic } from "../motion/AutoMovieEngineMotionBallistic";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
@@ -224,12 +224,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
     span: IAutoMovieProjectileFirstContact.ISpan,
     options: IAutoMovieProjectileFirstContact.IOptions,
   ): IAutoMovieHit | null {
-    return findFirstProjectileContact(
-      projectile,
-      colliders,
-      span,
-      options,
-    );
+    return findFirstProjectileContact(projectile, colliders, span, options);
   }
 
   /** A contact result with the flight used to find it. */
@@ -354,12 +349,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
     tMax: number,
     steps: number = 120,
   ): IAutoMovieHit | null {
-    return findProjectileSphereHit(
-      projectile,
-      sphere,
-      tMax,
-      steps,
-    );
+    return findProjectileSphereHit(projectile, sphere, tMax, steps);
   }
 
   /**
@@ -374,11 +364,6 @@ export namespace AutoMovieEnginePhysicalProjectile {
     c: IAutoMovieVector3,
     radius: number,
   ): number | null {
-    return intersectProjectileSegmentSphere(
-      a,
-      b,
-      c,
-      radius,
-    );
+    return intersectProjectileSegmentSphere(a, b, c, radius);
   }
 }

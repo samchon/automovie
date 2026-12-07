@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -11,32 +16,28 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanPoseBones } from "../../../body-kinematics/IHumanPoseBones";
-import type { ILeg } from "./ILeg";
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
 import { HUMAN_BONES_FEET } from "../../../body-kinematics/HUMAN_BONES_FEET";
 import {
   HUMAN_BONES_THIGHS,
 } from "../../../body-kinematics/HUMAN_BONES_THIGHS";
+import type { IHumanPoseBones } from "../../../body-kinematics/IHumanPoseBones";
 import {
   prepareAssembleHumanPosture,
 } from "../../../body-kinematics/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import {
   prepareHumanFootSockets,
 } from "../../../foot-support/prepareHumanFootSockets";
-import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
+import type { ILeg } from "./ILeg";
 import { LEGS } from "./LEGS";
 import { REACTION_FOOT_FADE } from "./REACTION_FOOT_FADE";
-import { preparePlan } from "./preparePlan";
-import { prepareHeeled } from "./prepare-reaction-held-feet/prepareHeeled";
-import type { IRaise } from "./prepare-reaction-held-feet/IRaise";
-import type { IHeeled } from "./prepare-reaction-held-feet/IHeeled";
 import type { FeetRaised } from "./prepare-reaction-held-feet/FeetRaised";
 import type { HeelReader } from "./prepare-reaction-held-feet/HeelReader";
+import type { IHeeled } from "./prepare-reaction-held-feet/IHeeled";
+import type { IRaise } from "./prepare-reaction-held-feet/IRaise";
+import { prepareHeeled } from "./prepare-reaction-held-feet/prepareHeeled";
+import { preparePlan } from "./preparePlan";
 
 /**
  * A plan whose feet stay planted until a second.

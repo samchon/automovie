@@ -7,15 +7,16 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { findHumanProp } from "../action-placement";
-import { humanTetherReach } from "./humanTetherReach";
 import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
-import { refuseHumanTether as refuse } from "./refuseHumanTether";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { HumanTetherPointReader } from "./HumanTetherPointReader";
+import { humanTetherReach } from "./humanTetherReach";
 import { prepareHumanTetherLength } from "./prepareHumanTetherLength";
 import { prepareHumanTetherPaid } from "./prepareHumanTetherPaid";
 import { prepareHumanTetherPoint } from "./prepareHumanTetherPoint";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { refuseHumanTether as refuse } from "./refuseHumanTether";
 
 /** Apply active tether constraints to rested prop frames in declaration order. */
 export function prepareHumanTetherPull(
@@ -44,7 +45,10 @@ export function prepareHumanTetherPull(
     }
     lines.push(prepareHumanTetherLine(self, target, line, driver?.prop));
   }
-  const held: (t: number) => boolean = prepareHumanTetherCarried(self, target.subject);
+  const held: (t: number) => boolean = prepareHumanTetherCarried(
+    self,
+    target.subject,
+  );
   function apply(
     t: number,
     rested: IAutoMovieRigidTransform,

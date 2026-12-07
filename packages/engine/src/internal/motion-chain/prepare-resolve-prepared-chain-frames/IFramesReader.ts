@@ -1,4 +1,8 @@
-import type { IAutoMovieJointPose, IAutoMovieChainBone, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieChainBone,
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { IFrames as IPrepareResolvePreparedChainFramesFrames } from "./IFrames";
 

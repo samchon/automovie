@@ -1,4 +1,9 @@
-import type { IAutoMovieColor, IAutoMovieProceduralSurface, IAutoMovieSampleProceduralSurface } from "@automovie/interface";
+import type {
+  IAutoMovieColor,
+  IAutoMovieProceduralSurface,
+  IAutoMovieSampleProceduralSurface,
+} from "@automovie/interface";
+
 import { proceduralPattern } from "./proceduralPattern";
 import { samplePoint } from "./samplePoint";
 

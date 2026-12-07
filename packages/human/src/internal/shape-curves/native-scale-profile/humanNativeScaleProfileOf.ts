@@ -1,6 +1,6 @@
-import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 
 /**
  * The carried jet of a scale parameter, or null for a plain function that carries none.

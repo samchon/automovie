@@ -1,7 +1,8 @@
+import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
+
+import { decomposeFiniteBinary64 } from "../../binary64/binary64Operations/decomposeFiniteBinary64";
 import type { IMotionKeyFraction } from "./IMotionKeyFraction";
 import { makeMotionKeyFraction } from "./makeMotionKeyFraction";
-import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
-import { decomposeFiniteBinary64 } from "../../binary64/binary64Operations/decomposeFiniteBinary64";
 
 /** Convert a finite binary64 value to its exact fraction. */
 export function toMotionKeyFraction(value: number): IMotionKeyFraction {

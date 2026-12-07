@@ -1,11 +1,15 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSharedCarry } from "@automovie/interface";
-import type { IHumanCustody } from "../../prop-custody/IHumanCustody";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSharedCarry,
+} from "@automovie/interface";
+
 import { findHumanProp } from "../../action-placement/index";
 import { prepareGuideHumanSharedCarry } from "../../assisted-transitions/prepareGuideHumanSharedCarry";
-
-import { prepareCustody } from "./prepareCustody";
 import { prepareActive as humanPropFlightPrepareActive } from "../../human-performance-reading/human-prop-flight/prepareActive";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IHumanCustody } from "../../prop-custody/IHumanCustody";
+import { prepareCustody } from "./prepareCustody";
 
 /** Read the worn carrier with the same closure and precedence as the frame. */
 export function prepareWearer(

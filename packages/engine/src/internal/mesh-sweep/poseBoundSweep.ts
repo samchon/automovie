@@ -24,10 +24,10 @@ import { prepareJointScale } from "../sweep-volume/prepareJointScale";
 import { readSweepVolumeScales } from "../sweep-volume/readSweepVolumeScales";
 import { settleVolumeFromUnitTrial } from "../sweep-volume/settleVolumeFromUnitTrial";
 import { sumSweepVolume } from "../sweep-volume/sumSweepVolume";
+import type { IPoseSweepMotionResult } from "./IPoseSweepMotionResult";
 import { compileSweep } from "./compileSweep";
 import { compileSweepProfile } from "./compileSweepProfile";
 import { createBoneMotion } from "./createBoneMotion";
-import type { IPoseSweepMotionResult } from "./IPoseSweepMotionResult";
 
 /** Pose one binding, reusing the network's rigid bone transforms if given. */
 export function poseBoundSweep(

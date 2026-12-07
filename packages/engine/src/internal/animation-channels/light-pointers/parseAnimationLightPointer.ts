@@ -1,4 +1,5 @@
 import type { IAutoMovieLightPointer } from "@automovie/interface";
+
 import { formatAnimationLightPointer } from "./formatAnimationLightPointer";
 import { isAnimatedLightProperty } from "./isAnimatedLightProperty";
 import { unescapePointerSegment } from "./unescapePointerSegment";

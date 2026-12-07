@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanArmPiece } from "@automovie/interface";
-import { HUMAN_WRIST_SPAN_FALL_EIGHTY } from "./HUMAN_WRIST_SPAN_FALL_EIGHTY";
+
 import { humanArmRowsRow } from "../../arm/arm-rows/humanArmRowsRow";
 import { humanForearmBellyEnd } from "../../arm/forearm-belly/humanForearmBellyEnd";
 import { humanForearmBellyGirthAtJunction } from "../../arm/forearm-belly/humanForearmBellyGirthAtJunction";
+import { HUMAN_WRIST_SPAN_FALL_EIGHTY } from "./HUMAN_WRIST_SPAN_FALL_EIGHTY";
 import { humanWristSpanEnd } from "./humanWristSpanEnd";
-
 
 /**
  * Build the span from the fixed inputs alone.

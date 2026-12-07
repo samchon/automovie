@@ -1,5 +1,5 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 

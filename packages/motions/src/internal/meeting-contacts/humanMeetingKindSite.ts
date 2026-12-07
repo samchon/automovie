@@ -1,5 +1,13 @@
-import type { IAutoMovieMotionMeetingRole, IAutoMovieMotionHumanMeetingKindSite, IAutoMovieVector3, AutoMovieHumanoidRegion } from "@automovie/interface";
-import { AutoMovieEngineKinematics, AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanMeetingKindSite,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A site role's region at rest, world metres.

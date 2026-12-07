@@ -1,4 +1,3 @@
-
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -8,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ReadOverheadHandGapTarget } from "./ReadOverheadHandGapTarget";
 import type { IOverheadPartnerHandGapProps } from "./IOverheadPartnerHandGapProps";
+import type { ReadOverheadHandGapTarget } from "./ReadOverheadHandGapTarget";
 
 /**
  * The grip witnesses on the dresser and the recipient's authored frame.

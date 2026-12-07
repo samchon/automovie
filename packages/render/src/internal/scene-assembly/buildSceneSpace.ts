@@ -1,6 +1,10 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieSpace, IAutoMovieTessellation } from "@automovie/interface";
+import type {
+  IAutoMovieSpace,
+  IAutoMovieTessellation,
+} from "@automovie/interface";
 import * as THREE from "three";
+
 import { SPACE_GROUP_NAME } from "./SPACE_GROUP_NAME";
 import { writeTessellationGeometry } from "./writeTessellationGeometry";
 

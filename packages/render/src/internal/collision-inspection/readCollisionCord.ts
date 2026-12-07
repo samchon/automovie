@@ -1,14 +1,15 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import type { AddCollisionPart } from "./AddCollisionPart";
-import { readCollisionTopology } from "./readCollisionTopology";
-import type { ICollisionTopology } from "./ICollisionTopology";
-import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
-import { collisionCapsule } from "./collisionCapsule";
+import type { AddCollisionPart } from "./AddCollisionPart";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
+import type { ICollisionTopology } from "./ICollisionTopology";
+import { collisionCapsule } from "./collisionCapsule";
+import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
+import { readCollisionTopology } from "./readCollisionTopology";
 
 /**
  * Read a drawn cord as enclosing capsules around consecutive solver particles,

@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { type IWalkFootEnd } from "../IWalkFootEnd";
 import type { Passing } from "./Passing";

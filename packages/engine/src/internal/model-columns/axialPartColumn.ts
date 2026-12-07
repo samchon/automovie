@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { axialPartHeight } from "./axialPartHeight";
-import { axialSolidOfShape } from "./axialSolidOfShape";
 import type { IAxialSolid } from "./IAxialSolid";
 import { UNIT_SCALE } from "./UNIT_SCALE";
+import { axialPartHeight } from "./axialPartHeight";
+import { axialSolidOfShape } from "./axialSolidOfShape";
 
 /**
  * The column one part fills on its model's axis, or `null` when it fills none.

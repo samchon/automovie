@@ -1,13 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { STORAGE_CONSTRUCTION_STEEL } from "./STORAGE_CONSTRUCTION_STEEL";
 
-import type { StorageConstructionBuilder } from "./StorageConstructionBuilder";
-import type { StorageConstructionDrawn } from "./StorageConstructionDrawn";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { STORAGE_CONSTRUCTION_ESTIMATES } from "./STORAGE_CONSTRUCTION_ESTIMATES";
 import { STORAGE_CONSTRUCTION_LOCKER_SHELF } from "./STORAGE_CONSTRUCTION_LOCKER_SHELF";
-import { rectangleStorageConstruction } from "./rectangleStorageConstruction";
+import { STORAGE_CONSTRUCTION_STEEL } from "./STORAGE_CONSTRUCTION_STEEL";
+import type { StorageConstructionBuilder } from "./StorageConstructionBuilder";
+import type { StorageConstructionDrawn } from "./StorageConstructionDrawn";
 import { facesStorageConstruction } from "./facesStorageConstruction";
+import { rectangleStorageConstruction } from "./rectangleStorageConstruction";
 
 /**
  * A single-tier steel locker on its legs: a hollow body of back, sides, roof

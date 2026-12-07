@@ -1,9 +1,16 @@
-import { AutoMovieEngineLoftRelief, AutoMovieEngineSplineCurve } from "@automovie/engine";
-import type { IAutoMovieHumanTrunkSection, IAutoMovieHumanTrunkTapes, IAutoMovieLoftRelief } from "@automovie/interface";
-import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
-import { HUMAN_TRUNK_TAPES_PHASES } from "./HUMAN_TRUNK_TAPES_PHASES";
-import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
+import {
+  AutoMovieEngineLoftRelief,
+  AutoMovieEngineSplineCurve,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanTrunkSection,
+  IAutoMovieHumanTrunkTapes,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
+import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
+import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
+import { HUMAN_TRUNK_TAPES_PHASES } from "./HUMAN_TRUNK_TAPES_PHASES";
 
 /**
  * A section's points in its plane `[x, z]`, the reliefs that reach its

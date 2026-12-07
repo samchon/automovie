@@ -1,7 +1,8 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanRidePostingRising } from "./IHumanRidePostingRising";
 import type { IHumanRidePostingPosting } from "./IHumanRidePostingPosting";
+import type { IHumanRidePostingRising } from "./IHumanRidePostingRising";
 import type { IWindow } from "./prepareHumanRidePosting-operations/IWindow";
 
 /**

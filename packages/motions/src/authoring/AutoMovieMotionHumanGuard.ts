@@ -8,22 +8,23 @@ import type {
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   prepareHumanGuardStep,
 } from "../internal/guard-footwork/prepareHumanGuardStep";
-import { prepareHumanGuardTake } from "../internal/guard-pose/prepareHumanGuardTake";
+import {
+  readHumanGuardAdvance,
+} from "../internal/guard-footwork/readHumanGuardAdvance";
 import { prepareHumanGuardHold } from "../internal/guard-pose/prepareHumanGuardHold";
+import { prepareHumanGuardTake } from "../internal/guard-pose/prepareHumanGuardTake";
+import {
+  readHumanGuardDeliverySecond,
+} from "../internal/guard-pose/readHumanGuardDeliverySecond";
 import { readHumanGuardStance } from "../internal/guard-pose/readHumanGuardStance";
 import { readHumanGuardYaw } from "../internal/guard-pose/readHumanGuardYaw";
 import {
   readVirtualHumanGuardContact,
 } from "../internal/guard-pose/readVirtualHumanGuardContact";
-import {
-  readHumanGuardDeliverySecond,
-} from "../internal/guard-pose/readHumanGuardDeliverySecond";
-import {
-  readHumanGuardAdvance,
-} from "../internal/guard-footwork/readHumanGuardAdvance";
 
 /**
  * A fighter's guard: the fighting stance taken and read, and the gloves held

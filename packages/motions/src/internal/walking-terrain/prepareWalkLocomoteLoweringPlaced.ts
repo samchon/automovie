@@ -1,12 +1,16 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
 import type { IWalkLocomoteGroundContext } from "./IWalkLocomoteGroundContext";
 import { type IWalkReachGround } from "./IWalkReachGround";
 import { WALK_DESCENT_START } from "./WALK_DESCENT_START";
-import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
-import { prepareWalkReachGround } from "./prepareWalkReachGround";
-import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
 import type { Feet } from "./prepare-walk-locomote-lowering-placed/Feet";
 import type { Hips } from "./prepare-walk-locomote-lowering-placed/Hips";
+import { prepareWalkReachGround } from "./prepareWalkReachGround";
+import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
 
 /**
  * A walk's pelvis at a second under its prepared lowering: the stances placed

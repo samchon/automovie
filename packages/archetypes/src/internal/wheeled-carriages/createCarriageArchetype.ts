@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildCartCarriage } from "./buildCartCarriage";
-
-import { buildCartConstruction } from "./buildCartConstruction";
-
 import type { AutoMovieArchetypeCarriage } from "../../vehicles/AutoMovieArchetypeCarriage";
+import { buildCartCarriage } from "./buildCartCarriage";
+import { buildCartConstruction } from "./buildCartConstruction";
 
 /** Enclosed passenger carriage. */
 export function createCarriageArchetype(

@@ -3,9 +3,9 @@ import * as THREE from "three";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { makeNormalizedDepthMaterial } from "./makeNormalizedDepthMaterial";
-import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
 import { restoreRenderModeState } from "./restoreRenderModeState";
+import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
 /**
  * Depth pass: every mesh renders its normalized metric depth over a black

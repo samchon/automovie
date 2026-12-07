@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanBreastRelief, IAutoMovieHumanTrunkFeature, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBreastRelief,
+  IAutoMovieHumanTrunkFeature,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { humanTrunkReliefNetFromFeature } from "../../trunk/trunk-relief-net/humanTrunkReliefNetFromFeature";
 import { humanTrunkReliefNetMirror } from "../../trunk/trunk-relief-net/humanTrunkReliefNetMirror";
 
@@ -38,8 +43,5 @@ export function humanBreastReliefCreate(
     input.base,
   );
 
-  return [
-    left,
-    humanTrunkReliefNetMirror(left, "trunk.breast.right"),
-  ];
+  return [left, humanTrunkReliefNetMirror(left, "trunk.breast.right")];
 }

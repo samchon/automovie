@@ -1,9 +1,13 @@
-import type { IAutoMovieArcLengthJet, IAutoMovieHumanTrunkGuides, IAutoMovieHumanTrunkSection } from "@automovie/interface";
+import type {
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanTrunkGuides,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
+
 import { humanTrunkQuadrantOnMidline } from "../trunk-quadrant/humanTrunkQuadrantOnMidline";
 import { humanTrunkQuadrantOnQuadrant } from "../trunk-quadrant/humanTrunkQuadrantOnQuadrant";
-import { HUMAN_TRUNK_GUIDES_SHARE } from "./HUMAN_TRUNK_GUIDES_SHARE";
 import { humanTrunkQuadrantOnWidest } from "../trunk-quadrant/humanTrunkQuadrantOnWidest";
-
+import { HUMAN_TRUNK_GUIDES_SHARE } from "./HUMAN_TRUNK_GUIDES_SHARE";
 
 /**
  * A guide's jet in a section, by arclength in the direction of rising phase.
@@ -33,12 +37,7 @@ export function humanTrunkGuidesJet(
         folded,
       );
     case "anteriorAxillary":
-      return humanTrunkQuadrantOnQuadrant(
-        s,
-        "front",
-        s.anterior,
-        folded,
-      );
+      return humanTrunkQuadrantOnQuadrant(s, "front", s.anterior, folded);
     case "midAxillary":
       return humanTrunkQuadrantOnWidest(
         s,

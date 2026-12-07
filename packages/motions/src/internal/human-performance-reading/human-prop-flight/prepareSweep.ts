@@ -1,16 +1,20 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionHumanProp } from "@automovie/interface";
-import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropFlight,
+} from "@automovie/interface";
 
-import type { Flights as HumanPropFlightFlights } from "./Flights";
-import { prepareAdmitCaptures } from "./prepareAdmitCaptures";
-import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
-import type { ILaunches } from "./ILaunches";
-import { collectLaunches } from "./collectLaunches";
-import type { Handover } from "./Handover";
-import { prepareHandover } from "./prepareHandover";
-import { fly as humanPropFlightFly } from "./fly";
-import { admitHandbacks as humanPropFlightAdmitHandbacks } from "./admitHandbacks";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
+import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
+import type { Flights as HumanPropFlightFlights } from "./Flights";
+import type { Handover } from "./Handover";
+import type { ILaunches } from "./ILaunches";
+import { admitHandbacks as humanPropFlightAdmitHandbacks } from "./admitHandbacks";
+import { collectLaunches } from "./collectLaunches";
+import { fly as humanPropFlightFly } from "./fly";
+import { prepareAdmitCaptures } from "./prepareAdmitCaptures";
+import { prepareHandover } from "./prepareHandover";
 
 /**
  * Sweep a prop's flights from the placed launches: every launch flown in film

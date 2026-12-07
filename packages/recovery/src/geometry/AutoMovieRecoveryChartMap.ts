@@ -1,4 +1,5 @@
 import type { IAutoMovieRecoveryChartMap } from "@automovie/interface";
+
 import { parameterizeRecoveryChart } from "../internal/chart-topology/parameterizeRecoveryChart";
 
 /**

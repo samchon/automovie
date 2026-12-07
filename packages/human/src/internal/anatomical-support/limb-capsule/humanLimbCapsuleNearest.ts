@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBindingLimb } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBindingLimb,
+} from "@automovie/interface";
 
 import { humanLimbCapsuleHeight } from "./humanLimbCapsuleHeight";
 

@@ -16,14 +16,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
-import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
-import { prepareHumanChannelMerge } from "../action-channels/prepareHumanChannelMerge";
 import { HUMAN_CHANNEL_MASK_ALL } from "../action-channels/HUMAN_CHANNEL_MASK_ALL";
 import { HUMAN_CHANNEL_MASK_LEGGED } from "../action-channels/HUMAN_CHANNEL_MASK_LEGGED";
+import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { humanChannelBit } from "../action-channels/humanChannelBit";
 import { humanChannelMask } from "../action-channels/humanChannelMask";
 import { humanMaskChannels } from "../action-channels/humanMaskChannels";
+import { prepareHumanChannelMerge } from "../action-channels/prepareHumanChannelMerge";
+import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
 import type { IComposedHumanActionPlan } from "./IComposedHumanActionPlan";
 import type { IComposedHumanClaim } from "./IComposedHumanClaim";
 import type { IComposedHumanReads } from "./IComposedHumanReads";
@@ -418,7 +418,9 @@ export function composeMotionHumanAction(
     return (
       channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanActionPlan.Read => {
-      const demand: number = channels === undefined ? HUMAN_CHANNEL_MASK_ALL : humanChannelMask(channels);
+      const demand: number = channels === undefined
+        ? HUMAN_CHANNEL_MASK_ALL
+        : humanChannelMask(channels);
       const base: BaseReader = prepareBase(chain.base, chain.writers, demand);
       return (
         t: number,
@@ -460,7 +462,9 @@ export function composeMotionHumanAction(
       projector?: Projection,
       evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture => {
-      const demand: number = channels === undefined ? HUMAN_CHANNEL_MASK_ALL : humanChannelMask(channels);
+      const demand: number = channels === undefined
+        ? HUMAN_CHANNEL_MASK_ALL
+        : humanChannelMask(channels);
       const time: number = clamped(t);
       const current: Evaluation | undefined = scope.current;
       const active: Evaluation =
@@ -559,7 +563,12 @@ export function composeMotionHumanAction(
     let choices = base.armChoices;
     for (const [i, source] of parts.entries()) {
       const prepareBefore = (): IAutoMovieMotionHumanPrimitive.Reader =>
-        prepareReader(prefix, prepareBase(base, written, HUMAN_CHANNEL_MASK_ALL), scope, choices);
+        prepareReader(
+          prefix,
+          prepareBase(base, written, HUMAN_CHANNEL_MASK_ALL),
+          scope,
+          choices,
+        );
       const arm: IArmSlot | undefined = stagedArms[i];
       let staged: IAutoMovieMotionHumanPrimitive | undefined;
       if (stage === "prepare" && arm !== undefined) {
@@ -719,7 +728,10 @@ export function composeMotionHumanAction(
     merge: Merger,
     scope: IEvaluationScope,
   ): Prefix {
-    const holds: (t: number) => boolean = prepareHumanPrimitiveHolds(primitive, duration);
+    const holds: (t: number) => boolean = prepareHumanPrimitiveHolds(
+      primitive,
+      duration,
+    );
     const { start, end }: IAutoMovieMotionHumanPrimitive = primitive;
     return (
       t: number,

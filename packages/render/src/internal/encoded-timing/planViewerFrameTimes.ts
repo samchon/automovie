@@ -1,4 +1,5 @@
 import type { IAutoMoviePlanViewerFrameTimesRequest } from "@automovie/interface";
+
 import { countEncodedFrames } from "./countEncodedFrames";
 
 /** Match interval stills to the exact encoded frame list, excluding its endpoint. */

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+
 import type { IHumanFootOffsetBody } from "../../foot-support/IHumanFootOffsetBody";
 
 /**

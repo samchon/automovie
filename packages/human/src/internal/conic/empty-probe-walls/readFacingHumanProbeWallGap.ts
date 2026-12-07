@@ -1,5 +1,9 @@
 import { AutoMovieEngineViewChain } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftSectionFrame, IAutoMovieViewChain } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
 import type { IHumanProbeWallGap } from "./IHumanProbeWallGap";
 import type { IHumanProbeWallSide } from "./IHumanProbeWallSide";
@@ -101,10 +105,7 @@ function nearest(side: IHumanProbeWallSide, point: AutoMovieVector3Tuple): numbe
       Math.max(first, s - h),
       Math.min(last, s + h),
     ];
-    return dot(
-      sub(path(side, s), point),
-      sub(path(side, hi), path(side, lo)),
-    );
+    return dot(sub(path(side, s), point), sub(path(side, hi), path(side, lo)));
   }
   let [lo, hi]: [number, number] = [
     Math.max(first, best - 1),

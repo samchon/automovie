@@ -55,11 +55,6 @@ export const FOOD_BANDS: Readonly<
       FOOD_DRUMSTICK_SHAPE_SOURCE,
       true,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.13,
-      0.13,
-      FOOD_DRUMSTICK_SOURCE,
-    ),
+    mass: AutoMovieArchetypeBand.of("kg", 0.13, 0.13, FOOD_DRUMSTICK_SOURCE),
   },
 };

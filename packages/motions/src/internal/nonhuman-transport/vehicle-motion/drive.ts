@@ -1,5 +1,13 @@
-import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionFrameSample, IAutoMovieMotionPose, IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDrive, IAutoMovieMotionVehicleDriveFailure } from "@automovie/interface";
-import { type IVehicleRide, readVehicleRideRate } from "../vehicleRide";
+import type {
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieMotionVehicleDrive,
+  IAutoMovieMotionVehicleDriveFailure,
+} from "@automovie/interface";
+
+import { readVehicleRideRate, type IVehicleRide } from "../vehicleRide";
 import { prepare } from "./drive-operations/prepare";
 
 /**

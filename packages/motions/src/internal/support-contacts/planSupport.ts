@@ -12,21 +12,24 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type ISupportContactStance } from "./ISupportContactStance";
-import { type ISupportPlanKey } from "./ISupportPlanKey";
+import { prepareSupportAssist } from "../body-kinematics/prepareSupportAssist";
 import { type ISupportStepKey } from "../locomotion/ISupportStepKey";
 import { type ISupportStepped } from "../locomotion/ISupportStepped";
 import { type ISupportTrajectoryStaged } from "../locomotion/ISupportTrajectoryStaged";
-import { type ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
 import { SUPPORT_MISS } from "../locomotion/SUPPORT_MISS";
 import { SUPPORT_SECONDS } from "../locomotion/SUPPORT_SECONDS";
+import { standQuietKey } from "../locomotion/standQuietKey";
+import { supportPlan } from "../locomotion/supportPlan";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactStance } from "./ISupportContactStance";
+import { type ISupportPlanKey } from "./ISupportPlanKey";
+import { type ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
+import type { Point } from "./Point";
 import { type SupportContactForm } from "./SupportContactForm";
 import { type SupportContactPlace } from "./SupportContactPlace";
 import { type SupportFloorLaid } from "./SupportFloorLaid";
 import { type SupportKeySolve } from "./SupportKeySolve";
 import { type SupportStepLocated } from "./SupportStepLocated";
-import { prepareSupportAssist } from "../body-kinematics/prepareSupportAssist";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { prepareSupportContactOnSurface } from "./prepareSupportContactOnSurface";
 import { prepareSupportElevatedHeel } from "./prepareSupportElevatedHeel";
@@ -35,11 +38,8 @@ import { prepareSupportKeySolved } from "./prepareSupportKeySolved";
 import { prepareSupportPreferredPosture } from "./prepareSupportPreferredPosture";
 import { prepareSupportStep } from "./prepareSupportStep";
 import { prepareSupportTrajectoryLevels } from "./prepareSupportTrajectoryLevels";
-import { standQuietKey } from "../locomotion/standQuietKey";
 import { supportContactPlacements } from "./supportContactPlacements";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
-import { supportPlan } from "../locomotion/supportPlan";
-import type { Point } from "./Point";
 
 /**
  * Plan a support sequence.

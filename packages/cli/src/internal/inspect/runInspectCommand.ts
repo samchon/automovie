@@ -1,5 +1,6 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import type * as Render from "@automovie/render";
+
 import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { formatInspectorUrl } from "./formatInspectorUrl";
@@ -27,20 +28,18 @@ export async function runInspectCommand(
 
   // Vite's CommonJS entry warns once per load; the command loads it on purpose.
   process.env.VITE_CJS_IGNORE_WARNING = "true";
-  const page: AutoMovieCliInspectTypes.ServedPage = await serveInspectorPage(
-    {
-      root,
+  const page: AutoMovieCliInspectTypes.ServedPage = await serveInspectorPage({
+    root,
+    module: options.module,
+    vite: loadProductionDependency(root, "vite"),
+    port: options.port,
+    props: data,
+    captureCommand: planInspectCaptureCommand({
+      inspectDirectory,
       module: options.module,
-      vite: loadProductionDependency(root, "vite"),
-      port: options.port,
-      props: data,
-      captureCommand: planInspectCaptureCommand({
-        inspectDirectory,
-        module: options.module,
-        props: options.props,
-      }),
-    },
-  );
+      props: options.props,
+    }),
+  });
   process.stdout.write(
     `inspect ${options.module}: ${formatInspectorUrl(page.url, render.AutoMovieRenderCapture.formatPlanRequest(request))}\nPress Ctrl+C to stop.\n`,
   );

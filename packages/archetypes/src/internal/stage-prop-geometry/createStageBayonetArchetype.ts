@@ -1,11 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { AutoMovieArchetypeStageBayonet } from "../../weapons/AutoMovieArchetypeStageBayonet";
+import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { STAGE_BAYONET_ESTIMATES } from "./STAGE_BAYONET_ESTIMATES";
 import { STAGE_BAYONET_MASS } from "./STAGE_BAYONET_MASS";
 import { refuseStageBayonet } from "./refuseStageBayonet";
@@ -81,7 +82,11 @@ export function createStageBayonetArchetype(
     );
   builder.box(
     "crank",
-    AutoMovieEngineVector3.create(STAGE_BAYONET_ESTIMATES.width / 2, 0.02, STAGE_BAYONET_ESTIMATES.crank),
+    AutoMovieEngineVector3.create(
+      STAGE_BAYONET_ESTIMATES.width / 2,
+      0.02,
+      STAGE_BAYONET_ESTIMATES.crank,
+    ),
     AutoMovieEngineVector3.create(0, -0.01, -STAGE_BAYONET_ESTIMATES.crank / 2),
     {
       color: "#8d9096",
@@ -90,8 +95,16 @@ export function createStageBayonetArchetype(
   builder.convex(
     "blade",
     [
-      AutoMovieEngineVector3.create(-STAGE_BAYONET_ESTIMATES.width / 2, 0, -0.003),
-      AutoMovieEngineVector3.create(STAGE_BAYONET_ESTIMATES.width / 2, 0, -0.003),
+      AutoMovieEngineVector3.create(
+        -STAGE_BAYONET_ESTIMATES.width / 2,
+        0,
+        -0.003,
+      ),
+      AutoMovieEngineVector3.create(
+        STAGE_BAYONET_ESTIMATES.width / 2,
+        0,
+        -0.003,
+      ),
       AutoMovieEngineVector3.create(0, 0, 0.006),
       AutoMovieEngineVector3.create(0, STAGE_BAYONET_ESTIMATES.blade, 0),
     ],

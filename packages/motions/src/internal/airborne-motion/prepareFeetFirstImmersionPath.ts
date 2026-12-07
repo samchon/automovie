@@ -1,5 +1,6 @@
 import { AutoMovieEngineMotionBallistic } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { ZERO } from "../reference-frames/ZERO";
 import { feetFirstImmersionUnreachable } from "./feetFirstImmersionUnreachable";
 import { prepareHumanFlightFeetFirstWaterEntry } from "./prepareHumanFlightFeetFirstWaterEntry";

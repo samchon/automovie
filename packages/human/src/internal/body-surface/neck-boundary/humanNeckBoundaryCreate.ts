@@ -1,5 +1,17 @@
-import { AutoMovieEngineLoftSectionNative, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieHumanHeadNeckCurves, IAutoMovieHumanNeckBoundary, IAutoMovieHumanTrunkConnection, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadNeckCurves,
+  IAutoMovieHumanNeckBoundary,
+  IAutoMovieHumanTrunkConnection,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { HUMAN_TRUNK_NECK_SEAT_STEP } from "../../trunk/trunk-neck-seat/HUMAN_TRUNK_NECK_SEAT_STEP";
 
 /**
@@ -60,10 +72,7 @@ export function humanNeckBoundaryCreate(
     field: { kind: "native", inputs },
   };
   const z0: number = r.value;
-  const z1: number = read(
-    radius,
-    station + HUMAN_TRUNK_NECK_SEAT_STEP,
-  ).value;
+  const z1: number = read(radius, station + HUMAN_TRUNK_NECK_SEAT_STEP).value;
   const z2: number = read(
     radius,
     station + 2 * HUMAN_TRUNK_NECK_SEAT_STEP,

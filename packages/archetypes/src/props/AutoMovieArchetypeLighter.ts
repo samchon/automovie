@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { SmokingPropDrawModel } from "../internal/handheld-accessories/SmokingPropDrawModel";
-
 import { createLighterArchetype } from "../internal/handheld-accessories/createLighterArchetype";
 
 /** Constructs the digital pocket lighter from its recipe. */

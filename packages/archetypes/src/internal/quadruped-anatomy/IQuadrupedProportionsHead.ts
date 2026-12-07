@@ -2,9 +2,8 @@ import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArc
 import type { IQuadrupedJawProfile } from "./IQuadrupedJawProfile";
 import type { IQuadrupedLipProfile } from "./IQuadrupedLipProfile";
 import type { IQuadrupedNostrilsProfile } from "./IQuadrupedNostrilsProfile";
-
-import type { IQuadrupedProportionsPoll } from "./IQuadrupedProportionsPoll";
 import type { IQuadrupedProportionsNose } from "./IQuadrupedProportionsNose";
+import type { IQuadrupedProportionsPoll } from "./IQuadrupedProportionsPoll";
 
 /**
  * The head, fractions of the height at the withers, with its optional

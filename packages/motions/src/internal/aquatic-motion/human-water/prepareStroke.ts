@@ -1,12 +1,21 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWater, IAutoMovieIntegrateMotionTrajectory, IAutoMovieVector3, IAutoMovieResolvedBones } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWater,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { ISegment } from "./ISegment";
-import { prepareSegments } from "./prepareSegments";
-import { STROKE_INTERVALS } from "./STROKE_INTERVALS";
-import type { IStrokeKnot } from "./IStrokeKnot";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ZERO } from "../../reference-frames/ZERO";
+import type { ISegment } from "./ISegment";
+import type { IStrokeKnot } from "./IStrokeKnot";
+import { STROKE_INTERVALS } from "./STROKE_INTERVALS";
+import { prepareSegments } from "./prepareSegments";
 import { prepareStrokeRate } from "./prepareStrokeRate";
 
 /**

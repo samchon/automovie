@@ -1,4 +1,7 @@
-import type { IAutoMovieResult, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 export function solidIntersectionTraceBeyond(
   surface: IAutoMovieSolidSurface,

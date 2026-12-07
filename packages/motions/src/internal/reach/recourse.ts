@@ -1,32 +1,48 @@
-import { AutoMovieEngineVector3, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanTrunk, IAutoMovieMotionHumanReachGoalStage, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanStep } from "@automovie/interface";
-import { humanTracePlace } from "../trace-placement/humanTracePlace";
-import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
-import { prepareHumanTrunkReachLower } from "../trunk-pose/prepareHumanTrunkReachLower";
-import { admitHumanMeasuredReach as admittedReach } from "../reach-placement/admitHumanMeasuredReach";
-import { humanReachTrajectoryLive } from "../reach-placement/humanReachTrajectoryLive";
-import { humanReachTrajectoryPartner } from "../reach-placement/humanReachTrajectoryPartner";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
+import {
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanReachGoalStage,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanTrunk,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
+import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
+import { admitHumanMeasuredReach as admittedReach } from "../reach-placement/admitHumanMeasuredReach";
+import { humanReachTrajectoryLive } from "../reach-placement/humanReachTrajectoryLive";
+import { humanReachTrajectoryPartner } from "../reach-placement/humanReachTrajectoryPartner";
+import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareFixedHumanReachLower } from "../reach-placement/prepareFixedHumanReachLower";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-
-import type { ITrajectory } from "./ITrajectory";
-import type { IGap } from "./IGap";
-import { prepareRising } from "./prepareRising";
-import { prepareTurning } from "./prepareTurning";
+import { humanTracePlace } from "../trace-placement/humanTracePlace";
+import { prepareHumanTrunkReachLower } from "../trunk-pose/prepareHumanTrunkReachLower";
 import type { IClimb } from "./IClimb";
+import type { IGap } from "./IGap";
 import type { IRecruit } from "./IRecruit";
 import type { ITraced } from "./ITraced";
+import type { ITrajectory } from "./ITrajectory";
 import { mm } from "./mm";
 import { pointsOf } from "./pointsOf";
+import { prepareRising } from "./prepareRising";
+import { prepareTurning } from "./prepareTurning";
 import { withParts } from "./withParts";
 
 /**

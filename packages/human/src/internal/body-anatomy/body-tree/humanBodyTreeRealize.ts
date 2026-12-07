@@ -1,5 +1,14 @@
 import { AutoMovieEngineConstruction } from "@automovie/engine";
-import type { IAutoMovieConstructionDiagnostic, IAutoMovieConstructionNode, IAutoMovieConstructionRealization, IAutoMovieHumanBodyTree, IAutoMovieLoftChain, IAutoMovieLoftContract, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieConstructionNode,
+  IAutoMovieConstructionRealization,
+  IAutoMovieHumanBodyTree,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftContract,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../../construction/construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
 
 /**

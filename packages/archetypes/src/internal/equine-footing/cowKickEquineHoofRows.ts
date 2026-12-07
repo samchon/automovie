@@ -1,20 +1,20 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
+import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
-import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
+import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
+import { EQUINE_COW_KICK } from "./EQUINE_COW_KICK";
+import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
+import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
 import { foldedEquineStanceSupport } from "./foldedEquineStanceSupport";
 import { movedEquineStanceSupport } from "./movedEquineStanceSupport";
 import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSupport";
 import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
-
-import { EQUINE_COW_KICK } from "./EQUINE_COW_KICK";
-import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 
 /**
  * A cow-kick of one hind hoof at an insect.

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
 
-import type { IHumanTravelLeafWalkSwing } from "./IHumanTravelLeafWalkSwing";
 import { HUMAN_TRAVEL_LEAF_WALK_PLAN_GAP_SECONDS as GAP_SECONDS } from "./HUMAN_TRAVEL_LEAF_WALK_PLAN_GAP_SECONDS";
+import type { IHumanTravelLeafWalkSwing } from "./IHumanTravelLeafWalkSwing";
 
 /**
  * Both feet's swings in order: each foot's gaps between its contact
@@ -32,7 +32,9 @@ export function humanTravelLeafWalkSwingsOf(plan: IAutoMovieMotionHumanActionPla
     if (held.length > 0 && end < plan.end - GAP_SECONDS)
       all.push({ off: end, on: plan.end });
   }
-  all.sort((a: IHumanTravelLeafWalkSwing, b: IHumanTravelLeafWalkSwing): number => a.off - b.off);
+  all.sort(
+    (a: IHumanTravelLeafWalkSwing, b: IHumanTravelLeafWalkSwing): number => a.off - b.off,
+  );
   const joined: IHumanTravelLeafWalkSwing[] = [];
   for (const swing of all) {
     const last: IHumanTravelLeafWalkSwing | undefined = joined.at(-1);

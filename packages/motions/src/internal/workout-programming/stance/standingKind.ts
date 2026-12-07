@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanWorkoutKind } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanWorkoutKind,
+} from "@automovie/interface";
 
 /**
  * Describe an exercise anchored to its entry stance.

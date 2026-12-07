@@ -7,18 +7,18 @@ import type {
   IAutoMovieSwivelNear,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { prepareHumanColliderMinima } from "../collider-placement/bounds/prepareHumanColliderMinima";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
 import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSupportHeldLegsReader";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import type { Between } from "./prepare-support-held-legs/Between";
 import { LEFT } from "./prepare-support-held-legs/LEFT";
 import { RIGHT } from "./prepare-support-held-legs/RIGHT";
 import type { Seeds } from "./prepare-support-held-legs/Seeds";
 import { near } from "./prepare-support-held-legs/near";
-import type { Between } from "./prepare-support-held-legs/Between";
 import { prepareTurned } from "./prepare-support-held-legs/prepareTurned";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /**
  * A reader of the lowest collider of a support interval's held legs as their

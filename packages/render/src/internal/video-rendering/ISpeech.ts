@@ -1,4 +1,7 @@
-import type { IAutoMovieDialogueMouthTrack, IAutoMovieMixFilmSound } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueMouthTrack,
+  IAutoMovieMixFilmSound,
+} from "@automovie/interface";
 
 /**
  * The admitted lines and the mouth track handed to the subject.

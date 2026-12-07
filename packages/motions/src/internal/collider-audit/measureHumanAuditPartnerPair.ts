@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanAuditPartner } from "@automovie/interface";
 
-import { prepareEnteringReadings } from "./auto-movie-motion-human-audit-tangle-margin/prepareEnteringReadings";
 import type { IHumanAuditPartnerDirection } from "./IHumanAuditPartnerDirection";
 import type { IHumanAuditPartnerPlaced } from "./IHumanAuditPartnerPlaced";
 import type { IHumanAuditPartnerRecord } from "./IHumanAuditPartnerRecord";
+import { prepareEnteringReadings } from "./auto-movie-motion-human-audit-tangle-margin/prepareEnteringReadings";
 import { prepareHumanAuditPartnerRecord } from "./prepareHumanAuditPartnerRecord";
 
 /**

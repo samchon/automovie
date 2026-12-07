@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
 import { flip as humanArmMirrorFlip } from "./flip";
-import { turn as humanArmMirrorTurn } from "./turn";
 import { reflectShapes as humanArmMirrorReflectShapes } from "./reflectShapes";
+import { turn as humanArmMirrorTurn } from "./turn";
 
 /**
  * A collider segment's frame and shapes reflected, whatever carries it (a

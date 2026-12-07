@@ -1,5 +1,11 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
+
 import { prepareHumanPostureBones } from "../reference-frames/prepareHumanPostureBones";
 
 /** The hand's wrist point and rotation on the entry pose. */

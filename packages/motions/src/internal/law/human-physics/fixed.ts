@@ -1,7 +1,7 @@
+import { shift as humanPhysicsShift } from "../human-physics-2/shift";
 import type { IBalanced as IHumanPhysicsBalanced } from "./IBalanced";
 import type { ILaw as IHumanPhysicsLaw } from "./ILaw";
 import type { Shift as HumanPhysicsShift } from "./Shift";
-import { shift as humanPhysicsShift } from "../human-physics-2/shift";
 import { unsupported as humanPhysicsUnsupported } from "./unsupported";
 
 /**

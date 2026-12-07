@@ -1,6 +1,6 @@
-import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
 import type { ISmokingPropDrawKindModels } from "./ISmokingPropDrawKindModels";
 import type { SmokingPropDrawFigures } from "./SmokingPropDrawFigures";
+import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
 
 /**
  * Each kind's models whole, the default first: a lighter's height (length),

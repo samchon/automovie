@@ -7,8 +7,8 @@ import type {
 import type {
   IPhysicalShapeFrame,
 } from "../physical-shape/frame/IPhysicalShapeFrame";
-import { add, subtract } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
+import { add, subtract } from "../vectors/vector3";
 
 /*
  * A round shape's core as world segment ends: a sphere's centre twice, a
@@ -22,13 +22,7 @@ export function prepareAxis(
   if (shape.kind === "sphere") return (at) => [at.centre, at.centre];
   const end: IAutoMovieVector3 = { x: 0, y: shape.halfLength, z: 0 };
   return (at) => {
-    const half: IAutoMovieVector3 = rotateVector(
-      at.rotation,
-      end,
-    );
-    return [
-      subtract(at.centre, half),
-      add(at.centre, half),
-    ];
+    const half: IAutoMovieVector3 = rotateVector(at.rotation, end);
+    return [subtract(at.centre, half), add(at.centre, half)];
   };
 }

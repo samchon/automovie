@@ -1,4 +1,16 @@
-import { AutoMovieRenderMetric, IAutoMovieRenderAnalysisGap, IAutoMovieRenderBudget, IAutoMovieRenderContributor, IAutoMovieRenderFinding, IAutoMovieRenderInventory, IAutoMovieRenderTarget, IAutoMovieSemanticMask, type IAutoMovieEvaluateRenderBudget, type IAutoMovieRenderReport } from "@automovie/interface";
+import {
+  AutoMovieRenderMetric,
+  IAutoMovieRenderAnalysisGap,
+  IAutoMovieRenderBudget,
+  IAutoMovieRenderContributor,
+  IAutoMovieRenderFinding,
+  IAutoMovieRenderInventory,
+  IAutoMovieRenderTarget,
+  IAutoMovieSemanticMask,
+  type IAutoMovieEvaluateRenderBudget,
+  type IAutoMovieRenderReport,
+} from "@automovie/interface";
+
 import { AutoMovieEngineRenderMetrics } from "../../render/AutoMovieEngineRenderMetrics";
 import { AutoMovieEngineRenderReportMaxContributors } from "../../render/AutoMovieEngineRenderReportMaxContributors";
 import { digestRenderText } from "../render-id-encoding/digestRenderText";

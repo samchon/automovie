@@ -1,19 +1,23 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieSceneCollision, IAutoMovieSubjectBox } from "@automovie/interface";
+import type {
+  IAutoMovieSceneCollision,
+  IAutoMovieSubjectBox,
+} from "@automovie/interface";
 import * as THREE from "three";
+
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import { findCollisionWitness } from "./findCollisionWitness";
 import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
-import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
-import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
-import { readCollisionTopology } from "./readCollisionTopology";
 import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
-import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
-import { readCollisionWorldBox } from "./readCollisionWorldBox";
+import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import { TOUCH } from "./TOUCH";
+import { findCollisionWitness } from "./findCollisionWitness";
 import { growCollisionBox } from "./growCollisionBox";
+import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
+import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
+import { readCollisionTopology } from "./readCollisionTopology";
+import { readCollisionWorldBox } from "./readCollisionWorldBox";
 
 /**
  * The pairs of a built rigid assembly's parts that touch in the built pose, by

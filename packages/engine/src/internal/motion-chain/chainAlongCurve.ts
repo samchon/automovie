@@ -1,9 +1,10 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+
 import type { IAutoMovieEngineMotionChainAlong } from "../../motion/IAutoMovieEngineMotionChainAlong";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IChainLinkOffsets as IPrepareChainAlongChainLinkOffsets } from "../chain-wave/prepare-chain-along/IChainLinkOffsets";
 import { prepareChainAlong } from "../chain-wave/prepareChainAlong";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-import type { IChainLinkOffsets as IPrepareChainAlongChainLinkOffsets } from "../chain-wave/prepare-chain-along/IChainLinkOffsets";
 
 /**
  * Place link frames at fixed arc distances behind the head.

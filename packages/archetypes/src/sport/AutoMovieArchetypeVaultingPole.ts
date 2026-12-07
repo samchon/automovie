@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { VAULTING_POLE_BANDS } from "../internal/sport-implements/VAULTING_POLE_BANDS";
 import { VAULTING_POLE_BREAK } from "../internal/sport-implements/VAULTING_POLE_BREAK";
 import { VAULTING_POLE_HAND } from "../internal/sport-implements/VAULTING_POLE_HAND";

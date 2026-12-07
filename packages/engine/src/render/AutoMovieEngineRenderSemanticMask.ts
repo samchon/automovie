@@ -4,6 +4,7 @@ import {
   type IAutoMovieRenderSubject,
   type IAutoMovieSemanticMaskResolution,
 } from "@automovie/interface";
+
 import { assertSemanticMaskCapacity as assertSemanticMaskCapacityInternal } from "../internal/semantic-mask/assertSemanticMaskCapacity";
 import { canonicalSemanticMaskPayload as canonicalSemanticMaskPayloadInternal } from "../internal/semantic-mask/canonicalSemanticMaskPayload";
 import { deriveSemanticMask as deriveSemanticMaskInternal } from "../internal/semantic-mask/deriveSemanticMask";

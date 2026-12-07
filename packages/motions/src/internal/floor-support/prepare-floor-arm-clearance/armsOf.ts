@@ -1,8 +1,9 @@
 import type { IAutoMoviePose } from "@automovie/interface";
-import type { IArms } from "./IArms";
+
 import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
-import type { ArmJointAddress } from "./ArmJointAddress";
 import { ARM_JOINTS } from "./ARM_JOINTS";
+import type { ArmJointAddress } from "./ArmJointAddress";
+import type { IArms } from "./IArms";
 
 /**
  * Both arms' clinical angles as a resolved pose displays them, in one pass over

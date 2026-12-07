@@ -13,25 +13,25 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
+import { prepareEquineSwimPose } from "../internal/equine-body-placement/prepareEquineSwimPose";
+import { EQUINE_FORD_CONSTANTS_STEP } from "../internal/equine-footing/EQUINE_FORD_CONSTANTS_STEP";
+import { EQUINE_FORD_CONSTANTS_SWEEP } from "../internal/equine-footing/EQUINE_FORD_CONSTANTS_SWEEP";
+import { partEquineFordBarReads } from "../internal/equine-footing/partEquineFordBarReads";
+import { shapeEquineFordBarReads } from "../internal/equine-footing/shapeEquineFordBarReads";
+import { topEquineFordBarReads } from "../internal/equine-footing/topEquineFordBarReads";
+import { prepareQuadrupedFootingClearance } from "../internal/quadruped-footing/prepareQuadrupedFootingClearance";
+import { prepareQuadrupedRestFloor } from "../internal/quadruped-footing/prepareQuadrupedRestFloor";
+import type { IQuadrupedWorldPosePose } from "../internal/quadruped-placement/IQuadrupedWorldPosePose";
+import type { IQuadrupedWorldPosePrepared } from "../internal/quadruped-placement/IQuadrupedWorldPosePrepared";
+import { QuadrupedWorldPose } from "../internal/quadruped-placement/QuadrupedWorldPose";
+import { ofQuadrupedCarriage } from "../internal/quadruped-placement/ofQuadrupedCarriage";
+import { prepareBridgeQuadrupedWorldPose } from "../internal/quadruped-placement/prepareBridgeQuadrupedWorldPose";
 import { AutoMovieArchetypeEquineFordPlan } from "./AutoMovieArchetypeEquineFordPlan";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedDatumRide } from "./AutoMovieArchetypeQuadrupedDatumRide";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
-import { partEquineFordBarReads } from "../internal/equine-footing/partEquineFordBarReads";
-import { shapeEquineFordBarReads } from "../internal/equine-footing/shapeEquineFordBarReads";
-import { topEquineFordBarReads } from "../internal/equine-footing/topEquineFordBarReads";
-import { EQUINE_FORD_CONSTANTS_SWEEP } from "../internal/equine-footing/EQUINE_FORD_CONSTANTS_SWEEP";
-import { EQUINE_FORD_CONSTANTS_STEP } from "../internal/equine-footing/EQUINE_FORD_CONSTANTS_STEP";
-import { prepareEquineSwimPose } from "../internal/equine-body-placement/prepareEquineSwimPose";
-import { ofQuadrupedCarriage } from "../internal/quadruped-placement/ofQuadrupedCarriage";
-import { prepareQuadrupedRestFloor } from "../internal/quadruped-footing/prepareQuadrupedRestFloor";
-import { QuadrupedWorldPose } from "../internal/quadruped-placement/QuadrupedWorldPose";
-import type { IQuadrupedWorldPosePrepared } from "../internal/quadruped-placement/IQuadrupedWorldPosePrepared";
-import { prepareBridgeQuadrupedWorldPose } from "../internal/quadruped-placement/prepareBridgeQuadrupedWorldPose";
-import type { IQuadrupedWorldPosePose } from "../internal/quadruped-placement/IQuadrupedWorldPosePose";
-import { prepareQuadrupedFootingClearance } from "../internal/quadruped-footing/prepareQuadrupedFootingClearance";
 
 /** Operations for an equid crossing authored water and banks. */
 export namespace AutoMovieArchetypeEquineFord {

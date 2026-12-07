@@ -1,5 +1,5 @@
-import type { HandToolDrawKind } from "./HandToolDrawKind";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import type { HandToolDrawKind } from "./HandToolDrawKind";
 import type { IHandToolDrawKindModels } from "./IHandToolDrawKindModels";
 
 /** One kind's parameters, offering only the models that kind reads. */

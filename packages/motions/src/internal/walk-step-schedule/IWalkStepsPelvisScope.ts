@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IRunStanceStance } from "../locomotion/IRunStanceStance";
-import { type IWalkStepFootStep } from "./IWalkStepFootStep";
-import type { IWalkPace } from "./IWalkPace";
 import type { IWalkPath } from "../walk-footprints/IWalkPath";
+import type { IWalkPace } from "./IWalkPace";
+import { type IWalkStepFootStep } from "./IWalkStepFootStep";
 
 /** Footfalls, entry state and timing used to schedule both feet and the pelvis. */
 export interface IWalkStepsPelvisScope {

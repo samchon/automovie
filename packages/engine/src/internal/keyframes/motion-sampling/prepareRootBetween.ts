@@ -1,4 +1,8 @@
-import type { IAutoMovieKeyframe, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieKeyframe,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import { prepareLerpTransform } from "./prepareLerpTransform";
 
 /** Prepare the root between two keys by the segment's eased share. */

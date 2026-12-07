@@ -1,11 +1,14 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
+import { admitEquineScrambleArchetype } from "../internal/equine-body-placement/admitEquineScrambleArchetype";
+import type { IQuadrupedRidePoseGoal } from "../internal/quadruped-placement/IQuadrupedRidePoseGoal";
+import { prepareGoalEquineScrambleArchetype } from "../internal/quadruped-placement/prepareGoalEquineScrambleArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { IQuadrupedRidePoseGoal } from "../internal/quadruped-placement/IQuadrupedRidePoseGoal";
-import { admitEquineScrambleArchetype } from "../internal/equine-body-placement/admitEquineScrambleArchetype";
-
-import { prepareGoalEquineScrambleArchetype } from "../internal/quadruped-placement/prepareGoalEquineScrambleArchetype";
 
 /**
  * A horse's scramble up a steep bank on a supported route: on a face too steep
@@ -114,7 +117,16 @@ export namespace AutoMovieArchetypeEquineScramble {
     footing: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
     reach: number,
   ): IWindow {
-    return admitEquineScrambleArchetype(archetype, index, leg, technique, legs, plan, footing, reach);
+    return admitEquineScrambleArchetype(
+      archetype,
+      index,
+      leg,
+      technique,
+      legs,
+      plan,
+      footing,
+      reach,
+    );
   }
 
   /**
@@ -142,6 +154,13 @@ export namespace AutoMovieArchetypeEquineScramble {
     goal: IQuadrupedRidePoseGoal,
     placement: IAutoMovieTransform,
   ) => IQuadrupedRidePoseGoal {
-    return prepareGoalEquineScrambleArchetype(windows, fore, neutral, attachment, footing, fixedFooting);
+    return prepareGoalEquineScrambleArchetype(
+      windows,
+      fore,
+      neutral,
+      attachment,
+      footing,
+      fixedFooting,
+    );
   }
 }

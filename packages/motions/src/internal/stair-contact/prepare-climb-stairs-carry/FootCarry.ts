@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSupportCarry, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The carry of a foot at a second, of a goal's point there.

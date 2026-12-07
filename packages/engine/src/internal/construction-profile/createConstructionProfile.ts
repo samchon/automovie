@@ -109,7 +109,9 @@ export function createConstructionProfile(
     );
   const guideIds: Set<string> = new Set();
   for (const guide of definition.guides) {
-    const record: ICreateConstructionProfilePiece | undefined = byPiece.get(guide.piece);
+    const record: ICreateConstructionProfilePiece | undefined = byPiece.get(
+      guide.piece,
+    );
     if (
       !guide.id ||
       guideIds.has(guide.id) ||
@@ -156,23 +158,27 @@ export function createConstructionProfile(
     byRegion.set(region.id, region);
   }
   const surfaces: Map<string, IAutoMovieSolidSurface> = new Map(
-    records.map((record: ICreateConstructionProfilePiece): [string, IAutoMovieSolidSurface] => [
-      record.piece.id,
-      record.surface,
-    ]),
+    records.map(
+      (record: ICreateConstructionProfilePiece): [string, IAutoMovieSolidSurface] => [
+        record.piece.id,
+        record.surface,
+      ],
+    ),
   );
   const originals: Map<string, IAutoMovieSolidSurface> = new Map(
-    records.map((record: ICreateConstructionProfilePiece): [string, IAutoMovieSolidSurface] => [
-      record.piece.id,
-      constructionProfileSurface(
-        source,
-        definition.name,
-        record.loop,
-        record.piece,
-        record.curve,
-        record.curve.domain,
-      ),
-    ]),
+    records.map(
+      (record: ICreateConstructionProfilePiece): [string, IAutoMovieSolidSurface] => [
+        record.piece.id,
+        constructionProfileSurface(
+          source,
+          definition.name,
+          record.loop,
+          record.piece,
+          record.curve,
+          record.curve.domain,
+        ),
+      ],
+    ),
   );
   const atlas: IAutoMovieSolidAtlas = {
     name: definition.name,

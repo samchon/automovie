@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { createInspectionDotsImplementation } from "./createInspectionDotsImplementation";
+
 import type { AutoMovieRenderInspectionOverlay } from "../../scene/AutoMovieRenderInspectionOverlay";
+import { createInspectionDotsImplementation } from "./createInspectionDotsImplementation";
 
 /**
  * Create one screen-sized, unlit point per xyz vertex with its matching

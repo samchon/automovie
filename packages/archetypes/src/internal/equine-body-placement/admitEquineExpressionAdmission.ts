@@ -1,8 +1,7 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
-
-import type { EquineExpressionAdmissionHeld } from "./EquineExpressionAdmissionHeld";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { EquineExpressionAdmissionChannel } from "./EquineExpressionAdmissionChannel";
+import type { EquineExpressionAdmissionHeld } from "./EquineExpressionAdmissionHeld";
 
 /**
  * Admit the cues: ordered windows, one cue at a time per channel, and

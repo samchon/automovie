@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanHeadNoseBase, IAutoMovieHumanHeadPrior } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadNoseBase,
+  IAutoMovieHumanHeadPrior,
+} from "@automovie/interface";
 
 import { humanHeadNoseBaseFilleted } from "./humanHeadNoseBaseFilleted";
 import { humanHeadNoseBaseLine } from "./humanHeadNoseBaseLine";

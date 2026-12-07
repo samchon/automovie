@@ -1,7 +1,7 @@
 import {
-  type IMotionKeyFraction,
   scaleMotionKeyFraction,
   subtractMotionKeyFractions,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 
 /** Reflect a neighboring slope through an edge slope: `2 edge - next`. */

@@ -1,8 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedTrack, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { FlightIncomingPoint } from "./FlightIncomingPoint";
-import { flightIncomingUnsupported } from "./flightIncomingUnsupported";
 import type { IFlightIncoming } from "./IFlightIncoming";
+import { flightIncomingUnsupported } from "./flightIncomingUnsupported";
 
 /** Resolve a displayed splice from the tracks active on its incoming side. */
 export function prepareHumanFlightIncoming(

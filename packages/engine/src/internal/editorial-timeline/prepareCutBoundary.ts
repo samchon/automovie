@@ -4,9 +4,9 @@ import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSam
 import { prepareMirrorClipTime } from "../keyframes/normalizeClipTime/prepareMirrorClipTime";
 import { channelKey } from "../scene-graph/resolve/channelKey";
 import type { CutBoundary } from "./CutBoundary";
-import { cutBoundaryFault } from "./cutBoundaryFault";
-import type { ICutBoundaryFault } from "./ICutBoundaryFault";
 import type { CutBoundaryReader } from "./CutBoundaryReader";
+import type { ICutBoundaryFault } from "./ICutBoundaryFault";
+import { cutBoundaryFault } from "./cutBoundaryFault";
 import { stepsAt } from "./stepsAt";
 
 /**

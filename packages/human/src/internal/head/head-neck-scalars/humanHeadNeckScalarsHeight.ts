@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanHeadNeckCurves, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadNeckCurves,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Four C2 height spans through the public named heights in their actual

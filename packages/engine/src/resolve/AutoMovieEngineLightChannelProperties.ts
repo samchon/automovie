@@ -2,6 +2,7 @@ import type {
   AutoMovieLightProperty,
   IAutoMovieLightChannelProperty,
 } from "@automovie/interface";
+
 import { animatedLightProperties } from "../internal/animation-channels/animatedLightProperties";
 
 /**

@@ -1,4 +1,8 @@
-import type { IAutoMovieOpeningArc, IAutoMovieOpeningProfile, IAutoMoviePlanarPoint } from "@automovie/interface";
+import type {
+  IAutoMovieOpeningArc,
+  IAutoMovieOpeningProfile,
+  IAutoMoviePlanarPoint,
+} from "@automovie/interface";
 
 import { DRAWING_ARC_STEP } from "./DRAWING_ARC_STEP";
 import { openingArc } from "./openingArc";

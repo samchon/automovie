@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
+
 import { prepareReadHumanGrips } from "../../human-contact-windows/prepareReadHumanGrips";
-import type { IClock as IPlaceHumanSimulationCollidersClock } from "../place-human-simulation-colliders/IClock";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IClock as IPlaceHumanSimulationCollidersClock } from "../place-human-simulation-colliders/IClock";
 
 /**
  * Whether a simulated performer grips or wears the prop at some instant of the

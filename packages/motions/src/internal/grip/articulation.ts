@@ -1,9 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanOperateDrive, IAutoMovieAffordance } from "@automovie/interface";
-import { preparePart as operateDrivePreparePart } from "../object-affordances/operation/operate-drive/preparePart";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
+import { preparePart as operateDrivePreparePart } from "../object-affordances/operation/operate-drive/preparePart";
 import type { IDriven } from "./IDriven";
-import { readProp } from "./readProp";
 import { mechanismOf } from "./mechanismOf";
+import { readProp } from "./readProp";
 
 /**
  * The articulation a drive's target rides, when it is a site of a prop that

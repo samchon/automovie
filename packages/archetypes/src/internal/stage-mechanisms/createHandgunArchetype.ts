@@ -1,22 +1,23 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { flintlockHandgunActions } from "./flintlockHandgunActions";
-import { gripHandgunActions } from "./gripHandgunActions";
-import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
-import { radiusHandgunActions } from "./radiusHandgunActions";
-import { revolverHandgunActions } from "./revolverHandgunActions";
-import { triggerHandgunActions } from "./triggerHandgunActions";
+import { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
 import { HANDGUN_BANDS } from "../firearm-geometry/HANDGUN_BANDS";
 import { HANDGUN_MODELS } from "../firearm-geometry/HANDGUN_MODELS";
+import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 import { HANDGUN_AMMUNITION } from "./HANDGUN_AMMUNITION";
 import { HANDGUN_NAMES } from "./HANDGUN_NAMES";
 import { HANDGUN_RACK } from "./HANDGUN_RACK";
 import { HANDGUN_SIGHTS } from "./HANDGUN_SIGHTS";
 import { HANDGUN_UNITS } from "./HANDGUN_UNITS";
-import { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
+import { flintlockHandgunActions } from "./flintlockHandgunActions";
+import { gripHandgunActions } from "./gripHandgunActions";
+import { radiusHandgunActions } from "./radiusHandgunActions";
+import { revolverHandgunActions } from "./revolverHandgunActions";
+import { triggerHandgunActions } from "./triggerHandgunActions";
 
 /**
  * A handgun as a film prop: a self-loading pistol, a slide over a frame with a
@@ -86,7 +87,11 @@ export function createHandgunArchetype(
   const steel: string = "#2c2f33";
   builder.box(
     "grip",
-    AutoMovieEngineVector3.create(HANDGUN_ACTIONS_ESTIMATES.grip, under, d.gripDepth!),
+    AutoMovieEngineVector3.create(
+      HANDGUN_ACTIONS_ESTIMATES.grip,
+      under,
+      d.gripDepth!,
+    ),
     AutoMovieEngineVector3.create(0, under / 2, d.gripDepth! / 2),
     { color: steel, density: HANDGUN_ACTIONS_ESTIMATES.density },
   );

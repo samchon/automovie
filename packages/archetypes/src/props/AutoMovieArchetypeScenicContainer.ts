@@ -1,15 +1,15 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { CREATE_SCENIC_CONTAINER_BANDS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_BANDS";
+import { CREATE_SCENIC_CONTAINER_KINDS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_KINDS";
+import { CREATE_SCENIC_CONTAINER_PRODUCERS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_PRODUCERS";
+import { CREATE_SCENIC_CONTAINER_UNITS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_UNITS";
+import { createScenicContainer } from "../internal/container-geometry/createScenicContainer";
 import type { AutoMovieArchetypeCargoPod } from "./AutoMovieArchetypeCargoPod";
 import type { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
 import type { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
 import type { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
-import { createScenicContainer } from "../internal/container-geometry/createScenicContainer";
-import { CREATE_SCENIC_CONTAINER_PRODUCERS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_PRODUCERS";
-import { CREATE_SCENIC_CONTAINER_KINDS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_KINDS";
-import { CREATE_SCENIC_CONTAINER_UNITS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_UNITS";
-import { CREATE_SCENIC_CONTAINER_BANDS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_BANDS";
 
 /**
  * Replays the saved scenic container shapes and their supported placement

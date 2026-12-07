@@ -11,9 +11,13 @@ export function readStaggerStandingFeet(
   t: number,
 ): Record<AutoMovieHumanSide, IStaggerDorsalPlant> {
   const left: number | undefined = schedule.left.landed(t);
-  const leftFoot: IStaggerDorsalPlant = left === undefined ? initial.left : landings[left]!;
+  const leftFoot: IStaggerDorsalPlant = left === undefined
+    ? initial.left
+    : landings[left]!;
   const leftPlant: IStaggerDorsalPlant = { ...leftFoot };
   const right: number | undefined = schedule.right.landed(t);
-  const rightFoot: IStaggerDorsalPlant = right === undefined ? initial.right : landings[right]!;
+  const rightFoot: IStaggerDorsalPlant = right === undefined
+    ? initial.right
+    : landings[right]!;
   return { left: leftPlant, right: { ...rightFoot } };
 }

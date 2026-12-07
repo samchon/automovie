@@ -13,26 +13,26 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanArticulatedFootHeight } from "../foot-support/prepareHumanArticulatedFootHeight";
 import { prepareHumanFootHeight } from "../foot-support/prepareHumanFootHeight";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { WALK_FOOT_CLEARANCE } from "../walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import type { IPrepareWalkReachSwingReached } from "./IPrepareWalkReachSwingReached";
+import type { IWalkReachSwingBounds } from "./IWalkReachSwingBounds";
+import type { IWalkReachSwingFoot } from "./IWalkReachSwingFoot";
 import type { IWalkSwingPelvis } from "./IWalkSwingPelvis";
 import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
-import { WALK_FOOT_CLEARANCE } from "../walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { prepareWalkLegAnkleRange } from "./prepareWalkLegAnkleRange";
 import { prepareWalkLegBehind } from "./prepareWalkLegBehind";
 import { prepareWalkReachSwingSaturate } from "./prepareWalkReachSwingSaturate";
-import type { IWalkReachSwingBounds } from "./IWalkReachSwingBounds";
-import type { IWalkReachSwingFoot } from "./IWalkReachSwingFoot";
 import { raiseWalkReachSwingFoot } from "./raiseWalkReachSwingFoot";
 import { searchWalkReachSwingLift } from "./searchWalkReachSwingLift";
 

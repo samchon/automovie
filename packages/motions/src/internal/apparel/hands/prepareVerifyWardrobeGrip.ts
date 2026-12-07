@@ -6,8 +6,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 import { createWardrobeRefusal } from "./createWardrobeRefusal";
+import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 
 /**
  * Prepare the proof that the posed hand reached its geometric goal before

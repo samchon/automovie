@@ -37,28 +37,16 @@ import {
 } from "@automovie/interface";
 
 import { bindPreviousActorSynthesis } from "../internal/actor-synthesis/bindPreviousActorSynthesis";
-import { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
-import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
 import { positionalTargetFault } from "../internal/actor-synthesis/positionalTargetFault";
-import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
-import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { admitShotEditorialMarkers } from "../internal/validation-shared/admitShotEditorialMarkers";
+import type { ICameraCompilation } from "../internal/camera-moves/ICameraCompilation";
+import { compilePerformShotCameras } from "../internal/camera-moves/compilePerformShotCameras";
+import { readTargetPoint } from "../internal/film-shared/readTargetPoint";
 import { appendLightMotionsArtifact } from "../internal/shot-artifacts/appendLightMotionsArtifact";
 import { appendPolygonBodyCuesArtifact } from "../internal/shot-artifacts/appendPolygonBodyCuesArtifact";
-import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
-import { AutoMovieEngineCoupling } from "./AutoMovieEngineCoupling";
-import { AutoMovieEngineFlame } from "./AutoMovieEngineFlame";
-import { AutoMovieEngineGate } from "./AutoMovieEngineGate";
-import { AutoMovieEnginePerformance } from "./AutoMovieEnginePerformance";
 import { EVENT_KIND_ORDER } from "../internal/shot-compilation/EVENT_KIND_ORDER";
-import type { ICameraCompilation } from "../internal/camera-moves/ICameraCompilation";
 import type { ILaunchOutcome } from "../internal/shot-compilation/ILaunchOutcome";
-import { admitPerformShotSurfaces } from "../internal/shot-practicals/admitPerformShotSurfaces";
-import { compilePerformShotCameras } from "../internal/camera-moves/compilePerformShotCameras";
+import type { IShotSynthesisTable } from "../internal/shot-compilation/IShotSynthesisTable";
 import { compilePerformShotLaunches } from "../internal/shot-compilation/compilePerformShotLaunches";
-import { compilePerformShotPracticalLights } from "../internal/shot-practicals/compilePerformShotPracticalLights";
 import { copyPolygonBodyCue } from "../internal/shot-compilation/copyPolygonBodyCue";
 import { gatePerformShotActions } from "../internal/shot-compilation/gatePerformShotActions";
 import { gatePerformShotBlocking } from "../internal/shot-compilation/gatePerformShotBlocking";
@@ -67,14 +55,26 @@ import { gatePerformShotCompiledMotions } from "../internal/shot-compilation/gat
 import { gatePerformShotFrameOverlaps } from "../internal/shot-compilation/gatePerformShotFrameOverlaps";
 import { gatePerformShotRegionOverlaps } from "../internal/shot-compilation/gatePerformShotRegionOverlaps";
 import { gatePerformShotScript } from "../internal/shot-compilation/gatePerformShotScript";
-import type { IShotSynthesisTable } from "../internal/shot-compilation/IShotSynthesisTable";
 import { performShotFootfalls } from "../internal/shot-compilation/performShotFootfalls";
 import { plantPerformShotStanceFeet } from "../internal/shot-compilation/plantPerformShotStanceFeet";
 import { prepareShotSynthesis } from "../internal/shot-compilation/prepareShotSynthesis";
 import { readShotSynthesis } from "../internal/shot-compilation/readShotSynthesis";
-import { readTargetPoint } from "../internal/film-shared/readTargetPoint";
 import { scenePlacements } from "../internal/shot-compilation/scenePlacements";
 import { validateTargetIds } from "../internal/shot-compilation/validateTargetIds";
+import { admitPerformShotSurfaces } from "../internal/shot-practicals/admitPerformShotSurfaces";
+import { compilePerformShotPracticalLights } from "../internal/shot-practicals/compilePerformShotPracticalLights";
+import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
+import { admitShotEditorialMarkers } from "../internal/validation-shared/admitShotEditorialMarkers";
+import { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
+import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
+import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
+import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineCoupling } from "./AutoMovieEngineCoupling";
+import { AutoMovieEngineFlame } from "./AutoMovieEngineFlame";
+import { AutoMovieEngineGate } from "./AutoMovieEngineGate";
+import { AutoMovieEnginePerformance } from "./AutoMovieEnginePerformance";
 
 /** Define and perform a shot and resolve its targets. */
 export namespace AutoMovieEngineShot {

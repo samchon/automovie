@@ -1,5 +1,9 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanAuditStaticBearing } from "./IHumanAuditStaticBearing";
 
 /** Read the bearing region in its support frame. */

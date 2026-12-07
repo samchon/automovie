@@ -1,12 +1,15 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { centreQuadrupedHoofTrack } from "./centreQuadrupedHoofTrack";
-import { releaseQuadrupedSwingChord } from "./releaseQuadrupedSwingChord";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IQuadrupedHoofTrackStance } from "./IQuadrupedHoofTrackStance";
 import type { QuadrupedHoofTrackAnchor } from "./QuadrupedHoofTrackAnchor";
+import { centreQuadrupedHoofTrack } from "./centreQuadrupedHoofTrack";
 import { footprintQuadrupedHoofTrack } from "./footprintQuadrupedHoofTrack";
+import { releaseQuadrupedSwingChord } from "./releaseQuadrupedSwingChord";
 
 /** Prepare the committed stance's foothold, including any authored surface. */
 export function prepareAnchorQuadrupedHoofTrack(
@@ -25,7 +28,9 @@ export function prepareAnchorQuadrupedHoofTrack(
       travel: stance.travel,
     };
   const landed: IAutoMovieTransform = stance.landed.placement;
-  const foot: IAutoMovieVector3 = clear(footprintQuadrupedHoofTrack(rest, stance, under));
+  const foot: IAutoMovieVector3 = clear(
+    footprintQuadrupedHoofTrack(rest, stance, under),
+  );
   let ground: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined;
   try {
     ground = footing?.landing(foot, landed.rotation);

@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
+import { motionKickTarget } from "../motionKickTarget";
 import type { MotionHumanSweepChain } from "../motions/MotionHumanSweepChain";
 import { motionHumanLawSweep } from "../motions/motionHumanLawSweep";
-import { motionKickTarget } from "../motionKickTarget";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 

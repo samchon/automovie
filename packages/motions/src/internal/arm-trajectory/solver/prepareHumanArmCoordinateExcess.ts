@@ -1,7 +1,6 @@
-
-import type { IHumanArmViolation } from "./IHumanArmViolation";
-import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
+import type { IHumanArmViolation } from "./IHumanArmViolation";
 
 /**
  * The coordinate terms of the reading, in its order: each free coordinate's

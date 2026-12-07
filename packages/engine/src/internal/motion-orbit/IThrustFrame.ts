@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameSample, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The attitude channels of an orthonormal frame. */
 export interface IThrustFrame {

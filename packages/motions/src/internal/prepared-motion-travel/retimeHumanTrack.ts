@@ -1,12 +1,15 @@
-import type { IAutoMovieMotionHumanFollow, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFollow,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
 
 import type { IHumanRetiming } from "../action-admission/IHumanRetiming";
 import { retimeHumanCurve } from "./retimeHumanCurve";
 import { retimeHumanFits } from "./retimeHumanFits";
 import { retimeHumanSpan } from "./retimeHumanSpan";
 import { retimeHumanTrackBase } from "./retimeHumanTrackBase";
-import { retimeHumanTrackReads as retimeReads } from "./retimeHumanTrackReads";
 import { retimeHumanTrackPlaced as retimePlaced } from "./retimeHumanTrackPlaced";
+import { retimeHumanTrackReads as retimeReads } from "./retimeHumanTrackReads";
 import { retimeHumanTrackStop as retimeStop } from "./retimeHumanTrackStop";
 
 /**

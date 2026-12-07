@@ -1,10 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSit, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanSit,
+} from "@automovie/interface";
+
+import type { IPaced as IPreparePaceHumanMotionPaced } from "../action-placement/prepare-pace-human-motion/IPaced";
+import { preparePaceHumanMotion } from "../action-placement/preparePaceHumanMotion";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { preparePaceHumanMotion } from "../action-placement/preparePaceHumanMotion";
 import { prepare as humanSeatingPrepare } from "../locomotion/human-seating/prepare";
-import type { IPaced as IPreparePaceHumanMotionPaced } from "../action-placement/prepare-pace-human-motion/IPaced";
 
 /**
  * Prepare the seat transition and its contact clock for the entered body.

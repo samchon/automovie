@@ -2,22 +2,23 @@ import type {
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieRandom,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanWeaponDefenceClassify } from "./humanWeaponDefenceClassify";
-import {
-  humanWeaponDefenceReactions,
-} from "./human-weapon-defence-decide/humanWeaponDefenceReactions";
-import {
-  humanWeaponDefenceReaction,
-} from "./human-weapon-defence-decide/humanWeaponDefenceReaction";
 import {
   humanWeaponDefenceAnticipation,
 } from "./human-weapon-defence-decide/humanWeaponDefenceAnticipation";
 import {
   humanWeaponDefenceBand,
 } from "./human-weapon-defence-decide/humanWeaponDefenceBand";
+import {
+  humanWeaponDefenceReaction,
+} from "./human-weapon-defence-decide/humanWeaponDefenceReaction";
+import {
+  humanWeaponDefenceReactions,
+} from "./human-weapon-defence-decide/humanWeaponDefenceReactions";
+import { humanWeaponDefenceClassify } from "./humanWeaponDefenceClassify";
 
 /**
  * Decide a defence: drawn from the defender's skill, or forced into a band.

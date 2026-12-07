@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { SitPosture } from "./SitPosture";
 
 export interface IPreparedSitLowering {

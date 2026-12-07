@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ZERO } from "../../reference-frames/ZERO";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { ZERO } from "../../reference-frames/ZERO";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
@@ -132,7 +132,9 @@ export function prepareKeyedHumanArmTransports(
     const keys: IKey[][] = [];
     for (const run of open) {
       const ends: IKey[] = [];
-      for (const k of run.to + 1 < c.n ? [run.from - 1, run.to + 1] : [run.from - 1]) {
+      for (const k of run.to + 1 < c.n
+        ? [run.from - 1, run.to + 1]
+        : [run.from - 1]) {
         const shifts: (IShift | undefined)[] = x.map(
           (_: number[][], a: number): IShift | undefined =>
             shift(a, k, laid[a]![k]!, base[a]![k]!),
@@ -267,7 +269,9 @@ export function prepareKeyedHumanArmTransports(
         // The key frame holds its clear pose exactly; the frames about it are
         // laid again between their keys.
         for (let a: number = 0; a < x.length; ++a) x[a]![m] = clears[a]!;
-        const after: number = list.findIndex((key: IKey): boolean => key.at > m);
+        const after: number = list.findIndex(
+          (key: IKey): boolean => key.at > m,
+        );
         if (after === -1) list.push({ at: m, shifts });
         else list.splice(after, 0, { at: m, shifts });
         added = true;

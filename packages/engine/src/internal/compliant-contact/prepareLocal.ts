@@ -16,13 +16,8 @@ import { subtract } from "../vectors/vector3";
 export function prepareLocal(
   pose: IAutoMovieRigidTransform,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-  const inverse: IAutoMovieQuaternion = inverseQuaternion(
-    pose.rotation,
-  );
+  const inverse: IAutoMovieQuaternion = inverseQuaternion(pose.rotation);
   const { position } = pose;
   return (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    rotateVector(
-      inverse,
-      subtract(point, position),
-    );
+    rotateVector(inverse, subtract(point, position));
 }

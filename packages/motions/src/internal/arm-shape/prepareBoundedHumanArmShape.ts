@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
+
 import { prepareHumanShapeFramingSphere } from "../pose-clearance/prepareHumanShapeFramingSphere";
 import type { ReadBoundedHumanArmShape } from "./ReadBoundedHumanArmShape";
 

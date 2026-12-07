@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanShapeFramingFramed } from "../../pose-clearance/IHumanShapeFramingFramed";
+import { prepareHumanShapeFramingBeyond } from "../../pose-clearance/prepareHumanShapeFramingBeyond";
 import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
-import type { IHumanShapeFramingFramed } from "../../pose-clearance/IHumanShapeFramingFramed";
 import { prepareHumanArmOvershootRoom } from "./prepareHumanArmOvershootRoom";
-import { prepareHumanShapeFramingBeyond } from "../../pose-clearance/prepareHumanShapeFramingBeyond";
 
 /**
  * How far a forearm lies inside the room it needs, as degrees of upper arm

@@ -14,13 +14,13 @@ import type { IndexedClothFeature } from "./IndexedClothFeature";
 import type { IndexedClothMoment } from "./IndexedClothMoment";
 import type { IndexedClothStencil } from "./IndexedClothStencil";
 import type { IndexedClothSweptQuery } from "./IndexedClothSweptQuery";
+import type { ProjectIndexedClothContact } from "./ProjectIndexedClothContact";
+import type { RefitIndexedClothSweptTree } from "./RefitIndexedClothSweptTree";
 import { indexedClothCoincidentNormal } from "./indexedClothCoincidentNormal";
 import { indexedClothEdgeWeights } from "./indexedClothEdgeWeights";
 import { indexedClothFaceWeights } from "./indexedClothFaceWeights";
 import { prepareIndexedClothSweptTree } from "./prepareIndexedClothSweptTree";
-import type { ProjectIndexedClothContact } from "./ProjectIndexedClothContact";
 import { readIndexedClothPoint } from "./readIndexedClothPoint";
-import type { RefitIndexedClothSweptTree } from "./RefitIndexedClothSweptTree";
 import { weightIndexedClothStencil } from "./weightIndexedClothStencil";
 
 /**
@@ -81,8 +81,13 @@ export function prepareIndexedClothSelfContact({
         const c: Vector = addScaledVector3(start[2]!, delta[2]!, time);
         const d: Vector = addScaledVector3(start[3]!, delta[3]!, time);
         const weights: IndexedClothStencil =
-          split === 1 ? indexedClothFaceWeights(a, b, c, d) : indexedClothEdgeWeights(a, b, c, d);
-        const separation: Vector = weightIndexedClothStencil([a, b, c, d], weights);
+          split === 1
+            ? indexedClothFaceWeights(a, b, c, d)
+            : indexedClothEdgeWeights(a, b, c, d);
+        const separation: Vector = weightIndexedClothStencil(
+          [a, b, c, d],
+          weights,
+        );
         const distance: number = lengthVector3(separation);
         const relative: Vector = weightIndexedClothStencil(delta, weights);
         const normal: Vector =

@@ -1,4 +1,5 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
+
 import { AutoMovieEngineHarmonicCurve } from "../../../geometry/AutoMovieEngineHarmonicCurve";
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
 

@@ -1,4 +1,10 @@
-import type { IAutoMovieHumanBindBone, IAutoMovieHumanBonePlacement, IAutoMovieHumanCanonicalBody, IAutoMovieHumanSkeleton, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBindBone,
+  IAutoMovieHumanBonePlacement,
+  IAutoMovieHumanCanonicalBody,
+  IAutoMovieHumanSkeleton,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 import { humanCanonicalBodyPrepareDisplay } from "./humanCanonicalBodyPrepareDisplay";
 

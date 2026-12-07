@@ -24,11 +24,7 @@ export function measureHumanAuditJointRange(
     overshoot: { value: 0, time: 0, where: "none" },
     share: 0,
   };
-  const times: number[] = readHumanAuditSampleTimes(
-    0,
-    motion.end,
-    rate,
-  );
+  const times: number[] = readHumanAuditSampleTimes(0, motion.end, rate);
   // Each bone's scan, by the bone's place in the rig, prepared once on its
   // constraint.
   const scans: readonly (

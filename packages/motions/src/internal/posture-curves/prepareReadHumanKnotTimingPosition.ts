@@ -14,10 +14,16 @@ export function prepareReadHumanKnotTimingPosition(
   timed: IHumanKnotTimingTimed,
 ): (t: number) => number[] {
   const { stations } = timed;
-  const along: ReturnType<typeof prepareAlongHumanKnotTiming> = prepareAlongHumanKnotTiming(timed);
-  const at: (x: number) => number = prepareHumanLastAtOrBelow(stations, timed.segments.length - 1);
-  const segments: ReturnType<typeof prepareHumanQuinticSegmentPosition>[] = timed.segments.map((segment: IHumanKnotTimingTimed["segments"][number]) =>
-    prepareHumanQuinticSegmentPosition(segment),
+  const along: ReturnType<typeof prepareAlongHumanKnotTiming> = prepareAlongHumanKnotTiming(
+    timed,
+  );
+  const at: (x: number) => number = prepareHumanLastAtOrBelow(
+    stations,
+    timed.segments.length - 1,
+  );
+  const segments: ReturnType<typeof prepareHumanQuinticSegmentPosition>[] = timed.segments.map(
+    (segment: IHumanKnotTimingTimed["segments"][number]) =>
+      prepareHumanQuinticSegmentPosition(segment),
   );
   return (t: number): number[] => {
     const s: number = along(t)[0];

@@ -1,10 +1,19 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandDigit, IAutoMovieHumanHandDigitLaw, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanHandDigit,
+  IAutoMovieHumanHandDigitLaw,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
+
 import { HUMAN_HAND_VECTOR_TWO_PI } from "../../hand/hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
 import { humanHandDigitLawDigitAxes } from "./humanHandDigitLawDigitAxes";
 import { humanHandDigitLawLinePoint } from "./humanHandDigitLawLinePoint";
 import { humanHandDigitLawLineTangent } from "./humanHandDigitLawLineTangent";
-
 
 /**
  * A digit's law from its anchors and its root.
@@ -119,7 +128,10 @@ export function humanHandDigitLawDigit(
     halfDepth,
   }));
   tube.cap = cap;
-  const tip: AutoMovieVector3Tuple = humanHandDigitLawLineTangent(tube, cap - 0.05);
+  const tip: AutoMovieVector3Tuple = humanHandDigitLawLineTangent(
+    tube,
+    cap - 0.05,
+  );
   const reach: number = AutoMovieEngineSolidVector.norm(
     AutoMovieEngineSolidVector.sub(apex, humanHandDigitLawLinePoint(tube, cap)),
   );
@@ -132,7 +144,9 @@ export function humanHandDigitLawDigit(
 
   // The section turns the way its parent's ring runs round it, so a ring's
   // phase keeps the sense of the rings it joins.
-  const [b, c] = humanHandDigitLawDigitAxes(humanHandDigitLawLineTangent(tube, 0.1));
+  const [b, c] = humanHandDigitLawDigitAxes(
+    humanHandDigitLawLineTangent(tube, 0.1),
+  );
   const plain: [number, number][] = root.map(
     (p: AutoMovieVector3Tuple): [number, number] => {
       const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
@@ -153,9 +167,7 @@ export function humanHandDigitLawDigit(
     0,
   );
   const turn: number =
-    area >= 0
-      ? HUMAN_HAND_VECTOR_TWO_PI
-      : -HUMAN_HAND_VECTOR_TWO_PI;
+    area >= 0 ? HUMAN_HAND_VECTOR_TWO_PI : -HUMAN_HAND_VECTOR_TWO_PI;
   tube.angles = Array.from(
     { length: n },
     (_: unknown, m: number): number => (turn * m) / n,

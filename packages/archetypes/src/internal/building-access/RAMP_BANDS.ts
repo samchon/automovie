@@ -27,5 +27,11 @@ export const RAMP_BANDS: Readonly<Record<AutoMovieArchetypeRamp.Dimension, IAuto
     `${RAMP_ADA} 405.5, clear width at least 36 in (915 mm); the upper end is an estimate`,
     true,
   ),
-  mass: AutoMovieArchetypeBand.of("kg", 200, 600, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+  mass: AutoMovieArchetypeBand.of(
+    "kg",
+    200,
+    600,
+    AutoMovieArchetypeBand.TYPICAL_MASS,
+    true,
+  ),
 };

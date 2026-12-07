@@ -4,8 +4,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { hipPhysicalStanceHipReach } from "../internal/physical-stance/hipPhysicalStanceHipReach";
+
 import { PHYSICAL_STANCE_HIP_RANGE } from "../internal/physical-stance/PHYSICAL_STANCE_HIP_RANGE";
+import { hipPhysicalStanceHipReach } from "../internal/physical-stance/hipPhysicalStanceHipReach";
 import { preparePhysicalStanceHip } from "../internal/physical-stance/preparePhysicalStanceHip";
 import { preparePhysicalStanceHipExceeds } from "../internal/physical-stance/preparePhysicalStanceHipExceeds";
 import { preparePhysicalStanceHipInertia } from "../internal/physical-stance/preparePhysicalStanceHipInertia";

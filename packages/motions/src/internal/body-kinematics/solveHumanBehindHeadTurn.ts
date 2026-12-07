@@ -16,17 +16,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
-import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { prepareHandReach } from "./prepareHandReach";
 import { prepareHumanCollidersCast } from "../collider-distance/prepareHumanCollidersCast";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "../head-placement/HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { IHumanBehindHeadRay } from "../head-placement/IHumanBehindHeadRay";
 import { prepareFingersHumanBehindHead } from "../head-placement/prepareFingersHumanBehindHead";
 import { prepareRayHumanBehindHead } from "../head-placement/prepareRayHumanBehindHead";
-import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
+import { prepareHandReach } from "./prepareHandReach";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /**
  * The turn about the head's vertical, from straight behind toward a side, at

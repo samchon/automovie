@@ -7,8 +7,5 @@ export function crossBasisColumn(
   columns: readonly (IAutoMovieVector3 | null)[],
   axis: number,
 ): IAutoMovieVector3 {
-  return cross(
-    columns[(axis + 1) % 3]!,
-    columns[(axis + 2) % 3]!,
-  );
+  return cross(columns[(axis + 1) % 3]!, columns[(axis + 2) % 3]!);
 }

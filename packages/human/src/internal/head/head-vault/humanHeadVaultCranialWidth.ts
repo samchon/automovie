@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanHeadLandmarks, IAutoMovieHumanHeadLayout } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadLandmarks,
+  IAutoMovieHumanHeadLayout,
+} from "@automovie/interface";
+
 import { humanHeadMathCrownShare } from "../head-math/humanHeadMathCrownShare";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 

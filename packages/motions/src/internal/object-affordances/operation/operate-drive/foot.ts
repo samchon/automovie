@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanOperateDrive, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The foot of a point on a hinge line: the line's point level with it for the

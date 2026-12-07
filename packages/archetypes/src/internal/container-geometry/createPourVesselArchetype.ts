@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePourVessel } from "../../props/AutoMovieArchetypePourVessel";
-
 import type { IPourVesselSection } from "./IPourVesselSection";
 import { POUR_VESSEL_BANDS } from "./POUR_VESSEL_BANDS";
 import { POUR_VESSEL_SIDES } from "./POUR_VESSEL_SIDES";
@@ -21,7 +21,12 @@ export function createPourVesselArchetype(
 ): AutoMovieArchetype<PourVesselAffordance, PourVesselDimension> {
   const kind: AutoMovieArchetypePourVessel.Kind = params.kind;
   const draw: AutoMovieArchetypeDrawSession<PourVesselDimension> =
-    new AutoMovieArchetypeDrawSession("pourVessel", POUR_VESSEL_UNITS, seed, params);
+    new AutoMovieArchetypeDrawSession(
+      "pourVessel",
+      POUR_VESSEL_UNITS,
+      seed,
+      params,
+    );
   const { height, diameter, mass }: Record<PourVesselDimension, number> =
     draw.dimensions(POUR_VESSEL_BANDS[kind]);
   const pitcher: boolean = kind === "pitcher";
@@ -38,7 +43,12 @@ export function createPourVesselArchetype(
   const baseRadius: number = radius * 0.9;
   const wall: number = pitcher ? 0.006 : 0.0045;
   const floorHeight: number = pitcher ? 0.009 : 0.005;
-  const base: IPourVesselSection = pourVesselSection(baseRadius, wall, floorHeight, 0);
+  const base: IPourVesselSection = pourVesselSection(
+    baseRadius,
+    wall,
+    floorHeight,
+    0,
+  );
   const rim: IPourVesselSection = pourVesselSection(
     radius,
     wall,

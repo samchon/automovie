@@ -1,15 +1,15 @@
 import {
-  type IMotionKeyFraction,
+  MOTION_KEY_ZERO,
   addMotionKeyFractions,
   compareMotionKeyFractions,
   divideMotionKeyFractions,
   maxMotionKeyFraction,
-  MOTION_KEY_ZERO,
   multiplyMotionKeyFractions,
   scaleMotionKeyFraction,
   sqrtMotionKeyFraction,
   subtractMotionKeyFractions,
   toMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 import type { ILane } from "./ILane";
 import type { ILaneInput } from "./ILaneInput";
@@ -30,13 +30,22 @@ export function prepareLane(
   const positions: IMotionKeyFraction[] = input.values.map(toMotionKeyFraction);
   const slopes: IMotionKeyFraction[] = spans.map(
     (h: IMotionKeyFraction, i: number): IMotionKeyFraction =>
-      divideMotionKeyFractions(subtractMotionKeyFractions(positions[i + 1]!, positions[i]!), h),
+      divideMotionKeyFractions(
+        subtractMotionKeyFractions(positions[i + 1]!, positions[i]!),
+        h,
+      ),
   );
   const n: number = input.values.length;
   const first: IMotionKeyFraction = slopes[0] ?? MOTION_KEY_ZERO;
   const last: IMotionKeyFraction = slopes.at(-1) ?? MOTION_KEY_ZERO;
-  const before: IMotionKeyFraction = extrapolateMotionKeySlope(first, slopes[1] ?? first);
-  const after: IMotionKeyFraction = extrapolateMotionKeySlope(last, slopes.at(-2) ?? last);
+  const before: IMotionKeyFraction = extrapolateMotionKeySlope(
+    first,
+    slopes[1] ?? first,
+  );
+  const after: IMotionKeyFraction = extrapolateMotionKeySlope(
+    last,
+    slopes.at(-2) ?? last,
+  );
   const extended: readonly IMotionKeyFraction[] = [
     extrapolateMotionKeySlope(before, first),
     before,
@@ -78,17 +87,30 @@ export function prepareLane(
       incoming[next] = 0;
       outgoing[next] = 0;
     }
-    const a: IMotionKeyFraction = squareMotionKeyFraction(toMotionKeyFraction(outgoing[k]!));
-    const b: IMotionKeyFraction = squareMotionKeyFraction(toMotionKeyFraction(incoming[next]!));
-    const radius: IMotionKeyFraction = scaleMotionKeyFraction(squareMotionKeyFraction(slope), 9n);
+    const a: IMotionKeyFraction = squareMotionKeyFraction(
+      toMotionKeyFraction(outgoing[k]!),
+    );
+    const b: IMotionKeyFraction = squareMotionKeyFraction(
+      toMotionKeyFraction(incoming[next]!),
+    );
+    const radius: IMotionKeyFraction = scaleMotionKeyFraction(
+      squareMotionKeyFraction(slope),
+      9n,
+    );
     const sum: IMotionKeyFraction = addMotionKeyFractions(a, b);
     if (compareMotionKeyFractions(sum, radius) <= 0) continue;
     const limitedA: IMotionKeyFraction = free1
       ? divideMotionKeyFractions(multiplyMotionKeyFractions(a, radius), sum)
-      : maxMotionKeyFraction(MOTION_KEY_ZERO, subtractMotionKeyFractions(radius, b));
+      : maxMotionKeyFraction(
+          MOTION_KEY_ZERO,
+          subtractMotionKeyFractions(radius, b),
+        );
     const limitedB: IMotionKeyFraction = free0
       ? divideMotionKeyFractions(multiplyMotionKeyFractions(b, radius), sum)
-      : maxMotionKeyFraction(MOTION_KEY_ZERO, subtractMotionKeyFractions(radius, a));
+      : maxMotionKeyFraction(
+          MOTION_KEY_ZERO,
+          subtractMotionKeyFractions(radius, a),
+        );
     if (free0) {
       const tangent: number = sign * sqrtMotionKeyFraction(limitedA, -1);
       incoming[k] = tangent;

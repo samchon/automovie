@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanDanceFootKey } from "@automovie/interface";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { IAutoMovieMotionHumanDanceFootKey } from "@automovie/interface";
 
 /**
  * The last key arrived by a second (the first when none has).

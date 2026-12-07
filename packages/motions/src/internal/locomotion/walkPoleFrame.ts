@@ -12,15 +12,16 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
-import type { IWalkPoleFrameArm as IArm } from "./IWalkPoleFrameArm";
-import type { IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
-import type { IWalkPoleFramePole } from "../pole-vault/IWalkPoleFramePole";
-import { walkPoleFrameArm as arm } from "./walkPoleFrameArm";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import type { IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
+import type { IWalkPoleFramePole } from "../pole-vault/IWalkPoleFramePole";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
+import type { IWalkPoleFrameArm as IArm } from "./IWalkPoleFrameArm";
+import { walkPoleFrameArm as arm } from "./walkPoleFrameArm";
 
 /**
  * The prop the entry holds in one hand or both, with an end.

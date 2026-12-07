@@ -1,13 +1,25 @@
-import { AutoMovieEngineLoftContract, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineViewParameter } from "@automovie/engine";
-import type { AutoMovieVector2Tuple, IAutoMovieLoftRelief, IAutoMovieViewAxis, IAutoMovieViewOutline, IAutoMovieViewPart, IAutoMovieViewPartTop } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftContract,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewParameter,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieLoftRelief,
+  IAutoMovieViewAxis,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+  IAutoMovieViewPartTop,
+} from "@automovie/interface";
+
+import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
+import { humanNativeScaleCentreApply } from "../../calibration/native-scale-centre/humanNativeScaleCentreApply";
+import { readHumanNativeSourceEnds } from "../native-source-authority/readHumanNativeSourceEnds";
 import type { IHumanNativeSourceLawJet3 } from "./IHumanNativeSourceLawJet3";
 import type { IHumanNativeSourceLawKnotPlace } from "./IHumanNativeSourceLawKnotPlace";
 import type { IHumanNativeSourceLawScaleJet } from "./IHumanNativeSourceLawScaleJet";
 import type { IHumanNativeSourceLawVaryingJet } from "./IHumanNativeSourceLawVaryingJet";
-import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
-import { humanNativeScaleCentreApply } from "../../calibration/native-scale-centre/humanNativeScaleCentreApply";
-import { readHumanNativeSourceEnds } from "../native-source-authority/readHumanNativeSourceEnds";
-
 
 /**
  * The source under a station-varying scale: every coordinate c(s)·f(s), every

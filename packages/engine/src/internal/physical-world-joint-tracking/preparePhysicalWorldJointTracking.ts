@@ -10,17 +10,17 @@ import type { AutoMovieEnginePhysicalStanceJointTarget } from "../../physics/Aut
 import type { AutoMovieEnginePhysicalWorldJointTracking } from "../../physics/AutoMovieEnginePhysicalWorldJointTracking";
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import { physicalJointEffort } from "../physical-joint-actuation/physicalJointEffort";
+import { prepareConfigurePhysicalJointMotor } from "../physical-joint-actuation/prepareConfigurePhysicalJointMotor";
+import { physicalRecoveryLifted } from "../physical-recovery-steps/physicalRecoveryLifted";
+import { preparePhysicalRecoveryLimbSwing } from "../physical-recovery-steps/preparePhysicalRecoveryLimbSwing";
+import { ratePhysicalSwingReference } from "../physical-span/ratePhysicalSwingReference";
+import { preparePhysicalStanceJointTargetCompute } from "../physical-stance/preparePhysicalStanceJointTargetCompute";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { add, subtract } from "../vectors/vector3";
+import type { IPhysicalWorldJointTrackingJoint } from "./IPhysicalWorldJointTrackingJoint";
 import type { IPhysicalWorldJointTrackingLimb } from "./IPhysicalWorldJointTrackingLimb";
 import type { IPhysicalWorldJointTrackingRole } from "./IPhysicalWorldJointTrackingRole";
-import type { IPhysicalWorldJointTrackingJoint } from "./IPhysicalWorldJointTrackingJoint";
-import { add, subtract } from "../vectors/vector3";
-import { inverse, multiply, rotateVector } from "../rotation/quaternion";
-import { physicalJointEffort } from "../physical-joint-actuation/physicalJointEffort";
-import { physicalRecoveryLifted } from "../physical-recovery-steps/physicalRecoveryLifted";
-import { prepareConfigurePhysicalJointMotor } from "../physical-joint-actuation/prepareConfigurePhysicalJointMotor";
-import { preparePhysicalRecoveryLimbSwing } from "../physical-recovery-steps/preparePhysicalRecoveryLimbSwing";
-import { preparePhysicalStanceJointTargetCompute } from "../physical-stance/preparePhysicalStanceJointTargetCompute";
-import { ratePhysicalSwingReference } from "../physical-span/ratePhysicalSwingReference";
 
 /** Prepare a body's world-frame joint tracking of its sampled goals. */
 export function preparePhysicalWorldJointTracking(
@@ -40,16 +40,18 @@ export function preparePhysicalWorldJointTracking(
     (joint, index): IPhysicalWorldJointTrackingJoint => ({
       joint,
       native: bound.joints[at]![index]!,
-      roles: (body.balance?.pattern.limbs ?? []).map((limb): IPhysicalWorldJointTrackingRole => {
-        const contact: boolean = limb.contacts?.includes(joint.child) ?? false;
-        const chained: boolean = limb.chain.includes(joint.child);
-        return {
-          chained,
-          member: chained || contact,
-          foot: limb.bone === joint.child || contact,
-          first: limb.chain[0] === joint.child,
-        };
-      }),
+      roles: (body.balance?.pattern.limbs ?? []).map(
+        (limb): IPhysicalWorldJointTrackingRole => {
+          const contact: boolean = limb.contacts?.includes(joint.child) ?? false;
+          const chained: boolean = limb.chain.includes(joint.child);
+          return {
+            chained,
+            member: chained || contact,
+            foot: limb.bone === joint.child || contact,
+            first: limb.chain[0] === joint.child,
+          };
+        },
+      ),
       reference: preparePhysicalStanceJointTargetCompute({
         parentFrame: joint.parentFrame.rotation,
         childFrame: joint.childFrame.rotation,
@@ -100,16 +102,10 @@ export function preparePhysicalWorldJointTracking(
       const { parent, child }: AutoMovieEngineXpbdJoint = native;
       const parentRotation = parent.rotation();
       const parentFrame: IAutoMovieRigidTransform["rotation"] =
-      multiply(
-        parentRotation,
-        joint.parentFrame.rotation,
-      );
+      multiply(parentRotation, joint.parentFrame.rotation);
       const childRotation = child.rotation();
       const childFrame: IAutoMovieRigidTransform["rotation"] =
-      multiply(
-        childRotation,
-        joint.childFrame.rotation,
-      );
+      multiply(childRotation, joint.childFrame.rotation);
     // Under internal actuation a stance limb, any limb not lifted for a
     // swing, sets its joints' references by their role
     // (`AutoMovieEnginePhysicalStanceJointTarget`): a planted foot holds the world
@@ -182,9 +178,7 @@ export function preparePhysicalWorldJointTracking(
     // lifted foot back into the floor.
       const swing: IAutoMovieStepPlanner.IStep | undefined =
       swings[
-        roles.findIndex(
-          (role, limb): boolean => swinging[limb]! && role.member,
-        )
+        roles.findIndex((role, limb): boolean => swinging[limb]! && role.member)
       ];
       const targetVelocity: IAutoMovieVector3 = swing
         ? ratePhysicalSwingReference({

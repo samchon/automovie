@@ -1,8 +1,8 @@
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
-import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
-import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
+import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
+import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
+import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import { searchDirection } from "./searchDirection";
 
 /**

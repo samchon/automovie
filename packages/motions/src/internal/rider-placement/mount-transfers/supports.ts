@@ -1,11 +1,22 @@
-import type { IAutoMovieMotionHumanBody, IAutoMoviePose, IAutoMovieMotionHumanColliders, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
-import { AutoMovieEngineRigidTransform, AutoMovieEnginePlanarGeometry, AutoMovieEngineMath } from "@automovie/engine";
-import { prepareMountSeatBears } from "./prepareMountSeatBears";
-import { PREPARE_COUPLED_MOUNT_PRECISION } from "./PREPARE_COUPLED_MOUNT_PRECISION";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePlanarGeometry,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePose,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFitBalanceCentre } from "../../body-fit/balance/prepareHumanFitBalanceCentre";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
+import { PREPARE_COUPLED_MOUNT_PRECISION } from "./PREPARE_COUPLED_MOUNT_PRECISION";
 import { bearingPoints } from "./bearingPoints";
+import { prepareMountSeatBears } from "./prepareMountSeatBears";
 
 /**
  * Verify the actual top contact and, for an edge support, the load footprint.

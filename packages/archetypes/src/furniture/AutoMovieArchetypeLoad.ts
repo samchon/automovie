@@ -1,11 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { createLoadArchetype } from "../internal/furniture-geometry/createLoadArchetype";
 import { LOAD_BANDS } from "../internal/load-models/LOAD_BANDS";
 import { LOAD_CONTENTS } from "../internal/load-models/LOAD_CONTENTS";
 import { LOAD_UNITS } from "../internal/load-models/LOAD_UNITS";
-
-import { createLoadArchetype } from "../internal/furniture-geometry/createLoadArchetype";
 
 /**
  * Constructs a crate or sack proxy with paired end grips and a stacking

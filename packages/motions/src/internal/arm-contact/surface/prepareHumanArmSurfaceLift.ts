@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../../arm-trajectory/human-arm-trajectory-pairs/ILocated";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
-import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../../arm-trajectory/human-arm-trajectory-pairs/ILocated";
 
 /**
  * Read a contact's height above the outward side of its authored surface.

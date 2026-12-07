@@ -11,18 +11,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFootHeadingPitch } from "./IHumanFootHeadingPitch";
-import { humanFootHeadingPitch } from "./humanFootHeadingPitch";
-import { humanFootRoll } from "./humanFootRoll";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFootPivotPlacement } from "./prepareHumanFootPivotPlacement";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
-import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
 import { walkLegDorsal } from "../locomotion/walkLegDorsal";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import { HUMAN_FOOT_RELAX_PASSES } from "./HUMAN_FOOT_RELAX_PASSES";
+import type { IHumanFootHeadingPitch } from "./IHumanFootHeadingPitch";
+import { humanFootHeadingPitch } from "./humanFootHeadingPitch";
+import { humanFootRoll } from "./humanFootRoll";
+import { prepareHumanFootPivotPlacement } from "./prepareHumanFootPivotPlacement";
+import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 import { sideways } from "./sideways";
 
 /**

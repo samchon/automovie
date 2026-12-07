@@ -1,9 +1,9 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import { HUMAN_VERDICT_UNITS } from "./HUMAN_VERDICT_UNITS";
+import type { IHumanVerdictGroup } from "./IHumanVerdictGroup";
 import { humanVerdictFindingPlace } from "./humanVerdictFindingPlace";
 import { humanVerdictReading } from "./humanVerdictReading";
-import type { IHumanVerdictGroup } from "./IHumanVerdictGroup";
 
 /**
  * One collapsed bound as a finding of the shared type.

@@ -18,10 +18,10 @@ import type {
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { placeContactPointRigidContactFrames } from "../articulated-placement/placeContactPointRigidContactFrames";
 import { STAIRS_STEPS } from "../building-access/STAIRS_STEPS";
-import { admitPassageEndpoint } from "./admitPassageEndpoint";
-import { buildingModel } from "./buildingModel";
 import type { IPassageLeg } from "./IPassageLeg";
 import type { PassageEndpoint } from "./PassageEndpoint";
+import { admitPassageEndpoint } from "./admitPassageEndpoint";
+import { buildingModel } from "./buildingModel";
 import { passageLanding } from "./passageLanding";
 import { passageLandingName } from "./passageLandingName";
 import { passageSlabFaces } from "./passageSlabFaces";

@@ -2,11 +2,12 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { sailSteady } from "../internal/motion-sail/sailSteady";
-import { sailTurn } from "../internal/motion-sail/sailTurn";
+
 import { sailPlane } from "../internal/motion-sail/sailPlane";
 import { sailPrepareWake } from "../internal/motion-sail/sailPrepareWake";
+import { sailSteady } from "../internal/motion-sail/sailSteady";
+import { sailTurn } from "../internal/motion-sail/sailTurn";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * A sailing hull's speed, heel and manoeuvres, and a motorboat's planing

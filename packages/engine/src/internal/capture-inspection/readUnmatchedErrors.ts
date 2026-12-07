@@ -1,8 +1,12 @@
+import type {
+  IAutoMovieCaptureRecord,
+  IAutoMovieInspectionDiagnostics,
+} from "@automovie/interface";
+
 import { readInterval } from "../capture-clock/readInterval";
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { readCaptureValues } from "../capture-journal/readCaptureValues";
-import type { IAutoMovieCaptureRecord, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 /**
  * Read unresolved compared errors, keeping unbounded historical entries

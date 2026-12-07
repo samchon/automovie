@@ -23,8 +23,8 @@ import {
   AutoMovieMotionHumanEveryday,
 } from "@automovie/motions";
 
-import { PhysicalSupportFixtures } from "../support/engine/PhysicalSupportFixtures";
 import { createPhysicalBalanceInput } from "../support/createPhysicalBalanceInput";
+import { PhysicalSupportFixtures } from "../support/engine/PhysicalSupportFixtures";
 import { motionHumanLaw } from "../support/motions/motionHumanLaw";
 import { tracePhysicalSupportOnset } from "./tracePhysicalSupportOnset";
 

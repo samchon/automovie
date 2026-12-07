@@ -1,11 +1,11 @@
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
-import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
 import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
+import { createContractRoot } from "../../contracts/createContractRoot";
+import { createDiscoveryReferences } from "../../contracts/references/createDiscoveryReferences";
+import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
 import { constructionStage } from "../../manuscript/constructionStage";
 import { productionLayers } from "../../manuscript/productionLayers";
-import { createDiscoveryReferences } from "../../contracts/references/createDiscoveryReferences";
-import { createContractRoot } from "../../contracts/createContractRoot";
 
 /**
  * Creates the open-world discovery claim for one layer.

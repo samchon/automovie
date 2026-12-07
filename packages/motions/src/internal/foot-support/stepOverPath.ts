@@ -9,30 +9,30 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import { prepareStandFeet } from "./prepareStandFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFootRotation } from "./HumanFootRotation";
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { PUSH as STEP_OVER_PUSH } from "../body-kinematics/step-over/PUSH";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
-import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import type { IObstacle as IHumanObstacleObstacle } from "../obstacle-clearance/human-obstacle/IObstacle";
+import type { ILanding as IStepOverLandingLanding } from "../obstacle-clearance/step-over-landing/ILanding";
+import type { ISwing as IStepOverPathSwingSwing } from "../obstacle-clearance/step-over-path-swing/ISwing";
 import { stepOverLanding } from "../obstacle-clearance/stepOverLanding";
 import { stepOverPathSwing } from "../obstacle-clearance/stepOverPathSwing";
-import type { IClock as IStepOverPathClock } from "./step-over-path/IClock";
-import type { IObstacle as IHumanObstacleObstacle } from "../obstacle-clearance/human-obstacle/IObstacle";
-import type { IPlan as IStepOverPathPlan } from "./step-over-path/IPlan";
-import type { ILanding as IStepOverLandingLanding } from "../obstacle-clearance/step-over-landing/ILanding";
-import type { IWindow } from "./step-over-path/IWindow";
-import type { ISwing as IStepOverPathSwingSwing } from "../obstacle-clearance/step-over-path-swing/ISwing";
-import { PUSH as STEP_OVER_PUSH } from "../body-kinematics/step-over/PUSH";
-import type { IOfFootAtResult } from "./step-over-path/IOfFootAtResult";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { BEYOND } from "./BEYOND";
 import { HIGH } from "./HIGH";
-import { STRIDE } from "./STRIDE";
+import { HumanFootRotation } from "./HumanFootRotation";
 import { LOW } from "./LOW";
 import { RISE } from "./RISE";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { STRIDE } from "./STRIDE";
+import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
+import { prepareStandFeet } from "./prepareStandFeet";
+import type { IClock as IStepOverPathClock } from "./step-over-path/IClock";
+import type { IOfFootAtResult } from "./step-over-path/IOfFootAtResult";
+import type { IPlan as IStepOverPathPlan } from "./step-over-path/IPlan";
+import type { IWindow } from "./step-over-path/IWindow";
 
 /**
  * The footprints, timing and swings of a step over.

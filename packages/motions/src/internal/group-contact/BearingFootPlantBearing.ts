@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+} from "@automovie/interface";
+
 import type { ReadBearingFootPlant } from "./ReadBearingFootPlant";
 
 export type BearingFootPlantBearing = (

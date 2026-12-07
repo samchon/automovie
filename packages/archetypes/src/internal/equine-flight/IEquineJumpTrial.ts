@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
+
 import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
+import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
 import type { IEquineObstacleSample } from "./IEquineObstacleSample";
 
 /**

@@ -1,9 +1,9 @@
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
 import type { IRespondXpbdArticulationMove } from "./IRespondXpbdArticulationMove";
 import type { IRespondXpbdArticulationPrepared } from "./IRespondXpbdArticulationPrepared";
 import type { IRespondXpbdArticulationTouched } from "./IRespondXpbdArticulationTouched";
 import type { RespondXpbdArticulationFactor } from "./RespondXpbdArticulationFactor";
+import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
 
 /**
  * Hold every free axis a move by a multiplier would carry onto or past one of

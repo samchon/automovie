@@ -1,6 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { AutoMovieMotionHumanCourt } from "../../sport/AutoMovieMotionHumanCourt";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanCourt } from "../../sport/AutoMovieMotionHumanCourt";
 import type { AutoMovieMotionHumanThrowing } from "../../sport/AutoMovieMotionHumanThrowing";
 
 /**

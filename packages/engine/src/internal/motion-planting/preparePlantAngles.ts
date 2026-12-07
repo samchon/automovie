@@ -1,7 +1,14 @@
-import { type IAutoMovieSolvePreparedChainPlantProps, AutoMovieHumanoidBone, type IAutoMovieJointRotationDomain, type IAutoMovieQuaternion, type IAutoMovieResolvedJointAngles } from "@automovie/interface";
-import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
+import {
+  AutoMovieHumanoidBone,
+  type IAutoMovieJointRotationDomain,
+  type IAutoMovieQuaternion,
+  type IAutoMovieResolvedJointAngles,
+  type IAutoMovieSolvePreparedChainPlantProps,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
 
 /**
  * Prepare one bone's clinical decomposition, read at its original post-geometry

@@ -1,4 +1,7 @@
-import type { IAutoMovieFootfallPattern, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFootfallPattern,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalIcpController } from "../../physics/AutoMovieEnginePhysicalIcpController";
 import type { AutoMovieEnginePhysicalRootDemand } from "../../physics/AutoMovieEnginePhysicalRootDemand";
@@ -6,16 +9,16 @@ import type { AutoMovieEnginePhysicalRootServo } from "../../physics/AutoMovieEn
 import type { AutoMovieEnginePhysicalRootTracking } from "../../physics/AutoMovieEnginePhysicalRootTracking";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import { initializePhysicalIcpController } from "../icp-controller/initializePhysicalIcpController";
+import { preparePhysicalRootDemand } from "../physical-root-demand/preparePhysicalRootDemand";
+import { preparePhysicalRootServo } from "../physical-root-servo/preparePhysicalRootServo";
+import { preparePhysicalRootExternal } from "../physical-target-tracking/preparePhysicalRootExternal";
+import { add } from "../vectors/vector3";
+import type { IPhysicalRootTrackingWrench } from "./IPhysicalRootTrackingWrench";
 import type { PhysicalRootSupportWrench } from "./PhysicalRootSupportWrench";
+import { physicalRootMoment } from "./physicalRootMoment";
 import { preparePhysicalRootSubmit } from "./preparePhysicalRootSubmit";
 import { preparePhysicalRootSwingHip } from "./preparePhysicalRootSwingHip";
-import { preparePhysicalRootServo } from "../physical-root-servo/preparePhysicalRootServo";
-import { preparePhysicalRootDemand } from "../physical-root-demand/preparePhysicalRootDemand";
-import { physicalRootMoment } from "./physicalRootMoment";
-import { add } from "../vectors/vector3";
-import { initializePhysicalIcpController } from "../icp-controller/initializePhysicalIcpController";
-import { preparePhysicalRootExternal } from "../physical-target-tracking/preparePhysicalRootExternal";
-import type { IPhysicalRootTrackingWrench } from "./IPhysicalRootTrackingWrench";
 
 /** Prepare the root's tracking under internal actuation or an external wrench. */
 export function preparePhysicalRootTracking(

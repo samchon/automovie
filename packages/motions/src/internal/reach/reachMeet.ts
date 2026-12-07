@@ -1,7 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault } from "@automovie/interface";
-import { measureHumanReachMargin as marginReach } from "../reach-placement/measureHumanReachMargin";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanReachMeet } from "../prepared-tracks/prepareHumanReachMeet";
+import { measureHumanReachMargin as marginReach } from "../reach-placement/measureHumanReachMargin";
 
 /**
  * Bring both hands to a shared site in front of the body.

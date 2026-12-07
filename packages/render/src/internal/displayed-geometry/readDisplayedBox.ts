@@ -1,7 +1,8 @@
 import * as THREE from "three";
+
+import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import { isFloat32Array } from "../three-kinds/isFloat32Array";
-import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { INSPECTION_BOX_AXES } from "./INSPECTION_BOX_AXES";
 
 /**

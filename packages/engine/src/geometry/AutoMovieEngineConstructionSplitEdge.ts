@@ -58,7 +58,14 @@ export namespace AutoMovieEngineConstructionSplitEdge {
     childPhases: readonly number[],
     start?: (clock: number) => IAutoMovieConstructionBandEdge.ILoopJet,
   ): IAutoMovieResult<IAutoMovieConstructionBandEdge> {
-    return carriedConstructionSplitEdge(strip, length, child, rail, childPhases, start);
+    return carriedConstructionSplitEdge(
+      strip,
+      length,
+      child,
+      rail,
+      childPhases,
+      start,
+    );
   }
 
   /**

@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanNeckSource } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanNeckSource,
+} from "@automovie/interface";
 
 import { humanNeckSourceEven } from "./humanNeckSourceEven";
 import { humanNeckSourceOdd } from "./humanNeckSourceOdd";

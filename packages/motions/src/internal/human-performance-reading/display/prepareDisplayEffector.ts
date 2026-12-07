@@ -6,14 +6,15 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { prepareHumanAuditHeldSole } from "../../floor-contact-audit/prepareHumanAuditHeldSole";
+import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
 import { contactWindowSocket } from "../../law/contactWindowSocket";
 import { prepareHumanGroundClearance } from "../../law/prepareHumanGroundClearance";
-import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
+import { unavailable } from "../unavailable";
 import type { ContactPoint } from "./ContactPoint";
 import type { IPersonDemand } from "./IPersonDemand";
 import { prepareDisplaySurface } from "./prepareDisplaySurface";
-import { unavailable } from "../unavailable";
 
 /** Prepare the geometry read for the performer's side of a contact. */
 export function prepareDisplayEffector(

@@ -3,19 +3,19 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
-import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
+import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
-import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
+import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
+import { EQUINE_STAMP } from "./EQUINE_STAMP";
+import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
+import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
 import { movedEquineStanceSupport } from "./movedEquineStanceSupport";
 import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSupport";
 import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
-
-import { EQUINE_STAMP } from "./EQUINE_STAMP";
-import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 
 /**
  * A stamp of one hoof.
@@ -66,7 +66,9 @@ export function stampEquineHoofRows<Id extends string, D extends string>(
               ...placedEquineStanceSupport(start.anchors),
               [cue.limb]: {
                 kind: "placed",
-                anchor: lifting((share - EQUINE_STANCE_LOAD) / (1 - EQUINE_STANCE_LOAD)),
+                anchor: lifting(
+                  (share - EQUINE_STANCE_LOAD) / (1 - EQUINE_STANCE_LOAD),
+                ),
                 fold: 0,
               },
             },

@@ -1,7 +1,16 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTargetSurfacePatch, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTouch, IAutoMovieMotionHumanTouchSiteSite, IAutoMovieMotionTargetProp } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSurfacePatch,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanTouch,
+  IAutoMovieMotionHumanTouchSiteSite,
+  IAutoMovieMotionTargetProp,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { readHumanTouchPropTarget } from "../readHumanTouchPropTarget";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
+import { readHumanTouchPropTarget } from "../readHumanTouchPropTarget";
 
 /**
  * The first goal, with a hand-dependent site chosen on that hand's shoulder.

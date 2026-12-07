@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanGlutealRelief, IAutoMovieHumanTrunkFeature, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanGlutealRelief,
+  IAutoMovieHumanTrunkFeature,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { humanTrunkReliefNetFromFeature } from "../trunk-relief-net/humanTrunkReliefNetFromFeature";
 import { humanTrunkReliefNetMirror } from "../trunk-relief-net/humanTrunkReliefNetMirror";
 
@@ -41,8 +46,5 @@ export function humanGlutealReliefCreate(
     input.base,
   );
 
-  return [
-    left,
-    humanTrunkReliefNetMirror(left, "trunk.buttock.right"),
-  ];
+  return [left, humanTrunkReliefNetMirror(left, "trunk.buttock.right")];
 }

@@ -1,5 +1,13 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanFootOffsetBody } from "../foot-support/IHumanFootOffsetBody";
 import { prepareHumanFootOffsetArticulated } from "../foot-support/prepareHumanFootOffsetArticulated";
 import type { HumanFootOffsetPreparePoint } from "./HumanFootOffsetPreparePoint";

@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -74,16 +75,8 @@ export function createWeaponRackArchetype(
     );
   builder.box(
     "rail",
-    AutoMovieEngineVector3.create(
-      d.width!,
-      WEAPON_RACK_POST,
-      WEAPON_RACK_POST,
-    ),
-    AutoMovieEngineVector3.create(
-      0,
-      d.height! - WEAPON_RACK_POST / 2,
-      0,
-    ),
+    AutoMovieEngineVector3.create(d.width!, WEAPON_RACK_POST, WEAPON_RACK_POST),
+    AutoMovieEngineVector3.create(0, d.height! - WEAPON_RACK_POST / 2, 0),
     {
       color: "#5a3e2b",
     },

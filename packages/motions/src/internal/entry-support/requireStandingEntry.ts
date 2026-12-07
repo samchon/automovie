@@ -1,5 +1,6 @@
-import { expectHumanBase } from "./expectHumanBase";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+
+import { expectHumanBase } from "./expectHumanBase";
 
 /** Admit a standing entry or an airborne entry that may land. */
 export function requireStandingEntry(context: IAutoMovieMotionHumanActionContext): void {

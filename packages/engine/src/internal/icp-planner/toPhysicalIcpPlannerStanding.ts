@@ -3,15 +3,18 @@ import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoM
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { preparePlanarPolygonLocal } from "../planar-polygon/preparePlanarPolygonLocal";
+import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
 import { preparePlanarPolygonWorld } from "../planar-polygon/preparePlanarPolygonWorld";
 import { shrinkPlanarPolygon } from "../planar-polygon/shrinkPlanarPolygon";
-import { midPhysicalIcpPlannerToolsFeet } from "./midPhysicalIcpPlannerToolsFeet";
 import { PHYSICAL_ICP_PLANNER_DEFAULTS } from "./PHYSICAL_ICP_PLANNER_DEFAULTS";
+import { midPhysicalIcpPlannerToolsFeet } from "./midPhysicalIcpPlannerToolsFeet";
 import { transferPhysicalIcpPlanner } from "./transferPhysicalIcpPlanner";
-import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
 
 export function toPhysicalIcpPlannerStanding(input: AutoMovieEnginePhysicalIcpPlanner.IToStandingInput): AutoMovieEnginePhysicalIcpPlanner.ITransferPlan {
-  const p: AutoMovieEnginePhysicalIcpPlanner.IParameters = { ...PHYSICAL_ICP_PLANNER_DEFAULTS, ...input.parameters };
+  const p: AutoMovieEnginePhysicalIcpPlanner.IParameters = {
+    ...PHYSICAL_ICP_PLANNER_DEFAULTS,
+    ...input.parameters,
+  };
   const { left, right } = input.feet;
   const toLeft: (
     point: AutoMovieEnginePhysicalPlanarPolygon.ILocalPoint,
@@ -35,7 +38,10 @@ export function toPhysicalIcpPlannerStanding(input: AutoMovieEnginePhysicalIcpPl
       shrinkPlanarPolygon(support, p.holdShrink),
     )(toLeft(input.center)),
   );
-  const soles: AutoMovieEnginePhysicalIcpPlanner.ISoles = { left: left.frame, right: right.frame };
+  const soles: AutoMovieEnginePhysicalIcpPlanner.ISoles = {
+    left: left.frame,
+    right: right.frame,
+  };
   const middle: AutoMovieEnginePhysicalPlanarPolygon.IFrame = midPhysicalIcpPlannerToolsFeet(
     left.frame,
     right.frame,

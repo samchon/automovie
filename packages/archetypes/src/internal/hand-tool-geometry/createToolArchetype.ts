@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeTool } from "../../props/AutoMovieArchetypeTool";
 import { createForkArchetype } from "./createForkArchetype";
 import { createHammerArchetype } from "./createHammerArchetype";

@@ -1,11 +1,10 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 import { STORAGE_CONSTRUCTION_DRAWERS } from "./STORAGE_CONSTRUCTION_DRAWERS";
-import { drawersStorageConstruction } from "./drawersStorageConstruction";
-
-import type { StorageMechanismsSlidingKind } from "./StorageMechanismsSlidingKind";
 import type { StorageMechanismsSlidingContact } from "./StorageMechanismsSlidingContact";
+import type { StorageMechanismsSlidingKind } from "./StorageMechanismsSlidingKind";
 import { drawStorageMechanisms } from "./drawStorageMechanisms";
+import { drawersStorageConstruction } from "./drawersStorageConstruction";
 
 /**
  * Build a unit with drawers and carried pull grips.

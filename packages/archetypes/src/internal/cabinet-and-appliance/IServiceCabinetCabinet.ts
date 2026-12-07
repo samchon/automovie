@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 
 /**
  * The built cabinet with its drawn outside dimensions and mass.

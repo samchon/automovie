@@ -1,10 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalStanceSupport } from "../../physics/AutoMovieEnginePhysicalStanceSupport";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
+import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 import { PHYSICAL_STANCE_BALANCE_MARGIN } from "./PHYSICAL_STANCE_BALANCE_MARGIN";
 import { preparePhysicalStanceSupportShrink } from "./preparePhysicalStanceSupportShrink";
 import { shortenPhysicalStanceSupport } from "./shortenPhysicalStanceSupport";
-import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 
 export function preparePhysicalStanceSupport(): <T>(
   feet: readonly AutoMovieEnginePhysicalStanceSupport.ISupportFeetItem<T>[],

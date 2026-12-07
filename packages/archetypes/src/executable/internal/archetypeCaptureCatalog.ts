@@ -76,9 +76,9 @@ import { archetypeCaptureRest } from "./archetypeCaptureRest";
 import { archetypeCaptureSupportProps } from "./archetypeCaptureSupportProps";
 import { archetypeCaptureTrajectory } from "./archetypeCaptureTrajectory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
 /**
  * The archetypes the capture subjects module draws, by subject name: subjects

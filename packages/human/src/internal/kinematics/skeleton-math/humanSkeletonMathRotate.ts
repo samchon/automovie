@@ -1,4 +1,7 @@
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 import { humanSkeletonMathMultiply } from "./humanSkeletonMathMultiply";
 

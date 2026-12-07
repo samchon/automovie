@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hullFacesMass } from "./hullFacesMass";
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { hullFacesMass } from "./hullFacesMass";
 
 export function hullMass(
   points: readonly IAutoMovieVector3[],
@@ -18,7 +18,5 @@ export function hullMass(
    * rotation from the principal frame to the points' frame.
    * When the points span no volume.
    */
-  return hullFacesMass(
-    buildPhysicalHullFaces(points),
-  );
+  return hullFacesMass(buildPhysicalHullFaces(points));
 }

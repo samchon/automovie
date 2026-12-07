@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { limbArmourCells } from "./limbArmourCells";
-
-import { buildCostumeConstruction } from "./buildCostumeConstruction";
-
 import type { AutoMovieArchetypeCostumeGauntlet } from "../../weapons/AutoMovieArchetypeCostumeGauntlet";
+import { buildCostumeConstruction } from "./buildCostumeConstruction";
+import { limbArmourCells } from "./limbArmourCells";
 
 /** Worn gauntlet costume. */
 export function createCostumeGauntletArchetype(

@@ -1,4 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDisarm, IAutoMovieMotionHumanPrepared, AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDisarm,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";

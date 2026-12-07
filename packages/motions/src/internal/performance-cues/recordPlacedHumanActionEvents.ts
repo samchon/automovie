@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieScheduleEntry } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieScheduleEntry,
+} from "@automovie/interface";
 
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 

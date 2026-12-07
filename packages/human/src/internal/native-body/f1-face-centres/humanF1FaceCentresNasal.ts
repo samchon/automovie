@@ -11,16 +11,30 @@ import { normalizeHumanDirection } from "../../kinematics/direction/normalizeHum
  * them, 578 vertices of the eye's own.
  */
 export function humanF1FaceCentresNasal(nasion: AutoMovieVector3Tuple, subnasale: AutoMovieVector3Tuple, alarBase: AutoMovieVector3Tuple): (p: AutoMovieVector3Tuple) => number {
-  const axis: AutoMovieVector3Tuple = normalizeHumanDirection(AutoMovieEngineSolidVector.sub(nasion, subnasale));
-  const length: number = AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(nasion, subnasale), axis);
-  const raw: AutoMovieVector3Tuple = normalizeHumanDirection(AutoMovieEngineSolidVector.cross(axis, [0, 0, 1]));
+  const axis: AutoMovieVector3Tuple = normalizeHumanDirection(
+    AutoMovieEngineSolidVector.sub(nasion, subnasale),
+  );
+  const length: number = AutoMovieEngineSolidVector.dot(
+    AutoMovieEngineSolidVector.sub(nasion, subnasale),
+    axis,
+  );
+  const raw: AutoMovieVector3Tuple = normalizeHumanDirection(
+    AutoMovieEngineSolidVector.cross(axis, [0, 0, 1]),
+  );
 
   // The plane's normal faces subnasale, which stands ahead of the alar bases.
   const front: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(subnasale, alarBase), raw) > 0
     ? raw
     : [-raw[0], -raw[1], -raw[2]];
   return (p: AutoMovieVector3Tuple): number => {
-    const t: number = AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, subnasale), axis);
-    return Math.max(-AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, alarBase), front), t - length, -t);
+    const t: number = AutoMovieEngineSolidVector.dot(
+      AutoMovieEngineSolidVector.sub(p, subnasale),
+      axis,
+    );
+    return Math.max(
+      -AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, alarBase), front),
+      t - length,
+      -t,
+    );
   };
 }

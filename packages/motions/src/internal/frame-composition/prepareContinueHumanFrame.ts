@@ -6,6 +6,7 @@ import type {
   IAutoMoviePose,
   IAutoMoviePoseRig,
 } from "@automovie/interface";
+
 import type { IContinued as IPrepareContinueHumanFrameContinued } from "./prepare-continue-human-frame/IContinued";
 import { prepareContinueHumanFrameWithCodec } from "./prepareContinueHumanFrameWithCodec";
 

@@ -1,4 +1,10 @@
-import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple, IAutoMovieCurveBoundaryEdge64, IAutoMovieCurveHierarchyFrame64 } from "@automovie/interface";
+import type {
+  AutoMovieMatrix3Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieCurveBoundaryEdge64,
+  IAutoMovieCurveHierarchyFrame64,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 
 /**
@@ -59,10 +65,7 @@ export function prepareCurveParentContext(
     const world: number[] =
       parent === undefined
         ? local
-        : AutoMovieEngineMatrix4.multiply(
-            matrices.get(parent.bone)!,
-            local,
-          );
+        : AutoMovieEngineMatrix4.multiply(matrices.get(parent.bone)!, local);
     // Detects overflow of this code's own frame composition, not an invalid
     // input.
     if (world.some((value: number): boolean => Math.abs(value) === Infinity))

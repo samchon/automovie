@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
-import type { IHumanGloveProbe } from "../IHumanGloveProbe";
 
+import type { IHumanGloveProbe } from "../IHumanGloveProbe";
 import type { Digit } from "./Digit";
 
 export interface IStall {

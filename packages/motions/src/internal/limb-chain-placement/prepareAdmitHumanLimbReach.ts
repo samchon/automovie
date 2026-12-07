@@ -15,9 +15,9 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { humanLimbChain } from "./humanLimbChain";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /**
  * Admit an exact goal (`IAutoMovieHumanLimbGoal.reach`) only within the

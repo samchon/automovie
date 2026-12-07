@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanMeeting } from "@automovie/interface";
-import { createHumanMeetingHand } from "./createHumanMeetingHand";
+
 import { createHumanMeetingContactDwell } from "./createHumanMeetingContactDwell";
+import { createHumanMeetingHand } from "./createHumanMeetingHand";
 
 /** The contact geometry and timing policy for each authored meeting. */
 export const HUMAN_MEETING_KINDS: Readonly<

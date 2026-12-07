@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionPlan,
+} from "@automovie/interface";
 
 /** Continuous raw postures and their lead clearance observations. */
 export interface ITrackSource {

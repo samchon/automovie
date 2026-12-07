@@ -6,14 +6,14 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { prepareHumanFootSwingTiming } from "../foot-support/prepareHumanFootSwingTiming";
 import { prepareMotionIntervalLinear } from "../phase-clock/prepareMotionIntervalLinear";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
-import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import { prepareStrikingAdvanceStance } from "../striking-travel/prepareStrikingAdvanceStance";
 import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
 import { prepare as prepareStepFootworkPrepare } from "../prepared-tracks/prepare-step-footwork/prepare";
+import { prepareStrikingAdvanceStance } from "../striking-travel/prepareStrikingAdvanceStance";
 
 /**
  * Carry and lower the pelvis as in StrikingAdvance.ts (eb9a001ca), with the

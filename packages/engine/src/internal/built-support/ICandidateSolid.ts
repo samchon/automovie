@@ -1,4 +1,5 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
+
 import type { IResolvedBody } from "./IResolvedBody";
 
 /*

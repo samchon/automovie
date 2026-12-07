@@ -1,7 +1,8 @@
 import * as THREE from "three";
+
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
-import { readMaterialShaderPatches } from "./readMaterialShaderPatches";
 import { applyRenderShaderPatches } from "./applyRenderShaderPatches";
+import { readMaterialShaderPatches } from "./readMaterialShaderPatches";
 
 /** Register a material shader patch in stable key order. */
 export function addRenderShaderPatch(

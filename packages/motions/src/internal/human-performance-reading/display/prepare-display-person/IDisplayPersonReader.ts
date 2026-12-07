@@ -1,8 +1,8 @@
 import type { IAutoMovieResolvedBones } from "@automovie/interface";
+
 import type { ContactEvent } from "../ContactEvent";
 import type { DisplayedContact } from "../DisplayedContact";
 import type { IPersonSample } from "../IPersonSample";
-
 import type { DisplayedFrame } from "./DisplayedFrame";
 
 export interface IDisplayPersonReader {

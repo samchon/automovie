@@ -3,13 +3,13 @@ import type {
   IAutoMovieMotionHumanSequentialConvex,
 } from "@automovie/interface";
 
+import { prepareHumanQuadraticInteriorBox } from "../quadratic/prepareHumanQuadraticInteriorBox";
+import { prepareHumanQuadraticValue } from "../quadratic/prepareHumanQuadraticValue";
 import { HUMAN_SEQUENTIAL_CONVEX_EPSILON } from "./HUMAN_SEQUENTIAL_CONVEX_EPSILON";
 import type { IHumanSequentialConvexConstraint } from "./IHumanSequentialConvexConstraint";
 import type { IHumanSequentialConvexCost } from "./IHumanSequentialConvexCost";
 import type { IHumanSequentialConvexDerivatives } from "./IHumanSequentialConvexDerivatives";
 import type { IHumanSequentialConvexFunctions } from "./IHumanSequentialConvexFunctions";
-import { prepareHumanQuadraticInteriorBox } from "../quadratic/prepareHumanQuadraticInteriorBox";
-import { prepareHumanQuadraticValue } from "../quadratic/prepareHumanQuadraticValue";
 
 /**
  * A problem stated as functions of a vector, convexified as trajopt's sco

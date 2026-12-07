@@ -1,8 +1,8 @@
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
+import { GjkEnclosure } from "./GjkEnclosure";
 import { admitsGjkPoints } from "./admitsGjkPoints";
 import { admitsGjkRadius } from "./admitsGjkRadius";
 import { certifyGjkDistance } from "./certifyGjkDistance";
-import { GjkEnclosure } from "./GjkEnclosure";
 import { probeGjkExact } from "./probeGjkExact";
 import { toGjkExactInterval } from "./toGjkExactInterval";
 import { toGjkExactVector } from "./toGjkExactVector";

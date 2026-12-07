@@ -1,8 +1,8 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
 import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingPoint";
-import { draftBuildingRegion } from "./draftBuildingRegion";
 import type { IBuildingPlansRegion } from "./IBuildingPlansRegion";
+import { draftBuildingRegion } from "./draftBuildingRegion";
 
 /**
  * Re-admit a slab with a new, strictly contained void along with its prior

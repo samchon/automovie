@@ -13,19 +13,20 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import {
   humanPostureHeadingAngles,
 } from "../body-kinematics/humanPostureHeadingAngles";
-import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareFlightLandingPart } from "./prepareFlightLandingPart";
+import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import type { ISeatedLeap } from "./ISeatedLeap";
+import { prepareFlightLandingPart } from "./prepareFlightLandingPart";
 import { prepareSeatedLeap } from "./prepareSeatedLeap";
 
 /** Prepare the carried release, ballistic flight and two-foot landing. */

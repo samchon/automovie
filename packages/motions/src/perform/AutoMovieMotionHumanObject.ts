@@ -15,30 +15,31 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { createHumanObjectCord } from "../internal/object-cords/createHumanObjectCord";
-import {
-  prepareHumanObstacleBlocking,
-} from "../internal/object-obstacles/prepareHumanObstacleBlocking";
-import { prepareHumanGripFrame } from "../internal/object-grips/prepareHumanGripFrame";
-import { prepareHumanObjectFrame } from "../internal/object-placement/prepareHumanObjectFrame";
-import {
-  prepareHumanObjectApertures,
-} from "../internal/object-placement/prepareHumanObjectApertures";
-import { createHumanObjectProp } from "../internal/object-articulation/createHumanObjectProp";
-import {
-  readHumanObjectArticulateSite,
-} from "../internal/object-articulation/readHumanObjectArticulateSite";
-import { prepareHumanObjectSeat } from "../internal/object-placement/prepareHumanObjectSeat";
-import {
-  prepareHumanObjectHeldFit,
-} from "../internal/object-placement/prepareHumanObjectHeldFit";
-import { readHumanObjectSite } from "../internal/object-affordances/readHumanObjectSite";
+
 import {
   checkHumanObjectAdmission,
 } from "../internal/object-affordances/checkHumanObjectAdmission";
 import {
   readHumanObjectOverSurface,
 } from "../internal/object-affordances/readHumanObjectOverSurface";
+import { readHumanObjectSite } from "../internal/object-affordances/readHumanObjectSite";
+import { createHumanObjectProp } from "../internal/object-articulation/createHumanObjectProp";
+import {
+  readHumanObjectArticulateSite,
+} from "../internal/object-articulation/readHumanObjectArticulateSite";
+import { createHumanObjectCord } from "../internal/object-cords/createHumanObjectCord";
+import { prepareHumanGripFrame } from "../internal/object-grips/prepareHumanGripFrame";
+import {
+  prepareHumanObstacleBlocking,
+} from "../internal/object-obstacles/prepareHumanObstacleBlocking";
+import {
+  prepareHumanObjectApertures,
+} from "../internal/object-placement/prepareHumanObjectApertures";
+import { prepareHumanObjectFrame } from "../internal/object-placement/prepareHumanObjectFrame";
+import {
+  prepareHumanObjectHeldFit,
+} from "../internal/object-placement/prepareHumanObjectHeldFit";
+import { prepareHumanObjectSeat } from "../internal/object-placement/prepareHumanObjectSeat";
 import { objectPrepareClosure } from "../internal/object/objectPrepareClosure";
 
 /**
@@ -127,7 +128,15 @@ export namespace AutoMovieMotionHumanObject {
       state: Readonly<Record<string, number>>,
     ) => IAutoMovieMotionHumanObject.IModel,
   ): IAutoMovieMotionHumanProp {
-    return createHumanObjectProp(subject, model, placement, motion, contact, tracks, modelAt);
+    return createHumanObjectProp(
+      subject,
+      model,
+      placement,
+      motion,
+      contact,
+      tracks,
+      modelAt,
+    );
   }
 
   /**

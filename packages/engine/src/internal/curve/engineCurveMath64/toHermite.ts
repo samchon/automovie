@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieCurveMath64 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieCurveMath64,
+} from "@automovie/interface";
 
 import { clone } from "./clone";
 import { endpointDerivative } from "./endpointDerivative";

@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLook, IAutoMovieMotionInfluence, IAutoMovieMotionHumanVariation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionInfluence,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import type { ILookQuieted } from "./ILookQuieted";
 

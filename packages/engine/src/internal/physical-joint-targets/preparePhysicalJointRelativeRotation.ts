@@ -20,15 +20,7 @@ export function preparePhysicalJointRelativeRotation(
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): IAutoMovieRigidTransform["rotation"] =>
     multiply(
-      inverse(
-        multiply(
-          poses[parent]!.rotation,
-          parentFrame.rotation,
-        ),
-      ),
-      multiply(
-        poses[child]!.rotation,
-        childFrame.rotation,
-      ),
+      inverse(multiply(poses[parent]!.rotation, parentFrame.rotation)),
+      multiply(poses[child]!.rotation, childFrame.rotation),
     );
 }

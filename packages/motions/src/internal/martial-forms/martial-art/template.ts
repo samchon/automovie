@@ -1,11 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanMartialArt, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanMartialArt,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-
-import { plan as martialArtPlan } from "./plan";
 import { interrupts as martialArtInterrupts } from "./interrupts";
+import { plan as martialArtPlan } from "./plan";
 
 /*
  * Martial-art forms other than kickboxing: the karate horse stance

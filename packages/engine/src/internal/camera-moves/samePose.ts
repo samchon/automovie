@@ -1,7 +1,7 @@
 import { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { ICameraKey } from "./ICameraKey";
 import { length, subtract } from "../vectors/vector3";
+import type { ICameraKey } from "./ICameraKey";
 
 /**
  * Whether a key already holds a pose: positions within 1e-9 m and rotations

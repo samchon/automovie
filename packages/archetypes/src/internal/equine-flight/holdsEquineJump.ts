@@ -1,5 +1,4 @@
 import type { IQuadrupedRideClockHold } from "../quadruped-placement/IQuadrupedRideClockHold";
-
 import type { IEquineJumpFlight } from "./IEquineJumpFlight";
 
 /**

@@ -1,7 +1,8 @@
 import type { IAutoMovieSubjectContribution } from "@automovie/interface";
-import { append } from "./append";
+
 import { CONTRIBUTION_KEYS } from "./CONTRIBUTION_KEYS";
 import type { IMerged } from "./IMerged";
+import { append } from "./append";
 
 export function mergeContributions(
   contributions: readonly IAutoMovieSubjectContribution[],

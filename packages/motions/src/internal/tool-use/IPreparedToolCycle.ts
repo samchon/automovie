@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanToolWork, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanToolWork,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanToolWork } from "./IHumanToolWork";
 import type { IToolGripPose } from "./IToolGripPose";

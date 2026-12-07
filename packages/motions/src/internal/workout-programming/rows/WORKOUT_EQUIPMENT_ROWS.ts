@@ -9,22 +9,22 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
+import { prepareExerciseKeyMean } from "../../exercise-keys/prepareExerciseKeyMean";
 import { prepareHumanFloorRestHeight } from "../../floor-support/prepareHumanFloorRestHeight";
 import { readGymnasticsWheelLaidHeight } from "../../gymnastics-wheel/readGymnasticsWheelLaidHeight";
 import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
-import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
-import { prepareExerciseKeyMean } from "../../exercise-keys/prepareExerciseKeyMean";
-import { createWorkoutStep } from "../phase/createWorkoutStep";
-import { WORKOUT_EQUIPMENT_DEFAULT_HEIGHT_RATIO } from "../apparatus/WORKOUT_EQUIPMENT_DEFAULT_HEIGHT_RATIO";
-import { WORKOUT_EQUIPMENT_STEP_ANGLE } from "../apparatus/WORKOUT_EQUIPMENT_STEP_ANGLE";
-import { WORKOUT_EQUIPMENT_LOCKOUT_RISE } from "../apparatus/WORKOUT_EQUIPMENT_LOCKOUT_RISE";
-import { WORKOUT_EQUIPMENT_LOCKOUT_DROP } from "../apparatus/WORKOUT_EQUIPMENT_LOCKOUT_DROP";
-import { WORKOUT_EQUIPMENT_THRUST_DROP } from "../apparatus/WORKOUT_EQUIPMENT_THRUST_DROP";
-import { WORKOUT_FLOOR_REACH_RATIO } from "../floor/WORKOUT_FLOOR_REACH_RATIO";
-import { prepareWorkoutPitchedPlank } from "../floor/prepareWorkoutPitchedPlank";
 import { WORKOUT_EQUIPMENT_BACK_BONES } from "../apparatus/WORKOUT_EQUIPMENT_BACK_BONES";
+import { WORKOUT_EQUIPMENT_DEFAULT_HEIGHT_RATIO } from "../apparatus/WORKOUT_EQUIPMENT_DEFAULT_HEIGHT_RATIO";
+import { WORKOUT_EQUIPMENT_LOCKOUT_DROP } from "../apparatus/WORKOUT_EQUIPMENT_LOCKOUT_DROP";
+import { WORKOUT_EQUIPMENT_LOCKOUT_RISE } from "../apparatus/WORKOUT_EQUIPMENT_LOCKOUT_RISE";
+import { WORKOUT_EQUIPMENT_STEP_ANGLE } from "../apparatus/WORKOUT_EQUIPMENT_STEP_ANGLE";
+import { WORKOUT_EQUIPMENT_THRUST_DROP } from "../apparatus/WORKOUT_EQUIPMENT_THRUST_DROP";
 import { prepareWorkoutEquipmentFlatBack } from "../apparatus/prepareWorkoutEquipmentFlatBack";
 import { readWorkoutEquipmentBackHeight } from "../apparatus/readWorkoutEquipmentBackHeight";
+import { WORKOUT_FLOOR_REACH_RATIO } from "../floor/WORKOUT_FLOOR_REACH_RATIO";
+import { prepareWorkoutPitchedPlank } from "../floor/prepareWorkoutPitchedPlank";
+import { createWorkoutStep } from "../phase/createWorkoutStep";
 
 /**
  * Bench and box rows solve their joint keys from the support height. The hip
@@ -285,7 +285,9 @@ function thrust(
   body: IAutoMovieMotionHumanBody,
   support: number | undefined,
 ): IAutoMovieMotionHumanExerciseKey.IKey[] {
-  const lying: IAutoMovieMotionHumanPosture = prepareWorkoutEquipmentFlatBack(body);
+  const lying: IAutoMovieMotionHumanPosture = prepareWorkoutEquipmentFlatBack(
+    body,
+  );
   const bones: ReturnType<ReturnType<typeof prepareStrikingTrunkBones>> =
     prepareStrikingTrunkBones(
       body,

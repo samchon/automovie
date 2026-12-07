@@ -8,8 +8,8 @@ import type {
 
 import { measureHumanArm } from "../internal/body-measure/measureHumanArm";
 import { measureHumanLeg } from "../internal/body-measure/measureHumanLeg";
-import { prepareMeasureHumanJoint } from "../internal/body-measure/prepareMeasureHumanJoint";
 import { prepareMeasureHumanFloor } from "../internal/body-measure/prepareMeasureHumanFloor";
+import { prepareMeasureHumanJoint } from "../internal/body-measure/prepareMeasureHumanJoint";
 
 /**
  * Read what a performer's own segments measure: how long its arm and leg are,

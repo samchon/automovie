@@ -13,7 +13,9 @@ export function prepareBilinearAngleBoxCandidates(
   const admitted: boolean = !ranges.some(
     (range: IAutoMovieAngleRange): boolean => range.min > range.max,
   );
-  const enumerate: IPreparedBilinearAngleBoxCandidates["fromScalarsFlat"] = prepareBilinearBox(ranges);
+  const enumerate: IPreparedBilinearAngleBoxCandidates["fromScalarsFlat"] = prepareBilinearBox(
+    ranges,
+  );
   const scalar: IPreparedBilinearAngleBoxCandidates["fromScalarsFlat"] = (
     m00: number,
     m01: number,

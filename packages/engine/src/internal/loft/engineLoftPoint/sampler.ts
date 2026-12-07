@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftChain, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { present } from "../engineLoftSection/present";
 import { readLoftChainLayerBracket } from "../loftChainSampling/readLoftChainLayerBracket";

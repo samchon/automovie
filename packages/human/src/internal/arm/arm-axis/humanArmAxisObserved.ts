@@ -1,5 +1,16 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineViewParameter } from "@automovie/engine";
-import type { AutoMovieScalarJet2, AutoMovieVector3Jet2, AutoMovieVector3Tuple, IAutoMovieHumanArmAxis, IAutoMovieNaturalCubicSpline, IAutoMovieViewAxis } from "@automovie/interface";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineViewParameter,
+} from "@automovie/engine";
+import type {
+  AutoMovieScalarJet2,
+  AutoMovieVector3Jet2,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmAxis,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
+
 import { humanArmJetCross } from "../arm-jet/humanArmJetCross";
 import { humanArmJetFirst } from "../arm-jet/humanArmJetFirst";
 import { humanArmJetSecond } from "../arm-jet/humanArmJetSecond";

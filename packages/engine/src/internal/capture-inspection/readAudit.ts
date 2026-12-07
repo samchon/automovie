@@ -1,8 +1,9 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { isCount } from "../capture-journal/isCount";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { readObservations } from "./readObservations";
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 /**
  * Check those audit summary fields a complete comparison retains.

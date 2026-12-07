@@ -1,8 +1,9 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
-  IAutoMoviePhysicalShape,
   IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
 } from "@automovie/interface";
+
 import type { IAgainst } from "./IAgainst";
 import type { IShapeDistance } from "./IShapeDistance";
 

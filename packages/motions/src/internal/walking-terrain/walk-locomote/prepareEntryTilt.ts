@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanLean, IAutoMovieMotionHumanWalkSteps } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanLean,
+  IAutoMovieMotionHumanWalkSteps,
+} from "@automovie/interface";
+
 import { prepareMotionIntervalProgress } from "../../phase-clock/prepareMotionIntervalProgress";
 
 /** Carry the entry's tilt about the hips until the first new footfall. */

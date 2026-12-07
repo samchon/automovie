@@ -1,4 +1,8 @@
-import type { IAutoMovieCompareRenderTarget, IAutoMovieRenderTargetDrift } from "@automovie/interface";
+import type {
+  IAutoMovieCompareRenderTarget,
+  IAutoMovieRenderTargetDrift,
+} from "@automovie/interface";
+
 import { compareRenderTarget } from "./compareRenderTarget";
 
 export function renderTargetSummary(

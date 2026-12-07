@@ -9,11 +9,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingView as drawingView } from "./canonicalDrawingView";
 import { namedFacts } from "../archetypes/namedFacts";
 import { nclose } from "../numeric/nclose";
-import { throwsError } from "../throwsError";
 import { vclose } from "../numeric/vclose";
+import { throwsError } from "../throwsError";
+import { canonicalDrawingView as drawingView } from "./canonicalDrawingView";
 import { test12ValuesClose } from "./test12ValuesClose";
 
 /** Original opening-schedule scenarios 5 through 7 with unchanged authored geometry cases. */

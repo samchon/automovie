@@ -2,13 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeThrowingCircle } from "../../sport/AutoMovieArchetypeThrowingCircle";
 import { THROWING_CIRCLE_BANDS } from "./THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_LINE } from "./THROWING_CIRCLE_LINE";
@@ -36,10 +32,7 @@ export function createThrowingCircleArchetype(
   const event: AutoMovieArchetypeThrowingCircle.Event = params.event;
   const d: Partial<
     Record<AutoMovieArchetypeThrowingCircle.Dimension, number>
-  > = draw.dimensions(
-    THROWING_CIRCLE_BANDS[event],
-    THROWING_CIRCLE_BANDS,
-  );
+  > = draw.dimensions(THROWING_CIRCLE_BANDS[event], THROWING_CIRCLE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeThrowingCircle.Affordance,
     AutoMovieArchetypeThrowingCircle.Dimension

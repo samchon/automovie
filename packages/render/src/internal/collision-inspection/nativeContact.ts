@@ -1,5 +1,11 @@
-import type { IAutoMoviePlacedContact, IAutoMoviePlacedContactGripProps, IAutoMoviePlacedContactSupportProps, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePlacedContact,
+  IAutoMoviePlacedContactGripProps,
+  IAutoMoviePlacedContactSupportProps,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 import { Vector3, type Matrix4, type Object3D } from "three";
+
 import type { IAutoMovieRenderObservePlacedSceneNativeGrip } from "../../scene/IAutoMovieRenderObservePlacedSceneNativeGrip";
 import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../../scene/IAutoMovieRenderObservePlacedSceneNativeSupport";
 import { PLACED_FRAME_TOLERANCE } from "./PLACED_FRAME_TOLERANCE";

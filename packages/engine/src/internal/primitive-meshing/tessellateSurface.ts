@@ -1,4 +1,11 @@
-import type { IAutoMovieFootprint, IAutoMovieHeightRule, IAutoMovieSurface, IAutoMovieTessellation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFootprint,
+  IAutoMovieHeightRule,
+  IAutoMovieSurface,
+  IAutoMovieTessellation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSpace } from "../../space";
 import { latticeCuts } from "./latticeCuts";
 import { prepareClipConvexPlan } from "./prepareClipConvexPlan";

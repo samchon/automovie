@@ -1,11 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { drawClubBuild } from "./drawClubBuild";
-import { contactsClubBuild } from "./contactsClubBuild";
-
 import { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetypePracticeBaton";
+import { contactsClubBuild } from "./contactsClubBuild";
+import { drawClubBuild } from "./drawClubBuild";
 
 /** An inert straight practice baton for film staging. */
 export function createPracticeBatonArchetype(

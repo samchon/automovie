@@ -1,12 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { DONKEY_ARCHETYPE } from "../internal/quadruped-anatomy/DONKEY_ARCHETYPE";
 import { DONKEY_BANDS } from "../internal/quadruped-anatomy/DONKEY_BANDS";
 import { DONKEY_GIRTH } from "../internal/quadruped-anatomy/DONKEY_GIRTH";
 import { DONKEY_PROFILE } from "../internal/quadruped-anatomy/DONKEY_PROFILE";
-
 import { createDonkeyArchetype } from "../internal/quadruped-anatomy/createDonkeyArchetype";
+import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
 /**
  * Constructs the donkey archetype from its recipe, with its constants and

@@ -1,6 +1,7 @@
 import { AutoMovieEngineSequence } from "@automovie/engine";
 import type { IAutoMovieClip } from "@automovie/interface";
 import * as THREE from "three";
+
 import { applySampledObjectMotion } from "./applySampledObjectMotion";
 
 /**

@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
 import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
 import { firstJointRecord } from "./firstJointRecord";
 
 /**
@@ -44,10 +44,7 @@ export function preparePosedHingeSwing(
       props.restFrames?.[chain.upper],
     );
   const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
-    prepareJointToQuaternion(
-      axes,
-      props.restFrames?.[chain.lower],
-    );
+    prepareJointToQuaternion(axes, props.restFrames?.[chain.lower]);
   return (pose: IAutoMoviePose): IAutoMovieVector3 => {
     const upperJoint: IAutoMovieJointPose = firstJointRecord(pose, chain.upper);
     const lowerJoint: IAutoMovieJointPose = firstJointRecord(pose, chain.lower);

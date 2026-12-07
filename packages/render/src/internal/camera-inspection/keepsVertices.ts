@@ -1,6 +1,7 @@
 import { Material } from "three";
-import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
+
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
+import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
 
 /**
  * Shader hooks and vertex displacement can move vertices away from the buffer.

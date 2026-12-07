@@ -1,7 +1,14 @@
-import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalJointAxis, IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieSolvePhysicalTargetStep } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalJointAxis,
+  IAutoMoviePhysicalSegment,
+  IAutoMovieRigidTransform,
+  IAutoMovieSolvePhysicalTargetStep,
+} from "@automovie/interface";
+
+import { solvePhysicalTargetStep } from "../physical-joint-targets/solvePhysicalTargetStep";
 import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
 import { inverse, multiply } from "../rotation/quaternion";
-import { solvePhysicalTargetStep } from "../physical-joint-targets/solvePhysicalTargetStep";
 import type { IPhysicalTargetForestInput } from "./IPhysicalTargetForestInput";
 import type { IPhysicalTargetForestResult } from "./IPhysicalTargetForestResult";
 import type { ISolvePhysicalTargetForestCoordinate } from "./ISolvePhysicalTargetForestCoordinate";
@@ -116,13 +123,17 @@ export function prepareSolvePhysicalTargetForest(
       input,
       values,
     );
-    let errors: number[] = admitSolvePhysicalTargetForestResidual(input.measure(targets));
+    let errors: number[] = admitSolvePhysicalTargetForestResidual(
+      input.measure(targets),
+    );
   // Residual dimensions remain invariant during every probe.
     const rows: number = errors.length;
     function measure(
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): number[] {
-      const result: number[] = admitSolvePhysicalTargetForestResidual(input.measure(poses));
+      const result: number[] = admitSolvePhysicalTargetForestResidual(
+        input.measure(poses),
+      );
       if (result.length !== rows)
       throw new Error("Invalid articulated target residual budget");
       return result;

@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { boxArmourCell } from "./boxArmourCell";
 import { ARMOUR_PROFILE_TORSO } from "./ARMOUR_PROFILE_TORSO";
 import type { IArmourProfileCell } from "./IArmourProfileCell";
 import type { IArmourProfileProfile } from "./IArmourProfileProfile";
+import { boxArmourCell } from "./boxArmourCell";
 
 /**
  * Open torso walls and, for mail, a coarse shirt's hollow sleeves.

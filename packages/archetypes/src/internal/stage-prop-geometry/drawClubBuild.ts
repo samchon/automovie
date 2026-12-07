@@ -1,12 +1,11 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
-
+import { CLUB_BUILD_BANDS } from "./CLUB_BUILD_BANDS";
+import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
+import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
 import type { ClubBuildDrawMaterial } from "./ClubBuildDrawMaterial";
 import type { IClubBuildDrawResult } from "./IClubBuildDrawResult";
-import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
-import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
-import { CLUB_BUILD_BANDS } from "./CLUB_BUILD_BANDS";
 
 /**
  * Draw the bat or screen practice profile under its original club namespace.

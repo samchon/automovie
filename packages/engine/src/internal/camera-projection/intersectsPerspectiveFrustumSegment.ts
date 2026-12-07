@@ -4,20 +4,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { deliveryCropNdc } from "./deliveryCropNdc";
-import { localSegmentMeetsPerspectiveFrustum } from "./localSegmentMeetsPerspectiveFrustum";
 import { inverse, rotateVector } from "../rotation/quaternion";
 import { subtract } from "../vectors/vector3";
+import { deliveryCropNdc } from "./deliveryCropNdc";
+import { localSegmentMeetsPerspectiveFrustum } from "./localSegmentMeetsPerspectiveFrustum";
 
 export function intersectsPerspectiveFrustumSegment(
   props: IAutoMovieIntersectsPerspectiveFrustumSegment.IProps,
 ): boolean {
   const inverted: IAutoMovieQuaternion = inverse(props.camera.rotation);
   function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return rotateVector(
-      inverted,
-      subtract(point, props.camera.position),
-    );
+    return rotateVector(inverted, subtract(point, props.camera.position));
   }
   return localSegmentMeetsPerspectiveFrustum({
     from: local(props.from),

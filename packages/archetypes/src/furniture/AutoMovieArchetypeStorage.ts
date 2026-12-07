@@ -1,13 +1,12 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { createStorageArchetype } from "../internal/seeded-parameters/createStorageArchetype";
+import { STORAGE_BANDS } from "../internal/storage-mechanisms/STORAGE_BANDS";
+import { STORAGE_UNITS } from "../internal/storage-mechanisms/STORAGE_UNITS";
 import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
 import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeHingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
-import { STORAGE_BANDS } from "../internal/storage-mechanisms/STORAGE_BANDS";
-import { STORAGE_UNITS } from "../internal/storage-mechanisms/STORAGE_UNITS";
-
-import { createStorageArchetype } from "../internal/seeded-parameters/createStorageArchetype";
 
 /** Replays saved storage selectors through the named furniture producers. */
 export namespace AutoMovieArchetypeStorage {

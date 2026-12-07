@@ -8,8 +8,8 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanWardrobe } from "../../dressing/AutoMovieMotionHumanWardrobe";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 import type { IThreadRow } from "./prepare-wardrobe-thread/IThreadRow";
 import { THREAD_ROWS } from "./prepare-wardrobe-thread/THREAD_ROWS";
@@ -56,9 +56,7 @@ export function prepareWardrobeThread(
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "wardrobe",
     phases,
-    base: sleeve
-      ? AutoMovieMotionHumanBase.entered(context, { phases })
-      : part,
+    base: sleeve ? AutoMovieMotionHumanBase.entered(context, { phases }) : part,
     parts: sleeve ? [part] : [],
     decisive: row.clearEvent,
     interrupts: WARDROBE_RECOVERY_CUTS,

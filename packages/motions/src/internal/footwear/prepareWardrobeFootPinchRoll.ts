@@ -19,9 +19,6 @@ import type {
 import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
 import type { IWardrobeFootHandEnvelope } from "./prepare-wardrobe-foot-hand-envelope/IWardrobeFootHandEnvelope";
 
-/** Maximum pinch-normal pivot from the declared wall attitude, degrees. */
-const PINCH_PIVOT_LIMIT: number = 75;
-
 /**
  * Pivot a precision wall pinch about its thumb-index contact normal toward the
  * working shoulder while keeping every hand and digit collider above the shoe
@@ -138,3 +135,6 @@ export function prepareWardrobeFootPinchRoll(
     return admitted === 0 ? wrist : turnedAt(admitted);
   };
 }
+
+/** Maximum pinch-normal pivot from the declared wall attitude, degrees. */
+const PINCH_PIVOT_LIMIT: number = 75;

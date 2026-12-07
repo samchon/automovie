@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareStrikingArmStrain } from "./prepareStrikingArmStrain";
+
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareStrikingArmStrain } from "./prepareStrikingArmStrain";
 
 /** Prepare the grip frame and segment lengths used to rank poses of the holding hand. */
 export function prepareStrikingHandStrain(

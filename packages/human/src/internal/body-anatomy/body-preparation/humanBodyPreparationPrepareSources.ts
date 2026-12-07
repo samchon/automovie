@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanBodySources, IAutoMovieHumanTrunkBuild } from "@automovie/interface";
-import { humanBodyPreparationTrunkSource } from "./humanBodyPreparationTrunkSource";
-import { humanBodySourcesCreate } from "../body-sources/humanBodySourcesCreate";
+import type {
+  IAutoMovieHumanBodySources,
+  IAutoMovieHumanTrunkBuild,
+} from "@automovie/interface";
 
+import { humanBodySourcesCreate } from "../body-sources/humanBodySourcesCreate";
+import { humanBodyPreparationTrunkSource } from "./humanBodyPreparationTrunkSource";
 
 /** Resolve the original common definitions without requesting head, body tree or raw geometry. */
 export function humanBodyPreparationPrepareSources(
@@ -31,7 +34,9 @@ export function humanBodyPreparationPrepareSources(
  * A completed trial is not a final parent when the actual trunk source failed publication.
  */
 function completeLeg(context: IAutoMovieHumanBodySources.IOriginal): void {
-  const actual: IAutoMovieHumanTrunkBuild.IOutput = humanBodyPreparationTrunkSource(context);
+  const actual: IAutoMovieHumanTrunkBuild.IOutput = humanBodyPreparationTrunkSource(
+    context,
+  );
   if (actual.trunk === null)
     throw new Error(
       `The actual coupled trunk parent is unavailable: ${JSON.stringify(actual.diagnostics)}`,

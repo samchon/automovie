@@ -4,14 +4,15 @@ import type {
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
+
 import { preparePlanRunStance } from "../locomotion/preparePlanRunStance";
+import { walkWindowsEvents } from "../walk-cadence/walkWindowsEvents";
 import { type IWalkStepsOpening } from "../walk-step-schedule/IWalkStepsOpening";
 import { type IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
-import { type IWalkTempoClock } from "./IWalkTempoClock";
 import { planWalkSteps } from "../walk-step-schedule/planWalkSteps";
-import { walkClockEntrainment } from "./walkClockEntrainment";
-import { walkWindowsEvents } from "../walk-cadence/walkWindowsEvents";
+import { type IWalkTempoClock } from "./IWalkTempoClock";
 import type { IWalkClockStepsResult } from "./walk-clock-steps/IWalkClockStepsResult";
+import { walkClockEntrainment } from "./walkClockEntrainment";
 
 /**
  * Fit a designated station's film-time travel to the step events' clock.
@@ -55,7 +56,9 @@ export function walkClockSteps(
     }
     // Only a flight consumes the stance. An unchanged footfall count in
     // the refit keeps the same physical inputs to its bound solver.
-    const stance: ReturnType<ReturnType<typeof preparePlanRunStance>> = (solveStance ??= preparePlanRunStance(input.body))(props);
+    const stance: ReturnType<ReturnType<typeof preparePlanRunStance>> = (solveStance ??= preparePlanRunStance(input.body))(
+      props,
+    );
     previous = { input: props, stance };
     return stance;
   };

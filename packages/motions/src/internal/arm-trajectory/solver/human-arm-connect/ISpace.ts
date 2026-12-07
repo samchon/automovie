@@ -1,6 +1,5 @@
 import type { IHumanArmPathSmoothingSpace } from "../IHumanArmPathSmoothingSpace";
 import type { IHumanMersenneTwisterState } from "../IHumanMersenneTwisterState";
-
 import type { ISampled as IHumanArmConnectSampled } from "./ISampled";
 
 /**

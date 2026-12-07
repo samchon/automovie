@@ -20,21 +20,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanCustodyGrip } from "./humanCustodyGrip";
-import { humanHeldHold } from "../held-prop/humanHeldHold";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { holdInfantBasis } from "../tasks/holdInfantBasis";
-import { prepareHoldInfantCrook } from "../tasks/prepareHoldInfantCrook";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { UP } from "../reference-frames/UP";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { IDENTITY } from "../reference-frames/IDENTITY";
+import { UP } from "../reference-frames/UP";
+import { holdInfantBasis } from "../tasks/holdInfantBasis";
+import { prepareHoldInfantCrook } from "../tasks/prepareHoldInfantCrook";
+import { humanCustodyGrip } from "./humanCustodyGrip";
 
 /**
  * Lay the same cradling forearm as holdInfant under the model's nape.
@@ -283,4 +283,3 @@ function prepareSway(
     };
   };
 }
-

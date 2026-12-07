@@ -1,9 +1,9 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
+
 import type { AutoMovieHumanLandmarkSurface } from "../../../generation/AutoMovieHumanLandmarkSurface";
+import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 import type { HumanLandmarkSurfaceV } from "./HumanLandmarkSurfaceV";
 import type { IHumanLandmarkSurfacePolar } from "./IHumanLandmarkSurfacePolar";
-
-import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 
 /**
  * Build the surface.
@@ -44,17 +44,30 @@ export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landma
   if (AutoMovieEngineSolidVector.dot(n, AutoMovieEngineSolidVector.sub(toward, mean)) < 0) n = [-n[0], -n[1], -n[2]];
 
   // The plane's chart: `pu` level where the normal is not upright, as the fit's.
-  const pu: [number, number, number] = unit(AutoMovieEngineSolidVector.cross(n, [0, 1, 0]));
+  const pu: [number, number, number] = unit(
+    AutoMovieEngineSolidVector.cross(n, [0, 1, 0]),
+  );
   const pv: [number, number, number] = AutoMovieEngineSolidVector.cross(pu, n);
   const origin: [number, number, number] = [0, 1, 2].map(
     (k: number): number => centre[k]! - AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(centre, mean), n) * n[k]!,
   ) as [number, number, number];
   function polar(p: HumanLandmarkSurfaceV): IHumanLandmarkSurfacePolar {
-    const q: [number, number, number] = AutoMovieEngineSolidVector.sub(p, origin);
+    const q: [number, number, number] = AutoMovieEngineSolidVector.sub(
+      p,
+      origin,
+    );
     return {
-      theta: wrap(Math.atan2(AutoMovieEngineSolidVector.dot(q, pv), AutoMovieEngineSolidVector.dot(q, pu))),
+      theta: wrap(
+        Math.atan2(
+          AutoMovieEngineSolidVector.dot(q, pv),
+          AutoMovieEngineSolidVector.dot(q, pu),
+        ),
+      ),
       off: AutoMovieEngineSolidVector.dot(q, n),
-      r: Math.hypot(AutoMovieEngineSolidVector.dot(q, pu), AutoMovieEngineSolidVector.dot(q, pv)),
+      r: Math.hypot(
+        AutoMovieEngineSolidVector.dot(q, pu),
+        AutoMovieEngineSolidVector.dot(q, pv),
+      ),
     };
   }
   const knots: IHumanLandmarkSurfacePolar[] = landmarks.map(polar).sort(

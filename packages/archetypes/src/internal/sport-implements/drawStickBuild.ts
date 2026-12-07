@@ -1,12 +1,12 @@
 import "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
-
 import type { IStickBuildDrawResult } from "./IStickBuildDrawResult";
+import { STICK_BUILD_BANDS } from "./STICK_BUILD_BANDS";
 import { STICK_BUILD_NAMES } from "./STICK_BUILD_NAMES";
 import { STICK_BUILD_UNITS } from "./STICK_BUILD_UNITS";
-import { STICK_BUILD_BANDS } from "./STICK_BUILD_BANDS";
 
 /**
  * Draw a stick profile in its original seed domain and prepare its builder.

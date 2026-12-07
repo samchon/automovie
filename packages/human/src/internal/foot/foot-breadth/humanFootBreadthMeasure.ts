@@ -1,8 +1,28 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionAxis, IAutoMovieConstructionKnot, IAutoMovieConstructionOutline, IAutoMovieHumanFootBreadth, IAutoMovieHumanFootPart, IAutoMovieHumanSiteControls, IAutoMovieHumanToePart, IAutoMovieLoftContract, IAutoMovieLoftSectionFrame, IAutoMovieResult, IAutoMovieViewOutline, IAutoMovieViewParallelAxis, IAutoMovieViewPart } from "@automovie/interface";
-import { humanFootPartDefine } from "../foot-part/humanFootPartDefine";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionAxis,
+  IAutoMovieConstructionKnot,
+  IAutoMovieConstructionOutline,
+  IAutoMovieHumanFootBreadth,
+  IAutoMovieHumanFootPart,
+  IAutoMovieHumanSiteControls,
+  IAutoMovieHumanToePart,
+  IAutoMovieLoftContract,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+  IAutoMovieViewParallelAxis,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanToePartDefine } from "../../digit/toe-part/humanToePartDefine";
 import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanFootPartDefine } from "../foot-part/humanFootPartDefine";
 
 /**
  * Read the host and all toes over the same closed foot-along region.
@@ -192,7 +212,10 @@ function affine(
     ];
     return {
       success: true,
-      value: { along: AutoMovieEngineSolidVector.dot(velocity, along), across: AutoMovieEngineSolidVector.dot(velocity, across) },
+      value: {
+        along: AutoMovieEngineSolidVector.dot(velocity, along),
+        across: AutoMovieEngineSolidVector.dot(velocity, across),
+      },
     };
   }
   if (axis.type !== "parallel")
@@ -240,7 +263,6 @@ function affine(
         },
       };
 }
-
 
 interface IAffineResult {
   along: number;

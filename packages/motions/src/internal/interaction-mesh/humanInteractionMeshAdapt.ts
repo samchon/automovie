@@ -1,32 +1,37 @@
-import type { IAutoMovieMotionHumanInteractionMesh, IAutoMovieTetrahedralizedMesh, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "@automovie/engine";
-import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
-import { offsetInteractionMeshPoint } from "./offsetInteractionMeshPoint";
-import type { IInteractionMeshAnchorAxis } from "./IInteractionMeshAnchorAxis";
-import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
-import { humanInteractionMeshLaplacianRows } from "./humanInteractionMeshLaplacianRows";
-import { flatInteractionMeshPoints } from "./flatInteractionMeshPoints";
-import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
-import { humanInteractionMeshSideRecord } from "./humanInteractionMeshSideRecord";
-import { prepareHumanInteractionMeshSideLimit } from "./prepareHumanInteractionMeshSideLimit";
-import type { IInteractionMeshLaplace } from "./IInteractionMeshLaplace";
-import { INTERACTION_MESH_AXES } from "./INTERACTION_MESH_AXES";
-import { prepareInteractionMeshCoordinate } from "./prepareInteractionMeshCoordinate";
-import type { InteractionMeshEvaluate } from "./InteractionMeshEvaluate";
-import { prepareInteractionMeshEvaluate } from "./prepareInteractionMeshEvaluate";
-import { prepareInteractionMeshBone } from "./prepareInteractionMeshBone";
-import type { IInteractionMeshContactAxis } from "./IInteractionMeshContactAxis";
-import { INTERACTION_MESH_NEAR } from "./INTERACTION_MESH_NEAR";
-import { prepareInteractionMeshPoints } from "./prepareInteractionMeshPoints";
-import type { IInteractionMeshEvaluation } from "./IInteractionMeshEvaluation";
-import { humanInteractionMeshShape } from "./humanInteractionMeshShape";
-import { interactionMeshStiffnessFloor } from "./interactionMeshStiffnessFloor";
-import { INTERACTION_MESH_STIFFNESS_LIMIT } from "./INTERACTION_MESH_STIFFNESS_LIMIT";
-import { prepareBalanceHumanInteractionMeshStep } from "./prepareBalanceHumanInteractionMeshStep";
-import type { IInteractionMeshModel } from "./IInteractionMeshModel";
-import { HumanInteractionMeshStep } from "./HumanInteractionMeshStep";
-import { INTERACTION_MESH_PENALTY_GROWTH } from "./INTERACTION_MESH_PENALTY_GROWTH";
+import type {
+  IAutoMovieMotionHumanInteractionMesh,
+  IAutoMovieTetrahedralizedMesh,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
+import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
+import { HumanInteractionMeshStep } from "./HumanInteractionMeshStep";
+import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
+import type { IInteractionMeshAnchorAxis } from "./IInteractionMeshAnchorAxis";
+import type { IInteractionMeshContactAxis } from "./IInteractionMeshContactAxis";
+import type { IInteractionMeshEvaluation } from "./IInteractionMeshEvaluation";
+import type { IInteractionMeshLaplace } from "./IInteractionMeshLaplace";
+import type { IInteractionMeshModel } from "./IInteractionMeshModel";
+import { INTERACTION_MESH_AXES } from "./INTERACTION_MESH_AXES";
+import { INTERACTION_MESH_NEAR } from "./INTERACTION_MESH_NEAR";
+import { INTERACTION_MESH_PENALTY_GROWTH } from "./INTERACTION_MESH_PENALTY_GROWTH";
+import { INTERACTION_MESH_STIFFNESS_LIMIT } from "./INTERACTION_MESH_STIFFNESS_LIMIT";
+import type { InteractionMeshEvaluate } from "./InteractionMeshEvaluate";
+import { flatInteractionMeshPoints } from "./flatInteractionMeshPoints";
+import { humanInteractionMeshLaplacianRows } from "./humanInteractionMeshLaplacianRows";
+import { humanInteractionMeshShape } from "./humanInteractionMeshShape";
+import { humanInteractionMeshSideRecord } from "./humanInteractionMeshSideRecord";
+import { interactionMeshStiffnessFloor } from "./interactionMeshStiffnessFloor";
+import { offsetInteractionMeshPoint } from "./offsetInteractionMeshPoint";
+import { prepareBalanceHumanInteractionMeshStep } from "./prepareBalanceHumanInteractionMeshStep";
+import { prepareHumanInteractionMeshSideLimit } from "./prepareHumanInteractionMeshSideLimit";
+import { prepareInteractionMeshBone } from "./prepareInteractionMeshBone";
+import { prepareInteractionMeshCoordinate } from "./prepareInteractionMeshCoordinate";
+import { prepareInteractionMeshEvaluate } from "./prepareInteractionMeshEvaluate";
+import { prepareInteractionMeshPoints } from "./prepareInteractionMeshPoints";
 
 /**
  * Adapt a key pose.
@@ -70,7 +75,9 @@ export function humanInteractionMeshAdapt(
     Number.MIN_VALUE,
   );
   const accuracy: number = HUMAN_BODY_FIT_TOLERANCE;
-  const contactOffsets: number[][] = props.contacts.map(offsetInteractionMeshPoint);
+  const contactOffsets: number[][] = props.contacts.map(
+    offsetInteractionMeshPoint,
+  );
   const anchors: IInteractionMeshAnchorAxis[] = [];
   // Drake InverseKinematics::AddPositionConstraint with equal world bounds.
   // https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/multibody/inverse_kinematics/inverse_kinematics.cc#L75-L84
@@ -109,7 +116,10 @@ export function humanInteractionMeshAdapt(
           (entry): number => 3 * entry.point + axis,
         );
         const coef: number[] = row.map((entry): number => entry.value);
-        const read: IInteractionMeshLaplace["read"] = prepareInteractionMeshCoordinate(index, coef);
+        const read: IInteractionMeshLaplace["read"] = prepareInteractionMeshCoordinate(
+          index,
+          coef,
+        );
         return { index, coef, read, goal: read(reference) };
       }),
   );
@@ -131,7 +141,9 @@ export function humanInteractionMeshAdapt(
     sides,
     INTERACTION_MESH_NEAR * extent,
   );
-  const points: ReturnType<typeof prepareInteractionMeshPoints> = prepareInteractionMeshPoints(n);
+  const points: ReturnType<typeof prepareInteractionMeshPoints> = prepareInteractionMeshPoints(
+    n,
+  );
   function feasible(at: IInteractionMeshEvaluation): boolean {
     return at.worst <= accuracy && at.flipped === 0;
   }
@@ -201,7 +213,11 @@ export function humanInteractionMeshAdapt(
       }
     }
   }
-  const lowerBarrier: number = interactionMeshStiffnessFloor(baseStiffness, extent, accuracy);
+  const lowerBarrier: number = interactionMeshStiffnessFloor(
+    baseStiffness,
+    extent,
+    accuracy,
+  );
   const upperBarrier: number = INTERACTION_MESH_STIFFNESS_LIMIT * lowerBarrier;
   let stiffness: number = lowerBarrier;
   // Start halfway between the Laplacian scale and the penalty whose

@@ -1,8 +1,8 @@
 import { AutoMovieEngineMotionChain } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
+import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import { prepareHumanChainWrite } from "../limb-chain-placement/prepareHumanChainWrite";
 import type { IMeasuredPart } from "./IMeasuredPart";
 

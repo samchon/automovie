@@ -2,6 +2,7 @@ import type {
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageFeaturesMatching,
 } from "@automovie/interface";
+
 import {
   countRecoveryImageDescriptorComparisons,
 } from "../image-descriptors/countRecoveryImageDescriptorComparisons";
@@ -28,9 +29,7 @@ export function matchRecoveryImageFeatures(
     Infinity,
   );
   const forwardIndex: Int32Array = new Int32Array(first.length).fill(-1);
-  const reverse: Float64Array = new Float64Array(second.length).fill(
-    Infinity,
-  );
+  const reverse: Float64Array = new Float64Array(second.length).fill(Infinity);
   const reverseSecond: Float64Array = new Float64Array(second.length).fill(
     Infinity,
   );

@@ -1,23 +1,45 @@
-import { AutoMovieEngineEntity, AutoMovieEngineMath, AutoMovieEngineRigidTransform, AutoMovieEngineSoftBody, AutoMovieEngineVector3, AutoMovieEngineViolationCollector } from "@automovie/engine";
-import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieLinkBody, IAutoMovieMotionPreparationSuccess, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieSoftBodyBoundarySample, IAutoMovieSoftBodyObserver, IAutoMovieSoftBodyState, IAutoMovieValidationFailure, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineEntity,
+  AutoMovieEngineMath,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineSoftBody,
+  AutoMovieEngineVector3,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieEntity,
+  IAutoMovieLinkBody,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieSoftBodyBoundarySample,
+  IAutoMovieSoftBodyObserver,
+  IAutoMovieSoftBodyState,
+  IAutoMovieValidationFailure,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieMotionCloth } from "../../entity/AutoMovieMotionCloth";
 import type { IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
 import type { IClothCapsuleBounds } from "./IClothCapsuleBounds";
 import { hasClothCapsuleClearance } from "./hasClothCapsuleClearance";
 import { prepareClothCapsuleAxisClearance } from "./prepareClothCapsuleAxisClearance";
 import { prepareClothCapsuleClearance } from "./prepareClothCapsuleClearance";
-import { prepareClothCapsuleRotation } from "./prepareClothCapsuleRotation";
-import { validateClothExchangePins } from "./validateClothExchangePins";
 import type { IBoundsAt } from "./prepareClothCapsuleExchange-operations/IBoundsAt";
 import type { IExchange } from "./prepareClothCapsuleExchange-operations/IExchange";
 import type { IExchangeFrame } from "./prepareClothCapsuleExchange-operations/IExchangeFrame";
+import { prepareClothCapsuleRotation } from "./prepareClothCapsuleRotation";
+import { validateClothExchangePins } from "./validateClothExchangePins";
 
 /** Integrate the admitted exchange once, retaining only its film-readable states. */
 export function prepareClothCapsuleExchange<Link extends string>(
   props: AutoMovieMotionCloth.ICapsuleExchange<Link>,
 ): IAutoMovieMotionPreparationSuccess<IExchange> | IAutoMovieValidationFailure {
   const { domain, from, pins, prop, start }: typeof props = props;
-  const validation = AutoMovieEngineSoftBody.prepareIndexedSoftClothDomain(domain);
+  const validation = AutoMovieEngineSoftBody.prepareIndexedSoftClothDomain(
+    domain,
+  );
   if (!validation.success)
     return {
       success: false,
@@ -215,9 +237,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
     ],
   });
   const begin: ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries> =
-    validation.prepareStepWithBoundaries(null, [
-      shape.id,
-    ]);
+    validation.prepareStepWithBoundaries(null, [shape.id]);
   let position: IAutoMovieVector3 = { ...from.position };
   let rootPosition: IAutoMovieVector3 = position;
   let velocity: IAutoMovieVector3 = Object.freeze({ ...props.velocity });

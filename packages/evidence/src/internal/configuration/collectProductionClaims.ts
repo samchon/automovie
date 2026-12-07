@@ -1,17 +1,17 @@
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
-import type { AuthoredLayer } from "../manuscript/AuthoredLayer";
-import type { IProductionConfigProps } from "./IProductionConfigProps";
 import { createDiscoveryClaim } from "../claims/narrative/createDiscoveryClaim";
 import { createInstructionCoverageClaim } from "../claims/narrative/createInstructionCoverageClaim";
 import { createLayerClaims } from "../claims/narrative/createLayerClaims";
 import { createOutlineClaims } from "../claims/narrative/createOutlineClaims";
 import { createPopulationObligationClaims } from "../claims/narrative/createPopulationObligationClaims";
 import { createReviewClaims } from "../claims/narrative/createReviewClaims";
-import { productionLayers } from "../manuscript/productionLayers";
+import type { AuthoredLayer } from "../manuscript/AuthoredLayer";
 import { BODY_ROOT } from "../manuscript/BODY_ROOT";
-import { assertProductionEvidenceSources } from "./assertProductionEvidenceSources";
 import { createEvidenceFiles } from "../manuscript/createEvidenceFiles";
+import { productionLayers } from "../manuscript/productionLayers";
+import type { IProductionConfigProps } from "./IProductionConfigProps";
+import { assertProductionEvidenceSources } from "./assertProductionEvidenceSources";
 
 /**
  * Composes the complete native narrative and engineering claim array.

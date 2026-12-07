@@ -41,11 +41,7 @@ export function stripConstructionSplitBand(
 ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip> {
   const n: number = loop.length;
   const correspondenceResult: ReturnType<typeof AutoMovieEngineConstructionPortCurve.correspondence> =
-    correspondenceConstructionPortCurve(
-      child,
-      loop,
-      correspondence,
-    );
+    correspondenceConstructionPortCurve(child, loop, correspondence);
   if (!correspondenceResult.success) {
     if (trace !== undefined)
       emitConstructionSplitBandTrace(trace, {
@@ -100,7 +96,10 @@ export function stripConstructionSplitBand(
       0,
       L / childSpeed,
     );
-    const w: number = weightConstructionSplitBand((2 * Math.PI * k) / n, crease);
+    const w: number = weightConstructionSplitBand(
+      (2 * Math.PI * k) / n,
+      crease,
+    );
     const end: IAutoMovieBlendCrossJet =
       w === 0
         ? own
@@ -214,7 +213,13 @@ export function stripConstructionSplitBand(
   // at both rails, which shows as a line along each rail.
   let field: number[];
   if (ribbons === "column") {
-    const result = constructionSplitBandLocal(columns, backward, factors, forward, trace);
+    const result = constructionSplitBandLocal(
+      columns,
+      backward,
+      factors,
+      forward,
+      trace,
+    );
     if (!result.success) return result;
     field = result.value;
   } else field = columns.map((): number => factor);

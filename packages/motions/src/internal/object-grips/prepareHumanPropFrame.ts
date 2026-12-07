@@ -9,26 +9,26 @@ import type {
 } from "@automovie/interface";
 
 import {
-  prepareHumanPropGripOffset,
-} from "./prepareHumanPropGripOffset";
-import { prepareHumanPropGripFit } from "./prepareHumanPropGripFit";
-import { bindHumanGripFrame } from "./bindHumanGripFrame";
-import { bindHumanWornGripFrame } from "./bindHumanWornGripFrame";
-import { placeHumanHeldProp } from "./placeHumanHeldProp";
-import type { IHumanCustody } from "../prop-custody/IHumanCustody";
-import type { IHumanHoldCarrier } from "../assisted-transitions/IHumanHoldCarrier";
-import { continuesHumanDrive } from "../object-articulation/continuesHumanDrive";
-import {
   findHumanPerson,
 } from "../action-placement";
+import type { IHumanHoldCarrier } from "../assisted-transitions/IHumanHoldCarrier";
 import { prepareGuideHumanSharedCarry } from "../assisted-transitions/prepareGuideHumanSharedCarry";
 import { prepareHumanHoldCarrier } from "../assisted-transitions/prepareHumanHoldCarrier";
 import { prepareMoveHumanHold } from "../human-contact-windows/prepareMoveHumanHold";
-import { prepareRefuseHumanMountCycle } from "../rider-placement/prepareRefuseHumanMountCycle";
-import { prepareSelectFixedHumanCustody } from "../prop-custody/prepareSelectFixedHumanCustody";
-import { prepareSelectHumanFlight } from "../prop-custody/prepareSelectHumanFlight";
+import { continuesHumanDrive } from "../object-articulation/continuesHumanDrive";
 import { seatHumanDrivenGrip } from "../object-articulation/seatHumanDrivenGrip";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { IHumanCustody } from "../prop-custody/IHumanCustody";
+import { prepareSelectFixedHumanCustody } from "../prop-custody/prepareSelectFixedHumanCustody";
+import { prepareSelectHumanFlight } from "../prop-custody/prepareSelectHumanFlight";
+import { prepareRefuseHumanMountCycle } from "../rider-placement/prepareRefuseHumanMountCycle";
+import { bindHumanGripFrame } from "./bindHumanGripFrame";
+import { bindHumanWornGripFrame } from "./bindHumanWornGripFrame";
+import { placeHumanHeldProp } from "./placeHumanHeldProp";
+import { prepareHumanPropGripFit } from "./prepareHumanPropGripFit";
+import {
+  prepareHumanPropGripOffset,
+} from "./prepareHumanPropGripOffset";
 
 /**
  * A prop's world frame in stages, once every action is placed.

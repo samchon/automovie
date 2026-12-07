@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropDrive,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**

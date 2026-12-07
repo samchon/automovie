@@ -1,14 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalDisturbancePlacement } from "../../physics/AutoMovieEnginePhysicalDisturbancePlacement";
 import type { AutoMovieEnginePhysicalDisturbanceResponse } from "../../physics/AutoMovieEnginePhysicalDisturbanceResponse";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
+import { physicalPushRecoverySingleSupport } from "../physical-push-recovery/physicalPushRecoverySingleSupport";
+import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
 import { preparePhysicalDisturbanceFollowSwing } from "./preparePhysicalDisturbanceFollowSwing";
 import { preparePhysicalDisturbancePlacementPlace } from "./preparePhysicalDisturbancePlacementPlace";
 import { segmentedPhysicalDisturbanceForm } from "./segmentedPhysicalDisturbanceForm";
 import { testPhysicalDisturbanceResponse } from "./testPhysicalDisturbanceResponse";
-import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
 import { withPhysicalDisturbanceResponseReference } from "./withPhysicalDisturbanceResponseReference";
-import { physicalPushRecoverySingleSupport } from "../physical-push-recovery/physicalPushRecoverySingleSupport";
 
 export function pushPhysicalDisturbanceBranches(
   scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
@@ -27,17 +28,14 @@ export function pushPhysicalDisturbanceBranches(
     },
     branches: [...scope.branches, { kind: "push", time: t }],
   };
-  if (pushed.mode !== "single")
-    return testPhysicalDisturbanceResponse(pushed);
+  if (pushed.mode !== "single") return testPhysicalDisturbanceResponse(pushed);
   const s: AutoMovieEnginePhysicalDisturbanceResponse.IStep = pushed.step!;
   const checked: AutoMovieEnginePhysicalDisturbanceResponse.IResponse = {
     ...pushed,
     recovery: physicalPushRecoverySingleSupport({
       state: pushed.recovery,
       capture: toPhysicalSupportSpanContactsLocal(pushed.state.xi),
-      desired: toPhysicalSupportSpanContactsLocal(
-        pushed.motion.at(t).position,
-      ),
+      desired: toPhysicalSupportSpanContactsLocal(pushed.motion.at(t).position),
     }),
   };
   const from: AutoMovieEnginePhysicalIcpPlannerTools.IState =

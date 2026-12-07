@@ -1,5 +1,9 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
-import type { IAutoMoviePlacedContinuity, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePlacedContinuity,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IPlacedObligation } from "./IPlacedObligation";
 import { checked } from "./checked";
 

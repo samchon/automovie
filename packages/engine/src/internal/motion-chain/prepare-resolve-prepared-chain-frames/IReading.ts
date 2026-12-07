@@ -1,4 +1,7 @@
-import type { IAutoMovieChainBone, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieChainBone,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 /**
  * Completed ordered admission and the shared lower prefix; no effector frame is

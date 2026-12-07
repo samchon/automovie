@@ -1,10 +1,11 @@
-import { admitQuadraticProgram } from "./admitQuadraticProgram";
 import {
   type IAutoMovieQuadraticRow,
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
-import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
+
 import type { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
+import { admitQuadraticProgram } from "./admitQuadraticProgram";
 
 /**
  * Admit a sparse-row program and lay its rows out in sparse columns.
@@ -22,8 +23,7 @@ export function assembleQuadraticProgram(
   const variables: number = input.diagonal.length;
   const count: number = input.rows.length;
   const columns: number[] = new Array<number>(variables + 1).fill(0);
-  for (const row of input.rows)
-    for (const id of row.indices) columns[id + 1]++;
+  for (const row of input.rows) for (const id of row.indices) columns[id + 1]++;
   for (let column: number = 0; column < variables; column++)
     columns[column + 1] += columns[column];
   const nonzeros: number = columns[variables]!;

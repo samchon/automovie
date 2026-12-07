@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IWardrobePropParams } from "./IWardrobePropParams";
-import { prepareWardrobeArmGrip } from "./prepareWardrobeArmGrip";
-import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 import { WARDROBE_GRIP_MISS } from "./WARDROBE_GRIP_MISS";
 import { createWardrobeRefusal } from "./createWardrobeRefusal";
+import { prepareWardrobeArmGrip } from "./prepareWardrobeArmGrip";
+import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 
 /**
  * Choose a hand roll that reaches both endpoints of a fully defined path.
@@ -24,8 +24,14 @@ export function fitWardrobeGrip(
   reason: string,
 ): IAutoMovieRigidTransform["rotation"] {
   const { body, entry }: typeof context = context;
-  const place: ReturnType<typeof prepareWardrobeArmGrip> = prepareWardrobeArmGrip(body, side);
-  const read: ReturnType<typeof prepareWardrobeGrip> = prepareWardrobeGrip(body, side);
+  const place: ReturnType<typeof prepareWardrobeArmGrip> = prepareWardrobeArmGrip(
+    body,
+    side,
+  );
+  const read: ReturnType<typeof prepareWardrobeGrip> = prepareWardrobeGrip(
+    body,
+    side,
+  );
   const positions: readonly IAutoMovieVector3[] = a === b ? [a] : [a, b];
   let best: number = Infinity;
   let answer: IAutoMovieRigidTransform["rotation"] = rotations[0]!;

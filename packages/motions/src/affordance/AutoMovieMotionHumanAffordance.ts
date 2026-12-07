@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanOperate, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { affordanceOperate } from "../internal/affordance/affordanceOperate";
 
 /** Action templates that work an object's affordances. */

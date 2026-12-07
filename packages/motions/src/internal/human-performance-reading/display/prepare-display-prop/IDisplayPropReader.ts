@@ -1,6 +1,5 @@
 import type { CarrierBones } from "../../CarrierBones";
 import type { IPropSample } from "../IPropSample";
-
 import type { DisplayedProp } from "./DisplayedProp";
 
 export interface IDisplayPropReader {

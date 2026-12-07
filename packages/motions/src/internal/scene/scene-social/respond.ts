@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanScene, IAutoMovieMotionTarget } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanScene,
+  IAutoMovieMotionTarget,
+} from "@automovie/interface";
+
 import type { AutoMovieMotionHumanChainCore } from "../../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../everyday/AutoMovieMotionHumanEveryday";
 import { sceneResponseLook } from "../sceneResponseLook";

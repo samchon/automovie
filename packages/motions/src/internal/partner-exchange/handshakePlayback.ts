@@ -1,8 +1,15 @@
-import type { IHandshakePlaybackTrack } from "./IHandshakePlaybackTrack";
-import type { IHandshakePlaybackResult } from "./IHandshakePlaybackResult";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanActionPlan, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type { IHandshakePlaybackResult } from "./IHandshakePlaybackResult";
+import type { IHandshakePlaybackTrack } from "./IHandshakePlaybackTrack";
 
 /**
  * Sample the reach, held handshake and withdrawal by their actual events.

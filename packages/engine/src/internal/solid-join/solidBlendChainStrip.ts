@@ -1,4 +1,9 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftChain, IAutoMovieLoftSurfaceJet, IAutoMovieSolidBlendChain } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSurfaceJet,
+  IAutoMovieSolidBlendChain,
+} from "@automovie/interface";
 
 import { AutoMovieEngineLoftJet } from "../../geometry/AutoMovieEngineLoftJet";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -129,11 +134,7 @@ export function solidBlendChainStrip(
   // Its rail continues the start surface's oriented surface. A regular
   // connected strip keeps that sign; one anchor is not a global
   // certificate for the periodic interpolation between columns.
-  const edge: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
-    chain,
-    0,
-    0,
-  );
+  const edge: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(chain, 0, 0);
   const facing: number = AutoMovieEngineSolidVector.dot(
     AutoMovieEngineSolidVector.cross(edge.s, edge.t),
     outward,

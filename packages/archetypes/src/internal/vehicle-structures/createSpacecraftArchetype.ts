@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
@@ -155,7 +156,11 @@ export function createSpacecraftArchetype(
   );
   box(
     "windscreen",
-    AutoMovieEngineVector3.create(2 * noseHalf, windscreenHeight, SPACECRAFT_PANEL),
+    AutoMovieEngineVector3.create(
+      2 * noseHalf,
+      windscreenHeight,
+      SPACECRAFT_PANEL,
+    ),
     AutoMovieEngineVector3.create(
       0,
       sill + windscreenHeight / 2,
@@ -204,7 +209,11 @@ export function createSpacecraftArchetype(
   box(
     "hatch-leaf",
     AutoMovieEngineVector3.create(d.hatchWidth, d.hatchHeight, SPACECRAFT_PANEL),
-    AutoMovieEngineVector3.create(0, d.hatchHeight / 2, rear - SPACECRAFT_PANEL / 2),
+    AutoMovieEngineVector3.create(
+      0,
+      d.hatchHeight / 2,
+      rear - SPACECRAFT_PANEL / 2,
+    ),
     hatch,
   );
   const gripRadius: number = 0.016;
@@ -241,7 +250,11 @@ export function createSpacecraftArchetype(
   const walkwayZ: number = rear - d.walkwayLength / 2;
   box(
     "walkway",
-    AutoMovieEngineVector3.create(d.hatchWidth, SPACECRAFT_PANEL, d.walkwayLength),
+    AutoMovieEngineVector3.create(
+      d.hatchWidth,
+      SPACECRAFT_PANEL,
+      d.walkwayLength,
+    ),
     AutoMovieEngineVector3.create(0, -SPACECRAFT_PANEL / 2, walkwayZ),
     deck,
   );
@@ -392,12 +405,7 @@ export function createSpacecraftArchetype(
     ),
     extent: null,
     travel: 90,
-    parts: [
-      "hatch-leaf",
-      "hatch-grip",
-      "hatch-grip-bottom",
-      "hatch-grip-top",
-    ],
+    parts: ["hatch-leaf", "hatch-grip", "hatch-grip-bottom", "hatch-grip-top"],
   });
   builder.affordance({
     id: "boardingHandle",
@@ -445,5 +453,7 @@ export function createSpacecraftArchetype(
     width: consoleWidth,
     depth: consoleDepth,
   });
-  return builder.build(draw.derive("mass", volume * SPACECRAFT_ALUMINIUM_DENSITY));
+  return builder.build(
+    draw.derive("mass", volume * SPACECRAFT_ALUMINIUM_DENSITY),
+  );
 }

@@ -1,23 +1,24 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  AutoMovieHumanSide,
-  IAutoMovieResolvedBones,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
-  IAutoMovieQuaternion,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
-import type { IUnloadedFoot } from "./IUnloadedFoot";
-import { prepareHumanFootOffset } from "../../../jump/prepareHumanFootOffset";
-import { HUMAN_FOOT_SOCKETS } from "../../../foot-support/HUMAN_FOOT_SOCKETS";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_FOOT_BEARING } from "../../../foot-support/HUMAN_FOOT_BEARING";
+import { HUMAN_FOOT_SOCKETS } from "../../../foot-support/HUMAN_FOOT_SOCKETS";
+import { prepareHumanFootOffset } from "../../../jump/prepareHumanFootOffset";
+import type { IUnloadedFoot } from "./IUnloadedFoot";
 
 /**
  * Allocate each part of the foot path by its distance. In the bearing band
@@ -74,10 +75,7 @@ export function prepareFoot(
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const ankleAt: (weight: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(
-      start.worldPosition,
-      end.worldPosition,
-    );
+    AutoMovieEngineVector3.prepareLerp(start.worldPosition, end.worldPosition);
   const turnAt: (weight: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareSlerp(
       start.worldRotation,

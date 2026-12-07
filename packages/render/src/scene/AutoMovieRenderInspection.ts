@@ -16,6 +16,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type * as THREE from "three";
+
+import type { IPlaceInspectionLabelsProps } from "../internal/inspection-identity/IPlaceInspectionLabelsProps";
+import { applyInspectionSection } from "../internal/inspection-identity/applyInspectionSection";
+import { applyInspectionShade } from "../internal/inspection-identity/applyInspectionShade";
+import { applyRenderInspection } from "../internal/inspection-identity/applyRenderInspection";
+import { focusRenderInspection } from "../internal/inspection-identity/focusRenderInspection";
+import { markInspectionTrails } from "../internal/inspection-identity/markInspectionTrails";
+import { observePlacedScene as observePlacedSceneImplementation } from "../internal/inspection-identity/observePlacedScene";
+import { observePlacedSceneCollisionMotion as observePlacedSceneCollisionMotionImplementation } from "../internal/inspection-identity/observePlacedSceneCollisionMotion";
+import { observePlacedSceneCollisions as observePlacedSceneCollisionsImplementation } from "../internal/inspection-identity/observePlacedSceneCollisions";
+import { observeRendererFrame as observeCompletedRendererFrame } from "../internal/inspection-identity/observeRendererFrame";
+import { pickRenderInspection } from "../internal/inspection-identity/pickRenderInspection";
+import { placeInspectionLabels } from "../internal/inspection-identity/placeInspectionLabels";
+import { planInspectionTrailTimes } from "../internal/inspection-identity/planInspectionTrailTimes";
+import { readInspectionTrailSamples } from "../internal/inspection-identity/readInspectionTrailSamples";
+import { selectPlacedChecks as selectPlacedChecksImplementation } from "../internal/inspection-identity/selectPlacedChecks";
 import type { AutoMovieRenderInspectionGeometry } from "./AutoMovieRenderInspectionGeometry";
 import type { IAutoMovieRenderApplyInspectionProps } from "./IAutoMovieRenderApplyInspectionProps";
 import type { IAutoMovieRenderInspectionHandle } from "./IAutoMovieRenderInspectionHandle";
@@ -27,21 +43,6 @@ import type { IAutoMovieRenderSectionRenderer } from "./IAutoMovieRenderSectionR
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "./IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
 import type { IAutoMovieRendererFrameCounters } from "./IAutoMovieRendererFrameCounters";
-import type { IPlaceInspectionLabelsProps } from "../internal/inspection-identity/IPlaceInspectionLabelsProps";
-import { observeRendererFrame as observeCompletedRendererFrame } from "../internal/inspection-identity/observeRendererFrame";
-import { applyInspectionSection } from "../internal/inspection-identity/applyInspectionSection";
-import { applyInspectionShade } from "../internal/inspection-identity/applyInspectionShade";
-import { focusRenderInspection } from "../internal/inspection-identity/focusRenderInspection";
-import { selectPlacedChecks as selectPlacedChecksImplementation } from "../internal/inspection-identity/selectPlacedChecks";
-import { observePlacedScene as observePlacedSceneImplementation } from "../internal/inspection-identity/observePlacedScene";
-import { observePlacedSceneCollisions as observePlacedSceneCollisionsImplementation } from "../internal/inspection-identity/observePlacedSceneCollisions";
-import { observePlacedSceneCollisionMotion as observePlacedSceneCollisionMotionImplementation } from "../internal/inspection-identity/observePlacedSceneCollisionMotion";
-import { markInspectionTrails } from "../internal/inspection-identity/markInspectionTrails";
-import { applyRenderInspection } from "../internal/inspection-identity/applyRenderInspection";
-import { planInspectionTrailTimes } from "../internal/inspection-identity/planInspectionTrailTimes";
-import { readInspectionTrailSamples } from "../internal/inspection-identity/readInspectionTrailSamples";
-import { placeInspectionLabels } from "../internal/inspection-identity/placeInspectionLabels";
-import { pickRenderInspection } from "../internal/inspection-identity/pickRenderInspection";
 
 /** Public operations for Auto Movie Render Inspection. */
 export namespace AutoMovieRenderInspection {

@@ -4,10 +4,10 @@ import type {
   IAutoMovieWorldGroundSample,
 } from "@automovie/interface";
 
-import { bilinearHeight } from "./bilinearHeight";
-import { heightfieldNormal } from "./heightfieldNormal";
 import type { IGroundRule } from "./IGroundRule";
 import type { ILatticeCellResult } from "./ILatticeCellResult";
+import { bilinearHeight } from "./bilinearHeight";
+import { heightfieldNormal } from "./heightfieldNormal";
 import { prepareHeightfieldSample } from "./prepareHeightfieldSample";
 import { prepareLatticeCell } from "./prepareLatticeCell";
 import { prepareLatticeWidth } from "./prepareLatticeWidth";

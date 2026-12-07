@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { cross } from "../vectors/vector3/cross";
-import { inPlaneAxis } from "./inPlaneAxis";
 import type { ISurfaceUvFrameResult } from "./ISurfaceUvFrameResult";
 import { LEVEL_FACE_LIMIT } from "./LEVEL_FACE_LIMIT";
+import { inPlaneAxis } from "./inPlaneAxis";
 
 /*
  * The in-plane metre frame one planar face measures its texture coordinates in,

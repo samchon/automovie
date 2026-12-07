@@ -51,7 +51,9 @@ export async function runScenarioEntries(
     } finally {
       execution.completed_at = new Date().toISOString();
     }
-    const result: IScenarioExecutionAssessment = assessScenarioExecution(execution);
+    const result: IScenarioExecutionAssessment = assessScenarioExecution(
+      execution,
+    );
     const mark: string = result.passed ? chalk.green("  ✓") : chalk.red("  ✗");
     console.log(`${mark} ${entry.id} ${chalk.gray(`(${result.timingLabel})`)}`);
     if (!result.passed) {
@@ -62,7 +64,9 @@ export async function runScenarioEntries(
 
   console.log("---------------------------------------------------");
   const passed: number = entries.length - failures.length;
-  console.log(`${passed}/${entries.length} passed in ${(Date.now() - started).toLocaleString()} ms`);
+  console.log(
+    `${passed}/${entries.length} passed in ${(Date.now() - started).toLocaleString()} ms`,
+  );
   console.log("---------------------------------------------------");
   if (failures.length !== 0) {
     console.log(chalk.red(`\n${failures.length} FAILED:`));
@@ -70,7 +74,9 @@ export async function runScenarioEntries(
     return 1;
   }
   console.log(chalk.green("All tests passed."));
-  const open: string[] = process.getActiveResourcesInfo().filter((kind) => kind !== "TTYWrap");
+  const open: string[] = process.getActiveResourcesInfo().filter(
+    (kind) => kind !== "TTYWrap",
+  );
   if (open.length !== 0) console.log(chalk.gray(`open handles at the end: ${open.join(", ")}`));
   return 0;
 }

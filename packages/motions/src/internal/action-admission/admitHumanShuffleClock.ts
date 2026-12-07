@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { admitHumanWindow } from "./admitHumanWindow";
 import type { IHumanShuffle } from "../locomotion-shuffle/IHumanShuffle";
+import { admitHumanWindow } from "./admitHumanWindow";
 
 /**
  * Refuse steps whose windows are reversed, overlap where a step must land first,

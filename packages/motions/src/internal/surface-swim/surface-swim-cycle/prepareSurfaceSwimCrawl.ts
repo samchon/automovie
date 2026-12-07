@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { SURFACE_SWIM_CYCLE_PULL } from "../SURFACE_SWIM_CYCLE_PULL";
-import { prepareSurfaceSwimPhase } from "./prepareSurfaceSwimPhase";
 import type { SurfaceSwimSwing } from "./SurfaceSwimSwing";
+import { prepareSurfaceSwimPhase } from "./prepareSurfaceSwimPhase";
 
 /** A crawling arm: the pull under the water, then the recovery over it. */
 export function prepareSurfaceSwimCrawl(

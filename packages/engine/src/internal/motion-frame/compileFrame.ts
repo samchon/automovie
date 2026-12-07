@@ -1,29 +1,32 @@
-import type { IAutoMovieMotionFrameTargetSurfacePatch, IAutoMovieQuaternion } from "@automovie/interface";
-import { prepareMotionFrameSurfaceOffset } from "./motion-frame-surface-patch/prepareMotionFrameSurfaceOffset";
-import { prepareMotionFrameSurfaceNearest } from "./motion-frame-surface-patch/prepareMotionFrameSurfaceNearest";
+import type {
+  IAutoMovieMotionFrameTargetSurfacePatch,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
-import type { FrameTarget } from "./FrameTarget";
-import type { IRegisterFrame } from "./IRegisterFrame";
-import type { IFramePlan } from "./IFramePlan";
-import { copyTransform } from "./copyTransform";
-import { withoutRate } from "./withoutRate";
-import type { IFrameBinding } from "./IFrameBinding";
+import type { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
 import type { FrameMode } from "./FrameMode";
-import { prepareCompose } from "./prepareCompose";
+import type { FrameTarget } from "./FrameTarget";
+import type { IFrameBinding } from "./IFrameBinding";
+import type { IFramePlan } from "./IFramePlan";
+import type { IPreparedTurn } from "./IPreparedTurn";
 import type { IReadFrame } from "./IReadFrame";
 import type { IReadRate } from "./IReadRate";
+import type { IRegisterFrame } from "./IRegisterFrame";
 import { bindFrame } from "./bindFrame";
+import { bindLeaf } from "./bindLeaf";
 import { captureBinding } from "./captureBinding";
-import { sameRotation } from "./sameRotation";
+import { copyTransform } from "./copyTransform";
 import { mirrorHalfTurn } from "./mirrorHalfTurn";
+import { prepareMotionFrameSurfaceNearest } from "./motion-frame-surface-patch/prepareMotionFrameSurfaceNearest";
+import { prepareMotionFrameSurfaceOffset } from "./motion-frame-surface-patch/prepareMotionFrameSurfaceOffset";
+import { prepareCompose } from "./prepareCompose";
+import { prepareTurnAngle } from "./prepareTurnAngle";
 import { reflect } from "./reflect";
 import { reflectSample } from "./reflectSample";
-import type { IPreparedTurn } from "./IPreparedTurn";
-import { prepareTurnAngle } from "./prepareTurnAngle";
-import { turnRotation } from "./turnRotation";
+import { sameRotation } from "./sameRotation";
 import { turnAbout } from "./turnAbout";
-import type { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
-import { bindLeaf } from "./bindLeaf";
+import { turnRotation } from "./turnRotation";
+import { withoutRate } from "./withoutRate";
 
 /** Compile the shape; each value binding supplies only this read's parameters. */
 export function compileFrame<Input>(

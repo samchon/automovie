@@ -1,9 +1,9 @@
+import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
+import type { IMotionProfileTransferBlock } from "./IMotionProfileTransferBlock";
+import type { IMotionTransferSolution } from "./IMotionTransferSolution";
 import { createConstantMotionTransfer } from "./createConstantMotionTransfer";
 import { extremalTransferProfiles } from "./extremalTransferProfiles";
-import type { IMotionProfileTransferBlock } from "./IMotionProfileTransferBlock";
 import { orderMotionTransferInterval } from "./orderMotionTransferInterval";
-import type { IMotionTransferSolution } from "./IMotionTransferSolution";
-import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
 
 /** Prepare a joint's minimum time and the open intervals it cannot sustain. */
 export function prepareMotionTransferBlock(

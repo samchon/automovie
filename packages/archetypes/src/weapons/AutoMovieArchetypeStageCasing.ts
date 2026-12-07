@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createStageCasingArchetype } from "../internal/stage-prop-geometry/createStageCasingArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Casing. */

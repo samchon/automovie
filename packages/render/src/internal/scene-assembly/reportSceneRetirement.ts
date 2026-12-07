@@ -1,5 +1,5 @@
-import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { describeRetirementCause } from "./describeRetirementCause";
 
 /**

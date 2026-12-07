@@ -1,8 +1,6 @@
+import type { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import { prepareFirstAfter } from "./prepareFirstAfter";
 import { prepareFirstAtOrAfter } from "./prepareFirstAtOrAfter";
-import type { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
-
-type IInterval = AutoMovieEngineKeyframeSearch.IInterval;
 
 /**
  * Prepare a reader of which interval holds a time, the earliest-listed one
@@ -92,3 +90,5 @@ export function prepareFirstContaining<T extends IInterval>(
     return admitted[owners[size + slot]!];
   };
 }
+
+type IInterval = AutoMovieEngineKeyframeSearch.IInterval;

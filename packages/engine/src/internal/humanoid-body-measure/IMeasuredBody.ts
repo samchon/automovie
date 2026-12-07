@@ -1,4 +1,7 @@
-import type { IAutoMovieBodyMeasure, IAutoMovieHumanoidSurfaces } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieHumanoidSurfaces,
+} from "@automovie/interface";
 
 export interface IMeasuredBody {
   /** The body's measure, metres and kilograms. */

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanForce } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** The constant horizontal pull that breaks a base at a declared instant. */

@@ -1,4 +1,10 @@
-import type { IAutoMovieVector3, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanContactWindow, IAutoMoviePose } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The fixed inputs of a stationary seated arm admission: clock, lowering and supports.

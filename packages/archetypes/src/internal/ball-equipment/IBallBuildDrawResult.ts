@@ -4,7 +4,9 @@ import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall"
 /**
  * What draw prepares for its caller.
  */
-export interface IBallBuildDrawResult<Id extends AutoMovieArchetypeBall.Affordance> {
+export interface IBallBuildDrawResult<
+  Id extends AutoMovieArchetypeBall.Affordance,
+> {
   /**
    * The prepared `builder` this call returns.
    */

@@ -1,4 +1,5 @@
 import type { IAutoMoviePoses } from "@automovie/interface";
+
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
 
 export type PhysicalContactTargetRowsScope = {

@@ -1,14 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-
 import type { AutoMovieArchetypeGlove } from "../../sport/AutoMovieArchetypeGlove";
 import { GLOVE_BANDS } from "./GLOVE_BANDS";
 import { GLOVE_THICKNESS } from "./GLOVE_THICKNESS";

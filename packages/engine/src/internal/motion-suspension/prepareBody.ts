@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionSuspension, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionSuspension,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /**

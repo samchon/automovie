@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * A numeric default for this occurrence, read as `value` reads it: every key
@@ -11,7 +14,10 @@ export function defaultsNumber(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanDefault.IValue,
 ): IAutoMovieMotionHumanDefault.INumbered {
-  const valued: IAutoMovieMotionHumanDefault.IValued = AutoMovieMotionHumanDefaults.value(context, props);
+  const valued: IAutoMovieMotionHumanDefault.IValued = AutoMovieMotionHumanDefaults.value(
+    context,
+    props,
+  );
   if (typeof valued.value !== "number")
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

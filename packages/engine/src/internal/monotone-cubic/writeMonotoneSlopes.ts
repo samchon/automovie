@@ -1,4 +1,5 @@
 import type { IAutoMovieMonotone } from "@automovie/interface";
+
 import { monotoneSecant } from "./monotoneSecant";
 
 /** Write the slope at each of `n` knots. */

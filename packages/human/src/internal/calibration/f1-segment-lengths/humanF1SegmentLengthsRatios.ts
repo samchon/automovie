@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanF1SegmentLengths } from "@automovie/interface";
+
 import { HUMAN_F1_FINGERS } from "../f1-segment-lengths-data/HUMAN_F1_FINGERS";
 import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "./HUMAN_F1_SEGMENT_LENGTHS_F1";
-
 
 /**
  * The ratios of a person's lengths to f1's; exactly one where they are equal.

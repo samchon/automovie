@@ -1,9 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionInterval } from "@automovie/interface";
-import { prepareHumanFallPart } from "../prepared-tracks/prepareHumanFallPart";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
-import { readFallClock } from "./readFallClock";
+import { prepareHumanFallPart } from "../prepared-tracks/prepareHumanFallPart";
 import type { IPreparedFallAt } from "./IPreparedFallAt";
 import { prepareFallAt } from "./prepareFallAt";
+import { readFallClock } from "./readFallClock";
 
 /**
  * Prepare a fall through air, with optional canopy inflation.

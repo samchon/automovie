@@ -1,14 +1,18 @@
-import type { IAutoMovieMotionChain, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
-import type { IReacher } from "./IReacher";
 import type { IAttitude } from "./IAttitude";
+import type { IGoal } from "./IGoal";
 import type { ILink } from "./ILink";
+import type { IReacher } from "./IReacher";
 import type { ISolve } from "./ISolve";
 import { prepareReachSolve } from "./prepareReachSolve";
 import { prepareReacher } from "./prepareReacher";
-import type { IGoal } from "./IGoal";
 
 /**
  * Prepare the asked attitude kept: the chain short of the tip brings the tip's

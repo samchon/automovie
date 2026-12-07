@@ -1,8 +1,13 @@
-import type { IAutoMovieHumanFootPart, IAutoMovieHumanSectionSource, IAutoMovieHumanSourceDefinition, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootPart,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
 import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
 import { humanFootPartSource } from "./humanFootPartSource";
-import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
-
 
 /**
  * Prepare the final original part; preserve every unmodified edge function

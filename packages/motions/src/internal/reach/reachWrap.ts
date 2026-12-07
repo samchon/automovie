@@ -1,7 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault } from "@automovie/interface";
-import { measureHumanReachMargin as marginReach } from "../reach-placement/measureHumanReachMargin";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanReachWrap } from "../prepared-tracks/prepareHumanReachWrap";
+import { measureHumanReachMargin as marginReach } from "../reach-placement/measureHumanReachMargin";
 
 /**
  * Wrap one arm around a stationary partner from behind.

@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createFoodPortionArchetype } from "../internal/handheld-accessories/createFoodPortionArchetype";
 import { FOOD_PORTION_KINDS } from "../internal/tableware-geometry/FOOD_PORTION_KINDS";
 

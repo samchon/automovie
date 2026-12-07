@@ -1,10 +1,13 @@
-import type { IAutoMovieScheduleCue, IAutoMovieInteractionEvent } from "@automovie/interface";
+import type {
+  IAutoMovieInteractionEvent,
+  IAutoMovieScheduleCue,
+} from "@automovie/interface";
 
-import { PREFIX } from "./PREFIX";
-import { provisional as humanHitTrackProvisional } from "./provisional";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { hits as humanPerformanceHitsHits } from "../human-performance-hits/hits";
 import { EVENT } from "./EVENT";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { PREFIX } from "./PREFIX";
+import { provisional as humanHitTrackProvisional } from "./provisional";
 
 /*
  * A struck subject's hits as a track of named instants, so an action is synced
@@ -38,7 +41,10 @@ export function instants(
     string | undefined,
   ];
   const hits: readonly IAutoMovieInteractionEvent[] = self.resolving
-    ? [...humanHitTrackProvisional(self, on), ...humanPerformanceHitsHits(self, on)]
+    ? [
+        ...humanHitTrackProvisional(self, on),
+        ...humanPerformanceHitsHits(self, on),
+      ]
     : humanPerformanceHitsHits(self, on);
   return hits
     .filter(

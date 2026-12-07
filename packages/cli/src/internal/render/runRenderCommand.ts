@@ -1,15 +1,20 @@
-import type { IAutoMovieCapturePlanRequest, IAutoMovieCaptureRequestSource, AutoMovieGuidePass } from "@automovie/interface";
+import type {
+  AutoMovieGuidePass,
+  IAutoMovieCapturePlanRequest,
+  IAutoMovieCaptureRequestSource,
+} from "@automovie/interface";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as path from "node:path";
+
 import { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
 import type { IAutoMovieCliCaptureSessionInput } from "../../capture/IAutoMovieCliCaptureSessionInput";
+import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
+import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
 import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
-import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
-import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
 import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";
 import { assertRenderRequestKeys } from "./assertRenderRequestKeys";
 import { createRenderProgressObserver } from "./createRenderProgressObserver";

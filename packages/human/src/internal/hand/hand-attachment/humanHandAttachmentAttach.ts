@@ -1,5 +1,17 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineSolidVector, AutoMovieEngineViewSection } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanDigitWalk, IAutoMovieHumanHandAttachment, IAutoMovieHumanHandParent, IAutoMovieViewPart, IAutoMovieViewSection } from "@automovie/interface";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanDigitWalk,
+  IAutoMovieHumanHandAttachment,
+  IAutoMovieHumanHandParent,
+  IAutoMovieViewPart,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
+
 import { humanHandParentReadLocate } from "../hand-parent-read/humanHandParentReadLocate";
 import { humanHandParentReadSection } from "../hand-parent-read/humanHandParentReadSection";
 import { humanHandVectorAcross } from "../hand-vector/humanHandVectorAcross";
@@ -32,16 +44,10 @@ export function humanHandAttachmentAttach(
     input.name,
   );
   const chordV: [number, number] = chord(section);
-  const u: AutoMovieVector3Tuple = humanHandVectorAcross(
-    input.dorsal,
-    tangent,
-  );
+  const u: AutoMovieVector3Tuple = humanHandVectorAcross(input.dorsal, tangent);
   if (AutoMovieEngineSolidVector.norm(u) <= 0)
     throw new Error(`No actual dorsal frame for ${input.name}`);
-  const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
-    u,
-    tangent,
-  );
+  const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(u, tangent);
   const dorsalChord: IAutoMovieHumanHandAttachment.IConnection["dorsalChord"] =
     {
       lower: edge(
@@ -257,10 +263,7 @@ function edge(
   if (outside === null) {
     for (const station of parent.domain) {
       const pole: IAutoMovieHumanHandAttachment.ISection | null =
-        humanHandParentReadLocate(
-          parent,
-          parent.part.axis.at(station).origin,
-        );
+        humanHandParentReadLocate(parent, parent.part.axis.at(station).origin);
       if (pole?.kind !== "pole") continue;
       const delta: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
         pole.frame.origin,

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanLieDown } from "@automovie/interface";
+
 import { LIE_DOWN_POSES } from "../LIE_DOWN_POSES";
 
 /**

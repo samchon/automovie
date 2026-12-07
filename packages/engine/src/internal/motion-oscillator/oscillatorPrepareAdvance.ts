@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionOscillator } from "@automovie/interface";
-import { prepareDampedOscillator } from "../secondary-motion/damped-oscillator/prepareDampedOscillator";
 
-import { omega } from "./omega";
+import { prepareDampedOscillator } from "../secondary-motion/damped-oscillator/prepareDampedOscillator";
 import { ZERO } from "../vectors/vector3/ZERO";
+import { omega } from "./omega";
 
 /**
  * Prepare the free response from the supplied initial state.
@@ -12,9 +12,5 @@ export function oscillatorPrepareAdvance(
 ): (t: number) => IAutoMovieMotionOscillator.IState {
   const w: number = omega(props);
   const { state, damping } = props;
-  return prepareDampedOscillator(w, damping)(
-    state,
-    ZERO,
-    ZERO,
-  );
+  return prepareDampedOscillator(w, damping)(state, ZERO, ZERO);
 }

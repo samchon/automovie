@@ -1,11 +1,18 @@
-import { AutoMovieEngineLoftRelief, AutoMovieEngineSplineCurve } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanTrunkSection, IAutoMovieLoftRelief } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftRelief,
+  AutoMovieEngineSplineCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanTrunkSection,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { HUMAN_TRUNK_GUIDES_KNOT } from "../trunk-guides/HUMAN_TRUNK_GUIDES_KNOT";
 import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
-import { humanTrunkPathsTaut } from "./humanTrunkPathsTaut";
 import { humanTrunkQuadrantPhase } from "../trunk-quadrant/humanTrunkQuadrantPhase";
 import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
-
+import { humanTrunkPathsTaut } from "./humanTrunkPathsTaut";
 
 /**
  * ISO 8559-1 5.4.7, across front width: between the anterior axillary fold

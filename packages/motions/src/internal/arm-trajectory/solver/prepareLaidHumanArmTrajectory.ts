@@ -4,47 +4,43 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
+
+import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmTrajectoryDetour } from "../clearance/prepareHumanArmTrajectoryDetour";
-import { HUMAN_ARM_DETOUR_REGION } from "../clearance/HUMAN_ARM_DETOUR_REGION";
-import type { IHumanArmTrajectoryDetour } from "../clearance/IHumanArmTrajectoryDetour";
 import { HUMAN_ARM_DETOUR_MAX_REGION } from "../clearance/HUMAN_ARM_DETOUR_MAX_REGION";
+import { HUMAN_ARM_DETOUR_REGION } from "../clearance/HUMAN_ARM_DETOUR_REGION";
 import { HUMAN_ARM_DETOUR_REGION_GROWTH } from "../clearance/HUMAN_ARM_DETOUR_REGION_GROWTH";
-import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
-import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
+import type { IHumanArmTrajectoryDetour } from "../clearance/IHumanArmTrajectoryDetour";
+import { prepareHumanArmTrajectoryDetour } from "../clearance/prepareHumanArmTrajectoryDetour";
+import { ENVELOPE as HUMAN_ARM_TRAJECTORY_MODEL_ENVELOPE } from "../human-arm-trajectory-model/ENVELOPE";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
 import type {
   IHumanArmTrajectoryLayTransport,
 } from "../kinematics/IHumanArmTrajectoryLayTransport";
-import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
-import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryLay } from "../kinematics/prepareHumanArmTrajectoryLay";
-import { prepareHumanArmTrajectoryPlayback } from "../timing/prepareHumanArmTrajectoryPlayback";
-import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import {
   prepareReadHumanArmTravelStep,
 } from "../prepareReadHumanArmTravelStep";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
+import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
+import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
+import { prepareHumanArmTrajectoryPlayback } from "../timing/prepareHumanArmTrajectoryPlayback";
+import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
 import type { IHumanArmTrajectoryHeldWaypoints } from "./IHumanArmTrajectoryHeldWaypoints";
-import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
-import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
-import { ENVELOPE as HUMAN_ARM_TRAJECTORY_MODEL_ENVELOPE } from "../human-arm-trajectory-model/ENVELOPE";
+import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 
 /*
  * An arms' trajectory laid without optimisation and read by the trajectory model
  * (`HumanArmTrajectory.admitted`): kept when the model admits it, the
  * optimiser's seed and frame grid when not.
  */
-
-/**
- * The inputs shared by every admission of a different hold in one problem.
- */
-type IPrepared = Pick<IHumanArmLaidTrajectoryRead, "problem" | "of" | "context">;
 
 /**
  * Lay, time and certify the path on the prepared problem's frames.
@@ -151,7 +147,11 @@ export function prepareLaidHumanArmTrajectory(
     if (speed === undefined) {
       const pacing: IHoldPace = holdPace(canonical, x, first, last);
       heldPlacements = pacing.placed;
-      const widest: number = Math.max(reach.laid.pace, back.laid.pace, pacing.pace);
+      const widest: number = Math.max(
+        reach.laid.pace,
+        back.laid.pace,
+        pacing.pace,
+      );
       // Stretching decides how a refusal for speed is handled. The daily
       // reach envelope applies on every span.
       const paced: ReturnType<typeof preparePaced> = preparePaced(
@@ -193,7 +193,11 @@ export function prepareLaidHumanArmTrajectory(
     if (laid.some((changed: boolean): boolean => !changed))
       kept = { reading: earlier.evaluation, laid };
   }
-  let reading: IHumanArmTrajectoryModelEvaluation = evaluate(x, kept, heldPlacements);
+  let reading: IHumanArmTrajectoryModelEvaluation = evaluate(
+    x,
+    kept,
+    heldPlacements,
+  );
   const relaid: boolean[] = new Array<boolean>(n).fill(false);
   for (let i: number = 0; i < transports.length; ++i) {
     const t: ITransport = transports[i]!;
@@ -306,6 +310,11 @@ export function prepareLaidHumanArmTrajectory(
     },
   };
 }
+
+/**
+ * The inputs shared by every admission of a different hold in one problem.
+ */
+type IPrepared = Pick<IHumanArmLaidTrajectoryRead, "problem" | "of" | "context">;
 
 /**
  * A transport of the trajectory, the reach or the return, as it is laid.

@@ -1,8 +1,13 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPreparedTrack, AutoMovieHumanoidBone } from "@automovie/interface";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
 
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { ITrajectory } from "./ITrajectory";
 
 /**

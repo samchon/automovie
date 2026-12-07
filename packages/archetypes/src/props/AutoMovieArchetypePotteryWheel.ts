@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createPotteryWheelArchetype } from "../internal/handheld-accessories/createPotteryWheelArchetype";
 
 /** Public operations for Auto Movie Archetype Pottery Wheel. */

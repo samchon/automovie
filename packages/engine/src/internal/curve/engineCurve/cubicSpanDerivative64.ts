@@ -1,4 +1,8 @@
-import { type AutoMovieCubicBezierControls3, type AutoMovieVector3Tuple } from "@automovie/interface";
+import {
+  type AutoMovieCubicBezierControls3,
+  type AutoMovieVector3Tuple,
+} from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
 /**

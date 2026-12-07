@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 import type { Hand } from "./Hand";
 import type { IHandSpan } from "./IHandSpan";
 import { followsDisplayedHand } from "./followsDisplayedHand";

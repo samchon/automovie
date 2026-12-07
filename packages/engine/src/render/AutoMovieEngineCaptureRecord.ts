@@ -1,3 +1,10 @@
+import type {
+  IAutoMovieCaptureRecord,
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieInspectionPick,
+  IAutoMovieRetainedWorldRootComparison,
+} from "@automovie/interface";
+
 import { readCaptureObservation } from "../internal/capture-inspection/readCaptureObservation";
 import { readCapturePicks } from "../internal/capture-inspection/readCapturePicks";
 import { isCaptureFileName } from "../internal/capture-journal/isCaptureFileName";
@@ -5,7 +12,6 @@ import { readOwnedCaptureFiles } from "../internal/capture-journal/readOwnedCapt
 import { readCaptureComparison } from "../internal/capture-stills/readCaptureComparison";
 import { readCaptureWorldRoot } from "../internal/capture-stills/readCaptureWorldRoot";
 import { readRetainedCaptureFrames } from "../internal/capture-stills/readRetainedCaptureFrames";
-import type { IAutoMovieCaptureRecord, IAutoMovieDeliveryContentAudit, IAutoMovieInspectionPick, IAutoMovieRetainedWorldRootComparison } from "@automovie/interface";
 
 /** Admit stored capture journals and expose the evidence their readers can use. */
 export namespace AutoMovieEngineCaptureRecord {

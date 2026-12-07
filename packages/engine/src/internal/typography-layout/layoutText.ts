@@ -1,7 +1,12 @@
-import type { IAutoMovieFontGlyph, IAutoMovieFontKerning, IAutoMovieLayoutText } from "@automovie/interface";
-import { codePointName } from "./codePointName";
+import type {
+  IAutoMovieFontGlyph,
+  IAutoMovieFontKerning,
+  IAutoMovieLayoutText,
+} from "@automovie/interface";
+
 import { FIT } from "./FIT";
 import { SPACE } from "./SPACE";
+import { codePointName } from "./codePointName";
 
 export function layoutText(
   props: IAutoMovieLayoutText.IProps,

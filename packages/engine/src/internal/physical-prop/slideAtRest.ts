@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionFrameSample, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPreparationSuccess,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 
 /** End a slide that holds its release frame. */

@@ -3,9 +3,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { UP } from "../world-axes/UP";
 import type { ICartLimberChest } from "./ICartLimberChest";
 import { buildCartWheelPair } from "./buildCartWheelPair";
-import { UP } from "../world-axes/UP";
 
 /**
  * Builds an artillery limber on one axle: a frame carrying the ammunition

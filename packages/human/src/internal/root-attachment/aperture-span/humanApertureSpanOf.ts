@@ -1,11 +1,18 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
-import type { IAutoMovieHumanApertureSpan, IAutoMovieHumanBodyApertures, IAutoMovieHumanBranchEvent, IAutoMovieHumanBranchSplit, IAutoMovieLoftChain, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieHumanApertureSpan,
+  IAutoMovieHumanBodyApertures,
+  IAutoMovieHumanBranchEvent,
+  IAutoMovieHumanBranchSplit,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { humanLoftApertureRange } from "../../loft-sampling/loft-aperture/humanLoftApertureRange";
+import { humanResultFailure } from "../../result/humanResultFailure";
 import { HUMAN_APERTURE_SPAN_TURN } from "./HUMAN_APERTURE_SPAN_TURN";
 import { humanApertureSpanNearest } from "./humanApertureSpanNearest";
 import { humanApertureSpanPhaseOf } from "./humanApertureSpanPhaseOf";
-import { humanLoftApertureRange } from "../../loft-sampling/loft-aperture/humanLoftApertureRange";
-import { humanResultFailure } from "../../result/humanResultFailure";
-
 
 /**
  * The span of an opening, or the reason, with its numbers, why its margin

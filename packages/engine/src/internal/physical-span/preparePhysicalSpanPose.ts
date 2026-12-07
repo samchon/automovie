@@ -4,18 +4,19 @@ import type {
   IAutoMovieSamplePhysicalTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { preparePhysicalAuthoredCenter } from "../physical-ownership/preparePhysicalAuthoredCenter";
 import { add } from "../vectors/vector3";
 import type { IPhysicalSpanPoseFitted } from "./IPhysicalSpanPoseFitted";
 import type { IPhysicalSpanPoseOrderedJoint } from "./IPhysicalSpanPoseOrderedJoint";
-import { orderPhysicalSpanPoseJoints } from "./orderPhysicalSpanPoseJoints";
 import { PHYSICAL_SPAN_POSE_ITERATIONS } from "./PHYSICAL_SPAN_POSE_ITERATIONS";
 import { PHYSICAL_SPAN_POSE_TOLERANCE } from "./PHYSICAL_SPAN_POSE_TOLERANCE";
+import { orderPhysicalSpanPoseJoints } from "./orderPhysicalSpanPoseJoints";
 import { posesPhysicalSpanPoseOf } from "./posesPhysicalSpanPoseOf";
 import { preparePhysicalSpanPoseLimbs } from "./preparePhysicalSpanPoseLimbs";
 import { preparePhysicalSwingReferencePose } from "./preparePhysicalSwingReferencePose";
-import { preparePhysicalAuthoredCenter } from "../physical-ownership/preparePhysicalAuthoredCenter";
 
 export function preparePhysicalSpanPose(
   body: IAutoMoviePhysicalSimulationInput.IBody,
@@ -26,7 +27,9 @@ export function preparePhysicalSpanPose(
   const center: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalAuthoredCenter
   > = preparePhysicalAuthoredCenter(body.profile);
-  const joints: readonly IPhysicalSpanPoseOrderedJoint[] = orderPhysicalSpanPoseJoints(body.profile.joints);
+  const joints: readonly IPhysicalSpanPoseOrderedJoint[] = orderPhysicalSpanPoseJoints(
+    body.profile.joints,
+  );
   const limbs = preparePhysicalSpanPoseLimbs(body).map((limb) => ({
     ...limb,
     fit: preparePhysicalSwingReferencePose({

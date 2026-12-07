@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { VALVE_BANDS } from "../internal/plumbing-fixtures/VALVE_BANDS";
 import { VALVE_MODELS } from "../internal/plumbing-fixtures/VALVE_MODELS";
 import { VALVE_UNITS } from "../internal/plumbing-fixtures/VALVE_UNITS";
-
 import { createValve } from "../internal/plumbing-fixtures/createValve";
 
 /** Public operations for Auto Movie Archetype Valve. */

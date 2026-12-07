@@ -1,5 +1,4 @@
 import type { CreateScenicContainerAffordance } from "./CreateScenicContainerAffordance";
-
 import type { ScenicContainerConstructionBuilder } from "./ScenicContainerConstructionBuilder";
 
 /**

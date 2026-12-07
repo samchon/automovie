@@ -1,4 +1,10 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanStand } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanStand,
+} from "@automovie/interface";
 
 import type { IPrepareStandReading } from "./IPrepareStandReading";
 import { prepareStandReading } from "./prepareStandReading";
@@ -13,7 +19,10 @@ export function prepareStand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
   side: AutoMovieHumanSide = "right",
 ): (duration: number) => IAutoMovieMotionHumanActionPlan {
-  const read: (duration: number) => IPrepareStandReading = prepareStandReading(context, side);
+  const read: (duration: number) => IPrepareStandReading = prepareStandReading(
+    context,
+    side,
+  );
   return (duration: number): IAutoMovieMotionHumanActionPlan => {
     const { posture, preparePosture, stand, settle } = read(duration);
     const { on } = stand;

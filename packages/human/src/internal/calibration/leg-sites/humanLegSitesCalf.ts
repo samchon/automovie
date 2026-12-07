@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
-import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 
+import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { HUMAN_LEG_SITES_CALF_SHARE } from "./HUMAN_LEG_SITES_CALF_SHARE";
 
 /**

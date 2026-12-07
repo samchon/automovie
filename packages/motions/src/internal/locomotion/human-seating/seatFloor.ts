@@ -1,5 +1,9 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { floor as humanSupportFrameFloor } from "../../carrier-support/human-support-frame/floor";
 

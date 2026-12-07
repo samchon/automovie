@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanShoulderJoint } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanShoulderJoint,
+} from "@automovie/interface";
 
 /**
  * Place the population/frame-transfer proxy once, without skin feedback.
@@ -46,10 +49,6 @@ export function humanShoulderJointOf(
     (value: number, c: number): number =>
       value + scale * (12 * x[c]! - 49 * y[c]! + 6 * z[c]!),
   ) as AutoMovieVector3Tuple;
-  const centre: AutoMovieVector3Tuple = [
-    right[0],
-    right[1],
-    -side * right[2],
-  ];
+  const centre: AutoMovieVector3Tuple = [right[0], right[1], -side * right[2]];
   return { centre, axes: [x, y, z], projection: acromion[1]! - centre[1] };
 }

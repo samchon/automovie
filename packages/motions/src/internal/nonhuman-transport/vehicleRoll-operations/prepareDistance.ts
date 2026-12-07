@@ -11,6 +11,11 @@ export function prepareDistance(
   factor: (state: IVehicleRollGridInput) => number,
   integral: IIntegral,
 ): IPreparedVehicleRollDistance {
-  const { at, rate }: IPreparedVehicleRoll = prepareReader(grid, factor, false, integral);
+  const { at, rate }: IPreparedVehicleRoll = prepareReader(
+    grid,
+    factor,
+    false,
+    integral,
+  );
   return { at, rate, when: prepareMonotoneInverse(at, grid.start, grid.end) };
 }

@@ -1,4 +1,8 @@
-import type { IAutoMovieJointConstraint, IAutoMovieMotionHumanLimits } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieMotionHumanLimits,
+} from "@automovie/interface";
+
 import { range } from "./human-range-constraint-axes/range";
 
 /** Read the clinical axes from the admitted joint constraint. */

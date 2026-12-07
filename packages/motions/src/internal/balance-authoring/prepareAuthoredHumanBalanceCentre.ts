@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { IAuthoredHumanBalanceRead } from "./IAuthoredHumanBalanceRead";
-import { prepareAuthoredHumanBalanceRead } from "./prepareAuthoredHumanBalanceRead";
 import { centreAuthoredHumanBalance } from "./centreAuthoredHumanBalance";
+import { prepareAuthoredHumanBalanceRead } from "./prepareAuthoredHumanBalanceRead";
 
 /**
  * Read the centre of mass and extrapolated centre `x + v / omega`.

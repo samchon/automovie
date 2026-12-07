@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { INSTRUMENT_STRING_COINCIDENCE } from "./INSTRUMENT_STRING_COINCIDENCE";
 import type { IInstrumentStringBar } from "./IInstrumentStringBar";
 import type { IInstrumentStringContact } from "./IInstrumentStringContact";
+import { INSTRUMENT_STRING_COINCIDENCE } from "./INSTRUMENT_STRING_COINCIDENCE";
 import { prepareInstrumentStringBar } from "./prepareInstrumentStringBar";
 import { refuseInstrumentStringContact } from "./refuseInstrumentStringContact";
 

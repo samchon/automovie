@@ -1,10 +1,23 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanCustodyPushed, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
-import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanCustody, AutoMovieMotionHumanStep, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustodyPushed,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanStep,
+} from "../../authoring/index";
 import type { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionHumanCarrier";
-import { retentiveCuts } from "./retentiveCuts";
+import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import { releasedCuts } from "./releasedCuts";
+import { retentiveCuts } from "./retentiveCuts";
 
 /**
  * Walk a loaded carrier along one level leg and stop.

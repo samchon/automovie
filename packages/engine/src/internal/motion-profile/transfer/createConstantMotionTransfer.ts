@@ -1,6 +1,6 @@
-import { buildTransferSolution } from "./buildTransferSolution";
-import type { IMotionTransferSolution } from "./IMotionTransferSolution";
 import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
+import type { IMotionTransferSolution } from "./IMotionTransferSolution";
+import { buildTransferSolution } from "./buildTransferSolution";
 
 /** A zero-time identity or an unforced constant-velocity interval. */
 export function createConstantMotionTransfer(

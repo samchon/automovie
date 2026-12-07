@@ -23,14 +23,14 @@ import { checkBindingNames } from "../mesh-sweep/checkBindingNames";
 import { rigSweep } from "../mesh-sweep/rigSweep";
 import { solveSubdivisionLimit } from "../subdivision-limit/solveSubdivisionLimit";
 import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
+import { SURFACE_NETWORK_FIT_LIMIT } from "./SURFACE_NETWORK_FIT_LIMIT";
+import { SURFACE_NETWORK_KEY_DIGITS } from "./SURFACE_NETWORK_KEY_DIGITS";
 import { holdSurfaceGirths } from "./holdSurfaceGirths";
 import { planSurfaceRigPatches } from "./planSurfaceRigPatches";
 import { prepareSurfaceConstruction } from "./prepareSurfaceConstruction";
 import { reachSurfaceCell } from "./reachSurfaceCell";
 import { registerSurfaceVertices } from "./registerSurfaceVertices";
 import { rigSurfaceCurve } from "./rigSurfaceCurve";
-import { SURFACE_NETWORK_FIT_LIMIT } from "./SURFACE_NETWORK_FIT_LIMIT";
-import { SURFACE_NETWORK_KEY_DIGITS } from "./SURFACE_NETWORK_KEY_DIGITS";
 
 /** Compile a tier's rest cage and fixed topology for repeated posing. */
 export function rigSurfaceNetwork(
@@ -139,8 +139,7 @@ export function rigSurfaceNetwork(
     if (found !== undefined) return found;
     const n: IAutoMovieSurfaceNetwork.INode | undefined =
       network.nodes?.[name];
-    if (n === undefined)
-      throw new Error(`network names unknown node ${name}`);
+    if (n === undefined) throw new Error(`network names unknown node ${name}`);
     if (n.type === "point")
       found = {
         key: `n|${name}`,
@@ -282,8 +281,7 @@ export function rigSurfaceNetwork(
     edges: IAutoMovieSurfaceNetwork.IEdge[],
     what: string,
   ): IAutoMovieSurfaceSample[] {
-    if (edges.length === 0)
-      throw new Error(`${what} needs at least one edge`);
+    if (edges.length === 0) throw new Error(`${what} needs at least one edge`);
     const out: IAutoMovieSurfaceSample[] = [];
     edges.forEach((edge: IAutoMovieSurfaceNetwork.IEdge, k: number): void => {
       const points: IAutoMovieSurfaceSample[] = sample(edge, what);
@@ -329,10 +327,7 @@ export function rigSurfaceNetwork(
       const bone: number = boneOf(bindings.rings?.[ring.name]);
       members.forEach((v: number, k: number): void => {
         const p: IAutoMovieVector3 = ring.positions![k]!;
-        const write: (out: Float64Array, at: number) => void = riding(
-          p,
-          bone,
-        );
+        const write: (out: Float64Array, at: number) => void = riding(p, bone);
         pins.push((targets: Float64Array): void => write(targets, 3 * v));
         pinned[v] = true;
       });
@@ -365,8 +360,7 @@ export function rigSurfaceNetwork(
       if (posed === null) bones.reset();
       else bones.update(posed);
     }
-    for (const rig of sweeps.values())
-      rig.pose(posed === null ? null : bones);
+    for (const rig of sweeps.values()) rig.pose(posed === null ? null : bones);
     for (const curve of curves.values()) curve.update();
     for (const write of writers) write(targets);
     for (const pin of pins) pin(targets);

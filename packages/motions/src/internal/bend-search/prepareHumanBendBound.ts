@@ -1,5 +1,6 @@
 import { type AutoMovieEngineKinematicsTypes } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import { HUMAN_BEND_STRAIN_UNMADE } from "../bend-strain/HUMAN_BEND_STRAIN_UNMADE";
 import type { IHumanBendBoundProps } from "./IHumanBendBoundProps";
 import { prepareHumanBendUnmadeBound } from "./prepareHumanBendUnmadeBound";

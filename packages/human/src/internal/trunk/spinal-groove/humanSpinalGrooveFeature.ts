@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanTrunkFeature, IAutoMovieHumanTrunkFeatureFrame } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkFeature,
+  IAutoMovieHumanTrunkFeatureFrame,
+} from "@automovie/interface";
+
 import { HUMAN_SPINAL_PROFILE_RADIUS } from "../spinal-profile/HUMAN_SPINAL_PROFILE_RADIUS";
 import { humanSpinalProfileHeight } from "../spinal-profile/humanSpinalProfileHeight";
 
@@ -18,10 +22,7 @@ export function humanSpinalGrooveFeature(
     height: (u: number, v: number): number =>
       humanSpinalProfileHeight(u, v, half),
     reach: {
-      u: [
-        -HUMAN_SPINAL_PROFILE_RADIUS,
-        HUMAN_SPINAL_PROFILE_RADIUS,
-      ],
+      u: [-HUMAN_SPINAL_PROFILE_RADIUS, HUMAN_SPINAL_PROFILE_RADIUS],
       v: [-half, half],
     },
     apex: [0, 0],

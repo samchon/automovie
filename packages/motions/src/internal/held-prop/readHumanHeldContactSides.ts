@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanTouchEffector,
 } from "@automovie/interface";
+
 import { prepareHeldPropEffector } from "./prepareHeldPropEffector";
 import { readHeldPropRimTurns } from "./readHeldPropRimTurns";
 

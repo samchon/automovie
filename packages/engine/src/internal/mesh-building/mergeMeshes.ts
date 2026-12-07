@@ -1,4 +1,9 @@
-import type { IAutoMovieMesh, IAutoMovieMeshPhysicalSource, IAutoMovieMeshPhysicalVertices } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshPhysicalSource,
+  IAutoMovieMeshPhysicalVertices,
+} from "@automovie/interface";
+
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 

@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionFlight } from "@automovie/engine";
-import { bindEntityRootMotion } from "../bindEntityRootMotion";
+
 import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAircraft";
+import { bindEntityRootMotion } from "../bindEntityRootMotion";
 
 /**
  * Stage a fixed-wing takeoff, flight or landing on authored legs.

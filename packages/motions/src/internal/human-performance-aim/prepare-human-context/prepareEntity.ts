@@ -1,7 +1,13 @@
-import type { IAutoMovieMotionEntityReader, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPlaying } from "@automovie/interface";
-import { prepareHumanFrameScope } from "../../reference-frames/prepareHumanFrameScope";
+import type {
+  IAutoMovieMotionEntityReader,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPlaying,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { prepareHumanFrameScope } from "../../reference-frames/prepareHumanFrameScope";
 
 /**
  * A planned entity's own reader, which the playing must declare it reads; any

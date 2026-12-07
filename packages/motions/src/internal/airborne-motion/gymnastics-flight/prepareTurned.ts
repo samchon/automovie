@@ -1,7 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieHumanLimbGoal } from "@automovie/interface";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { PrepareTurnedAfter } from "./PrepareTurnedAfter";
 
 /*
@@ -85,10 +93,18 @@ export function prepareTurned(
         : { rotation: AutoMovieEngineQuaternion.multiply(turn, attitude) }),
     });
   }
-  const leftArm: ReturnType<typeof prepareCarried> = prepareCarried(posture.limbs.leftArm);
-  const rightArm: ReturnType<typeof prepareCarried> = prepareCarried(posture.limbs.rightArm);
-  const leftLeg: ReturnType<typeof prepareCarried> = prepareCarried(posture.limbs.leftLeg);
-  const rightLeg: ReturnType<typeof prepareCarried> = prepareCarried(posture.limbs.rightLeg);
+  const leftArm: ReturnType<typeof prepareCarried> = prepareCarried(
+    posture.limbs.leftArm,
+  );
+  const rightArm: ReturnType<typeof prepareCarried> = prepareCarried(
+    posture.limbs.rightArm,
+  );
+  const leftLeg: ReturnType<typeof prepareCarried> = prepareCarried(
+    posture.limbs.leftLeg,
+  );
+  const rightLeg: ReturnType<typeof prepareCarried> = prepareCarried(
+    posture.limbs.rightLeg,
+  );
   return (yaw: number, pitch: number): IAutoMovieMotionHumanPosture => {
     const after: Pick<IAutoMovieMotionHumanPosture, PrepareTurnedAfter> = {
       yaw: posture.yaw + yaw,

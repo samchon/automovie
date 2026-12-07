@@ -1,7 +1,8 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
-import { NEAREST_SWIVEL_APART } from "./NEAREST_SWIVEL_APART";
+
 import type { IDistalTwistSwivelRange } from "../kinematics/distal-swivel/IDistalTwistSwivelRange";
 import { prepareNearestOutsideArcs } from "../swivel-arcs/prepareNearestOutsideArcs";
+import { NEAREST_SWIVEL_APART } from "./NEAREST_SWIVEL_APART";
 
 export function prepareDistalEndSwivelNearest(
   arcs: readonly IAutoMovieSwivelArcs.IArc[] | "all",

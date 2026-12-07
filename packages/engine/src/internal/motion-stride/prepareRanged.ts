@@ -1,13 +1,18 @@
-import type { IAutoMovieMotionStride, IAutoMovieTransform, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionStride,
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
 import type { IFrame } from "./IFrame";
-import type { IRanged } from "./IRanged";
-import { prepareOffset } from "./prepareOffset";
 import type { IRangeNode } from "./IRangeNode";
+import type { IRanged } from "./IRanged";
 import { NODE } from "./NODE";
 import { inRange } from "./inRange";
+import { prepareOffset } from "./prepareOffset";
 
 /**
  * The carrier's point a window is planted under, moved into the leg's range of

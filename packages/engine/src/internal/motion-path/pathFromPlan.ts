@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
-import { prepareRouteSample } from "./prepareRouteSample";
 import { prepareRouteNearest } from "./prepareRouteNearest";
+import { prepareRouteSample } from "./prepareRouteSample";
 import { route } from "./route";
 
 /**

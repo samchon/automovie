@@ -4,14 +4,15 @@ import type {
   IAutoMovieFootfallPattern,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalSupportCollector } from "../../physics/AutoMovieEnginePhysicalSupportCollector";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { add, scale } from "../vectors/vector3";
 import type { IPhysicalSupportCollectorCollectLimb } from "./IPhysicalSupportCollectorCollectLimb";
 import type { IPhysicalSupportCollectorCollectMaterial } from "./IPhysicalSupportCollectorCollectMaterial";
 import { knownPhysicalSupportCollector } from "./knownPhysicalSupportCollector";
 import { ownsPhysicalSupportCollector } from "./ownsPhysicalSupportCollector";
-import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 
 export function preparePhysicalSupportCollectorCollect(
   input: AutoMovieEnginePhysicalSupportCollector.IInput,
@@ -24,9 +25,7 @@ export function preparePhysicalSupportCollectorCollect(
       limb,
       patches: new Set(limb.contacts ?? [limb.bone]),
       rigid: input.segments[physicalSegmentIndex(input.profile, limb.bone)]!,
-      point: preparePhysicalSupportPoint(
-        limb.localPoint,
-      ),
+      point: preparePhysicalSupportPoint(limb.localPoint),
     }),
   );
 

@@ -3,6 +3,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { add } from "../../vectors/vector3/add";
 import { scale } from "../../vectors/vector3/scale";
 import { subtract } from "../../vectors/vector3/subtract";

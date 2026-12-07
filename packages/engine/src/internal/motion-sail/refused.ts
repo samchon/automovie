@@ -1,6 +1,5 @@
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-
 import type { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 
 export function refused(
   type: AutoMovieEngineMotionSail.RefusalKind,

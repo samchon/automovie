@@ -1,7 +1,11 @@
-import type { IAutoMovieRenderTextureSource, IAutoMovieRenderTextureTarget } from "@automovie/interface";
+import type {
+  IAutoMovieRenderTextureSource,
+  IAutoMovieRenderTextureTarget,
+} from "@automovie/interface";
 import type * as THREE from "three";
-import { readSceneTextureSource } from "../internal/material-textures/readSceneTextureSource";
+
 import { readSceneRenderTarget } from "../internal/material-textures/readSceneRenderTarget";
+import { readSceneTextureSource } from "../internal/material-textures/readSceneTextureSource";
 import { readSceneTransmissionTarget } from "../internal/material-textures/readSceneTransmissionTarget";
 
 /** Public operations for Auto Movie Scene Texture. */

@@ -1,12 +1,17 @@
 import { AutoMovieEngineEnvelope } from "@automovie/engine";
-import type { AutoMovieVector2Tuple, IAutoMovieHumanConicLoft, IAutoMovieHumanConicSection, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicSection,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { humanConicSectionMatchShoulders } from "../conic-section/humanConicSectionMatchShoulders";
+import { humanConicSectionPrepare } from "../conic-section/humanConicSectionPrepare";
 import { humanConicLoftAxis } from "./humanConicLoftAxis";
 import { humanConicLoftPhaseCount } from "./humanConicLoftPhaseCount";
 import { humanConicLoftReader } from "./humanConicLoftReader";
 import { humanConicLoftSampled } from "./humanConicLoftSampled";
-import { humanConicSectionMatchShoulders } from "../conic-section/humanConicSectionMatchShoulders";
-import { humanConicSectionPrepare } from "../conic-section/humanConicSectionPrepare";
-
 
 /**
  * Share of a cap's first section's size under which a coordinate keeps the
@@ -64,8 +69,7 @@ export function humanConicLoftPart(
   family: IAutoMovieHumanConicLoft.IFamily,
   requested: number[],
 ): IAutoMovieViewPart {
-  if (family.native !== undefined)
-    return family.native.part(family, requested);
+  if (family.native !== undefined) return family.native.part(family, requested);
   const read: (s: number) => number[] = humanConicLoftReader(family);
   const [bottom, top]: [
     IAutoMovieHumanConicLoft.ITip | null,
@@ -192,9 +196,7 @@ export function humanConicLoftPart(
   ): ICap {
     const inward: number = Math.sign(end.from - end.tip);
     const length: number = Math.abs(end.from - end.tip);
-    const one: IAutoMovieHumanConicSection.IChain = resolve(
-      end.from + inward,
-    );
+    const one: IAutoMovieHumanConicSection.IChain = resolve(end.from + inward);
     const two: IAutoMovieHumanConicSection.IChain | undefined =
       end.covered !== true || end.own === true
         ? resolve(end.from + 2 * inward)

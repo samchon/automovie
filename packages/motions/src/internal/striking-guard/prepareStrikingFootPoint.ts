@@ -1,10 +1,11 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+
 import {
   prepareHumanFootPoint,
 } from "../dance-choreography/prepareHumanFootPoint";

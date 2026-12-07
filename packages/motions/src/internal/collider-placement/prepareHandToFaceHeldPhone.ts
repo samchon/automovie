@@ -6,8 +6,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionClock,
@@ -28,10 +28,10 @@ import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 import { HELD_PHONE_ARM } from "./HELD_PHONE_ARM";
 import { HELD_PHONE_ROUNDING } from "./HELD_PHONE_ROUNDING";
-import { heldPhoneMillimetres } from "./heldPhoneMillimetres";
 import type { IHeldPhoneCase } from "./IHeldPhoneCase";
 import type { IHeldPhoneGap } from "./IHeldPhoneGap";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import { heldPhoneMillimetres } from "./heldPhoneMillimetres";
 import { onHeldPhoneBoxFace } from "./onHeldPhoneBoxFace";
 import { prepareHeldPhoneRefusal } from "./prepareHeldPhoneRefusal";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
@@ -124,13 +124,15 @@ export function prepareHandToFaceHeldPhone(
           skull: segment === skullSegment,
           arm: lateral,
           gaps: lateral
-            ? segment.shapes.map((collider: IAutoMoviePhysicalShape): IHeldPhoneGap[] =>
-                skullShapes.map((shape: IAutoMoviePhysicalShape): IHeldPhoneGap =>
-                  AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-                    collider,
-                    shape,
+            ? segment.shapes.map(
+                (collider: IAutoMoviePhysicalShape): IHeldPhoneGap[] =>
+                  skullShapes.map(
+                    (shape: IAutoMoviePhysicalShape): IHeldPhoneGap =>
+                      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                        collider,
+                        shape,
+                      ),
                   ),
-                ),
               )
             : [],
         };
@@ -166,7 +168,9 @@ export function prepareHandToFaceHeldPhone(
     for (const t of [...witnesses].sort((a, b) => a - b)) {
       const shown: ReturnType<typeof bones> = bones(t);
       const head: IAutoMovieResolvedBone | undefined = shown[earAt];
-      const skin: IHumanColliderPlacementPlaced<IHeldPhoneCase>[] = place(shown);
+      const skin: IHumanColliderPlacementPlaced<IHeldPhoneCase>[] = place(
+        shown,
+      );
       let skull: IHumanColliderPlacementPlaced<IHeldPhoneCase> | undefined;
       const arms: IHumanColliderPlacementPlaced<IHeldPhoneCase>[] = [];
       for (const part of skin) {

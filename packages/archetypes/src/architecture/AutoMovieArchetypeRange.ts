@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createRangeArchetype } from "../internal/cabinet-and-appliance/createRangeArchetype";
 
 /** Public operations for Auto Movie Archetype Range. */

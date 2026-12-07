@@ -9,4 +9,12 @@
  * (https://mesastar.org/mesa/num/private/mod_dopri5.f.gcov.html); the
  * coefficients that code leaves out (`a72`, `e2`) are zero.
  */
-export const DORMAND_PRINCE_NODES: readonly number[] = [0, 1 / 5, 3 / 10, 4 / 5, 8 / 9, 1, 1];
+export const DORMAND_PRINCE_NODES: readonly number[] = [
+  0,
+  1 / 5,
+  3 / 10,
+  4 / 5,
+  8 / 9,
+  1,
+  1,
+];

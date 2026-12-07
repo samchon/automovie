@@ -1,10 +1,14 @@
-import type { IAutoMovieJoint, IAutoMovieJointCoupling } from "@automovie/interface";
+import type {
+  IAutoMovieJoint,
+  IAutoMovieJointCoupling,
+} from "@automovie/interface";
+
 import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import type { IArticulatedJoint } from "./IArticulatedJoint";
 import { length as lengthVector3, scale } from "../vectors/vector3";
-import { rotationLimit } from "./rotationLimit";
-import { copyCoupling } from "./copyCoupling";
+import type { IArticulatedJoint } from "./IArticulatedJoint";
 import { articulatedRange } from "./articulatedRange";
+import { copyCoupling } from "./copyCoupling";
+import { rotationLimit } from "./rotationLimit";
 
 /**
  * Copy and admit a declared joint: unit axes, ordered ranges, coupling tables

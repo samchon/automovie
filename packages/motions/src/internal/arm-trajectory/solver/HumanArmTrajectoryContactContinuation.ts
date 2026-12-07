@@ -10,31 +10,31 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmContactConfigurations } from "../../arm-contact/HumanArmContactConfigurations";
-import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
-import { readmitHumanArmTrajectory } from "./readmitHumanArmTrajectory";
+import { preparePinnedHumanArmContact } from "../../arm-contact/preparePinnedHumanArmContact";
 import { prepareDecodeHumanArm } from "../../arm-placement/prepareDecodeHumanArm";
+import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
+import { angle as humanArmTrajectoryPairsAngle } from "../human-arm-trajectory-pairs/angle";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
+import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
 import {
   prepareHumanArmTrajectoryContactCircle,
 } from "../prepareHumanArmTrajectoryContactCircle";
-import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
-import { preparePinnedHumanArmContact } from "../../arm-contact/preparePinnedHumanArmContact";
 import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
-import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import { prepareSolveHumanArmDifferentialStep } from "../prepareSolveHumanArmDifferentialStep";
-import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
-import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
-import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
-import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
 import type { IOptimised as IHumanArmOptimiserOptimised } from "../timing/human-arm-optimiser/IOptimised";
-import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
-import { angle as humanArmTrajectoryPairsAngle } from "../human-arm-trajectory-pairs/angle";
+import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
+import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
+import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { readmitHumanArmTrajectory } from "./readmitHumanArmTrajectory";
 
 /**
  * Trace each feasible endpoint swivel component towards an admitted hold in

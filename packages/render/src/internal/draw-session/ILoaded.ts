@@ -1,10 +1,11 @@
 import * as THREE from "three";
+
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
-import { createDrawInspection } from "./createDrawInspection";
 import type { IDrawPlacement } from "./IDrawPlacement";
+import { createDrawInspection } from "./createDrawInspection";
 
 /**
  * The created subject and the page's renderer.

@@ -1,6 +1,6 @@
 import { prepareFixedArmCollisionSolid } from "../../arm-shape/HumanArmShapes";
-import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
+import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 
 /**
  * What a waypoint fixes of one cluster's part: its audit offset, whether it is

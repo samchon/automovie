@@ -1,13 +1,18 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionChain, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
-import type { IReacher } from "./IReacher";
-import type { ISolve } from "./ISolve";
-import type { ILink } from "./ILink";
-import type { ISegment } from "./ISegment";
-import { NONE } from "./NONE";
 import type { IGoal } from "./IGoal";
+import type { ILink } from "./ILink";
+import type { IReacher } from "./IReacher";
+import type { ISegment } from "./ISegment";
+import type { ISolve } from "./ISolve";
+import { NONE } from "./NONE";
 import { fromTo } from "./fromTo";
 
 /**

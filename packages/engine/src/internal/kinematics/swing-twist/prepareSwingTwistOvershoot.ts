@@ -1,4 +1,10 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion, IAutoMovieSwingTwistRange } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMoviePreparedJointRotationFrame,
+  IAutoMovieQuaternion,
+  IAutoMovieSwingTwistRange,
+} from "@automovie/interface";
 
 import { prepareNearestAngleAlias } from "../../rotation/rotationOperations";
 import { prepareReadSwingTwist } from "./prepareReadSwingTwist";

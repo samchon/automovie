@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -28,7 +29,11 @@ export function createBoxingGloveArchetype(
       seed,
       params,
     );
-  const weight: IBoxingGloveWeight = draw.model("weight", params.weight, BOXING_GLOVE_WEIGHTS);
+  const weight: IBoxingGloveWeight = draw.model(
+    "weight",
+    params.weight,
+    BOXING_GLOVE_WEIGHTS,
+  );
   const d: Record<AutoMovieArchetypeBoxingGlove.Dimension, number> = {
     ...draw.dimensions(BOXING_GLOVE_BANDS),
     mass: weight.figures.mass,

@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionFlight } from "@automovie/engine";
+
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
 import { bindWings } from "./bindWings";
 

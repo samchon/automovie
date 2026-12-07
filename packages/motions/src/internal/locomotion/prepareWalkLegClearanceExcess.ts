@@ -1,6 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanWalkLegClearance, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanWalkLegClearance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IPrepareWalkLegClearanceExcessAxis as IAxis } from "./IPrepareWalkLegClearanceExcessAxis";
+import type { IPrepareWalkLegClearanceExcessMeeting as IMeeting } from "./IPrepareWalkLegClearanceExcessMeeting";
+import type { IPrepareWalkLegClearanceExcessPlaced as IPlaced } from "./IPrepareWalkLegClearanceExcessPlaced";
 import type { IWalkLegCapsulesPair } from "./IWalkLegCapsulesPair";
 import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
 import type { IWalkLegCapsulesReadable } from "./IWalkLegCapsulesReadable";
@@ -10,9 +21,6 @@ import { prepareWalkLegBindingRelative } from "./prepareWalkLegBindingRelative";
 import { prepareWalkLegCapsulesApart } from "./prepareWalkLegCapsulesApart";
 import { prepareWalkLegCapsulesBones } from "./prepareWalkLegCapsulesBones";
 import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";
-import type { IPrepareWalkLegClearanceExcessAxis as IAxis } from "./IPrepareWalkLegClearanceExcessAxis";
-import type { IPrepareWalkLegClearanceExcessMeeting as IMeeting } from "./IPrepareWalkLegClearanceExcessMeeting";
-import type { IPrepareWalkLegClearanceExcessPlaced as IPlaced } from "./IPrepareWalkLegClearanceExcessPlaced";
 
 /*
  * How far two legs of one body pass into each other, read as the tangle audit

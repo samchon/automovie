@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
+
 import { length as lengthVector3 } from "../vectors/vector3/length";
 
 /**

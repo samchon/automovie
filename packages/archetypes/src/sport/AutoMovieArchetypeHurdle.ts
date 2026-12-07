@@ -2,10 +2,9 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { hurdleHeightBand as autoMovieArchetypeHurdleDataHeight } from "../internal/track-apparatus/hurdleHeightBand";
 import { HURDLE_RULE_SOURCE } from "../internal/track-apparatus/HURDLE_RULE_SOURCE";
-
 import { createHurdleArchetype } from "../internal/track-apparatus/createHurdleArchetype";
+import { hurdleHeightBand as autoMovieArchetypeHurdleDataHeight } from "../internal/track-apparatus/hurdleHeightBand";
 
 /** Constructs the hurdle archetype from its recipe. */
 export namespace AutoMovieArchetypeHurdle {

@@ -10,11 +10,11 @@ import { prepareHumanCollidersNearest } from "../../collider-distance/prepareHum
 import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";
 import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IPersonResult } from "./IPersonResult";
 import type { IRegions } from "./IRegions";
 import type { ITarget } from "./ITarget";
 import type { ITargetDemand } from "./ITargetDemand";
 import type { ITargetReaders } from "./ITargetReaders";
-import type { IPersonResult } from "./IPersonResult";
 import { prepareNearestRegion } from "./prepareNearestRegion";
 import { regionFrames } from "./regionFrames";
 

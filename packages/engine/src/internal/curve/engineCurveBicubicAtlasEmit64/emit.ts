@@ -1,16 +1,26 @@
-import type { AutoMovieBernsteinGrid64, AutoMovieBernsteinPolynomial64, AutoMovieVector3Tuple, IAutoMovieBicubicAtlas64, IAutoMovieBicubicAtlasPlan64, IAutoMovieBicubicAtlasRegistry64, IAutoMovieBicubicAtlasTessellation64, IAutoMovieCanonicalBoundaryPhase64 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import type {
+  AutoMovieBernsteinGrid64,
+  AutoMovieBernsteinPolynomial64,
+  AutoMovieVector3Tuple,
+  IAutoMovieBicubicAtlas64,
+  IAutoMovieBicubicAtlasPlan64,
+  IAutoMovieBicubicAtlasRegistry64,
+  IAutoMovieBicubicAtlasTessellation64,
+  IAutoMovieCanonicalBoundaryPhase64,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../../geometry/AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinGrid64 } from "../../../geometry/AutoMovieEngineBernsteinGrid64";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { addLineStation } from "../addLineStation";
-import type { IEmitCursor } from "./IEmitCursor";
-import type { IEmitJetResult } from "./IEmitJetResult";
-import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
 import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
-import { sub as sub64 } from "../engineCurveMath64/sub";
-import { scale as scale64 } from "../engineCurveMath64/scale";
+import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
 import { bicubicAtlasVertex64 } from "../engineCurve/bicubicAtlasVertex64";
 import { triangulateParameterCell64 } from "../engineCurve/triangulateParameterCell64";
+import { scale as scale64 } from "../engineCurveMath64/scale";
+import { sub as sub64 } from "../engineCurveMath64/sub";
+import type { IEmitCursor } from "./IEmitCursor";
+import type { IEmitJetResult } from "./IEmitJetResult";
 
 /** Emit a planned, registered bicubic atlas in chunks, then its summary. */
 export function* emit(
@@ -64,9 +74,7 @@ export function* emit(
       length > 0 && !AutoMovieEngineMath.overflowsBinary64(length);
     return {
       position: AutoMovieEngineBernsteinAlgebra64.value(poly, u),
-      normal: regular
-        ? scale64(n, 1 / length)
-        : [0, 0, 0],
+      normal: regular ? scale64(n, 1 / length) : [0, 0, 0],
       regular,
     };
   }
@@ -227,8 +235,7 @@ export function* emit(
           const phases: IAutoMovieCanonicalBoundaryPhase64[] = phaseMaps[side]!.get(t) ?? [];
           phases.push(phase);
           phaseMaps[side]!.set(t, phases);
-          if (side % 2 === 0)
-            addLineStation(horizontal, side === 0 ? 0 : 1, t);
+          if (side % 2 === 0) addLineStation(horizontal, side === 0 ? 0 : 1, t);
           else addLineStation(vertical, side === 1 ? 1 : 0, t);
         }
         for (const phases of phaseMaps[side]!.values())
@@ -365,10 +372,7 @@ export function* emit(
             );
           }
           const area: number = norm(
-            cross(
-              sub64(b.position, a.position),
-              sub64(c.position, a.position),
-            ),
+            cross(sub64(b.position, a.position), sub64(c.position, a.position)),
           );
           // A norm is nonnegative unless its cross product overflowed.
           if (area < 0 || AutoMovieEngineMath.overflowsBinary64(area))

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -21,6 +22,9 @@ export function prepareStagedBladeAction<Kind extends StageKind>(
 ): IAutoMovieMotionHumanPrepared {
   return AutoMovieMotionHumanAuthoring.prepare(
     context,
-    AutoMovieMotionHumanWeapon.stageBlade(context, request[kind](context.params)),
+    AutoMovieMotionHumanWeapon.stageBlade(
+      context,
+      request[kind](context.params),
+    ),
   );
 }

@@ -12,8 +12,8 @@ import {
 } from "@automovie/motions";
 
 import { HumanPerformanceState } from "../../../../packages/motions/src/internal/performance-state/HumanPerformanceState";
-import { humanFixtureBody } from "./humanFixtureBody";
 import type { IHumanPerformanceState } from "../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
+import { humanFixtureBody } from "./humanFixtureBody";
 
 /**
  * A performance record for readers of people, segments or intents.

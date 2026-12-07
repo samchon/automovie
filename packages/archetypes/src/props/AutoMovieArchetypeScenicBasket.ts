@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ICreateScenicContainerParams as IcreateScenicContainerParams } from "../internal/container-geometry/ICreateScenicContainerParams";
-
 import { SCENIC_BASKET_KINDS } from "../internal/container-geometry/SCENIC_BASKET_KINDS";
 import { createScenicBasketArchetype } from "../internal/container-geometry/createScenicBasketArchetype";
 

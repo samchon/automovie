@@ -1,5 +1,5 @@
-import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiledChannel";
 import { HUMAN_RIG_CONTROLS_CATALOGUE } from "./HUMAN_RIG_CONTROLS_CATALOGUE";
+import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiledChannel";
 
 /**
  * Exact expanded angular entries; jaw millimetres remain outside degree admission.

@@ -1,10 +1,9 @@
 import type { IHumanMersenneTwisterDrawn } from "../IHumanMersenneTwisterDrawn";
 import type { IHumanMersenneTwisterState } from "../IHumanMersenneTwisterState";
 import { prepareHumanMersenneTwisterUniformReal } from "../prepareHumanMersenneTwisterUniformReal";
-
+import { ATTEMPTS } from "./ATTEMPTS";
 import type { IQuery as IHumanArmConnectQuery } from "./IQuery";
 import { JIGGLE } from "./JIGGLE";
-import { ATTEMPTS } from "./ATTEMPTS";
 
 /**
  * MoveIt's start repair (`FixStartStateCollision::adaptAndPlan`,

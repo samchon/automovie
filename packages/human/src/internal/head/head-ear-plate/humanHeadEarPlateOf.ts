@@ -1,7 +1,23 @@
-import { AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource, AutoMovieEngineNaturalSpline, AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieConstructionView, IAutoMovieHumanHeadEarFrame, IAutoMovieHumanHeadEarPlate, IAutoMovieHumanHeadLayout, IAutoMovieLoftViewSource, IAutoMovieNaturalCubicSpline, IAutoMovieViewAxis, IAutoMovieViewPart } from "@automovie/interface";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import {
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  IAutoMovieConstructionView,
+  IAutoMovieHumanHeadEarFrame,
+  IAutoMovieHumanHeadEarPlate,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieLoftViewSource,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMovieViewAxis,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanHeadMassPartSideAt } from "../head-mass-part/humanHeadMassPartSideAt";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
 import { humanHeadTreeSource } from "../head-tree/humanHeadTreeSource";
 
@@ -68,9 +84,7 @@ export function humanHeadEarPlateOf(
     [attachment, "otobasion.superius"],
     [high, "superaurale"],
   ];
-  named.sort(
-    (a: [number, string], b: [number, string]): number => a[0] - b[0],
-  );
+  named.sort((a: [number, string], b: [number, string]): number => a[0] - b[0]);
   if (
     named[0]![0] !== low ||
     named.at(-1)![0] !== high ||

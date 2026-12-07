@@ -1,11 +1,17 @@
-import type { IAutoMoviePhysicalContactBinding, IAutoMoviePhysicalJoint, IAutoMoviePhysicalPointBound, IAutoMoviePhysicalProfile, IAutoMoviePoses, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalContactBinding,
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalPointBound,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePoses,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IPhysicalContactPoseReference } from "../physical-contact-targets/IPhysicalContactPoseReference";
+import { prepareLinearizePhysicalTargetRows } from "../physical-joint-targets/prepareLinearizePhysicalTargetRows";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "../physical-simulation/PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
-import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
-import { prepareSolvePhysicalTargetForest } from "./prepareSolvePhysicalTargetForest";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { prepareLinearizePhysicalTargetRows } from "../physical-joint-targets/prepareLinearizePhysicalTargetRows";
 import type { IPlanPhysicalCoupledTargetsInput } from "./IPlanPhysicalCoupledTargetsInput";
 import type { IPlanPhysicalCoupledTargetsPreparedBody } from "./IPlanPhysicalCoupledTargetsPreparedBody";
 import type { IPlanPhysicalCoupledTargetsResult } from "./IPlanPhysicalCoupledTargetsResult";
@@ -18,6 +24,8 @@ import type { PlanPhysicalCoupledTargetsWitness } from "./PlanPhysicalCoupledTar
 import { freePlanPhysicalCoupledTargetsCoordinates } from "./freePlanPhysicalCoupledTargetsCoordinates";
 import { hasPlanPhysicalCoupledTargetsPose } from "./hasPlanPhysicalCoupledTargetsPose";
 import { localPlanPhysicalCoupledTargetsView } from "./localPlanPhysicalCoupledTargetsView";
+import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
+import { prepareSolvePhysicalTargetForest } from "./prepareSolvePhysicalTargetForest";
 import { qualifyPlanPhysicalCoupledTargets } from "./qualifyPlanPhysicalCoupledTargets";
 
 /**
@@ -155,8 +163,11 @@ export function planPhysicalCoupledTargets(
         "Each member must reach and be reached by another adjustable binding receiver.",
     };
 
-  const bones: string[] = plans.flatMap((member: PlanPhysicalCoupledTargetsPreparedMember): string[] =>
-    member.bones.map((bone: string): string => qualifyPlanPhysicalCoupledTargets(member.body, bone)),
+  const bones: string[] = plans.flatMap(
+    (member: PlanPhysicalCoupledTargetsPreparedMember): string[] =>
+      member.bones.map((bone: string): string =>
+        qualifyPlanPhysicalCoupledTargets(member.body, bone),
+      ),
   );
   const joints: IAutoMoviePhysicalJoint[] = plans.flatMap(
     (member: PlanPhysicalCoupledTargetsPreparedMember): IAutoMoviePhysicalJoint[] =>
@@ -189,14 +200,17 @@ export function planPhysicalCoupledTargets(
   try {
     for (const member of plans) {
       const seed: IAutoMoviePoses = member.seed(member.plan);
-      localReaders.push(localPlanPhysicalCoupledTargetsView(member.body, Object.keys(seed)));
+      localReaders.push(
+        localPlanPhysicalCoupledTargetsView(member.body, Object.keys(seed)),
+      );
       for (const [bone, pose] of Object.entries(seed))
         initial[qualifyPlanPhysicalCoupledTargets(member.body, bone)] = pose;
     }
     for (const [index, member] of plans.entries()) {
       const rows: ReturnType<IPlanPhysicalCoupledTargetsPreparedBody["rowsOf"]> =
         member.rowsOf(member.plan, () => initial, {
-          key: (bone: string): string => qualifyPlanPhysicalCoupledTargets(member.body, bone),
+          key: (bone: string): string =>
+            qualifyPlanPhysicalCoupledTargets(member.body, bone),
           local: localReaders[index]!,
           resolve,
         });

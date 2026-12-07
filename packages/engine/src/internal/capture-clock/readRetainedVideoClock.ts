@@ -1,8 +1,9 @@
+import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+
 import type { AutoMovieEngineCaptureRecord } from "../../render/AutoMovieEngineCaptureRecord";
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { isCount } from "../capture-journal/isCount";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
-import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import { isRatio } from "../film-shared/isRatio";
 import { isRawSha256 } from "../picture-encoding/isRawSha256";
 

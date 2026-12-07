@@ -4,12 +4,12 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
-import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
-import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
 import { prepareDecodeHumanArm } from "../../arm-placement/prepareDecodeHumanArm";
-import { prepareHumanArmBranch } from "../solver/prepareHumanArmBranch";
 import { prepareSolveHumanArmShoulder } from "../../arm-placement/prepareSolveHumanArmShoulder";
+import { prepareHumanArmBranch } from "../solver/prepareHumanArmBranch";
+import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
+import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
+import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
 
 /**
  * One arm's reader of a trajectory's knots: the arm at any second, the knots'

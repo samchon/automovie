@@ -1,5 +1,8 @@
 import { AutoMovieEngineViewOutline } from "@automovie/engine";
-import type { IAutoMovieConstructionOutline, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { HUMAN_CONSTRUCTION_VIEW_METRES } from "./HUMAN_CONSTRUCTION_VIEW_METRES";
 
@@ -14,5 +17,9 @@ import { HUMAN_CONSTRUCTION_VIEW_METRES } from "./HUMAN_CONSTRUCTION_VIEW_METRES
 export function humanConstructionViewLength(
   outline: IAutoMovieViewPart.IOutline,
 ): IAutoMovieConstructionOutline {
-  return AutoMovieEngineViewOutline.scale(outline, HUMAN_CONSTRUCTION_VIEW_METRES, HUMAN_CONSTRUCTION_VIEW_METRES);
+  return AutoMovieEngineViewOutline.scale(
+    outline,
+    HUMAN_CONSTRUCTION_VIEW_METRES,
+    HUMAN_CONSTRUCTION_VIEW_METRES,
+  );
 }

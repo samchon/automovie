@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { TRANSIT_BUS_ARCH_HALF } from "./TRANSIT_BUS_ARCH_HALF";
 import { TRANSIT_BUS_ARCH_TOP } from "./TRANSIT_BUS_ARCH_TOP";
 import { TRANSIT_BUS_AXLES } from "./TRANSIT_BUS_AXLES";
@@ -35,7 +36,11 @@ export function addTransitBusWall(
     );
     builder.box(
       id + "-window-" + i,
-      AutoMovieEngineVector3.create(TRANSIT_BUS_WALL, glassTop - sill, pitch - 0.07),
+      AutoMovieEngineVector3.create(
+        TRANSIT_BUS_WALL,
+        glassTop - sill,
+        pitch - 0.07,
+      ),
       AutoMovieEngineVector3.create(
         skin,
         (sill + glassTop) / 2,
@@ -58,8 +63,14 @@ export function addTransitBusWall(
 
   let cursor: number = start;
   for (const axle of ["rear", "front"] as const) {
-    const left: number = Math.max(start, TRANSIT_BUS_AXLES[axle] - TRANSIT_BUS_ARCH_HALF);
-    const right: number = Math.min(end, TRANSIT_BUS_AXLES[axle] + TRANSIT_BUS_ARCH_HALF);
+    const left: number = Math.max(
+      start,
+      TRANSIT_BUS_AXLES[axle] - TRANSIT_BUS_ARCH_HALF,
+    );
+    const right: number = Math.min(
+      end,
+      TRANSIT_BUS_AXLES[axle] + TRANSIT_BUS_ARCH_HALF,
+    );
     if (left >= right) continue;
     if (cursor < left)
       builder.box(
@@ -74,7 +85,11 @@ export function addTransitBusWall(
       );
     builder.box(
       id + "-arch-" + axle,
-      AutoMovieEngineVector3.create(TRANSIT_BUS_WALL, sill - TRANSIT_BUS_ARCH_TOP, right - left),
+      AutoMovieEngineVector3.create(
+        TRANSIT_BUS_WALL,
+        sill - TRANSIT_BUS_ARCH_TOP,
+        right - left,
+      ),
       AutoMovieEngineVector3.create(
         skin,
         (sill + TRANSIT_BUS_ARCH_TOP) / 2,

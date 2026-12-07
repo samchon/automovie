@@ -1,8 +1,10 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
-import type { AutoMovieHumanSegmentScaling } from "../../../generation/AutoMovieHumanSegmentScaling";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
 
-type IScale = AutoMovieHumanSegmentScaling.IScale;
+import type { AutoMovieHumanSegmentScaling } from "../../../generation/AutoMovieHumanSegmentScaling";
 
 /**
  * The chain with the named joints' offsets edited. Joints absent from `scales`, or whose edit returns their own offset (a ratio of
@@ -39,3 +41,5 @@ export function humanSegmentScalingChain(
   });
   return changed ? out : base;
 }
+
+type IScale = AutoMovieHumanSegmentScaling.IScale;

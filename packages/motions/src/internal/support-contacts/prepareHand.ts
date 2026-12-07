@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
-import type { ISupportContactForm } from "./ISupportContactForm";
+
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import type { IAimed } from "./IAimed";
 import type { ISide } from "./ISide";
+import type { ISupportContactForm } from "./ISupportContactForm";
 
 /**
  * A hand's form.

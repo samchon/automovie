@@ -3,8 +3,8 @@ import type {
   IAutoMovieRegionRing,
 } from "@automovie/interface";
 
-import { bridgeIsClear } from "./bridgeIsClear";
 import type { IPlanarHoleBridge } from "./IPlanarHoleBridge";
+import { bridgeIsClear } from "./bridgeIsClear";
 
 /**
  * Fold every hole into the outer ring along a bridge nothing else crosses.

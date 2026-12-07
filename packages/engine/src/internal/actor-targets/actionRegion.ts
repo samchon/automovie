@@ -1,4 +1,7 @@
-import type { AutoMovieBodyRegion, IAutoMovieActionCall } from "@automovie/interface";
+import type {
+  AutoMovieBodyRegion,
+  IAutoMovieActionCall,
+} from "@automovie/interface";
 
 import { REGION_BY_GESTURE } from "./REGION_BY_GESTURE";
 import { REGION_BY_VERB } from "./REGION_BY_VERB";

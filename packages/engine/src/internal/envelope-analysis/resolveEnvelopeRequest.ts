@@ -1,8 +1,14 @@
-import { IAutoMovieConstraintViolation, IAutoMovieEnvironmentInstant, IAutoMovieValidation, type IAutoMovieEnvelopeRequest } from "@automovie/interface";
+import {
+  IAutoMovieConstraintViolation,
+  IAutoMovieEnvironmentInstant,
+  IAutoMovieValidation,
+  type IAutoMovieEnvelopeRequest,
+} from "@automovie/interface";
+
 import { AutoMovieEngineAnalysisMaxSamples } from "../../analysis/AutoMovieEngineAnalysisMaxSamples";
 import { assertAnalysisTargets } from "../analysis-run/assertAnalysisTargets";
-import { validateEnvironmentContext } from "../environment-context/validateEnvironmentContext";
 import { findEnvironmentInstant } from "../environment-context/findEnvironmentInstant";
+import { validateEnvironmentContext } from "../environment-context/validateEnvironmentContext";
 
 export function resolveEnvelopeRequest(
   request: IAutoMovieEnvelopeRequest,
@@ -13,11 +19,9 @@ export function resolveEnvelopeRequest(
   ] as const)
     if (value.trim().length === 0)
       throw new Error(`an envelope study must state a non-blank ${label}`);
-  const validated: IAutoMovieValidation = validateEnvironmentContext(
-    {
-      context: request.context,
-    },
-  );
+  const validated: IAutoMovieValidation = validateEnvironmentContext({
+    context: request.context,
+  });
   if (validated.success === false) {
     const first: IAutoMovieConstraintViolation = validated.violations[0]!;
     throw new Error(

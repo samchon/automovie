@@ -1,17 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeExerciseBike } from "../../gym/AutoMovieArchetypeExerciseBike";
-
 import { EXERCISE_BIKE_BANDS } from "./EXERCISE_BIKE_BANDS";
 import { EXERCISE_BIKE_BRACKET } from "./EXERCISE_BIKE_BRACKET";
 import { EXERCISE_BIKE_FOOTPRINT } from "./EXERCISE_BIKE_FOOTPRINT";
@@ -94,27 +88,15 @@ export function createExerciseBikeArchetype(
   builder.rod(
     "downTube",
     EXERCISE_BIKE_TUBE,
-    AutoMovieEngineVector3.create(
-      0,
-      EXERCISE_BIKE_BRACKET,
-      0,
-    ),
-    AutoMovieEngineVector3.create(
-      0,
-      EXERCISE_BIKE_BRACKET,
-      bars.z,
-    ),
+    AutoMovieEngineVector3.create(0, EXERCISE_BIKE_BRACKET, 0),
+    AutoMovieEngineVector3.create(0, EXERCISE_BIKE_BRACKET, bars.z),
     {
       color: steel,
     },
   );
   builder.box(
     "saddle",
-    AutoMovieEngineVector3.create(
-      d.saddleWidth,
-      0.03,
-      EXERCISE_BIKE_SADDLE,
-    ),
+    AutoMovieEngineVector3.create(d.saddleWidth, 0.03, EXERCISE_BIKE_SADDLE),
     AutoMovieEngineVector3.create(0, saddle.y - 0.015, saddle.z),
     {
       color: "#22262b",
@@ -170,42 +152,22 @@ export function createExerciseBikeArchetype(
   builder.rod(
     "crank-left",
     0.01,
-    AutoMovieEngineVector3.create(
-      half,
-      EXERCISE_BIKE_BRACKET,
-      0,
-    ),
-    AutoMovieEngineVector3.create(
-      half,
-      EXERCISE_BIKE_BRACKET + d.crank,
-      0,
-    ),
+    AutoMovieEngineVector3.create(half, EXERCISE_BIKE_BRACKET, 0),
+    AutoMovieEngineVector3.create(half, EXERCISE_BIKE_BRACKET + d.crank, 0),
     { color: "#8a8d91" },
   );
   builder.rod(
     "crank-right",
     0.01,
-    AutoMovieEngineVector3.create(
-      -half,
-      EXERCISE_BIKE_BRACKET,
-      0,
-    ),
-    AutoMovieEngineVector3.create(
-      -half,
-      EXERCISE_BIKE_BRACKET - d.crank,
-      0,
-    ),
+    AutoMovieEngineVector3.create(-half, EXERCISE_BIKE_BRACKET, 0),
+    AutoMovieEngineVector3.create(-half, EXERCISE_BIKE_BRACKET - d.crank, 0),
     { color: "#8a8d91" },
   );
   builder.affordance({
     id: "crank",
     kind: "crank",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        half,
-        EXERCISE_BIKE_BRACKET,
-        0,
-      ),
+      AutoMovieEngineVector3.create(half, EXERCISE_BIKE_BRACKET, 0),
       AutoMovieEngineVector3.create(1, 0, 0),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),

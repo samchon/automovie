@@ -1,5 +1,5 @@
-import type { FixedSeatPair } from "../FixedSeatPair";
 import { RADIANS } from "../../../angle-units/RADIANS";
+import type { FixedSeatPair } from "../FixedSeatPair";
 import type { AngleConversion } from "./AngleConversion";
 import type { OptionalRange } from "./OptionalRange";
 

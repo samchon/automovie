@@ -1,7 +1,8 @@
+import type { IAutoMovieModel } from "@automovie/interface";
+
 import type { IRenderMaterialCandidate } from "./IRenderMaterialCandidate";
 import type { IRenderMaterialResolution } from "./IRenderMaterialResolution";
 import { resolveRenderMaterialCandidates } from "./resolveRenderMaterialCandidates";
-import type { IAutoMovieModel } from "@automovie/interface";
 
 /**
  * Resolve every material id the models declare, once each.

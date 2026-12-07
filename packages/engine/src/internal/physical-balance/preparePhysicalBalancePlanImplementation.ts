@@ -10,13 +10,13 @@ import type {
   AutoMovieEnginePhysicalPlanarPolygon,
 } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import type { AutoMovieEnginePhysicalSupportSpanContacts } from "../../physics/AutoMovieEnginePhysicalSupportSpanContacts";
-import { preparePhysicalAuthoredCapture } from "./preparePhysicalAuthoredCapture";
-import { preparePhysicalBalancePlanOmega } from "./preparePhysicalBalancePlanOmega";
+import { PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD } from "../physical-support/PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD";
+import { hullPhysicalSupportSpanContacts } from "../physical-support/hullPhysicalSupportSpanContacts";
 import { preparePlanarPolygonLocal } from "../planar-polygon/preparePlanarPolygonLocal";
 import { preparePlanarPolygonSignedDistance } from "../planar-polygon/preparePlanarPolygonSignedDistance";
 import { preparePlanarPolygonWorld } from "../planar-polygon/preparePlanarPolygonWorld";
-import { PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD } from "../physical-support/PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD";
-import { hullPhysicalSupportSpanContacts } from "../physical-support/hullPhysicalSupportSpanContacts";
+import { preparePhysicalAuthoredCapture } from "./preparePhysicalAuthoredCapture";
+import { preparePhysicalBalancePlanOmega } from "./preparePhysicalBalancePlanOmega";
 
 export function preparePhysicalBalancePlanImplementation(
   profile: AutoMovieEnginePhysicalBalance.IPlanSense["profile"],
@@ -25,15 +25,9 @@ export function preparePhysicalBalancePlanImplementation(
   input: Omit<AutoMovieEnginePhysicalBalance.IPlanInput, "trace">,
 ) => AutoMovieEnginePhysicalBalance.IPlanResult {
   const omegaOf = preparePhysicalBalancePlanOmega(profile);
-  const captureOf = preparePhysicalAuthoredCapture(
-    profile,
-  );
-  const local = preparePlanarPolygonLocal(
-    PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD,
-  );
-  const world = preparePlanarPolygonWorld(
-    PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD,
-  );
+  const captureOf = preparePhysicalAuthoredCapture(profile);
+  const local = preparePlanarPolygonLocal(PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD);
+  const world = preparePlanarPolygonWorld(PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD);
   return (
     input: Omit<AutoMovieEnginePhysicalBalance.IPlanInput, "trace">,
   ): AutoMovieEnginePhysicalBalance.IPlanResult => {
@@ -64,12 +58,7 @@ export function preparePhysicalBalancePlanImplementation(
     const outside: number =
     hull.length === 0
       ? Infinity
-      : Math.max(
-          0,
-          preparePlanarPolygonSignedDistance(hull)(
-            point,
-          ),
-        );
+      : Math.max(0, preparePlanarPolygonSignedDistance(hull)(point));
   // Back over its planted support, the body has recovered: the supported
   // state clears the outside clock and a failed landing, as the push
   // recovery's double-support update does when the capture point is inside

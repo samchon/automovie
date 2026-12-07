@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import type { IHumanStandFoot } from "./IHumanStandFoot";
 
 /**

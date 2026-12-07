@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -11,10 +15,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -28,10 +29,10 @@ import {
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanTrunk,
 } from "../../authoring";
+import { AutoMovieMotionHumanRefusal } from "../../law";
 import {
   portableHumanPropSphere,
 } from "../prop-contact/portableHumanPropSphere";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import type {
   IWindmillSportBallThrow,
 } from "./prepare-windmill-sport-ball-throw/IWindmillSportBallThrow";

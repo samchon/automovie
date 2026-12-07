@@ -8,11 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { preparePoseBones } from "../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import {
   prepareStandPosture,
 } from "../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
-import { preparePoseBones } from "../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 
 /**
  * A typed synthetic audit motion for a unit test of one audit check: one person

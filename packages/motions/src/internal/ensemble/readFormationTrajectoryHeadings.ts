@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanFormation } from "@automovie/interface";
+
 import type { IFormationTrajectorySpanHeadings } from "./IFormationTrajectorySpanHeadings";
 
 export function readFormationTrajectoryHeadings(

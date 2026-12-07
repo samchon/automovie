@@ -1,4 +1,5 @@
 import type { IAutoMovieMinimumJerk } from "@automovie/interface";
+
 import type {
   AutoMovieEngineMotionSampling,
 } from "../../../motion/AutoMovieEngineMotionSampling";

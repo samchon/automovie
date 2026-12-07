@@ -22,7 +22,9 @@ export function periodicCubicAllowance(
 ): number {
   const t: IOutwardInterval = pointOutwardInterval(extent);
   const t2: IOutwardInterval = multiplyOutwardIntervals(t, t);
-  const denominator: IOutwardInterval = pointOutwardInterval(1 - 7 * (Number.EPSILON / 2));
+  const denominator: IOutwardInterval = pointOutwardInterval(
+    1 - 7 * (Number.EPSILON / 2),
+  );
   const gamma: IOutwardInterval = divideOutwardIntervals(
     pointOutwardInterval(7 * (Number.EPSILON / 2)),
     denominator,

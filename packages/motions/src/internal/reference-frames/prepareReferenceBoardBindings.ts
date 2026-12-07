@@ -1,8 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
-import { readHumanFrameProp } from "./readHumanFrameProp";
 import { prepareHumanBoardSites } from "./prepareHumanBoardSites";
+import { readHumanFrameProp } from "./readHumanFrameProp";
 
 /** Bind the board's sole sites once before reading their displayed frames. */
 export function prepareReferenceBoardBindings(

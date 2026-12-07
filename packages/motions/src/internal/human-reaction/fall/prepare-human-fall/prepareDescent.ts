@@ -1,10 +1,15 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 
-import type { IState } from "./IState";
 import type { IDescent } from "./IDescent";
-import { prepareVertical } from "./prepareVertical";
+import type { IState } from "./IState";
 import { crossingLimit } from "./crossingLimit";
 import { prepareDragInterval } from "./prepareDragInterval";
+import { prepareVertical } from "./prepareVertical";
 
 /** A constant drag leg to a plane the given drop below its origin. */
 export function prepareDescent(launch: IState, k: number, drop: number): IDescent {

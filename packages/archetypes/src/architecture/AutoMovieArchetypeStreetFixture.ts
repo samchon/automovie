@@ -1,15 +1,14 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { fixtureDrawStreetFixture } from "../internal/mounted-fixtures/fixtureDrawStreetFixture";
+import { createStreetFixtureArchetype } from "../internal/seeded-parameters/createStreetFixtureArchetype";
+import { STREET_FIXTURE_BANDS } from "../internal/street-fixtures/STREET_FIXTURE_BANDS";
+import { STREET_FIXTURE_MODELS } from "../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { AutoMovieArchetypeBollard } from "./AutoMovieArchetypeBollard";
 import { AutoMovieArchetypeFireHydrant } from "./AutoMovieArchetypeFireHydrant";
 import { AutoMovieArchetypeLampPost } from "./AutoMovieArchetypeLampPost";
 import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
-import { STREET_FIXTURE_BANDS } from "../internal/street-fixtures/STREET_FIXTURE_BANDS";
-import { STREET_FIXTURE_MODELS } from "../internal/street-fixtures/STREET_FIXTURE_MODELS";
-import { fixtureDrawStreetFixture } from "../internal/mounted-fixtures/fixtureDrawStreetFixture";
-
-import { createStreetFixtureArchetype } from "../internal/seeded-parameters/createStreetFixtureArchetype";
 
 /**
  * Creates a deterministic street fixture fixture and exposes its construction

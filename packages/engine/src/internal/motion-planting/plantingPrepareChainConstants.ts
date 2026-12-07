@@ -1,9 +1,13 @@
-import type { IAutoMovieBone, IAutoMovieJointRotationDomain, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieBone,
+  IAutoMovieJointRotationDomain,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
+import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-
-import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import { plantingPrepareChainRigConstants } from "./plantingPrepareChainRigConstants";
 
 /**
@@ -29,17 +33,11 @@ export function plantingPrepareChainConstants(
     return null;
   const upperDomain: IAutoMovieJointRotationDomain = {
     bone: chain.upper,
-    constraint: readJointRomConstraint(
-      chain.upper,
-      upper.constraint ?? null,
-    ),
+    constraint: readJointRomConstraint(chain.upper, upper.constraint ?? null),
   };
   const lowerDomain: IAutoMovieJointRotationDomain = {
     bone: chain.lower,
-    constraint: readJointRomConstraint(
-      chain.lower,
-      lower.constraint ?? null,
-    ),
+    constraint: readJointRomConstraint(chain.lower, lower.constraint ?? null),
   };
   const effectorBaseRotation: IAutoMovieQuaternion = {
     ...effector.rest.rotation,

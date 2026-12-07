@@ -18,21 +18,21 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { readHumanBone } from "./readHumanBone";
 import { HUMAN_DIGIT_COUPLING } from "../hand-kinematics/HUMAN_DIGIT_COUPLING";
 import { HUMAN_POSTURE_DIGITS } from "../hand-kinematics/HUMAN_POSTURE_DIGITS";
 import type { HumanSideLabel } from "../hand-kinematics/HumanSideLabel";
 import { prepareCarryHumanDigitGoal } from "../hand-kinematics/prepareCarryHumanDigitGoal";
-import { preparePoseBones } from "./preparePoseBones";
 import { prepareSelectHumanDigitGoals } from "../hand-kinematics/prepareSelectHumanDigitGoals";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
-import { NO_BONES } from "./prepare-fit-human-digits/NO_BONES";
-import type { IDigit } from "./prepare-fit-human-digits/IDigit";
-import type { ISurface } from "./prepare-fit-human-digits/ISurface";
-import type { Fit } from "./prepare-fit-human-digits/Fit";
-import { RATE } from "./prepare-fit-human-digits/RATE";
 import type { Digits } from "./prepare-fit-human-digits/Digits";
+import type { Fit } from "./prepare-fit-human-digits/Fit";
+import type { IDigit } from "./prepare-fit-human-digits/IDigit";
 import type { IFittedWorld } from "./prepare-fit-human-digits/IFittedWorld";
+import type { ISurface } from "./prepare-fit-human-digits/ISurface";
+import { NO_BONES } from "./prepare-fit-human-digits/NO_BONES";
+import { RATE } from "./prepare-fit-human-digits/RATE";
+import { preparePoseBones } from "./preparePoseBones";
+import { readHumanBone } from "./readHumanBone";
 
 /**
  * A posture's digit goals fitted on a pose whose arms are already placed: each

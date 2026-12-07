@@ -1,5 +1,3 @@
-
-
 /**
  * The authored path's sampling interval for a skew warp's length, seconds: a
  * film frame at 120 frames a second, finer than any displayed rate.

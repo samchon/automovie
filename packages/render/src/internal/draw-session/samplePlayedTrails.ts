@@ -1,12 +1,18 @@
 import { AutoMovieEnginePlayback } from "@automovie/engine";
-import type { IAutoMovieInspectionDiagnostics, IAutoMovieInspectionRequest, IAutoMovieInspectionTrail, IAutoMoviePlaybackEntry } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionRequest,
+  IAutoMovieInspectionTrail,
+  IAutoMoviePlaybackEntry,
+} from "@automovie/interface";
+
+import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionTrails";
 import { planInspectionTrailTimes } from "../inspection-identity/planInspectionTrailTimes";
-import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import { readMotionTrailSample } from "./readMotionTrailSample";
-import { planDrawPicture } from "./planDrawPicture";
-import { placeDrawLayer } from "./placeDrawLayer";
 import { MAXIMUM_PATTERNS } from "./MAXIMUM_PATTERNS";
+import { placeDrawLayer } from "./placeDrawLayer";
+import { planDrawPicture } from "./planDrawPicture";
+import { readMotionTrailSample } from "./readMotionTrailSample";
 
 /**
  * Sample bounded world-origin trails for the paths matching the drawn pose.
@@ -75,12 +81,7 @@ export async function samplePlayedTrails(
   let entryIndex: number | null = null;
   async function seek(at: number): Promise<number | null> {
     const plan = planDrawPicture(name, scene, at);
-    await placeDrawLayer(
-      name,
-      scene,
-      plan.placed,
-      at,
-    );
+    await placeDrawLayer(name, scene, plan.placed, at);
     entryIndex = plan.placed?.entry ?? null;
     if (producer !== undefined) {
       const entry: IAutoMoviePlaybackEntry | undefined =

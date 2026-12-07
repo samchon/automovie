@@ -1,9 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IBinaryMinHeap } from "../priority-queue/IBinaryMinHeap";
 import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import type { ISearchEntry } from "./ISearchEntry";
-import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import { isBuiltRouteFloorSweepClear } from "./isBuiltRouteFloorSweepClear";
 import { prepareCornerDistances } from "./prepareCornerDistances";
 
@@ -71,7 +72,10 @@ export function builtRouteFloorSearch(
       if (!fixed && !isBuiltRouteFloorSweepClear(floor, nodes[node]!, nodes[next]!)) continue;
       travelled[next] = reach;
       back[next] = node;
-      heap.push({ node: next, estimate: reach + horizontalDistance(nodes[next]!, to) });
+      heap.push({
+        node: next,
+        estimate: reach + horizontalDistance(nodes[next]!, to),
+      });
     }
   }
   if (back[goal] === -1) return null;

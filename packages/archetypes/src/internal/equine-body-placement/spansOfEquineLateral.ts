@@ -1,5 +1,5 @@
-import type { IEquineLateralWindow } from "./IEquineLateralWindow";
 import type { IEquineLateralSpan } from "./IEquineLateralSpan";
+import type { IEquineLateralWindow } from "./IEquineLateralWindow";
 import { prepareEnteredEquineLateral } from "./prepareEnteredEquineLateral";
 
 /**

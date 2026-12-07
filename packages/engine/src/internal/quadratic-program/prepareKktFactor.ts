@@ -1,106 +1,17 @@
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IKktNumericFactor } from "./IKktNumericFactor";
 import type { IKktSolveWorkspace } from "./IKktSolveWorkspace";
-import type { IQuadraticFactor } from "./IQuadraticFactor";
-import type { QuadraticFactorSolve } from "./QuadraticFactorSolve";
-import type { IQuadraticIterationFactor } from "./IQuadraticIterationFactor";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { addCompensatedProduct } from "./addCompensatedProduct";
 import type { IQuadraticData } from "./IQuadraticData";
 import type { IQuadraticEdge } from "./IQuadraticEdge";
+import type { IQuadraticFactor } from "./IQuadraticFactor";
+import type { IQuadraticIterationFactor } from "./IQuadraticIterationFactor";
+import type { QuadraticFactorSolve } from "./QuadraticFactorSolve";
+import { addCompensatedProduct } from "./addCompensatedProduct";
 import { orderKktPattern } from "./orderKktPattern";
 
 const SPLIT_FACTOR: number = 2 ** 27 + 1;
 const SAFE_OPERAND_BOUND: number = 2 ** 500;
 const SPLIT_OVERFLOW_BOUND: number = 2 ** 996;
-
-/**
- * Fallback compensated accumulation into split high/low arrays when operands
- * may exceed the fast-path exponent bound.
- */
-function addCompensatedSplit(
-  highs: Float64Array,
-  lows: Float64Array,
-  index: number,
-  a: number,
-  b: number,
-  pair: Float64Array,
-): void {
-  pair[0] = highs[index]!;
-  pair[1] = lows[index]!;
-  addCompensatedProduct(pair, 0, a, b);
-  highs[index] = pair[0]!;
-  lows[index] = pair[1]!;
-}
-
-/**
- * Stable in-place sort of paired `(rows, sources)` slices in `[start, end)`.
- */
-function sortColumnEntries(
-  rows: Int32Array,
-  sources: Int32Array,
-  start: number,
-  end: number,
-  scratchRows: Int32Array,
-  scratchSources: Int32Array,
-): void {
-  const count: number = end - start;
-  if (count <= 1) return;
-  let ordered: boolean = true;
-  for (let at: number = start + 1; at < end; at++) {
-    if (rows[at]! < rows[at - 1]!) {
-      ordered = false;
-      break;
-    }
-  }
-  if (ordered) return;
-  if (count <= 32) {
-    for (let at: number = start + 1; at < end; at++) {
-      const row: number = rows[at]!;
-      const source: number = sources[at]!;
-      let place: number = at;
-      while (place > start && rows[place - 1]! > row) {
-        rows[place] = rows[place - 1]!;
-        sources[place] = sources[place - 1]!;
-        place--;
-      }
-      rows[place] = row;
-      sources[place] = source;
-    }
-    return;
-  }
-  let width: number = 1;
-  while (width < count) {
-    for (let left: number = start; left < end; left += 2 * width) {
-      const middle: number = Math.min(left + width, end);
-      const right: number = Math.min(left + 2 * width, end);
-      let i: number = left;
-      let j: number = middle;
-      let out: number = left - start;
-      while (i < middle && j < right) {
-        if (rows[i]! <= rows[j]!) {
-          scratchRows[out] = rows[i]!;
-          scratchSources[out++] = sources[i++]!;
-        } else {
-          scratchRows[out] = rows[j]!;
-          scratchSources[out++] = sources[j++]!;
-        }
-      }
-      while (i < middle) {
-        scratchRows[out] = rows[i]!;
-        scratchSources[out++] = sources[i++]!;
-      }
-      while (j < right) {
-        scratchRows[out] = rows[j]!;
-        scratchSources[out++] = sources[j++]!;
-      }
-      for (let at: number = left; at < right; at++) {
-        rows[at] = scratchRows[at - start]!;
-        sources[at] = scratchSources[at - start]!;
-      }
-    }
-    width *= 2;
-  }
-}
 
 /**
  * Bind numeric data to one ordered KKT sparsity pattern.
@@ -189,9 +100,13 @@ export function prepareKktFactor(
   }
 
   const scratchRows: Int32Array =
-    maxColumnEntries > 32 ? new Int32Array(maxColumnEntries) : new Int32Array(0);
+    maxColumnEntries > 32
+      ? new Int32Array(maxColumnEntries)
+      : new Int32Array(0);
   const scratchSources: Int32Array =
-    maxColumnEntries > 32 ? new Int32Array(maxColumnEntries) : new Int32Array(0);
+    maxColumnEntries > 32
+      ? new Int32Array(maxColumnEntries)
+      : new Int32Array(0);
   let strictUpper: boolean = true;
   let hasDuplicateA: boolean = false;
   for (let column: number = 0; column < size; column++) {
@@ -843,4 +758,93 @@ export function prepareKktFactor(
       },
     };
   };
+}
+
+/**
+ * Fallback compensated accumulation into split high/low arrays when operands
+ * may exceed the fast-path exponent bound.
+ */
+function addCompensatedSplit(
+  highs: Float64Array,
+  lows: Float64Array,
+  index: number,
+  a: number,
+  b: number,
+  pair: Float64Array,
+): void {
+  pair[0] = highs[index]!;
+  pair[1] = lows[index]!;
+  addCompensatedProduct(pair, 0, a, b);
+  highs[index] = pair[0]!;
+  lows[index] = pair[1]!;
+}
+
+/**
+ * Stable in-place sort of paired `(rows, sources)` slices in `[start, end)`.
+ */
+function sortColumnEntries(
+  rows: Int32Array,
+  sources: Int32Array,
+  start: number,
+  end: number,
+  scratchRows: Int32Array,
+  scratchSources: Int32Array,
+): void {
+  const count: number = end - start;
+  if (count <= 1) return;
+  let ordered: boolean = true;
+  for (let at: number = start + 1; at < end; at++) {
+    if (rows[at]! < rows[at - 1]!) {
+      ordered = false;
+      break;
+    }
+  }
+  if (ordered) return;
+  if (count <= 32) {
+    for (let at: number = start + 1; at < end; at++) {
+      const row: number = rows[at]!;
+      const source: number = sources[at]!;
+      let place: number = at;
+      while (place > start && rows[place - 1]! > row) {
+        rows[place] = rows[place - 1]!;
+        sources[place] = sources[place - 1]!;
+        place--;
+      }
+      rows[place] = row;
+      sources[place] = source;
+    }
+    return;
+  }
+  let width: number = 1;
+  while (width < count) {
+    for (let left: number = start; left < end; left += 2 * width) {
+      const middle: number = Math.min(left + width, end);
+      const right: number = Math.min(left + 2 * width, end);
+      let i: number = left;
+      let j: number = middle;
+      let out: number = left - start;
+      while (i < middle && j < right) {
+        if (rows[i]! <= rows[j]!) {
+          scratchRows[out] = rows[i]!;
+          scratchSources[out++] = sources[i++]!;
+        } else {
+          scratchRows[out] = rows[j]!;
+          scratchSources[out++] = sources[j++]!;
+        }
+      }
+      while (i < middle) {
+        scratchRows[out] = rows[i]!;
+        scratchSources[out++] = sources[i++]!;
+      }
+      while (j < right) {
+        scratchRows[out] = rows[j]!;
+        scratchSources[out++] = sources[j++]!;
+      }
+      for (let at: number = left; at < right; at++) {
+        rows[at] = scratchRows[at - start]!;
+        sources[at] = scratchSources[at - start]!;
+      }
+    }
+    width *= 2;
+  }
 }

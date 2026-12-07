@@ -1,8 +1,12 @@
-import type { IAutoMovieIntegrateAirborneRotation, IAutoMovieVector3, IAutoMoviePrincipalTensorFrame } from "@automovie/interface";
-import type { AutoMovieEngineMotionTrajectoryFailure } from "../../../motion/AutoMovieEngineMotionTrajectoryFailure";
+import type {
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMoviePrincipalTensorFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { MomentumTolerance } from "./MomentumTolerance";
+import type { AutoMovieEngineMotionTrajectoryFailure } from "../../../motion/AutoMovieEngineMotionTrajectoryFailure";
 import type { IFailureContext as IAirborneMomentumDefectFailureContext } from "./IFailureContext";
+import type { MomentumTolerance } from "./MomentumTolerance";
 import { physicalScale } from "./physicalScale";
 
 /**
@@ -48,9 +52,7 @@ export function prepareFailure(
       AutoMovieEngineMotionTrajectoryFailure["rejection"]
     >["probe"] = error.rejection?.probe;
     const trialEnd: number | null =
-      error.rejection === undefined
-        ? null
-        : error.time + error.rejection.step;
+      error.rejection === undefined ? null : error.time + error.rejection.step;
     const context: IAirborneMomentumDefectFailureContext = {
       targetMomentum: [target.x, target.y, target.z],
       momentumBudget:

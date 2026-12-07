@@ -1,4 +1,5 @@
 import type { IAutoMovieInertializeOffset } from "@automovie/interface";
+
 import type { IInertialDecay } from "./IInertialDecay";
 import { prepareInertialDecay } from "./prepareInertialDecay";
 

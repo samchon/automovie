@@ -4,8 +4,8 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { ordered } from "./ordered";
 import { VALIDATE_BUILT_POPULATION_AXES } from "./VALIDATE_BUILT_POPULATION_AXES";
+import { ordered } from "./ordered";
 import { validateBuiltPopulationPositive } from "./validateBuiltPopulationPositive";
 
 export function validateVariation(

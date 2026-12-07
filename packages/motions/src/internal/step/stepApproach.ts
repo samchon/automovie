@@ -1,8 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanApproach, IAutoMovieMotionHumanStep } from "@automovie/interface";
-import { planWalkApproach } from "../locomotion/planWalkApproach";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanApproach,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
+
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { planWalkApproach } from "../locomotion/planWalkApproach";
 
 /**
  * Prepares a walk that stops a chest-relative gap from a target.

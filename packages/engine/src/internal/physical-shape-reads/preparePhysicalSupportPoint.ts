@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
+import { add } from "../vectors/vector3";
 
 export function preparePhysicalSupportPoint(
   localPoint?: IAutoMovieVector3,
@@ -15,10 +15,7 @@ export function preparePhysicalSupportPoint(
    */
   return localPoint
     ? (pose: IAutoMovieRigidTransform): IAutoMovieVector3 =>
-        add(
-          pose.position,
-          rotateVector(pose.rotation, localPoint),
-        )
+        add(pose.position, rotateVector(pose.rotation, localPoint))
     : (pose: IAutoMovieRigidTransform): IAutoMovieVector3 => ({
         ...pose.position,
       });

@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
-
 import { createCanoeArchetype } from "../internal/watercraft-geometry/createCanoeArchetype";
+import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
 /** Public operations for Auto Movie Archetype Canoe. */
 export namespace AutoMovieArchetypeCanoe {

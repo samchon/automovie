@@ -10,9 +10,9 @@ import { deriveSeed } from "../counter-random/deriveSeed";
 import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
 import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
-import { filterRoomToneBand } from "./filterRoomToneBand";
 import type { IRoomToneBand } from "./IRoomToneBand";
 import type { IRoomTonePreparedBank } from "./IRoomTonePreparedBank";
+import { filterRoomToneBand } from "./filterRoomToneBand";
 import { prepareRoomToneBanks } from "./prepareRoomToneBanks";
 
 /**

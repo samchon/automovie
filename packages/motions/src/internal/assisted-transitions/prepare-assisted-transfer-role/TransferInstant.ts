@@ -1,5 +1,5 @@
-import type { Step } from "./Step";
 import type { EVENTS } from "./EVENTS";
+import type { Step } from "./Step";
 
 /**
  * The transfer's instants, by phase and by event.

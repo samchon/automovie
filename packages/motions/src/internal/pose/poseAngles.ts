@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 
 /**

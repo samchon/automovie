@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieHit,
   IAutoMovieProjectile,
   IAutoMovieProjectileFirstContact,
-  IAutoMovieHit,
 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";

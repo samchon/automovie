@@ -1,5 +1,8 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionChain,
+} from "@automovie/engine";
 import type { IAutoMovieMotionChainFabrik } from "@automovie/interface";
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionChain } from "@automovie/engine";
 
 /**
  * The head's chain reach at a key: FABRIK, which spreads the bend along a

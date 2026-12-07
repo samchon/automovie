@@ -1,9 +1,17 @@
-import { AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadTapeSource, IAutoMovieHumanHeadTapeStation, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHeadTapeSource,
+  IAutoMovieHumanHeadTapeStation,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { humanHeadTapeStationVector } from "../head-tape-station/humanHeadTapeStationVector";
 import type { IHumanHeadTapeSourceLocated } from "./IHumanHeadTapeSourceLocated";
 import { humanHeadTapeSourceLocate } from "./humanHeadTapeSourceLocate";
-import { humanHeadTapeStationVector } from "../head-tape-station/humanHeadTapeStationVector";
-
 
 /**
  * The unchanged final phase/physical2 reading, with a caller-owned Point0
@@ -15,7 +23,11 @@ export function humanHeadTapeSourcePath(
   phase: number,
   sources: IAutoMovieHumanHeadTapeStation.IOutput,
 ): IAutoMovieHumanHeadTapeSource.IReading {
-  const selected: IHumanHeadTapeSourceLocated = humanHeadTapeSourceLocate(plane, phase, sources.point);
+  const selected: IHumanHeadTapeSourceLocated = humanHeadTapeSourceLocate(
+    plane,
+    phase,
+    sources.point,
+  );
   const station: number = selected.station;
   const original: IAutoMovieHumanHeadTapeStation.IReading = sources.value(
     station,

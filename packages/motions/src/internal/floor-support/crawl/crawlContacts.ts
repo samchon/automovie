@@ -1,9 +1,10 @@
-import type { IPreparedCrawlContacts } from "./IPreparedCrawlContacts";
 import type {
-  IAutoMovieMotionHumanContactWindow,
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
+
 import type { ICrawlSwing } from "./ICrawlSwing";
+import type { IPreparedCrawlContacts } from "./IPreparedCrawlContacts";
 
 /**
  * Build the crawl's contact windows from what its plan prepared.

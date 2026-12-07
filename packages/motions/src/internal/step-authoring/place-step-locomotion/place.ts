@@ -1,9 +1,17 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPreparedPart, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionPropHold } from "@automovie/interface";
-import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionPropHold,
+} from "@automovie/interface";
 
-import type { IStepLocomotionStage as IPlaceStepLocomotionStepLocomotionStage } from "./IStepLocomotionStage";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { admitStepMovingOpening } from "../prepare-step-locomotion-turn/admitStepMovingOpening";
+import type { IStepLocomotionStage as IPlaceStepLocomotionStepLocomotionStage } from "./IStepLocomotionStage";
 import { placeEvents as placeStepLocomotionPlaceEvents } from "./placeEvents";
 
 /** Place the gait reads, named footfalls, and bearing windows on one clock. */
@@ -30,9 +38,7 @@ export function place(
           ? plan.posture
           : (plan.preparePosture?.(channels) ?? plan.posture),
     );
-    const settled: IAutoMovieMotionHumanPosture = reads.at(-1)!(
-      last.plan.end,
-    );
+    const settled: IAutoMovieMotionHumanPosture = reads.at(-1)!(last.plan.end);
     return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
       if (t >= arrival) return settled;
       const index: number = stageAt(t) - 1;

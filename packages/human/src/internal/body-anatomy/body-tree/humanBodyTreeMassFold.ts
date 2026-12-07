@@ -1,4 +1,12 @@
-import type { IAutoMovieHumanBodyTree, IAutoMovieHumanMassSource, IAutoMovieHumanNamedSource, IAutoMovieHumanSourceRealization, IAutoMovieLoftContract, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyTree,
+  IAutoMovieHumanMassSource,
+  IAutoMovieHumanNamedSource,
+  IAutoMovieHumanSourceRealization,
+  IAutoMovieLoftContract,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { humanMassSourceSeed } from "../mass-source/humanMassSourceSeed";
 
 /**

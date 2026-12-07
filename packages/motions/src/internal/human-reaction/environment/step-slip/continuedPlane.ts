@@ -1,21 +1,22 @@
-import type {
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { UP } from "../../../reference-frames/UP";
+import type {
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import {
   STEP,
 } from "../../../action-placement/human-segment-clock/STEP";
+import { UP } from "../../../reference-frames/UP";
+import { REFINEMENT_RADIANS } from "./REFINEMENT_RADIANS";
+import { clockRefusal } from "./clockRefusal";
 import { entryRefusal } from "./entryRefusal";
 import { planeRefusal } from "./planeRefusal";
-import { clockRefusal } from "./clockRefusal";
-import { REFINEMENT_RADIANS } from "./REFINEMENT_RADIANS";
 
 /** Reuse the outgoing ground frame after admitting an adjacent two-sole slide. */
 export function continuedPlane(

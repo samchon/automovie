@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanGetUp } from "@automovie/interface";
 
 import type { IRiseStage } from "./IRiseStage";
-import { riseStage } from "./riseStage";
-import { SYMMETRIC_STAGE } from "./SYMMETRIC_STAGE";
 import { ROTATION_STAGE } from "./ROTATION_STAGE";
+import { SYMMETRIC_STAGE } from "./SYMMETRIC_STAGE";
+import { riseStage } from "./riseStage";
 
 /** The two routes from the back, including the roll before a prone rise. */
 export const RISE_ROUTES: Readonly<

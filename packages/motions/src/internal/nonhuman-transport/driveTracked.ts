@@ -17,6 +17,7 @@ import type {
   IAutoMovieVehicle,
   IAutoMovieVehicleTracked,
 } from "@automovie/interface";
+
 import { refuseVehicleDrive } from "./refuseVehicleDrive";
 import type { ITrackedBelt } from "./tracked-drive/ITrackedBelt";
 import type { ITrackedLink } from "./tracked-drive/ITrackedLink";
@@ -30,15 +31,18 @@ import { readTrackedAxialSign } from "./tracked-drive/readTrackedAxialSign";
 import { admitVehicleRadius } from "./vehicleAdmission";
 import type { IVehicleRide } from "./vehicleRide";
 import {
+  prepareVehicleBeltRolls,
+  prepareVehicleRollGrid,
+  type IPreparedVehicleBeltRolls,
+  type IPreparedVehicleRollDistance,
+  type IPreparedVehicleRollGrid,
   type IVehicleRollGridInput,
   type IVehicleRollSample,
-  type IPreparedVehicleRollGrid,
-  type IPreparedVehicleRollDistance,
-  type IPreparedVehicleBeltRolls,
-  prepareVehicleRollGrid,
-  prepareVehicleBeltRolls,
 } from "./vehicleRoll";
-import { readVehicleWheelRestFrames, prepareVehicleWheelTravel } from "./vehicleWheels";
+import {
+  prepareVehicleWheelTravel,
+  readVehicleWheelRestFrames,
+} from "./vehicleWheels";
 
 /** Two independently driven bands in the chassis's rest frame. */
 export function driveTracked<Link extends string>(
@@ -66,7 +70,9 @@ export function driveTracked<Link extends string>(
   const differential: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareTracked> =
     AutoMovieEngineMotionVehicle.prepareTracked({ track });
   const grid: IPreparedVehicleRollGrid = prepareVehicleRollGrid(trajectory);
-  const rest: readonly IAutoMovieTransform[] = readVehicleWheelRestFrames(entity);
+  const rest: readonly IAutoMovieTransform[] = readVehicleWheelRestFrames(
+    entity,
+  );
   const links: ReadonlyMap<Link, ITrackedLink<Link>> = new Map(
     entity.rig.bones.map(
       (
@@ -98,7 +104,13 @@ export function driveTracked<Link extends string>(
     if (!conveyor.success)
       return refuseVehicleDrive(field + ".path", belt.path.length, conveyor.reason);
     const band: ITrackedBelt<Link> | IAutoMovieMotionVehicleDriveFailure =
-      prepareTrackedBelt({ belt, field, conveyor: conveyor.value, links, driven });
+      prepareTrackedBelt({
+        belt,
+        field,
+        conveyor: conveyor.value,
+        links,
+        driven,
+      });
     if ("success" in band) return band;
     bands.push(band);
   }

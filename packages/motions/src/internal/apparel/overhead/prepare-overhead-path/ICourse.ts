@@ -1,4 +1,3 @@
-
 import type { IKey } from "./IKey";
 
 export interface ICourse {

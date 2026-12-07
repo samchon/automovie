@@ -1,4 +1,8 @@
-import type { IAutoMovieFitChainToTargetProps, IAutoMoviePose, IAutoMovieJointPose } from "@automovie/interface";
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 import type { IRecords } from "./IRecords";
 

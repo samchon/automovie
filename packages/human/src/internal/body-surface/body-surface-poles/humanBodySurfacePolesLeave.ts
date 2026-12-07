@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 /**
  * Record a left-out cell in its hole, with its corners' chart points and

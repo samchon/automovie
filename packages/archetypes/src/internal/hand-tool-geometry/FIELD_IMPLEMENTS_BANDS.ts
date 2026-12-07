@@ -32,13 +32,22 @@ export const FIELD_IMPLEMENTS_BANDS: Pick<
     ),
   },
   worm: {
-    length: AutoMovieArchetypeBand.metres(FIELD_IMPLEMENTS_WORM.length, FIELD_IMPLEMENTS_WORM.length, FIELD_IMPLEMENTS_SOURCE),
+    length: AutoMovieArchetypeBand.metres(
+      FIELD_IMPLEMENTS_WORM.length,
+      FIELD_IMPLEMENTS_WORM.length,
+      FIELD_IMPLEMENTS_SOURCE,
+    ),
     shaftDiameter: AutoMovieArchetypeBand.metres(
       FIELD_IMPLEMENTS_WORM.staff,
       FIELD_IMPLEMENTS_WORM.staff,
       FIELD_IMPLEMENTS_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", FIELD_IMPLEMENTS_WORM.mass, FIELD_IMPLEMENTS_WORM.mass, FIELD_IMPLEMENTS_SOURCE),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      FIELD_IMPLEMENTS_WORM.mass,
+      FIELD_IMPLEMENTS_WORM.mass,
+      FIELD_IMPLEMENTS_SOURCE,
+    ),
   },
   trailHandspike: {
     length: AutoMovieArchetypeBand.metres(

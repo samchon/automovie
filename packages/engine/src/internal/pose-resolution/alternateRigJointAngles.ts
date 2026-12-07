@@ -1,4 +1,7 @@
-import type { AutoMovieJointTwistPlacement, IAutoMovieResolvedJointAngles } from "@automovie/interface";
+import type {
+  AutoMovieJointTwistPlacement,
+  IAutoMovieResolvedJointAngles,
+} from "@automovie/interface";
 
 export function alternateRigJointAngles(
   rig: IAutoMovieResolvedJointAngles,

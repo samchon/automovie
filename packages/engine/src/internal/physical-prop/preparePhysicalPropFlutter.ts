@@ -1,22 +1,30 @@
-import type { IAutoMovieIntegrateMotionTrajectory, IAutoMovieMotionFrameSample, IAutoMovieMotionPreparationSuccess, IAutoMovieMotionTrajectoryInterval, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTrajectoryInterval,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
+import { integrateMotionTrajectoryStepImplementation } from "../motion-trajectory/integrateMotionTrajectoryStepImplementation";
+import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-import { preparePhysicalPropFlutterRate } from "./preparePhysicalPropFlutterRate";
-import type { IPhysicalPropFlutterAcceleration } from "./IPhysicalPropFlutterAcceleration";
 import { UP } from "../vectors/vector3/UP";
 import { ZERO } from "../vectors/vector3/ZERO";
-import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
-import { integrateMotionTrajectoryStepImplementation } from "../motion-trajectory/integrateMotionTrajectoryStepImplementation";
+import type { IPhysicalPropFlutterAcceleration } from "./IPhysicalPropFlutterAcceleration";
 import { PHYSICAL_PROP_FLUTTER_X } from "./PHYSICAL_PROP_FLUTTER_X";
 import { PHYSICAL_PROP_FLUTTER_Z } from "./PHYSICAL_PROP_FLUTTER_Z";
 import { derivativePhysicalPropFlutter } from "./derivativePhysicalPropFlutter";
 import { holdPhysicalProp } from "./holdPhysicalProp";
+import { preparePhysicalPropFlutterRate } from "./preparePhysicalPropFlutterRate";
 import { readPhysicalPropFlutterRegime } from "./readPhysicalPropFlutterRegime";
 
 /** Integrate free fall until the first rectangular cross-section touches ground. */

@@ -1,17 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";
-
 import type { AutoMovieArchetypeHatch } from "../../architecture/AutoMovieArchetypeHatch";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { HATCH_BANDS } from "./HATCH_BANDS";
+import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";
 import { HATCH_UNITS } from "./HATCH_UNITS";
 
 /** Build a steel roof hatch with its curb at model Y zero. */
@@ -139,11 +134,7 @@ export function createHatchArchetype(
     id: "push",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        0,
-        HATCH_DATA_HATCH.curb,
-        0,
-      ),
+      AutoMovieEngineVector3.create(0, HATCH_DATA_HATCH.curb, 0),
       AutoMovieEngineVector3.create(0, -1, 0),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),

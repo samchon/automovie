@@ -5,20 +5,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootHeading } from "../foot-support/humanFootHeading";
-import {
-  prepareHumanFootOffset,
-} from "./prepareHumanFootOffset";
 import {
   prepareLowerHumanPosture,
 } from "../body-kinematics/prepareLowerHumanPosture";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
 import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
+import type { IJumpPushProps } from "./IJumpPushProps";
 import { type IJumpStateState } from "./IJumpStateState";
 import { JUMP_JOINTS_LANDING } from "./JUMP_JOINTS_LANDING";
 import { JUMP_JOINTS_TAKEOFF } from "./JUMP_JOINTS_TAKEOFF";
-import { prepareJumpJoints } from "./prepareJumpJoints";
-import type { IJumpPushProps } from "./IJumpPushProps";
+import {
+  prepareHumanFootOffset,
+} from "./prepareHumanFootOffset";
 import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
+import { prepareJumpJoints } from "./prepareJumpJoints";
 import { prepareJumpPushEnd } from "./prepareJumpPushEnd";
 import { prepareJumpState } from "./prepareJumpState";
 
@@ -106,10 +106,7 @@ export function prepareJumpEndpoints(
           yaw: landingHeading,
           pitch: 0,
           roll: 0,
-          joints: joints(
-            JUMP_JOINTS_LANDING,
-            JUMP_JOINTS_LANDING,
-          ),
+          joints: joints(JUMP_JOINTS_LANDING, JUMP_JOINTS_LANDING),
           limbs: {
             leftLeg: {
               point: landing.left.ankle,

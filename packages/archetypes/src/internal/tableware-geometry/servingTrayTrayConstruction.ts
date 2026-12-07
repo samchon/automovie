@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
-
 import { TRAY_WALL } from "./TRAY_WALL";
 import type { TrayConstructionServingTrayContact } from "./TrayConstructionServingTrayContact";
 import { drawTrayConstruction } from "./drawTrayConstruction";
@@ -16,7 +16,11 @@ export function servingTrayTrayConstruction(
   seed?: number,
 ): AutoMovieArchetype<TrayConstructionServingTrayContact, AutoMovieArchetypeTray.Dimension> {
   const { builder, d }: ReturnType<typeof drawTrayConstruction<TrayConstructionServingTrayContact>> =
-    drawTrayConstruction<TrayConstructionServingTrayContact>("tray", params, seed);
+    drawTrayConstruction<TrayConstructionServingTrayContact>(
+      "tray",
+      params,
+      seed,
+    );
   const hx: number = d.width / 2;
   const up: number = (d.height + TRAY_WALL) / 2;
   for (const [id, sign] of [

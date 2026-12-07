@@ -1,10 +1,13 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropFlight } from "@automovie/interface";
-import { findHumanProp } from "../../action-placement/index";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropFlight,
+} from "@automovie/interface";
 
+import { findHumanProp } from "../../action-placement/index";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
 import type { Flights as HumanPropFlightFlights } from "./Flights";
 import { prepareSweep as humanPropFlightPrepareSweep } from "./prepareSweep";
-import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * A prop's flights in film order: those the performance prepared once it was
@@ -29,7 +32,10 @@ export function prepareFlights(
     findHumanProp(self, subject);
   if (state === undefined)
     return (): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => [];
-  const swept: HumanPropFlightFlights = humanPropFlightPrepareSweep(self, state);
+  const swept: HumanPropFlightFlights = humanPropFlightPrepareSweep(
+    self,
+    state,
+  );
   return (
     through: number = Infinity,
     reserved: readonly IHumanPropCatchHandsApproach[] = [],

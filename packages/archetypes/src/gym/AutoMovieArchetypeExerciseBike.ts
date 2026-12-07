@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { EXERCISE_BIKE_BANDS } from "../internal/training-apparatus/EXERCISE_BIKE_BANDS";
 import { EXERCISE_BIKE_BRACKET } from "../internal/training-apparatus/EXERCISE_BIKE_BRACKET";
 import { EXERCISE_BIKE_FOOTPRINT } from "../internal/training-apparatus/EXERCISE_BIKE_FOOTPRINT";

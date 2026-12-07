@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import type { IHumanShuffleFeet } from "../IHumanShuffleFeet";
 

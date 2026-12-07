@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export function resolveHumanoidSurfaceMirrored(
   frame: IAutoMovieHumanoidSurfaces.IFrame,

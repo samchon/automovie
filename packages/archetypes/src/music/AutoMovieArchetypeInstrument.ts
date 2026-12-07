@@ -1,16 +1,15 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { INSTRUMENT_BANDS } from "../internal/instrument-construction/INSTRUMENT_BANDS";
+import { INSTRUMENT_BUILD_UNITS } from "../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
+import { createInstrumentArchetype } from "../internal/instrument-construction/createInstrumentArchetype";
+import { createCymbal as createCymbalImplementation } from "../internal/percussion-geometry/createCymbal";
+import { createDrumstick as createDrumstickImplementation } from "../internal/percussion-geometry/createDrumstick";
+import { createViolinBow as createViolinBowImplementation } from "../internal/stringed-instruments/createViolinBow";
 import { AutoMovieArchetypeBugle } from "./AutoMovieArchetypeBugle";
 import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
-import { INSTRUMENT_BUILD_UNITS } from "../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
-import { INSTRUMENT_BANDS } from "../internal/instrument-construction/INSTRUMENT_BANDS";
-
-import { createInstrumentArchetype } from "../internal/instrument-construction/createInstrumentArchetype";
-import { createCymbal as createCymbalImplementation } from "../internal/percussion-geometry/createCymbal";
-import { createDrumstick as createDrumstickImplementation } from "../internal/percussion-geometry/createDrumstick";
-import { createViolinBow as createViolinBowImplementation } from "../internal/stringed-instruments/createViolinBow";
 
 /** Constructs the instrument archetype from its recipe. */
 export namespace AutoMovieArchetypeInstrument {

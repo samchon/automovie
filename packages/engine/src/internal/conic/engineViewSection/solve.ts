@@ -1,13 +1,18 @@
-import type { IAutoMovieQuarters, IAutoMovieRootSearch, IAutoMovieViewSection, IAutoMovieViewSectionRange } from "@automovie/interface";
+import type {
+  IAutoMovieQuarters,
+  IAutoMovieRootSearch,
+  IAutoMovieViewSection,
+  IAutoMovieViewSectionRange,
+} from "@automovie/interface";
+
+import { searchIllinoisRoot } from "../../numeric-search/searchIllinoisRoot";
 import { fault } from "../engineViewSectionConic/fault";
 import { TOLERANCE } from "../engineViewSectionRange/TOLERANCE";
 import { nearby } from "../engineViewSectionRange/nearby";
-import { searchIllinoisRoot } from "../../numeric-search/searchIllinoisRoot";
-
-import { range } from "./range";
-import { completed } from "./completed";
 import { ITERATIONS } from "./ITERATIONS";
 import type { Measured } from "./Measured";
+import { completed } from "./completed";
+import { range } from "./range";
 
 /** Solve the source section of a requested girth, or its reach diagnostic. */
 export function solve(
@@ -76,9 +81,7 @@ export function solve(
       ? family.at(found.value).source
       : null;
     const failure: string | null =
-      value === null
-        ? "no bracketed shoulder estimate"
-        : fault(value);
+      value === null ? "no bracketed shoulder estimate" : fault(value);
     const residual: number | null =
       value === null ? null : value.girth - girth;
     const section: IAutoMovieViewSection.ISection | null =
@@ -108,4 +111,3 @@ export function solve(
     return { section, diagnostics: [] };
   }
 }
-

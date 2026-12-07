@@ -1,28 +1,37 @@
-import type { IAutoMovieJointPose, IAutoMoviePrepareJointRotationProjection, IAutoMovieBone, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles, IAutoMovieSwingTwistResult, IAutoMovieJointAxes, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
+import type {
+  IAutoMovieBone,
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMoviePrepareJointRotationProjection,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+  IAutoMovieSwingTwistResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
 import { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
 import type { IAutoMovieEngineMotionJointProjectionReader } from "../../motion/IAutoMovieEngineMotionJointProjectionReader";
 import type { IAutoMovieEngineMotionWristChord } from "../../motion/IAutoMovieEngineMotionWristChord";
-
-import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
+import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
+import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import type { Harmonic } from "./Harmonic";
+import type { IEffectorHarmonic } from "./IEffectorHarmonic";
+import type { IHarmonic } from "./IHarmonic";
+import type { IMiss } from "./IMiss";
+import type { IReading } from "./IReading";
 import type { ISolution } from "./ISolution";
 import type { PairReader } from "./PairReader";
-import type { IHarmonic } from "./IHarmonic";
-import { prepareHarmonic } from "./prepareHarmonic";
-import type { IEffectorHarmonic } from "./IEffectorHarmonic";
-import { prepareEffectorHarmonic } from "./prepareEffectorHarmonic";
-import type { IMiss } from "./IMiss";
-import { prepareMissed } from "./prepareMissed";
-import type { Harmonic } from "./Harmonic";
 import { TIE } from "./TIE";
-import { sinusoidZeros } from "./sinusoidZeros";
+import { prepareEffectorHarmonic } from "./prepareEffectorHarmonic";
+import { prepareHarmonic } from "./prepareHarmonic";
+import { prepareMissed } from "./prepareMissed";
 import { sinusoidAt } from "./sinusoidAt";
-import type { IReading } from "./IReading";
+import { sinusoidZeros } from "./sinusoidZeros";
 
 /**
  * Prepare the solves of one chain, optionally retaining only the selected

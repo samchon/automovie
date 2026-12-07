@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 as Vector } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3 as Vector,
+} from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 export function midpoint(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): IAutoMovieRigidTransform {

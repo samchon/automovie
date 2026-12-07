@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BARREL_BANDS } from "../internal/furniture-geometry/BARREL_BANDS";
 import { BARREL_DRUMS } from "../internal/furniture-geometry/BARREL_DRUMS";
 import { BARREL_UNITS } from "../internal/furniture-geometry/BARREL_UNITS";
-
 import { createBarrelArchetype } from "../internal/furniture-geometry/createBarrelArchetype";
 
 /** Constructs an upright empty steel drum or beer keg with two rim grips. */

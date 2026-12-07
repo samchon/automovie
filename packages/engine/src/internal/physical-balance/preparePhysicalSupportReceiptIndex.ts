@@ -1,4 +1,5 @@
 import type { IAutoMovieContactReceipt } from "@automovie/interface";
+
 import type { IPhysicalSupportReceiptIndex } from "./IPhysicalSupportReceiptIndex";
 import type { IPhysicalSupportReceiptIndexSupportReceipt } from "./IPhysicalSupportReceiptIndexSupportReceipt";
 
@@ -24,7 +25,9 @@ export function preparePhysicalSupportReceiptIndex(
     ordinal: number,
     time?: number,
   ): void {
-    let entry: IPhysicalSupportReceiptIndexSupportReceipt | undefined = placed.get(receipt);
+    let entry: IPhysicalSupportReceiptIndexSupportReceipt | undefined = placed.get(
+      receipt,
+    );
     if (entry === undefined) {
       if (receipt.source !== "solver") return;
       const body: string | undefined =
@@ -49,7 +52,9 @@ export function preparePhysicalSupportReceiptIndex(
   }
 
   function read(body: string, time: number): readonly IAutoMovieContactReceipt[] {
-    const queue: Set<IPhysicalSupportReceiptIndexSupportReceipt> | undefined = recent.get(body);
+    const queue: Set<IPhysicalSupportReceiptIndexSupportReceipt> | undefined = recent.get(
+      body,
+    );
     if (queue === undefined || queue.size === 0) return [];
     const entries: IPhysicalSupportReceiptIndexSupportReceipt[] = [];
     let ordered: boolean = true;

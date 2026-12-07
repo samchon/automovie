@@ -4,14 +4,14 @@ import {
   HUMAN_PERFORMANCE_PROP_MATERIAL,
 } from "./HUMAN_PERFORMANCE_PROP_MATERIAL";
 import type {
+  IHumanMaterialContactSnapshot,
+} from "./IHumanMaterialContactSnapshot";
+import type {
   IHumanPerformancePropMaterialReader,
 } from "./IHumanPerformancePropMaterialReader";
 import type {
   IHumanPerformancePropSnapshot,
 } from "./IHumanPerformancePropSnapshot";
-import type {
-  IHumanMaterialContactSnapshot,
-} from "./IHumanMaterialContactSnapshot";
 
 /** One opening sample shared by the material outline and its displayed frame. */
 export function readHumanMaterialContactSnapshot(

@@ -1,6 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { OBSTACLE_PRODUCERS } from "./OBSTACLE_PRODUCERS";
 
 /** Read a saved obstacle recipe and call the corresponding fixed producer. */

@@ -4,12 +4,13 @@ import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
+import { physicalRecoverySwing } from "../physical-recovery-steps/physicalRecoverySwing";
 import { add } from "../vectors/vector3";
 import { physicalBalanceExhaustion } from "./physicalBalanceExhaustion";
 import { preparePhysicalBalanceBracing } from "./preparePhysicalBalanceBracing";
-import { physicalRecoverySwing } from "../physical-recovery-steps/physicalRecoverySwing";
 
 export function preparePhysicalBalanceSettleImplementation(
   fixed: Pick<AutoMovieEnginePhysicalBalanceTypes.ISense, "policy">,
@@ -17,9 +18,7 @@ export function preparePhysicalBalanceSettleImplementation(
   input: AutoMovieEnginePhysicalBalance.ISettleInput,
 ) => AutoMovieEnginePhysicalBalance.ISettleResult {
   const { duration, bracing } = fixed.policy;
-  const brace = bracing
-    ? preparePhysicalBalanceBracing(bracing)
-    : undefined;
+  const brace = bracing ? preparePhysicalBalanceBracing(bracing) : undefined;
   const limbs = fixed.policy.pattern.limbs;
   const places: Record<string, number | undefined> = Object.create(null);
   limbs.forEach(({ bone }, place): void => {

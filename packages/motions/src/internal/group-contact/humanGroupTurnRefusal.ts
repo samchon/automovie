@@ -1,15 +1,19 @@
-import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieQuaternion } from "@automovie/interface";
-import type { IHumanGroupAngularWriter } from "./IHumanGroupAngularWriter";
-import type { HumanGroupCellAxis } from "./HumanGroupCellAxis";
-import { cellHumanGroupAxis } from "./cellHumanGroupAxis";
-import { HUMAN_GROUP_WORLD_AXES } from "./HUMAN_GROUP_WORLD_AXES";
-import { prepareReadPreparedComponent } from "../prepared-track-sampling/prepareReadPreparedComponent";
-import type { HumanGroupWorldAxis } from "./HumanGroupWorldAxis";
-import type { IHumanGroupTurnKey } from "./IHumanGroupTurnKey";
-import { isSameHumanGroupTurnKey } from "./isSameHumanGroupTurnKey";
 import { AutoMovieEngineMotionBound } from "@automovie/engine";
-import { upperFloat64 as upper } from "./upperFloat64";
+import type {
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
+import { prepareReadPreparedComponent } from "../prepared-track-sampling/prepareReadPreparedComponent";
+import { HUMAN_GROUP_WORLD_AXES } from "./HUMAN_GROUP_WORLD_AXES";
+import type { HumanGroupCellAxis } from "./HumanGroupCellAxis";
+import type { HumanGroupWorldAxis } from "./HumanGroupWorldAxis";
+import type { IHumanGroupAngularWriter } from "./IHumanGroupAngularWriter";
+import type { IHumanGroupTurnKey } from "./IHumanGroupTurnKey";
+import { cellHumanGroupAxis } from "./cellHumanGroupAxis";
 import { isHumanGroupNeutral } from "./isHumanGroupNeutral";
+import { isSameHumanGroupTurnKey } from "./isSameHumanGroupTurnKey";
+import { upperFloat64 as upper } from "./upperFloat64";
 
 /**
  * Each cell follows one world axis on the admitted Y-X-Z branch. At a key
@@ -22,8 +26,8 @@ export function humanGroupTurnRefusal(
   origins: readonly number[],
 ): string | undefined {
   const { times, coefficients, degree } = curve;
-  const axes: readonly HumanGroupCellAxis[] = times.slice(0, -1).map((_, cell) =>
-    cellHumanGroupAxis(curve, origins, cell),
+  const axes: readonly HumanGroupCellAxis[] = times.slice(0, -1).map(
+    (_, cell) => cellHumanGroupAxis(curve, origins, cell),
   );
   const read: readonly ((cell: number, time: number) => number)[] = HUMAN_GROUP_WORLD_AXES.map(
     (axis) => prepareReadPreparedComponent(curve, axis),

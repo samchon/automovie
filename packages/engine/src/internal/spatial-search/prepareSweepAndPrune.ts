@@ -41,9 +41,8 @@
 export function prepareSweepAndPrune(
   count: number,
 ): (bounds: Float64Array, meet: (one: number, other: number) => void) => void {
-  const orders: readonly Int32Array[] = [0, 1, 2].map(
-    (): Int32Array =>
-      Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
+  const orders: readonly Int32Array[] = [0, 1, 2].map((): Int32Array =>
+    Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
   );
   const swept: boolean[] = [false, false, false];
   return (

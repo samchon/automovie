@@ -1,9 +1,12 @@
-import type { IAutoMovieSolidBody, IAutoMovieSolidMesh } from "@automovie/interface";
+import type {
+  IAutoMovieSolidBody,
+  IAutoMovieSolidMesh,
+} from "@automovie/interface";
 
-import { solidBodyMergeAtlas } from "../internal/solid-body/solidBodyMergeAtlas";
 import { solidBodyCreate } from "../internal/solid-body/solidBodyCreate";
 import { solidBodyDraw } from "../internal/solid-body/solidBodyDraw";
 import { solidBodyEnded } from "../internal/solid-body/solidBodyEnded";
+import { solidBodyMergeAtlas } from "../internal/solid-body/solidBodyMergeAtlas";
 import { solidBodyPublish } from "../internal/solid-body/solidBodyPublish";
 
 /**

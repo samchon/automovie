@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import type { IFlameColor } from "./IFlameColor";
 
 /**

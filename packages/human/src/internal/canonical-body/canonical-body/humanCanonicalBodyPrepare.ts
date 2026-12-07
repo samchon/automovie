@@ -1,16 +1,29 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieHumanBodyMeasures, IAutoMovieHumanCanonicalBody, IAutoMovieHumanCanonicalSolids, IAutoMovieHumanParameters, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-strength/IHumanJointStrengthPerson";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanCanonicalBody,
+  IAutoMovieHumanCanonicalSolids,
+  IAutoMovieHumanParameters,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/AutoMovieHumanCanonicalBind";
-import { HUMAN_CANONICAL_BODY_DIGIT_SHARES } from "./HUMAN_CANONICAL_BODY_DIGIT_SHARES";
+import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { humanArmConstructionExpected } from "../../arm/arm-construction/humanArmConstructionExpected";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyAnatomySexOf } from "../../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
+import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import { humanCanonicalBindOf } from "../canonical-bind/humanCanonicalBindOf";
-import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 import { humanCanonicalProfileBuild } from "../canonical-profile/humanCanonicalProfileBuild";
-import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
-
+import { HUMAN_CANONICAL_BODY_DIGIT_SHARES } from "./HUMAN_CANONICAL_BODY_DIGIT_SHARES";
+import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 
 /**
  * Prepare the stock skeleton, joint map and contact profile once for a

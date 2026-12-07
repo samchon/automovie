@@ -1,4 +1,7 @@
-import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact } from "@automovie/interface";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieProjectileFirstContact,
+} from "@automovie/interface";
 
 import { prepareProjectileContactSpeed } from "./prepareProjectileContactSpeed";
 import { readProjectileContactStep } from "./readProjectileContactStep";

@@ -5,9 +5,9 @@ import {
   type IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
+import { modelRestExtent } from "../model-rest-geometry/modelRestExtent";
 import { validateModel } from "../model-validation/validateModel";
 import { nodeSubjectBox } from "../shot-framing/nodeSubjectBox";
-import { modelRestExtent } from "../model-rest-geometry/modelRestExtent";
 import type { IMeasureObstaclesProps } from "./IMeasureObstaclesProps";
 import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 import { cameraClearanceDeformationRadius } from "./cameraClearanceDeformationRadius";

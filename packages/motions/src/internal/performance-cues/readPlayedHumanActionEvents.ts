@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieScheduleCue } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieScheduleCue,
+} from "@automovie/interface";
+
 import { readPlannedHumanActionEvents } from "./readPlannedHumanActionEvents";
 
 /**

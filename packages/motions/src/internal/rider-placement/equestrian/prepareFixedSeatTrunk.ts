@@ -17,15 +17,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { RADIANS } from "../../angle-units/RADIANS";
 import { HUMAN_BONES_SHOULDERS } from "../../body-kinematics/HUMAN_BONES_SHOULDERS";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { prepareFixedSeatHarmonicBest } from "./prepareFixedSeatHarmonicBest";
-import { prepareFixedSeatHarmonic } from "./prepareFixedSeatHarmonic";
-import { RADIANS } from "../../angle-units/RADIANS";
 import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
 import type { FixedSeatAngles } from "./FixedSeatAngles";
 import type { FixedSeatJoints } from "./FixedSeatJoints";
 import type { FixedSeatPair } from "./FixedSeatPair";
+import { prepareFixedSeatHarmonic } from "./prepareFixedSeatHarmonic";
+import { prepareFixedSeatHarmonicBest } from "./prepareFixedSeatHarmonicBest";
 import { AXES } from "./prepareFixedSeatTrunk-operations/AXES";
 import type { Axis } from "./prepareFixedSeatTrunk-operations/Axis";
 import type { ICandidate } from "./prepareFixedSeatTrunk-operations/ICandidate";

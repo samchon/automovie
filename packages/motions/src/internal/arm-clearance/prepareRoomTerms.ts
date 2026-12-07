@@ -7,15 +7,16 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
-import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import type { RoomTerms } from "./RoomTerms";
-import type { IArmBones } from "./IArmBones";
-import { armBones } from "./armBones";
-import { preparePosedHumanArmClearance } from "./preparePosedHumanArmClearance";
-import { prepareHumanArmObstacles } from "./prepareHumanArmObstacles";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import type { IArmBones } from "./IArmBones";
+import type { RoomTerms } from "./RoomTerms";
+import { armBones } from "./armBones";
+import { prepareHumanArmObstacles } from "./prepareHumanArmObstacles";
+import { preparePosedHumanArmClearance } from "./preparePosedHumanArmClearance";
 
 /**
  * Keep overshoot, its allowance read, tangle and its allowance read in original
@@ -32,9 +33,7 @@ export function prepareRoomTerms(
   const posed: ReturnType<typeof preparePosedHumanArmClearance> =
     preparePosedHumanArmClearance(side);
   const obstacles: ReturnType<typeof prepareHumanArmObstacles> =
-    prepareHumanArmObstacles(body, [
-      side === "left" ? "right" : "left",
-    ]);
+    prepareHumanArmObstacles(body, [side === "left" ? "right" : "left"]);
   const overshoot: ReturnType<typeof prepareHumanArmOvershoot> =
     prepareHumanArmOvershoot(body, side, others, false);
   const poseBonesOf: ReturnType<typeof preparePoseBones> =

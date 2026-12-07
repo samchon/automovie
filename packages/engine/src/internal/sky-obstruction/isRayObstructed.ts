@@ -1,4 +1,8 @@
-import type { IAutoMovieAnalysisSolid, IAutoMovieRayObstruction } from "@automovie/interface";
+import type {
+  IAutoMovieAnalysisSolid,
+  IAutoMovieRayObstruction,
+} from "@automovie/interface";
+
 import { solidBlocksRay } from "./solidBlocksRay";
 
 export function isRayObstructed(

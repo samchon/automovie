@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * Read a prepared held-limb goal from the same interval frames and ratio.

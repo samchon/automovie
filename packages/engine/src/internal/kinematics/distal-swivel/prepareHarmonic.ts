@@ -15,10 +15,6 @@ export function prepareHarmonic(
   const onAxis: number = dot(n, u);
   return (x: IAutoMovieVector3): [number, number, number] => {
     const alpha: number = onAxis * dot(u, x);
-    return [
-      alpha,
-      dot(n, x) - alpha,
-      -dot(n, cross(u, x)),
-    ];
+    return [alpha, dot(n, x) - alpha, -dot(n, cross(u, x))];
   };
 }

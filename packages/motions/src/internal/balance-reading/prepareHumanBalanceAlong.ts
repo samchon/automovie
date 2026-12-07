@@ -1,5 +1,6 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IEdge } from "./IEdge";
 
 /**

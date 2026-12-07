@@ -1,10 +1,15 @@
-import type { IAutoMovieHumanDigitGoal, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDigitGoal,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { HUMAN_POSTURE_DIGITS } from "../../hand-kinematics/HUMAN_POSTURE_DIGITS";
-import { prepareLerp } from "./prepareMixHumanPosture-operations/prepareLerp";
-import { prepareMove } from "./prepareMixHumanPosture-operations/prepareMove";
-import { prepareJoints } from "./prepareMixHumanPosture-operations/prepareJoints";
-import { prepareLimb } from "./prepareMixHumanPosture-operations/prepareLimb";
 import { prepareDigit } from "./prepareMixHumanPosture-operations/prepareDigit";
+import { prepareJoints } from "./prepareMixHumanPosture-operations/prepareJoints";
+import { prepareLerp } from "./prepareMixHumanPosture-operations/prepareLerp";
+import { prepareLimb } from "./prepareMixHumanPosture-operations/prepareLimb";
+import { prepareMove } from "./prepareMixHumanPosture-operations/prepareMove";
 import { prepareRotation } from "./prepareMixHumanPosture-operations/prepareRotation";
 
 /**

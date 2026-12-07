@@ -3,13 +3,13 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
-import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
-import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
-import { createFormationCycleShadowMaterials } from "./createFormationCycleShadowMaterials";
-import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
+import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
+import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
+import { createFormationCycleShadowMaterials } from "./createFormationCycleShadowMaterials";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 

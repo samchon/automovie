@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanOperate, AutoMovieAffordanceKind } from "@automovie/interface";
+import type {
+  AutoMovieAffordanceKind,
+  IAutoMovieMotionHumanOperate,
+} from "@automovie/interface";
 
 /**
  * The articulation kinds each mechanism moves: a hinge's leaf, a knob's turn

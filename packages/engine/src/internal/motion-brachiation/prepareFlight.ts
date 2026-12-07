@@ -1,7 +1,6 @@
 import { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-
 import type { ICoursePhase } from "./ICoursePhase";
 import type { ICourseSample } from "./ICourseSample";
 

@@ -1,7 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
+
+import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { HUMAN_F1_FACE_PRIORS_ORBIT_BREADTH_MM } from "../f1-face-priors/HUMAN_F1_FACE_PRIORS_ORBIT_BREADTH_MM";
 import { HUMAN_F1_FACE_PRIORS_ORBIT_HEIGHT_MM } from "../f1-face-priors/HUMAN_F1_FACE_PRIORS_ORBIT_HEIGHT_MM";
-import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 
 /**
  * The orbit's dividing surface: the elliptic cylinder about an eye's forward axis with semi-axes half the orbit's breadth along Z and
@@ -13,10 +17,7 @@ export function humanF1FaceCentresOrbit(frame: IAutoMovieHumanSegmentFrame, brea
   const a: number = breadth / 2;
   const b: number = height / 2;
   return (p: AutoMovieVector3Tuple): number => {
-    const q: AutoMovieVector3Tuple = humanSegmentFrameToLocal(
-      frame,
-      p,
-    );
+    const q: AutoMovieVector3Tuple = humanSegmentFrameToLocal(frame, p);
     return Math.max(
       (Math.hypot(q[2] / a, q[1] / b) - 1) * Math.sqrt(a * b),
       -q[0],

@@ -7,9 +7,9 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IShareReachKey } from "./IShareReachKey";
 
 /** Ask the reach owner for a non-arm adjustment for the outlying holder. */

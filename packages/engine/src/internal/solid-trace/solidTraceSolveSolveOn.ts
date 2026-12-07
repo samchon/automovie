@@ -1,4 +1,11 @@
-import type { AutoMovieSolidChartVector4, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidSurface, IAutoMovieSolidTraceLaw, IAutoMovieSolidTraceTrialTrial } from "@automovie/interface";
+import type {
+  AutoMovieSolidChartVector4,
+  IAutoMovieSolidAtlas,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidSurface,
+  IAutoMovieSolidTraceLaw,
+  IAutoMovieSolidTraceTrialTrial,
+} from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
@@ -40,12 +47,7 @@ export function solidTraceSolveSolveOn(
     observation.trial = null;
     observation.failure = null;
   }
-  let x: AutoMovieSolidChartVector4 = [
-    guess[0],
-    guess[1],
-    guess[2],
-    guess[3],
-  ];
+  let x: AutoMovieSolidChartVector4 = [guess[0], guess[1], guess[2], guess[3]];
   const initialA: IAutoMovieSolidSurface.IJet | null = solidDomainJet(
     part,
     x[0],
@@ -150,14 +152,7 @@ export function solidTraceSolveSolveOn(
         b = by.jet;
         r = ry;
         gap = size(ry);
-        holdSolidTraceMeeting(
-          observation,
-          gap,
-          r,
-          a,
-          b,
-          budget.left,
-        );
+        holdSolidTraceMeeting(observation, gap, r, a, b, budget.left);
         moved = true;
         break;
       }

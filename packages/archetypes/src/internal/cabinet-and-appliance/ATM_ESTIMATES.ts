@@ -6,4 +6,7 @@ import type { IAtmEstimates } from "./IAtmEstimates";
  * the screen's width over its height, 4:3, the shape of a 1024 × 768 panel,
  * since NCR's guide gives the diagonal and no aspect.
  */
-export const ATM_ESTIMATES: Readonly<IAtmEstimates> = { shelf: 0.03, aspect: 4 / 3 };
+export const ATM_ESTIMATES: Readonly<IAtmEstimates> = {
+  shelf: 0.03,
+  aspect: 4 / 3,
+};

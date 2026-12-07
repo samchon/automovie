@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 
 /** Sum the horizontal length of a route in metres. */

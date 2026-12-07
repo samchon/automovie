@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
 
 /** The `props` argument of `addFilmSample`. */

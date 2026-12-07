@@ -6,9 +6,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
+import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
 import { prepareReadHumanCarrier } from "./prepareReadHumanCarrier";
 import { readHumanFramePerformer as performerOf } from "./readHumanFramePerformer";
-import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
 
 /** Bind the acting posture or named performer's posed body at a delayed second. */
 export function prepareReferencePlacedBody(

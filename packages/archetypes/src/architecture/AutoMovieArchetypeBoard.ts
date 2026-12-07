@@ -4,7 +4,6 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BOARD_BANDS } from "../internal/mounted-fixtures/BOARD_BANDS";
 import { BOARD_SIZES } from "../internal/mounted-fixtures/BOARD_SIZES";
 import { BOARD_UNITS } from "../internal/mounted-fixtures/BOARD_UNITS";
-
 import { createBoardArchetype } from "../internal/mounted-fixtures/createBoardArchetype";
 
 /**

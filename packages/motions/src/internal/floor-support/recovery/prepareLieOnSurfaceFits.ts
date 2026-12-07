@@ -1,7 +1,11 @@
-import type { ILieOnSurfaceFitsBody } from "./ILieOnSurfaceFitsBody";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieAffordance } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { ILieOnSurfaceFitsBody } from "./ILieOnSurfaceFitsBody";
 
 /**
  * Refuse a surface shorter than the body or narrower than its shoulders, with

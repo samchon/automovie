@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanBase } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
 
 /**
  * A crossing's phases and stances.

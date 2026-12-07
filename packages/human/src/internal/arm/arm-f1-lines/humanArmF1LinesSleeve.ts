@@ -1,5 +1,12 @@
-import { AutoMovieEngineCurve, AutoMovieEngineMeshPath, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmF1Lines } from "@automovie/interface";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineMeshPath,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmF1Lines,
+} from "@automovie/interface";
 
 /** Use the original contour walks between the exact shared shoulder and wrist. */
 export function humanArmF1LinesSleeve(

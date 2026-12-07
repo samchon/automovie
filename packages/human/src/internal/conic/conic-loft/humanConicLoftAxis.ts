@@ -1,8 +1,22 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineViewAxis, AutoMovieEngineViewAxisJet } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionOutlineParameter, IAutoMovieHumanConicLoft, IAutoMovieHumanConicRecentre, IAutoMovieLoftSectionFrame, IAutoMovieNaturalCubicSpline, IAutoMovieResult, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
-import { humanConicLoftEased } from "./humanConicLoftEased";
-import { humanConicRecentreAxis } from "../conic-recentre/humanConicRecentreAxis";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewAxisJet,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicRecentre,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
 
+import { humanConicRecentreAxis } from "../conic-recentre/humanConicRecentreAxis";
+import { humanConicLoftEased } from "./humanConicLoftEased";
 
 /**
  * The part's path as the engine reads it, its chart turned by the part's

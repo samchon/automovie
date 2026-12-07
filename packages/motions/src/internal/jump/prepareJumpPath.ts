@@ -1,5 +1,8 @@
 import { AutoMovieEngineStationHermite } from "@automovie/engine";
-import type { IAutoMovieStationHermite, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStationHermite,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * The paths the jump's phases are drawn on: a quintic Hermite path for the

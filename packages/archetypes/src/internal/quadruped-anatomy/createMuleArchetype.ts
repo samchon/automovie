@@ -1,15 +1,11 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
-
 import { MULE_RECIPE_ARCHETYPE } from "./MULE_RECIPE_ARCHETYPE";
 import { MULE_RECIPE_MEASURES } from "./MULE_RECIPE_MEASURES";
 import { profileMuleRecipe } from "./profileMuleRecipe";
-
-import { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
 
 /**
  * A mule with its tack: the horse's build (`AutoMovieArchetypeEquine.equid`) at

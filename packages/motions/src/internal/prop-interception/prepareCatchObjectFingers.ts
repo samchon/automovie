@@ -1,10 +1,17 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanBend } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { prepareHumanHandMovingTarget } from "../hand-kinematics/prepareHumanHandMovingTarget";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { ICatchObjectFingers } from "./prepare-catch-object-fingers/ICatchObjectFingers";
 import type { ICatchObjectFingersBest } from "./prepare-catch-object-fingers/ICatchObjectFingersBest";
 

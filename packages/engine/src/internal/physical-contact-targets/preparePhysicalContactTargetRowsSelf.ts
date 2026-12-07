@@ -1,8 +1,15 @@
-import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMoviePoses, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePoses,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { prepareLinearizePhysicalSeparation } from "../compliant-contact/prepareLinearizePhysicalSeparation";
 import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
 import { isPhysicalProfilePairExcluded } from "../physical-profile/isPhysicalProfilePairExcluded";
-import { prepareLinearizePhysicalSeparation } from "../compliant-contact/prepareLinearizePhysicalSeparation";
 import type { IBindSelfRow } from "./IBindSelfRow";
 import type { IPhysicalContactTargetRowsFixedSelf } from "./IPhysicalContactTargetRowsFixedSelf";
 import type { IPreparePhysicalContactTargetRowsShape } from "./IPreparePhysicalContactTargetRowsShape";
@@ -34,8 +41,7 @@ export function preparePhysicalContactTargetRowsSelf(
   for (const [first, a] of shapes.entries())
     for (let second = first + 1; second < shapes.length; ++second) {
       const b: IPreparePhysicalContactTargetRowsShape = shapes[second]!;
-      if (isPhysicalProfilePairExcluded(profile, a.bone, b.bone))
-        continue;
+      if (isPhysicalProfilePairExcluded(profile, a.bone, b.bone)) continue;
       const geometryA = geometryAt(first);
       const geometryB = geometryAt(second);
       const contact = preparePhysicalGeometryContact(

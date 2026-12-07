@@ -1,14 +1,17 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanContactWindow,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IContact } from "./IContact";
+
+import {
+  BEARING as HUMAN_CONTACT_WINDOW_BEARING,
+} from "../../mobility-aids/crutches/human-contact-window/BEARING";
 import {
   humanSupportPatchFrame,
 } from "../../seeded-variation/humanSupportPatchFrame";
@@ -18,9 +21,7 @@ import {
 import {
   prepareHumanSupportPatch,
 } from "../../support-balance-audit/prepareHumanSupportPatch";
-import {
-  BEARING as HUMAN_CONTACT_WINDOW_BEARING,
-} from "../../mobility-aids/crutches/human-contact-window/BEARING";
+import type { IContact } from "./IContact";
 
 export function prepareContact(
   body: IAutoMovieMotionHumanBody,

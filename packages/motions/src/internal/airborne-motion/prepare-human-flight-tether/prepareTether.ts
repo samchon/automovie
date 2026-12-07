@@ -1,13 +1,23 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionOscillator, AutoMovieEngineMath, AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieVector3, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionOscillator,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ZERO } from "../../reference-frames/ZERO";
-import type { ITether as IPrepareHumanFlightTetherTether } from "./ITether";
-import type { IState as IPrepareHumanFlightTetherState } from "./IState";
+import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import type { IElastic as IPrepareHumanFlightTetherElastic } from "./IElastic";
+import type { IState as IPrepareHumanFlightTetherState } from "./IState";
+import type { ITether as IPrepareHumanFlightTetherTether } from "./ITether";
 import { prepareFree as prepareHumanFlightTetherPrepareFree } from "./prepareFree";
 
 /** Combine a slack ballistic leg and the existing exact oscillator at tension switches. */
@@ -58,7 +68,10 @@ export function prepareTether(
   const damped: number = omega * Math.sqrt((1 - damping) * (1 + damping));
   const drag: number = (2 * decay) / omegaSquared;
   const speed: number = -velocity.y;
-  const entryState: IPrepareHumanFlightTetherState = { extension: initial, speed };
+  const entryState: IPrepareHumanFlightTetherState = {
+    extension: initial,
+    speed,
+  };
   const caught: IPrepareHumanFlightTetherState = {
     extension: 0,
     speed: Math.sqrt(speed ** 2 - 2 * AutoMovieEngineGravity.STANDARD * initial),

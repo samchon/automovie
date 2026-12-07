@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-
 import type { IQuadrupedStridePlanStride } from "./IQuadrupedStridePlanStride";
 
 /**

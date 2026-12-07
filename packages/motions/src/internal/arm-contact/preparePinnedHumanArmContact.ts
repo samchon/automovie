@@ -3,13 +3,14 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import {
-  prepareHumanContactFreedomHeld,
-} from "../contact-freedom/prepareHumanContactFreedomHeld";
+
 import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../arm-trajectory/human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
 import { angle as humanArmTrajectoryPairsAngle } from "../arm-trajectory/human-arm-trajectory-pairs/angle";
+import {
+  prepareHumanContactFreedomHeld,
+} from "../contact-freedom/prepareHumanContactFreedomHeld";
 
 /**
  * Whether an arm at a frame holds the hand's frame its site asks: no site,

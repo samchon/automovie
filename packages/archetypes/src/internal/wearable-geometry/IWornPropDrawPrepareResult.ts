@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import type { WornPropDrawAffordance } from "./WornPropDrawAffordance";
 import type { WornPropDrawDimension } from "./WornPropDrawDimension";
 

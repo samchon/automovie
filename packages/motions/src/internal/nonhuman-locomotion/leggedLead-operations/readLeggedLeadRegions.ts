@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionLegged, IAutoMovieMotionTrajectory } from "@automovie/interface";
+import type {
+  IAutoMovieMotionLegged,
+  IAutoMovieMotionTrajectory,
+} from "@automovie/interface";
+
 import type { ILeggedLeadRegion } from "./ILeggedLeadRegion";
 
 /**

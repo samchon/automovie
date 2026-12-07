@@ -1,4 +1,5 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import { WALK_HEADING_STEP } from "../WALK_HEADING_STEP";
 
 /**

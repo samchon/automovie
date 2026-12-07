@@ -1,7 +1,10 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple } from "@automovie/interface";
-import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 /**
  * The shortest turn from one direction to another.
@@ -17,7 +20,12 @@ export function humanNeutralTurnArc(
   const a: AutoMovieVector3Tuple = humanSegmentFrameUnit(from);
   const b: AutoMovieVector3Tuple = humanSegmentFrameUnit(to);
   const c: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(a, b);
-  const q: AutoMovieQuaternionTuple = [c[0], c[1], c[2], 1 + AutoMovieEngineSolidVector.dot(a, b)];
+  const q: AutoMovieQuaternionTuple = [
+    c[0],
+    c[1],
+    c[2],
+    1 + AutoMovieEngineSolidVector.dot(a, b),
+  ];
   const n: number = Math.hypot(...q);
   return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
 }

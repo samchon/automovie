@@ -1,8 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanMeeting, IAutoMovieMotionHumanVariation, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
-import type { IHumanMeetingLinkedFollow } from "./IHumanMeetingLinkedFollow";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStepFollowWindow } from "../secondary-follow/prepareStepFollowWindow";
+import type { IHumanMeetingLinkedFollow } from "./IHumanMeetingLinkedFollow";
 
 /** Prepare the follower on a complete leader walk before fitting its hands. */
 export function prepareHumanMeetingLinkedFollow<Instant extends string>(

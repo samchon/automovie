@@ -6,17 +6,17 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
+import { prepareUnresolvedHumanSpanTravel } from "../prepared-motion-travel/prepareUnresolvedHumanSpanTravel";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanLimbCertificate } from "./IHumanLimbCertificate";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanPart } from "./prepareHumanPart";
 import { prepareMeasureHumanClearance } from "./prepareMeasureHumanClearance";
-import { prepareUnresolvedHumanSpanTravel } from "../prepared-motion-travel/prepareUnresolvedHumanSpanTravel";
-import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 
 /**
  * The first second a limb track is not certified clear of its own body over the

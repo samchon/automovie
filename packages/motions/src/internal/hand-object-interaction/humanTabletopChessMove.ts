@@ -2,10 +2,11 @@ import type {
   IAutoMovieMotionHumanTabletop,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanTabletopPut } from "./humanTabletopPut";
 import { humanTabletopPick } from "./humanTabletopPick";
+import { humanTabletopPut } from "./humanTabletopPut";
 
 /*
  * Tabletop handling composed from `pickUp` and `putDown`: a chess move with its
@@ -99,7 +100,12 @@ export function humanTabletopChessMove(
     );
   }
   return humanTabletopPut(
-    humanTabletopPick(next, { prop: params.piece, handle: "grip", hand, lift: 0.05 }),
+    humanTabletopPick(next, {
+      prop: params.piece,
+      handle: "grip",
+      hand,
+      lift: 0.05,
+    }),
     {
       prop: params.piece,
       onto: { prop: params.board, point: params.to, via: "base" },

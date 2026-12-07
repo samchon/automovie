@@ -1,7 +1,7 @@
 import type { IAutoMovieInteractionEvent } from "@automovie/interface";
 
-import { solve } from "./solve";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { solve } from "./solve";
 
 /*
  * The hit record of a performance: every contact that strikes a person or a

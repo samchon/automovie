@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
   IAutoMovieMotionHumanLimits,
-  IAutoMovieAngleRange,
 } from "@automovie/interface";
 
 /**

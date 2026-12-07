@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import type { IFractureCapture } from "./IFractureCapture";
 

@@ -1,22 +1,23 @@
-import { prepareCrawlFootRoll } from "./prepareCrawlFootRoll";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanFrame,
   AutoMovieHumanSide,
-  IAutoMovieVector3,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFrameForward } from "./humanFrameForward";
+
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import {
   prepareHumanFramePoint,
 } from "../../reference-frames/prepareHumanFramePoint";
-import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
-import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import type { IKneelFootKey } from "../kneeling/IKneelFootKey";
 import { prepareKneelTuckedFoot } from "../kneeling/prepareKneelTuckedFoot";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { humanFrameForward } from "./humanFrameForward";
+import { prepareCrawlFootRoll } from "./prepareCrawlFootRoll";
 import type {
   IPlantedResult,
 } from "./resolve-planted-crawl-foot/IPlantedResult";

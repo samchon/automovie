@@ -1,18 +1,22 @@
-import type { IAutoMoviePhysicalSimulationInput, IAutoMoviePoses } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMoviePoses,
+} from "@automovie/interface";
+
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../../physics/AutoMovieEnginePhysicalCoupledTargetError";
 import type { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEnginePhysicalTracking";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import { prepareFitPhysicalCoupledTargetGroup } from "./prepareFitPhysicalCoupledTargetGroup";
 import { preparePhysicalContactBindingAdmission } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";
-import type { IPhysicalContactTrackingBody } from "./IPhysicalContactTrackingBody";
 import { planPhysicalTargetInterval } from "../physical-target-interval/planPhysicalTargetInterval";
 import { preparePhysicalTargetInterval } from "../physical-target-interval/preparePhysicalTargetInterval";
 import type { ICoupledTargetSlot } from "./ICoupledTargetSlot";
 import type { ICoupledTargetStepMember } from "./ICoupledTargetStepMember";
+import type { IPhysicalContactTrackingBody } from "./IPhysicalContactTrackingBody";
 import type { ITrackPhysicalCoupledTargetsMember } from "./ITrackPhysicalCoupledTargetsMember";
 import type { ITrackPhysicalCoupledTargetsMoment } from "./ITrackPhysicalCoupledTargetsMoment";
 import type { TrackPhysicalCoupledTargetsBody } from "./TrackPhysicalCoupledTargetsBody";
 import type { TrackPhysicalCoupledTargetsTarget } from "./TrackPhysicalCoupledTargetsTarget";
+import { prepareFitPhysicalCoupledTargetGroup } from "./prepareFitPhysicalCoupledTargetGroup";
 
 /**
  * Fit coupled targets against one scene snapshot per substep.

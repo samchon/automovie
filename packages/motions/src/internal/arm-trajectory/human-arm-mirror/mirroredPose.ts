@@ -1,5 +1,4 @@
 import type { IHumanArmBase } from "../kinematics/IHumanArmBase";
-
 import { mirroredJoint } from "./mirroredJoint";
 import { mirroredRoot } from "./mirroredRoot";
 

@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { prepareHumanFootPivot } from "../../foot-support/prepareHumanFootPivot";
-import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 
 /*
  * A rise onto the toes: both feet turn about their toes' joints, which stay

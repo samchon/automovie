@@ -1,4 +1,8 @@
-import { IAutoMovieSemanticMask, IAutoMovieSemanticMaskEntry, type IAutoMovieSemanticMaskResolution } from "@automovie/interface";
+import {
+  IAutoMovieSemanticMask,
+  IAutoMovieSemanticMaskEntry,
+  type IAutoMovieSemanticMaskResolution,
+} from "@automovie/interface";
 
 export function resolveSemanticMask(
   mask: IAutoMovieSemanticMask,

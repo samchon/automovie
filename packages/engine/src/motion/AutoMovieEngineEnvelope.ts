@@ -1,12 +1,12 @@
 import {
+  prepareAngle as prepareAngleImplementation,
   prepareLerp as prepareLerpImplementation,
-  prepareSmooth as prepareSmoothImplementation,
-  prepareSmoother as prepareSmootherImplementation,
   prepareOut as prepareOutImplementation,
-  prepareRamp as prepareRampImplementation,
   preparePlateau as preparePlateauImplementation,
   preparePulse as preparePulseImplementation,
-  prepareAngle as prepareAngleImplementation,
+  prepareRamp as prepareRampImplementation,
+  prepareSmooth as prepareSmoothImplementation,
+  prepareSmoother as prepareSmootherImplementation,
 } from "../internal/keyframes/motionEnvelopes";
 
 /** Scalar envelopes with local-second windows and dimensionless weights. */

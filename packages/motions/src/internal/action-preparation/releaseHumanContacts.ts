@@ -6,8 +6,8 @@ import type {
 
 import { cutHumanContact } from "./cutHumanContact";
 import { findHumanContactLimb } from "./findHumanContactLimb";
-import { groupClosingSpans } from "./release-human-contacts/groupClosingSpans";
 import type { IClosingSpan } from "./release-human-contacts/IClosingSpan";
+import { groupClosingSpans } from "./release-human-contacts/groupClosingSpans";
 
 /**
  * A base's contact windows, each that pins a limb giving way over the seconds

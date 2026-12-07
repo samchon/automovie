@@ -10,9 +10,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import {
-  type IPlaygroundComposition,
   SCENES_COMBAT,
   SceneTake,
+  type IPlaygroundComposition,
 } from "@automovie/gallery";
 import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
@@ -99,25 +99,40 @@ export namespace StagedCrowdScenario {
         actions: person.actions.slice(0, 3),
       })),
     };
-    const groupCount = density === "dense" ? 1 : Math.max(1, Math.floor(count / 40));
+    const groupCount = density === "dense"
+      ? 1
+      : Math.max(1, Math.floor(count / 40));
     const groupSize = density === "dense" ? Math.min(24, count - 6) : 3;
-    const groupPeople = Array.from(
-      { length: groupCount },
-      (_, group) => contactPeople(groupSize, group),
+    const groupPeople = Array.from({ length: groupCount }, (_, group) =>
+      contactPeople(groupSize, group),
     );
     const background = count - motion.performers.length - groupCount * groupSize;
     const formations = BODY_IDS.map((body, index) =>
       formation(body, index, Math.floor((background + 3 - index) / 4), seed),
     );
-    return { count, seed, duration, motion, groupMaterial, groupPeople, formations };
+    return {
+      count,
+      seed,
+      duration,
+      motion,
+      groupMaterial,
+      groupPeople,
+      formations,
+    };
   }
 
   /** Warm canonical bodies and build the contact fixture body for a staged crowd specification. */
   export function prepareStagedCrowdBodies(input: IStagedCrowdSpecification): IContactBody {
-    const actors = [...input.motion.performers, ...input.groupPeople.flat(), ...input.formations];
+    const actors = [
+      ...input.motion.performers,
+      ...input.groupPeople.flat(),
+      ...input.formations,
+    ];
     for (const body of new Set(actors.map((actor) => actor.body))) PlaygroundBodies.get(body);
     const body = PlaygroundBodies.get("m1").body;
-    return input.groupMaterial === "markers" ? markerBody(body) : canonicalContactBody(body, input.duration);
+    return input.groupMaterial === "markers"
+      ? markerBody(body)
+      : canonicalContactBody(body, input.duration);
   }
 
   /** Construct the staged crowd performance and performer rosters for the chosen representation. */
@@ -126,25 +141,51 @@ export namespace StagedCrowdScenario {
     representation: Representation,
     contact: IContactBody,
   ) {
-    const exact = representation === "individual" ? input.formations.flatMap(({ people }) => people) : [];
+    const exact = representation === "individual"
+      ? input.formations.flatMap(({ people }) => people)
+      : [];
     const groupPeople = input.groupPeople.flat();
     const people = [...input.motion.performers, ...groupPeople, ...exact];
     const contactSubjects = new Set(groupPeople.map(({ subject }) => subject));
     const performers = people.map((person) =>
-      performer(person, contactSubjects.has(person.subject) ? contact.body : PlaygroundBodies.get(person.body).body),
+      performer(
+        person,
+        contactSubjects.has(person.subject)
+          ? contact.body
+          : PlaygroundBodies.get(person.body).body,
+      ),
     );
     const cast = PlaygroundChain.build(input.motion);
-    const measured = exact.length === 0 ? [] : [PlaygroundChain.build({ ...input.motion, performers: exact, mutuals: [] })];
+    const measured = exact.length === 0
+      ? []
+      : [
+          PlaygroundChain.build({
+            ...input.motion,
+            performers: exact,
+            mutuals: [],
+          }),
+        ];
     const articulated = input.groupPeople.map((members) => members[1]!.subject);
     const movingHeads = new Set(articulated);
     const probes = groupPeople.map((person) =>
-      contactSpan(person, input.duration, undefined, movingHeads.has(person.subject)),
+      contactSpan(
+        person,
+        input.duration,
+        undefined,
+        movingHeads.has(person.subject),
+      ),
     );
-    const groups = input.groupPeople.map((members) => groupContacts(members, contact));
+    const groups = input.groupPeople.map((members) =>
+      groupContacts(members, contact),
+    );
     const performance = new AutoMovieMotionHumanPerformance({
       seed: input.motion.seed,
       performers,
-      composition: AutoMovieEngineComposition.parallel(cast, ...probes, ...measured),
+      composition: AutoMovieEngineComposition.parallel(
+        cast,
+        ...probes,
+        ...measured,
+      ),
       groupContacts: groups,
     });
     return { performance, people, groupPeople, groups, articulated };
@@ -185,10 +226,17 @@ export namespace StagedCrowdScenario {
         [body, backgroundModel(body, body, true)],
         [`${body}-far`, backgroundModel(`${body}-far`, body, false)],
       ]);
-      const compiled = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({ formation: design, models });
+      const compiled = AutoMovieEnginePopulationRuntime.materializeCompiledFormation(
+        { formation: design, models },
+      );
       return AutoMovieRenderFormation.buildInstancedFormation({
         formation: compiled,
-        models: new Map(compiled.lod.map(({ model, runtimeModel }) => [runtimeModel, models.get(model)!])),
+        models: new Map(
+          compiled.lod.map(({ model, runtimeModel }) => [
+            runtimeModel,
+            models.get(model)!,
+          ]),
+        ),
         motions,
       });
     });
@@ -254,7 +302,12 @@ function formation(body: string, index: number, count: number, seed: number): IF
     id,
     model: body,
     count,
-    layout: { kind: "line", files, ranks, spacing: { lateral: 1.25, depth: 1.6 } },
+    layout: {
+      kind: "line",
+      files,
+      ranks,
+      spacing: { lateral: 1.25, depth: 1.6 },
+    },
     anchor: { x: 9 + 24 * (index % 2), y: 0, z: 24 * Math.floor(index / 2) },
     facingDeg: 0,
     seed: seed + index,
@@ -266,47 +319,95 @@ function formation(body: string, index: number, count: number, seed: number): IF
     ],
   };
   const from: IAutoMovieFormationMotionState = {
-    translation: ORIGIN, facingOffsetDeg: 0, spacingScale: { lateral: 1, depth: 1 },
+    translation: ORIGIN,
+    facingOffsetDeg: 0,
+    spacingScale: { lateral: 1, depth: 1 },
   };
   const middle: IAutoMovieFormationMotionState = {
-    ...from, translation: { x: 0, y: 0, z: 2 },
+    ...from,
+    translation: { x: 0, y: 0, z: 2 },
   };
   const to: IAutoMovieFormationMotionState = {
-    ...middle, translation: { x: 0, y: 0, z: 4 }, facingOffsetDeg: 12,
+    ...middle,
+    translation: { x: 0, y: 0, z: 4 },
+    facingOffsetDeg: 12,
     spacingScale: { lateral: 1.15, depth: 1 },
   };
   const layout: IAutoMovieFormationDesign["layout"] = {
-    kind: "line", files, ranks, spacing: { lateral: 1.5, depth: 1.85 },
+    kind: "line",
+    files,
+    ranks,
+    spacing: { lateral: 1.5, depth: 1.85 },
   };
   const motions: IAutoMovieFormationMotion[] = [
-    { id: `${id}-advance`, formation: id, action: "advance", gait: "walk", start: 0, end: 4, from, to: middle, easing: "easeInOut" },
-    { id: `${id}-reform`, formation: id, action: "advance", gait: "walk", layout, start: 4, end: 8, from: middle, to, easing: "easeInOut" },
-    { id: `${id}-hold`, formation: id, action: "hold", gait: "stand", start: 8, end: 10, from: to, to, easing: "linear" },
+    {
+      id: `${id}-advance`,
+      formation: id,
+      action: "advance",
+      gait: "walk",
+      start: 0,
+      end: 4,
+      from,
+      to: middle,
+      easing: "easeInOut",
+    },
+    {
+      id: `${id}-reform`,
+      formation: id,
+      action: "advance",
+      gait: "walk",
+      layout,
+      start: 4,
+      end: 8,
+      from: middle,
+      to,
+      easing: "easeInOut",
+    },
+    {
+      id: `${id}-hold`,
+      formation: id,
+      action: "hold",
+      gait: "stand",
+      start: 8,
+      end: 10,
+      from: to,
+      to,
+      easing: "linear",
+    },
   ];
-  const state = AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(motions, id);
+  const state = AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
+    motions,
+    id,
+  );
   const slots = state.prepareSlots(design);
-  const transform = AutoMovieEnginePopulationFormation.prepareTransformFormationPoints(design.anchor, design.facingDeg);
+  const transform = AutoMovieEnginePopulationFormation.prepareTransformFormationPoints(
+    design.anchor,
+    design.facingDeg,
+  );
   const first = state.sample(4);
   const second = state.sample(8);
   const advancing = transform(first.motion);
   const reforming = transform(second.motion);
-  const people: IPlaygroundComposition.IPerformer[] = Array.from({ length: count }, (_, member) => {
-    const at = slots.rest(member);
-    const place = slots.prepareMember(member, at);
-    return {
-      subject: `${id}-${member}`,
-      body,
-      x: at.x,
-      y: at.y,
-      z: at.z,
-      yaw: 0,
-      proficiency: member % 3 === 0 ? "novice" : "trained",
-      actions: [
-        { name: "walk", params: { to: advancing(place(first.arrangement)) } },
-        { name: "walk", params: { to: reforming(place(second.arrangement)) } },
-      ],
-    };
-  });
+  const people: IPlaygroundComposition.IPerformer[] = Array.from(
+    { length: count },
+    (_, member) => {
+      const at = slots.rest(member);
+      const place = slots.prepareMember(member, at);
+      return {
+        subject: `${id}-${member}`,
+        body,
+        x: at.x,
+        y: at.y,
+        z: at.z,
+        yaw: 0,
+        proficiency: member % 3 === 0 ? "novice" : "trained",
+        actions: [
+          { name: "walk", params: { to: advancing(place(first.arrangement)) } },
+          { name: "walk", params: { to: reforming(place(second.arrangement)) } },
+        ],
+      };
+    },
+  );
   return { body, design, motions, people };
 }
 
@@ -333,13 +434,33 @@ function markerBody(body: IAutoMovieMotionHumanBody): IContactBody {
   return {
     body: {
       ...body,
-      colliders: { bones: ["hips"], segments: [{
-        bone: "hips", offset: ORIGIN, rotation: IDENTITY, shapes: [{
-          kind: "sphere", id: "contact-marker", material: "skin", radius,
-          transform: { position: ORIGIN, rotation: IDENTITY },
-        }],
-      }] },
-      surfaces: { ...body.surfaces, regions: { ...body.surfaces.regions, hipLeft: site(1), hipRight: site(-1) } },
+      colliders: {
+        bones: ["hips"],
+        segments: [
+          {
+            bone: "hips",
+            offset: ORIGIN,
+            rotation: IDENTITY,
+            shapes: [
+              {
+                kind: "sphere",
+                id: "contact-marker",
+                material: "skin",
+                radius,
+                transform: { position: ORIGIN, rotation: IDENTITY },
+              },
+            ],
+          },
+        ],
+      },
+      surfaces: {
+        ...body.surfaces,
+        regions: {
+          ...body.surfaces.regions,
+          hipLeft: site(1),
+          hipRight: site(-1),
+        },
+      },
     },
     left: { part: "seat", region: "hipLeft" },
     right: { part: "seat", region: "hipRight" },
@@ -356,25 +477,41 @@ function canonicalContactBody(source: IAutoMovieMotionHumanBody, duration: numbe
     composition: contactSpan(neutral, duration),
   });
   const bones = staged.bones(neutral.subject)(0);
-  const segments = AutoMovieMotionHumanPosture.prepareColliderPlacement(source)(bones);
+  const segments = AutoMovieMotionHumanPosture.prepareColliderPlacement(source)(
+    bones,
+  );
   function site(sign: 1 | -1): { name: AutoMovieHumanoidRegion; region: Region; world: IAutoMovieVector3 } {
     const axis: IAutoMovieVector3 = { ...ORIGIN, x: sign };
     let best: { reach: number; bone: AutoMovieHumanoidBone; point: IAutoMovieVector3 } | undefined;
     for (const { bone, pose, shapes } of segments)
       for (const shape of shapes) {
-        const support = AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(pose, axis);
+        const support = AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(
+          pose,
+          axis,
+        );
         const reach = sign * support.x;
         if (best === undefined || reach > best.reach) {
-          const direction = AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(pose.rotation), axis);
-          const { point } = AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(shape)(pose, direction);
+          const direction = AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(pose.rotation),
+            axis,
+          );
+          const { point } = AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(shape)(
+            pose,
+            direction,
+          );
           best = { reach, bone, point };
         }
       }
     if (best === undefined) throw new Error("The benchmark rig has no lateral support");
     const bone = bones[AutoMovieEngineBoneIndex[best.bone]]!;
     const inverse = AutoMovieEngineQuaternion.inverse(bone.worldRotation);
-    const point = AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.subtract(best.point, bone.worldPosition));
-    const names = Object.keys(source.surfaces.regions) as AutoMovieHumanoidRegion[];
+    const point = AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(best.point, bone.worldPosition),
+    );
+    const names = Object.keys(
+      source.surfaces.regions,
+    ) as AutoMovieHumanoidRegion[];
     let name: AutoMovieHumanoidRegion | undefined;
     let distance = Infinity;
     for (const candidate of names) {
@@ -387,24 +524,39 @@ function canonicalContactBody(source: IAutoMovieMotionHumanBody, duration: numbe
       }
     }
     if (name === undefined) throw new Error(`No anatomical region belongs to ${best.bone}`);
-    return { name, world: best.point, region: { bone: best.bone, point, normal: AutoMovieEngineQuaternion.rotateVector(inverse, axis) } };
+    return {
+      name,
+      world: best.point,
+      region: {
+        bone: best.bone,
+        point,
+        normal: AutoMovieEngineQuaternion.rotateVector(inverse, axis),
+      },
+    };
   }
   const left = site(1);
   const right = site(-1);
   if (left.name === right.name) throw new Error("The support planes need distinct anatomical regions");
   const body: IAutoMovieMotionHumanBody = {
     ...source,
-    surfaces: { ...source.surfaces, regions: {
-      ...source.surfaces.regions,
-      [left.name]: left.region,
-      [right.name]: right.region,
-    } },
+    surfaces: {
+      ...source.surfaces,
+      regions: {
+        ...source.surfaces.regions,
+        [left.name]: left.region,
+        [right.name]: right.region,
+      },
+    },
   };
   return {
     body,
     left: { region: left.name, part: partOf(left.region.bone) },
     right: { region: right.name, part: partOf(right.region.bone) },
-    outerShift: { x: 2 * (left.world.x - right.world.x), y: 0, z: 2 * (left.world.z - right.world.z) },
+    outerShift: {
+      x: 2 * (left.world.x - right.world.x),
+      y: 0,
+      z: 2 * (left.world.z - right.world.z),
+    },
   };
 }
 
@@ -499,15 +651,17 @@ function probeMotion(
     limbs: {},
     joints: { head: [flexion + delta, abduction, twist] as const },
   });
-  const head = nod ? AutoMovieMotionHumanPose.keys(context, {
-    phases,
-    channels: ["head"],
-    keys: [
-      { time: "start", posture: posture(0) },
-      { time: "intrusion", posture: posture(0.8), stop: true },
-      { time: "end", posture: posture(0) },
-    ],
-  }) : undefined;
+  const head = nod
+    ? AutoMovieMotionHumanPose.keys(context, {
+        phases,
+        channels: ["head"],
+        keys: [
+          { time: "start", posture: posture(0) },
+          { time: "intrusion", posture: posture(0.8), stop: true },
+          { time: "end", posture: posture(0) },
+        ],
+      })
+    : undefined;
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: { ...base, tracks: base.tracks.filter((track) =>
@@ -531,7 +685,8 @@ const PARTS: readonly { bone: AutoMovieHumanoidBone; dimensions: readonly [numbe
 function backgroundModel(id: string, body: string, near: boolean): IAutoMovieModel {
   const skeleton = PlaygroundBodies.get(body).body.skeleton;
   const walk: IAutoMovieGait = {
-    name: "walk", period: body.endsWith("1") ? 0.95 : 1.12,
+    name: "walk",
+    period: body.endsWith("1") ? 0.95 : 1.12,
     limbs: [
       { bone: "leftUpperLeg", phase: 0, duty: 0.6, amplitude: 21 },
       { bone: "rightUpperLeg", phase: 0.5, duty: 0.6, amplitude: 21 },
@@ -540,22 +695,54 @@ function backgroundModel(id: string, body: string, near: boolean): IAutoMovieMod
     ],
   };
   return {
-    id, name: body, origin: "generated", skeleton, body: null, asset: null,
+    id,
+    name: body,
+    origin: "generated",
+    skeleton,
+    body: null,
+    asset: null,
     parts: PARTS.filter(({ bone }) => near || !bone.includes("LowerLeg")).map(
       ({ bone, dimensions: [width, height, depth], offset }) => ({
-        id: bone, name: bone,
-        geometry: { type: "primitive", shape: { type: "box", width, height, depth } },
-        material: "cloth", attachedBone: bone,
-        transform: AutoMovieEngineTransform.of({ x: 0, y: offset, z: 0 }, IDENTITY),
+        id: bone,
+        name: bone,
+        geometry: {
+          type: "primitive",
+          shape: { type: "box", width, height, depth },
+        },
+        material: "cloth",
+        attachedBone: bone,
+        transform: AutoMovieEngineTransform.of(
+          { x: 0, y: offset, z: 0 },
+          IDENTITY,
+        ),
       }),
     ),
-    materials: [{
-      id: "cloth", name: "Formation cloth", baseColor: {
-        r: body.startsWith("f") ? 0.36 : 0.18,
-        g: body.endsWith("1") ? 0.45 : 0.28,
-        b: 0.53, a: 1, hex: null,
-      }, metallic: 0, roughness: 0.85, emissive: null, opacity: 1, baseColorTexture: null,
-    }],
-    profiles: [{ id: "cadence", name: "Formation cadence", drivers: [], limits: [], gaits: [walk, { name: "stand", period: 1, limbs: [] }] }],
+    materials: [
+      {
+        id: "cloth",
+        name: "Formation cloth",
+        baseColor: {
+          r: body.startsWith("f") ? 0.36 : 0.18,
+          g: body.endsWith("1") ? 0.45 : 0.28,
+          b: 0.53,
+          a: 1,
+          hex: null,
+        },
+        metallic: 0,
+        roughness: 0.85,
+        emissive: null,
+        opacity: 1,
+        baseColorTexture: null,
+      },
+    ],
+    profiles: [
+      {
+        id: "cadence",
+        name: "Formation cadence",
+        drivers: [],
+        limits: [],
+        gaits: [walk, { name: "stand", period: 1, limbs: [] }],
+      },
+    ],
   };
 }

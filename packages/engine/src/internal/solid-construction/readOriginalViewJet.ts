@@ -11,8 +11,8 @@ import type {
 
 import { AutoMovieEngineLoftSectionNative } from "../../geometry/AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftViewRead } from "../../geometry/AutoMovieEngineLoftViewRead";
-import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
 import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
+import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
 
 /**
  * Read an original positive section's world jet without first lofting it.
@@ -55,10 +55,7 @@ export function readOriginalViewJet(
     const sample: (phase: number) => IAutoMovieLoftSectionJet =
       AutoMovieEngineLoftSectionNative.jet(inputs.value);
     const local: IAutoMovieLoftSectionJet = sample(phase);
-    const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(
-      local,
-      rows,
-    );
+    const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(local, rows);
     return {
       success: true,
       value: {

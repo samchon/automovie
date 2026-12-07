@@ -1,7 +1,11 @@
-import type { IAutoMovieHumanArmPrior, IAutoMovieHumanHandMeasures } from "@automovie/interface";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import type {
+  IAutoMovieHumanArmPrior,
+  IAutoMovieHumanHandMeasures,
+} from "@automovie/interface";
+
 import "../../../generation/AutoMovieHumanHandEvents";
 import "../../../generation/AutoMovieHumanHandSide";
+import { HUMAN_ARM_PRIOR_PRIOR } from "../arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 
 /**
  * Hand measures of a person whose hands are not measured, world

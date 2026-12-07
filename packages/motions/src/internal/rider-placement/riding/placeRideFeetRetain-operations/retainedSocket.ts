@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanContactWindowSocketSelection } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanContactWindowSocketSelection,
+} from "@automovie/interface";
+
 import { contactWindowSocket } from "../../../law/contactWindowSocket";
 import type { IPlaceRideFeetRetained } from "../IPlaceRideFeetRetained";
 

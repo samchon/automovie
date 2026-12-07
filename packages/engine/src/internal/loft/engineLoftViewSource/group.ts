@@ -1,4 +1,8 @@
-import type { AutoMovieLoftViewSourceOutlines, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieLoftViewSourceOutlines,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { curve } from "./curve";
 

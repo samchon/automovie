@@ -6,6 +6,7 @@ import {
   type IAutoMovieMotionToClip,
   type IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { AutoMovieEngineEntity } from "../../../entity/AutoMovieEngineEntity";
 import { AutoMovieEngineResolve } from "../../../resolve/AutoMovieEngineResolve";
 import { prepareWindowSampleTimes } from "../motion-sampling/prepareWindowSampleTimes";
@@ -29,60 +30,6 @@ const ENTITY_ORIGIN: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
-
-/** Resolve author-declared node addresses and parent links once for the bake. */
-function prepareEntityLinks<Link extends string>(
-  placement: string,
-  entity: IAutoMovieEntity<Link>,
-  bindings: readonly IAutoMovieMotionToClip.IEntityLinkBinding<Link>[],
-): IPreparedLinks<Link> {
-  // Each binding's authored link and joint node resolve here, once.
-  const { bones }: IAutoMovieEntity<Link>["rig"] = entity.rig;
-  const root: Link | undefined = bones.find(
-    (bone) => bone.parent === null,
-  )?.bone;
-  const records = bindings.map(({ link, node }, index) => {
-    const record = bones.find((bone) => bone.bone === link);
-    if (record === undefined)
-      throw new RangeError(`Unknown entity clip link ${link}.`);
-    for (let k: number = 0; k < index; ++k)
-      if (bindings[k]!.link === link || bindings[k]!.node.id === node.id)
-        throw new RangeError(
-          `Duplicate entity clip link or joint node ${link} (${node.id}).`,
-        );
-    const scale: IAutoMovieVector3 = node.transform.scale;
-    if (scale.x !== 1 || scale.y !== 1 || scale.z !== 1)
-      throw new RangeError(
-        `Entity clip joint node ${node.id} needs unit scale.`,
-      );
-    return record;
-  });
-
-  const tracks: ILinkKeys<Link>[] = bindings.map(({ link, node }, index) => {
-    const parent: Link | null | undefined =
-      node.parent === null
-        ? null
-        : bindings.find((other) => other.node.id === node.parent)?.link;
-    const rigParent: Link | null = records[index]!.parent;
-    if (
-      parent === undefined ||
-      (parent === null
-        ? rigParent !== null && rigParent !== root
-        : parent !== rigParent)
-    )
-      throw new RangeError(
-        `Entity clip joint node ${node.id} needs its matching rig parent.`,
-      );
-    return {
-      node: AutoMovieEngineResolve.placementChildNode(placement, node.id),
-      link,
-      parent,
-      positions: [],
-      rotations: [],
-    };
-  });
-  return { rig: AutoMovieEngineEntity.prepare(entity), tracks };
-}
 
 /**
  * Bake an entity plan's world root placement to a staged node clip.
@@ -183,4 +130,58 @@ export function entityPlanToClip<Link extends string>(
       entityTracks(keys, times),
     ),
   };
+}
+
+/** Resolve author-declared node addresses and parent links once for the bake. */
+function prepareEntityLinks<Link extends string>(
+  placement: string,
+  entity: IAutoMovieEntity<Link>,
+  bindings: readonly IAutoMovieMotionToClip.IEntityLinkBinding<Link>[],
+): IPreparedLinks<Link> {
+  // Each binding's authored link and joint node resolve here, once.
+  const { bones }: IAutoMovieEntity<Link>["rig"] = entity.rig;
+  const root: Link | undefined = bones.find(
+    (bone) => bone.parent === null,
+  )?.bone;
+  const records = bindings.map(({ link, node }, index) => {
+    const record = bones.find((bone) => bone.bone === link);
+    if (record === undefined)
+      throw new RangeError(`Unknown entity clip link ${link}.`);
+    for (let k: number = 0; k < index; ++k)
+      if (bindings[k]!.link === link || bindings[k]!.node.id === node.id)
+        throw new RangeError(
+          `Duplicate entity clip link or joint node ${link} (${node.id}).`,
+        );
+    const scale: IAutoMovieVector3 = node.transform.scale;
+    if (scale.x !== 1 || scale.y !== 1 || scale.z !== 1)
+      throw new RangeError(
+        `Entity clip joint node ${node.id} needs unit scale.`,
+      );
+    return record;
+  });
+
+  const tracks: ILinkKeys<Link>[] = bindings.map(({ link, node }, index) => {
+    const parent: Link | null | undefined =
+      node.parent === null
+        ? null
+        : bindings.find((other) => other.node.id === node.parent)?.link;
+    const rigParent: Link | null = records[index]!.parent;
+    if (
+      parent === undefined ||
+      (parent === null
+        ? rigParent !== null && rigParent !== root
+        : parent !== rigParent)
+    )
+      throw new RangeError(
+        `Entity clip joint node ${node.id} needs its matching rig parent.`,
+      );
+    return {
+      node: AutoMovieEngineResolve.placementChildNode(placement, node.id),
+      link,
+      parent,
+      positions: [],
+      rotations: [],
+    };
+  });
+  return { rig: AutoMovieEngineEntity.prepare(entity), tracks };
 }

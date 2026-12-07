@@ -1,8 +1,15 @@
-import type { IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanSegment, IAutoMovieMotionInterval, IAutoMovieMotionLinearSpeedBound, IAutoMovieResolveContactEventsRigidPath, IAutoMovieRigidTransform } from "@automovie/interface";
-import { prepareRotatingHumanDisplaySpeed } from "./prepareRotatingHumanDisplaySpeed";
-import { IDENTITY } from "../reference-frames/IDENTITY";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionLinearSpeedBound,
+  IAutoMovieResolveContactEventsRigidPath,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { BindPath } from "./prepare-rotating-human-proximity-path/BindPath";
+import { prepareRotatingHumanDisplaySpeed } from "./prepareRotatingHumanDisplaySpeed";
 
 /**
  * Bind a certified displayed pelvis point as the center of a sphere path.

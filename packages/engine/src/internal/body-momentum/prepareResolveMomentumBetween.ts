@@ -1,10 +1,16 @@
-import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { samplePoseVelocityRotationVector } from "../keyframes/motionSampling";
+import { preparePhysicalInertiaSpin } from "../physical-inertia/preparePhysicalInertiaSpin";
 import { inverse, multiply, prepareSlerp } from "../rotation/quaternion";
 import { add, scale, subtract } from "../vectors/vector3";
 import type { IMomentumMeasure } from "./IMomentumMeasure";
 import type { IPosedBody } from "./IPosedBody";
-import { preparePhysicalInertiaSpin } from "../physical-inertia/preparePhysicalInertiaSpin";
 
 export function prepareResolveMomentumBetween(
   model: IAutoMovieResolveCenterOfMass.IModel,
@@ -21,17 +27,11 @@ export function prepareResolveMomentumBetween(
     if (duration <= 0)
     throw new Error(`The momentum needs a positive interval, got ${duration}`);
     const reciprocal: number = 1 / duration;
-    const centre: IAutoMovieVector3 = add(
-      before.centre,
-      after.centre,
-    );
+    const centre: IAutoMovieVector3 = add(before.centre, after.centre);
     centre.x *= 0.5;
     centre.y *= 0.5;
     centre.z *= 0.5;
-    const velocity: IAutoMovieVector3 = subtract(
-      after.centre,
-      before.centre,
-    );
+    const velocity: IAutoMovieVector3 = subtract(after.centre, before.centre);
     velocity.x *= reciprocal;
     velocity.y *= reciprocal;
     velocity.z *= reciprocal;
@@ -53,10 +53,7 @@ export function prepareResolveMomentumBetween(
       const vz: number = (p1.centerOfMass.z - p0.centerOfMass.z) * reciprocal;
       const w: IAutoMovieVector3 =
       samplePoseVelocityRotationVector(
-        multiply(
-          p1.inertiaRotation,
-          inverse(p0.inertiaRotation),
-        ),
+        multiply(p1.inertiaRotation, inverse(p0.inertiaRotation)),
       );
       w.x *= reciprocal;
       w.y *= reciprocal;

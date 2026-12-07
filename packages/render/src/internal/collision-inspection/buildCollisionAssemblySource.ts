@@ -1,10 +1,11 @@
 import * as THREE from "three";
+
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import type { IAssemblyPart } from "./IAssemblyPart";
 import { ASSEMBLY } from "./ASSEMBLY";
+import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
-import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 import { assemblyPartsByUuid } from "./assemblyPartsByUuid";
+import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 
 /**
  * Read original placements for a bound assembly.

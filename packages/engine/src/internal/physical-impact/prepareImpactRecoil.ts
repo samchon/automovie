@@ -8,11 +8,11 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { prepareClampJointRom } from "../joint-rom/prepareClampJointRom";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import type { IImpactRecoilJoint } from "./IImpactRecoilJoint";
 import { prepareScaledPushAxis } from "./prepareScaledPushAxis";
 import { readPushAxis } from "./readPushAxis";
-import { prepareClampJointRom } from "../joint-rom/prepareClampJointRom";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 
 export function prepareImpactRecoil(
   chain: AutoMovieHumanoidBone[],

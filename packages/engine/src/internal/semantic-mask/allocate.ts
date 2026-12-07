@@ -1,8 +1,13 @@
-import { AutoMovieSemanticKind, IAutoMovieSemanticMaskEntry, IAutoMovieSemanticMaskSlot } from "@automovie/interface";
+import {
+  AutoMovieSemanticKind,
+  IAutoMovieSemanticMaskEntry,
+  IAutoMovieSemanticMaskSlot,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSemanticMaskColors } from "../../render/AutoMovieEngineSemanticMaskColors";
 import { hashRenderId32 } from "../render-id-encoding/hashRenderId32";
-import type { IClaim } from "./IClaim";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { IClaim } from "./IClaim";
 
 /*
  * Assign every claim its colour.

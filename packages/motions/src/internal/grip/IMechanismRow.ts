@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanOperate, IAutoMovieMotionHumanDefault } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanOperate,
+} from "@automovie/interface";
 
 /**
  * A mechanism: the operate kind whose articulations it moves and the default

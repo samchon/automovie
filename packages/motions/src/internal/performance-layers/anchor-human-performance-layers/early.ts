@@ -1,7 +1,11 @@
-import type { AutoMovieMotionHumanScheduledInstant, IAutoMovieMotionHumanScheduledInstantSource } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanScheduledInstant,
+  IAutoMovieMotionHumanScheduledInstantSource,
+} from "@automovie/interface";
+
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { normalizeHumanScheduledInstant } from "../normalizeHumanScheduledInstant";
 import { readHumanPerformanceInstant } from "../readHumanPerformanceInstant";
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /** Read a preplacement boundary from film seconds, declared cues, or its default. */
 export function early(

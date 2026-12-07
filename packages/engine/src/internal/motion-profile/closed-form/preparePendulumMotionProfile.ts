@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionProfilePendulum,
 } from "@automovie/interface";
 
+import type { AutoMovieEngineMotionProfile } from "../../../motion/AutoMovieEngineMotionProfile";
 import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
-import { createStationaryMotionProfileState } from "./createStationaryMotionProfileState";
 import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
+import { createStationaryMotionProfileState } from "./createStationaryMotionProfileState";
 import { prepareMotionPendulum } from "./prepareMotionPendulum";
 import { prepareMotionPendulumSample } from "./prepareMotionPendulumSample";
-import type { AutoMovieEngineMotionProfile } from "../../../motion/AutoMovieEngineMotionProfile";
 
 /** Prepare a released pendulum's swing in degrees about its hanging rest. */
 export function preparePendulumMotionProfile(

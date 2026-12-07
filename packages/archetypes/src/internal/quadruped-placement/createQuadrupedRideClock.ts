@@ -1,16 +1,16 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { prepareCollectedQuadrupedSpeed } from "../quadruped-gait/prepareCollectedQuadrupedSpeed";
 import { prepareTimingQuadrupedGaitArchetype } from "../quadruped-gait/prepareTimingQuadrupedGaitArchetype";
 import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
-
+import type { IQuadrupedRideClockClock } from "./IQuadrupedRideClockClock";
 import type { IQuadrupedRideClockHold } from "./IQuadrupedRideClockHold";
 import type { IQuadrupedRideClockPause } from "./IQuadrupedRideClockPause";
-import type { IQuadrupedRideClockClock } from "./IQuadrupedRideClockClock";
 import type { IQuadrupedRideClockTimingReader } from "./IQuadrupedRideClockTimingReader";
+import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
 
 /**
  * Prepare temporal boundary sampling and declared legacy clock continuation.
@@ -102,7 +102,9 @@ export function createQuadrupedRideClock(
       moving: 0,
     });
   }
-  paused.sort((a: IQuadrupedRideClockPause, b: IQuadrupedRideClockPause): number => a.start - b.start);
+  paused.sort(
+    (a: IQuadrupedRideClockPause, b: IQuadrupedRideClockPause): number => a.start - b.start,
+  );
   let held: number = 0;
   for (const pause of paused) {
     pause.moving = pause.start - held;
@@ -118,9 +120,7 @@ export function createQuadrupedRideClock(
     const distances: number[] = [];
     for (const instant of plan.instants) {
       if (!pattern.test(instant.label)) continue;
-      const state: AutoMovieArchetypeTrajectory.IState = plan.at(
-        instant.time,
-      );
+      const state: AutoMovieArchetypeTrajectory.IState = plan.at(instant.time);
       if (state.speed === 0) distances.push(state.distance);
     }
     return distances;
@@ -174,8 +174,13 @@ export function createQuadrupedRideClock(
     const unsupported: boolean =
         index < 0 && species.table.gaits[gait] === undefined;
     const limits: AutoMovieArchetypeQuadrupedGait.IRangeResult | undefined = ranges[index];
-    const slower: readonly AutoMovieArchetypeQuadrupedGait.IRangeResult[] = ranges.slice(0, index);
-    const faster: readonly AutoMovieArchetypeQuadrupedGait.IRangeResult[] = ranges.slice(index + 1);
+    const slower: readonly AutoMovieArchetypeQuadrupedGait.IRangeResult[] = ranges.slice(
+      0,
+      index,
+    );
+    const faster: readonly AutoMovieArchetypeQuadrupedGait.IRangeResult[] = ranges.slice(
+      index + 1,
+    );
     const floor: number | undefined = ranges[0]?.minimum ?? limits?.minimum;
     const departureReach: number | undefined =
         limits === undefined || trajectory.acceleration === undefined
@@ -196,8 +201,8 @@ export function createQuadrupedRideClock(
     );
     const collect: (speed: number) => number = unsupported || limits !== undefined
       ? (speed: number): number => speed
-      : prepareOrRefuse(
-          (): ((speed: number) => number) => prepareCollectedQuadrupedSpeed(species, gait, withers),
+      : prepareOrRefuse((): ((speed: number) => number) =>
+          prepareCollectedQuadrupedSpeed(species, gait, withers),
         );
     return (t: number): AutoMovieArchetypeQuadrupedGait.ITiming => {
       const state: AutoMovieArchetypeTrajectory.IState = at(t);

@@ -6,8 +6,8 @@ import type { ReadHumanCustody as Read } from "./ReadHumanCustody";
 import { beginHumanCustodySelection as initial } from "./beginHumanCustodySelection";
 import { carrySelectedHumanCustodyGrip as carry } from "./carrySelectedHumanCustodyGrip";
 import { humanCustodyTakesOpening as takesOpening } from "./humanCustodyTakesOpening";
-import { prepareSelectHumanCustody } from "./prepareSelectHumanCustody";
 import type { IGripEnd } from "./prepare-select-fixed-human-custody/IGripEnd";
+import { prepareSelectHumanCustody } from "./prepareSelectHumanCustody";
 
 /**
  * Index the times of a prop's settled grip list for repeated reads.

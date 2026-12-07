@@ -1,18 +1,29 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanChainRings, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutral, IAutoMovieHumanNeutralBody, IAutoMovieHumanNeutralForearm, IAutoMovieHumanNeutralHip, IAutoMovieHumanNeutralShoulder } from "@automovie/interface";
-import { HUMAN_NEUTRAL_KNUCKLE_FINGERS } from "../neutral-knuckle/HUMAN_NEUTRAL_KNUCKLE_FINGERS";
-import { HUMAN_NEUTRAL_TURN_DOWN } from "../neutral-turn/HUMAN_NEUTRAL_TURN_DOWN";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanChainRings,
+  IAutoMovieHumanJointCentres,
+  IAutoMovieHumanNeutral,
+  IAutoMovieHumanNeutralBody,
+  IAutoMovieHumanNeutralForearm,
+  IAutoMovieHumanNeutralHip,
+  IAutoMovieHumanNeutralShoulder,
+} from "@automovie/interface";
+
+import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { humanNeutralAnkleDerive } from "../neutral-ankle/humanNeutralAnkleDerive";
 import { humanNeutralForearmDerive } from "../neutral-forearm/humanNeutralForearmDerive";
 import { humanNeutralHipDerive } from "../neutral-hip/humanNeutralHipDerive";
+import { HUMAN_NEUTRAL_KNUCKLE_FINGERS } from "../neutral-knuckle/HUMAN_NEUTRAL_KNUCKLE_FINGERS";
 import { humanNeutralKnuckleDerive } from "../neutral-knuckle/humanNeutralKnuckleDerive";
 import { humanNeutralKnuckleLines } from "../neutral-knuckle/humanNeutralKnuckleLines";
 import { humanNeutralShoulderDerive } from "../neutral-shoulder/humanNeutralShoulderDerive";
 import { humanNeutralThumbCmcDerive } from "../neutral-thumb-cmc/humanNeutralThumbCmcDerive";
 import { humanNeutralThumbCmcLine } from "../neutral-thumb-cmc/humanNeutralThumbCmcLine";
+import { HUMAN_NEUTRAL_TURN_DOWN } from "../neutral-turn/HUMAN_NEUTRAL_TURN_DOWN";
 import { humanNeutralTurnBody } from "../neutral-turn/humanNeutralTurnBody";
 import { humanNeutralTurnStraighten } from "../neutral-turn/humanNeutralTurnStraighten";
-import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
 
 /**
  * Derive one body's neutral.
@@ -43,20 +54,9 @@ export function humanNeutralDerive(
         shoulder.down,
       );
     const bent: AutoMovieQuaternionTuple =
-      humanNeutralTurnStraighten(
-        body,
-        `${side}Hand`,
-        straight,
-        shoulder.down,
-      );
+      humanNeutralTurnStraighten(body, `${side}Hand`, straight, shoulder.down);
     const forearm: IAutoMovieHumanNeutralForearm.IOutput =
-      humanNeutralForearmDerive(
-        body,
-        side,
-        straight,
-        bent,
-        shoulder.down,
-      );
+      humanNeutralForearmDerive(body, side, straight, bent, shoulder.down);
     resting.set(`${side}UpperArm`, shoulder.resting);
     forearms.set(`${side}LowerArm`, forearm.pronation);
     named.set(`${side}UpperArm`, shoulder.turn);
@@ -74,44 +74,22 @@ export function humanNeutralDerive(
     const cmc: AutoMovieQuaternionTuple =
       humanNeutralThumbCmcDerive(body, side, forearm.hand, line);
     const mcp: AutoMovieQuaternionTuple =
-      humanNeutralTurnStraighten(
-        body,
-        `${side}ThumbProximal`,
-        cmc,
-        line,
-      );
+      humanNeutralTurnStraighten(body, `${side}ThumbProximal`, cmc, line);
     named.set(`${side}ThumbMetacarpal`, cmc);
     named.set(`${side}ThumbProximal`, mcp);
     named.set(
       `${side}ThumbDistal`,
-      humanNeutralTurnStraighten(
-        body,
-        `${side}ThumbDistal`,
-        mcp,
-        line,
-      ),
+      humanNeutralTurnStraighten(body, `${side}ThumbDistal`, mcp, line),
     );
 
     // Each finger lies along the hand, the neighbours parted by the least
     // spread at which their skins do not cross.
     const lines: Map<string, AutoMovieVector3Tuple> =
-      humanNeutralKnuckleLines(
-        body,
-        rings,
-        side,
-        forearm.hand,
-        shoulder.down,
-      );
+      humanNeutralKnuckleLines(body, rings, side, forearm.hand, shoulder.down);
     for (const finger of HUMAN_NEUTRAL_KNUCKLE_FINGERS) {
       const along: AutoMovieVector3Tuple = lines.get(finger)!;
       const proximal: AutoMovieQuaternionTuple =
-        humanNeutralKnuckleDerive(
-          body,
-          side,
-          finger,
-          forearm.hand,
-          along,
-        );
+        humanNeutralKnuckleDerive(body, side, finger, forearm.hand, along);
       const middle: AutoMovieQuaternionTuple =
         humanNeutralTurnStraighten(
           body,

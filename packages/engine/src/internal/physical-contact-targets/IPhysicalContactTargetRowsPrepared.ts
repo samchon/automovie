@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalContactBindingRows, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalContactBindingRows,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IPreparedContactPoint } from "./IPreparedContactPoint";
 import type { PhysicalContactTargetRowList } from "./PhysicalContactTargetRowList";
 

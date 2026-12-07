@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IQuadrupedHoofTrackCross } from "./IQuadrupedHoofTrackCross";
 
 /*

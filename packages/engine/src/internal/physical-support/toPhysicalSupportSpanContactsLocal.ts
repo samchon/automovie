@@ -6,6 +6,4 @@ import { PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD } from "./PHYSICAL_SUPPORT_SPAN_CO
 export const toPhysicalSupportSpanContactsLocal: (
   point: AutoMovieEnginePhysicalPlanarPolygon.ILocalPoint,
 ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
-  preparePlanarPolygonLocal(
-    PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD,
-  );
+  preparePlanarPolygonLocal(PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD);

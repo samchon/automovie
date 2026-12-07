@@ -10,12 +10,12 @@ import type {
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
+import type { ReadPhysicalPlaybackSegment } from "../internal/physical-playback/ReadPhysicalPlaybackSegment";
 import { admitPhysicalPlaybackMetadata } from "../internal/physical-playback/admitPhysicalPlaybackMetadata";
-import { encodePhysicalPlayback } from "../internal/physical-playback/encodePhysicalPlayback";
 import { decodePhysicalPlayback } from "../internal/physical-playback/decodePhysicalPlayback";
+import { encodePhysicalPlayback } from "../internal/physical-playback/encodePhysicalPlayback";
 import { prepareCompletedPhysicalOwnership } from "../internal/physical-playback/prepareCompletedPhysicalOwnership";
 import { preparePhysicalPlaybackBodies } from "../internal/physical-playback/preparePhysicalPlaybackBodies";
-import type { ReadPhysicalPlaybackSegment } from "../internal/physical-playback/ReadPhysicalPlaybackSegment";
 import { readPhysicalPlaybackFrame } from "../internal/physical-playback/readPhysicalPlaybackFrame";
 
 /**

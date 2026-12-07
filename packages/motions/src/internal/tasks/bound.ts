@@ -1,5 +1,6 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IAutoMovieMotionHumanBalance } from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { INSTANTS } from "./INSTANTS";
 
 /**

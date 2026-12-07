@@ -1,9 +1,9 @@
-import * as THREE from "three";
-
 import { PlaygroundBodies } from "@automovie/gallery/compute";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import { AutoMovieViewer } from "@automovie/viewer";
+import * as THREE from "three";
+
 import { StagedCrowdScenario } from "./StagedCrowdScenario";
 
 type Density = Parameters<typeof StagedCrowdScenario.specifyStagedCrowd>[2];
@@ -36,33 +36,56 @@ async function play(options: IOptions) {
   const light = new THREE.DirectionalLight(0xfff5e6, 2);
   light.position.set(10, 16, 11);
   scene.add(light);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.MeshStandardMaterial({ color: 0xa7a395 }));
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(150, 150),
+    new THREE.MeshStandardMaterial({ color: 0xa7a395 }),
+  );
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 
   const started = performance.now();
-  const spec = StagedCrowdScenario.specifyStagedCrowd(options.count, options.seed, options.density, options.groupMaterial);
+  const spec = StagedCrowdScenario.specifyStagedCrowd(
+    options.count,
+    options.seed,
+    options.density,
+    options.groupMaterial,
+  );
   const frames = Math.round(spec.duration * 60) + 1;
   const contact = StagedCrowdScenario.prepareStagedCrowdBodies(spec);
   const fixtureReady = performance.now();
-  const { performance: staged, people, groupPeople } = StagedCrowdScenario.buildStagedCrowdPerformance(spec, options.representation, contact);
+  const { performance: staged, people, groupPeople } = StagedCrowdScenario.buildStagedCrowdPerformance(
+    spec,
+    options.representation,
+    contact,
+  );
   const prepared = performance.now();
   const readers = people.map(({ subject, body }) => {
-    const display = AutoMovieHumanCanonicalBody.prepareDisplay(PlaygroundBodies.get(body).canonical);
+    const display = AutoMovieHumanCanonicalBody.prepareDisplay(
+      PlaygroundBodies.get(body).canonical,
+    );
     const pose = staged.pose(subject);
-    const drawing = AutoMovieRenderHumanPolygon.build({ bones: display.bones, posed: display.posed(pose(0)) });
+    const drawing = AutoMovieRenderHumanPolygon.build({
+      bones: display.bones,
+      posed: display.posed(pose(0)),
+    });
     const reflected = new THREE.Group();
-    reflected.applyMatrix4(new THREE.Matrix4().fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]));
+    reflected.applyMatrix4(
+      new THREE.Matrix4().fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]),
+    );
     reflected.add(drawing.object);
     scene.add(reflected);
     return { drawing, read: (time: number) => pose(time), display };
   });
-  const formations = options.representation === "instanced" ? StagedCrowdScenario.buildStagedFormations(spec) : [];
+  const formations = options.representation === "instanced"
+    ? StagedCrowdScenario.buildStagedFormations(spec)
+    : [];
   for (const formation of formations) scene.add(formation.object);
   const built = performance.now();
 
   const featured = spec.motion.performers.length + groupPeople.length;
-  const punches = spec.motion.performers.map(({ subject }) => staged.segments(subject).at(-1)!);
+  const punches = spec.motion.performers.map(
+    ({ subject }) => staged.segments(subject).at(-1)!,
+  );
   const projection = new THREE.Vector3();
   const overlappingVisible = { choreographyAndContact: 0, withFormation: 0 };
   let minimumFramed = people.length;
@@ -211,7 +234,9 @@ async function play(options: IOptions) {
     });
     collectQueries(context!);
     const debug = context!.getExtension("WEBGL_debug_renderer_info");
-    const renderer = String(context!.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? context!.RENDERER));
+    const renderer = String(
+      context!.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? context!.RENDERER),
+    );
     return {
       renderer,
       softwareRenderer: /swiftshader|llvmpipe|software/i.test(renderer),
@@ -274,13 +299,18 @@ async function play(options: IOptions) {
     }
     while (queries.length !== 0 && gl.getQueryParameter(queries[0]!.query, gl.QUERY_RESULT_AVAILABLE)) {
       const { query, time } = queries.shift()!;
-      gpu.push({ time, ms: (gl.getQueryParameter(query, gl.QUERY_RESULT) as number) / 1e6 });
+      gpu.push({
+        time,
+        ms: (gl.getQueryParameter(query, gl.QUERY_RESULT) as number) / 1e6,
+      });
       gl.deleteQuery(query);
     }
   }
 
   function measuredGpu(values: number[]) {
-    return timer === null || disjointQueries || values.length === 0 ? null : percentiles(values);
+    return timer === null || disjointQueries || values.length === 0
+      ? null
+      : percentiles(values);
   }
 }
 

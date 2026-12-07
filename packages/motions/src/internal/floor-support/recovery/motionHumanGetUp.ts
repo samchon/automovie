@@ -12,25 +12,25 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
 import {
   humanPostureHeading,
 } from "../../body-kinematics/humanPostureHeading";
-import { planSupport } from "../../support-contacts/planSupport";
 import { standQuietKey } from "../../locomotion/standQuietKey";
-import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { planHumanAction } from "../../action-preparation/planHumanAction";
-import { readFloorEntryPosture } from "../readFloorEntryPosture";
-import { getUpHalfKneelingPose } from "./getUpHalfKneelingPose";
-import { GET_UP_POSES } from "./GET_UP_POSES";
-import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
 import { FORWARD } from "../../reference-frames/FORWARD";
+import { planSupport } from "../../support-contacts/planSupport";
+import { readFloorEntryPosture } from "../readFloorEntryPosture";
+import { GET_UP_POSES } from "./GET_UP_POSES";
+import { getUpHalfKneelingPose } from "./getUpHalfKneelingPose";
+import { BEARS } from "./motion-human-get-up/BEARS";
+import type { Bearing } from "./motion-human-get-up/Bearing";
 import type { FootTargets } from "./motion-human-get-up/FootTargets";
+import { PUSH } from "./motion-human-get-up/PUSH";
 import {
   prepareSymmetricFeet,
 } from "./motion-human-get-up/prepareSymmetricFeet";
-import { PUSH } from "./motion-human-get-up/PUSH";
-import { BEARS } from "./motion-human-get-up/BEARS";
-import type { Bearing } from "./motion-human-get-up/Bearing";
+import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
 
 /**
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):

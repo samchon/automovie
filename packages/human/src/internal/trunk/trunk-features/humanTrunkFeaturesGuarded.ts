@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanTrunkFeatures, IAutoMovieLoftContract, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkFeatures,
+  IAutoMovieLoftContract,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 
 /**
  * An optional piece's windows, or none and one diagnostic when it breaks

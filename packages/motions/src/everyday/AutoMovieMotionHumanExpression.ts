@@ -4,11 +4,12 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSelfAction,
 } from "@automovie/interface";
-import { planHumanSelfAction } from "../internal/human-expression/planHumanSelfAction";
-import { planHumanLaugh } from "../internal/human-expression/planHumanLaugh";
+
 import { planHumanCry } from "../internal/human-expression/planHumanCry";
-import { planHumanVocalize } from "../internal/human-expression/planHumanVocalize";
+import { planHumanLaugh } from "../internal/human-expression/planHumanLaugh";
 import { planHumanPainClutch } from "../internal/human-expression/planHumanPainClutch";
+import { planHumanSelfAction } from "../internal/human-expression/planHumanSelfAction";
+import { planHumanVocalize } from "../internal/human-expression/planHumanVocalize";
 
 /** Visible jaw, trunk and hand action templates for expressive beats. */
 export namespace AutoMovieMotionHumanExpression {

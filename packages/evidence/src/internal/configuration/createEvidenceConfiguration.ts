@@ -1,16 +1,17 @@
 import type { IEvidenceClaim, IEvidenceConfig } from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import path from "node:path";
-import { createDevelopmentContractClaims } from "../claims/createDevelopmentContractClaims";
+
+import type { IAutoMovieEvidenceConfigProps } from "../../config/IAutoMovieEvidenceConfigProps";
 import { assertFilmCatalogLayout } from "../assertFilmCatalogLayout";
 import { assertProductionContractLayout } from "../assertProductionContractLayout";
+import { createDevelopmentContractClaims } from "../claims/createDevelopmentContractClaims";
+import { createEngineeringClaims } from "../claims/createEngineeringClaims";
+import { createResearchClaims } from "../claims/createResearchClaims";
 import { createReferenceRoot } from "../createReferenceRoot";
 import { hasMatchingFile } from "../hasMatchingFile";
 import { resolveSkillsDirectory } from "../resolveSkillsDirectory";
 import { createGraphConfig } from "./createGraphConfig";
-import type { IAutoMovieEvidenceConfigProps } from "../../config/IAutoMovieEvidenceConfigProps";
-import { createEngineeringClaims } from "../claims/createEngineeringClaims";
-import { createResearchClaims } from "../claims/createResearchClaims";
 
 /** Assemble the selected native Evidence graph at a production location. */
 export function createEvidenceConfiguration(

@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionProfile,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
 import { preparePose } from "./preparePose";
 import { tripInstants } from "./tripInstants";

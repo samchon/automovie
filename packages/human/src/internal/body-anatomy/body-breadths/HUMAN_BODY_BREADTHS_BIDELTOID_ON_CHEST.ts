@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSexPair, IAutoMovieAffineCoefficients } from "@automovie/interface";
+import type {
+  AutoMovieHumanSexPair,
+  IAutoMovieAffineCoefficients,
+} from "@automovie/interface";
 
 /**
  * Bideltoid breadth (`BIDELTOID_BRTH`) on chest circumference, ANSUR 1988:

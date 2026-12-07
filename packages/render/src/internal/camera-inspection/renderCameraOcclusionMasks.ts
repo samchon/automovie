@@ -1,9 +1,9 @@
-import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
+import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
-import { withCameraOcclusionScratch } from "./withCameraOcclusionScratch";
-import { renderMasks } from "./renderMasks";
 import type { IRenderCameraOcclusionMasksProps } from "./IRenderCameraOcclusionMasksProps";
+import { renderMasks } from "./renderMasks";
+import { withCameraOcclusionScratch } from "./withCameraOcclusionScratch";
 
 /**
  * Paint the admitted binary variant of the scene in a depth-matched scratch

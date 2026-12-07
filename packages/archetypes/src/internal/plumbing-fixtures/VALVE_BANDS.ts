@@ -1,5 +1,5 @@
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /** The band of the free dimension. */
 export const VALVE_BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> = {

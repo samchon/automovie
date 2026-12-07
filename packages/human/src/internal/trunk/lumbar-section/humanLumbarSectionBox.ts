@@ -1,8 +1,14 @@
-import type { IAutoMovieAffineCoefficients, IAutoMovieHumanBodyBox, IAutoMovieHumanBodyMeasures, IAutoMovieHumanLumbarSection } from "@automovie/interface";
+import type {
+  IAutoMovieAffineCoefficients,
+  IAutoMovieHumanBodyBox,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanLumbarSection,
+} from "@automovie/interface";
+
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
+import { humanBodyBoxPlace } from "../../body-anatomy/body-box/humanBodyBoxPlace";
 import { HUMAN_BODY_BREADTHS_WAIST_BREADTH_ON_WAIST } from "../../body-anatomy/body-breadths/HUMAN_BODY_BREADTHS_WAIST_BREADTH_ON_WAIST";
 import { HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST } from "../../body-anatomy/body-breadths/HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST";
-import { humanBodyBoxPlace } from "../../body-anatomy/body-box/humanBodyBoxPlace";
 
 /**
  * The box of a lumbar level at its girth.

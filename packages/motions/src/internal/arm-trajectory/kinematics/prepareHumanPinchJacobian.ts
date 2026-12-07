@@ -20,9 +20,9 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
-import type { IVariable as IPrepareHumanPinchJacobianVariable } from "./prepare-human-pinch-jacobian/IVariable";
 import type { IFrame as IPrepareHumanPinchJacobianFrame } from "./prepare-human-pinch-jacobian/IFrame";
 import type { IPad as IPrepareHumanPinchJacobianPad } from "./prepare-human-pinch-jacobian/IPad";
+import type { IVariable as IPrepareHumanPinchJacobianVariable } from "./prepare-human-pinch-jacobian/IVariable";
 
 /** Bind the separable pinch coordinates to the pad each one carries. */
 export function prepareHumanPinchJacobian(

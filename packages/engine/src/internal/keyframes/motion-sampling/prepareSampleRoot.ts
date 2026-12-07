@@ -1,4 +1,8 @@
-import type { IAutoMovieMotion, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotion,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
 import { prepareReadMotion } from "./prepareReadMotion";
 import { prepareRootBetween } from "./prepareRootBetween";
 import { rootAtKey } from "./rootAtKey";

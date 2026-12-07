@@ -1,4 +1,8 @@
-import type { IAutoMovieLoftSectionBoundaryControls, IAutoMovieLoftViewRead, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionBoundaryControls,
+  IAutoMovieLoftViewRead,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
 
 /** Transform endpoint inputs to log and logit controls by the chain rule. */
 export function transform(

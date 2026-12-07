@@ -1,22 +1,36 @@
-import { AutoMovieEngineGeometry, AutoMovieEngineMotionBound, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 as vector } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMesh, IAutoMovieMeshQueryBudget, IAutoMovieMeshSeparationQuery, IAutoMovieMotionHumanPosture, IAutoMoviePropBox, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineMotionBound,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3 as vector,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMesh,
+  IAutoMovieMeshQueryBudget,
+  IAutoMovieMeshSeparationQuery,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePropBox,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
+import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
 import type { IHumanTravel } from "../prepared-motion-travel/IHumanTravel";
 import { prepareTravelHumanBone } from "../prepared-motion-travel/prepareTravelHumanBone";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanGloveMaterialKey } from "./IHumanGloveMaterialKey";
 import type { IHumanGloveProbe } from "./IHumanGloveProbe";
-import { prepareHumanGloveJointBounds } from "./prepareHumanGloveJointBounds";
 import { capGloveStallEntrance } from "./capGloveStallEntrance";
-import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
 import { DIGITS } from "./prepare-human-glove-stalls/DIGITS";
-import { gap } from "./prepare-human-glove-stalls/gap";
 import type { IProps } from "./prepare-human-glove-stalls/IProps";
 import type { IStall } from "./prepare-human-glove-stalls/IStall";
 import type { IStallPassage } from "./prepare-human-glove-stalls/IStallPassage";
+import { gap } from "./prepare-human-glove-stalls/gap";
 import { mesh } from "./prepare-human-glove-stalls/mesh";
 import { refuse } from "./prepare-human-glove-stalls/refuse";
+import { prepareHumanGloveJointBounds } from "./prepareHumanGloveJointBounds";
 
 /**
  * Bind the closed ends of five named glove stalls and certify their passage.

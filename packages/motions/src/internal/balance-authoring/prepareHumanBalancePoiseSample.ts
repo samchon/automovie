@@ -1,13 +1,14 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { IHumanBalanceReadingPlaced } from "../balance-reading/IHumanBalanceReadingPlaced";
 import {
   prepareHumanBalanceReadingPlacement,
 } from "../balance-reading/prepareHumanBalanceReadingPlacement";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IHumanBalancePoiseSample } from "./IHumanBalancePoiseSample";
 
 /**

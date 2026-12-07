@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieVector3,
   IAutoMovieProjectile,
   IAutoMovieProjectileFirstContact,
   IAutoMovieResolveContactEvents,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareProjectileDragDeparture } from "./prepareProjectileDragDeparture";
-import { dot } from "../vectors/vector3";
 import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
+import { dot } from "../vectors/vector3";
+import { prepareProjectileDragDeparture } from "./prepareProjectileDragDeparture";
 
 /**
  * Prepare departure from one already resolved fixed-plane contact, or from a
@@ -58,20 +58,14 @@ export function prepareProjectilePlaneDeparture(
         ? undefined
         : dragged(contact);
   }
-  const acceleration: number = dot(
-    projectile.gravity,
-    normal,
-  );
+  const acceleration: number = dot(projectile.gravity, normal);
   const at = prepareAirProjectile(projectile);
   return (
     contact: IAutoMovieResolveContactEvents.IInitialContact,
   ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
     if (contact.end <= contact.start || contact.gap === Infinity)
       return undefined;
-    const speed: number = dot(
-      at(contact.start).velocity,
-      normal,
-    );
+    const speed: number = dot(at(contact.start).velocity, normal);
     if (speed < 0 || (speed === 0 && acceleration <= 0)) return undefined;
     if (acceleration >= 0) return { kind: "no-entry" };
 
@@ -81,10 +75,7 @@ export function prepareProjectilePlaneDeparture(
     const endGap: number = contact.at(end);
     if (endGap !== Infinity && endGap > 0)
       return { kind: "clearance", time: end };
-    const endSpeed: number = dot(
-      at(end).velocity,
-      normal,
-    );
+    const endSpeed: number = dot(at(end).velocity, normal);
 
     if (endSpeed >= 0)
       return end === contact.end ? { kind: "no-entry" } : undefined;
@@ -96,10 +87,7 @@ export function prepareProjectilePlaneDeparture(
       if (t <= lo || t >= hi) return undefined;
       const gap: number = contact.at(t);
       if (gap !== Infinity && gap > 0) return { kind: "clearance", time: t };
-      const velocity: number = dot(
-        at(t).velocity,
-        normal,
-      );
+      const velocity: number = dot(at(t).velocity, normal);
 
       if (velocity > 0) lo = t;
       else hi = t;

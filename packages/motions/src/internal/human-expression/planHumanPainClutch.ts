@@ -16,10 +16,10 @@ import type { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMot
 import { CLUTCH_REACH } from "./CLUTCH_REACH";
 import { CLUTCH_RETURN } from "./CLUTCH_RETURN";
 import { RELEASE_CUTS } from "./RELEASE_CUTS";
-import type { PainInstant } from "./pain-clutch/PainInstant";
-import { LOWER_BACK_TURN } from "./pain-clutch/LOWER_BACK_TURN";
 import type { IPain } from "./pain-clutch/IPain";
+import { LOWER_BACK_TURN } from "./pain-clutch/LOWER_BACK_TURN";
 import { PAIN } from "./pain-clutch/PAIN";
+import type { PainInstant } from "./pain-clutch/PainInstant";
 
 /**
  * Guard a sore area and clutch it with one free hand.

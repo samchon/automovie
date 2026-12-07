@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
-import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
 
+import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
 import { outsideParameter } from "./outsideParameter";
 
 /**
@@ -42,4 +42,3 @@ export function at(
     ? 2 * Math.asin(Math.sqrt(a / span))
     : Math.PI - 2 * Math.asin(Math.sqrt(b / span));
 }
-

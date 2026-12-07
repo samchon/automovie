@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import type { IRecord } from "./IRecord";
 import { KEY } from "./KEY";

@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionContactFreedom } from "@automovie/interface";
-import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
+import type {
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+} from "@automovie/interface";
 
+import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
 import { propOf } from "./propOf";
 
 /**

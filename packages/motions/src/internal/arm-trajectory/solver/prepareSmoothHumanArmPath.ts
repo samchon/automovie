@@ -1,4 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
+import type { IHumanArmPathSmoothingSpace } from "./IHumanArmPathSmoothingSpace";
 import type {
   IHumanMersenneTwisterDrawn,
 } from "./IHumanMersenneTwisterDrawn";
@@ -11,7 +13,6 @@ import {
 import {
   prepareHumanMersenneTwisterUniformReal,
 } from "./prepareHumanMersenneTwisterUniformReal";
-import type { IHumanArmPathSmoothingSpace } from "./IHumanArmPathSmoothingSpace";
 
 /*
  * A sampling planner's path shortened while it stays valid: the smoothing

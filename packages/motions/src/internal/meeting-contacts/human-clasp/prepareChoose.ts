@@ -1,22 +1,29 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanGrasp, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieMotionHumanHand } from "@automovie/interface";
-import { prepareHumanGraspSearch } from "../../body-kinematics/prepareHumanGraspSearch";
-import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanClaspCandidateFrames } from "../../body-kinematics/prepareHumanClaspCandidateFrames";
-
-import type { IHand as IHumanClaspHand } from "./IHand";
-import type { IChoice as IHumanClaspChoice } from "./IChoice";
-import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import { prepareHumanGraspSearch } from "../../body-kinematics/prepareHumanGraspSearch";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-import { TURNS as HUMAN_CLASP_TURNS } from "./TURNS";
-import { REACHED as HUMAN_CLASP_REACHED } from "./REACHED";
-import { BANDS as HUMAN_CLASP_BANDS } from "./BANDS";
+import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
+import { between as humanClaspClearanceBetween } from "../human-clasp-clearance/between";
 import { prepareDigits as humanClaspClearancePrepareDigits } from "../human-clasp-clearance/prepareDigits";
 import { prepareForearm as humanClaspClearancePrepareForearm } from "../human-clasp-clearance/prepareForearm";
+import { BANDS as HUMAN_CLASP_BANDS } from "./BANDS";
 import type { IAdmitted } from "./IAdmitted";
+import type { IChoice as IHumanClaspChoice } from "./IChoice";
 import type { IChooseBest } from "./IChooseBest";
-import { between as humanClaspClearanceBetween } from "../human-clasp-clearance/between";
+import type { IHand as IHumanClaspHand } from "./IHand";
+import { REACHED as HUMAN_CLASP_REACHED } from "./REACHED";
+import { TURNS as HUMAN_CLASP_TURNS } from "./TURNS";
 import { arc } from "./arc";
 
 /*
@@ -151,9 +158,19 @@ export function prepareChoose(
   const fitsOne: ReturnType<typeof prepareFits> = prepareFits(one);
   const fitsTwo: ReturnType<typeof prepareFits> = prepareFits(two);
   const framesOne: ReturnType<typeof prepareHumanClaspCandidateFrames> =
-    prepareHumanClaspCandidateFrames(one.body, side, HUMAN_CLASP_REACHED, HUMAN_CLASP_BANDS);
+    prepareHumanClaspCandidateFrames(
+      one.body,
+      side,
+      HUMAN_CLASP_REACHED,
+      HUMAN_CLASP_BANDS,
+    );
   const framesTwo: ReturnType<typeof prepareHumanClaspCandidateFrames> =
-    prepareHumanClaspCandidateFrames(two.body, side, HUMAN_CLASP_REACHED, HUMAN_CLASP_BANDS);
+    prepareHumanClaspCandidateFrames(
+      two.body,
+      side,
+      HUMAN_CLASP_REACHED,
+      HUMAN_CLASP_BANDS,
+    );
   const digitsOne: ReturnType<typeof humanClaspClearancePrepareDigits> =
     humanClaspClearancePrepareDigits(one.body, side);
   const digitsTwo: ReturnType<typeof humanClaspClearancePrepareDigits> =

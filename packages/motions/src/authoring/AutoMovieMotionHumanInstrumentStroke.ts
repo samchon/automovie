@@ -9,10 +9,11 @@ import type {
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
-import { prepareHumanBeatFigure } from "../internal/conducting/prepareHumanBeatFigure";
+
 import {
   prepareHumanBowHair,
 } from "../internal/bowed-string-motion/prepareHumanBowHair";
+import { prepareHumanBeatFigure } from "../internal/conducting/prepareHumanBeatFigure";
 import {
   prepareHumanStickStroke,
 } from "../internal/percussion-strokes/prepareHumanStickStroke";

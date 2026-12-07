@@ -1,7 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineSolidSplit } from "../../geometry/AutoMovieEngineSolidSplit";
-import { addMotionKeyFractions, multiplyMotionKeyFractions, subtractMotionKeyFractions, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import {
+  addMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { SolidSplitScalar } from "./SolidSplitScalar";
 
 /** Classify each source vertex without rounding the plane's side predicate. */

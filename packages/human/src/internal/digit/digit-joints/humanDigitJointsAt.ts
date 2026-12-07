@@ -1,5 +1,8 @@
 import { AutoMovieEngineHandAnthropometry } from "@automovie/engine";
-import type { AutoMovieHumanSex, IAutoMovieHandAnthropometry } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHandAnthropometry,
+} from "@automovie/interface";
 
 /**
  * A digit's joint, scaled to the person's hand.

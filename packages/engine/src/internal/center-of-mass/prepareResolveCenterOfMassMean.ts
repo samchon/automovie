@@ -1,4 +1,7 @@
-import type { IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export function prepareResolveCenterOfMassMean(
   model: IAutoMovieResolveCenterOfMass.IModel,

@@ -1,5 +1,11 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanArmGuides, IAutoMovieHumanArmPiece, IAutoMovieHumanArmTube, IAutoMovieNaturalCubicSpline, IAutoMoviePolarSector } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmGuides,
+  IAutoMovieHumanArmPiece,
+  IAutoMovieHumanArmTube,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMoviePolarSector,
+} from "@automovie/interface";
 
 import { HUMAN_ARM_GUIDES_ANGLES } from "./HUMAN_ARM_GUIDES_ANGLES";
 

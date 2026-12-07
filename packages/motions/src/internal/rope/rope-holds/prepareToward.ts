@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { ILine as IRopeLineLine } from "../rope-line/ILine";
 import { UP } from "../../reference-frames/UP";
+import type { ILine as IRopeLineLine } from "../rope-line/ILine";
 
 /**
  * The unit direction from a rope's line to a point, square to the line:

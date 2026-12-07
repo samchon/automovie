@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
@@ -13,15 +17,15 @@ import { prepareSupportKeyBlended } from "../locomotion/prepareSupportKeyBlended
 import { prepareSupportLiftTrajectory } from "../locomotion/prepareSupportLiftTrajectory";
 import type { prepareSupportStationInterval } from "../stationing/prepareSupportStationInterval";
 import type { Floor } from "./Floor";
-import { heldLimbs } from "./heldLimbs";
 import type { IKey } from "./IKey";
 import type { IPinned } from "./IPinned";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
-import { observedPoint } from "./observedPoint";
 import type { Point } from "./Point";
+import type { SupportContactPlace } from "./SupportContactPlace";
+import { heldLimbs } from "./heldLimbs";
+import { observedPoint } from "./observedPoint";
 import { preparePinned } from "./preparePinned";
 import { resting } from "./resting";
-import type { SupportContactPlace } from "./SupportContactPlace";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
 
 /**

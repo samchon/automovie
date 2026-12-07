@@ -1,5 +1,6 @@
-import { closestPointsBetweenSegments } from "./closestPointsBetweenSegments";
 import { IAutoMovieVector3 } from "@automovie/interface";
+
+import { closestPointsBetweenSegments } from "./closestPointsBetweenSegments";
 
 /**
  * Minimum separation of bounded segments in one metre coordinate frame. The

@@ -2,10 +2,11 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
-import type { IRotorcraftArcAxis } from "./IRotorcraftArcAxis";
 import type { IRotorcraftArcAttitude } from "./IRotorcraftArcAttitude";
+import type { IRotorcraftArcAxis } from "./IRotorcraftArcAxis";
 import type { IRotorcraftArcBounds } from "./IRotorcraftArcBounds";
 import type { IRotorcraftPreparedArcAttitude } from "./IRotorcraftPreparedArcAttitude";
 import type { IRotorcraftPreparedArcAxis } from "./IRotorcraftPreparedArcAxis";

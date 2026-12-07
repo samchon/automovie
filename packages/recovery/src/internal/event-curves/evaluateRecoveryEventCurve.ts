@@ -3,6 +3,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryEventCurveArc,
 } from "@automovie/interface";
+
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";
 import { readRecoveryEventCurveControls } from "./readRecoveryEventCurveControls";
 

@@ -1,4 +1,5 @@
 import { IAutoMovieRenderTargetAsset } from "@automovie/interface";
+
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function renderTargetAssets(

@@ -1,4 +1,7 @@
-import type { IAutoMovieOpeningArc, IAutoMoviePlanarPoint } from "@automovie/interface";
+import type {
+  IAutoMovieOpeningArc,
+  IAutoMoviePlanarPoint,
+} from "@automovie/interface";
 
 import { OPENING_BULGE_EPSILON } from "./OPENING_BULGE_EPSILON";
 

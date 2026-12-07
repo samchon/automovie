@@ -1,5 +1,5 @@
-import { compareHumanArmProblem } from "../mirror-order/compareHumanArmProblem";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
+import { compareHumanArmProblem } from "../mirror-order/compareHumanArmProblem";
 
 /**
  * Whether an arms' problem is solved in the mirror image of its world: of a

@@ -7,20 +7,20 @@ export interface IMeasureRenderPassesResult {
 /**
  * Draw calls with every pass added.
  */
-drawCalls: number;
+  drawCalls: number;
 
 /**
  * Triangles with every pass added.
  */
-triangles: number;
+  triangles: number;
 
 /**
  * Shadow maps the frame renders, one per caster.
  */
-shadowMaps: number;
+  shadowMaps: number;
 
 /**
  * The surface feeds' targets, bytes and passes.
  */
-feeds: AutoMovieEngineRenderMeasureTypes.IFeedResult;
+  feeds: AutoMovieEngineRenderMeasureTypes.IFeedResult;
 }

@@ -1,11 +1,11 @@
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { prepareXpbdArticulationFactor } from "./prepareXpbdArticulationFactor";
 import type { IRespondXpbdArticulationPrepared } from "./IRespondXpbdArticulationPrepared";
 import type { IRespondXpbdArticulationTouched } from "./IRespondXpbdArticulationTouched";
 import type { RespondXpbdArticulationFactor } from "./RespondXpbdArticulationFactor";
 import { buildRespondXpbdArticulation } from "./buildRespondXpbdArticulation";
 import { prepareRespondXpbdArticulationRespond } from "./prepareRespondXpbdArticulationRespond";
+import { prepareXpbdArticulationFactor } from "./prepareXpbdArticulationFactor";
 
 /**
  * The articulated response of the trees a pass's contacts touch to positional
@@ -31,7 +31,9 @@ export function prepareRespondXpbdArticulation(): (
   contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
 ) => AutoMovieEngineXpbdWorld.IArticulationResponder {
   // An instant's impulse: no motor damps it.
-  const factor: RespondXpbdArticulationFactor = prepareXpbdArticulationFactor(0);
+  const factor: RespondXpbdArticulationFactor = prepareXpbdArticulationFactor(
+    0,
+  );
   return (kept, contacts) => {
     // Each tree a contact touches, prepared once for the pass, and the touched
     // tree of each body, by its handle.
@@ -43,7 +45,10 @@ export function prepareRespondXpbdArticulation(): (
           kept.rootsByHandle[body.handle];
         if (top === undefined || !body.dynamic) continue;
         if (owners[top.body.handle] !== undefined) continue;
-        const prepared: IRespondXpbdArticulationPrepared | null = buildRespondXpbdArticulation(top, factor);
+        const prepared: IRespondXpbdArticulationPrepared | null = buildRespondXpbdArticulation(
+          top,
+          factor,
+        );
         owners[top.body.handle] = touched.length;
         for (const { body: member } of prepared?.tree.states ?? [])
           owners[member.handle] = touched.length;

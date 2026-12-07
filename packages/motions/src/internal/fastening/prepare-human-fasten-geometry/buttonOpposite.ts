@@ -1,5 +1,14 @@
-import { AutoMovieEngineVector3, AutoMovieEngineFilmTolerance, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMoviePhysicalShape, IAutoMovieVector3, IAutoMoviePhysicalShapeSphere } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeSphere,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { fastenAffordance } from "./fastenAffordance";
 import { outward as prepareHumanFastenGeometryOutward } from "./outward";

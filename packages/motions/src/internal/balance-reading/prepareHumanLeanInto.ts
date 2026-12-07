@@ -1,20 +1,28 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionClock, IAutoMovieMotionHumanLeanInto, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanReach, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanLeanInto,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { HUMAN_BALANCE_RANGE } from "../balance-authoring/HUMAN_BALANCE_RANGE";
-import { HUMAN_REACH_LEAN_LIMIT } from "../reach-range/HUMAN_REACH_LEAN_LIMIT";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
-import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
-import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
+import { HUMAN_REACH_LEAN_LIMIT } from "../reach-range/HUMAN_REACH_LEAN_LIMIT";
 import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
 import type { ILeanIntoProps } from "./ILeanIntoProps";
+import type { IPitchReach } from "./IPitchReach";
 import type { IPreparedUpright } from "./IPreparedUpright";
+import { magnitude } from "./magnitude";
+import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
+import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
 import { prepareSameStanding } from "./prepareSameStanding";
 import { samePoint } from "./samePoint";
-import { magnitude } from "./magnitude";
-import type { IPitchReach } from "./IPitchReach";
 
 /*
  * The lean of a standing body into a hand's work that lies beyond its standing

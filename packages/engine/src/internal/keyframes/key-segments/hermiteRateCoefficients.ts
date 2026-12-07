@@ -1,8 +1,8 @@
 import {
-  type IMotionKeyFraction,
   addMotionKeyFractions,
   scaleMotionKeyFraction,
   subtractMotionKeyFractions,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 import type { IHermiteRate } from "./IHermiteRate";
 
@@ -13,8 +13,20 @@ export function hermiteRateCoefficients(
   m1: IMotionKeyFraction,
 ): IHermiteRate {
   return {
-    a: scaleMotionKeyFraction(subtractMotionKeyFractions(addMotionKeyFractions(m0, m1), scaleMotionKeyFraction(slope, 2n)), 3n),
-    b: subtractMotionKeyFractions(scaleMotionKeyFraction(slope, 6n), addMotionKeyFractions(scaleMotionKeyFraction(m0, 4n), scaleMotionKeyFraction(m1, 2n))),
+    a: scaleMotionKeyFraction(
+      subtractMotionKeyFractions(
+        addMotionKeyFractions(m0, m1),
+        scaleMotionKeyFraction(slope, 2n),
+      ),
+      3n,
+    ),
+    b: subtractMotionKeyFractions(
+      scaleMotionKeyFraction(slope, 6n),
+      addMotionKeyFractions(
+        scaleMotionKeyFraction(m0, 4n),
+        scaleMotionKeyFraction(m1, 2n),
+      ),
+    ),
     c: m0,
   };
 }

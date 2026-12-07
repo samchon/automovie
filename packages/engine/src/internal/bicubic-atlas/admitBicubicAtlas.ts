@@ -1,4 +1,8 @@
-import type { IAutoMovieAdmitBicubicAtlas, IAutoMovieBicubicAtlasGeometry } from "@automovie/interface";
+import type {
+  IAutoMovieAdmitBicubicAtlas,
+  IAutoMovieBicubicAtlasGeometry,
+} from "@automovie/interface";
+
 import { overflowsMillimetres } from "./overflowsMillimetres";
 
 export function admitBicubicAtlas(

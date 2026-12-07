@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartFitPrepare,
 } from "@automovie/interface";
+
 import { relateRecoveryChartControls } from "../chart-constraints/relateRecoveryChartControls";
 import { computeRecoveryCubicBasis } from "./computeRecoveryCubicBasis";
 

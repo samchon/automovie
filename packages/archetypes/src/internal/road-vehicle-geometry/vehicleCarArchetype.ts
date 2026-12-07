@@ -1,7 +1,6 @@
 import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 
 /**

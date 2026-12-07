@@ -1,4 +1,11 @@
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedInput, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
+
 import { prepareHumanLimbBeneathGoal } from "../action-preparation/prepareHumanLimbBeneathGoal";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import type { IHold } from "./prepare-human-limb-beneath/IHold";

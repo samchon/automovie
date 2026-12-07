@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { ISiteSample } from "./ISiteSample";
 
 /** A function set binding a named support site to its prop frame and travel. */

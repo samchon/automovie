@@ -1,11 +1,18 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
-import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
 import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
+import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
 import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import type { IJumpPushPhase } from "./IJumpPushPhase";
@@ -87,9 +94,7 @@ export function prepareJumpPushRocker(
   const left: boolean = takeoff === "left";
   const terminal: number = Math.min(start, -JUMP_PUSH_HEEL);
   const standing: ReturnType<typeof prepareJumpPushStanding> =
-    prepareJumpPushStanding(
-      prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE),
-    );
+    prepareJumpPushStanding(prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE));
   const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   const minimumJerk: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk

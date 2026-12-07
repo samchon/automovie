@@ -1,8 +1,16 @@
-import type { IAutoMovieBuildTextGeometry, IAutoMovieFontGlyph, IAutoMovieLayoutText, IAutoMoviePlanarRegion, IAutoMovieRegionTriangulation, IAutoMovieTessellation } from "@automovie/interface";
+import type {
+  IAutoMovieBuildTextGeometry,
+  IAutoMovieFontGlyph,
+  IAutoMovieLayoutText,
+  IAutoMoviePlanarRegion,
+  IAutoMovieRegionTriangulation,
+  IAutoMovieTessellation,
+} from "@automovie/interface";
+
+import { triangulateRegion } from "../planar-region/triangulateRegion";
+import { TOLERANCE } from "./TOLERANCE";
 import { layoutText } from "./layoutText";
 import { regionsOfGlyph } from "./regionsOfGlyph";
-import { TOLERANCE } from "./TOLERANCE";
-import { triangulateRegion } from "../planar-region/triangulateRegion";
 
 export function buildTextGeometry(
   props: IAutoMovieBuildTextGeometry.IProps,

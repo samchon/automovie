@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { add } from "./add";
-import { sub } from "./sub";
 import { scale } from "./scale";
+import { sub } from "./sub";
 
 /** Interpolate `a + (b - a) t` without clamping. */
 export function mix(

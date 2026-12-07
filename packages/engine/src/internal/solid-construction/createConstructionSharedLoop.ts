@@ -51,21 +51,14 @@ export function createConstructionSharedLoop(
       detail: `the count ${node.count} is not a multiple of 4 of at least 8`,
     };
   const curve: IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve> =
-    curveConstructionPortCurve(
-      loop,
-      node.count,
-      host.faces[face]!.period,
-    );
+    curveConstructionPortCurve(loop, node.count, host.faces[face]!.period);
   if (!curve.success)
     return { success: false, contract: "shared loop", detail: curve.reason };
 
   // The contact: the loop through the host, its foot on the part from the seed's part point when the seed states one.
   const start: [number, number] | undefined =
     seed.type === "point"
-      ? [
-          seed.part.station * CONSTRUCTION_VIEWS_SCALE,
-          seed.part.phase,
-        ]
+      ? [seed.part.station * CONSTRUCTION_VIEWS_SCALE, seed.part.phase]
       : undefined;
   const made: IAutoMovieSolidSharedCurve.IResult =
     AutoMovieEngineSolidSharedCurve.create({
@@ -91,12 +84,12 @@ export function createConstructionSharedLoop(
 
   // The widths, read on the contact: its clock is not the part's phase, so both rails offset square to it.
   const width: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"]> =
-    createConstructionWidths(
-      node.partWidth,
-      node.hostWidth,
-      false,
-      { curve: shared.curve, part, host, diff: node.kind === "diff" },
-    );
+    createConstructionWidths(node.partWidth, node.hostWidth, false, {
+      curve: shared.curve,
+      part,
+      host,
+      diff: node.kind === "diff",
+    });
   if (!width.success)
     return { success: false, contract: "width", detail: width.reason };
   const first: IAutoMovieSolidIntersection.IPoint = shared.curve.points[0]!;

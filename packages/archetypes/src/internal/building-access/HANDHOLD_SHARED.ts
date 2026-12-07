@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeHandhold } from "../../architecture/AutoMovieArchetypeHandhold";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HANDHOLD_CFR } from "./HANDHOLD_CFR";
 import { HANDHOLD_DULUTH } from "./HANDHOLD_DULUTH";
 

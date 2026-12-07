@@ -1,11 +1,15 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieMaterialWear, IAutoMovieMeasureFeatureEdges } from "@automovie/interface";
+import type {
+  IAutoMovieMaterialWear,
+  IAutoMovieMeasureFeatureEdges,
+} from "@automovie/interface";
 import * as THREE from "three";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
-import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
+
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import type { IApplyMaterialWearResult } from "./IApplyMaterialWearResult";
+import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import { WEAR_EDGE_TEXTURE_ROW } from "./WEAR_EDGE_TEXTURE_ROW";
 
 /** Measure feature edges, prepare worn geometry and install its shader patch. */
@@ -24,10 +28,7 @@ export function applyWearShading(
       { length: position.count },
       (_: unknown, k: number): number => k,
     );
-  const reach: number = Math.max(
-    wear.edge?.width ?? 0,
-    wear.grime?.width ?? 0,
-  );
+  const reach: number = Math.max(wear.edge?.width ?? 0, wear.grime?.width ?? 0);
   const measured: IAutoMovieMeasureFeatureEdges.IResult =
     AutoMovieEngineGeometry.measureFeatureEdges({
       positions: position.array,

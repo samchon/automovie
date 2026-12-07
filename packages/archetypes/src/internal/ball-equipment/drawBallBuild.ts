@@ -1,12 +1,12 @@
 import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
-
+import { BALL_BUILD_BANDS } from "./BALL_BUILD_BANDS";
+import { BALL_BUILD_UNITS } from "./BALL_BUILD_UNITS";
 import type { BallBuildDrawMaterial } from "./BallBuildDrawMaterial";
 import type { IBallBuildDrawResult } from "./IBallBuildDrawResult";
-import { BALL_BUILD_UNITS } from "./BALL_BUILD_UNITS";
-import { BALL_BUILD_BANDS } from "./BALL_BUILD_BANDS";
 
 /**
  * Draw the selected shape profile in the original ball seed namespace. A

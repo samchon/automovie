@@ -6,15 +6,15 @@ import {
 import fs from "node:fs";
 import path from "node:path";
 
-import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
 import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
-import { constructionStage } from "../../manuscript/constructionStage";
+import { hasStoryContract } from "../../contracts/hasStoryContract";
 import { createLineageReference } from "../../contracts/references/createLineageReference";
 import { createSharedReference } from "../../contracts/references/createSharedReference";
+import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
 import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
 import { PACKAGE_DOCS_ROOT } from "../../manuscript/PACKAGE_DOCS_ROOT";
+import { constructionStage } from "../../manuscript/constructionStage";
 import { createUnitFiles } from "../../manuscript/createUnitFiles";
-import { hasStoryContract } from "../../contracts/hasStoryContract";
 
 /**
  * Creates the claims that record the evidence-stage reviews in the graph.

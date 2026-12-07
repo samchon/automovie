@@ -1,6 +1,6 @@
-import { drawHumanRandom } from "./drawHumanRandom";
 import type { IHumanRandomDrawn } from "./IHumanRandomDrawn";
 import type { IHumanRandomSeedsState } from "./IHumanRandomSeedsState";
+import { drawHumanRandom } from "./drawHumanRandom";
 
 /**
  * The engine's next word below a limit.

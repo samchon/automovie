@@ -1,8 +1,8 @@
 import type { IAutoMovieViewAxis } from "@automovie/interface";
-import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
+
 import { humanMaterialPathCreate } from "../internal/kinematics/material-path/humanMaterialPathCreate";
 import { humanMaterialPathMap } from "../internal/kinematics/material-path/humanMaterialPathMap";
-
+import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
 
 /**
  * A person's path read in the reference's material stations: the section of material station `s` stands where the person's path

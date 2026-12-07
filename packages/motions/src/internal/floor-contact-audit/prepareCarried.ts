@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
+
 import { GROUND } from "./GROUND";
 import type { Local } from "./Local";
 import { prepareLocal } from "./prepareLocal";

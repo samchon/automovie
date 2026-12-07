@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
-
+import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
 import { drawScenicContainerConstruction } from "./drawScenicContainerConstruction";
 import { podScenicContainerConstruction } from "./podScenicContainerConstruction";
 

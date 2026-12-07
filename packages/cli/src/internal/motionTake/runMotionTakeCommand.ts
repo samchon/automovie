@@ -47,7 +47,9 @@ export async function runMotionTakeCommand(props: {
   if (mode !== "open") return JSON.stringify(take);
 
   const secondsAtAnchor: number = take.anchor.sourceSeconds;
-  const performance: AutoMovieCliMotionTake.IPerformance = replay.performanceAt(secondsAtAnchor);
+  const performance: AutoMovieCliMotionTake.IPerformance = replay.performanceAt(
+    secondsAtAnchor,
+  );
   return JSON.stringify({
     take,
     poses: Object.fromEntries(

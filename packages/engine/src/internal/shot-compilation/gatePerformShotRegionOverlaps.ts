@@ -6,8 +6,8 @@ import {
   type IAutoMovieEnginePerformShotGateContext,
 } from "@automovie/interface";
 
-import { actionRegion } from "../actor-targets/actionRegion";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { actionRegion } from "../actor-targets/actionRegion";
 import type { IAuthoredAction } from "./IAuthoredAction";
 import type { ICarriedContent } from "./ICarriedContent";
 import { carriedContent } from "./carriedContent";

@@ -1,8 +1,7 @@
 import { BOAT_MODELS } from "./BOAT_MODELS";
-
-import type { IBoatOarsBladeResult } from "./IBoatOarsBladeResult";
 import { BOAT_OARS_INBOARD } from "./BOAT_OARS_INBOARD";
 import { BOAT_OARS_RATIO } from "./BOAT_OARS_RATIO";
+import type { IBoatOarsBladeResult } from "./IBoatOarsBladeResult";
 
 /**
  * A rowboat's blades: those of the read oar (`BOAT_MODELS.oars`) whose length

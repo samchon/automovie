@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanGestureStroke } from "@automovie/interface";
 
-import type { GestureJointAngles } from "./GestureJointAngles";
 import { prepareOscillation } from "../gesture-signal/prepareOscillation";
-import { write } from "./write";
 import { ANGLES as GESTURE_JOINTS_ANGLES } from "./ANGLES";
+import type { GestureJointAngles } from "./GestureJointAngles";
+import { write } from "./write";
 
 /**
  * Evaluate a joint gesture at a share, writing its deltas into the record, or

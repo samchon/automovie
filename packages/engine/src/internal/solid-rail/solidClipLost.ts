@@ -21,10 +21,7 @@ export function solidClipLost(
   for (let k: number = 0; k < n; k++) {
     const a: [number, number] = old.chart[k]!;
     const raw: [number, number] = old.chart[(k + 1) % n]!;
-    const b: [number, number] = [
-      raw[0],
-      solidCycleShift(raw[1], a[1], period),
-    ];
+    const b: [number, number] = [raw[0], solidCycleShift(raw[1], a[1], period)];
     const middle: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const off: [number, number] = [
       -SOLID_CLIP_SIDE * (b[1] - a[1]),
@@ -33,12 +30,7 @@ export function solidClipLost(
     if (Math.hypot(off[0], off[1]) <= 0) continue;
     const plus: [number, number] = [middle[0] + off[0], middle[1] + off[1]];
     const minus: [number, number] = [middle[0] - off[0], middle[1] - off[1]];
-    const keepsPlus: boolean = solidCycleRead(
-      old,
-      plus[0],
-      plus[1],
-      period,
-    );
+    const keepsPlus: boolean = solidCycleRead(old, plus[0], plus[1], period);
     if (
       keepsPlus ===
       solidCycleRead(old, minus[0], minus[1], period)

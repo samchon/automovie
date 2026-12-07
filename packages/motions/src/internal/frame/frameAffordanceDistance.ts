@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+
 import { readHumanAffordanceSpan } from "../object-affordances/readHumanAffordanceSpan";
 
 /**

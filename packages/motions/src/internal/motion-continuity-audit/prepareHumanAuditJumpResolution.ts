@@ -13,8 +13,14 @@ export function prepareHumanAuditJumpResolution(
   subject: string,
   limit: number,
 ): (start: number, end: number) => IAutoMovieMotionHumanAuditMeasure {
-  const points: (t: number) => IHumanAuditJointPoints = prepareHumanAuditJointPoints(motion, subject);
-  const quarter: ReturnType<typeof prepareHumanAuditQuarter> = prepareHumanAuditQuarter(points, limit);
+  const points: (t: number) => IHumanAuditJointPoints = prepareHumanAuditJointPoints(
+    motion,
+    subject,
+  );
+  const quarter: ReturnType<typeof prepareHumanAuditQuarter> = prepareHumanAuditQuarter(
+    points,
+    limit,
+  );
   return (start: number, end: number): IAutoMovieMotionHumanAuditMeasure =>
     quarter(start, end, points(start), points(end), 0);
 }

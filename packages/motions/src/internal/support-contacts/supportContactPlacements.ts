@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
+import { limbOf } from "../locomotion/limbOf";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportContactStance } from "./ISupportContactStance";
-import { limbOf } from "../locomotion/limbOf";
 import { sameTarget } from "./sameTarget";
 
 /**

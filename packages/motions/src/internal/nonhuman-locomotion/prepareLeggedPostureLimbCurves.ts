@@ -9,6 +9,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { ILimbKey } from "./ILimbKey";
 import type { IPostureLimb } from "./IPostureLimb";
 import type { IPostureLimbReader } from "./IPostureLimbReader";
@@ -21,7 +22,9 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
   const { keys, links, parent, close, bend } = limb;
   const interpolation: IAutoMovieEngineMotionKeyChannelRotation["interpolation"] =
     keys.map(
-      ({ type }: ILimbKey): IAutoMovieEngineMotionKeyChannelRotation["interpolation"][number] => ({ type }),
+      ({ type }: ILimbKey): IAutoMovieEngineMotionKeyChannelRotation["interpolation"][number] => ({
+        type,
+      }),
     );
   const channels: [
     IAutoMovieEngineMotionKeyChannelVector,
@@ -35,7 +38,9 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
     },
     {
       type: "rotation",
-      values: keys.map(({ tip }: ILimbKey): IAutoMovieQuaternion => tip.rotation),
+      values: keys.map(
+        ({ tip }: ILimbKey): IAutoMovieQuaternion => tip.rotation,
+      ),
       interpolation,
     },
   ];

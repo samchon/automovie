@@ -1,5 +1,11 @@
 import { AutoMovieEngineViewSection } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadEarRidge, IAutoMovieViewAxis, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHeadEarRidge,
+  IAutoMovieViewAxis,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
 import { humanHeadEarRidgeAxisOf } from "../head-ear-ridge-axis/humanHeadEarRidgeAxisOf";
 
 /**

@@ -20,6 +20,7 @@ import {
 import {
   preparePhysicalSupportPoint,
 } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { subtract } from "../vectors/vector3";
 import type {
   IPhysicalContactSupportGoalsShape,
 } from "./IPhysicalContactSupportGoalsShape";
@@ -27,7 +28,6 @@ import type {
   IPhysicalContactSupportGoalsWitness,
 } from "./IPhysicalContactSupportGoalsWitness";
 import type { Poses } from "./Poses";
-import { subtract } from "../vectors/vector3";
 
 export function preparePhysicalContactSupportRows(
   input: Omit<IAutoMoviePhysicalContactSupportRows.IInput, "supports">,

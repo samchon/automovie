@@ -12,10 +12,7 @@ export function prepareHumanoidSurfaceSphereExit(
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): number => {
-    const oc: IAutoMovieVector3 = subtract(
-      origin,
-      centre,
-    );
+    const oc: IAutoMovieVector3 = subtract(origin, centre);
     const b: number = dot(oc, direction);
     const disc: number =
       b * b - (dot(oc, oc) - radius * radius);

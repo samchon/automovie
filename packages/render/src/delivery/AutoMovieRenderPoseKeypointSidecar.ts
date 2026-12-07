@@ -2,6 +2,7 @@ import type {
   IAutoMoviePlanPoseKeypointSidecarProps,
   IAutoMoviePoseKeypointSidecar,
 } from "@automovie/interface";
+
 import { planPoseKeypointSidecar } from "../internal/capture-evidence/planPoseKeypointSidecar";
 import { serializePoseKeypointSidecar } from "../internal/capture-evidence/serializePoseKeypointSidecar";
 

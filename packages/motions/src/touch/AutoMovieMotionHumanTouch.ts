@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanTouch,
 } from "@automovie/interface";
 
-import { prepareHumanTouch } from "../internal/touch-contact/prepareHumanTouch";
 import { prepareHumanKiss } from "../internal/kiss/prepareHumanKiss";
 import { prepareHumanHighFive } from "../internal/partner-contact/prepareHumanHighFive";
+import { prepareHumanTouch } from "../internal/touch-contact/prepareHumanTouch";
 
 /**
  * Touch action templates between partners. Each prepares its motion once as

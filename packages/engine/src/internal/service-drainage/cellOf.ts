@@ -2,6 +2,7 @@ import type {
   IAutoMovieFluidDomain,
   IAutoMovieServiceNode,
 } from "@automovie/interface";
+
 import type { ICellOfResult } from "./ICellOfResult";
 
 /**

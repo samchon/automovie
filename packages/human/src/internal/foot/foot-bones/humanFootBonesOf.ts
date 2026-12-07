@@ -1,11 +1,18 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootBones, IAutoMovieHumanFootFrame, IAutoMovieHumanFootHeads, IAutoMovieHumanFootToeLines } from "@automovie/interface";
-import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootBones,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootHeads,
+  IAutoMovieHumanFootToeLines,
+} from "@automovie/interface";
+
+import { humanFootToeJointsOf } from "../../digit/foot-toe-joints/humanFootToeJointsOf";
+import { humanFootToeLinesOf } from "../../digit/foot-toe-lines/humanFootToeLinesOf";
+import { humanFootHeadsOf } from "../../head/foot-heads/humanFootHeadsOf";
 import { humanFootColumnCentre } from "../foot-column/humanFootColumnCentre";
 import { humanFootFrameOf } from "../foot-frame/humanFootFrameOf";
 import { humanFootGeometrySided } from "../foot-geometry/humanFootGeometrySided";
-import { humanFootHeadsOf } from "../../head/foot-heads/humanFootHeadsOf";
-import { humanFootToeJointsOf } from "../../digit/foot-toe-joints/humanFootToeJointsOf";
-import { humanFootToeLinesOf } from "../../digit/foot-toe-lines/humanFootToeLinesOf";
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /**
  * A foot's centres.

@@ -1,4 +1,9 @@
-import { IAutoMovieProductionFrameRate, IAutoMovieProductionSoundCue, IAutoMovieProductionSoundPlan } from "@automovie/interface";
+import {
+  IAutoMovieProductionFrameRate,
+  IAutoMovieProductionSoundCue,
+  IAutoMovieProductionSoundPlan,
+} from "@automovie/interface";
+
 import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
 import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 import type { ICueSampleRangesIntervalResult } from "./ICueSampleRangesIntervalResult";

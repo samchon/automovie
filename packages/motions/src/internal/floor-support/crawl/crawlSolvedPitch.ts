@@ -1,8 +1,8 @@
-import type { IPreparedCrawlPitch } from "./IPreparedCrawlPitch";
-import { crawlPitch } from "./crawlPitch";
 import {
   prepareHumanFramePoint,
 } from "../../reference-frames/prepareHumanFramePoint";
+import type { IPreparedCrawlPitch } from "./IPreparedCrawlPitch";
+import { crawlPitch } from "./crawlPitch";
 
 /**
  * The trunk's pitch that puts the posed shoulders an arm at `ARM` of its length

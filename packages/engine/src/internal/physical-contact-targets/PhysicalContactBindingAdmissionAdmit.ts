@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalContactBinding, IAutoMoviePhysicalPointBound } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalContactBinding,
+  IAutoMoviePhysicalPointBound,
+} from "@automovie/interface";
 
 export type PhysicalContactBindingAdmissionAdmit = (
   bindings: IAutoMoviePhysicalContactBinding[] | undefined,

@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { dotXpbdSupportRows } from "../internal/xpbd-support/dotXpbdSupportRows";
 import { prepareCollectXpbdSupportRows } from "../internal/xpbd-support/prepareCollectXpbdSupportRows";
 import { prepareXpbdSupportLevel } from "../internal/xpbd-support/prepareXpbdSupportLevel";
-import { dotXpbdSupportRows } from "../internal/xpbd-support/dotXpbdSupportRows";
 import { readXpbdSupportImpulse } from "../internal/xpbd-support/readXpbdSupportImpulse";
 import { readXpbdSupportTwistCapacity } from "../internal/xpbd-support/readXpbdSupportTwistCapacity";
 import { readXpbdSupportVelocity } from "../internal/xpbd-support/readXpbdSupportVelocity";

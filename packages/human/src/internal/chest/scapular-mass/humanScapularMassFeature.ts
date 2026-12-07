@@ -1,13 +1,17 @@
-import type { IAutoMovieHumanScapularMass, IAutoMovieHumanTrunkFeature, IAutoMovieHumanTrunkFeatureFrame } from "@automovie/interface";
+import type {
+  IAutoMovieHumanScapularMass,
+  IAutoMovieHumanTrunkFeature,
+  IAutoMovieHumanTrunkFeatureFrame,
+} from "@automovie/interface";
+
 import { humanTrunkFeatureFrameCreate } from "../../trunk/trunk-feature-frame/humanTrunkFeatureFrameCreate";
+import { humanTrunkFeatureProfileBump } from "../../trunk/trunk-feature-profile/humanTrunkFeatureProfileBump";
+import { humanTrunkFeatureProfileRho } from "../../trunk/trunk-feature-profile/humanTrunkFeatureProfileRho";
 import { HUMAN_SCAPULAR_MASS_LOWER } from "./HUMAN_SCAPULAR_MASS_LOWER";
 import { HUMAN_SCAPULAR_MASS_MEDIAL } from "./HUMAN_SCAPULAR_MASS_MEDIAL";
 import { HUMAN_SCAPULAR_MASS_OUTER } from "./HUMAN_SCAPULAR_MASS_OUTER";
 import { HUMAN_SCAPULAR_MASS_PROJECTION } from "./HUMAN_SCAPULAR_MASS_PROJECTION";
 import { HUMAN_SCAPULAR_MASS_UPPER } from "./HUMAN_SCAPULAR_MASS_UPPER";
-import { humanTrunkFeatureProfileBump } from "../../trunk/trunk-feature-profile/humanTrunkFeatureProfileBump";
-import { humanTrunkFeatureProfileRho } from "../../trunk/trunk-feature-profile/humanTrunkFeatureProfileRho";
-
 
 /**
  * The left mass as a feature.
@@ -29,7 +33,10 @@ export function humanScapularMassFeature(
   const lower: number = HUMAN_SCAPULAR_MASS_LOWER * input.span;
   const upper: number = Math.max(
     1,
-    Math.min(HUMAN_SCAPULAR_MASS_UPPER * input.span, input.ceiling - input.centre[1]),
+    Math.min(
+      HUMAN_SCAPULAR_MASS_UPPER * input.span,
+      input.ceiling - input.centre[1],
+    ),
   );
 
   return {

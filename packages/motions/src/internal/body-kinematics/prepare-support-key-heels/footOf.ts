@@ -1,16 +1,17 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineBoneIndex,
-} from "@automovie/engine";
-import type { IFoot } from "./IFoot";
+
 import {
   prepareHumanFootSockets,
 } from "../../foot-support/prepareHumanFootSockets";
+import type { IFoot } from "./IFoot";
 
 /**
  * One foot's fixed sole, none where the rig has no heel socket.

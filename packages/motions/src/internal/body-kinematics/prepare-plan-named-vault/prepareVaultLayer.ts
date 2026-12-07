@@ -1,23 +1,32 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  AutoMovieHumanSide,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanActionPlan,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieMotionHumanHand,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieHumanLimbGoal,
-} from "@automovie/interface";
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
+import {
+  prepareOffset as humanHandPrepareOffset,
+} from "../../hand-placement/human-hand/prepareOffset";
+import {
+  prepareReach as humanHandPrepareReach,
+} from "../../hand-placement/human-hand/prepareReach";
 import type {
   IHumanFramePrepared,
 } from "../../stair-contact/IHumanFramePrepared";
@@ -25,30 +34,22 @@ import type {
   IExtent as ICrossingSurfaceExtent,
 } from "../../terrain/crossing-surface/IExtent";
 import {
-  prepareOffset as humanHandPrepareOffset,
-} from "../../hand-placement/human-hand/prepareOffset";
-import { prepareBlendJoints } from "./prepareBlendJoints";
-import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
-import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
-import { preparePoseBones } from "../preparePoseBones";
-import {
-  prepareReach as humanHandPrepareReach,
-} from "../../hand-placement/human-hand/prepareReach";
-import {
   ARC as PLAN_NAMED_VAULT_DATA_ARC,
 } from "../../terrain/plan-named-vault-data/ARC";
-import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
-import type { IPrepareVaultLayerSpan } from "./IPrepareVaultLayerSpan";
-import { prepareVaultArmFrames } from "../../terrain/prepareVaultArmFrames";
 import {
   EASE as PLAN_NAMED_VAULT_DATA_EASE,
 } from "../../terrain/plan-named-vault-data/EASE";
-import type {
-  IFrame as IPrepareVaultArmFramesFrame,
-} from "../../terrain/prepare-vault-arm-frames/IFrame";
 import {
   PALM_PEEL as PLAN_NAMED_VAULT_DATA_PALM_PEEL,
 } from "../../terrain/plan-named-vault-data/PALM_PEEL";
+import type {
+  IFrame as IPrepareVaultArmFramesFrame,
+} from "../../terrain/prepare-vault-arm-frames/IFrame";
+import { prepareVaultArmFrames } from "../../terrain/prepareVaultArmFrames";
+import { preparePoseBones } from "../preparePoseBones";
+import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
+import type { IPrepareVaultLayerSpan } from "./IPrepareVaultLayerSpan";
+import { prepareBlendJoints } from "./prepareBlendJoints";
 
 /**
  * The posture layer over the support plan: the bearing palm eased onto its

@@ -5,14 +5,6 @@ import { readMp4Field } from "./readMp4Field";
 import { readMp4OnlyChild } from "./readMp4OnlyChild";
 
 /**
- * A video track's sample count, constant duration and timestamp bounds.
- */
-type ISampleTiming = Omit<
-  IAutoMovieProductionVideoProbe["samples"],
-  "timescale"
->;
-
-/**
  * Read the decode times from `stts` and the composition offsets from `ctts`.
  */
 export function readMp4SampleTiming(movie: Buffer, table: IMp4Box): ISampleTiming {
@@ -78,6 +70,14 @@ export function readMp4SampleTiming(movie: Buffer, table: IMp4Box): ISampleTimin
     lastCts,
   };
 }
+
+/**
+ * A video track's sample count, constant duration and timestamp bounds.
+ */
+type ISampleTiming = Omit<
+  IAutoMovieProductionVideoProbe["samples"],
+  "timescale"
+>;
 
 /**
  * Every sample's decode time, from the `stts` runs.

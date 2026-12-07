@@ -1,9 +1,15 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegBones, IAutoMovieHumanLegWalk, IAutoMovieHumanWalkPart, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegBones,
+  IAutoMovieHumanLegWalk,
+  IAutoMovieHumanWalkPart,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { humanWalkPartSource } from "../../construction/walk-part/humanWalkPartSource";
+import { continueHumanBoneAxis } from "../../kinematics/bone-axis/continueHumanBoneAxis";
 import { HUMAN_LEG_WALK_ORDER } from "./HUMAN_LEG_WALK_ORDER";
 import { HUMAN_LEG_WALK_SITES } from "./HUMAN_LEG_WALK_SITES";
-import { humanWalkPartSource } from "../../construction/walk-part/humanWalkPartSource";
-
-import { continueHumanBoneAxis } from "../../kinematics/bone-axis/continueHumanBoneAxis";
 
 /**
  * Declare the base leg and its authoritative bone-to-station mapping. define
@@ -32,7 +38,11 @@ export function humanLegWalkSource(
   function reach(l: IAutoMovieHumanLegWalk.ISiteLaw): number {
     return Math.max(...l.edges.map(Math.abs));
   }
-  const top: Vec3 = continueHumanBoneAxis(bones.knee, bones.hip, reach(laws[0]!));
+  const top: Vec3 = continueHumanBoneAxis(
+    bones.knee,
+    bones.hip,
+    reach(laws[0]!),
+  );
   const bottom: Vec3 = continueHumanBoneAxis(
     bones.knee,
     bones.ankle,
@@ -99,7 +109,9 @@ export function humanLegWalkSource(
       fullness: { type: "girth", girth: site.law.girth },
     }),
   );
-  const knee: IAutoMovieHumanLegWalk.ISiteLaw = laws[HUMAN_LEG_WALK_SITES.indexOf("knee")]!;
+  const knee: IAutoMovieHumanLegWalk.ISiteLaw = laws[HUMAN_LEG_WALK_SITES.indexOf(
+    "knee",
+  )]!;
   return humanWalkPartSource({
     name,
     centres: [top, bones.hip, bones.knee, bones.ankle, bottom],

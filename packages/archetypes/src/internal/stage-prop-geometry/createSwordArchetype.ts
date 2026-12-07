@@ -1,5 +1,6 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -97,9 +98,7 @@ export function createSwordArchetype(
   ];
 
   // The hilt's share of the mass is the one that balances the blade at the cited point above the guard.
-  const total: number = weights.reduce(
-    (a: number, b: number): number => a + b,
-  );
+  const total: number = weights.reduce((a: number, b: number): number => a + b);
   const blade: number =
     centres.reduce(
       (sum: number, c: IAutoMovieVector3, k: number): number =>

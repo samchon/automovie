@@ -6,18 +6,18 @@ import type {
 
 import { channelKey } from "../scene-graph/resolve/channelKey";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import { compileCutBoundaryDemand } from "./compileCutBoundaryDemand";
 import type { CutBoundary } from "./CutBoundary";
+import type { CutBoundaryReader } from "./CutBoundaryReader";
 import type { CutPropCheck } from "./CutPropCheck";
 import type { ICutBoundaryDemand } from "./ICutBoundaryDemand";
-import type { ICutPropCompareCheck } from "./ICutPropCompareCheck";
-import type { CutBoundaryReader } from "./CutBoundaryReader";
 import type { ICutBoundaryPlan } from "./ICutBoundaryPlan";
 import type { ICutBoundaryRead } from "./ICutBoundaryRead";
+import type { ICutPropCompareCheck } from "./ICutPropCompareCheck";
+import type { PropContinuityRequirement } from "./PropContinuityRequirement";
+import { compileCutBoundaryDemand } from "./compileCutBoundaryDemand";
 import { planCutBoundaryReads } from "./planCutBoundaryReads";
 import { prepareCutBoundary } from "./prepareCutBoundary";
 import { propChannelDistance } from "./propChannelDistance";
-import type { PropContinuityRequirement } from "./PropContinuityRequirement";
 import { readCutBoundary } from "./readCutBoundary";
 
 /**
@@ -59,7 +59,9 @@ export function checkCutPropContinuity(
       check.type === "compare",
   );
   const plan: ICutBoundaryPlan = planCutBoundaryReads(
-    compares.map((check: ICutPropCompareCheck): ICutBoundaryDemand => check.demand),
+    compares.map(
+      (check: ICutPropCompareCheck): ICutBoundaryDemand => check.demand,
+    ),
   );
   const readers: CutBoundaryReader[] = plan.sources.map(prepareCutBoundary);
   const boundaries: CutBoundary[] = plan.reads.map(

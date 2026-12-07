@@ -1,5 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IKey } from "./IKey";
 import { prepareAligned } from "./prepareAligned";
@@ -17,10 +24,7 @@ export function prepareBetween(
   const from: IAutoMovieVector3 = pivotOf(a.frame);
   const to: IAutoMovieVector3 = pivotOf(b.frame);
   const turn: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(
-      a.frame.rotation,
-      b.frame.rotation,
-    );
+    AutoMovieEngineQuaternion.prepareSlerp(a.frame.rotation, b.frame.rotation);
   const slide: (u: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(from, to);
   return (u: number): IAutoMovieRigidTransform => aligned(turn(u), slide(u));

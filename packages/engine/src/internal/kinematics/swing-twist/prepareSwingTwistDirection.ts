@@ -1,4 +1,7 @@
-import type { IAutoMovieSwingTwistBasis, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSwingTwistBasis,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import type { IOnRay } from "./IOnRay";

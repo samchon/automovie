@@ -143,9 +143,7 @@ export function openSolidMesh(
     const end: "bottom" | "top" | null =
       period === undefined
         ? null
-        : points.every(
-          (point: [number, number]): boolean => point[0] === first,
-        )
+        : points.every((point: [number, number]): boolean => point[0] === first)
           ? "bottom"
           : points.every(
             (point: [number, number]): boolean => point[0] === last,

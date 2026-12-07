@@ -1,16 +1,17 @@
 import type {
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionMeetingKind,
-  IAutoMovieMotionMeetingTiming,
   IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionMeetingTiming,
 } from "@automovie/interface";
-import type { ICast } from "./ICast";
-import { digest } from "./digest";
-import type { CastRole } from "./CastRole";
+
 import {
   humanCarriedCouplingCoupleCouple,
 } from "../coupling/humanCarriedCouplingCoupleCouple";
+import type { CastRole } from "./CastRole";
+import type { ICast } from "./ICast";
 import { ROLES } from "./ROLES";
+import { digest } from "./digest";
 import { keyed } from "./keyed";
 
 /**

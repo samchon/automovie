@@ -1,5 +1,5 @@
-import { accessorElementByteLength } from "./accessorElementByteLength";
 import { object } from "../properties/object";
+import { accessorElementByteLength } from "./accessorElementByteLength";
 
 /**
  * Admits one glTF accessor's dense byte range.

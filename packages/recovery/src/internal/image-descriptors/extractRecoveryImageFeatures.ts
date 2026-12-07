@@ -2,6 +2,7 @@ import type {
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryImageFeaturesExtraction,
 } from "@automovie/interface";
+
 import { filterRecoveryImageGaussian } from "./filterRecoveryImageGaussian";
 
 /** Detect multiscale Harris features in one admitted resident RGB8 chart. */
@@ -78,24 +79,9 @@ export function extractRecoveryImageFeatures(
       yy[at] = dy[at]! * dy[at]!;
       xy[at] = dx[at]! * dy[at]!;
     }
-    const a: Float64Array = filterRecoveryImageGaussian(
-      xx,
-      width,
-      height,
-      1.5,
-    );
-    const b: Float64Array = filterRecoveryImageGaussian(
-      yy,
-      width,
-      height,
-      1.5,
-    );
-    const c: Float64Array = filterRecoveryImageGaussian(
-      xy,
-      width,
-      height,
-      1.5,
-    );
+    const a: Float64Array = filterRecoveryImageGaussian(xx, width, height, 1.5);
+    const b: Float64Array = filterRecoveryImageGaussian(yy, width, height, 1.5);
+    const c: Float64Array = filterRecoveryImageGaussian(xy, width, height, 1.5);
     const response: Float64Array = new Float64Array(gray.length);
     for (let at: number = 0; at < gray.length; at++) {
       const trace: number = a[at]! + b[at]!;

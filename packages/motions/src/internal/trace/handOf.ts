@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanEffectorHand } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorHand,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**

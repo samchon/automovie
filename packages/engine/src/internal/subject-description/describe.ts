@@ -1,4 +1,9 @@
-import { IAutoMovieSubjectArtifact, IAutoMovieSubjectDescription, type IAutoMovieDescribeSubject } from "@automovie/interface";
+import {
+  IAutoMovieSubjectArtifact,
+  IAutoMovieSubjectDescription,
+  type IAutoMovieDescribeSubject,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSubjectDescriber } from "../../subject/AutoMovieEngineSubjectDescriber";
 
 export function describe(

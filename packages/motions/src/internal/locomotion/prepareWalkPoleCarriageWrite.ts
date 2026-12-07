@@ -1,9 +1,14 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
 import { walkPoleFrameWrite } from "../pole-vault/walkPoleFrameWrite";
 import type { IPrepareWalkPoleCarriageWriteCarried as ICarried } from "./IPrepareWalkPoleCarriageWriteCarried";
+import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
 import { prepareWalkPoleCarriageWriteCarried as prepareCarried } from "./prepareWalkPoleCarriageWriteCarried";
 
 /**

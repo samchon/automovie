@@ -1,7 +1,11 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { add as addVector3 } from "../vectors/vector3/add";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { add as addVector3 } from "../vectors/vector3/add";
 
 /**
  * Where a body-frame offset was at the start of the step.
@@ -30,8 +34,5 @@ export function previousSolveXpbdContactPositions(
       y: body.previousCenter.y + ry,
       z: body.previousCenter.z + rz,
     };
-  return addVector3(
-    body.previousCenter,
-    rotateVectorQuaternion(q, offset),
-  );
+  return addVector3(body.previousCenter, rotateVectorQuaternion(q, offset));
 }

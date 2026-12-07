@@ -1,7 +1,7 @@
-import { pinnedElasticaChord } from "./pinnedElasticaChord";
+import { bracketedRoot } from "../../numeric-search/bracketedSearch/bracketedRoot";
 import { PINNED_ELASTICA_HIGHEST } from "./PINNED_ELASTICA_HIGHEST";
 import { PINNED_ELASTICA_TOLERANCE } from "./PINNED_ELASTICA_TOLERANCE";
-import { bracketedRoot } from "../../numeric-search/bracketedSearch/bracketedRoot";
+import { pinnedElasticaChord } from "./pinnedElasticaChord";
 
 /**
  * Prepare the parameter of the shape whose chord is a share of its arc, by a

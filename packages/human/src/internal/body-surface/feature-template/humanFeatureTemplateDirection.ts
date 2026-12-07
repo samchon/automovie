@@ -1,8 +1,8 @@
-import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
 
+import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
+import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
 
 /**
  * The unit direction a template's height stands along at a point: the footprint's normal `along x across`, or for a template

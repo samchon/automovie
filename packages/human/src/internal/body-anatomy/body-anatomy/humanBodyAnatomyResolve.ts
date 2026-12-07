@@ -1,5 +1,32 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { AutoMovieHumanSex, IAutoMovieAffineCoefficients, IAutoMovieHumanBodyAnatomy, IAutoMovieHumanBodyAnthropometry, IAutoMovieHumanBodyBox, IAutoMovieHumanBodyMeasures, IAutoMovieHumanFootFrame, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieAffineCoefficients,
+  IAutoMovieHumanBodyAnatomy,
+  IAutoMovieHumanBodyAnthropometry,
+  IAutoMovieHumanBodyBox,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
+
+import { humanFootConstructionExpected } from "../../foot/foot-construction/humanFootConstructionExpected";
+import { HUMAN_BODY_PATHS_BALL_OF_FOOT_ON_FOOT_BREADTH } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_BALL_OF_FOOT_ON_FOOT_BREADTH";
+import { HUMAN_BODY_PATHS_CROTCH_ON_HIP } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_CROTCH_ON_HIP";
+import { HUMAN_BODY_PATHS_HEEL_ANKLE_ON_FOOT_LENGTH } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_HEEL_ANKLE_ON_FOOT_LENGTH";
+import { HUMAN_BODY_PATHS_INSTEP_ON_FOOT_LENGTH } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_INSTEP_ON_FOOT_LENGTH";
+import { HUMAN_BODY_PATHS_POSTERIOR_CROTCH_SHARE } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_POSTERIOR_CROTCH_SHARE";
+import { humanBodyPathsLowerThigh } from "../../kinematics/body-paths/humanBodyPathsLowerThigh";
+import { HUMAN_BODY_BOX_FIELDS } from "../body-box/HUMAN_BODY_BOX_FIELDS";
+import { humanBodyBoxPlace } from "../body-box/humanBodyBoxPlace";
+import { HUMAN_BODY_BREADTHS_BICRISTAL_ON_HIP_BREADTH } from "../body-breadths/HUMAN_BODY_BREADTHS_BICRISTAL_ON_HIP_BREADTH";
+import { HUMAN_BODY_BREADTHS_BIDELTOID_ON_CHEST } from "../body-breadths/HUMAN_BODY_BREADTHS_BIDELTOID_ON_CHEST";
+import { HUMAN_BODY_BREADTHS_BUTTOCK_DEPTH_ON_HIP } from "../body-breadths/HUMAN_BODY_BREADTHS_BUTTOCK_DEPTH_ON_HIP";
+import { HUMAN_BODY_BREADTHS_CHEST_DEPTH_ON_CHEST } from "../body-breadths/HUMAN_BODY_BREADTHS_CHEST_DEPTH_ON_CHEST";
+import { HUMAN_BODY_BREADTHS_HIP_BREADTH_ON_HIP } from "../body-breadths/HUMAN_BODY_BREADTHS_HIP_BREADTH_ON_HIP";
+import { HUMAN_BODY_BREADTHS_WAIST_BREADTH_ON_WAIST } from "../body-breadths/HUMAN_BODY_BREADTHS_WAIST_BREADTH_ON_WAIST";
+import { HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST } from "../body-breadths/HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST";
+import { humanBodyFatNavy } from "../body-fat/humanBodyFatNavy";
 import { HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE } from "./HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE";
 import { HUMAN_BODY_ANATOMY_ACROSS_BACK_OVER_BIACROMIAL } from "./HUMAN_BODY_ANATOMY_ACROSS_BACK_OVER_BIACROMIAL";
 import { HUMAN_BODY_ANATOMY_ANKLE_ON_CALF } from "./HUMAN_BODY_ANATOMY_ANKLE_ON_CALF";
@@ -25,25 +52,7 @@ import { HUMAN_BODY_ANATOMY_THUMB_ON_HAND_BREADTH } from "./HUMAN_BODY_ANATOMY_T
 import { HUMAN_BODY_ANATOMY_TROCHANTERION_HEIGHT_ON_STATURE } from "./HUMAN_BODY_ANATOMY_TROCHANTERION_HEIGHT_ON_STATURE";
 import { HUMAN_BODY_ANATOMY_WAIST_HEIGHT_SHARE } from "./HUMAN_BODY_ANATOMY_WAIST_HEIGHT_SHARE";
 import { HUMAN_BODY_ANATOMY_WRIST_BREADTH_ON_WRIST } from "./HUMAN_BODY_ANATOMY_WRIST_BREADTH_ON_WRIST";
-import { HUMAN_BODY_BOX_FIELDS } from "../body-box/HUMAN_BODY_BOX_FIELDS";
-import { HUMAN_BODY_BREADTHS_BICRISTAL_ON_HIP_BREADTH } from "../body-breadths/HUMAN_BODY_BREADTHS_BICRISTAL_ON_HIP_BREADTH";
-import { HUMAN_BODY_BREADTHS_BIDELTOID_ON_CHEST } from "../body-breadths/HUMAN_BODY_BREADTHS_BIDELTOID_ON_CHEST";
-import { HUMAN_BODY_BREADTHS_BUTTOCK_DEPTH_ON_HIP } from "../body-breadths/HUMAN_BODY_BREADTHS_BUTTOCK_DEPTH_ON_HIP";
-import { HUMAN_BODY_BREADTHS_CHEST_DEPTH_ON_CHEST } from "../body-breadths/HUMAN_BODY_BREADTHS_CHEST_DEPTH_ON_CHEST";
-import { HUMAN_BODY_BREADTHS_HIP_BREADTH_ON_HIP } from "../body-breadths/HUMAN_BODY_BREADTHS_HIP_BREADTH_ON_HIP";
-import { HUMAN_BODY_BREADTHS_WAIST_BREADTH_ON_WAIST } from "../body-breadths/HUMAN_BODY_BREADTHS_WAIST_BREADTH_ON_WAIST";
-import { HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST } from "../body-breadths/HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST";
-import { HUMAN_BODY_PATHS_BALL_OF_FOOT_ON_FOOT_BREADTH } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_BALL_OF_FOOT_ON_FOOT_BREADTH";
-import { HUMAN_BODY_PATHS_CROTCH_ON_HIP } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_CROTCH_ON_HIP";
-import { HUMAN_BODY_PATHS_HEEL_ANKLE_ON_FOOT_LENGTH } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_HEEL_ANKLE_ON_FOOT_LENGTH";
-import { HUMAN_BODY_PATHS_INSTEP_ON_FOOT_LENGTH } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_INSTEP_ON_FOOT_LENGTH";
-import { HUMAN_BODY_PATHS_POSTERIOR_CROTCH_SHARE } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_POSTERIOR_CROTCH_SHARE";
 import { humanBodyAnatomySexOf } from "./humanBodyAnatomySexOf";
-import { humanBodyBoxPlace } from "../body-box/humanBodyBoxPlace";
-import { humanBodyFatNavy } from "../body-fat/humanBodyFatNavy";
-import { humanBodyPathsLowerThigh } from "../../kinematics/body-paths/humanBodyPathsLowerThigh";
-import { humanFootConstructionExpected } from "../../foot/foot-construction/humanFootConstructionExpected";
-
 
 /**
  * Every body measure of a person under its published name, supplied or
@@ -184,7 +193,10 @@ export function humanBodyAnatomyResolve(
   >["hands"] = params.extremities?.hands;
   const handBreadth: number =
     hands === undefined
-      ? line(HUMAN_BODY_ANATOMY_HAND_BREADTH_ON_HAND_CIRCUMFERENCE, t.handCircumference)
+      ? line(
+          HUMAN_BODY_ANATOMY_HAND_BREADTH_ON_HAND_CIRCUMFERENCE,
+          t.handCircumference,
+        )
       : (hands.left.handBreadth + hands.right.handBreadth) / 2;
   const crotchLength: number =
     given.crotchLength ??

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanGesture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
 
 import type { IBound } from "./IBound";
 

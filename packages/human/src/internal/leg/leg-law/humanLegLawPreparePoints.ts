@@ -1,9 +1,16 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLegAxis, IAutoMovieHumanLegLaw } from "@automovie/interface";
-import { HUMAN_LEG_LAW_ANKLE_REACH } from "./HUMAN_LEG_LAW_ANKLE_REACH";
-import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
-import { humanLegLawPrepareBare } from "./humanLegLawPrepareBare";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLegAxis,
+  IAutoMovieHumanLegLaw,
+} from "@automovie/interface";
 
+import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
+import { HUMAN_LEG_LAW_ANKLE_REACH } from "./HUMAN_LEG_LAW_ANKLE_REACH";
+import { humanLegLawPrepareBare } from "./humanLegLawPrepareBare";
 
 /**
  * World points of the law's section at station s, canonical: in the bone's

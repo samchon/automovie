@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMoviePhysicalShapeCapsule, IAutoMoviePhysicalShapeSphere } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMoviePhysicalShapeCapsule,
+  IAutoMoviePhysicalShapeSphere,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-
 import { bindRoundShapes } from "./bindRoundShapes";
 import { prepareRoundShape } from "./prepareRoundShape";
 

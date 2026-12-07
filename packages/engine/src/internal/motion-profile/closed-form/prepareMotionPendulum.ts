@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionProfile, IAutoMovieMotionProfilePendulum } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionProfilePendulum,
+} from "@automovie/interface";
 
-import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
+import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 import { motionPendulumFrequency } from "./motionPendulumFrequency";
 
 /**

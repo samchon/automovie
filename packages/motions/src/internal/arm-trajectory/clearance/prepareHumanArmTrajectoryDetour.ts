@@ -1,23 +1,30 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareHumanArmShapeNormal } from "../../arm-shape/HumanArmShapes";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmShapeNormal } from "../../arm-shape/HumanArmShapes";
-import type { IHumanArmClearRow } from "./IHumanArmClearRow";
-import type {
-  IHumanArmTrajectoryJacobiansJacobian,
-} from "../solver/IHumanArmTrajectoryJacobiansJacobian";
-import { prepareHumanArmCarriedJacobian } from "../solver/prepareHumanArmCarriedJacobian";
-import { prepareHumanArmSweepEnds } from "../kinematics/prepareHumanArmSweepEnds";
-import { prepareHumanArmWaypointJacobian } from "../solver/prepareHumanArmWaypointJacobian";
-import type { IHumanArmTrajectoryDetour } from "./IHumanArmTrajectoryDetour";
-import { prepareHumanArmDetourWeight } from "./prepareHumanArmDetourWeight";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
 import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
+import { prepareHumanArmSweepEnds } from "../kinematics/prepareHumanArmSweepEnds";
+import type {
+  IHumanArmTrajectoryJacobiansJacobian,
+} from "../solver/IHumanArmTrajectoryJacobiansJacobian";
+import { prepareHumanArmCarriedJacobian } from "../solver/prepareHumanArmCarriedJacobian";
+import { prepareHumanArmWaypointJacobian } from "../solver/prepareHumanArmWaypointJacobian";
+import type { IHumanArmClearRow } from "./IHumanArmClearRow";
+import type { IHumanArmTrajectoryDetour } from "./IHumanArmTrajectoryDetour";
+import { prepareHumanArmDetourWeight } from "./prepareHumanArmDetourWeight";
 
 /*
  * The detour that lays a transport of an arms' trajectory clear of the body
@@ -72,10 +79,17 @@ export function prepareHumanArmTrajectoryDetour(
     ratios: readonly number[],
     region: number,
   ): IHumanArmTrajectoryDetour[] =>
-    arms.flatMap((detour: ReturnType<typeof prepareOfArm>): IHumanArmTrajectoryDetour[] => {
-      const found: IHumanArmTrajectoryDetour | undefined = detour(x, at, ratios, region);
-      return found === undefined ? [] : [found];
-    });
+    arms.flatMap(
+      (detour: ReturnType<typeof prepareOfArm>): IHumanArmTrajectoryDetour[] => {
+        const found: IHumanArmTrajectoryDetour | undefined = detour(
+          x,
+          at,
+          ratios,
+          region,
+        );
+        return found === undefined ? [] : [found];
+      },
+    );
 }
 
 /**
@@ -169,7 +183,9 @@ function prepareOfArm(
           sweep,
         );
       const endpoints: readonly [number, number] = [sweep.from, sweep.other];
-      const weight: (ratio: number) => number = prepareHumanArmDetourWeight(ratio);
+      const weight: (ratio: number) => number = prepareHumanArmDetourWeight(
+        ratio,
+      );
       const coef: number[] = new Array<number>(c.free[a]!.length).fill(0);
       for (const [i, endpoint] of endpoints.entries()) {
         if (endpoint <= from || endpoint >= to) continue;
@@ -190,8 +206,7 @@ function prepareOfArm(
     }
     // A declared rest is drawn to its contact, not cleared of it.
     for (const pair of pairs.deepest) {
-      if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE)
-        continue;
+      if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
       const g: IAutoMovieVector3 = prepareHumanArmShapeNormal(
         frame,
         pair.shape,
@@ -208,8 +223,7 @@ function prepareOfArm(
     const carried: ReturnType<typeof prepareHumanArmCarriedJacobian> =
       prepareHumanArmCarriedJacobian(placed, jac);
     for (const pair of pairs.embedded) {
-      if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE)
-        continue;
+      if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
       const p: IAutoMovieVector3 = pair.point;
       const g: IAutoMovieVector3 =
         AutoMovieEnginePhysics.preparePhysicalShapeNormal(pair.shape.shape)(

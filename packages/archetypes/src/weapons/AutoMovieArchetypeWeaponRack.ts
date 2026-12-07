@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { WEAPON_RACK_BANDS } from "../internal/costume-fittings/WEAPON_RACK_BANDS";
 import { WEAPON_RACK_BASE } from "../internal/costume-fittings/WEAPON_RACK_BASE";
 import { WEAPON_RACK_MODELS } from "../internal/costume-fittings/WEAPON_RACK_MODELS";

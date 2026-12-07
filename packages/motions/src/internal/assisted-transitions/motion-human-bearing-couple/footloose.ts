@@ -1,16 +1,17 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
-  IAutoMovieHumanLimbGoal,
-} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { ILocal } from "./ILocal";
 import { prepareLocal } from "./prepareLocal";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 
 /**
  * A posture whose planted feet go with the body: each leg's world goal (its

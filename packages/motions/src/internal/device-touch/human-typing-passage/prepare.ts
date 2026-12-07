@@ -1,34 +1,54 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanTypeText, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanFrame, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieHumanLimbGoal, AutoMovieHumanoidBone, IAutoMovieMotionHumanVariation, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanTypeText,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { prepareTypeTextPresses } from "../prepareTypeTextPresses";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BONES_SHOULDERS } from "../../body-kinematics/HUMAN_BONES_SHOULDERS";
-import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { prepareHumanArmChainContinued } from "../../arm-trajectory/prepareHumanArmChainContinued";
 import { prepareHumanArmTargetSurfaceGoal } from "../../arm-targeting/prepareHumanArmTargetSurfaceGoal";
-import { typeTextTiming } from "../typeTextTiming";
-
-import { placeBoard as humanTypingPassagePlaceBoard } from "./placeBoard";
-import { key as humanTypingPassageKey } from "./key";
-import { HEIGHT as HUMAN_TYPING_PASSAGE_HEIGHT } from "./HEIGHT";
-import { REACH as HUMAN_TYPING_PASSAGE_REACH } from "./REACH";
-import { prepareKeyboardClearance } from "./prepareKeyboardClearance";
-import { HOVER as HUMAN_TYPING_PASSAGE_HOVER } from "./HOVER";
-import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "./TRAVEL";
-import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
-import { FINGER_SLOPE as HUMAN_TYPING_PASSAGE_FINGER_SLOPE } from "./FINGER_SLOPE";
-import { OUT as HUMAN_TYPING_PASSAGE_OUT } from "./OUT";
+import { prepareHumanArmChainContinued } from "../../arm-trajectory/prepareHumanArmChainContinued";
+import { HUMAN_BONES_SHOULDERS } from "../../body-kinematics/HUMAN_BONES_SHOULDERS";
 import type { ISettling as IEaseHumanArmsSettling } from "../../body-kinematics/ease-human-arms/ISettling";
-import { prepareSettling } from "../../body-kinematics/ease-human-arms/prepareSettling";
-import { prepareEased as easeHumanArmsPrepareEased } from "../../body-kinematics/ease-human-arms/prepareEased";
 import { on as easeHumanArmsOn } from "../../body-kinematics/ease-human-arms/on";
-import { prepareTypingJointTracks } from "./prepareTypingJointTracks";
+import { prepareEased as easeHumanArmsPrepareEased } from "../../body-kinematics/ease-human-arms/prepareEased";
+import { prepareSettling } from "../../body-kinematics/ease-human-arms/prepareSettling";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
+import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { prepareTypeTextPresses } from "../prepareTypeTextPresses";
+import { typeTextTiming } from "../typeTextTiming";
+import { FINGER_SLOPE as HUMAN_TYPING_PASSAGE_FINGER_SLOPE } from "./FINGER_SLOPE";
+import { HEIGHT as HUMAN_TYPING_PASSAGE_HEIGHT } from "./HEIGHT";
+import { HOVER as HUMAN_TYPING_PASSAGE_HOVER } from "./HOVER";
+import { OUT as HUMAN_TYPING_PASSAGE_OUT } from "./OUT";
+import { REACH as HUMAN_TYPING_PASSAGE_REACH } from "./REACH";
+import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "./TRAVEL";
+import { key as humanTypingPassageKey } from "./key";
+import { placeBoard as humanTypingPassagePlaceBoard } from "./placeBoard";
+import { prepareKeyboardClearance } from "./prepareKeyboardClearance";
+import { prepareTypingJointTracks } from "./prepareTypingJointTracks";
 
 /*
  * Typing a text on a keyboard from the posture the performer is in (seated at a
@@ -108,7 +128,9 @@ export function prepare(
     });
   const keys: IAutoMovieMotionHumanTypeText.IKeyResult[] = [...text].map(
     (letter: string): IAutoMovieMotionHumanTypeText.IKeyResult => {
-      const keyAt: IAutoMovieMotionHumanTypeText.IKeyResult = humanTypingPassageKey(letter);
+      const keyAt: IAutoMovieMotionHumanTypeText.IKeyResult = humanTypingPassageKey(
+        letter,
+      );
       return only === undefined ? keyAt : { ...keyAt, side: only };
     },
   );
@@ -185,7 +207,15 @@ export function prepare(
   // Where each fingertip is at a time: on its current key, travelling
   // between keys in the hover plane, or pressing.
   const tips: ReturnType<typeof prepareTypeTextPresses> =
-    prepareTypeTextPresses(keys, times, interval, home, frame, HUMAN_TYPING_PASSAGE_HOVER, HUMAN_TYPING_PASSAGE_TRAVEL);
+    prepareTypeTextPresses(
+      keys,
+      times,
+      interval,
+      home,
+      frame,
+      HUMAN_TYPING_PASSAGE_HOVER,
+      HUMAN_TYPING_PASSAGE_TRAVEL,
+    );
 
   // Each forearm approaches its home key from its shoulder. Align the
   // fingers with that approach so the wrist stays behind the index tip.
@@ -204,7 +234,10 @@ export function prepare(
             yaw: keyboard.yaw,
           })({ x: 0, y: 0, z: 1 })
         : AutoMovieEngineVector3.normalize({ ...approach, y: 0 });
-    const fingers: IAutoMovieVector3 = { ...planar, y: HUMAN_TYPING_PASSAGE_FINGER_SLOPE };
+    const fingers: IAutoMovieVector3 = {
+      ...planar,
+      y: HUMAN_TYPING_PASSAGE_FINGER_SLOPE,
+    };
     return rotate({ fingers, palm: { x: 0, y: -1, z: 0 } });
   }
   const fingers: IAutoMovieMotionHumanPosture["joints"] = {

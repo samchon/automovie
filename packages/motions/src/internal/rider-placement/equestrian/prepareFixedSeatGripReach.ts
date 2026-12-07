@@ -1,15 +1,28 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { RADIANS } from "../../angle-units/RADIANS";
+import { FORWARD } from "../../reference-frames/FORWARD";
+import { LEFT } from "../../reference-frames/LEFT";
 import type { CurrentSeat } from "./prepareFixedSeatGripReach-operations/CurrentSeat";
 import type { OptionalCheck } from "./prepareFixedSeatGripReach-operations/OptionalCheck";
-import { LEFT } from "../../reference-frames/LEFT";
-import { FORWARD } from "../../reference-frames/FORWARD";
-import { RADIANS } from "../../angle-units/RADIANS";
 import { angle } from "./prepareFixedSeatGripReach-operations/angle";
+import { clavicleCone } from "./prepareFixedSeatGripReach-operations/clavicleCone";
 import { restTurn } from "./prepareFixedSeatGripReach-operations/restTurn";
 import { trunkTurn } from "./prepareFixedSeatGripReach-operations/trunkTurn";
-import { clavicleCone } from "./prepareFixedSeatGripReach-operations/clavicleCone";
 
 /**
  * Exclude two wrist goals only when the same grounded pelvis and thorax cannot

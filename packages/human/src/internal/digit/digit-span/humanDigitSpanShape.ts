@@ -1,7 +1,10 @@
-import type { IAutoMovieHumanDigitSection, IAutoMovieHumanDigitSpan } from "@automovie/interface";
-import { HUMAN_DIGIT_SPAN_KNOTS } from "./HUMAN_DIGIT_SPAN_KNOTS";
-import { humanSeamHermite } from "../../seam/seam/humanSeamHermite";
+import type {
+  IAutoMovieHumanDigitSection,
+  IAutoMovieHumanDigitSpan,
+} from "@automovie/interface";
 
+import { humanSeamHermite } from "../../seam/seam/humanSeamHermite";
+import { HUMAN_DIGIT_SPAN_KNOTS } from "./HUMAN_DIGIT_SPAN_KNOTS";
 
 /**
  * The section shape at a share along a phalanx.

@@ -3,12 +3,13 @@ import type {
   IAutoMoviePlanVideoEncodingProps,
   IAutoMoviePlanVideoEncodingResult,
 } from "@automovie/interface";
-import { renderVideoSpecAndSee as renderAndSeeInternal } from "../internal/video-rendering/renderVideoSpecAndSee";
-import { renderVideoSpec as renderInternal } from "../internal/video-rendering/renderVideoSpec";
-import { readVideoFrameRate } from "../internal/video-rendering/readVideoFrameRate";
-import { renderDrawnVideo as renderDrawnVideoInternal } from "../internal/video-rendering/renderDrawnVideo";
+
 import { planVideoAlphaWrap } from "../internal/video-rendering/planVideoAlphaWrap";
 import { planVideoEncoding as planVideoEncodingInternal } from "../internal/video-rendering/planVideoEncoding";
+import { readVideoFrameRate } from "../internal/video-rendering/readVideoFrameRate";
+import { renderDrawnVideo as renderDrawnVideoInternal } from "../internal/video-rendering/renderDrawnVideo";
+import { renderVideoSpec as renderInternal } from "../internal/video-rendering/renderVideoSpec";
+import { renderVideoSpecAndSee as renderAndSeeInternal } from "../internal/video-rendering/renderVideoSpecAndSee";
 
 /** Public operations for Auto Movie Render Video. */
 export namespace AutoMovieRenderVideo {

@@ -1,17 +1,17 @@
-import type { IInteractionMeshLaplace } from "./IInteractionMeshLaplace";
-import type { IInteractionMeshBone } from "./IInteractionMeshBone";
-import type { IInteractionMeshContactAxis } from "./IInteractionMeshContactAxis";
-import type { IInteractionMeshAnchorAxis } from "./IInteractionMeshAnchorAxis";
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
-import type { InteractionMeshEvaluate } from "./InteractionMeshEvaluate";
-import { prepareHumanInteractionMeshSideValue } from "./prepareHumanInteractionMeshSideValue";
-import { prepareHumanInteractionMeshSideGradient } from "./prepareHumanInteractionMeshSideGradient";
-import type { IInteractionMeshEvaluation } from "./IInteractionMeshEvaluation";
-import type { IInteractionMeshBoneRead } from "./IInteractionMeshBoneRead";
-import type { IInteractionMeshModel } from "./IInteractionMeshModel";
 import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
-import { INTERACTION_MESH_CONTACT } from "./INTERACTION_MESH_CONTACT";
+import type { IInteractionMeshAnchorAxis } from "./IInteractionMeshAnchorAxis";
+import type { IInteractionMeshBone } from "./IInteractionMeshBone";
+import type { IInteractionMeshBoneRead } from "./IInteractionMeshBoneRead";
+import type { IInteractionMeshContactAxis } from "./IInteractionMeshContactAxis";
+import type { IInteractionMeshEvaluation } from "./IInteractionMeshEvaluation";
+import type { IInteractionMeshLaplace } from "./IInteractionMeshLaplace";
+import type { IInteractionMeshModel } from "./IInteractionMeshModel";
 import { INTERACTION_MESH_ANCHOR } from "./INTERACTION_MESH_ANCHOR";
+import { INTERACTION_MESH_CONTACT } from "./INTERACTION_MESH_CONTACT";
+import type { InteractionMeshEvaluate } from "./InteractionMeshEvaluate";
+import { prepareHumanInteractionMeshSideGradient } from "./prepareHumanInteractionMeshSideGradient";
+import { prepareHumanInteractionMeshSideValue } from "./prepareHumanInteractionMeshSideValue";
 
 /**
  * The deformation's two readers.

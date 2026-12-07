@@ -1,4 +1,9 @@
-import type { IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareResolveCenterOfMassMean } from "./prepareResolveCenterOfMassMean";
 import { prepareResolveCenterOfMassPoint } from "./prepareResolveCenterOfMassPoint";

@@ -1,11 +1,12 @@
 import type { IAutoMovieHumanSkeleton } from "@automovie/interface";
+
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import { buildHumanCartoonFace } from "./buildHumanCartoonFace";
 import { buildHumanPolygon } from "./buildHumanPolygon";
 import { declareHumanPolygonFace } from "./declareHumanPolygonFace";
-import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 
 /**
  * A posed polygon figure with its cartoon face: the original polygon drawing
@@ -30,10 +31,13 @@ import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHum
  */
 export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICreateFigureProps): AutoMovieRenderHumanPolygon.IFigure {
   const { evaluate, partColors, profile } = input;
-  const drawing: AutoMovieRenderHumanPolygon.IDrawing = buildHumanPolygon(evaluate({}), {
-    ...(partColors === undefined ? {} : { partColors }),
-    ...(profile === undefined ? {} : { profile }),
-  });
+  const drawing: AutoMovieRenderHumanPolygon.IDrawing = buildHumanPolygon(
+    evaluate({}),
+    {
+      ...(partColors === undefined ? {} : { partColors }),
+      ...(profile === undefined ? {} : { profile }),
+    },
+  );
   let body: AutoMovieRenderCollisionSource.IJointedBody | undefined =
     readCollisionJointedBody(drawing.object);
   let face: AutoMovieRenderHumanCartoon.IFace | null = null;

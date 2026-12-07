@@ -1,8 +1,8 @@
 import type { IAutoMoviePhysicalSegmentState } from "@automovie/interface";
 
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import type { IPhysicalSettledMembership } from "./IPhysicalSettledMembership";
 import { ZERO } from "../vectors/vector3/ZERO";
+import type { IPhysicalSettledMembership } from "./IPhysicalSettledMembership";
 
 /**
  * Prepare a settled body's return to the solver at its held pose, at rest. The

@@ -1,8 +1,13 @@
-import type { IAutoMovieMotionChain, IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieJointAxes } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
 import type { ILink as ILinkInternal } from "./ILink";
 import { prepareProject } from "./prepareProject";
 import { reachOf } from "./reachOf";

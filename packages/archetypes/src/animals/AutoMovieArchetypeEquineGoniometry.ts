@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeEquineJointLimits } from "./AutoMovieArchetypeEquineJointLimits";
-import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 import { measureEquineGoniometryArchetype } from "../internal/equine-body-placement/measureEquineGoniometryArchetype";
+import { AutoMovieArchetypeEquineJointLimits } from "./AutoMovieArchetypeEquineJointLimits";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /**
  * Measure explicitly acquired equine landmark rays in an oriented clinical

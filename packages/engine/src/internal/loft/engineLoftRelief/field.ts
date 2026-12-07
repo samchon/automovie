@@ -1,8 +1,8 @@
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
+import { second } from "./second";
 import { width } from "./width";
 import { wrap } from "./wrap";
-import { second } from "./second";
 
 /**
  * Read a tensor-product net and its partials up to second order.

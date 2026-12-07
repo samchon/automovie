@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { validateColor } from "../validation-diagnostics/validateColor";
+import type { FlameEmitterModel } from "./FlameEmitterModel";
+import type { IAppendFlamesArtifactContext } from "./IAppendFlamesArtifactContext";
 import { appendFlameLight } from "./appendFlameLight";
 import { appendFlamePlace } from "./appendFlamePlace";
 import { appendFlameSize } from "./appendFlameSize";
-import type { FlameEmitterModel } from "./FlameEmitterModel";
-import type { IAppendFlamesArtifactContext } from "./IAppendFlamesArtifactContext";
 
 /**
  * Check a shot's flame cues, appending findings under `$input.flames`.

@@ -9,12 +9,12 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { prepareWindowSampleTimes } from "../keyframes/motion-sampling/prepareWindowSampleTimes";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { DEFAULT_FRAME_RATE } from "../production-clock/DEFAULT_FRAME_RATE";
 import { roundToThousandths } from "../scalar-arithmetic/scalarArithmetic/roundToThousandths";
 import { closestSegmentDistanceSquared } from "../segment-geometry/closestSegmentDistanceSquared/closestSegmentDistanceSquared";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { admitMotionSampleRate } from "../validation-shared/admitMotionSampleRate";
 import { prepareValidationPose } from "../validation-shared/prepareValidationPose";
 import { validateCapsule } from "./validateCapsule";

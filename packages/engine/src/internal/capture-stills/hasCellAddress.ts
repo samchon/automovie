@@ -1,6 +1,7 @@
+import type { IAutoMovieCaptureRecord } from "@automovie/interface";
+
 import { isCellTime } from "../capture-clock/isCellTime";
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
-import type { IAutoMovieCaptureRecord } from "@automovie/interface";
 
 /**
  * Check the address shared by recorded stills and failed cells.

@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanCalibrationBone, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 
 import { humanCanonicalBindOf } from "../internal/canonical-body/canonical-bind/humanCanonicalBindOf";
 

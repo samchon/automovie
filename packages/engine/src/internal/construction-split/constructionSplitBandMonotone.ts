@@ -60,10 +60,7 @@ export function constructionSplitBandMonotone(column: IAutoMovieBlendColumn, f: 
     b,
   ];
   const along: number[] = controls.map((p: AutoMovieVector3Tuple): number =>
-    AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(p, a),
-      chord,
-    ),
+    AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, a), chord),
   );
   return along.every(
     (x: number, i: number): boolean => i === 0 || x >= along[i - 1]!,

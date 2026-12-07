@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-import type { IReacher } from "./IReacher";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { ILink } from "./ILink";
+import type { IReacher } from "./IReacher";
 import type { ISegment } from "./ISegment";
 import { NONE } from "./NONE";
 

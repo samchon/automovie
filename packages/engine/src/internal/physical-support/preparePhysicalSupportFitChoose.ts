@@ -1,4 +1,5 @@
 import type { IAutoMovieChoosePhysicalSupportFit } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalSupportFit } from "../../physics/AutoMovieEnginePhysicalSupportFit";
 import type { IPhysicalSupportFitChooseScoredItem } from "./IPhysicalSupportFitChooseScoredItem";
 import type { PhysicalSupportFitAngle } from "./PhysicalSupportFitAngle";
@@ -15,7 +16,9 @@ export function preparePhysicalSupportFitChoose(
     "candidates" | "reference"
   >,
 ) => Fit {
-  const angles: readonly PhysicalSupportFitAngle[] = prepared.joints.map(preparePhysicalSupportFitAngle);
+  const angles: readonly PhysicalSupportFitAngle[] = prepared.joints.map(
+    preparePhysicalSupportFitAngle,
+  );
   return <Fit extends AutoMovieEnginePhysicalSupportFit.IFit>(
     input: Pick<
       IAutoMovieChoosePhysicalSupportFit.IInput<Fit>,

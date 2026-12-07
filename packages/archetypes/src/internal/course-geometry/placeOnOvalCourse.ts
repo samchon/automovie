@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeOval } from "../../core/AutoMovieArchetypeOval";
 
+import type { AutoMovieArchetypeOval } from "../../core/AutoMovieArchetypeOval";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { measureOvalCourse } from "./measureOvalCourse";
 
 /**

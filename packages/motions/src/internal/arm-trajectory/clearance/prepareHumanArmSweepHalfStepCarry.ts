@@ -1,8 +1,12 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareRelativeHumanArmShape } from "../../arm-shape/HumanArmShapes";
-import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 
 /**
  * A point at waypoint `there` carried into a shape's frame at `here`, and the

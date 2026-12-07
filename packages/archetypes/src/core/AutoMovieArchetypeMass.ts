@@ -3,14 +3,14 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
-import { visualOnlyMassArchetype } from "../internal/physical-properties/visualOnlyMassArchetype";
-import { aboutMassArchetype } from "../internal/physical-properties/aboutMassArchetype";
 
+import { aboutMassArchetype } from "../internal/physical-properties/aboutMassArchetype";
+import { combineMassArchetype } from "../internal/physical-properties/combineMassArchetype";
 import { ofMassArchetype } from "../internal/physical-properties/ofMassArchetype";
 import { partsMassArchetype } from "../internal/physical-properties/partsMassArchetype";
-import { combineMassArchetype } from "../internal/physical-properties/combineMassArchetype";
+import { visualOnlyMassArchetype } from "../internal/physical-properties/visualOnlyMassArchetype";
+import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
+import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 
 /**
  * The mass properties of primitive or convex-cell parts under one total mass.

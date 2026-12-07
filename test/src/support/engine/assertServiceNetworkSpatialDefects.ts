@@ -13,8 +13,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { hasViolation } from "../archetypes/hasViolation";
 import { namedFacts } from "../archetypes/namedFacts";
-import { nclose } from "../numeric/nclose";
 import { violationCount } from "../archetypes/violationCount";
+import { nclose } from "../numeric/nclose";
 import { withNode } from "./serviceFixturesInternal/withNode";
 import { withPort } from "./serviceFixturesInternal/withPort";
 import { withSegment } from "./serviceFixturesInternal/withSegment";

@@ -1,13 +1,14 @@
 import type { IAutoMovieMotionHumanBearing } from "@automovie/interface";
+
 import type {
   IHumanCarriedCouplingCoupleKeyed,
 } from "../coupling/IHumanCarriedCouplingCoupleKeyed";
 import type {
   IHumanCarriedCouplingSeatSeat,
 } from "../seat/IHumanCarriedCouplingSeatSeat";
-import { seated } from "./seated";
-import { row } from "./row";
 import { borneGrip } from "./borneGrip";
+import { row } from "./row";
+import { seated } from "./seated";
 
 /**
  * A key as the solver's input: its row, its described grip then its nearer

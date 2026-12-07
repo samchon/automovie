@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootPivotPlacement } from "./prepareHumanFootPivotPlacement";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
 import type { IStandFootPlacement } from "./IStandFootPlacement";
+import { prepareHumanFootPivotPlacement } from "./prepareHumanFootPivotPlacement";
 
 /**
  * A stance foot at a ratio of its settling, 0 at the entry and 1 flat: its

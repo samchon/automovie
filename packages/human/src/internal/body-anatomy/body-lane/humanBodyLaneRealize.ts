@@ -1,4 +1,9 @@
-import type { IAutoMovieHumanBodyLane, IAutoMovieHumanBodyTree, IAutoMovieLoftContract } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyLane,
+  IAutoMovieHumanBodyTree,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
+
 import { humanBodyPublicationOf } from "../body-publication/humanBodyPublicationOf";
 import { humanBodyTreeRealize } from "../body-tree/humanBodyTreeRealize";
 
@@ -29,9 +34,5 @@ export function humanBodyLaneRealize(
       diagnostics,
       definition.sourceParts,
     );
-  return humanBodyPublicationOf(
-    realized.chains,
-    [realized.body],
-    diagnostics,
-  );
+  return humanBodyPublicationOf(realized.chains, [realized.body], diagnostics);
 }

@@ -1,20 +1,25 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IAutoMovieMotionHumanGaze, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanGaze,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_GAZE_EYES } from "./HUMAN_GAZE_EYES";
 import { HUMAN_GAZE_HEAD } from "./HUMAN_GAZE_HEAD";
 import { HUMAN_GAZE_TRUNK } from "./HUMAN_GAZE_TRUNK";
+import type { IGazeLayerAim } from "./IGazeLayerAim";
+import type { IGazeLayerBound } from "./IGazeLayerBound";
+import type { IGazeLayerRequest } from "./IGazeLayerRequest";
+import type { IGazeLayerStage } from "./IGazeLayerStage";
 import type { IHumanGazeContext } from "./IHumanGazeContext";
 import type { IHumanGazeModifier } from "./IHumanGazeModifier";
+import { prepareGazeLayerTransition } from "./prepareGazeLayerTransition";
 import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
 import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
 import { prepareHumanGazeSaccade } from "./prepareHumanGazeSaccade";
 import { prepareHumanGazeTurn } from "./prepareHumanGazeTurn";
 import { prepareSplitHumanGaze } from "./prepareSplitHumanGaze";
-import type { IGazeLayerAim } from "./IGazeLayerAim";
-import type { IGazeLayerBound } from "./IGazeLayerBound";
-import type { IGazeLayerRequest } from "./IGazeLayerRequest";
-import type { IGazeLayerStage } from "./IGazeLayerStage";
-import { prepareGazeLayerTransition } from "./prepareGazeLayerTransition";
 
 /**
  * A gaze modifier that receives the current posture before limb fitting.

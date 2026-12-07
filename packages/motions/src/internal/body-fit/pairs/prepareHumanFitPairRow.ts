@@ -4,14 +4,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
 import type { IHumanBodyFitRowsRead } from "../IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsReading } from "../IHumanBodyFitRowsReading";
 import type { IHumanBodyFitRowsStep } from "../IHumanBodyFitRowsStep";
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
-import { prepareHumanFitPairGap } from "./prepareHumanFitPairGap";
-import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
 import type { RowStep } from "./prepare-human-fit-pair-row/RowStep";
+import { prepareHumanFitPairGap } from "./prepareHumanFitPairGap";
 
 /**
  * A pair's row of one step: its gap kept at or above minus `band`, in

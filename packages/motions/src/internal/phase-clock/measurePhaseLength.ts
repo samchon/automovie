@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { admitPhaseDuration } from "./admitPhaseDuration";
 import type { IPhaseTimingMeasured } from "./IPhaseTimingMeasured";
+import { admitPhaseDuration } from "./admitPhaseDuration";
 import { readScaledPhaseLength } from "./readScaledPhaseLength";
 
 /**

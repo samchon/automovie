@@ -1,9 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
-
 import { CARTRIDGE_BOX_FLAP } from "./CARTRIDGE_BOX_FLAP";
 import { CARTRIDGE_BOX_TINS } from "./CARTRIDGE_BOX_TINS";
 
@@ -43,7 +46,11 @@ export function layCartridgeBox(
   builder.box(
     "lid",
     AutoMovieEngineVector3.create(thick, CARTRIDGE_BOX_FLAP.thickness, d.width!),
-    AutoMovieEngineVector3.create(thick / 2, deep + CARTRIDGE_BOX_FLAP.thickness / 2, 0),
+    AutoMovieEngineVector3.create(
+      thick / 2,
+      deep + CARTRIDGE_BOX_FLAP.thickness / 2,
+      0,
+    ),
     { color: "#1f1a17" },
   );
   builder.affordance({

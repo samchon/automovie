@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanEffort } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -45,12 +46,7 @@ export function modifiers(
 ): IAutoMovieMotionHumanEffort.IModifiers {
   function f(value: number | undefined, name: string): number {
     const v: number = value ?? 0;
-    return AutoMovieMotionHumanRefusal.Bound.within(
-      `effort.${name}`,
-      v,
-      -1,
-      1,
-    );
+    return AutoMovieMotionHumanRefusal.Bound.within(`effort.${name}`, v, -1, 1);
   }
   const weight: number = f(effort.weight, "weight");
   const time: number = f(effort.time, "time");

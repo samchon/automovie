@@ -1,4 +1,3 @@
-
 import type {
   AutoMovieHumanSide,
 } from "@automovie/interface";

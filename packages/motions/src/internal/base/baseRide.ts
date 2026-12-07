@@ -1,10 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { prepareBaseSeatRide } from "../action-preparation/prepareBaseSeatRide";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareEnteredPose } from "../entry-support/prepareEnteredPose";
 import { planHumanRide } from "../rider-placement/planHumanRide";
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareBaseAstrideRide } from "../rider-placement/prepareBaseAstrideRide";
-import { prepareBaseSeatRide } from "../action-preparation/prepareBaseSeatRide";
 
 /**
  * Carry the body on something that moves under it: a rider on a saddle, a

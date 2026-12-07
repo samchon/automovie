@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { createReliefWeightShaderPatch } from "./createReliefWeightShaderPatch";
 
@@ -11,8 +12,5 @@ import { createReliefWeightShaderPatch } from "./createReliefWeightShaderPatch";
  * attribute.
  */
 export function applyReliefWeightShading(material: THREE.Material): void {
-  addRenderShaderPatch(
-    material,
-    createReliefWeightShaderPatch(),
-  );
+  addRenderShaderPatch(material, createReliefWeightShaderPatch());
 }

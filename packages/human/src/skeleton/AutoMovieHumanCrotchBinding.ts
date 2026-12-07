@@ -102,6 +102,14 @@ export namespace AutoMovieHumanCrotchBinding {
     ramp: number,
     least: number,
   ): IAutoMovieHumanCrotchBinding.IRelease {
-    return humanCrotchBindingRelease(hip, along, crotch, length, knee, ramp, least);
+    return humanCrotchBindingRelease(
+      hip,
+      along,
+      crotch,
+      length,
+      knee,
+      ramp,
+      least,
+    );
   }
 }

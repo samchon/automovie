@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPreparedPosture, IAutoMoviePose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 import type { IHumanRetiming } from "../action-admission/IHumanRetiming";
 

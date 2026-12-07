@@ -6,6 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { refineHumanLimbSocketContact } from "../limb-chain-placement/refineHumanLimbSocketContact";
+import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
 import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareClosePreparedLimb } from "../prepared-track-sampling/prepareClosePreparedLimb";
@@ -13,9 +16,6 @@ import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlac
 import { prepareReadPreparedLimb } from "../prepared-track-sampling/prepareReadPreparedLimb";
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
-import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
-import { refineHumanLimbSocketContact } from "../limb-chain-placement/refineHumanLimbSocketContact";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 
 /** Re-aim a native leg at its actual sole pivot, then bake the ankle curve. */
 export function prepareHumanLegPlantTrack(
@@ -26,7 +26,10 @@ export function prepareHumanLegPlantTrack(
   socket: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3,
 ): IAutoMovieMotionHumanPreparedLimb {
   if (track.end === track.start) return track;
-  const place = preparePlacePreparedBone(body, body.chains[track.limb]!.parent!);
+  const place = preparePlacePreparedBone(
+    body,
+    body.chains[track.limb]!.parent!,
+  );
   const close = prepareClosePreparedLimb(body, track.limb);
   const displayed = prepareReadPreparedLimb(body, track.limb);
   const requested = prepareReadPreparedLimbFrame(track);

@@ -1,8 +1,8 @@
 import type { IAutoMovieResolvedBones } from "@automovie/interface";
+
 import type { ContactPoint } from "../ContactPoint";
 import type { ISupportSample } from "../ISupportSample";
 import type { PlacedContact } from "../PlacedContact";
-
 import type { IDisplaySample } from "./IDisplaySample";
 
 export interface IBoundContact {

@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-import type { IAimRay } from "./IAimRay";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
-import type { ITurn } from "./ITurn";
-import type { IAimDifference } from "./IAimDifference";
-import { aimDifference } from "./aimDifference";
 import { ALIGNED } from "./ALIGNED";
+import type { IAimDifference } from "./IAimDifference";
+import type { IAimRay } from "./IAimRay";
+import type { ITurn } from "./ITurn";
+import { aimDifference } from "./aimDifference";
 
 export function aimTurn(
   ray: IAimRay,

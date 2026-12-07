@@ -1,14 +1,18 @@
-import type { IAutoMovieMotionChain, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
-import type { ILink } from "./ILink";
-import type { IAimed } from "./IAimed";
 import type { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
-import { aimShares } from "./aimShares";
 import type { IAimRay } from "./IAimRay";
-import { aimDifference } from "./aimDifference";
+import type { IAimed } from "./IAimed";
+import type { ILink } from "./ILink";
 import type { ITurn } from "./ITurn";
+import { aimDifference } from "./aimDifference";
+import { aimShares } from "./aimShares";
 import { offsetAimTurn } from "./offsetAimTurn";
 
 /** Ozz Animation 744eb9d99f60 (MIT), ik_aim_job.cc ComputeOffsettedForward and

@@ -1,12 +1,20 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanOperate, IAutoMovieMotionHumanOperateInsert, IAutoMovieMotionHumanStrikingHeld, IAutoMovieMotionTarget } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanOperateInsert,
+  IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieMotionTarget,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { operateLongInsert } from "./operateLongInsert";
+import { tool as operateInsertTool } from "../../striking-held/operate-insert/tool";
 import type { IConstants as IOperateInsertRouteConstants } from "./operate-insert-route/IConstants";
 import type { IRouted as IOperateInsertRouteRouted } from "./operate-insert-route/IRouted";
-import { tool as operateInsertTool } from "../../striking-held/operate-insert/tool";
 import { BREADTH as OPERATE_LONG_INSERT_BREADTH } from "./operate-long-insert/BREADTH";
+import { operateLongInsert } from "./operateLongInsert";
 
 /**
  * Route an operation: an insertion's depth resolved from its socket when not

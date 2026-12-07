@@ -2,12 +2,13 @@ import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { AutoMovieArchetype } from "./AutoMovieArchetype";
-import type { ArchetypeShapesReader } from "../internal/path-clearance/ArchetypeShapesReader";
+
 import type { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
-import { prepareAssemblyRest } from "../internal/model-assembly/prepareAssemblyRest";
 import { admitAssemblyCoupling } from "../internal/model-assembly/admitAssemblyCoupling";
+import { prepareAssemblyRest } from "../internal/model-assembly/prepareAssemblyRest";
 import { readPosedAssemblyMember } from "../internal/model-assembly/readPosedAssemblyMember";
+import type { ArchetypeShapesReader } from "../internal/path-clearance/ArchetypeShapesReader";
+import { AutoMovieArchetype } from "./AutoMovieArchetype";
 
 /**
  * Several archetypes as one placed and ridden object: a chariot of a platform,
@@ -82,7 +83,12 @@ export class AutoMovieArchetypeAssembly<
   public static of<
     M extends Readonly<Record<string, AutoMovieArchetypeAssembly.IMember>>,
   >(id: string, name: string, members: M): AutoMovieArchetypeAssembly<M> {
-    const [props, state] = prepareAssemblyRest(AutoMovieArchetypeAssembly.ARCHETYPE, id, name, members);
+    const [props, state] = prepareAssemblyRest(
+      AutoMovieArchetypeAssembly.ARCHETYPE,
+      id,
+      name,
+      members,
+    );
     return new AutoMovieArchetypeAssembly<M>(members, props, state);
   }
 
@@ -107,8 +113,18 @@ export class AutoMovieArchetypeAssembly<
       id: AutoMovieArchetypeAssembly.Ids<M>;
     },
   ): AutoMovieArchetypeAssembly<M> {
-    const props = admitAssemblyCoupling<M>(AutoMovieArchetypeAssembly.ARCHETYPE, this.#props, follower, follows);
-    return new AutoMovieArchetypeAssembly<M>(this.#members, props, this.state, this.preparedShapes);
+    const props = admitAssemblyCoupling<M>(
+      AutoMovieArchetypeAssembly.ARCHETYPE,
+      this.#props,
+      follower,
+      follows,
+    );
+    return new AutoMovieArchetypeAssembly<M>(
+      this.#members,
+      props,
+      this.state,
+      this.preparedShapes,
+    );
   }
 
   /**
@@ -127,7 +143,12 @@ export class AutoMovieArchetypeAssembly<
     AutoMovieArchetypeAssembly.MemberId<M[K]>,
     AutoMovieArchetypeAssembly.MemberDimension<M[K]>
   > {
-    return readPosedAssemblyMember(AutoMovieArchetypeAssembly.ARCHETYPE, this.#members, key, (id) => this.travel(id));
+    return readPosedAssemblyMember(
+      AutoMovieArchetypeAssembly.ARCHETYPE,
+      this.#members,
+      key,
+      (id) => this.travel(id),
+    );
   }
 
   /**

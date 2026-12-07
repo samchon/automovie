@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { STILL_RINGS_BANDS } from "../internal/suspended-apparatus/STILL_RINGS_BANDS";
 import { STILL_RINGS_UNITS } from "../internal/suspended-apparatus/STILL_RINGS_UNITS";
 import { createStillRingsArchetype } from "../internal/suspended-apparatus/createStillRingsArchetype";

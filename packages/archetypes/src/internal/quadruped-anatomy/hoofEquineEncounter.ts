@@ -1,9 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { IEquineEncounterSurface } from "./IEquineEncounterSurface";
 import { centerEquineEncounter } from "./centerEquineEncounter";
 import { surfaceEquineEncounter } from "./surfaceEquineEncounter";

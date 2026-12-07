@@ -1,4 +1,7 @@
-import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodyResolvedAnchor } from "@automovie/interface";
+import type {
+  IAutoMovieIndexedSoftCloth,
+  IAutoMovieSoftBodyResolvedAnchor,
+} from "@automovie/interface";
 
 /** Fixed inputs used to place and check the pin samples. */
 export interface IPinSchedule {

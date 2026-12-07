@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanLegAxis, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLegAxis,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
 
 /**
  * A canonical frame, or its station derivative, on a side: the origin and `u`

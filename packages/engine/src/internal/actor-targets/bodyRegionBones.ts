@@ -1,4 +1,7 @@
-import type { AutoMovieBodyRegion, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieBodyRegion,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
 import { HEAD_BONES } from "./HEAD_BONES";
 import { LOWER_BODY } from "./LOWER_BODY";

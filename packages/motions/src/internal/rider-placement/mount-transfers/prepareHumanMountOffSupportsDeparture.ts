@@ -4,8 +4,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
-import type { IHumanMountOffSupportsRate } from "./IHumanMountOffSupportsRate";
+
 import type { IHumanMountOffSupportsOffset } from "./IHumanMountOffSupportsOffset";
+import type { IHumanMountOffSupportsRate } from "./IHumanMountOffSupportsRate";
 
 /**
  * Add the outgoing material's measured motion to a stationary-ended flight

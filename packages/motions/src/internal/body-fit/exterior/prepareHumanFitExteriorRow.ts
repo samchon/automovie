@@ -6,10 +6,10 @@ import type {
   IAutoMoviePhysicalShapePairContact,
 } from "@automovie/interface";
 
+import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
 import type { IHumanBodyFitRowsStep } from "../IHumanBodyFitRowsStep";
 import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
 import { humanFitExteriorGoal } from "./humanFitExteriorGoal";
-import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
 import type {
   ExteriorStep,
 } from "./prepare-human-fit-exterior-row/ExteriorStep";

@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import type { ISteppingFootSide as ISide } from "./ISteppingFootSide";
 import type { ISteppingFootStep as IStep } from "./ISteppingFootStep";
 import { prepareRangeSteppingFootSide as prepareSide } from "./prepareRangeSteppingFootSide";

@@ -1,7 +1,10 @@
-import type { AutoMovieMotionHumanActionKey, IAutoMovieMotionHumanPreparedCuts } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionHumanPreparedCuts,
+} from "@automovie/interface";
 
-import type { IPrevious as IHumanSegmentCutPrevious } from "./IPrevious";
 import type { IBefore as IHumanSegmentCutBefore } from "./IBefore";
+import type { IPrevious as IHumanSegmentCutPrevious } from "./IPrevious";
 
 /**
  * An entry to admit: the person, their previous action and its schedule entry,

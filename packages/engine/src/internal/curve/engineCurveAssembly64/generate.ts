@@ -1,6 +1,10 @@
-import type { IAutoMovieCurveBoundary64, IAutoMovieCurveBoundaryEdge64 } from "@automovie/interface";
-import { AutoMovieEngineCurveParentContext } from "../../../geometry/AutoMovieEngineCurveParentContext";
+import type {
+  IAutoMovieCurveBoundary64,
+  IAutoMovieCurveBoundaryEdge64,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineCurveAssembly64 } from "../../../geometry/AutoMovieEngineCurveAssembly64";
+import { AutoMovieEngineCurveParentContext } from "../../../geometry/AutoMovieEngineCurveParentContext";
 
 /**
  * Run each assembly region after its incoming boundaries are published.

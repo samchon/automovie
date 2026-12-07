@@ -1,21 +1,31 @@
-import { type IAutoMoviePreserveRetargetContacts, IAutoMovieMotion, type IAutoMovieRetargetContactProps, type IAutoMovieSkeletonTopology, type IAutoMoviePlantChain, type IAutoMovieRetargetHandContact, AutoMovieHumanoidBone, type IAutoMoviePose, IAutoMovieKeyframe } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieKeyframe,
+  IAutoMovieMotion,
+  type IAutoMoviePlantChain,
+  type IAutoMoviePose,
+  type IAutoMoviePreserveRetargetContacts,
+  type IAutoMovieRetargetContactProps,
+  type IAutoMovieRetargetHandContact,
+  type IAutoMovieSkeletonTopology,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { AutoMovieEngineHumanoidLegChains } from "../../motion/AutoMovieEngineHumanoidLegChains";
 import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
-
+import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
+import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { DEFAULT_CONTACT_TOLERANCE } from "./DEFAULT_CONTACT_TOLERANCE";
 import type { IAutoMovieContactWindow } from "./IAutoMovieContactWindow";
-import { resolvableWindow } from "./resolvableWindow";
 import type { IContactEffector } from "./IContactEffector";
 import type { IContactPoint } from "./IContactPoint";
-import { prepareEffectors } from "./prepareEffectors";
-import { prepareCorrectFrame } from "./prepareCorrectFrame";
+import type { ICorrectedFrame } from "./ICorrectedFrame";
 import type { IFramePin } from "./IFramePin";
 import type { IWorstFrame } from "./IWorstFrame";
-import type { ICorrectedFrame } from "./ICorrectedFrame";
+import { prepareCorrectFrame } from "./prepareCorrectFrame";
+import { prepareEffectors } from "./prepareEffectors";
+import { resolvableWindow } from "./resolvableWindow";
 import { roundContact } from "./roundContact";
 
 /**
@@ -38,9 +48,7 @@ export function retargetingPreparePreserveRetargetContacts(
 ) => IAutoMovieMotion {
   const contacts: IAutoMovieRetargetContactProps = props.contacts ?? {};
   const groundAt: (x: number, z: number) => number =
-    AutoMovieEngineSpace.groundFunction(
-      contacts.groundY ?? props.sourceFloor,
-    );
+    AutoMovieEngineSpace.groundFunction(contacts.groundY ?? props.sourceFloor);
   const tolerance: number = contacts.tolerance ?? DEFAULT_CONTACT_TOLERANCE;
 
   const sourceTopology: IAutoMovieSkeletonTopology =

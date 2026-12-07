@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingPlace as drawingPlace } from "./canonicalDrawingPlace";
 import { nclose } from "../numeric/nclose";
+import { canonicalDrawingPlace as drawingPlace } from "./canonicalDrawingPlace";
 
 /**
  * Original sheet-set scenarios 7 and 8, with their existing operating-state and

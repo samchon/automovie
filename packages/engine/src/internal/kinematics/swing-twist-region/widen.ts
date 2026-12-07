@@ -1,4 +1,8 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieJointRotationFrame } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointRotationFrame,
+} from "@automovie/interface";
 
 import { prepareToRigAngle } from "../../joint-rom/prepareToRigAngle";
 import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic";
@@ -38,9 +42,7 @@ export function widen(
       Math.max(...table),
     );
   const width: number = 360 / SWING_TWIST_RAYS;
-  const turned: Float64Array = new Float64Array(
-    SWING_TWIST_RAYS,
-  );
+  const turned: Float64Array = new Float64Array(SWING_TWIST_RAYS);
   for (let ray: number = 0; ray < SWING_TWIST_RAYS; ++ray) {
     let most: number = table[ray]!;
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanFootConstruction, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFootConstruction,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 
 import { humanBodyLawFeet } from "./humanBodyLawFeet";
 import { humanBodyLawStatureOf } from "./humanBodyLawStatureOf";
@@ -11,5 +14,8 @@ import { humanBodyLawTapes } from "./humanBodyLawTapes";
 export function humanBodyLawFootDimensions(
   params: IAutoMovieHumanParameters,
 ): IAutoMovieHumanFootConstruction.IInputs {
-  return humanBodyLawFeet(params, humanBodyLawTapes(params, humanBodyLawStatureOf(params)));
+  return humanBodyLawFeet(
+    params,
+    humanBodyLawTapes(params, humanBodyLawStatureOf(params)),
+  );
 }

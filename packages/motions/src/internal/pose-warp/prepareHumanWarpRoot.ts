@@ -1,28 +1,52 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineMotionWarp, AutoMovieEngineFilmTolerance, AutoMovieEngineTransform, AutoMovieEngineBoneIndex, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMoviePose, AutoMovieHumanLimb, AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMoviePlantChain, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanWarp, IAutoMovieMotionWarp, IAutoMovieMotionHumanPreparedLimb, IAutoMovieResolvedBone } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionWarp,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanWarp,
+  IAutoMovieMotionWarp,
+  IAutoMoviePlantChain,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanSeededKnots } from "../posture-curves/prepareHumanSeededKnots";
-import { admitHumanWarpMask } from "./admitHumanWarpMask";
-import { admitHumanWarpWindow } from "./admitHumanWarpWindow";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { HUMAN_WARP_STEP } from "./HUMAN_WARP_STEP";
 import type { IHumanWarpMovementReader } from "./IHumanWarpMovementReader";
-import { prepareHumanWarpMovement } from "./prepareHumanWarpMovement";
-import type { IPrepareHumanWarpRootCarry as ICarry } from "./IPrepareHumanWarpRootCarry";
-import type { IPrepareHumanWarpRootCarriedSample as ICarriedSample } from "./IPrepareHumanWarpRootCarriedSample";
 import type { IPrepareHumanWarpRootCarriedKey as ICarriedKey } from "./IPrepareHumanWarpRootCarriedKey";
-import { prepareHumanWarpRootCarriedPoint as carriedPoint } from "./prepareHumanWarpRootCarriedPoint";
+import type { IPrepareHumanWarpRootCarriedSample as ICarriedSample } from "./IPrepareHumanWarpRootCarriedSample";
+import type { IPrepareHumanWarpRootCarry as ICarry } from "./IPrepareHumanWarpRootCarry";
 import type { IPrepareHumanWarpRootHeldLimb as IHeldLimb } from "./IPrepareHumanWarpRootHeldLimb";
-import { prepareHumanWarpRootHeldLimbs as heldLimbs } from "./prepareHumanWarpRootHeldLimbs";
 import type { IPrepareHumanWarpRootRootReader as IRootReader } from "./IPrepareHumanWarpRootRootReader";
-import { prepareHumanWarpRootRootAt as prepareRootAt } from "./prepareHumanWarpRootRootAt";
+import { admitHumanWarpMask } from "./admitHumanWarpMask";
+import { admitHumanWarpWindow } from "./admitHumanWarpWindow";
+import { prepareHumanWarpMovement } from "./prepareHumanWarpMovement";
+import { prepareHumanWarpRootCarriedPoint as carriedPoint } from "./prepareHumanWarpRootCarriedPoint";
+import { prepareHumanWarpRootHeldLimbs as heldLimbs } from "./prepareHumanWarpRootHeldLimbs";
 import { prepareHumanWarpRootPinned as preparePinned } from "./prepareHumanWarpRootPinned";
+import { prepareHumanWarpRootRootAt as prepareRootAt } from "./prepareHumanWarpRootRootAt";
 
 /** Bind the warped root and the recorded limbs over the authored window. */
 export function prepareHumanWarpRoot<Instant extends string>(
@@ -30,9 +54,14 @@ export function prepareHumanWarpRoot<Instant extends string>(
   props: IAutoMovieMotionHumanWarp.IRoot<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   const start: number = props.phases.time(props.start);
-  const landTime: number = admitHumanWarpWindow(props.phases.time(props.time), start);
+  const landTime: number = admitHumanWarpWindow(
+    props.phases.time(props.time),
+    start,
+  );
   const end: number = props.phases.end;
-  const mask: IAutoMovieMotionWarp.IMask | undefined = admitHumanWarpMask(props.mask);
+  const mask: IAutoMovieMotionWarp.IMask | undefined = admitHumanWarpMask(
+    props.mask,
+  );
   const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
   const rate: number = mask?.rotationRate ?? 1;
   const readBeneath: (t: number) => IAutoMovieMotionHumanPosture =
@@ -60,7 +89,12 @@ export function prepareHumanWarpRoot<Instant extends string>(
   const opening: IAutoMovieVector3 = path(start);
   const skew: ((t: number) => number) | undefined =
     mode === "skew"
-      ? AutoMovieEngineMotionWarp.prepareSkew(path, start, landTime, HUMAN_WARP_STEP)
+      ? AutoMovieEngineMotionWarp.prepareSkew(
+          path,
+          start,
+          landTime,
+          HUMAN_WARP_STEP,
+        )
       : undefined;
   const target: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
     context,

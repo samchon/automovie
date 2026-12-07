@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
 /**
  * One foot and the goal of its leg.

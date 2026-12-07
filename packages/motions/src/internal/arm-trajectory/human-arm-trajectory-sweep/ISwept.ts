@@ -1,4 +1,8 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMoviePhysicalShapeNearest } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeNearest,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * One probe's sweep against one shape over one frame step.

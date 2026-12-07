@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { PULL_UP_BAR_BANDS } from "../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "../internal/training-apparatus/PULL_UP_BAR_UNITS";
 import { PULL_UP_BAR_UPRIGHT } from "../internal/training-apparatus/PULL_UP_BAR_UPRIGHT";

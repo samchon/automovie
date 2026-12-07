@@ -1,6 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IState } from "./IState";
+
 import type { IDescent } from "./IDescent";
+import type { IState } from "./IState";
 
 /** The vertical quadratic-drag solution, including an upward release. */
 export function prepareVertical(launch: IState, k: number, drop: number): IDescent {

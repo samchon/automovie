@@ -13,6 +13,7 @@ import type {
   IAutoMovieRecoverySlabGraph,
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
+
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
@@ -92,13 +93,11 @@ export function extractRecoveryMeshSections(
       IAutoMovieRecoverySlabGraph.IObserveInput,
       "triangles" | "canon" | "heights"
     >,
-  ) => IAutoMovieRecoverySlabConnectivityGroup[] = prepareRecoverySlabGraph(
-    {
-      triangles: mesh.triangles,
-      canon,
-      heights: scalarHeights,
-    },
-  );
+  ) => IAutoMovieRecoverySlabConnectivityGroup[] = prepareRecoverySlabGraph({
+    triangles: mesh.triangles,
+    canon,
+    heights: scalarHeights,
+  });
   const heights: number[] = [...new Set(scalarHeights)].sort(
     (a: number, b: number): number => a - b,
   );

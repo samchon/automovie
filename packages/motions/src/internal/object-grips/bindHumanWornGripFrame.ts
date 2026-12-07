@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { IHumanGripFrame } from "./IHumanGripFrame";
 
 /** Read a worn attachment from its canonical bone slot. */

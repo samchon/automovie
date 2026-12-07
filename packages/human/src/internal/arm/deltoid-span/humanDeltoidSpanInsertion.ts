@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanArmBones, IAutoMovieHumanArmPiece } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmBones,
+  IAutoMovieHumanArmPiece,
+} from "@automovie/interface";
 
 /**
  * Walk length of the insertion: midway between the acromion, which stands

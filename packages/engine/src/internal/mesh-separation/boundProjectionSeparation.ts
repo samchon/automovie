@@ -2,6 +2,7 @@ import type {
   IAutoMovieProjectionIntervals,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { measureProjectionIntervals } from "./measureProjectionIntervals";
 import { projectionSeparationGap } from "./projectionSeparationGap";
 

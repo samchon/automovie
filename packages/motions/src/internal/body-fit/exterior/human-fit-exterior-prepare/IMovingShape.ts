@@ -1,6 +1,7 @@
 import type { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { MeasurePair } from "./MeasurePair";
+
 import type { IMovingPair } from "./IMovingPair";
+import type { MeasurePair } from "./MeasurePair";
 
 /**
  * One moving shape, the contacts it can hold and its ordinary obstacles in the

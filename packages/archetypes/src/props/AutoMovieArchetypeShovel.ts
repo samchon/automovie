@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
-
 import { createShovelArchetype } from "../internal/hand-tool-geometry/createShovelArchetype";
 
 /** Public operations for Auto Movie Archetype Shovel. */

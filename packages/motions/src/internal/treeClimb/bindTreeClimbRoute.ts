@@ -1,6 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
+import type { ITreeClimbRouteBody } from "./bind-tree-climb-route/ITreeClimbRouteBody";
 import { BEAT } from "./tree-climb-route-forms/BEAT";
 import type { IHold } from "./tree-climb-route/IHold";
 import type { IRoute } from "./tree-climb-route/IRoute";
@@ -9,7 +10,6 @@ import type { IBranch } from "./tree-limbs/IBranch";
 import type { ITree } from "./tree-limbs/ITree";
 import { limit } from "./tree-limbs/limit";
 import { refusal } from "./tree-limbs/refusal";
-import type { ITreeClimbRouteBody } from "./bind-tree-climb-route/ITreeClimbRouteBody";
 
 /** Check the ordered branch loads and bind each timed stance to its placements. */
 export function bindTreeClimbRoute(

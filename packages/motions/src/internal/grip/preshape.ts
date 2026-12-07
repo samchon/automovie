@@ -1,9 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedJoint, IAutoMovieCurlChainUntilContact } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
 import type { IGrasp } from "./IGrasp";
+import { clearPreshape } from "./clearPreshape";
 import { digitTracks } from "./digitTracks";
 import { weightKeys } from "./weightKeys";
-import { clearPreshape } from "./clearPreshape";
 
 /**
  * The hand's preshape on the way to a grasp, as one joint track per digit

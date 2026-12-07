@@ -1,4 +1,7 @@
-import type { IAutoMovieConicFieldJet, IAutoMovieConicHermite } from "@automovie/interface";
+import type {
+  IAutoMovieConicFieldJet,
+  IAutoMovieConicHermite,
+} from "@automovie/interface";
 
 /** Copy one prepared patch's primal values without repeating preparation. */
 export function projectedPatch<T>(

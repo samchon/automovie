@@ -1,8 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionFrameTargetOffset, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
+import { fingerActsCountMoney } from "../internal/finger-acts/fingerActsCountMoney";
+import { fingerActsDealCard } from "../internal/finger-acts/fingerActsDealCard";
 import { fingerActsText } from "../internal/finger-acts/fingerActsText";
 import { fingerActsTurnPage } from "../internal/finger-acts/fingerActsTurnPage";
-import { fingerActsDealCard } from "../internal/finger-acts/fingerActsDealCard";
-import { fingerActsCountMoney } from "../internal/finger-acts/fingerActsCountMoney";
 
 /** Action templates for manipulating small surfaces with the digits. */
 export namespace AutoMovieMotionHumanFingerActs {

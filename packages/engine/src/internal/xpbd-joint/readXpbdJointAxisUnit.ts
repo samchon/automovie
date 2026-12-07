@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalJointAxis, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalJointAxis,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A named axis's unit vector in the joint frame. */
 export function readXpbdJointAxisUnit(

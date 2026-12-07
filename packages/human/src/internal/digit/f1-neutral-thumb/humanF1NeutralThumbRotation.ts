@@ -1,15 +1,26 @@
-import { AutoMovieEngineSolidFoot, AutoMovieEngineSolidVector, AutoMovieEngineViewLoft } from "@automovie/engine";
-import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple, IAutoMovieHumanF1, IAutoMovieSolidFoot, IAutoMovieSolidSurface, IAutoMovieViewLoft } from "@automovie/interface";
+import {
+  AutoMovieEngineSolidFoot,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewLoft,
+} from "@automovie/engine";
+import type {
+  AutoMovieMatrix3Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1,
+  IAutoMovieSolidFoot,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewLoft,
+} from "@automovie/interface";
+
 import { humanConicLoftSource } from "../../conic/conic-loft/humanConicLoftSource";
-import { humanF1PlacementPoint } from "../../native-body/f1-placement/humanF1PlacementPoint";
-import { HUMAN_F1_NEUTRAL_THUMB_FOOT_TOLERANCE } from "./HUMAN_F1_NEUTRAL_THUMB_FOOT_TOLERANCE";
 import { humanSegmentFrameMatrix } from "../../kinematics/segment-frame/humanSegmentFrameMatrix";
 import { humanSegmentFrameMultiply } from "../../kinematics/segment-frame/humanSegmentFrameMultiply";
 import { humanSegmentFrameMultiplyVector } from "../../kinematics/segment-frame/humanSegmentFrameMultiplyVector";
 import { humanSegmentFrameTranspose } from "../../kinematics/segment-frame/humanSegmentFrameTranspose";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { humanF1PlacementPoint } from "../../native-body/f1-placement/humanF1PlacementPoint";
 import { humanThumbAdductionLine } from "../thumb-adduction/humanThumbAdductionLine";
-
+import { HUMAN_F1_NEUTRAL_THUMB_FOOT_TOLERANCE } from "./HUMAN_F1_NEUTRAL_THUMB_FOOT_TOLERANCE";
 
 /**
  * The thumb metacarpal's neutral rotation on the hand.
@@ -142,9 +153,7 @@ export function humanF1NeutralThumbRotation(
     ),
     humanSegmentFrameMultiply(
       arc(own, along),
-      humanSegmentFrameMatrix(
-        placed.frames.get("thumb.metacarpal")!,
-      ),
+      humanSegmentFrameMatrix(placed.frames.get("thumb.metacarpal")!),
     ),
   );
 }
@@ -197,10 +206,7 @@ function arc(
   const k: number = 1 / (1 + AutoMovieEngineSolidVector.dot(a, b));
   const column = (e: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
     AutoMovieEngineSolidVector.add(
-      AutoMovieEngineSolidVector.add(
-        e,
-        AutoMovieEngineSolidVector.cross(c, e),
-      ),
+      AutoMovieEngineSolidVector.add(e, AutoMovieEngineSolidVector.cross(c, e)),
       AutoMovieEngineSolidVector.scale(
         AutoMovieEngineSolidVector.cross(
           c,

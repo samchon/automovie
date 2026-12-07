@@ -1,7 +1,14 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMoviePreparedChainPlant, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieFitChainToTargetProps } from "@automovie/interface";
-import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieJointAxes,
+  IAutoMoviePose,
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionChainTwist } from "../../motion/AutoMovieEngineMotionChainTwist";
+import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import { prepareSplitPose } from "./prepareSplitPose";
 
 /**

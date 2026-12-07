@@ -1,6 +1,10 @@
-import type { IAutoMovieJointPose, IAutoMovieQuaternion } from "@automovie/interface";
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+
 import { readNormalizedQuaternion } from "../../internal/rotation/readNormalizedQuaternion";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import type { IComposed } from "./IComposed";
 import { unsignedMiss } from "./unsignedMiss";
 

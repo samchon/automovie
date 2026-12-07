@@ -1,6 +1,7 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import type { IMutableEpisode } from "./IMutableEpisode";
+
 import type { IMutableCoverage } from "./IMutableCoverage";
+import type { IMutableEpisode } from "./IMutableEpisode";
 
 /**
  * The previous observation and open ranges for one continuity occurrence.

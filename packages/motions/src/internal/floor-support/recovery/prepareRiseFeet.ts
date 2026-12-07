@@ -7,10 +7,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IFootAtResult } from "./prepare-rise-feet/IFootAtResult";
 import type {
   IPrepareRiseFeetProps,
 } from "./prepare-rise-feet/IPrepareRiseFeetProps";
-import type { IFootAtResult } from "./prepare-rise-feet/IFootAtResult";
 
 /**
  * Prepare the two feet drawn beneath a seated body before rising. Each foot has

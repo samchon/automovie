@@ -1,9 +1,9 @@
 import type { AutoMovieEnginePhysicalDisturbanceFollow } from "../../physics/AutoMovieEnginePhysicalDisturbanceFollow";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
+import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
 import { preparePlanarPolygonInside } from "../planar-polygon/preparePlanarPolygonInside";
 import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
-import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
 
 export function preparePhysicalDisturbanceFollowCrossing(
   support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
@@ -44,11 +44,7 @@ export function preparePhysicalDisturbanceFollowCrossing(
       Math.exp(omega * (t - start)),
     );
     const pivot: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = addPhysicalDisturbanceForm(
-      addPhysicalDisturbanceForm(
-        desired.position,
-        desired.velocity,
-        -1 / omega,
-      ),
+      addPhysicalDisturbanceForm(desired.position, desired.velocity, -1 / omega),
       addPhysicalDisturbanceForm(xi, desired.position, -1),
       gain,
     );

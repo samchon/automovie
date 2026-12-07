@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { StagePeriodGunConstructionContact } from "../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
-
 import { createStageMatchlockArchetype } from "../internal/stage-prop-geometry/createStageMatchlockArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Matchlock. */

@@ -4,10 +4,10 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
+import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
 import { UNIT_SCALE } from "./UNIT_SCALE";
 import { X_AXIS } from "./X_AXIS";
 

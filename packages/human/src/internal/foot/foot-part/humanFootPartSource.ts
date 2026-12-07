@@ -1,4 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootPart, IAutoMovieHumanSectionSite, IAutoMovieHumanSectionSource } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootPart,
+  IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSource,
+} from "@automovie/interface";
+
 import { humanConstructionViewDirection } from "../../construction/construction-view/humanConstructionViewDirection";
 import { humanConstructionViewPoint } from "../../construction/construction-view/humanConstructionViewPoint";
 

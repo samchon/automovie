@@ -39,30 +39,38 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { boundaryFacePoint } from "../internal/drawing-triangles/boundaryFacePoint";
-import { boundaryShellTriangles } from "../internal/drawing-triangles/boundaryShellTriangles";
-import { clipDrawingTriangles } from "../internal/drawing-linework/clipDrawingTriangles";
-import { deriveDrawing } from "../internal/drawing-derivation/deriveDrawing";
-import { deriveDrawingSchedule } from "../internal/drawing-schedule/deriveDrawingSchedule";
-import { draftDrawingLines } from "../internal/drawing-linework/draftDrawingLines";
 import { drawingCellSection } from "../internal/drawing-cells/drawingCellSection";
 import { drawingCellVolume } from "../internal/drawing-cells/drawingCellVolume";
+import { drawingSpaceBox } from "../internal/drawing-cells/drawingSpaceBox";
+import { sectionDrawingSpaces } from "../internal/drawing-cells/sectionDrawingSpaces";
+import { deriveDrawing } from "../internal/drawing-derivation/deriveDrawing";
+import { drawingPartDemand } from "../internal/drawing-design/drawingPartDemand";
+import { indexDrawingDesign } from "../internal/drawing-design/indexDrawingDesign";
+import { resolveDrawingFeature } from "../internal/drawing-feature/resolveDrawingFeature";
+import { clipDrawingTriangles } from "../internal/drawing-linework/clipDrawingTriangles";
+import { draftDrawingLines } from "../internal/drawing-linework/draftDrawingLines";
 import { drawingCutEdges } from "../internal/drawing-linework/drawingCutEdges";
-import { drawingElementTriangles } from "../internal/drawing-triangles/drawingElementTriangles";
+import { drawingSilhouetteEdges } from "../internal/drawing-linework/drawingSilhouetteEdges";
 import { drawingExtent } from "../internal/drawing-projection/drawingExtent";
 import { drawingFrame } from "../internal/drawing-projection/drawingFrame";
 import { drawingHasCut } from "../internal/drawing-projection/drawingHasCut";
 import { drawingIncludedSpaces } from "../internal/drawing-projection/drawingIncludedSpaces";
-import { drawingOpeningMark } from "../internal/opening-profile/drawingOpeningMark";
-import { drawingPartTriangles } from "../internal/drawing-triangles/drawingPartTriangles";
 import { drawingPlaneDistance } from "../internal/drawing-projection/drawingPlaneDistance";
-import { drawingPolygonArea } from "../internal/drawing-triangles/drawingPolygonArea";
 import { drawingRange } from "../internal/drawing-projection/drawingRange";
-import { drawingSilhouetteEdges } from "../internal/drawing-linework/drawingSilhouetteEdges";
-import { drawingSpaceBox } from "../internal/drawing-cells/drawingSpaceBox";
+import { projectDrawingPoint } from "../internal/drawing-projection/projectDrawingPoint";
+import { roundDrawingPoint } from "../internal/drawing-rounding/roundDrawingPoint";
+import { roundDrawingScalar } from "../internal/drawing-rounding/roundDrawingScalar";
+import { roundDrawingVector } from "../internal/drawing-rounding/roundDrawingVector";
+import { deriveDrawingSchedule } from "../internal/drawing-schedule/deriveDrawingSchedule";
 import { drawingToSvg } from "../internal/drawing-svg/drawingToSvg";
-import { indexDrawingDesign } from "../internal/drawing-design/indexDrawingDesign";
-import { measureQuantities } from "../internal/quantity-takeoff/measureQuantities";
+import { boundaryFacePoint } from "../internal/drawing-triangles/boundaryFacePoint";
+import { boundaryShellTriangles } from "../internal/drawing-triangles/boundaryShellTriangles";
+import { drawingElementTriangles } from "../internal/drawing-triangles/drawingElementTriangles";
+import { drawingPartTriangles } from "../internal/drawing-triangles/drawingPartTriangles";
+import { drawingPolygonArea } from "../internal/drawing-triangles/drawingPolygonArea";
+import { transformDrawingTriangles } from "../internal/drawing-triangles/transformDrawingTriangles";
+import { triangulatePolygon } from "../internal/drawing-triangles/triangulatePolygon";
+import { drawingOpeningMark } from "../internal/opening-profile/drawingOpeningMark";
 import { openingArc } from "../internal/opening-profile/openingArc";
 import { openingArea } from "../internal/opening-profile/openingArea";
 import { openingExtent } from "../internal/opening-profile/openingExtent";
@@ -70,15 +78,7 @@ import { openingFillExtent } from "../internal/opening-profile/openingFillExtent
 import { openingHasArc } from "../internal/opening-profile/openingHasArc";
 import { openingNominalExtent } from "../internal/opening-profile/openingNominalExtent";
 import { openingOutlinePoints } from "../internal/opening-profile/openingOutlinePoints";
-import { projectDrawingPoint } from "../internal/drawing-projection/projectDrawingPoint";
-import { resolveDrawingFeature } from "../internal/drawing-feature/resolveDrawingFeature";
-import { roundDrawingPoint } from "../internal/drawing-rounding/roundDrawingPoint";
-import { roundDrawingScalar } from "../internal/drawing-rounding/roundDrawingScalar";
-import { roundDrawingVector } from "../internal/drawing-rounding/roundDrawingVector";
-import { sectionDrawingSpaces } from "../internal/drawing-cells/sectionDrawingSpaces";
-import { transformDrawingTriangles } from "../internal/drawing-triangles/transformDrawingTriangles";
-import { triangulatePolygon } from "../internal/drawing-triangles/triangulatePolygon";
-import { drawingPartDemand } from "../internal/drawing-design/drawingPartDemand";
+import { measureQuantities } from "../internal/quantity-takeoff/measureQuantities";
 
 /** Package-owned drawing and quantity operations. */
 export namespace AutoMovieEngineDrawing {

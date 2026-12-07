@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanFlight, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Read the placement window before laying out its trajectory and keys. */

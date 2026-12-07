@@ -1,7 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBreastFrame, IAutoMovieHumanTrunkFeatureFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBreastFrame,
+  IAutoMovieHumanTrunkFeatureFrame,
+} from "@automovie/interface";
+
 import { humanTrunkFeatureFrameCreate } from "../../trunk/trunk-feature-frame/humanTrunkFeatureFrameCreate";
 import { HUMAN_BREAST_FRAME_TILT } from "./HUMAN_BREAST_FRAME_TILT";
-
 
 /**
  * The frame of the left breast.

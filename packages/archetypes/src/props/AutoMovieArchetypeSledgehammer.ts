@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { SLEDGEHAMMER_BANDS } from "../internal/hand-tool-geometry/SLEDGEHAMMER_BANDS";
 import { SLEDGEHAMMER_UNITS } from "../internal/hand-tool-geometry/SLEDGEHAMMER_UNITS";
 import { createSledgehammerArchetype } from "../internal/hand-tool-geometry/createSledgehammerArchetype";

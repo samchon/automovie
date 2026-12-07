@@ -3,7 +3,6 @@ import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDr
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { HIGH_CHAIR_BANDS } from "../internal/seat-geometry/HIGH_CHAIR_BANDS";
 import { HIGH_CHAIR_UNITS } from "../internal/seat-geometry/HIGH_CHAIR_UNITS";
-
 import { createHighChairArchetype } from "../internal/seat-geometry/createHighChairArchetype";
 
 /** Constructs a floor-standing high chair with a front-edge seat contact. */

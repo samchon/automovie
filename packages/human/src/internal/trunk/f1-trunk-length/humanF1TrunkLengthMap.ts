@@ -1,7 +1,12 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanF1Placement,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1TrunkLength } from "../../../generation/AutoMovieHumanF1TrunkLength";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanF1Placement } from "@automovie/interface";
-import type { IHumanF1TrunkLengthReading } from "./IHumanF1TrunkLengthReading";
 import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
+import { humanPathRunsRounded } from "../../kinematics/path-runs/humanPathRunsRounded";
 import { HUMAN_F1_PLACEMENT_REFERENCE } from "../../native-body/f1-placement/HUMAN_F1_PLACEMENT_REFERENCE";
 import { HUMAN_F1_TRUNK_LENGTH_ANCHORS } from "./HUMAN_F1_TRUNK_LENGTH_ANCHORS";
 import { HUMAN_F1_TRUNK_LENGTH_END } from "./HUMAN_F1_TRUNK_LENGTH_END";
@@ -10,11 +15,9 @@ import { HUMAN_F1_TRUNK_LENGTH_RUN } from "./HUMAN_F1_TRUNK_LENGTH_RUN";
 import { HUMAN_F1_TRUNK_LENGTH_SUPRASTERNALE } from "./HUMAN_F1_TRUNK_LENGTH_SUPRASTERNALE";
 import { HUMAN_F1_TRUNK_LENGTH_VAULT } from "./HUMAN_F1_TRUNK_LENGTH_VAULT";
 import { HUMAN_F1_TRUNK_LENGTH_WINDOW_MM } from "./HUMAN_F1_TRUNK_LENGTH_WINDOW_MM";
+import type { IHumanF1TrunkLengthReading } from "./IHumanF1TrunkLengthReading";
 import { humanF1TrunkLengthNeckMove } from "./humanF1TrunkLengthNeckMove";
 import { humanF1TrunkLengthReading } from "./humanF1TrunkLengthReading";
-import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
-import { humanPathRunsRounded } from "../../kinematics/path-runs/humanPathRunsRounded";
-
 
 /**
  * The trunk path's material map at a person: f1's trunk station to the
@@ -38,7 +41,10 @@ export function humanF1TrunkLengthMap(
 ): AutoMovieHumanPathRuns.IMap {
   if (frames === HUMAN_F1_PLACEMENT_REFERENCE && crown === undefined)
     return humanPathRunsIdentity;
-  const read: IHumanF1TrunkLengthReading = humanF1TrunkLengthReading(frames, crown);
+  const read: IHumanF1TrunkLengthReading = humanF1TrunkLengthReading(
+    frames,
+    crown,
+  );
   if (
     read.shift === 0 &&
     read.trunk === 0 &&

@@ -8,6 +8,7 @@ import type {
   IAutoMovieSingularDecomposition,
   IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
+
 import { createRecoveryPoseModel } from "../camera-calibration/createRecoveryPoseModel";
 import { stepRecoveryRelativePose } from "../camera-calibration/stepRecoveryRelativePose";
 import {
@@ -52,11 +53,7 @@ export function refineRecoveryCameraPose(
   let model: IAutoMovieRecoveryPoseModelCreation.IResult =
     createRecoveryPoseModel(pose, first, second);
   let linear: IAutoMovieRecoveryPoseResidualsLinearize.IResult =
-    linearizeRecoveryPoseResiduals(
-      model,
-      firstPoints,
-      secondPoints,
-    );
+    linearizeRecoveryPoseResiduals(model, firstPoints, secondPoints);
   let cost: number = costOf(linear.residuals);
   const initialCost: number = cost;
   let damping: number = 1e-3;

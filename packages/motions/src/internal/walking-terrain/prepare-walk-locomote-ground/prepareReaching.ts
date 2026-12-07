@@ -1,10 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { type IWalkReachPelvis } from "../../locomotion/IWalkReachPelvis";
 import type { IWalkLocomoteGroundContext } from "../IWalkLocomoteGroundContext";
 import type { IWalkLocomoteSwingsSwing } from "../IWalkLocomoteSwingsSwing";
-import { type IWalkReachPelvis } from "../../locomotion/IWalkReachPelvis";
 import { prepareWalkReachPelvis } from "../prepareWalkReachPelvis";
-import type { IReaching } from "./IReaching";
 import type { IReachAt } from "./IReachAt";
+import type { IReaching } from "./IReaching";
 
 /**
  * The lowering a swinging leg asks of the pelvis at a ratio of its swing for

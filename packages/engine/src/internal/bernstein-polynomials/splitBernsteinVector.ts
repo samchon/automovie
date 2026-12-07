@@ -1,4 +1,7 @@
-import type { AutoMovieBernsteinPolynomial64, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieBernsteinPolynomial64,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 import { clone } from "../curve/engineCurveMath64/clone";
 import { mix } from "../curve/engineCurveMath64/mix";

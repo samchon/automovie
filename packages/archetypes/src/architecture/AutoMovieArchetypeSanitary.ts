@@ -1,15 +1,14 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { createSanitaryArchetype } from "../internal/mounted-fixtures/createSanitaryArchetype";
+import { fixtureDrawSanitary } from "../internal/mounted-fixtures/fixtureDrawSanitary";
+import { SANITARY_BANDS } from "../internal/plumbing-fixtures/SANITARY_BANDS";
+import { SANITARY_CONSTRUCTION_ESTIMATES } from "../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_ESTIMATES";
+import { SANITARY_CONSTRUCTION_LIFT } from "../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_LIFT";
 import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
 import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
-import { SANITARY_BANDS } from "../internal/plumbing-fixtures/SANITARY_BANDS";
-import { fixtureDrawSanitary } from "../internal/mounted-fixtures/fixtureDrawSanitary";
-import { SANITARY_CONSTRUCTION_LIFT } from "../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_LIFT";
-import { SANITARY_CONSTRUCTION_ESTIMATES } from "../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_ESTIMATES";
-
-import { createSanitaryArchetype } from "../internal/mounted-fixtures/createSanitaryArchetype";
 
 /** Constructs the sanitary archetype from its recipe. */
 export namespace AutoMovieArchetypeSanitary {

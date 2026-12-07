@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanClinch, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanClinch,
+} from "@automovie/interface";
 
-import { SPREAD } from "./SPREAD";
 import type { IRegionsEntry } from "./IRegionsEntry";
+import { SPREAD } from "./SPREAD";
 
 /**
  * The partner's region each hand grips and the sideways offset across it, a

@@ -1,11 +1,20 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanWalkFoot,
+} from "@automovie/interface";
+
 import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { WALK_STEP_FOOT_PUSH } from "../locomotion/WALK_STEP_FOOT_PUSH";
+import { prepareWalkFootStance } from "../walk-foot-contacts/prepareWalkFootStance";
 import type { IWalkStepFootAirborne } from "./IWalkStepFootAirborne";
 import type { IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
-import { WALK_STEP_FOOT_PUSH } from "../locomotion/WALK_STEP_FOOT_PUSH";
-import { prepareWalkFootStance } from "../walk-foot-contacts/prepareWalkFootStance";
 import type { IScheduled } from "./prepare-walk-step-foot-schedule/IScheduled";
 import { prepareInheritedStance } from "./prepare-walk-step-foot-schedule/prepareInheritedStance";
 

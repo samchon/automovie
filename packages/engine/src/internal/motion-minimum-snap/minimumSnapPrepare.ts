@@ -1,12 +1,15 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import type { AutoMovieEngineMotionMinimumSnap } from "../../motion/AutoMovieEngineMotionMinimumSnap";
-import type { ISpan } from "./ISpan";
-import { precision } from "./precision";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { ZERO } from "../vectors/vector3/ZERO";
+import type { ISpan } from "./ISpan";
 import { fit } from "./fit";
+import { precision } from "./precision";
 import { prepareSegment as prepareSegmentInternal } from "./prepareSegment";
 
 /**

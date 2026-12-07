@@ -4,6 +4,7 @@ import {
   type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import type { IFractureSupport } from "./IFractureSupport";
 import { checkFractureFloor } from "./checkFractureFloor";

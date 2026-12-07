@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanLimbRootStrip } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanLimbRootStrip,
+} from "@automovie/interface";
 
 import { humanLimbRootStripCentralJet } from "./humanLimbRootStripCentralJet";
 
@@ -12,5 +15,10 @@ export function humanLimbRootStripPrepareJet(
   const before = station(run - step);
   const after = station(run + step);
   return (phase: number): IAutoMovieHumanLimbRootStrip.IJet =>
-    humanLimbRootStripCentralJet(point(phase), before(phase), after(phase), step);
+    humanLimbRootStripCentralJet(
+      point(phase),
+      before(phase),
+      after(phase),
+      step,
+    );
 }

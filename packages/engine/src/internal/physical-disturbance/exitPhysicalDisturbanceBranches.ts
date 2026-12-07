@@ -3,12 +3,12 @@ import type { AutoMovieEnginePhysicalIcpPlanner } from "../../physics/AutoMovieE
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
 import { PHYSICAL_ICP_PLANNER_DEFAULTS } from "../icp-planner/PHYSICAL_ICP_PLANNER_DEFAULTS";
 import { standingPhysicalIcpPlanner } from "../icp-planner/standingPhysicalIcpPlanner";
+import { physicalPushRecoveryReset } from "../physical-push-recovery/physicalPushRecoveryReset";
 import { solesPhysicalDisturbanceResponse } from "./solesPhysicalDisturbanceResponse";
 import { targetPhysicalDisturbanceResponse } from "./targetPhysicalDisturbanceResponse";
 import { testPhysicalDisturbanceResponse } from "./testPhysicalDisturbanceResponse";
 import { transferPhysicalDisturbanceForm } from "./transferPhysicalDisturbanceForm";
 import { withPhysicalDisturbanceResponseReference } from "./withPhysicalDisturbanceResponseReference";
-import { physicalPushRecoveryReset } from "../physical-push-recovery/physicalPushRecoveryReset";
 
 export function exitPhysicalDisturbanceBranches(
   scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,

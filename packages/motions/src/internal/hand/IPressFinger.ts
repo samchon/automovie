@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanGrip, AutoMovieHumanDigit, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanDigit,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import type { IClearance } from "./IClearance";
 

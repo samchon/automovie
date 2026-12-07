@@ -1,7 +1,15 @@
-import type { IAutoMovieBuiltElement, IAutoMovieBuiltOpening, IAutoMovieDrawingDesignIndex, IAutoMovieDrawingTriangle, IAutoMovieModel, IAutoMovieOpeningNominalExtent, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltElement,
+  IAutoMovieBuiltOpening,
+  IAutoMovieDrawingDesignIndex,
+  IAutoMovieDrawingTriangle,
+  IAutoMovieModel,
+  IAutoMovieOpeningNominalExtent,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { drawingElementTriangles } from "../drawing-triangles/drawingElementTriangles";
 import { modelOf } from "../drawing-design/modelOf";
+import { drawingElementTriangles } from "../drawing-triangles/drawingElementTriangles";
 import { openingExtent } from "./openingExtent";
 import { openingFillExtent } from "./openingFillExtent";
 

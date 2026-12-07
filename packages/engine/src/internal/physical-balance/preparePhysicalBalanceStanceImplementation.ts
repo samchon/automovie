@@ -1,22 +1,28 @@
-import type { IAutoMoviePhysicalBalance, IAutoMoviePhysicalSupportPatch, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalBalance,
+  IAutoMoviePhysicalSupportPatch,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
-import { add, dot } from "../vectors/vector3";
-import { inverse, multiply, rotateVector } from "../rotation/quaternion";
-import { preparePhysicalBalanceAssess } from "./preparePhysicalBalanceAssess";
+import { physicalRecoveryLifted } from "../physical-recovery-steps/physicalRecoveryLifted";
+import { physicalRecoverySwing } from "../physical-recovery-steps/physicalRecoverySwing";
 import { PHYSICAL_STANCE_BALANCE_FADE } from "../physical-stance/PHYSICAL_STANCE_BALANCE_FADE";
 import { PHYSICAL_STANCE_BALANCE_MARGIN } from "../physical-stance/PHYSICAL_STANCE_BALANCE_MARGIN";
 import { PHYSICAL_STANCE_BALANCE_UNLOAD } from "../physical-stance/PHYSICAL_STANCE_BALANCE_UNLOAD";
-import { physicalRecoveryLifted } from "../physical-recovery-steps/physicalRecoveryLifted";
-import { physicalRecoverySwing } from "../physical-recovery-steps/physicalRecoverySwing";
 import { preparePhysicalStanceHipInertia } from "../physical-stance/preparePhysicalStanceHipInertia";
 import { preparePhysicalStanceSwingLeg } from "../physical-stance/preparePhysicalStanceSwingLeg";
 import { preparePhysicalStanceSwingMomentum } from "../physical-stance/preparePhysicalStanceSwingMomentum";
 import { spinPhysicalStanceSwing } from "../physical-stance/spinPhysicalStanceSwing";
 import { swingPhysicalStanceSwingBound } from "../physical-stance/swingPhysicalStanceSwingBound";
 import { tippingPhysicalStanceBalance } from "../physical-stance/tippingPhysicalStanceBalance";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { add, dot } from "../vectors/vector3";
 import { PHYSICAL_BALANCE_STANCE_IMPLEMENTATION_TIP } from "./PHYSICAL_BALANCE_STANCE_IMPLEMENTATION_TIP";
+import { preparePhysicalBalanceAssess } from "./preparePhysicalBalanceAssess";
 
 /** Prepare the native stance's support, swing demand and optional recovery step. */
 
@@ -39,12 +45,8 @@ export function preparePhysicalBalanceStanceImplementation(
   const swingLegs = fixed.limbs.map((limb) =>
     preparePhysicalStanceSwingLeg(fixed.profile, limb),
   );
-  const momentum = preparePhysicalStanceSwingMomentum(
-    fixed.profile,
-  );
-  const inertia = preparePhysicalStanceHipInertia(
-    fixed.profile,
-  );
+  const momentum = preparePhysicalStanceSwingMomentum(fixed.profile);
+  const inertia = preparePhysicalStanceHipInertia(fixed.profile);
   const assess = preparePhysicalBalanceAssess({
     gravity: fixed.gravity,
     pattern: fixed.policy.pattern,
@@ -57,9 +59,7 @@ export function preparePhysicalBalanceStanceImplementation(
     input: AutoMovieEnginePhysicalBalance.IStanceInput,
   ): AutoMovieEnginePhysicalBalance.IStance => {
     const { state, sense } = input;
-    const lifted: string[] = physicalRecoveryLifted(
-      state,
-    );
+    const lifted: string[] = physicalRecoveryLifted(state);
     const planted: IAutoMoviePhysicalSupportPatch[] = sense.limbs.flatMap(
       (limb, place) =>
         lifted.includes(limb.bone) ? [] : [sense.footprint(place, state)],
@@ -123,10 +123,11 @@ export function preparePhysicalBalanceStanceImplementation(
   // strategy's range within a pendulum time, even with the capture point
   // inside, read from the centroidal momentum at the same time as the
   // capture point (`AutoMovieEnginePhysicalStanceBalance.tipping`).
-    const upNow: IAutoMovieVector3 = rotateVector(
-      sense.root.body.rotation(),
-      { x: 0, y: 1, z: 0 },
-    );
+    const upNow: IAutoMovieVector3 = rotateVector(sense.root.body.rotation(), {
+      x: 0,
+      y: 1,
+      z: 0,
+    });
     const upPlanned: IAutoMovieVector3 = rotateVector(
       sense.targets[sense.root.segment.bone]!.rotation,
       { x: 0, y: 1, z: 0 },

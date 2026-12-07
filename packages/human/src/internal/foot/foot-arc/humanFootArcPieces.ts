@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanFootArc } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanFootArc,
+} from "@automovie/interface";
 
 import { humanFootArcQuintic } from "./humanFootArcQuintic";
 

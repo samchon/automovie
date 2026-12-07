@@ -1,9 +1,12 @@
-import type { AutoMovieHumanoidBone, IAutoMoviePhysicalProfile } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMoviePhysicalProfile,
+} from "@automovie/interface";
 
 import type { IHumanSimulationMember } from "../IHumanSimulationMember";
-import type { IGripping } from "./IGripping";
 import type { IColliders } from "./IColliders";
+import type { IGripping } from "./IGripping";
 
 /**
  * The colliders of a performer's segment at a step that `keep` admits by the

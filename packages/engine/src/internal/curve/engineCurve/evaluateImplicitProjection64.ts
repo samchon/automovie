@@ -1,10 +1,14 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieEvaluateImplicitProjection64 } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieEvaluateImplicitProjection64,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+import { add as add64 } from "../engineCurveMath64/add";
+import { clone as clone64 } from "../engineCurveMath64/clone";
+import { scale as scale64 } from "../engineCurveMath64/scale";
 import type { IEvaluateImplicitProjection64RaySample } from "./IEvaluateImplicitProjection64RaySample";
 import type { IEvaluateImplicitProjection64Trial } from "./IEvaluateImplicitProjection64Trial";
-import { add as add64 } from "../engineCurveMath64/add";
-import { scale as scale64 } from "../engineCurveMath64/scale";
-import { clone as clone64 } from "../engineCurveMath64/clone";
 
 /**
  * Continue an implicit level along one constant physical direction.
@@ -41,15 +45,10 @@ export function evaluateImplicitProjection64(
   const length: number = Math.hypot(...props.direction);
   if (length <= 0)
     throw new Error("A non-zero implicit projection direction is required");
-  const direction: AutoMovieVector3Tuple = scale64(
-    props.direction,
-    1 / length,
-  );
+  const direction: AutoMovieVector3Tuple = scale64(props.direction, 1 / length);
   type Field = ReturnType<typeof props.field>;
   let offset: number = 0;
-  let point: AutoMovieVector3Tuple = clone64(
-    props.point,
-  );
+  let point: AutoMovieVector3Tuple = clone64(props.point);
   let jet: Field = props.field(point);
   const initial: number = jet.value;
   const tolerance: number = 1e-10;
@@ -178,10 +177,7 @@ export function evaluateImplicitProjection64(
     for (let i: number = 0; i <= 16; ++i) {
       const distance: number = props.maxDistanceMm * (i / 8 - 1);
       const value: Field = props.field(
-        add64(
-          props.point,
-          scale64(direction, distance),
-        ),
+        add64(props.point, scale64(direction, distance)),
       );
       raySamples.push({
         offsetMm: distance,

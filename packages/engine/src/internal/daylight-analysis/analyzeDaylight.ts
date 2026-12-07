@@ -1,19 +1,32 @@
-import { IAutoMovieAnalysisMetric, IAutoMovieAnalysisMetricGap, IAutoMovieAnalysisRun, IAutoMovieAnalysisSample, IAutoMovieAnalysisSolver, IAutoMovieAnalysisWarning, IAutoMovieEnvironmentInstant, IAutoMovieVector3, type IAutoMovieAnalysisSolid, type IAutoMovieAnalyzeDaylight, type IAutoMovieDaylightRequest } from "@automovie/interface";
+import {
+  IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisMetricGap,
+  IAutoMovieAnalysisRun,
+  IAutoMovieAnalysisSample,
+  IAutoMovieAnalysisSolver,
+  IAutoMovieAnalysisWarning,
+  IAutoMovieEnvironmentInstant,
+  IAutoMovieVector3,
+  type IAutoMovieAnalysisSolid,
+  type IAutoMovieAnalyzeDaylight,
+  type IAutoMovieDaylightRequest,
+} from "@automovie/interface";
+
 import { AutoMovieEngineDaylightSkyModel } from "../../analysis/AutoMovieEngineDaylightSkyModel";
 import { analysisMetric } from "../analysis-run/analysisMetric";
 import { sealAnalysisRun } from "../analysis-run/sealAnalysisRun";
 import { warnAnalysisTargetKeys } from "../analysis-run/warnAnalysisTargetKeys";
+import { environmentContextSolids } from "../environment-context/environmentContextSolids";
 import { artificialIlluminance } from "../lighting-analysis/artificialIlluminance";
 import { daylightSettings } from "../lighting-analysis/daylightSettings";
 import { normalize } from "../vectors/vector3/normalize";
+import type { IAnalyzeDaylightBeam } from "./IAnalyzeDaylightBeam";
+import type { IAnalyzeDaylightResolved } from "./IAnalyzeDaylightResolved";
 import { averageIlluminance } from "./averageIlluminance";
 import { beamIlluminance } from "./beamIlluminance";
 import { gridPoint } from "./gridPoint";
-import type { IAnalyzeDaylightBeam } from "./IAnalyzeDaylightBeam";
-import type { IAnalyzeDaylightResolved } from "./IAnalyzeDaylightResolved";
 import { resolveDaylightRequest } from "./resolveDaylightRequest";
 import { skyIlluminance } from "./skyIlluminance";
-import { environmentContextSolids } from "../environment-context/environmentContextSolids";
 
 export function analyzeDaylight(
   props: IAutoMovieAnalyzeDaylight.IProps,

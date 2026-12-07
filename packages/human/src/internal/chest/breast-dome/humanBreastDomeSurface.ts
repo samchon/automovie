@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanBreastDome, IAutoMovieHumanTrunkFeature } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBreastDome,
+  IAutoMovieHumanTrunkFeature,
+} from "@automovie/interface";
+
 import { humanTrunkFeatureFrameBody } from "../../trunk/trunk-feature-frame/humanTrunkFeatureFrameBody";
 
 /**

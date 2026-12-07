@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+
 import type { IHumanPinchSeed } from "../hand-kinematics/IHumanPinchSeed";
 import { prepareSeed } from "./prepare-solve-human-pinch-seed/prepareSeed";
 

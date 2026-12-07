@@ -1,5 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieTransform,
@@ -7,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /** Resolves a normalized contact position within the current affordance. */
@@ -69,9 +70,7 @@ export function atSiteArchetype(
     translation: frame.translation,
     rotation: AutoMovieEngineQuaternion.multiply(
       frame.rotation,
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-        360 * u,
-      ),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(360 * u),
     ),
     scale: frame.scale,
   };
@@ -82,9 +81,6 @@ export function atSiteArchetype(
       z: 0,
     }),
     AutoMovieArchetypeFrame.axis(turned, "x"),
-    AutoMovieEngineVector3.scale(
-      AutoMovieArchetypeFrame.axis(turned, "z"),
-      -1,
-    ),
+    AutoMovieEngineVector3.scale(AutoMovieArchetypeFrame.axis(turned, "z"), -1),
   );
 }

@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanArmRootOval, IAutoMovieHumanTrunkSolve } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmRootOval,
+  IAutoMovieHumanTrunkSolve,
+} from "@automovie/interface";
+
 import { HUMAN_SHOULDER_CAP_ABDUCTION } from "../shoulder-cap/HUMAN_SHOULDER_CAP_ABDUCTION";
 import { HUMAN_SHOULDER_CAP_STRETCH } from "../shoulder-cap/HUMAN_SHOULDER_CAP_STRETCH";
 

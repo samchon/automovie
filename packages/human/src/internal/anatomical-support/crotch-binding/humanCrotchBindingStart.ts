@@ -1,9 +1,12 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBindingPlane } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBindingPlane,
+} from "@automovie/interface";
+
+import { humanSkinStepSlide } from "../skin-step/humanSkinStepSlide";
 import { HUMAN_CROTCH_BINDING_CROTCH } from "./HUMAN_CROTCH_BINDING_CROTCH";
 import { HUMAN_CROTCH_BINDING_CROTCH_RAMP } from "./HUMAN_CROTCH_BINDING_CROTCH_RAMP";
-import { humanSkinStepSlide } from "../skin-step/humanSkinStepSlide";
-
 
 /**
  * A thigh's release before it is placed: a plane `CROTCH` depths down the
@@ -22,7 +25,10 @@ export function humanCrotchBindingStart(
   return {
     at: AutoMovieEngineSolidVector.add(
       hip,
-      AutoMovieEngineSolidVector.scale(along, HUMAN_CROTCH_BINDING_CROTCH * reach),
+      AutoMovieEngineSolidVector.scale(
+        along,
+        HUMAN_CROTCH_BINDING_CROTCH * reach,
+      ),
     ),
     normal: along,
     half: HUMAN_CROTCH_BINDING_CROTCH_RAMP * reach,

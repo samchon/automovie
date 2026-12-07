@@ -1,8 +1,14 @@
-import type { IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieSolvePhysicalArticulationTargets, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSegment,
+  IAutoMovieRigidTransform,
+  IAutoMovieSolvePhysicalArticulationTargets,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalFloorChainTarget } from "../../physics/AutoMovieEnginePhysicalFloorChainTarget";
 import { preparePhysicalShapeBoundsLowest } from "../physical-bounds/preparePhysicalShapeBoundsLowest";
-import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { prepareSolvePhysicalArticulationTargets } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import type { IPhysicalFloorChainFitPatch } from "./IPhysicalFloorChainFitPatch";
 import type { PhysicalFloorChainFitMeasure } from "./PhysicalFloorChainFitMeasure";
 
@@ -48,9 +54,7 @@ export function preparePhysicalFloorChainFit(
     place: preparePhysicalSupportPoint(point.localPoint),
   }));
   const endpointBone: string = (input.endpointBone ?? input.chain.at(-1))!;
-  const placeEndpoint = preparePhysicalSupportPoint(
-    input.localPoint,
-  );
+  const placeEndpoint = preparePhysicalSupportPoint(input.localPoint);
   const patches: readonly IPhysicalFloorChainFitPatch[] = minimum === undefined ? input.contacts.map(
     (bone: string): IPhysicalFloorChainFitPatch => {
       const segment = input.profile.segments.find(
@@ -82,7 +86,10 @@ export function preparePhysicalFloorChainFit(
     moment: AutoMovieEnginePhysicalFloorChainTarget.MomentInput,
   ): IAutoMovieSolvePhysicalArticulationTargets.IResult {
     const floorLowerBound: boolean = lowerBound(moment);
-    const measure: PhysicalFloorChainFitMeasure = prepareMeasure(moment, floorLowerBound);
+    const measure: PhysicalFloorChainFitMeasure = prepareMeasure(
+      moment,
+      floorLowerBound,
+    );
     return solve({
       targets: moment.targets,
       iterations: input.iterations,

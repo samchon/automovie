@@ -1,7 +1,7 @@
 import type { IXpbdFrameBody } from "./IXpbdFrameBody";
 import type { IXpbdFrameCollider } from "./IXpbdFrameCollider";
-import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
 import type { XpbdFramePairsBounds } from "./XpbdFramePairsBounds";
+import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
 
 /**
  * Prepare the substep candidate pairs from fat bounds kept across substeps.

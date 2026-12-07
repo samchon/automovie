@@ -9,15 +9,16 @@ import type {
   IAutoMoviePlanCaptionSidecarProps,
   IAutoMovieScript,
 } from "@automovie/interface";
+
 import { buildBeatCaptions } from "../internal/caption-text/buildBeatCaptions";
-import { writeProductionWebVtt } from "../internal/caption-text/writeProductionWebVtt";
 import { inspectCaptionReadability } from "../internal/caption-text/inspectCaptionReadability";
 import { isWebVttIdentifier as isWebVttIdentifierImplementation } from "../internal/caption-text/isWebVttIdentifier";
 import { parseCaptionLanguage } from "../internal/caption-text/parseCaptionLanguage";
-import { serializeWebVttIdentifier as serializeWebVttIdentifierImplementation } from "../internal/caption-text/serializeWebVttIdentifier";
 import { planCaptionSidecar } from "../internal/caption-text/planCaptionSidecar";
 import { renderCaptionSidecar } from "../internal/caption-text/renderCaptionSidecar";
+import { serializeWebVttIdentifier as serializeWebVttIdentifierImplementation } from "../internal/caption-text/serializeWebVttIdentifier";
 import { sliceCaptionSidecar } from "../internal/caption-text/sliceCaptionSidecar";
+import { writeProductionWebVtt } from "../internal/caption-text/writeProductionWebVtt";
 
 /** Caption planning, validation, measurement and serialization for Render. */
 export namespace AutoMovieRenderCaption {

@@ -1,5 +1,4 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createZipperPouchArchetype } from "../internal/handheld-accessories/createZipperPouchArchetype";
 
 /** Constructs the stationary zipper pouch from its recipe. */

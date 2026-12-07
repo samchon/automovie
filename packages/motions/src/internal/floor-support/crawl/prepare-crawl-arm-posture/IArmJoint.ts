@@ -1,4 +1,5 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
+
 import type {
   prepareBlendHumanJointBetween,
 } from "../../../joint-interpolation/prepareBlendHumanJointBetween";

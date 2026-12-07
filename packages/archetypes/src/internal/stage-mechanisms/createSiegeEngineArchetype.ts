@@ -1,16 +1,11 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { SIEGE_ARM_REST } from "./SIEGE_ARM_REST";
-import { laySiegeArm } from "./laySiegeArm";
-
-import { SIEGE_BANDS } from "../siege-geometry/SIEGE_BANDS";
-import { SIEGE_ENGINE_UNITS } from "./SIEGE_ENGINE_UNITS";
-
 import { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
+import { SIEGE_BANDS } from "../siege-geometry/SIEGE_BANDS";
+import { SIEGE_ARM_REST } from "./SIEGE_ARM_REST";
+import { SIEGE_ENGINE_UNITS } from "./SIEGE_ENGINE_UNITS";
+import { laySiegeArm } from "./laySiegeArm";
 
 /**
  * A siege engine that throws a stone: a counterweight trebuchet, its arm swung

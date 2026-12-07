@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
+
 import { humanF1BreastProjectionCarry } from "./humanF1BreastProjectionCarry";
 
 /** Carry the native mound, including its sampled and reflected sources. */
@@ -16,11 +17,23 @@ export function humanF1BreastProjectionPlace(
     native: {
       axis: native.axis,
       source: (owner) =>
-        humanF1BreastProjectionCarry(native.source({ ...owner, native }), rail, advance),
+        humanF1BreastProjectionCarry(
+          native.source({ ...owner, native }),
+          rail,
+          advance,
+        ),
       part: (owner, stations) =>
-        humanF1BreastProjectionCarry(native.part({ ...owner, native }, stations), rail, advance),
+        humanF1BreastProjectionCarry(
+          native.part({ ...owner, native }, stations),
+          rail,
+          advance,
+        ),
       mirror: (owner, name) =>
-        humanF1BreastProjectionPlace(native.mirror({ ...owner, native }, name), rail, advance),
+        humanF1BreastProjectionPlace(
+          native.mirror({ ...owner, native }, name),
+          rail,
+          advance,
+        ),
     },
   };
 }

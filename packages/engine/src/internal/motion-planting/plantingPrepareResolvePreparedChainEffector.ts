@@ -1,4 +1,9 @@
-import { type IAutoMoviePreparedChainPlant, type IAutoMovieChainBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieChainBone,
+  type IAutoMoviePreparedChainPlant,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 

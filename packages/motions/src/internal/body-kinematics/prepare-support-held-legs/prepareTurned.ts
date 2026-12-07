@@ -1,5 +1,6 @@
-import type { IAutoMovieSwivelNear } from "@automovie/interface";
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import type { IAutoMovieSwivelNear } from "@automovie/interface";
+
 import type { Between } from "./Between";
 
 export function prepareTurned(

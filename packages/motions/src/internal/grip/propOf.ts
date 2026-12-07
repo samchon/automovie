@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** The prop a gripped site lies on, refused for a site that names none. */

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanInteractionMesh } from "@automovie/interface";
+
 import type { IInteractionMeshBone } from "./IInteractionMeshBone";
 import type { IInteractionMeshBoneRead } from "./IInteractionMeshBoneRead";
 

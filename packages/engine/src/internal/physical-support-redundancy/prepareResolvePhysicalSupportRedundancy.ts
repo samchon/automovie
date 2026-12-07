@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { decomposeSingularMatrix } from "../dense-linear-algebra/matrixReduction";
 import {
   preparePhysicalJointRelativeRotation,
 } from "../physical-joint-targets/preparePhysicalJointRelativeRotation";
@@ -19,6 +20,8 @@ import {
 import {
   preparePhysicalSupportPoint,
 } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { PHYSICAL_SINGULAR_BUDGET } from "../physical-singular-budget/PHYSICAL_SINGULAR_BUDGET";
+import { normalize } from "../rotation/quaternion";
 import type {
   IResolvePhysicalSupportRedundancyCoordinate,
 } from "./IResolvePhysicalSupportRedundancyCoordinate";
@@ -38,9 +41,6 @@ import type {
   IResolvePhysicalSupportRedundancyRebuild,
 } from "./IResolvePhysicalSupportRedundancyRebuild";
 import { prepareAngle } from "./prepareAngle";
-import { PHYSICAL_SINGULAR_BUDGET } from "../physical-singular-budget/PHYSICAL_SINGULAR_BUDGET";
-import { decomposeSingularMatrix } from "../dense-linear-algebra/matrixReduction";
-import { normalize } from "../rotation/quaternion";
 
 export function prepareResolvePhysicalSupportRedundancy(
   fixed: Omit<
@@ -181,8 +181,7 @@ export function prepareResolvePhysicalSupportRedundancy(
     fixed.joints.flatMap(
       (_, at): IResolvePhysicalSupportRedundancyRebuild[] => {
         const indices: number[] = coordinates.flatMap(
-          (coordinate, index): number[] =>
-            coordinate.at === at ? [index] : [],
+          (coordinate, index): number[] => coordinate.at === at ? [index] : [],
         );
         return indices.length
           ? [{ joint: probed[indices[0]!]!.joint, indices }]
@@ -264,10 +263,7 @@ export function prepareResolvePhysicalSupportRedundancy(
         columns.map((column: number[]): number => column[row]!),
     );
     const decomposition: IAutoMovieSingularDecomposition =
-    decomposeSingularMatrix(
-      design,
-      PHYSICAL_SINGULAR_BUDGET,
-    );
+    decomposeSingularMatrix(design, PHYSICAL_SINGULAR_BUDGET);
   // Each right singular direction k moves the linearized task by
   // sigma_k * |v_k . d| along an orthonormal left direction, so returning a
   // set of directions moves it by the root-sum-square of their effects.

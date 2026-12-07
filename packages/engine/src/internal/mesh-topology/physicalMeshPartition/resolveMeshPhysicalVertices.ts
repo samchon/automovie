@@ -1,11 +1,12 @@
-import { weldMeshVertices } from "./weldMeshVertices";
-import { firstOccurrences } from "./firstOccurrences";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshPhysicalVertices,
   IAutoMovieResolvedPhysicalVertices,
   IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
+
+import { firstOccurrences } from "./firstOccurrences";
+import { weldMeshVertices } from "./weldMeshVertices";
 
 /**
  * Resolve actual source-point aliases and current-position legacy vertices.
@@ -28,8 +29,7 @@ export function resolveMeshPhysicalVertices(
 ): IAutoMovieResolvedPhysicalVertices {
   const metadata: IAutoMovieMeshPhysicalVertices | undefined =
     mesh.physicalVertices;
-  if (metadata === undefined)
-    return weldMeshVertices(mesh.positions);
+  if (metadata === undefined) return weldMeshVertices(mesh.positions);
   function refuse(reason: string): never {
     throw new Error(`Mesh physicalVertices ${reason}.`);
   }

@@ -1,8 +1,9 @@
-import { FLAT } from "./FLAT";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { FLAT } from "./FLAT";
 import { prepareCrawlPalms } from "./prepareCrawlPalms";
 
 /**

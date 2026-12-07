@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { dot as dotVector3 } from "../../vectors/vector3/dot";
 
 /*

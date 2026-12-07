@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
-import { prepareHumanKeyedSupportGripCentre as gripCentre } from "./prepareHumanKeyedSupportGripCentre";
 import type { IPrepareHumanKeyedSupportGoal as IGoal } from "./IPrepareHumanKeyedSupportGoal";
+import { prepareHumanKeyedSupportGripCentre as gripCentre } from "./prepareHumanKeyedSupportGripCentre";
 
 /** Use the opening grip pair as the root-placement reference for a transfer. */
 export function prepareHumanKeyedSupportOpeningGripCentre(

@@ -1,5 +1,17 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionCycle } from "@automovie/engine";
-import type { IAutoMovieEntity, IAutoMovieJoint, IAutoMovieMotionEntityPlan, IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDrive, IAutoMovieMotionVehicleDriveFailure, IAutoMovieVehicle } from "@automovie/interface";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionCycle,
+} from "@automovie/engine";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieJoint,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieMotionVehicleDrive,
+  IAutoMovieMotionVehicleDriveFailure,
+  IAutoMovieVehicle,
+} from "@automovie/interface";
+
 import type { IVehiclePark } from "../IVehiclePark";
 import type { IVehicleWindow } from "../IVehicleWindow";
 import { findVehicleCrossings } from "../findVehicleCrossings";
@@ -8,12 +20,18 @@ import { mergeVehicleWindows } from "../mergeVehicleWindows";
 import { prepareMonotoneInverse } from "../prepareMonotoneInverse";
 import { prepareVehicleParkOffset } from "../prepareVehicleParkOffset";
 import { readOrderedMonotoneInverses } from "../readOrderedMonotoneInverses";
-import { type IPreparedVehicleRoll, sampleVehicleRollGrid } from "../vehicleRoll";
-import { type IPreparedVehicleWheels, prepareVehicleWheelTravel } from "../vehicleWheels";
+import {
+  sampleVehicleRollGrid,
+  type IPreparedVehicleRoll,
+} from "../vehicleRoll";
+import {
+  prepareVehicleWheelTravel,
+  type IPreparedVehicleWheels,
+} from "../vehicleWheels";
 import { wrapVehicleAngle } from "../wrapVehicleAngle";
 import type { IPreparedVehicleChain } from "./IPreparedVehicleChain";
-import type { IStill } from "./prepareVehicleChain-operations/IStill";
 import type { ISegment } from "./prepareVehicleChain-operations/ISegment";
+import type { IStill } from "./prepareVehicleChain-operations/IStill";
 
 /**
  * Prepare a chain drive.
@@ -104,9 +122,7 @@ export function prepareVehicleChain<Link extends string>(
     const window: IStill | undefined = still[entered(t) - 1];
     if (window !== undefined && t < window.end) return window.held;
     const roll: number = distance ?? drivenRoll.at(t);
-    return window === undefined
-      ? roll
-      : window.held + (roll - window.endRoll);
+    return window === undefined ? roll : window.held + (roll - window.endRoll);
   }
 
   // Gear segments: the gear changes where the wheel's speed crosses the
@@ -123,9 +139,7 @@ export function prepareVehicleChain<Link extends string>(
       thresholds.length,
       (index: number): number => thresholds[index]!,
     );
-  const edgeSpeeds: number[] = thresholds.length === 0
-    ? []
-    : edges.map(speed);
+  const edgeSpeeds: number[] = thresholds.length === 0 ? [] : edges.map(speed);
   const shifts: number[] = thresholds.flatMap((level: number): number[] =>
     findVehicleCrossings(
       (t: number): number => speed(t) - level,
@@ -211,8 +225,7 @@ export function prepareVehicleChain<Link extends string>(
     whole,
   );
   const targets: number[] = [];
-  for (let k: number = 1; 180 * k <= whole; ++k)
-    targets.push(180 * k);
+  for (let k: number = 1; 180 * k <= whole; ++k) targets.push(180 * k);
   readOrderedMonotoneInverses(crank, { start, end, atStart, atEnd: whole }, targets)
     .forEach((time: number, index: number): void => {
       instants.push({
@@ -238,8 +251,7 @@ export function prepareVehicleChain<Link extends string>(
     prepareVehicleWheelTravel(joint);
   return {
     link: chain.crank,
-    crank: (t: number, distance?: number): number =>
-      travel(crank(t, distance)),
+    crank: (t: number, distance?: number): number => travel(crank(t, distance)),
     cycle: AutoMovieEngineMotionCycle.prepareFromTurns({
       name: "crank",
       turns: (t: number): number => crank(t) / 360,

@@ -1,6 +1,6 @@
+import { isPoint } from "../capture-inspection/isPoint";
 import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
-import { isPoint } from "../capture-inspection/isPoint";
 
 /**
  * Check a stored support read: a failure, or a supporting path with a local

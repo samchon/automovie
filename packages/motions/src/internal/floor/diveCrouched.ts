@@ -1,5 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import type { IPrepared as IDiveCrouchedPrepared } from "./dive-crouched/IPrepared";
 
 /**

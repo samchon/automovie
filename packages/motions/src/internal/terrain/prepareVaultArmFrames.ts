@@ -1,10 +1,15 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import type { IFrame as IPrepareVaultArmFramesFrame } from "./prepare-vault-arm-frames/IFrame";
-import { prepareSample } from "./prepare-vault-arm-frames/prepareSample";
 import { prepareArm } from "./prepare-vault-arm-frames/prepareArm";
+import { prepareSample } from "./prepare-vault-arm-frames/prepareSample";
 
 /**
  * Prepare the preceding support's arm frames across a fixed named vault. Keep

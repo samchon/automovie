@@ -1,20 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-
 import type { AutoMovieArchetypeLadder } from "../../architecture/AutoMovieArchetypeLadder";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { LADDER_BANDS } from "./LADDER_BANDS";
 import { LADDER_RUNGS } from "./LADDER_RUNGS";
 import { LADDER_UNITS } from "./LADDER_UNITS";
@@ -60,10 +53,7 @@ export function createLadderArchetype(
       fix: "give a whole number of rungs",
     });
   const d: Record<AutoMovieArchetypeLadder.Dimension, number> =
-    draw.dimensions(
-      LADDER_BANDS[kind],
-      LADDER_BANDS,
-    );
+    draw.dimensions(LADDER_BANDS[kind], LADDER_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeLadder.Affordance,
     AutoMovieArchetypeLadder.Dimension

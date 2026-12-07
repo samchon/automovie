@@ -10,11 +10,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { GroundClearance } from "./GroundClearance";
 import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 import { HumanFootOutline } from "./HumanFootOutline";
-import { prepareHumanFootSockets } from "./prepareHumanFootSockets";
 import type { ISide } from "./ISide";
-import type { GroundClearance } from "./GroundClearance";
+import { prepareHumanFootSockets } from "./prepareHumanFootSockets";
 
 /**
  * One foot's sockets and bearing base on displayed bones.

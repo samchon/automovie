@@ -1,7 +1,8 @@
-import { preparePointSegmentMeasurement } from "./preparePointSegmentMeasurement";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { segmentResidualDistance } from "../segmentResidualDistance";
 import { squaredLength } from "../squaredLength";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import { preparePointSegmentMeasurement } from "./preparePointSegmentMeasurement";
 
 /** Prepare a strict distance limit for a nonnegative radius in metres. */
 export function preparePointSegmentExceeds(

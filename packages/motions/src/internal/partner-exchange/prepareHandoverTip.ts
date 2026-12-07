@@ -1,10 +1,11 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { readHandoverUprightAngle } from "./readHandoverUprightAngle";
@@ -23,10 +24,9 @@ export function prepareHandoverTip(
   side: AutoMovieHumanSide,
 ): (posture: IAutoMovieMotionHumanPosture) => number {
   const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-  const readHand: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    body,
-    [`${side}Hand`],
-  );
+  const readHand: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    `${side}Hand`,
+  ]);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   return (posture: IAutoMovieMotionHumanPosture): number => {

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionSample,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { preparePoseAtKey } from "./preparePoseAtKey";
 
 /** Prepare a key's sample: its pose on the motion's skeleton and its expression. */

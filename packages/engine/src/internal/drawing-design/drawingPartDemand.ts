@@ -1,4 +1,9 @@
-import type { IAutoMovieBuiltEnvironment, IAutoMovieDrawingFeature, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieDrawingFeature,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 export function drawingPartDemand(
   environment: IAutoMovieBuiltEnvironment,
@@ -9,12 +14,16 @@ export function drawingPartDemand(
   for (const element of environment.elements)
     if (!modelsByElement.has(element.id)) modelsByElement.set(element.id, element.model);
   const whole: Set<string | null | undefined> = new Set(
-    wholeElements.map((id: string): string | null | undefined => modelsByElement.get(id)),
+    wholeElements.map((id: string): string | null | undefined =>
+      modelsByElement.get(id),
+    ),
   );
   const parts: Map<string, Set<string>> = new Map();
   for (const feature of features) {
     if (feature.kind === "axis") continue;
-    const model: string | null | undefined = modelsByElement.get(feature.element);
+    const model: string | null | undefined = modelsByElement.get(
+      feature.element,
+    );
     if (model === null || model === undefined) continue;
     if (feature.part === null) whole.add(model);
     else {

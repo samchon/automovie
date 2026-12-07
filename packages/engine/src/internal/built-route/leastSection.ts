@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltConnector,
   IAutoMovieConnectorSectionAt,
 } from "@automovie/interface";
+
 import { sectionsBetween } from "./sectionsBetween";
 
 /**

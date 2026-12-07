@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { StationeryDrawModel } from "../internal/handheld-accessories/StationeryDrawModel";
-
 import { createClipboardArchetype } from "../internal/handheld-accessories/createClipboardArchetype";
 
 /**

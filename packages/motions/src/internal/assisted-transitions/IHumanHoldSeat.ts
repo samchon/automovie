@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**

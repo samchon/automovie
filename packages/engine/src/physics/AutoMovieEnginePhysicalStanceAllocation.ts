@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { lawPhysicalStanceAllocation } from "../internal/physical-stance/lawPhysicalStanceAllocation";
 import { preparePhysicalStanceAllocationAllocate } from "../internal/physical-stance/preparePhysicalStanceAllocationAllocate";
 

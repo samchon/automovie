@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
-
-import { uprightPianoKeyboardConstruction } from "../keyboard-mechanisms/uprightPianoKeyboardConstruction";
-
 import { AutoMovieArchetypeUprightPiano } from "../../music/AutoMovieArchetypeUprightPiano";
+import { uprightPianoKeyboardConstruction } from "../keyboard-mechanisms/uprightPianoKeyboardConstruction";
+import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
 
 /** An upright piano with articulating keys, fallboard and damper pedal. */
 export function createUprightPianoArchetype(

@@ -1,13 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeKettlebell } from "../../gym/AutoMovieArchetypeKettlebell";
 import { KETTLEBELL_BANDS } from "./KETTLEBELL_BANDS";
 import { KETTLEBELL_UNITS } from "./KETTLEBELL_UNITS";
@@ -34,10 +30,7 @@ export function createKettlebellArchetype(
   const kind: AutoMovieArchetypeKettlebell.Kind =
     params.kind ?? "competition";
   const d: Partial<Record<AutoMovieArchetypeKettlebell.Dimension, number>> =
-    draw.dimensions(
-      KETTLEBELL_BANDS[kind],
-      KETTLEBELL_BANDS,
-    );
+    draw.dimensions(KETTLEBELL_BANDS[kind], KETTLEBELL_BANDS);
   const body: number = d.diameter! / 2;
   const slim: number = d.handleDiameter! / 2;
   const top: number = d.height! - slim;

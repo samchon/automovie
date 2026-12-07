@@ -3,6 +3,7 @@ import type {
   IAutoMovieScript,
   IAutoMovieScriptNode,
 } from "@automovie/interface";
+
 import { screenplaySceneSlug } from "../screenplay-layout/screenplaySceneSlug";
 
 /**

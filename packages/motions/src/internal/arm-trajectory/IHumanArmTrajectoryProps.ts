@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+
 import type { IHumanArmTrajectoryArm } from "./IHumanArmTrajectoryArm";
 import type { IHumanArmTrajectoryAt } from "./IHumanArmTrajectoryAt";
 import type { IProblem as IHumanArmTrajectoryProblem } from "./human-arm-trajectory/IProblem";

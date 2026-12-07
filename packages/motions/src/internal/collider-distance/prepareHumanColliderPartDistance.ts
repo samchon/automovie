@@ -1,14 +1,14 @@
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
 import type {
+  IHumanColliderPlacementPlaced,
+} from "../collider-placement/IHumanColliderPlacementPlaced";
+import type {
   IHumanColliderDistanceRead as IDistance,
 } from "./IHumanColliderDistanceRead";
 import type {
   IHumanColliderDistanceShapes as IShapes,
 } from "./IHumanColliderDistanceShapes";
-import type {
-  IHumanColliderPlacementPlaced,
-} from "../collider-placement/IHumanColliderPlacementPlaced";
 import {
   prepareHumanPlacedColliderDistance,
 } from "./prepareHumanPlacedColliderDistance";

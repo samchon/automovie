@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
+} from "@automovie/interface";
 
 /**
  * The site itself, wherever it was aimed at.

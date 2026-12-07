@@ -1,8 +1,12 @@
-import { AutoMovieEngineGravity, AutoMovieEngineRandom } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineRandom,
+} from "@automovie/engine";
 import type { IAutoMovieRandom } from "@automovie/interface";
+
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /** A sea from its significant height, heading and seed. */
 export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMovieArchetypeSea.ISea {
@@ -18,11 +22,7 @@ export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMov
       fix: "give the significant height in metres, 0 or more",
     });
   const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
-    AutoMovieEngineRandom.deriveSeed(
-      String(options.seed),
-      "archetype",
-      "sea",
-    ),
+    AutoMovieEngineRandom.deriveSeed(String(options.seed), "archetype", "sea"),
   );
   const heading: number =
     options.heading === undefined ? random.float(0) * 360 : options.heading;

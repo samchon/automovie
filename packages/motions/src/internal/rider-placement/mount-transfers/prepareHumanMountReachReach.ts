@@ -1,11 +1,22 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { addHumanSpineFlexion } from "./addHumanSpineFlexion";
-import { HUMAN_MOUNT_RIDER_LEAN } from "./HUMAN_MOUNT_RIDER_LEAN";
 import { HUMAN_MOUNT_RIDER_ARM } from "./HUMAN_MOUNT_RIDER_ARM";
+import { HUMAN_MOUNT_RIDER_LEAN } from "./HUMAN_MOUNT_RIDER_LEAN";
+import { addHumanSpineFlexion } from "./addHumanSpineFlexion";
 import type { IHumanMountReachArc } from "./prepareHumanMountReachReach-operations/IHumanMountReachArc";
 import type { IHumanMountReachCircle } from "./prepareHumanMountReachReach-operations/IHumanMountReachCircle";
 import { prepareHumanMountReachCircle } from "./prepareHumanMountReachReach-operations/prepareHumanMountReachCircle";

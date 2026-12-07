@@ -1,20 +1,21 @@
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
+import { walkLegDorsal } from "../../locomotion/walkLegDorsal";
 import type { Distance } from "./Distance";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import { walkLegDorsal } from "../../locomotion/walkLegDorsal";
-import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
+import type { IStaggerDorsal } from "./prepare-stagger-dorsal/IStaggerDorsal";
+import type { PlantFoot } from "./prepare-stagger-dorsal/PlantFoot";
 import {
   prepareNearestStaggerBearing,
 } from "./stagger-nearest/prepareNearestStaggerBearing";
-import type { IStaggerDorsal } from "./prepare-stagger-dorsal/IStaggerDorsal";
-import type { PlantFoot } from "./prepare-stagger-dorsal/PlantFoot";
 
 /**
  * Prepare each planted foot's ankle dorsal limit by its share of the weight.

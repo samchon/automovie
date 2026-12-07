@@ -12,13 +12,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { prepareSwingAnkle } from "../action-preparation/prepareSwingAnkle";
 import {
   prepareReadPreparedLimbFrame,
 } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
-import { prepareSwingAnkle } from "../action-preparation/prepareSwingAnkle";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
 /** Limit the free ankle through its swings while leaving every plant intact. */

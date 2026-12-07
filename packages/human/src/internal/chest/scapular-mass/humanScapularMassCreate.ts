@@ -1,8 +1,12 @@
-import type { IAutoMovieHumanScapularMass, IAutoMovieHumanTrunkFeature, IAutoMovieLoftRelief } from "@automovie/interface";
-import { humanScapularMassFeature } from "./humanScapularMassFeature";
+import type {
+  IAutoMovieHumanScapularMass,
+  IAutoMovieHumanTrunkFeature,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import { humanTrunkReliefNetFromFeature } from "../../trunk/trunk-relief-net/humanTrunkReliefNetFromFeature";
 import { humanTrunkReliefNetMirror } from "../../trunk/trunk-relief-net/humanTrunkReliefNetMirror";
-
+import { humanScapularMassFeature } from "./humanScapularMassFeature";
 
 /**
  * Both masses' windows.
@@ -41,8 +45,5 @@ export function humanScapularMassCreate(
     input.base,
   );
 
-  return [
-    left,
-    humanTrunkReliefNetMirror(left, "trunk.scapula.right"),
-  ];
+  return [left, humanTrunkReliefNetMirror(left, "trunk.scapula.right")];
 }

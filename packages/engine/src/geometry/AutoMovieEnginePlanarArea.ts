@@ -3,8 +3,8 @@ import type {
   IAutoMoviePlanarPoint,
 } from "@automovie/interface";
 
-import { measurePlanarArea } from "../internal/planar-area/measurePlanarArea";
 import { measureDoubledPlanarArea } from "../internal/planar-area/measureDoubledPlanarArea";
+import { measurePlanarArea } from "../internal/planar-area/measurePlanarArea";
 import { measureTuplePlanarArea } from "../internal/planar-area/measureTuplePlanarArea";
 
 /** Measure the oriented area of a closed ring in its own XY plane. */

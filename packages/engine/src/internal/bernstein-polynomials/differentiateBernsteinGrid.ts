@@ -1,4 +1,7 @@
-import type { AutoMovieBernsteinGrid64, AutoMovieBernsteinPolynomial64 } from "@automovie/interface";
+import type {
+  AutoMovieBernsteinGrid64,
+  AutoMovieBernsteinPolynomial64,
+} from "@automovie/interface";
 
 import { addBernsteinVector } from "./addBernsteinVector";
 import { scaleBernsteinVector } from "./scaleBernsteinVector";

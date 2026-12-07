@@ -1,11 +1,12 @@
 import type { IAutoMovieAxisFrame } from "@automovie/interface";
+
 import type { IHumanBendEnclosureInterval } from "../bend-enclosure/IHumanBendEnclosureInterval";
 import { prepareHumanBendEnclosureExcess } from "../bend-enclosure/prepareHumanBendEnclosureExcess";
+import type { ICharted } from "./ICharted";
 import type { ILifted } from "./ILifted";
+import type { IReserve } from "./IReserve";
 import { NONE } from "./NONE";
 import { prepareLifted } from "./prepareLifted";
-import type { ICharted } from "./ICharted";
-import type { IReserve } from "./IReserve";
 
 /**
  * Prepare the least excess of an axis over both charts and every alias after

@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { BOX_BANDS } from "../internal/container-geometry/BOX_BANDS";
 import { BOX_LOAD } from "../internal/container-geometry/BOX_LOAD";
 import { BOX_UNITS } from "../internal/container-geometry/BOX_UNITS";

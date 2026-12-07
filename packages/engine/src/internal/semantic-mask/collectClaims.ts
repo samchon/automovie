@@ -1,8 +1,12 @@
-import { IAutoMovieSpace, type IAutoMovieRenderSubject } from "@automovie/interface";
+import {
+  IAutoMovieSpace,
+  type IAutoMovieRenderSubject,
+} from "@automovie/interface";
+
 import { AutoMovieEngineRenderNode } from "../../render/AutoMovieEngineRenderNode";
 import { AutoMovieEngineSemanticMaskSpaceNode } from "../../render/AutoMovieEngineSemanticMaskSpaceNode";
-import { environmentClaims } from "./environmentClaims";
 import type { IClaim } from "./IClaim";
+import { environmentClaims } from "./environmentClaims";
 
 /*
  * Every entity-level claim in the subject, excluding instanced slots.

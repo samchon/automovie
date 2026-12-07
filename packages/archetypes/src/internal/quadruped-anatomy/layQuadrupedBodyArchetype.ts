@@ -1,17 +1,17 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";
 import type { QuadrupedAttachmentsParent } from "../quadruped-equipment/QuadrupedAttachmentsParent";
 import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
-import { pointsQuadrupedBarrel } from "./pointsQuadrupedBarrel";
-import { volumeQuadrupedBarrel } from "./volumeQuadrupedBarrel";
-import { layQuadrupedHead as quadrupedHeadLay } from "./layQuadrupedHead";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { barQuadrupedScapula } from "./barQuadrupedScapula";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
 import { barrelQuadrupedBodyArchetype } from "./barrelQuadrupedBodyArchetype";
+import { layQuadrupedHead as quadrupedHeadLay } from "./layQuadrupedHead";
+import { pointsQuadrupedBarrel } from "./pointsQuadrupedBarrel";
+import { volumeQuadrupedBarrel } from "./volumeQuadrupedBarrel";
 
 /** Lay the neutral bone bars, withers and explicitly profiled coarse ear plates. */
 export function layQuadrupedBodyArchetype<Affordance extends string, D extends string>(
@@ -47,7 +47,9 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
   > = solidsQuadrupedAttachments(rig);
   const rear: IAutoMovieVector3 = parents.trunk.from;
   const quarters: IAutoMovieVector3 = parents.hindquarters.to;
-  const generated: AutoMovieArchetypeQuadrupedBody.IBarrel = barrelQuadrupedBodyArchetype(rig);
+  const generated: AutoMovieArchetypeQuadrupedBody.IBarrel = barrelQuadrupedBodyArchetype(
+    rig,
+  );
   const trunkVolume: number = volumeQuadrupedBarrel(
     generated.trunk.section,
     generated.trunk.length,

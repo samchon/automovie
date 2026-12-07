@@ -1,22 +1,23 @@
 import type { IAutoMovieResolveContactEvents } from "@automovie/interface";
+
 import { bracketedRoot } from "../numeric-search/bracketedSearch/bracketedRoot";
+import { CONTACT_IMPACT_SCAN_CONTINUOUS } from "./CONTACT_IMPACT_SCAN_CONTINUOUS";
+import { CONTACT_IMPACT_SCAN_RESOLUTION } from "./CONTACT_IMPACT_SCAN_RESOLUTION";
 import type { ContactImpactBodyBounds } from "./ContactImpactBodyBounds";
 import type { ContactImpactBodyFrames } from "./ContactImpactBodyFrames";
 import type { ContactImpactScanReader } from "./ContactImpactScanReader";
-import { contactBoundsDistance } from "./contactBoundsDistance";
-import { contactWeaponFrameBounds } from "./contactWeaponFrameBounds";
 import type { IContactImpactScan } from "./IContactImpactScan";
-import type { IContactImpactScanState } from "./IContactImpactScanState";
-import type { IContactImpactScanStep } from "./IContactImpactScanStep";
-import type { IContactWeaponReader } from "./IContactWeaponReader";
-import { prepareSampleContactWeapon } from "./prepareSampleContactWeapon";
-import { CONTACT_IMPACT_SCAN_CONTINUOUS } from "./CONTACT_IMPACT_SCAN_CONTINUOUS";
-import { CONTACT_IMPACT_SCAN_RESOLUTION } from "./CONTACT_IMPACT_SCAN_RESOLUTION";
 import type { IContactImpactScanEligible } from "./IContactImpactScanEligible";
 import type { IContactImpactScanGapResult } from "./IContactImpactScanGapResult";
 import type { IContactImpactScanOther } from "./IContactImpactScanOther";
+import type { IContactImpactScanState } from "./IContactImpactScanState";
+import type { IContactImpactScanStep } from "./IContactImpactScanStep";
+import type { IContactWeaponReader } from "./IContactWeaponReader";
 import { certifiedContactImpactScan } from "./certifiedContactImpactScan";
+import { contactBoundsDistance } from "./contactBoundsDistance";
+import { contactWeaponFrameBounds } from "./contactWeaponFrameBounds";
 import { prepareContactImpactScanDistance } from "./prepareContactImpactScanDistance";
+import { prepareSampleContactWeapon } from "./prepareSampleContactWeapon";
 
 /**
  * Prepare one weapon's scans on the resolver's grid.
@@ -50,9 +51,7 @@ export function prepareContactImpactScan(
 ): ContactImpactScanReader {
   const live: number = weapon.start ?? -Infinity;
   const gone: number = weapon.end ?? Infinity;
-  const sample: IContactWeaponReader = prepareSampleContactWeapon(
-    weapon,
-  );
+  const sample: IContactWeaponReader = prepareSampleContactWeapon(weapon);
   return (
     bodies: readonly IAutoMovieResolveContactEvents.IBody[],
     stops: IAutoMovieResolveContactEvents.IStops,
@@ -89,17 +88,16 @@ export function prepareContactImpactScan(
       };
     const others: readonly IContactImpactScanOther[] =
       candidates === undefined
-        ? bodies.flatMap(
-            (body, place): IContactImpactScanOther[] =>
-              body.id === weapon.owner
-                ? []
-                : [
-                    {
-                      body,
-                      place,
-                      distance: prepareContactImpactScanDistance(weapon, body),
-                    },
-                  ],
+        ? bodies.flatMap((body, place): IContactImpactScanOther[] =>
+            body.id === weapon.owner
+              ? []
+              : [
+                  {
+                    body,
+                    place,
+                    distance: prepareContactImpactScanDistance(weapon, body),
+                  },
+                ],
           )
         : candidates.flatMap((place: number): IContactImpactScanOther[] => {
             const body: IAutoMovieResolveContactEvents.IBody = bodies[place]!;

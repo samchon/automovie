@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieReactionTimeDistribution,
 } from "@automovie/interface";
+
 import {
   quantity,
 } from "../../striking-timing/human-skill/quantity";

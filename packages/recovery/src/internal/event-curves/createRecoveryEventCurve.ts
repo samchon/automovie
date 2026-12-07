@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryEventCurveCoefficients,
   IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
+
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";
 import { readRecoveryFullParentControls } from "./readRecoveryFullParentControls";
 import { sameRecoveryCurvePoint } from "./sameRecoveryCurvePoint";

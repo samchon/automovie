@@ -1,6 +1,7 @@
-import { create } from "./create";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import { readNormalizedQuaternionScalars } from "../readNormalizedQuaternionScalars";
+import { create } from "./create";
 
 /**
  * Return the conjugate normalized to a unit quaternion.

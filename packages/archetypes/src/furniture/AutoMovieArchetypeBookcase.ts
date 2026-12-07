@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
-
 import { createBookcaseArchetype } from "../internal/storage-mechanisms/createBookcaseArchetype";
+import type { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
 /** Constructs an open bookcase with individually addressable shelves. */
 export namespace AutoMovieArchetypeBookcase {

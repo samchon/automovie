@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanoidBone, IAutoMovieMotionHumanClearance, IAutoMovieMotionHumanColliders } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanClearance,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IAgainst } from "./IAgainst";

@@ -65,7 +65,11 @@ export function carrySolidBlendRail(
     widths.push(Vector.norm(Vector.sub(a.p, b.p)));
   }
   const left = carrySolidBlendRailDirection(blend.across, firstJets, widths);
-  const right = carrySolidBlendRailDirection(blend.partAcross, lastJets, widths);
+  const right = carrySolidBlendRailDirection(
+    blend.partAcross,
+    lastJets,
+    widths,
+  );
   const count: number = blend.part.chart.length;
   const startSign: number = -strip.orientation * parent.orientation;
   const endSign: number = strip.orientation * part.orientation;
@@ -90,11 +94,21 @@ export function carrySolidBlendRail(
   const a: ICarrySolidBlendRailRibbon | null =
     left === null || !startRegular || repaired !== null
       ? null
-      : carrySolidBlendRailRibbon(parent, from, left, CARRY_SOLID_BLEND_RAIL_EDGE_SHARE);
+      : carrySolidBlendRailRibbon(
+          parent,
+          from,
+          left,
+          CARRY_SOLID_BLEND_RAIL_EDGE_SHARE,
+        );
   const b: ICarrySolidBlendRailRibbon | null =
     right === null || !endRegular || repaired !== null
       ? null
-      : carrySolidBlendRailRibbon(part, to, right, CARRY_SOLID_BLEND_RAIL_EDGE_SHARE);
+      : carrySolidBlendRailRibbon(
+          part,
+          to,
+          right,
+          CARRY_SOLID_BLEND_RAIL_EDGE_SHARE,
+        );
   return {
     surface:
       repaired ??

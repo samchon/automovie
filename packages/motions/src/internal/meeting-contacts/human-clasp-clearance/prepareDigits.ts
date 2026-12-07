@@ -1,7 +1,13 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieMotionHumanGrip, IAutoMovieCurlChainUntilContact } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { HUMAN_GRIP_CLOSING } from "../../grasp/HUMAN_GRIP_CLOSING";
 import { prepareHumanGripChain } from "../../grasp/prepareHumanGripChain";
-
 import type { IPhalanx as IHumanClaspClearancePhalanx } from "./IPhalanx";
 import { preparePlacedDigits } from "./preparePlacedDigits";
 

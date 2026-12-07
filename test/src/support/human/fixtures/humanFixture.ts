@@ -2,9 +2,9 @@ import { AutoMovieEngineKinematics } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieHumanCanonicalBody } from "@automovie/interface";
 
+import type { IHumanFixture } from "../../engine/fixtures/IHumanFixture";
 import type { IMotionHumanPerson } from "../../people/IMotionHumanPerson";
 import { MOTION_HUMAN_PEOPLE } from "../../people/MOTION_HUMAN_PEOPLE";
-import type { IHumanFixture } from "../../engine/fixtures/IHumanFixture";
 
 /**
  * A canonical person's rig, profile, measure and surfaces.

@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IBall } from "./IBall";
 

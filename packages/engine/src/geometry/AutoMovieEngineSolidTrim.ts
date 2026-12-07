@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface, IAutoMovieSolidTrim } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidSurface,
+  IAutoMovieSolidTrim,
+} from "@automovie/interface";
 
 import { SOLID_TRIM_DENSITY } from "../internal/solid-rail/SOLID_TRIM_DENSITY";
 import { solidTrimCreate } from "../internal/solid-rail/solidTrimCreate";

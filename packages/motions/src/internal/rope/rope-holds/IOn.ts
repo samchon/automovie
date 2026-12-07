@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieMotionHumanBase } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBase,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The frame offsets of one rope line.

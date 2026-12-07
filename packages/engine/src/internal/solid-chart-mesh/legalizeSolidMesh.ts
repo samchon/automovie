@@ -7,8 +7,8 @@ import type {
 
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
 import type { ILegalizeSolidMeshSide } from "./ILegalizeSolidMeshSide";
-import { solidMeshTriangleEdgeKey } from "./solidMeshTriangleEdgeKey";
 import { legalizeSolidMeshFlip } from "./legalizeSolidMeshFlip";
+import { solidMeshTriangleEdgeKey } from "./solidMeshTriangleEdgeKey";
 
 export function legalizeSolidMesh(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
@@ -157,7 +157,10 @@ export function legalizeSolidMesh(
     }
     for (const triangle of [first, second])
       for (let corner: number = 0; corner < 3; corner++) {
-        const side: string = solidMeshTriangleEdgeKey(result[triangle]!, corner);
+        const side: string = solidMeshTriangleEdgeKey(
+          result[triangle]!,
+          corner,
+        );
         if (side !== solidMeshTriangleEdgeKey(made[0], 1)) enqueue(side);
       }
   }

@@ -1,7 +1,10 @@
-import type { AutoMovieVector2Tuple, IAutoMovieViewChain } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
 
-import { evaluate } from "./evaluate";
 import { cross } from "./cross";
+import { evaluate } from "./evaluate";
 
 /**
  * Find where a phase's ray meets the chain.

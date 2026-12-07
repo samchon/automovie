@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanStrikingHeld, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanStrikingHeld,
+} from "@automovie/interface";
 
 /**
  * The record of `IPrepareMovingPlaced`'s site.

@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
 import type { IHumanBall } from "../ball-play/IHumanBall";
+import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
 
 /**
  * A sphere a placed shape lies inside: a hull's own about the mean of its

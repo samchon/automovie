@@ -1,4 +1,5 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
+
 import { STAND_UPRIGHT_LOW } from "../../locomotion/STAND_UPRIGHT_LOW";
 
 /**

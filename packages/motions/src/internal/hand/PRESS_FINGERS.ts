@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
 /** The fingers a press shapes, each with its tip. */
 export const PRESS_FINGERS: readonly {

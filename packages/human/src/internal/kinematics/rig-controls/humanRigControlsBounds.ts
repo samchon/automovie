@@ -1,7 +1,11 @@
-import type { AutoMovieHumanPoseDegreeChannel, IAutoMovieHumanPose, IAutoMovieHumanRigControls } from "@automovie/interface";
+import type {
+  AutoMovieHumanPoseDegreeChannel,
+  IAutoMovieHumanPose,
+  IAutoMovieHumanRigControls,
+} from "@automovie/interface";
 
-import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiledChannel";
 import { HUMAN_RIG_CONTROLS_ANGLES } from "./HUMAN_RIG_CONTROLS_ANGLES";
+import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiledChannel";
 import { humanRigControlsScalar } from "./humanRigControlsScalar";
 
 /**
@@ -14,7 +18,9 @@ export function humanRigControlsBounds(
   path: AutoMovieHumanPoseDegreeChannel,
   pose?: IAutoMovieHumanPose,
 ): IAutoMovieHumanRigControls.IBoundsResult {
-  const row: HumanRigControlsCompiledChannel | undefined = HUMAN_RIG_CONTROLS_ANGLES.get(path);
+  const row: HumanRigControlsCompiledChannel | undefined = HUMAN_RIG_CONTROLS_ANGLES.get(
+    path,
+  );
   if (!row) throw new Error(`Unknown Human degree channel: ${path}`);
   const flexion: HumanRigControlsCompiledChannel | undefined =
     pose && path.endsWith(".knee.rotation")

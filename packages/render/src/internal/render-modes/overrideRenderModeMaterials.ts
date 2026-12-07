@@ -1,17 +1,17 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import * as THREE from "three";
 
-import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
-import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
-import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
-import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
-import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
-import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
+import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
+import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
+import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
 import type { IMaterialSwap } from "./IMaterialSwap";
+import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { restoreRenderModeState } from "./restoreRenderModeState";
+import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
 /**
  * Swap every mesh material for `make`'s, restoring the originals and disposing

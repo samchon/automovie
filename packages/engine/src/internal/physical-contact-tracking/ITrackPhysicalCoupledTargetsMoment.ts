@@ -1,4 +1,9 @@
-import type { IAutoMovieContactReceipt, IAutoMoviePhysicalRecoveryState, IAutoMoviePoses } from "@automovie/interface";
+import type {
+  IAutoMovieContactReceipt,
+  IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePoses,
+} from "@automovie/interface";
+
 import type { TrackPhysicalCoupledTargetsTarget } from "./TrackPhysicalCoupledTargetsTarget";
 
 export interface ITrackPhysicalCoupledTargetsMoment {

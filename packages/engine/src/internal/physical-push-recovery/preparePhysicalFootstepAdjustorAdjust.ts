@@ -1,12 +1,12 @@
 import type { AutoMovieEnginePhysicalFootstepAdjustor } from "../../physics/AutoMovieEnginePhysicalFootstepAdjustor";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
-import { preparePlanarPolygonIntersect } from "../planar-polygon/preparePlanarPolygonIntersect";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
+import { preparePlanarPolygonIntersect } from "../planar-polygon/preparePlanarPolygonIntersect";
+import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
 import { scalePlanarPolygon } from "../planar-polygon/scalePlanarPolygon";
 import { PHYSICAL_FOOTSTEP_ADJUSTOR_PROJECTION_DISTANCE } from "./PHYSICAL_FOOTSTEP_ADJUSTOR_PROJECTION_DISTANCE";
 import { PHYSICAL_FOOTSTEP_ADJUSTOR_SHRINK_TOUCHDOWN_POLYGON_FACTOR } from "./PHYSICAL_FOOTSTEP_ADJUSTOR_SHRINK_TOUCHDOWN_POLYGON_FACTOR";
-import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
 
 export function preparePhysicalFootstepAdjustorAdjust(
   prepared: AutoMovieEnginePhysicalFootstepAdjustor.IPrepareInput,

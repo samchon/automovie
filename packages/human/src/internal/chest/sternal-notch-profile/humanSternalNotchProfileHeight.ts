@@ -1,10 +1,9 @@
+import { humanTrunkFeatureProfileBump } from "../../trunk/trunk-feature-profile/humanTrunkFeatureProfileBump";
+import { humanTrunkFeatureProfileRho } from "../../trunk/trunk-feature-profile/humanTrunkFeatureProfileRho";
 import { HUMAN_STERNAL_NOTCH_PROFILE_DEPTH } from "./HUMAN_STERNAL_NOTCH_PROFILE_DEPTH";
 import { HUMAN_STERNAL_NOTCH_PROFILE_HALF } from "./HUMAN_STERNAL_NOTCH_PROFILE_HALF";
 import { HUMAN_STERNAL_NOTCH_PROFILE_LOWER } from "./HUMAN_STERNAL_NOTCH_PROFILE_LOWER";
 import { HUMAN_STERNAL_NOTCH_PROFILE_UPPER } from "./HUMAN_STERNAL_NOTCH_PROFILE_UPPER";
-import { humanTrunkFeatureProfileBump } from "../../trunk/trunk-feature-profile/humanTrunkFeatureProfileBump";
-import { humanTrunkFeatureProfileRho } from "../../trunk/trunk-feature-profile/humanTrunkFeatureProfileRho";
-
 
 /**
  * The profile's height at a place of the footprint.

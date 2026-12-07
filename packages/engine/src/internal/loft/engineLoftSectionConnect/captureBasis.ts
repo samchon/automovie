@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionLegacy } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionLegacy,
+} from "@automovie/interface";
 
 import { prepare } from "../engineLoftSectionLegacy/prepare";
 import type { Basis } from "./Basis";

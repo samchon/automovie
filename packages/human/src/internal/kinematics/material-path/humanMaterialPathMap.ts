@@ -5,8 +5,6 @@ import { humanPathRunsJoints } from "../path-runs/humanPathRunsJoints";
 import { humanPathRunsLength } from "../path-runs/humanPathRunsLength";
 import { humanPathRunsSmooth } from "../path-runs/humanPathRunsSmooth";
 
-type IPath = AutoMovieHumanMaterialPath.IPath;
-
 /**
  * The material map of a jointed family from the reference's path to a person's: its run ends are the exact joints of each path
  * (`AutoMovieHumanPathRuns.joints`) and each interior end's blend window is the reference turn's own half length, the stretch the
@@ -62,5 +60,7 @@ export function humanMaterialPathMap(
     [hold.window, ...halves.slice(kept - 1)],
   );
 }
+
+type IPath = AutoMovieHumanMaterialPath.IPath;
 
 type IHold = AutoMovieHumanMaterialPath.IHold;

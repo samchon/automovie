@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionChain, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
 import type { IAttitude } from "./IAttitude";
@@ -16,7 +19,9 @@ import { prepareReachSolve } from "./prepareReachSolve";
 export function chainPrepareReach(
   props: Pick<IAutoMovieMotionChain.IReach, "chain" | "point" | "solver">,
 ): (goal: AutoMovieEngineMotionChain.IReachGoal) => IAutoMovieMotionChain.IReachResult {
-  const { held, reacher, tolerance }: IReachBinding = prepareReachBinding(props);
+  const { held, reacher, tolerance }: IReachBinding = prepareReachBinding(
+    props,
+  );
   const solve: ISolve = prepareReachSolve(reacher, props.solver);
   const attitude: IAttitude = prepareAttitude(reacher, props.solver);
   return (goal: AutoMovieEngineMotionChain.IReachGoal): IAutoMovieMotionChain.IReachResult => {

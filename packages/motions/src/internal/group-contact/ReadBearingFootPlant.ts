@@ -1,4 +1,8 @@
-import type { IAutoMoviePose, IAutoMovieMotionHumanPosture, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 export type ReadBearingFootPlant = (
   t: number,

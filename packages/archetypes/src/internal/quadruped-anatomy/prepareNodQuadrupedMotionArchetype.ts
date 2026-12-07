@@ -1,7 +1,6 @@
 import { AutoMovieEngineMotionStride } from "@automovie/engine";
 
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
 import { phaseQuadrupedGaitArchetype } from "../quadruped-gait/phaseQuadrupedGaitArchetype";

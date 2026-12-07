@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanoidBone, IAutoMovieMotionHumanColliders } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 
 /**
  * The collider segments a request selects, in the body's profile order.

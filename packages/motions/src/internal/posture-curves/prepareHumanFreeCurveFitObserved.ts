@@ -1,9 +1,12 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
-import { prepareHumanPosturePreparationSource } from "./prepareHumanPosturePreparationSource";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IPrepareHumanFreeCurveFitLeg as ILeg } from "./IPrepareHumanFreeCurveFitLeg";
 import type { IPrepareHumanFreeCurveFitObserved as IObserved } from "./IPrepareHumanFreeCurveFitObserved";
+import { prepareHumanPosturePreparationSource } from "./prepareHumanPosturePreparationSource";
 
 export function prepareHumanFreeCurveFitObserved(
   body: IAutoMovieMotionHumanBody,

@@ -1,23 +1,23 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailCarriage } from "../../vehicles/AutoMovieArchetypeRailCarriage";
-import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
+import { UP } from "../world-axes/UP";
 import { RAIL_CARRIAGE_BANDS } from "./RAIL_CARRIAGE_BANDS";
 import { RAIL_CARRIAGE_DARK } from "./RAIL_CARRIAGE_DARK";
+import { RAIL_CARRIAGE_DOORS } from "./RAIL_CARRIAGE_DOORS";
 import { RAIL_CARRIAGE_ESTIMATES } from "./RAIL_CARRIAGE_ESTIMATES";
 import { RAIL_CARRIAGE_GLASS } from "./RAIL_CARRIAGE_GLASS";
+import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
 import { RAIL_CARRIAGE_SEAT } from "./RAIL_CARRIAGE_SEAT";
 import { RAIL_CARRIAGE_STEEL } from "./RAIL_CARRIAGE_STEEL";
 import { RAIL_CARRIAGE_UNITS } from "./RAIL_CARRIAGE_UNITS";
-
-import type { RailCarriageDoorPair } from "./RailCarriageDoorPair";
-import { RAIL_CARRIAGE_DOORS } from "./RAIL_CARRIAGE_DOORS";
 import type { RailCarriageDoorId } from "./RailCarriageDoorId";
-import { UP } from "../world-axes/UP";
+import type { RailCarriageDoorPair } from "./RailCarriageDoorPair";
 
 /**
  * A rapid-transit middle car based on the Southern California Rapid Transit
@@ -76,12 +76,18 @@ export function createRailCarriageArchetype(
     RAIL_CARRIAGE_STEEL,
   );
   for (const side of [-1, 1] as const) {
-    const bank: readonly RailCarriageDoorPair[] = side === 1 ? RAIL_CARRIAGE_DOORS.platform : RAIL_CARRIAGE_DOORS.far;
+    const bank: readonly RailCarriageDoorPair[] = side === 1
+      ? RAIL_CARRIAGE_DOORS.platform
+      : RAIL_CARRIAGE_DOORS.far;
     const sideName: string = side === 1 ? "platform" : "far";
     const skin: number = side * (half - RAIL_CARRIAGE_ESTIMATES.wall / 2);
     builder.box(
       "floor-edge-" + sideName,
-      AutoMovieEngineVector3.create(RAIL_CARRIAGE_ESTIMATES.threshold, 0.18, 2 * end),
+      AutoMovieEngineVector3.create(
+        RAIL_CARRIAGE_ESTIMATES.threshold,
+        0.18,
+        2 * end,
+      ),
       AutoMovieEngineVector3.create(
         side * (half - RAIL_CARRIAGE_ESTIMATES.threshold / 2),
         floor - 0.09,
@@ -128,13 +134,21 @@ export function createRailCarriageArchetype(
         const windowZ: number = start + j * pane;
         builder.box(
           "window-post-" + bay + "-" + j,
-          AutoMovieEngineVector3.create(RAIL_CARRIAGE_ESTIMATES.wall, glazing, 0.1),
+          AutoMovieEngineVector3.create(
+            RAIL_CARRIAGE_ESTIMATES.wall,
+            glazing,
+            0.1,
+          ),
           AutoMovieEngineVector3.create(skin, windowY, windowZ + 0.05),
           RAIL_CARRIAGE_STEEL,
         );
         builder.box(
           "window-" + bay + "-" + j,
-          AutoMovieEngineVector3.create(RAIL_CARRIAGE_ESTIMATES.wall, glazing, pane - 0.1),
+          AutoMovieEngineVector3.create(
+            RAIL_CARRIAGE_ESTIMATES.wall,
+            glazing,
+            pane - 0.1,
+          ),
           AutoMovieEngineVector3.create(
             skin,
             windowY,
@@ -381,7 +395,11 @@ export function createRailCarriageArchetype(
     id: "threshold",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(half - RAIL_CARRIAGE_ESTIMATES.threshold / 2, floor, 0),
+      AutoMovieEngineVector3.create(
+        half - RAIL_CARRIAGE_ESTIMATES.threshold / 2,
+        floor,
+        0,
+      ),
     ),
     extent: null,
     width: RAIL_CARRIAGE_ESTIMATES.threshold,

@@ -1,10 +1,12 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
 import { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /** Admit a passage: refuse its first conflict. */
 export function admitPassageArchetype(archetype: string, props: AutoMovieArchetypePassage.IProps): void {
-  const found: AutoMovieArchetypePassage.IConflict[] = AutoMovieArchetypePassage.conflicts(archetype, props);
+  const found: AutoMovieArchetypePassage.IConflict[] = AutoMovieArchetypePassage.conflicts(
+    archetype,
+    props,
+  );
   if (found.length === 0) return;
   const first: AutoMovieArchetypePassage.IConflict = found[0]!;
   const ids: string[] = props.participants.map(

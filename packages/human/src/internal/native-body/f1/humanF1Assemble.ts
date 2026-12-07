@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanF1, IAutoMovieHumanF1Placement, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  IAutoMovieHumanF1,
+  IAutoMovieHumanF1Placement,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
 
 import { humanF1Resolve } from "./humanF1Resolve";
 

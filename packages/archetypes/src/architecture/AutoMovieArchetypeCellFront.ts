@@ -4,7 +4,6 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CELL_FRONT_BANDS } from "../internal/mounted-fixtures/CELL_FRONT_BANDS";
 import { CELL_FRONT_UNITS } from "../internal/mounted-fixtures/CELL_FRONT_UNITS";
-
 import { createCellFrontArchetype } from "../internal/mounted-fixtures/createCellFrontArchetype";
 
 /** Constructs the cell front archetype from its recipe. */

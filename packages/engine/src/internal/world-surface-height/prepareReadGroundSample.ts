@@ -1,6 +1,11 @@
-import type { IAutoMovieGroundQueryPoint, IAutoMovieWorldGroundSample, IAutoMovieWorldSurface } from "@automovie/interface";
-import { prepareSurfaceContainsPoint } from "./prepareSurfaceContainsPoint";
+import type {
+  IAutoMovieGroundQueryPoint,
+  IAutoMovieWorldGroundSample,
+  IAutoMovieWorldSurface,
+} from "@automovie/interface";
+
 import { prepareSurfaceGroundSample } from "../surface-ground/prepareSurfaceGroundSample";
+import { prepareSurfaceContainsPoint } from "./prepareSurfaceContainsPoint";
 
 /** A hit supplies height and normal from the same selected surface, as in
  * Godot's RayCast3D hit record (scene/3d/physics/ray_cast_3d.cpp). */

@@ -1,18 +1,30 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanSurface, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieMotionHumanContactWindow, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieHumanLimbGoal } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSurface,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IStep as IHumanSupportStepPlantsStep } from "./IStep";
-import type { IAssigned as IHumanSupportStepPlantsAssigned } from "./IAssigned";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "../../reference-frames/UP";
+import { HEAD_ON as HUMAN_SUPPORT_STEP_PLANTS_HEAD_ON } from "./HEAD_ON";
+import type { IAssigned as IHumanSupportStepPlantsAssigned } from "./IAssigned";
+import type { IPlant as IHumanSupportStepPlantsPlant } from "./IPlant";
+import type { IStep as IHumanSupportStepPlantsStep } from "./IStep";
 import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
 import type { PrepareMoved as HumanSupportStepPlantsPrepareMoved } from "./PrepareMoved";
-import type { IPlant as IHumanSupportStepPlantsPlant } from "./IPlant";
-import { holds as humanSupportStepPlantsHolds } from "./holds";
 import { fit as humanSupportStepPlantsFit } from "./fit";
+import { holds as humanSupportStepPlantsHolds } from "./holds";
 import { local as humanSupportStepPlantsLocal } from "./local";
 import { outside } from "./outside";
-import { HEAD_ON as HUMAN_SUPPORT_STEP_PLANTS_HEAD_ON } from "./HEAD_ON";
 
 /*
  * The footprints of a support step (`HumanSupportStep`): which support each of
@@ -76,7 +88,10 @@ export function prepareAssign(
     ): ((point: IAutoMovieVector3) => IAutoMovieVector3) => {
       if (prop === undefined || begin === end)
         return (point: IAutoMovieVector3): IAutoMovieVector3 => point;
-      const moved: ReturnType<HumanSupportStepPlantsPrepareMoved> = prepareMoved(prop, begin);
+      const moved: ReturnType<HumanSupportStepPlantsPrepareMoved> = prepareMoved(
+        prop,
+        begin,
+      );
       return (point: IAutoMovieVector3): IAutoMovieVector3 =>
         moved(end, point);
     };

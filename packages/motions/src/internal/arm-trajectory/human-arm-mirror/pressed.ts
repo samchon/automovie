@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanColliders, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 
 import { opposite as humanArmMirrorOpposite } from "./opposite";
 

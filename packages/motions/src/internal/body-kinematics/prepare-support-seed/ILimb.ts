@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
+
 import type { Limbs } from "./Limbs";
 
 /**

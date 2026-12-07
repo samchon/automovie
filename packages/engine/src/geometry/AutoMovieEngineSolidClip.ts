@@ -1,4 +1,11 @@
-import type { IAutoMovieResult, IAutoMovieSolidBlendChain, IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IAutoMovieSolidRail } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieSolidBlendChain,
+  IAutoMovieSolidBody,
+  IAutoMovieSolidClip,
+  IAutoMovieSolidCycle,
+  IAutoMovieSolidRail,
+} from "@automovie/interface";
 
 import { SOLID_CLIP_BISECTIONS } from "../internal/solid-rail/SOLID_CLIP_BISECTIONS";
 import { SOLID_CLIP_CROSSING } from "../internal/solid-rail/SOLID_CLIP_CROSSING";

@@ -1,4 +1,9 @@
-import type { IAutoMovieDialogueMouthTrack, IAutoMovieDrawnMouth, IAutoMovieMixFilmSound, IAutoMovieProductionSoundPlan } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueMouthTrack,
+  IAutoMovieDrawnMouth,
+  IAutoMovieMixFilmSound,
+  IAutoMovieProductionSoundPlan,
+} from "@automovie/interface";
 
 /** What measuring lip sync reads. */
 export interface IMeasureDialogueLipSyncProps {

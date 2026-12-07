@@ -1,21 +1,21 @@
 import * as THREE from "three";
 
+import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
 import { EDGE_SHELL_NAME } from "./EDGE_SHELL_NAME";
+import type { IEdgeShell } from "./IEdgeShell";
+import type { RenderModeMesh } from "./RenderModeMesh";
 import { followEdgeShell } from "./followEdgeShell";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
-import type { IEdgeShell } from "./IEdgeShell";
 import { makeEdgeShellMaterial } from "./makeEdgeShellMaterial";
-import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
-import type { RenderModeMesh } from "./RenderModeMesh";
-import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
 import { restoreRenderModeState } from "./restoreRenderModeState";
+import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
 /**
  * Inverted-hull outline pass: each mesh gets a white back-face shell extruded

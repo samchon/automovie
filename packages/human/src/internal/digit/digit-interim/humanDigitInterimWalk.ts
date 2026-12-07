@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanDigitWalk } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanDigitWalk,
+} from "@automovie/interface";
 
 /**
  * A digit's walk from its two joint laws.

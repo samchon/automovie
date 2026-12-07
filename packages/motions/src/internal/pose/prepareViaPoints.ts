@@ -1,6 +1,10 @@
-import { type IAutoMovieEngineMotionKeyChannelScalar, AutoMovieEngineMotionKeyChannels, AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import { requireHumanKeyCurve } from "../prepared-tracks/requireHumanKeyCurve";
+import {
+  AutoMovieEngineMotionKeyChannels,
+  AutoMovieEngineMotionKeyCurve,
+  type IAutoMovieEngineMotionKeyChannelScalar,
+} from "@automovie/engine";
 
+import { requireHumanKeyCurve } from "../prepared-tracks/requireHumanKeyCurve";
 import type { IViaPoints } from "./IViaPoints";
 
 /**

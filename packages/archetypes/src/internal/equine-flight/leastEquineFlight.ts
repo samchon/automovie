@@ -10,18 +10,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { EQUINE_PITCH_TURN } from "../equine-body-placement/EQUINE_PITCH_TURN";
 import { prepareQuadrupedRestFloor } from "../quadruped-footing/prepareQuadrupedRestFloor";
+import { EQUINE_FLIGHT_SIDES } from "./EQUINE_FLIGHT_SIDES";
+import type { IEquineFlightLimit } from "./IEquineFlightLimit";
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";
 import type { IEquineJumpRequest } from "./IEquineJumpRequest";
 import type { IEquineJumpTrial } from "./IEquineJumpTrial";
-import type { IEquineObstacleSample } from "./IEquineObstacleSample";
 import type { IEquineObstacleObstacle } from "./IEquineObstacleObstacle";
-import { EQUINE_PITCH_TURN } from "../equine-body-placement/EQUINE_PITCH_TURN";
-import { EQUINE_FLIGHT_SIDES } from "./EQUINE_FLIGHT_SIDES";
-import type { IEquineFlightLimit } from "./IEquineFlightLimit";
+import type { IEquineObstacleSample } from "./IEquineObstacleSample";
 
 /**
  * The least flight that lifts a candidate takeoff's displayed body over every

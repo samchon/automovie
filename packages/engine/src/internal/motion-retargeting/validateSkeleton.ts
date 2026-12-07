@@ -1,6 +1,12 @@
-import { IAutoMovieSkeleton, AutoMovieHumanoidBone, type IAutoMovieViolationCollector, IAutoMovieBone } from "@automovie/interface";
-import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieSkeleton,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 
 export function validateSkeleton(
   label: string,

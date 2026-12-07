@@ -1,12 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { refuseHumanTether as refuse } from "./refuseHumanTether";
+
 import type { HumanTetherPointReader } from "./HumanTetherPointReader";
+import { refuseHumanTether as refuse } from "./refuseHumanTether";
 
 /** Bind a prop's named local point to its later world frame. */
 export function prepareHumanTetherPoint(owner: IAutoMovieMotionHumanProp, id: string): HumanTetherPointReader {

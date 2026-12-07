@@ -1,10 +1,15 @@
-import type { IAutoMovieMasterProductionSound, IAutoMovieProductionSoundAnalysis, IAutoMovieRenderedProductionSound } from "@automovie/interface";
+import type {
+  IAutoMovieMasterProductionSound,
+  IAutoMovieProductionSoundAnalysis,
+  IAutoMovieRenderedProductionSound,
+} from "@automovie/interface";
+
 import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
 import { peakDecibels } from "../loudness-metering/peakDecibels";
 import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
 import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
-import { analyzeProductionSound } from "./analyzeProductionSound";
 import { TRUE_PEAK_LIMITER } from "./TRUE_PEAK_LIMITER";
+import { analyzeProductionSound } from "./analyzeProductionSound";
 import { completeTruePeakMeasurement } from "./completeTruePeakMeasurement";
 import { limitTruePeak } from "./limitTruePeak";
 
@@ -54,9 +59,7 @@ export function masterProductionSound(
     (frame: number): number =>
       productionFrameBoundaryToGridTick({
         frame,
-        frameRate: resolveProductionFrameRate(
-          props.plan,
-        ),
+        frameRate: resolveProductionFrameRate(props.plan),
         ticksPerSecond: props.plan.sampleRate,
         rounding: "nearest",
       }),

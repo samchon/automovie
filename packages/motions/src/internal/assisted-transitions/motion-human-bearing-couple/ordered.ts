@@ -1,8 +1,8 @@
-import type { IWindow } from "./IWindow";
-import type { IOrder } from "./IOrder";
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { IOrder } from "./IOrder";
+import type { IWindow } from "./IWindow";
 
 /**
  * Refuse a window whose instants fall out of order.

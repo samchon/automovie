@@ -1,5 +1,9 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * Every collider's bounds at every step.

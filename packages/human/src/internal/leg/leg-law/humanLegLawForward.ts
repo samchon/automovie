@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanLegConstruction, IAutoMovieHumanLegPrior } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLegConstruction,
+  IAutoMovieHumanLegPrior,
+} from "@automovie/interface";
+
 import { HUMAN_LEG_PRIOR_PRIOR } from "../leg-prior/HUMAN_LEG_PRIOR_PRIOR";
 
 /** The ankle centre ahead of the origin, calibration mm. */

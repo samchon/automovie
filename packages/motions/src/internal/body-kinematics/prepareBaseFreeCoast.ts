@@ -13,13 +13,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { humanPostureHeading } from "./humanPostureHeading";
 import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareRailCatch } from "./prepareRailCatch";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /** Prepare weightless drift and its optional fixed-rail arrest. */
 export function prepareBaseFreeCoast<Instant extends string>(

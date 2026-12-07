@@ -1,11 +1,11 @@
 import type { IAutoMovieCaptionLanguageIdentity } from "@automovie/interface";
 
 import { GRANDFATHERED_LANGUAGE_TAGS } from "./GRANDFATHERED_LANGUAGE_TAGS";
-import { isLanguageExtensionSingleton } from "./isLanguageExtensionSingleton";
-import { isLanguageVariant } from "./isLanguageVariant";
 import { LANGUAGE_ALPHA } from "./LANGUAGE_ALPHA";
 import { LANGUAGE_ALPHANUMERIC } from "./LANGUAGE_ALPHANUMERIC";
 import { LANGUAGE_DIGIT } from "./LANGUAGE_DIGIT";
+import { isLanguageExtensionSingleton } from "./isLanguageExtensionSingleton";
+import { isLanguageVariant } from "./isLanguageVariant";
 
 /**
  * Parse RFC 5646 syntax without registry lookup.

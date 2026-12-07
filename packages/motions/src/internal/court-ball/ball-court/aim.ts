@@ -1,13 +1,14 @@
+import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanCustody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { IDENTITY } from "../../reference-frames/IDENTITY";
 import type { BallCourtInstant } from "../BallCourtInstant";
 import type { IBallCourtSphere } from "../IBallCourtSphere";
-import { AutoMovieEngineGravity } from "@automovie/engine";
-import { IDENTITY } from "../../reference-frames/IDENTITY";
 import type { Kind } from "./Kind";
 import { PHRASES } from "./PHRASES";
 

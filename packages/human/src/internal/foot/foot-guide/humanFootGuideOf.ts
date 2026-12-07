@@ -1,5 +1,15 @@
-import { AutoMovieEngineSeamStation, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame, IAutoMovieHumanFootGuide, IAutoMovieHumanFootWebLine, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import {
+  AutoMovieEngineSeamStation,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootGuide,
+  IAutoMovieHumanFootWebLine,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
+
 import { humanFootFanPlane } from "../foot-fan/humanFootFanPlane";
 import { humanFootFanStation } from "../foot-fan/humanFootFanStation";
 import { humanFootGuideSmoothingOf } from "../foot-guide-smoothing/humanFootGuideSmoothingOf";

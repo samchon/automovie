@@ -1,14 +1,13 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
-import { createShieldArchetype } from "../internal/stage-prop-geometry/createShieldArchetype";
+import { SHIELD_BANDS } from "../internal/stage-prop-geometry/SHIELD_BANDS";
 import { SHIELD_BOARD } from "../internal/stage-prop-geometry/SHIELD_BOARD";
 import { SHIELD_BOSS } from "../internal/stage-prop-geometry/SHIELD_BOSS";
 import { SHIELD_GRIP } from "../internal/stage-prop-geometry/SHIELD_GRIP";
-import { SHIELD_UNITS } from "../internal/stage-prop-geometry/SHIELD_UNITS";
-import { SHIELD_BANDS } from "../internal/stage-prop-geometry/SHIELD_BANDS";
 import { SHIELD_MODELS } from "../internal/stage-prop-geometry/SHIELD_MODELS";
+import { SHIELD_UNITS } from "../internal/stage-prop-geometry/SHIELD_UNITS";
+import { createShieldArchetype } from "../internal/stage-prop-geometry/createShieldArchetype";
 
 /** Constructs the shield archetype from its recipe. */
 export namespace AutoMovieArchetypeShield {

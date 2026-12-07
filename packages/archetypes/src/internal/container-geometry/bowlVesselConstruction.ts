@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
-
 import type { VesselConstructionBowlContact } from "./VesselConstructionBowlContact";
-import { drawVesselConstruction } from "./drawVesselConstruction";
 import { dishGripVesselConstruction } from "./dishGripVesselConstruction";
+import { drawVesselConstruction } from "./drawVesselConstruction";
 
 /**
  * Build a bowl held from beneath with two hands.

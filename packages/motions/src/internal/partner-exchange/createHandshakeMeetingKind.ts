@@ -1,13 +1,22 @@
-import type { IHandshakeMeetingKindProps } from "./IHandshakeMeetingKindProps";
-import type { IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole, IAutoMovieVector3, IAutoMovieMotionMeetingTiming } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionMeetingTiming,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
-import { HANDSHAKE_MEETING_ROLE } from "./HANDSHAKE_MEETING_ROLE";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
-import { prepareHandshakeOfferPoint } from "./prepareHandshakeOfferPoint";
-import type { IHandshakeOfferMeeting } from "./IHandshakeOfferMeeting";
 import { meetHumanSeatedReachGoal } from "../seated-reach/meetHumanSeatedReachGoal";
+import { HANDSHAKE_MEETING_ROLE } from "./HANDSHAKE_MEETING_ROLE";
+import type { IHandshakeMeetingKindProps } from "./IHandshakeMeetingKindProps";
+import type { IHandshakeOfferMeeting } from "./IHandshakeOfferMeeting";
 import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
+import { prepareHandshakeOfferPoint } from "./prepareHandshakeOfferPoint";
 
 /**
  * The meeting kind of a handshake.

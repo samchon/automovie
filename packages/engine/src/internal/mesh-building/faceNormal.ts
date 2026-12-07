@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { cross } from "../vectors/vector3/cross";
 import { length } from "../vectors/vector3/length";
 import { normalize } from "../vectors/vector3/normalize";
@@ -30,8 +31,7 @@ export function faceNormal(
         current,
       ),
     );
-    if (length(spans) > FACE_EPSILON)
-      return normalize(spans);
+    if (length(spans) > FACE_EPSILON) return normalize(spans);
   }
   throw new Error(`polyhedron face[${face}] encloses no area`);
 }

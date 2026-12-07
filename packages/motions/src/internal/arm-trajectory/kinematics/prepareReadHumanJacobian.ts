@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_JACOBIAN_ZERO } from "./HUMAN_JACOBIAN_ZERO";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { HUMAN_JACOBIAN_ZERO } from "./HUMAN_JACOBIAN_ZERO";
 
 /**
  * Read variable motions and the exact joints clamped while forming them. The

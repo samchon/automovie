@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
+
 import type { IClimbStairsFeetFoot } from "../IClimbStairsFeetFoot";
 
 /**

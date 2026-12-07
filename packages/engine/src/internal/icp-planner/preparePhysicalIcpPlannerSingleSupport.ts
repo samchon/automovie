@@ -1,10 +1,10 @@
 import type { AutoMovieEnginePhysicalIcpPlanner } from "../../physics/AutoMovieEnginePhysicalIcpPlanner";
 import type { AutoMovieEnginePhysicalIcpPlannerCmps } from "../../physics/AutoMovieEnginePhysicalIcpPlannerCmps";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
+import { PHYSICAL_ICP_PLANNER_DEFAULTS } from "./PHYSICAL_ICP_PLANNER_DEFAULTS";
 import { centroidPhysicalIcpPlannerCmps } from "./centroidPhysicalIcpPlannerCmps";
 import { cornerPhysicalIcpPlannerToolsPoints } from "./cornerPhysicalIcpPlannerToolsPoints";
 import { initializePhysicalIcpPlannerSegments } from "./initializePhysicalIcpPlannerSegments";
-import { PHYSICAL_ICP_PLANNER_DEFAULTS } from "./PHYSICAL_ICP_PLANNER_DEFAULTS";
 import { preparePhysicalIcpPlannerCmpsBetween } from "./preparePhysicalIcpPlannerCmpsBetween";
 import { preparePhysicalIcpPlannerCmpsStep } from "./preparePhysicalIcpPlannerCmpsStep";
 import { preparePhysicalIcpPlannerToolsCapturePoint } from "./preparePhysicalIcpPlannerToolsCapturePoint";
@@ -15,17 +15,15 @@ export function preparePhysicalIcpPlannerSingleSupport(
   footstep: AutoMovieEnginePhysicalIcpPlannerCmps.IFoot,
   swing?: number,
 ) => AutoMovieEnginePhysicalIcpPlanner.ISinglePlan {
-  const p: AutoMovieEnginePhysicalIcpPlanner.IParameters = { ...PHYSICAL_ICP_PLANNER_DEFAULTS, ...input.parameters };
+  const p: AutoMovieEnginePhysicalIcpPlanner.IParameters = {
+    ...PHYSICAL_ICP_PLANNER_DEFAULTS,
+    ...input.parameters,
+  };
   const { entry, exit: exitTo } =
     preparePhysicalIcpPlannerCmpsStep(input.support, p);
-  const between = preparePhysicalIcpPlannerCmpsBetween(
-    input.support,
-    p,
-  );
+  const between = preparePhysicalIcpPlannerCmpsBetween(input.support, p);
   return (footstep, swing = p.swing): AutoMovieEnginePhysicalIcpPlanner.ISinglePlan => {
-    const exit = exitTo(
-      centroidPhysicalIcpPlannerCmps(footstep),
-    );
+    const exit = exitTo(centroidPhysicalIcpPlannerCmps(footstep));
     const final = between(footstep);
 
     // One step with three steps considered: no swing after it, the final

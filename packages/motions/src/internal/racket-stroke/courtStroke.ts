@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -12,57 +16,54 @@ import type {
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { CourtStrokeKind } from "./CourtStrokeKind";
-import type { CourtStrokeOffset } from "./CourtStrokeOffset";
-import type { ICourtStrokeProfile } from "./ICourtStrokeProfile";
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import {
-  composeMotionHumanAction,
-} from "../phase-clock/composeMotionHumanAction";
-import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
-import { humanBaseStill } from "../stance-preparation/humanBaseStill";
-import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
-import { motionClock } from "../phase-clock/motionClock";
-import { motionManner } from "../phase-clock/motionManner";
-import { motionMannerTime } from "../phase-clock/motionMannerTime";
+
 import {
   prepareHumanArmAnglesAngles,
 } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
+import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import {
-  prepareHumanPlacedJoint,
-} from "../martial-forms/prepareHumanPlacedJoint";
+  prepareMotionClockThrough,
+} from "../authored-motion-timing/prepareMotionClockThrough";
+import {
+  prepareLowerHumanPosture,
+} from "../body-kinematics/prepareLowerHumanPosture";
 import {
   prepareHumanPlacedShoulders,
 } from "../body-placement/prepareHumanPlacedShoulders";
-import {
-  prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../pool-transitions/prepareLiveHumanLegGoal";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import {
   prepareMotionClock,
 } from "../floor-support/kneeling/prepareMotionClock";
 import {
-  prepareMotionClockThrough,
-} from "../authored-motion-timing/prepareMotionClockThrough";
-import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
+  prepareHumanPlacedJoint,
+} from "../martial-forms/prepareHumanPlacedJoint";
 import {
-  prepareLowerHumanPosture,
-} from "../body-kinematics/prepareLowerHumanPosture";
+  composeMotionHumanAction,
+} from "../phase-clock/composeMotionHumanAction";
+import { motionClock } from "../phase-clock/motionClock";
+import { motionManner } from "../phase-clock/motionManner";
+import { motionMannerTime } from "../phase-clock/motionMannerTime";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../pool-transitions/prepareLiveHumanLegGoal";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import {
   prepareTurnedStrikingBlade,
 } from "../striking-blade/prepareTurnedStrikingBlade";
 import { readStrikingHeldGrips } from "../striking-held/readStrikingHeldGrips";
 import { readStrikingHeldProps } from "../striking-held/readStrikingHeldProps";
-import { courtStrokeFeet } from "./courtStrokeFeet";
-import { courtRacketWrist } from "./courtRacketWrist";
-import { readHeldRacket } from "./readHeldRacket";
 import { COURT_STROKE_PROFILES } from "./COURT_STROKE_PROFILES";
+import type { CourtStrokeKind } from "./CourtStrokeKind";
+import type { CourtStrokeOffset } from "./CourtStrokeOffset";
+import type { ICourtStrokeProfile } from "./ICourtStrokeProfile";
 import type { Context } from "./court-stroke/Context";
 import type { IOptions } from "./court-stroke/IOptions";
-import { REFERENCE_STATURE } from "./court-stroke/REFERENCE_STATURE";
 import { RACKET_CONTACT_HALF } from "./court-stroke/RACKET_CONTACT_HALF";
+import { REFERENCE_STATURE } from "./court-stroke/REFERENCE_STATURE";
+import { courtRacketWrist } from "./courtRacketWrist";
+import { courtStrokeFeet } from "./courtStrokeFeet";
+import { readHeldRacket } from "./readHeldRacket";
 
 /** Plan a stroke with a held racket or hand, including its footing and contact. */
 export function courtStroke(

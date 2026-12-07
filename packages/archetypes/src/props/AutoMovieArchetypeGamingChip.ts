@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { TabletopStackContact } from "../internal/handheld-accessories/TabletopStackContact";
-
 import { createGamingChipArchetype } from "../internal/handheld-accessories/createGamingChipArchetype";
 
 /** Constructs a flat plastic gaming chip with centered stacking sockets. */

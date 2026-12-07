@@ -1,20 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-
-import type { IEquineStirrupProps } from "./IEquineStirrupProps";
-import type { IEquineStirrupSection } from "./IEquineStirrupSection";
-import { outsideEquineStirrup } from "./outsideEquineStirrup";
-import { tangentsEquineStirrup } from "./tangentsEquineStirrup";
-
 import { EQUINE_STIRRUP_FILLIS } from "./EQUINE_STIRRUP_FILLIS";
 import { EQUINE_STIRRUP_HANG } from "./EQUINE_STIRRUP_HANG";
 import { EQUINE_STIRRUP_LEATHER_RADIUS } from "./EQUINE_STIRRUP_LEATHER_RADIUS";
 import { EQUINE_STIRRUP_STEEL_RADIUS } from "./EQUINE_STIRRUP_STEEL_RADIUS";
 import { EQUINE_STIRRUP_TREAD } from "./EQUINE_STIRRUP_TREAD";
 import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
+import type { IEquineStirrupProps } from "./IEquineStirrupProps";
+import type { IEquineStirrupSection } from "./IEquineStirrupSection";
+import { outsideEquineStirrup } from "./outsideEquineStirrup";
+import { tangentsEquineStirrup } from "./tangentsEquineStirrup";
 
 /**
  * Lay the physical tread, arch, eye and leather of one conventional stirrup.
@@ -80,13 +79,21 @@ export function layEquineStirrup(
 
   builder.box(
     iron(prefix),
-    AutoMovieEngineVector3.create(width, EQUINE_STIRRUP_TREAD.thickness, EQUINE_STIRRUP_TREAD.depth),
+    AutoMovieEngineVector3.create(
+      width,
+      EQUINE_STIRRUP_TREAD.thickness,
+      EQUINE_STIRRUP_TREAD.depth,
+    ),
     point(0, -EQUINE_STIRRUP_TREAD.thickness / 2),
     metal,
   );
   builder.box(
     iron(`${prefix}-base`),
-    AutoMovieEngineVector3.create(2 * half, EQUINE_STIRRUP_TREAD.thickness / 2, EQUINE_STIRRUP_TREAD.depth),
+    AutoMovieEngineVector3.create(
+      2 * half,
+      EQUINE_STIRRUP_TREAD.thickness / 2,
+      EQUINE_STIRRUP_TREAD.depth,
+    ),
     point(0, (-3 * EQUINE_STIRRUP_TREAD.thickness) / 4),
     metal,
   );

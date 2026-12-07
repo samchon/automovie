@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../../../authoring/AutoMovieMotionHumanFrame";

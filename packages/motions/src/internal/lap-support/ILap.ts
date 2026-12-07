@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedBones, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * The same-second thigh placement and the posture reader's yaw carrier.

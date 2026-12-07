@@ -13,11 +13,11 @@ import { preparePlantingContainsPoint } from "../planting-pruning/preparePlantin
 import { preparePlantingPruningDistance } from "../planting-pruning/preparePlantingPruningDistance";
 import { SALT_LENGTH } from "../planting-salts/SALT_LENGTH";
 import { SALT_TRUNK } from "../planting-salts/SALT_TRUNK";
-import { bearLeaves } from "./bearLeaves";
-import { childAxis } from "./childAxis";
 import type { IGrowPlantingEmitProps } from "./IGrowPlantingEmitProps";
 import type { IGrowPlantingEnd } from "./IGrowPlantingEnd";
 import type { IGrowPlantingTip } from "./IGrowPlantingTip";
+import { bearLeaves } from "./bearLeaves";
+import { childAxis } from "./childAxis";
 import { jitter } from "./jitter";
 import { unitOr } from "./unitOr";
 
@@ -45,10 +45,7 @@ export function growPlanting(
     return raw >= 1 ? 1 : raw;
   }
 
-  const trunkKey: number = mixSeed(
-    domain.seed,
-    SALT_TRUNK,
-  );
+  const trunkKey: number = mixSeed(domain.seed, SALT_TRUNK);
   // The branches not yet grown, the next one last: each recipe-local branch is
   // emitted with its leaf occurrences and then its surviving children, in
   // authored depth-first order, refusing declared cap overflow before

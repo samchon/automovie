@@ -1,4 +1,8 @@
-import type { IAutoMovieMaterialWear, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMaterialWear,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { proceduralFractal } from "./proceduralFractal";
 
 export function wearWeight(

@@ -4,12 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { cross, subtract } from "../vectors/vector3";
 import {
   inverse as inverseQuaternion,
   multiply,
   rotateVector,
 } from "../rotation/quaternion";
+import { cross, subtract } from "../vectors/vector3";
 
 /*
  * Parent-relative spatial derivatives include transport by the parent's actual
@@ -29,10 +29,7 @@ export function relative(
   return {
     pose: {
       position: rotateVector(inverse, displacement),
-      rotation: multiply(
-        inverse,
-        child.pose.rotation,
-      ),
+      rotation: multiply(inverse, child.pose.rotation),
     },
     velocity: rotateVector(
       inverse,
@@ -43,10 +40,7 @@ export function relative(
     ),
     angularVelocity: rotateVector(
       inverse,
-      subtract(
-        child.angularVelocity,
-        parent.angularVelocity,
-      ),
+      subtract(child.angularVelocity, parent.angularVelocity),
     ),
   };
 }

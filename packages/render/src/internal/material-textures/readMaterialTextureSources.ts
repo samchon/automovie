@@ -3,13 +3,14 @@ import {
   type IAutoMovieRenderTextureResidency,
 } from "@automovie/interface";
 import * as THREE from "three";
+
+import type { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
 import { isDrawn } from "../three-kinds/isDrawn";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
 import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
-import type { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
 import type { IObservedRuntimeTexture } from "./IObservedRuntimeTexture";
 import { readSceneTextureSource } from "./readSceneTextureSource";
 

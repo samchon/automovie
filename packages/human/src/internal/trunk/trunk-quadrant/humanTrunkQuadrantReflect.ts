@@ -1,4 +1,8 @@
-import type { IAutoMovieArcLengthJet, IAutoMovieHumanSeam } from "@automovie/interface";
+import type {
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanSeam,
+} from "@automovie/interface";
+
 import { humanSeamReflect } from "../../seam/seam/humanSeamReflect";
 
 /**

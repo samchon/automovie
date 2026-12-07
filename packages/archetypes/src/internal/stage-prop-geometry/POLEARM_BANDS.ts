@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
 import { POLEARM_LANCE_HEADS_SOURCE } from "./POLEARM_LANCE_HEADS_SOURCE";
 import { POLEARM_LANCE_HEAD_SOURCE } from "./POLEARM_LANCE_HEAD_SOURCE";
 import { POLEARM_LANCE_SOURCE } from "./POLEARM_LANCE_SOURCE";
@@ -8,19 +9,13 @@ import { POLEARM_SOCKETS_SOURCE } from "./POLEARM_SOCKETS_SOURCE";
 import { POLEARM_SPEAR_MASS_SOURCE } from "./POLEARM_SPEAR_MASS_SOURCE";
 import { POLEARM_SPEAR_SOURCE } from "./POLEARM_SPEAR_SOURCE";
 import { POLEARM_STAFF_SOURCE } from "./POLEARM_STAFF_SOURCE";
-import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
 
 /** The band of each polearm's free dimension, by kind. */
 export const POLEARM_BANDS: Readonly<
   Record<AutoMovieArchetypePolearm.Kind, Readonly<Partial<Record<AutoMovieArchetypePolearm.Dimension, IAutoMovieArchetypeBand>>>>
 > = {
   staff: {
-    length: AutoMovieArchetypeBand.metres(
-      1.8,
-      2.7,
-      POLEARM_STAFF_SOURCE,
-      true,
-    ),
+    length: AutoMovieArchetypeBand.metres(1.8, 2.7, POLEARM_STAFF_SOURCE, true),
     diameter: AutoMovieArchetypeBand.metres(
       0.03,
       0.035,
@@ -36,12 +31,7 @@ export const POLEARM_BANDS: Readonly<
     ),
   },
   spear: {
-    length: AutoMovieArchetypeBand.metres(
-      2,
-      3,
-      POLEARM_SPEAR_SOURCE,
-      true,
-    ),
+    length: AutoMovieArchetypeBand.metres(2, 3, POLEARM_SPEAR_SOURCE, true),
     diameter: AutoMovieArchetypeBand.metres(
       0.016,
       0.0235,
@@ -81,11 +71,6 @@ export const POLEARM_BANDS: Readonly<
       POLEARM_POWER_SOURCE,
       true,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      2.19,
-      2.19,
-      POLEARM_LANCE_SOURCE,
-    ),
+    mass: AutoMovieArchetypeBand.of("kg", 2.19, 2.19, POLEARM_LANCE_SOURCE),
   },
 };

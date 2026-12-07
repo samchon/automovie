@@ -4,8 +4,8 @@ import type {
   IAutoMovieDesignLineage,
 } from "@automovie/interface";
 
-import { brokenLineage } from "./brokenLineage";
 import { hasViolation } from "../archetypes/hasViolation";
+import { brokenLineage } from "./brokenLineage";
 
 /**
  * Test whether an edited fresh lineage has the caller's expected finding.

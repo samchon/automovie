@@ -1,5 +1,4 @@
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-
 import type { IRange } from "./IRange";
 
 /** Evaluate both endpoints and all interior stationary points. */

@@ -2,7 +2,6 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
-import "./CAR_MODELS";
 import { CAR_BANDS_DATA_CAR } from "./CAR_BANDS_DATA_CAR";
 import { CAR_BANDS_DATA_COMMERCIAL_SEAT } from "./CAR_BANDS_DATA_COMMERCIAL_SEAT";
 import { CAR_BANDS_DATA_HATCH } from "./CAR_BANDS_DATA_HATCH";
@@ -10,6 +9,7 @@ import { CAR_BANDS_DATA_PICKUP } from "./CAR_BANDS_DATA_PICKUP";
 import { CAR_BANDS_DATA_SHARED } from "./CAR_BANDS_DATA_SHARED";
 import { CAR_BANDS_DATA_TURNS } from "./CAR_BANDS_DATA_TURNS";
 import { CAR_BANDS_DATA_VAN } from "./CAR_BANDS_DATA_VAN";
+import "./CAR_MODELS";
 import { rangeHatchbackCarFigures } from "./rangeHatchbackCarFigures";
 
 /**

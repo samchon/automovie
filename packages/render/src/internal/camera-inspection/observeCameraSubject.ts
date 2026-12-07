@@ -1,16 +1,17 @@
 import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 import { Box3, Frustum, Matrix4, Mesh, Plane } from "three";
-import { boundCameraSubject } from "./boundCameraSubject";
-import { crossesFrustumPlane } from "./crossesFrustumPlane";
-import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
-import { sampleCameraOcclusion } from "./sampleCameraOcclusion";
+
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
+import { boundCameraSubject } from "./boundCameraSubject";
 import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
-import { isDisplayed } from "./isDisplayed";
+import { crossesFrustumPlane } from "./crossesFrustumPlane";
 import { hasStockCameraBounds } from "./hasStockCameraBounds";
+import { isDisplayed } from "./isDisplayed";
+import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { outsidePlane } from "./outsidePlane";
+import { sampleCameraOcclusion } from "./sampleCameraOcclusion";
 
 /** Grade one subject and retain settled geometry when no sparse ray will run. */
 export function observeCameraSubject(
@@ -91,12 +92,10 @@ export function observeCameraSubject(
           triangleBudget,
         })
       : undefined;
-  return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection(
-    {
-      framing,
-      maxOcclusionRatio,
-      pixels,
-      witnesses,
-    },
-  );
+  return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
+    framing,
+    maxOcclusionRatio,
+    pixels,
+    witnesses,
+  });
 }

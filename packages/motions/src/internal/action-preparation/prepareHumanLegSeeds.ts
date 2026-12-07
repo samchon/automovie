@@ -13,13 +13,13 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "../limb-swivel/TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
 import { trajectorySwivelStridesAfter } from "../limb-swivel/trajectorySwivelStridesAfter";
 import type { IHumanLegSeeds } from "./IHumanLegSeeds";
-import type { IHumanPostureGrid } from "./IHumanPostureGrid";
 import type { IHumanPlan } from "./IHumanPlan";
+import type { IHumanPostureGrid } from "./IHumanPostureGrid";
 
 /**
  * A plan's leg chain: the legs' seeds at knots on the plan's frame grid

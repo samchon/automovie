@@ -1,9 +1,9 @@
 import type { IAutoMovieContactReceipt } from "@automovie/interface";
 
+import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
 import {
   contactReceiptFault,
 } from "../physical-simulation/contactReceiptFault";
-import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
 
 export function prepareSamplePhysicalContactEvents(
   receipt: IAutoMovieContactReceipt,

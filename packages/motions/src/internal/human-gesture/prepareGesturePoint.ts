@@ -7,16 +7,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
-import { POINT_FRAMES } from "./gesture-point/POINT_FRAMES";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
+import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import { EYE } from "./gesture-point/EYE";
+import { POINT_FRAMES } from "./gesture-point/POINT_FRAMES";
 import { SHOULDER } from "./gesture-point/SHOULDER";
-import { pointingReach } from "./gesture-point/pointingReach";
 import { STEEP } from "./gesture-point/STEEP";
+import { pointingReach } from "./gesture-point/pointingReach";
 
 /*
  * The hand goals of a gesture that need the posed trunk: pointing along the
@@ -73,10 +73,7 @@ export function prepareGesturePoint(
     );
 
     // The point on the line at the reach from the shoulder: |eye + s d - shoulder| = reach.
-    const w: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      eye,
-      shoulder,
-    );
+    const w: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(eye, shoulder);
     const b: number = AutoMovieEngineVector3.dot(w, line);
     const c: number = AutoMovieEngineVector3.dot(w, w) - reach * reach;
     const s: number = -b + Math.sqrt(Math.max(0, b * b - c));

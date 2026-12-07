@@ -1,10 +1,11 @@
 import type { IAutoMovieIntegrateRadialField } from "@automovie/interface";
+
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import type { IRadialIntegral } from "./IRadialIntegral";
+import type { Point } from "./Point";
 import { flux } from "./flux";
 import { gauss } from "./gauss";
 import { integrateRadialFieldCross } from "./integrateRadialFieldCross";
-import type { IRadialIntegral } from "./IRadialIntegral";
-import type { Point } from "./Point";
 
 /*
  * Integrate one sphere over its nearest-site cell, with zero field outside its

@@ -15,11 +15,7 @@ export function validateGeneratedAcquisition(
   const out: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
   const root: string = "$input";
-  out.nonEmpty(
-    `${root}.provider`,
-    acquisition.provider,
-    "generator provider",
-  );
+  out.nonEmpty(`${root}.provider`, acquisition.provider, "generator provider");
   out.nonEmpty(`${root}.model`, acquisition.model, "generator model");
   if (acquisition.prompt !== null && acquisition.prompt.trim() === "")
     out.push(

@@ -1,10 +1,13 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { scaleMotionTrajectoryRotationVector } from "../rotation/scaleMotionTrajectoryRotationVector";
-import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
-import { inverseRotationVectorJacobian } from "../../rotation/inverseRotationVectorJacobian";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
+import { inverseRotationVectorJacobian } from "../../rotation/inverseRotationVectorJacobian";
+import { scaleMotionTrajectoryRotationVector } from "../rotation/scaleMotionTrajectoryRotationVector";
+import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
 import type { IFixedTurn } from "./IFixedTurn";
 
 /** Stage a fixed turn's Hermite coefficients from its endpoint body rates. */

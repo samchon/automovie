@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
@@ -5,12 +9,12 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { type AutoMovieEngineMotionKeyCurve, AutoMovieEngineVector3 } from "@automovie/engine";
-import { prepareHumanForceExchangeEntry } from "../force-exchange/prepareHumanForceExchangeEntry";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanForceExchangeEntry } from "../force-exchange/prepareHumanForceExchangeEntry";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 
 /**
  * A throw's entry (tsukuri): the thrower's body moves so its fulcrum region

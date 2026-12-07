@@ -7,22 +7,22 @@ import {
   type IAutoMovieSequence,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePlayback } from "./AutoMovieEnginePlayback";
+import { exactPlaybackHardCut } from "../internal/film-shared/exactPlaybackHardCut";
+import { playbackSampleAt } from "../internal/film-shared/playbackSampleAt";
 import type { IMotionTakeAnchorSelection } from "../internal/motion-take/IMotionTakeAnchorSelection";
 import type { IRederivedMotionTake } from "../internal/motion-take/IRederivedMotionTake";
 import { equal } from "../internal/motion-take/equal";
-import { exactPlaybackHardCut } from "../internal/film-shared/exactPlaybackHardCut";
 import { file } from "../internal/motion-take/file";
 import { identifier } from "../internal/motion-take/identifier";
 import { invalid } from "../internal/motion-take/invalid";
 import { ledger } from "../internal/motion-take/ledger";
 import { object } from "../internal/motion-take/object";
-import { playbackSampleAt } from "../internal/film-shared/playbackSampleAt";
 import { properties } from "../internal/motion-take/properties";
 import { provider } from "../internal/motion-take/provider";
 import { seconds } from "../internal/motion-take/seconds";
 import { seed } from "../internal/motion-take/seed";
 import { uniqueRows } from "../internal/motion-take/uniqueRows";
+import { AutoMovieEnginePlayback } from "./AutoMovieEnginePlayback";
 
 /** Admit, anchor and verify saved motion takes. */
 export namespace AutoMovieEngineMotionTake {

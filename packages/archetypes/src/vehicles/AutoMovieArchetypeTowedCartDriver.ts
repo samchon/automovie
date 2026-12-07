@@ -1,9 +1,9 @@
 import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-
 import { prepareDriverTowedCartDriverArchetype } from "../internal/wheeled-carriages/prepareDriverTowedCartDriverArchetype";
+import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** Public operations for Auto Movie Archetype Towed Cart Driver. */
 export namespace AutoMovieArchetypeTowedCartDriver {

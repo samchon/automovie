@@ -1,19 +1,27 @@
-import type { IAutoMoviePhysicalHandoff, IAutoMoviePhysicalMaterial, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHandoff,
+  IAutoMoviePhysicalMaterial,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
 import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
 import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryMinimumY } from "../physical-geometry/preparePhysicalGeometryMinimumY";
 import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
-import { length as lengthVector3 } from "../vectors/vector3/length";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/prepareProjectPhysicalJointRotation";
+import { isPhysicalProfilePairExcluded } from "../physical-profile/isPhysicalProfilePairExcluded";
+import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
-import { isPhysicalProfilePairExcluded } from "../physical-profile/isPhysicalProfilePairExcluded";
-import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
-import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/prepareProjectPhysicalJointRotation";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import type { IAssertPhysicalReturnPathReturnReceiver } from "./IAssertPhysicalReturnPathReturnReceiver";
 import type { IAssertPhysicalReturnPathReturnShape } from "./IAssertPhysicalReturnPathReturnShape";
 import type { IAssertPhysicalReturnPathShapePair } from "./IAssertPhysicalReturnPathShapePair";
@@ -35,12 +43,8 @@ export function prepareAssertPhysicalReturnPath(
   const jointReads = input.bodies.map((body) =>
     body.profile.joints.map((joint) => ({
       joint,
-      parentAnchor: preparePhysicalSupportPoint(
-        joint.parentFrame.position,
-      ),
-      childAnchor: preparePhysicalSupportPoint(
-        joint.childFrame.position,
-      ),
+      parentAnchor: preparePhysicalSupportPoint(joint.parentFrame.position),
+      childAnchor: preparePhysicalSupportPoint(joint.childFrame.position),
       project: prepareProjectPhysicalJointRotation(joint),
     })),
   );
@@ -68,7 +72,9 @@ export function prepareAssertPhysicalReturnPath(
   );
   // Keep each returning body's shapes and each shape's receivers in the
   // same profile order as the original checks.
-  const byBody: IAssertPhysicalReturnPathShapePair[][] = input.bodies.map(() => []);
+  const byBody: IAssertPhysicalReturnPathShapePair[][] = input.bodies.map(
+    () => [],
+  );
   for (const source of shapes)
     byBody[source.body]!.push({
       source,
@@ -145,10 +151,7 @@ export function prepareAssertPhysicalReturnPath(
           const parent: IAutoMovieRigidTransform = poses[at]![link.parent]!;
           const child: IAutoMovieRigidTransform = poses[at]![link.child]!;
           const distance: number = lengthVector3(
-            subtractVector3(
-              parentAnchor(parent),
-              childAnchor(child),
-            ),
+            subtractVector3(parentAnchor(parent), childAnchor(child)),
           );
           // The return poses are composed in float64; 64 ulps of their scale
           // bound the rounding of the few quaternion products that place an
@@ -183,15 +186,9 @@ export function prepareAssertPhysicalReturnPath(
           const relative: IAutoMovieRigidTransform["rotation"] =
             multiplyQuaternion(
               inverseQuaternion(
-                multiplyQuaternion(
-                  parent.rotation,
-                  joint.parentFrame.rotation,
-                ),
+                multiplyQuaternion(parent.rotation, joint.parentFrame.rotation),
               ),
-              multiplyQuaternion(
-                child.rotation,
-                joint.childFrame.rotation,
-              ),
+              multiplyQuaternion(child.rotation, joint.childFrame.rotation),
             );
           const error: number = lengthVector3(
             rotationVectorLog(

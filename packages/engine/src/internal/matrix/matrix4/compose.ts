@@ -1,7 +1,4 @@
-import {
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * Build a column-major affine matrix that scales, rotates, then translates.

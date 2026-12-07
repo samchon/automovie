@@ -3,6 +3,7 @@ import type {
   IAutoMovieRecoveryOrderedLineage,
   IAutoMovieRecoverySavedCurveBinding,
 } from "@automovie/interface";
+
 import { AutoMovieRecoveryShape } from "../geometry/AutoMovieRecoveryShape";
 import {
   bindRecoverySavedFits,

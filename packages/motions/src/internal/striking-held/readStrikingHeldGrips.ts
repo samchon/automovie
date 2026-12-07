@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanStrikingHeld,
 } from "@automovie/interface";
+
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 
 /**

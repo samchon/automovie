@@ -21,7 +21,13 @@ export namespace AutoMovieEngineLoftTopology {
     upper: readonly number[],
     upperPhases: readonly number[],
   ): void {
-    return implementation.zipper(indices, lower, lowerPhases, upper, upperPhases);
+    return implementation.zipper(
+      indices,
+      lower,
+      lowerPhases,
+      upper,
+      upperPhases,
+    );
   }
 
   /**

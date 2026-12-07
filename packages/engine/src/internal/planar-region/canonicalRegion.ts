@@ -32,10 +32,7 @@ export function canonicalRegion(
   holes: ReadonlyArray<readonly IAutoMovieProfilePoint[]>,
   label: string,
 ): Omit<IAutoMovieRegionTriangulation, "triangles"> {
-  const failure: string | null = planarRegionFailure(
-    { outer, holes },
-    label,
-  );
+  const failure: string | null = planarRegionFailure({ outer, holes }, label);
   if (failure !== null) throw new Error(failure);
   const points: IAutoMovieProfilePoint[] = [];
   const sourceIndices: number[] = [];

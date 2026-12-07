@@ -2,15 +2,15 @@ import type { AutoMovieEngineSparseQuadratic } from "../../math/AutoMovieEngineS
 import type { IQuadraticData } from "./IQuadraticData";
 import type { IQuadraticEdge } from "./IQuadraticEdge";
 import { solveQuadraticInterior } from "./quadraticProgram/solveQuadraticInterior";
-import { bindSparseQuadraticMatrix } from "./sparseQuadratic/bindSparseQuadraticMatrix";
 import type { ISparseQuadraticConic } from "./sparseQuadratic/ISparseQuadraticConic";
 import type { ISparseQuadraticEdgeSlot } from "./sparseQuadratic/ISparseQuadraticEdgeSlot";
 import type { ISparseQuadraticNumeric } from "./sparseQuadratic/ISparseQuadraticNumeric";
+import { SPARSE_QUADRATIC_EQUALITY } from "./sparseQuadratic/SPARSE_QUADRATIC_EQUALITY";
+import { bindSparseQuadraticMatrix } from "./sparseQuadratic/bindSparseQuadraticMatrix";
 import { matchesSparseQuadraticPattern } from "./sparseQuadratic/matchesSparseQuadraticPattern";
 import { prepareSparseQuadraticConic } from "./sparseQuadratic/prepareSparseQuadraticConic";
 import { prepareSparseQuadraticNumeric } from "./sparseQuadratic/prepareSparseQuadraticNumeric";
 import { sameSparseQuadraticValues } from "./sparseQuadratic/sameSparseQuadraticValues";
-import { SPARSE_QUADRATIC_EQUALITY } from "./sparseQuadratic/SPARSE_QUADRATIC_EQUALITY";
 
 /**
  * Prepare a sparsity pattern once.

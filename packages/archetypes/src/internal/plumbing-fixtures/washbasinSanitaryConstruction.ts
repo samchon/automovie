@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { TAP_SPOUT } from "./TAP_SPOUT";
 
-import type { SanitaryConstructionBuilder } from "./SanitaryConstructionBuilder";
-import type { SanitaryConstructionDrawn } from "./SanitaryConstructionDrawn";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { SANITARY_CONSTRUCTION_CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { SANITARY_CONSTRUCTION_CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
 import { SANITARY_CONSTRUCTION_MIXER } from "./SANITARY_CONSTRUCTION_MIXER";
+import type { SanitaryConstructionBuilder } from "./SanitaryConstructionBuilder";
+import type { SanitaryConstructionDrawn } from "./SanitaryConstructionDrawn";
+import { TAP_SPOUT } from "./TAP_SPOUT";
 
 /**
  * A pedestal washbasin: the basin block at its rim height, a pedestal under

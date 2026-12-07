@@ -20,7 +20,9 @@ export function prepareAirProjectile(
   p: IAutoMovieProjectile,
 ): (t: number) => IAutoMovieProjectileState {
   const flight: IAutoMovieProjectileFlight | undefined =
-    p.drag === undefined ? undefined : (p.flight ?? prepareProjectileDragFlight(p));
+    p.drag === undefined
+      ? undefined
+      : (p.flight ?? prepareProjectileDragFlight(p));
   const state: (t: number) => IAutoMovieProjectileState =
     flight === undefined
       ? prepareBallisticProjectileKinematics(p).state

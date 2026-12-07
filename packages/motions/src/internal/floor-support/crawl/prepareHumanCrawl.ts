@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-import { motionHumanCrawl } from "./motionHumanCrawl";
+
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { motionHumanCrawl } from "./motionHumanCrawl";
 import { prepareInchwormCrawl } from "./prepareInchwormCrawl";
 
 /** Prepare an inchworm or diagonal crawl on the selected gait's own clock. */

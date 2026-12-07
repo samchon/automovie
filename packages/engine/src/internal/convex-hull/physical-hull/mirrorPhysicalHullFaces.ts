@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { dot } from "../../vectors/vector3/dot";
 import { preparePhysicalHullLoop } from "./preparePhysicalHullLoop";

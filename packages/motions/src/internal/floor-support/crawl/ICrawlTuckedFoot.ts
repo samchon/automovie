@@ -1,5 +1,6 @@
-import type { IKneelFootKey } from "../kneeling/IKneelFootKey";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IKneelFootKey } from "../kneeling/IKneelFootKey";
 
 /*
  * The feet of a crawl on the knees: each tucked on its toes behind its knee

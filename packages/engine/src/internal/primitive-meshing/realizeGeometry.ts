@@ -1,4 +1,9 @@
-import type { IAutoMovieGeometry, IAutoMovieRealizeBicubicAtlas64, IAutoMovieRealizeGeometry } from "@automovie/interface";
+import type {
+  IAutoMovieGeometry,
+  IAutoMovieRealizeBicubicAtlas64,
+  IAutoMovieRealizeGeometry,
+} from "@automovie/interface";
+
 import { realizeBicubicAtlas64 } from "../bicubic-atlas/realizeBicubicAtlas64";
 import { tessellateToMesh } from "./tessellateToMesh";
 

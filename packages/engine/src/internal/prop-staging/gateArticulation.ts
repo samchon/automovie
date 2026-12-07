@@ -6,8 +6,8 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import type { IDeclaredNode } from "./IDeclaredNode";
 import { profileSemanticKeys } from "../scene-graph/resolve/profileSemanticKeys";
+import type { IDeclaredNode } from "./IDeclaredNode";
 
 /**
  * Gate the prop's declared joints, and what each of them carries.

@@ -1,18 +1,19 @@
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
-  IAutoMovieJointPose,
-  IAutoMovieMotionHumanPreparedJoint,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPreparedContact,
 } from "@automovie/interface";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import type { ICarriedEntry as IPrepareBaseAstrideRideCarriedEntry } from "../rider-placement/prepare-base-astride-ride/ICarriedEntry";
 
 /** Read the displayed pose in the material frame when the entry is carried. */

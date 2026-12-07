@@ -1,9 +1,11 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanFeatureNet } from "../../../generation/AutoMovieHumanFeatureNet";
 import { humanFeatureTemplateUnion } from "../feature-template/humanFeatureTemplateUnion";
-
-type IProps = AutoMovieHumanFeatureNet.IProps;
 
 /**
  * Draw the net.
@@ -44,6 +46,8 @@ export function humanFeatureNetCreate(props: IProps): IAutoMovieLoftRelief {
     heights,
   };
 }
+
+type IProps = AutoMovieHumanFeatureNet.IProps;
 
 /**
  * The direction field's angle nets: at every control's Greville point (clamped into the window, where the base is read), the turn

@@ -1,4 +1,9 @@
-import { IAutoMovieAnalysisMetric, IAutoMovieAnalysisWarning, type IAutoMovieEnvelopeRequest } from "@automovie/interface";
+import {
+  IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisWarning,
+  type IAutoMovieEnvelopeRequest,
+} from "@automovie/interface";
+
 import { analysisMetric } from "../analysis-run/analysisMetric";
 import type { IMetricProps } from "./IMetricProps";
 

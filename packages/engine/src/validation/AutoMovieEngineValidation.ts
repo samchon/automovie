@@ -14,11 +14,11 @@ import {
 import { validateDeclaredReferences as validateDeclaredReferencesImplementation } from "../internal/model-validation/validateDeclaredReferences";
 import { validateTransformScalars as validateTransformScalarsImplementation } from "../internal/model-validation/validateTransformScalars";
 import { validateUniqueValues as validateUniqueValuesImplementation } from "../internal/model-validation/validateUniqueValues";
+import { validatePose } from "../internal/pose-admission/validatePose";
 import { validateColor as internalValidateColor } from "../internal/validation-diagnostics/validateColor";
 import { validateRange as internalValidateRange } from "../internal/validation-diagnostics/validateRange";
 import { validateUniqueBy as internalValidateUniqueBy } from "../internal/validation-diagnostics/validateUniqueBy";
 import { validateExpression } from "../internal/validation-shared/validateExpression";
-import { validatePose } from "../internal/pose-admission/validatePose";
 
 /** Validate scalar ranges, unique values, colours, declared references and transform scalars. */
 export namespace AutoMovieEngineValidation {

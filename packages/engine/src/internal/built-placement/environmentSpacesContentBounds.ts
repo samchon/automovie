@@ -4,11 +4,12 @@ import type {
   IAutoMovieBuiltSpace,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
+import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 import {
   environmentWorldMatrices,
 } from "../built-operation/environmentWorldMatrices";
 import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
-import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 import { instanceSetPlacementBounds } from "./instanceSetPlacementBounds";
 import { preparePlacedPartBoxes } from "./preparePlacedPartBoxes";
 

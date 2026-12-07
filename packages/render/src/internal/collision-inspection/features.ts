@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 import * as THREE from "three";
+
 import type { IFeaturesResult } from "./IFeaturesResult";
 
 /**

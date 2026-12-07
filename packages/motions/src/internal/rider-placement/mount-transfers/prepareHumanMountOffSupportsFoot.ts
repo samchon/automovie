@@ -6,9 +6,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IHumanMountOffFootMotion } from "./IHumanMountOffFootMotion";
 import type { IHumanMountOffFootTarget } from "./IHumanMountOffFootTarget";
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
-import type { IHumanMountOffFootMotion } from "./IHumanMountOffFootMotion";
 
 /**
  * Follow the held ankle's full rotation with its knee and leave the ball
@@ -31,7 +32,9 @@ export function prepareHumanMountOffSupportsFoot(goal: IHumanMountOffFootTarget,
     };
   }
   const first: IAutoMovieRigidTransform = held.at(0);
-  const end: IHumanMountOffFootTarget = held.end === first ? goal : place(held.end);
+  const end: IHumanMountOffFootTarget = held.end === first
+    ? goal
+    : place(held.end);
   return {
     end,
     velocity: held.velocity,

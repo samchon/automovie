@@ -1,4 +1,8 @@
-import type { IAutoMovieModel, IAutoMovieModelPart, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
 import { compose, identity, multiply } from "../matrix/matrix4";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";

@@ -1,6 +1,13 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanWipe,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanWipe } from "@automovie/interface";
 import { bound } from "./bound";
 
 /**

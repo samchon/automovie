@@ -1,10 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
-import { bulkheadCarBody } from "./bulkheadCarBody";
 import { CAR_BODY_PAINT } from "./CAR_BODY_PAINT";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
+import { bulkheadCarBody } from "./bulkheadCarBody";
 
 /**
  * A van's body behind its front doors: a bulkhead behind the seats, the cargo

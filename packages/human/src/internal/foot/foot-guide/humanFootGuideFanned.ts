@@ -1,5 +1,10 @@
 import { AutoMovieEngineEnvelope } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame, IAutoMovieHumanFootGuide, IAutoMovieHumanFootWebLine } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootGuide,
+  IAutoMovieHumanFootWebLine,
+} from "@automovie/interface";
 
 /**
  * World points of knots read in the fan's own planes.

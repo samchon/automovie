@@ -1,4 +1,7 @@
-import type { IAutoMovieInspectionTrail, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionTrail,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 /** Use the delivery camera placed for this point, including its own clip depth. */

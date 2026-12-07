@@ -1,8 +1,8 @@
 import {
-  type IMotionKeyFraction,
-  addMotionKeyFractions,
   MOTION_KEY_ZERO,
+  addMotionKeyFractions,
   multiplyMotionKeyFractions,
+  type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 
 /** Sum the exact component products of two equally long fraction vectors. */

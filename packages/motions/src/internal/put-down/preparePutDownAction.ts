@@ -6,7 +6,6 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-
 import { PUT_DOWN_CUTS } from "./PUT_DOWN_CUTS";
 
 /** Prepare placement and keep the existing cuts bound to finger release. */

@@ -1,16 +1,33 @@
-import { AutoMovieEngineKinematics, AutoMovieEnginePhysics } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanAidWalk, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanMountRider, IAutoMovieMotionHumanPosture, IAutoMoviePhysicalShape, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanAidWalk,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanMountRider,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { prepareHumanMountRiderClosed } from "../../rider-placement/mount-transfers/prepareHumanMountRiderClosed";
 import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
-import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
 import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
-import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
-import { prepareHumanAidWalkGripPalm } from "./prepareHumanAidWalkGripPalm";
-import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-import type { ShapeDistance } from "./humanAidWalkGripFit-operations/ShapeDistance";
-import type { IWalk } from "./humanAidWalkGripFit-operations/IWalk";
-import type { IChoice } from "./humanAidWalkGripFit-operations/IChoice";
+import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
 import { GRIP_GAP } from "./humanAidWalkGripFit-operations/GRIP_GAP";
+import type { IChoice } from "./humanAidWalkGripFit-operations/IChoice";
+import type { IWalk } from "./humanAidWalkGripFit-operations/IWalk";
+import type { ShapeDistance } from "./humanAidWalkGripFit-operations/ShapeDistance";
+import { prepareHumanAidWalkGripPalm } from "./prepareHumanAidWalkGripPalm";
+import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
 
 /**
  * Select a sustainable approach and close the fingers over the model solid.

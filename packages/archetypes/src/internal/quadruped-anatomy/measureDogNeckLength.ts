@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { rigQuadrupedBodyArchetype } from "./rigQuadrupedBodyArchetype";
-import { buildDogBody } from "./buildDogBody";
 import type { DogCohort } from "./DogCohort";
+import { buildDogBody } from "./buildDogBody";
+import { rigQuadrupedBodyArchetype } from "./rigQuadrupedBodyArchetype";
 
 /**
  * Measure the constructed neck in metres from the same rig used to place tack.

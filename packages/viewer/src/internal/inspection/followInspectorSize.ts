@@ -31,7 +31,10 @@ export function followInspectorSize(
 }
 
 /** The part of a mount `followInspectorSize` reads and keeps. */
-interface IFollowInspectorSizeMount extends Pick<IInspectorLive, "size" | "dirty"> {
+interface IFollowInspectorSizeMount extends Pick<
+  IInspectorLive,
+  "size" | "dirty"
+> {
   /** The renderer whose drawing buffer follows the size. */
   readonly renderer: Pick<
     IAutoMovieViewerInspectorSceneHost.IRenderer,

@@ -1,10 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildStageBladeConstruction } from "./buildStageBladeConstruction";
-
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "../../props/AutoMovieArchetypeStageTwoHandedSwordProp";
+import { buildStageBladeConstruction } from "./buildStageBladeConstruction";
 
 /** Padded two-handed sword silhouette. */
 export function createStageTwoHandedSwordPropArchetype(

@@ -1,18 +1,27 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanoidBone } from "@automovie/interface";
-import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
-import { prepareHumanGripMaterial } from "../grasp/prepareHumanGripMaterial";
-import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
-import { prepareSelectiveSetDownGripMeasure } from "../grasp/prepareSelectiveSetDownGripMeasure";
-import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
+import { prepareHumanGripMaterial } from "../grasp/prepareHumanGripMaterial";
+import { prepareSelectiveSetDownGripMeasure } from "../grasp/prepareSelectiveSetDownGripMeasure";
+import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-
 import type { IGrasp } from "./IGrasp";
-import { readGripSocket } from "./readGripSocket";
 import { acquiredGrip } from "./acquiredGrip";
+import { readGripSocket } from "./readGripSocket";
 
 /** Verify the material digits on the wrist the prepared arm displays. */
 export function prepareAcquisition<Instant extends string>(
@@ -29,7 +38,9 @@ export function prepareAcquisition<Instant extends string>(
   const close = prepareCloseHumanGrip(body, props.side, grasp.kind);
   const digits = props.digits?.close ?? HUMAN_GRIP_CLOSING[grasp.kind];
   const local = AutoMovieEngineRigidTransform.prepareRelative(
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(closed),
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
+      closed,
+    ),
   );
   const rest = readGripSocket(body, props.side);
   const colliders = grasp.colliders ?? [];

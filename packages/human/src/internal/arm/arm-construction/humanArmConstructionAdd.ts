@@ -1,11 +1,19 @@
-import type { IAutoMovieHumanArmConstruction, IAutoMovieHumanBodyCalibration, IAutoMovieHumanCalibrationBone, IAutoMovieHumanHandForm, IAutoMovieHumanNailWindow, IAutoMovieHumanSurfacePole, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmConstruction,
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanCalibrationBone,
+  IAutoMovieHumanHandForm,
+  IAutoMovieHumanNailWindow,
+  IAutoMovieHumanSurfacePole,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
 import "../../../generation/AutoMovieHumanHandEvents";
+import "../../../generation/AutoMovieHumanHandSide";
+import { humanHandEvents } from "../../hand/hand-events/humanHandEvents";
+import { humanHandForm } from "../../hand/hand-form/humanHandForm";
 import type { IHumanArmConstructionLimb } from "./IHumanArmConstructionLimb";
 import { humanArmConstructionLimb } from "./humanArmConstructionLimb";
-import { humanHandForm } from "../../hand/hand-form/humanHandForm";
-import { humanHandEvents } from "../../hand/hand-events/humanHandEvents";
-import "../../../generation/AutoMovieHumanHandSide";
-
 
 /**
  * Calibration with both arms and hands, their events and poles added.
@@ -34,10 +42,7 @@ export function humanArmConstructionAdd(
       ...calibration.chains,
       ...limbs.flatMap((l: IHumanArmConstructionLimb): IAutoMovieLoftChain[] => l.chains),
     ],
-    events: [
-      ...calibration.events,
-      ...humanHandEvents(form),
-    ],
+    events: [...calibration.events, ...humanHandEvents(form)],
     poles: [
       ...calibration.poles,
       ...limbs.flatMap((l: IHumanArmConstructionLimb): IAutoMovieHumanSurfacePole[] => l.poles),

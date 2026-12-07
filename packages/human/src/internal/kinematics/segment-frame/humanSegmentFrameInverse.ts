@@ -1,5 +1,8 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieMatrix3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieMatrix3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 import { humanSegmentFrameColumns } from "./humanSegmentFrameColumns";
 import { humanSegmentFrameMatrix } from "./humanSegmentFrameMatrix";
@@ -10,6 +13,14 @@ import { humanSegmentFrameTranspose } from "./humanSegmentFrameTranspose";
 export function humanSegmentFrameInverse(
   frame: IAutoMovieHumanSegmentFrame,
 ): IAutoMovieHumanSegmentFrame {
-  const m: AutoMovieMatrix3Tuple = humanSegmentFrameTranspose(humanSegmentFrameMatrix(frame));
-  return humanSegmentFrameColumns(AutoMovieEngineSolidVector.scale(humanSegmentFrameMultiplyVector(m, frame.origin), -1), m);
+  const m: AutoMovieMatrix3Tuple = humanSegmentFrameTranspose(
+    humanSegmentFrameMatrix(frame),
+  );
+  return humanSegmentFrameColumns(
+    AutoMovieEngineSolidVector.scale(
+      humanSegmentFrameMultiplyVector(m, frame.origin),
+      -1,
+    ),
+    m,
+  );
 }

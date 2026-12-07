@@ -1,13 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypeComb } from "../../props/AutoMovieArchetypeComb";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
-
-import { AutoMovieArchetypeComb } from "../../props/AutoMovieArchetypeComb";
 
 /** Build a pocket comb with its length along model `+Z`. */
 export function createCombArchetype(

@@ -1,5 +1,5 @@
-import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
+import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 
 /**
  * A base's half-planes, in one order: each its anchor, its inward normal and

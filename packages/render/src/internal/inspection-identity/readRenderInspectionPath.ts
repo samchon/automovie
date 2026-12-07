@@ -1,5 +1,5 @@
-import { inspectionPathOfImplementation } from "./inspectionPathOfImplementation";
 import type { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
+import { inspectionPathOfImplementation } from "./inspectionPathOfImplementation";
 
 /**
  * Return the object path below root, joining nonempty names with /. The root

@@ -1,18 +1,22 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple, IAutoMovieConstructionRealization, IAutoMovieHumanF1, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  AutoMovieMatrix3Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionRealization,
+  IAutoMovieHumanF1,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1Bind } from "../../../generation/AutoMovieHumanF1Bind";
-import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
-import { HUMAN_F1_BIND_NEUTRAL } from "./HUMAN_F1_BIND_NEUTRAL";
-import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
+import { humanSkinStepPrepareRamp } from "../../anatomical-support/skin-step/humanSkinStepPrepareRamp";
 import { humanSegmentFrameMatrix } from "../../kinematics/segment-frame/humanSegmentFrameMatrix";
 import { humanSegmentFrameMultiply } from "../../kinematics/segment-frame/humanSegmentFrameMultiply";
 import { humanSegmentFrameMultiplyVector } from "../../kinematics/segment-frame/humanSegmentFrameMultiplyVector";
 import { humanSegmentFrameTranspose } from "../../kinematics/segment-frame/humanSegmentFrameTranspose";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-import { humanSkinStepPrepareRamp } from "../../anatomical-support/skin-step/humanSkinStepPrepareRamp";
-
-
-type IStep = AutoMovieHumanF1Bind.IStep;
+import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
+import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
+import { HUMAN_F1_BIND_NEUTRAL } from "./HUMAN_F1_BIND_NEUTRAL";
 
 /**
  * Move a built skin to the target pose's rotations at the bound joints.
@@ -50,10 +54,7 @@ export function humanF1BindApply(
   const at = (name: string): AutoMovieVector3Tuple => {
     const twin: boolean = name.endsWith("'");
     const p: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
-      humanF1PlacementPoint(
-        twin ? name.slice(0, -1) : name,
-        built.frames,
-      ),
+      humanF1PlacementPoint(twin ? name.slice(0, -1) : name, built.frames),
       1 / 1000,
     );
     return twin ? [p[0], p[1], -p[2]] : p;
@@ -87,16 +88,11 @@ export function humanF1BindApply(
       humanSegmentFrameMatrix(built.frames.get(parent)!),
       humanSegmentFrameMultiply(
         target(joint.name),
-        humanSegmentFrameTranspose(
-          humanSegmentFrameMatrix(frame),
-        ),
+        humanSegmentFrameTranspose(humanSegmentFrameMatrix(frame)),
       ),
     );
     const theta: number = Math.acos(
-      Math.max(
-        -1,
-        Math.min(1, (turn[0][0] + turn[1][1] + turn[2][2] - 1) / 2),
-      ),
+      Math.max(-1, Math.min(1, (turn[0][0] + turn[1][1] + turn[2][2] - 1) / 2)),
     );
     const own: boolean[] = Array.from(
       { length: count },
@@ -192,6 +188,8 @@ export function humanF1BindApply(
   }
   return { positions, moved: receipts };
 }
+
+type IStep = AutoMovieHumanF1Bind.IStep;
 
 /**
  * The share a step gives at a value of its own measure.

@@ -1,7 +1,6 @@
-import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
-
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 import { prepareShareEquineBankArchetype } from "../equine-body-placement/prepareShareEquineBankArchetype";
+import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 
 /**
  * A fore hoof's goal while the horse slides: its gait's own step, swung `STEP`

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import { DANCE_FOOTWORK_LEGS } from "./DANCE_FOOTWORK_LEGS";
 
 /**

@@ -1,14 +1,23 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPreparedTrack, IAutoMoviePrepareChainConstants } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMoviePrepareChainConstants,
+} from "@automovie/interface";
 
 import type { IHumanInputSpeed } from "../action-preparation/IHumanInputSpeed";
 import type { IHumanLimbTravel } from "./IHumanLimbTravel";
 import type { IHumanTravel } from "./IHumanTravel";
 import type { IHumanTravelSpan } from "./IHumanTravelSpan";
+import type { IPrepareTravelHumanBoneClosing as IClosing } from "./IPrepareTravelHumanBoneClosing";
+import { prepareTravelHumanBoneRooted as prepareRooted } from "./prepareTravelHumanBoneRooted";
 import { prepareTravelHumanJoint } from "./prepareTravelHumanJoint";
 import { prepareTravelHumanLimb } from "./prepareTravelHumanLimb";
-import { prepareTravelHumanBoneRooted as prepareRooted } from "./prepareTravelHumanBoneRooted";
-import type { IPrepareTravelHumanBoneClosing as IClosing } from "./IPrepareTravelHumanBoneClosing";
 
 /**
  * How far a bone can move over a span: its parent's travel, the turn of its own

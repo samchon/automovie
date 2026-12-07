@@ -1,11 +1,18 @@
+import type {
+  IAutoMovieLight,
+  IAutoMovieMaterial,
+  IAutoMovieModel,
+  IAutoMovieRenderTextureCost,
+  IAutoMovieResolveShadowProfile,
+} from "@automovie/interface";
+
+import { measureRenderTextureClosure } from "../render-texture/measureRenderTextureClosure";
+import { sumRenderTextureAllocations } from "../render-texture/sumRenderTextureAllocations";
+import { resolveShadowProfile } from "../shadow-admission/resolveShadowProfile";
 import type { IMeasureRenderTexturesProps } from "./IMeasureRenderTexturesProps";
 import type { IMeasureRenderTexturesResult } from "./IMeasureRenderTexturesResult";
 import { sumTextureBytes } from "./sumTextureBytes";
 import { textureDiagnosticName } from "./textureDiagnosticName";
-import type { IAutoMovieLight, IAutoMovieMaterial, IAutoMovieModel, IAutoMovieRenderTextureCost, IAutoMovieResolveShadowProfile } from "@automovie/interface";
-import { measureRenderTextureClosure } from "../render-texture/measureRenderTextureClosure";
-import { sumRenderTextureAllocations } from "../render-texture/sumRenderTextureAllocations";
-import { resolveShadowProfile } from "../shadow-admission/resolveShadowProfile";
 
 /**
  * The render inventory's material and texture phase: resolve the shadow

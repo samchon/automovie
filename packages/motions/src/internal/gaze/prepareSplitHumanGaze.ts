@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
+
 import { HUMAN_GAZE_SHARES } from "./HUMAN_GAZE_SHARES";
 import type { IHumanGazeShares } from "./IHumanGazeShares";
 import { prepareSplitShare } from "./prepareSplitShare";

@@ -1,4 +1,8 @@
-import type { IAutoMovieDialogueSpeakerBinding, IAutoMovieMixFilmSound, IAutoMovieProductionFrameRate } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueSpeakerBinding,
+  IAutoMovieMixFilmSound,
+  IAutoMovieProductionFrameRate,
+} from "@automovie/interface";
 
 /** What planning dialogue mouths reads. */
 export interface IPlanDialogueMouthsProps {

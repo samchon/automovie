@@ -1,17 +1,25 @@
-import type { IAutoMovieIntegrateMotionTrajectory, IAutoMovieMotionFrameSample, IAutoMovieMotionPreparationSuccess, IAutoMovieMotionTrajectory, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { addScaled, dot, length, normalize, scale } from "../vectors/vector3";
-import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
 import type { IPhysicalPropSlideSegment } from "./IPhysicalPropSlideSegment";
+import { holdPhysicalProp } from "./holdPhysicalProp";
 import { motionPhysicalPropSlide } from "./motionPhysicalPropSlide";
 import { placePhysicalPropSlide } from "./placePhysicalPropSlide";
 import { preparePhysicalPropSlideParabola } from "./preparePhysicalPropSlideParabola";
-import { holdPhysicalProp } from "./holdPhysicalProp";
 import { prepareSlideRate } from "./prepareSlideRate";
 import { slideAtRest } from "./slideAtRest";
 
@@ -37,13 +45,8 @@ export function preparePhysicalPropSlide(
       "raise the friction to 0",
       { minimum: 0, unit: "" },
     );
-  const normal: IAutoMovieVector3 = normalize(
-    surface.normal,
-  );
-  const support: number = -dot(
-    GRAVITY_DOWN,
-    normal,
-  );
+  const normal: IAutoMovieVector3 = normalize(surface.normal);
+  const support: number = -dot(GRAVITY_DOWN, normal);
   if (support <= 0)
     return refuseKernel(
       "surface",
@@ -124,10 +127,7 @@ export function preparePhysicalPropSlide(
             y: velocity.y / speed,
             z: velocity.z / speed,
           };
-    const acceleration: IAutoMovieVector3 = scale(
-      direction,
-      change,
-    );
+    const acceleration: IAutoMovieVector3 = scale(direction, change);
     moving = preparePhysicalPropSlideParabola(
       0,
       position,

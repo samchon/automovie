@@ -63,8 +63,10 @@ interface IReportInspectorLabelsProps {
 }
 
 /** The part of a mount `reportInspectorLabels` reads and keeps. */
-interface IReportInspectorLabelsMount
-  extends Pick<IInspectorLive, "size" | "labelled"> {
+interface IReportInspectorLabelsMount extends Pick<
+  IInspectorLive,
+  "size" | "labelled"
+> {
   /** The inspection in force, whose legend and labels are reported. */
   readonly inspection: Pick<IAutoMovieRenderInspectionHandle, "legend" | "labels">;
 

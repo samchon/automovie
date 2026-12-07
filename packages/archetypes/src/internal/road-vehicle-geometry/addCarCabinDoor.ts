@@ -1,8 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import { UP } from "../world-axes/UP";
 import { CAR_BODY_PAINT } from "./CAR_BODY_PAINT";
 import { CAR_BRIGHT_METAL } from "./CAR_BRIGHT_METAL";
 import { CAR_DOOR_PAINT } from "./CAR_DOOR_PAINT";
@@ -10,7 +12,6 @@ import { CAR_DOOR_PARTS } from "./CAR_DOOR_PARTS";
 import { CAR_GLASS_PAINT } from "./CAR_GLASS_PAINT";
 import { CAR_RECIPE_HANDLE } from "./CAR_RECIPE_HANDLE";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
-import { UP } from "../world-axes/UP";
 
 /**
  * Add one hinged door: its leaf, handle and middle pillar, its hinge, handle

@@ -10,17 +10,17 @@ import {
   type IAutoMovieSwingTwistRange,
 } from "@automovie/interface";
 
-import { swingTwistRangeOf } from "../internal/kinematics/swing-twist/swingTwistRangeOf";
-import { swingTwistRangeFromAxes } from "../internal/kinematics/swing-twist/swingTwistRangeFromAxes";
-import { prepareSwingTwistRange } from "../internal/kinematics/swing-twist/prepareSwingTwistRange";
 import { humanoidSwingTwistRange } from "../internal/kinematics/swing-twist/humanoidSwingTwistRange";
-import { prepareReadSwingTwist } from "../internal/kinematics/swing-twist/prepareReadSwingTwist";
-import { prepareSwingTwistOvershoot } from "../internal/kinematics/swing-twist/prepareSwingTwistOvershoot";
 import { prepareProjectSwingTwist } from "../internal/kinematics/swing-twist/prepareProjectSwingTwist";
-import { prepareSwingTwistChart } from "../internal/kinematics/swing-twist/prepareSwingTwistChart";
-import { prepareSwingTwistPlaced } from "../internal/kinematics/swing-twist/prepareSwingTwistPlaced";
+import { prepareReadSwingTwist } from "../internal/kinematics/swing-twist/prepareReadSwingTwist";
 import { prepareSwingTwistBlend } from "../internal/kinematics/swing-twist/prepareSwingTwistBlend";
+import { prepareSwingTwistChart } from "../internal/kinematics/swing-twist/prepareSwingTwistChart";
+import { prepareSwingTwistOvershoot } from "../internal/kinematics/swing-twist/prepareSwingTwistOvershoot";
+import { prepareSwingTwistPlaced } from "../internal/kinematics/swing-twist/prepareSwingTwistPlaced";
 import { prepareSwingTwistRadius } from "../internal/kinematics/swing-twist/prepareSwingTwistRadius";
+import { prepareSwingTwistRange } from "../internal/kinematics/swing-twist/prepareSwingTwistRange";
+import { swingTwistRangeFromAxes } from "../internal/kinematics/swing-twist/swingTwistRangeFromAxes";
+import { swingTwistRangeOf } from "../internal/kinematics/swing-twist/swingTwistRangeOf";
 
 /**
  * The range of a ball joint read by swing and twist: where the limb's long axis

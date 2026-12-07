@@ -1,28 +1,46 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionClock, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
-import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFootAt } from "../floor-support/crawl/prepareHumanFootAt";
-import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { humanBaseStill } from "../stance-preparation/humanBaseStill";
-import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
+import { prepareHumanFootAt } from "../floor-support/crawl/prepareHumanFootAt";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
 import { prepareHumanLegPlacement } from "../leg-placement/prepareHumanLegPlacement";
+import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import type { IHangBracedHold } from "./IHangBracedHold";
 import type { IHangBracedStance } from "./IHangBracedStance";
-import { prepareHangHands } from "./prepareHangHands";
 import type { IPlanHangBracedAt as IAt } from "./IPlanHangBracedAt";
-import type { IPlanHangBracedSpan as ISpan } from "./IPlanHangBracedSpan";
-import type { IPlanHangBracedPlaced as IPlaced } from "./IPlanHangBracedPlaced";
 import type { IPlanHangBracedFoot as IFoot } from "./IPlanHangBracedFoot";
-import { planHangBracedWindows as windows } from "./planHangBracedWindows";
-import { planHangBracedSame as same } from "./planHangBracedSame";
+import type { IPlanHangBracedPlaced as IPlaced } from "./IPlanHangBracedPlaced";
+import type { IPlanHangBracedSpan as ISpan } from "./IPlanHangBracedSpan";
 import { planHangBracedLevel as level } from "./planHangBracedLevel";
+import { planHangBracedSame as same } from "./planHangBracedSame";
+import { planHangBracedWindows as windows } from "./planHangBracedWindows";
 import { planHangBracedWrap as wrap } from "./planHangBracedWrap";
+import { prepareHangHands } from "./prepareHangHands";
 
 /**
  * Plan a braced hang over the act's clock.

@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { admitArchetypeTrajectoryLegs } from "./admitArchetypeTrajectoryLegs";
 
 /*

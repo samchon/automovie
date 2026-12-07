@@ -1,8 +1,9 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
 import { readTime } from "../capture-clock/readTime";
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { isCount } from "../capture-journal/isCount";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 /**
  * Read a coverage interval and the diagnostic outcome spanning it.

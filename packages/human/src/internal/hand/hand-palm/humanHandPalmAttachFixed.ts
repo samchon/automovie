@@ -1,9 +1,20 @@
-import { AutoMovieEngineCurve, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieCubicBezierControls3, AutoMovieVector3Tuple, IAutoMovieContourLoft64, IAutoMovieCubicBezierCurve64, IAutoMovieHumanArmF1Lines, IAutoMovieHumanHandPalm, IAutoMovieViewAxis } from "@automovie/interface";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieCubicBezierControls3,
+  AutoMovieVector3Tuple,
+  IAutoMovieContourLoft64,
+  IAutoMovieCubicBezierCurve64,
+  IAutoMovieHumanArmF1Lines,
+  IAutoMovieHumanHandPalm,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
+
 import type { IHumanHandPalmPhysicalPlane } from "./IHumanHandPalmPhysicalPlane";
 import { humanHandPalmOpenTerminal } from "./humanHandPalmOpenTerminal";
 import { humanHandPalmWorld } from "./humanHandPalmWorld";
-
 
 /**
  * Continue the actual open clay boundary through a parallel archive span. The
@@ -129,7 +140,9 @@ export function humanHandPalmAttachFixed(
       p[i + 2]! * 1000,
     ];
     const vertex: AutoMovieVector3Tuple =
-      coordinates === undefined ? humanHandPalmWorld(point) : coordinates.out(point);
+      coordinates === undefined
+        ? humanHandPalmWorld(point)
+        : coordinates.out(point);
     const shared: number = boundary.findIndex(
       (b: AutoMovieVector3Tuple): boolean =>
         Math.hypot(...AutoMovieEngineSolidVector.sub(vertex, b)) <= samePoint,
@@ -144,9 +157,7 @@ export function humanHandPalmAttachFixed(
     coordinates?.worldCollar === true
       ? worldCollar(ordinary, coordinates.stations, coordinates.out)
       : ordinary.mesh.indices;
-  const indices: number[] = tiles.map(
-    (index: number): number => remap[index]!,
-  );
+  const indices: number[] = tiles.map((index: number): number => remap[index]!);
   const seam: Map<number, number> = new Map();
   for (let i: number = 0; i < indices.length; i += 3)
     for (let k: number = 0; k < 3; ++k) {
@@ -205,7 +216,18 @@ function linearRing(
     (a: AutoMovieVector3Tuple, i: number): AutoMovieCubicBezierControls3 => {
       const b: AutoMovieVector3Tuple = points[(i + 1) % points.length]!;
       const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(b, a);
-      return [a, AutoMovieEngineSolidVector.add(a, AutoMovieEngineSolidVector.scale(d, 1 / 3)), AutoMovieEngineSolidVector.add(a, AutoMovieEngineSolidVector.scale(d, 2 / 3)), b];
+      return [
+        a,
+        AutoMovieEngineSolidVector.add(
+          a,
+          AutoMovieEngineSolidVector.scale(d, 1 / 3),
+        ),
+        AutoMovieEngineSolidVector.add(
+          a,
+          AutoMovieEngineSolidVector.scale(d, 2 / 3),
+        ),
+        b,
+      ];
     },
   );
   return {
@@ -214,9 +236,10 @@ function linearRing(
     closed: true,
     unit: "mm",
     phaseUnit: "mm",
-    phaseIntervals: points.map(
-      (a: AutoMovieVector3Tuple, i: number): number =>
-        Math.hypot(...AutoMovieEngineSolidVector.sub(a, points[(i + 1) % points.length]!)),
+    phaseIntervals: points.map((a: AutoMovieVector3Tuple, i: number): number =>
+      Math.hypot(
+        ...AutoMovieEngineSolidVector.sub(a, points[(i + 1) % points.length]!),
+      ),
     ),
     spans,
   };

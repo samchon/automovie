@@ -1,8 +1,7 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
-import { createScenicParadeBannerArchetype } from "../internal/handheld-accessories/createScenicParadeBannerArchetype";
 import type { ScenicParadeBannerAffordance } from "../internal/handheld-accessories/ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "../internal/handheld-accessories/ScenicParadeBannerDimension";
+import { createScenicParadeBannerArchetype } from "../internal/handheld-accessories/createScenicParadeBannerArchetype";
 
 /** Constructs the scenic parade banner archetype from its recipe. */
 export namespace AutoMovieArchetypeScenicParadeBanner {

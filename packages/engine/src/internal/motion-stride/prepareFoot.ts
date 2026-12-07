@@ -1,11 +1,14 @@
-import type { IAutoMovieMotionGround, IAutoMovieMotionStride } from "@automovie/interface";
+import type {
+  IAutoMovieMotionGround,
+  IAutoMovieMotionStride,
+} from "@automovie/interface";
 
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import type { IFrame } from "./IFrame";
 import type { IIndexed } from "./IIndexed";
-import { prepareStance } from "./prepareStance";
 import type { IStanceResult } from "./IStanceResult";
 import { prepareSample } from "./prepareSample";
+import { prepareStance } from "./prepareStance";
 
 /**
  * The plan over its windows, each planted once: reads clamp to the planned

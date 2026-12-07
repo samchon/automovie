@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
-
 import { refuse as prepareHumanFlightDiveLineupRefuse } from "./refuse";
 
 /** Refuse limb and digit goals and resolve a shape key's turned root. */

@@ -1,10 +1,15 @@
-import type { IAutoMovieMotionLead, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionLead,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
-
-import { heading } from "./heading";
 import { firstDirection } from "./firstDirection";
+import { heading } from "./heading";
 import { prepareInterpolation } from "./prepareInterpolation";
 import { prepareSegment } from "./prepareSegment";
 
@@ -37,10 +42,7 @@ export function leadPrepare(
   }
   const about: (angleDeg: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const waiting: IAutoMovieQuaternion = heading(
-    firstDirection(points),
-    about,
-  );
+  const waiting: IAutoMovieQuaternion = heading(firstDirection(points), about);
   const headings: readonly IAutoMovieQuaternion[] = points
     .slice(1)
     .map(
@@ -54,10 +56,7 @@ export function leadPrepare(
       (to: IAutoMovieVector3, i: number): ((ratio: number) => IAutoMovieVector3) =>
         AutoMovieEngineVector3.prepareLerp(points[i]!, to),
     );
-  const walkedAt: (t: number) => number = prepareInterpolation(
-    times,
-    lengths,
-  );
+  const walkedAt: (t: number) => number = prepareInterpolation(times, lengths);
   const segmentAt: (length: number) => number = prepareSegment(lengths);
   const distance: number = props.distance;
   return {

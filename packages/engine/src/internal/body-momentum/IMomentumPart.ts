@@ -1,4 +1,7 @@
-import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 /*
  * One model segment's rigid part under posed bones.

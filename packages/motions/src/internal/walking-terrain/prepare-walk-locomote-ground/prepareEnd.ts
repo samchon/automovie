@@ -1,5 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import type { IWalkFootEnd } from "../../walk-foot-contacts/IWalkFootEnd";
 import type { IStanceEnd } from "./IStanceEnd";
 

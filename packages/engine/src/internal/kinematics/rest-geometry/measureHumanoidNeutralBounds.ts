@@ -1,7 +1,8 @@
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
+
+import type { IHumanoidNeutralBounds } from "../../humanoid-body-measure/IHumanoidNeutralBounds";
 import { preparePhysicalShapeBounds } from "../../physical-bounds/preparePhysicalShapeBounds";
 import { AXES } from "../../vectors/vector3/AXES";
-import type { IHumanoidNeutralBounds } from "../../humanoid-body-measure/IHumanoidNeutralBounds";
 
 /**
  * Measure one segment: every original collider contributes in original
@@ -16,9 +17,7 @@ export function measureHumanoidNeutralBounds(
   };
   for (const shape of segment.shapes) {
     const next: IHumanoidNeutralBounds =
-      preparePhysicalShapeBounds(shape)(
-        segment.neutral,
-      );
+      preparePhysicalShapeBounds(shape)(segment.neutral);
     for (const axis of AXES) {
       bounds.min[axis] = Math.min(bounds.min[axis], next.min[axis]);
       bounds.max[axis] = Math.max(bounds.max[axis], next.max[axis]);

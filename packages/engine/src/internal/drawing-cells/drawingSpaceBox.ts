@@ -1,4 +1,8 @@
-import type { IAutoMovieBuiltSpace, IAutoMovieDrawingScheduleBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltSpace,
+  IAutoMovieDrawingScheduleBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { axisAlignedCellBox } from "./axisAlignedCellBox";
 import { boxOf } from "./boxOf";

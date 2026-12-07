@@ -6,13 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { planBendStrategy } from "../bend-lowering/planBendStrategy";
+import { admitBasePhaseSupport } from "../phase-clock/admitBasePhaseSupport";
+import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import type { IHumanPlan } from "./IHumanPlan";
 import { planHumanAction } from "./planHumanAction";
-import { planBendStrategy } from "../bend-lowering/planBendStrategy";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { admitBasePhaseSupport } from "../phase-clock/admitBasePhaseSupport";
 import { prepareBasePhasePlan } from "./prepareBasePhasePlan";
-import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 
 /** Fit the chosen lowering and place its deepest pose on the authored clock. */
 export function prepareBaseLower<Instant extends string>(

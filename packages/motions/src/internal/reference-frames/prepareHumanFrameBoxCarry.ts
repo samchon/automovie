@@ -36,11 +36,7 @@ export function prepareHumanFrameBoxCarry(
   };
   const { gripLeft, gripRight } = body.surfaces.sockets;
   const posed: ReturnType<typeof prepareHumanPostureBones> =
-    prepareHumanPostureBones(body, [
-      gripLeft.bone,
-      gripRight.bone,
-      "chest",
-    ]);
+    prepareHumanPostureBones(body, [gripLeft.bone, gripRight.bone, "chest"]);
   const left: number = AutoMovieEngineBoneIndex[gripLeft.bone];
   const right: number = AutoMovieEngineBoneIndex[gripRight.bone];
   const omit: ReturnType<typeof prepareOmitHumanLimbs> =

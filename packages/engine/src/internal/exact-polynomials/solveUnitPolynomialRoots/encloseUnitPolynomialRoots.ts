@@ -1,21 +1,21 @@
-import { trim } from "./trim";
-import { signAt } from "./signAt";
-import { prepareSturm } from "./prepareSturm";
-import type { ISturmPoint } from "./ISturmPoint";
-import { openRootCount } from "./openRootCount";
-import { binary64TimeGrid } from "./binary64TimeGrid";
 import {
-  type IMotionKeyFraction,
-  integerMotionKeyCoefficients,
-  MOTION_KEY_ZERO,
   MOTION_KEY_ONE,
-  toMotionKeyFraction,
-  subtractMotionKeyFractions,
+  MOTION_KEY_ZERO,
   divideMotionKeyFractions,
+  integerMotionKeyCoefficients,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../motionKeyFraction";
 import type { IBinary64TimeGrid } from "./IBinary64TimeGrid";
 import type { IGridRoot } from "./IGridRoot";
 import type { IGridRoots } from "./IGridRoots";
+import type { ISturmPoint } from "./ISturmPoint";
+import { binary64TimeGrid } from "./binary64TimeGrid";
+import { openRootCount } from "./openRootCount";
+import { prepareSturm } from "./prepareSturm";
+import { signAt } from "./signAt";
+import { trim } from "./trim";
 
 /**
  * Enclose every distinct root in (0, 1) between adjacent binary64 times.
@@ -46,7 +46,10 @@ export function encloseUnitPolynomialRoots(
     if (openRootCount(low, high) > 0) {
       const grid: IBinary64TimeGrid = binary64TimeGrid();
       function fraction(t: number): IMotionKeyFraction {
-        return divideMotionKeyFractions(subtractMotionKeyFractions(toMotionKeyFraction(t), epoch), duration);
+        return divideMotionKeyFractions(
+          subtractMotionKeyFractions(toMotionKeyFraction(t), epoch),
+          duration,
+        );
       }
 
       function isolate(

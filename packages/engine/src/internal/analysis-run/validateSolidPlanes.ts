@@ -1,4 +1,8 @@
-import { IAutoMovieHalfSpacePlane, type IAutoMovieViolationAppendSink } from "@automovie/interface";
+import {
+  IAutoMovieHalfSpacePlane,
+  type IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
+
 import { AutoMovieEngineAnalysisMinSolidPlanes } from "../../analysis/AutoMovieEngineAnalysisMinSolidPlanes";
 
 export function validateSolidPlanes(

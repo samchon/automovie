@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanSectionSite, IAutoMovieHumanSectionSource, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Copy a signed original scalar, including its authored normalized jets,

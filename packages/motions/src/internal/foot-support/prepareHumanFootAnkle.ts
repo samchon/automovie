@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
+import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 import type { PrepareHumanFootAnklePivot } from "./PrepareHumanFootAnklePivot";
+import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 
 /**
  * Prepare the ankle of a foot pivoting about a sole point fixed in the world,

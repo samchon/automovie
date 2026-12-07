@@ -1,4 +1,5 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
+
 import type { IEncodeRasterPngOptions } from "./IEncodeRasterPngOptions";
 import { SIGNATURE } from "./SIGNATURE";
 import { writePngChunk } from "./writePngChunk";

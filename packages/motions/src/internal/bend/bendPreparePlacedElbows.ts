@@ -1,9 +1,21 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieQuaternion, IAutoMovieHumanLimbGoal, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
-import { preparePlace as humanHandPreparePlace } from "../hand-placement/human-hand/preparePlace";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { preparePlace as humanHandPreparePlace } from "../hand-placement/human-hand/preparePlace";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { prepareElbowCircle } from "./prepareElbowCircle";
 
 /**
@@ -20,14 +32,16 @@ export function bendPreparePlacedElbows(
     body.measure.forearm,
   );
   const resolveTrunk = prepareResolveHumanTrunk(body);
-  const reaches = arms.map(({ side, direction }: AutoMovieMotionHumanBend.IPlacedElbow) => ({
-    limb: side === "left" ? "leftArm" as const : "rightArm" as const,
-    shoulder: side === "left"
-      ? AutoMovieEngineBoneIndex.leftUpperArm
-      : AutoMovieEngineBoneIndex.rightUpperArm,
-    place: humanHandPreparePlace(body, side, surface, "relaxed"),
-    direction,
-  }));
+  const reaches = arms.map(
+    ({ side, direction }: AutoMovieMotionHumanBend.IPlacedElbow) => ({
+      limb: side === "left" ? "leftArm" as const : "rightArm" as const,
+      shoulder: side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm,
+      place: humanHandPreparePlace(body, side, surface, "relaxed"),
+      direction,
+    }),
+  );
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => {
     const trunk: IAutoMovieResolvedBones = resolveTrunk(posture);
     const chest: IAutoMovieQuaternion = trunk[AutoMovieEngineBoneIndex.chest]!.worldRotation;

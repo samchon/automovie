@@ -1,5 +1,3 @@
-
-
 /** The prepared clock instants of a court phrase. */
 export type BallCourtInstant =
   | "start"

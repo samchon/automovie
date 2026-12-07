@@ -1,14 +1,21 @@
-import { AutoMovieEngineViewChain, AutoMovieEngineViewJointedPath } from "@automovie/engine";
-import type { IAutoMovieHumanConicLoft, IAutoMovieViewAxis, IAutoMovieViewAxisJet, IAutoMovieViewChain, IAutoMovieViewJointedPath } from "@automovie/interface";
+import {
+  AutoMovieEngineViewChain,
+  AutoMovieEngineViewJointedPath,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+  IAutoMovieViewChain,
+  IAutoMovieViewJointedPath,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanF1PathLaw } from "../../../generation/AutoMovieHumanF1PathLaw";
-import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicSectionChain } from "../../conic/conic-section/humanConicSectionChain";
+import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
 import { humanF1PathLawHalfLeast } from "./humanF1PathLawHalfLeast";
-
-
-type IFold = AutoMovieHumanF1PathLaw.IFold;
 
 /**
  * Every turn of a family against the turn rule: the reach is the family's own section read toward the centre of curvature at the
@@ -30,9 +37,7 @@ export function humanF1PathLawFolds(family: IAutoMovieHumanConicLoft.IFamily): I
   const prepared = preparedResult.value;
   const names: readonly string[] = HUMAN_F1_PLACING_PATHS[family.name] ?? [];
   const axis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(family);
-  const read: (s: number) => number[] = humanConicLoftReader(
-    family,
-  );
+  const read: (s: number) => number[] = humanConicLoftReader(family);
   return prepared.turns
     .filter((turn: IAutoMovieViewJointedPath.ITurn): boolean => turn.angle > 0)
     .map((turn: IAutoMovieViewJointedPath.ITurn): IFold => {
@@ -52,3 +57,5 @@ export function humanF1PathLawFolds(family: IAutoMovieHumanConicLoft.IFamily): I
       return { centre: names[turn.centre] ?? String(turn.centre), station, half: turn.half, angle: turn.angle, concave, least, margin: least === null ? null : turn.half / least };
     });
 }
+
+type IFold = AutoMovieHumanF1PathLaw.IFold;

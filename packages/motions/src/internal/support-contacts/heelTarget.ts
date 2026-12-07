@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IFoot } from "./IFoot";
 
 /**

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanDrillRegulation, IAutoMovieMotionHumanGait } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanDrillRegulation,
+  IAutoMovieMotionHumanGait,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_DRILL_CADENCES } from "./HUMAN_DRILL_CADENCES";

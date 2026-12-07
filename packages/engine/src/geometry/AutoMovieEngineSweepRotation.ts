@@ -1,11 +1,11 @@
 import type { IAutoMovieSweepRotation } from "@automovie/interface";
 
+import { conjugateQuaternionRow } from "../internal/quaternion-rows/conjugateQuaternionRow";
 import { multiplyQuaternionRows } from "../internal/quaternion-rows/multiplyQuaternionRows";
 import { normalizeQuaternionRow } from "../internal/quaternion-rows/normalizeQuaternionRow";
-import { conjugateQuaternionRow } from "../internal/quaternion-rows/conjugateQuaternionRow";
+import { quaternionRowFromBasis } from "../internal/quaternion-rows/quaternionRowFromBasis";
 import { rotateVectorByQuaternionRow } from "../internal/quaternion-rows/rotateVectorByQuaternionRow";
 import { slerpQuaternionRows } from "../internal/quaternion-rows/slerpQuaternionRows";
-import { quaternionRowFromBasis } from "../internal/quaternion-rows/quaternionRowFromBasis";
 
 /**
  * Quaternion operations on caller-owned arrays, `[x, y, z, w]` at an offset,

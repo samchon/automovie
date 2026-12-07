@@ -1,5 +1,5 @@
-import type { IHumanArmMotionBoundState } from "./IHumanArmMotionBoundState";
 import type { IHumanArmMotionBoundChain } from "./IHumanArmMotionBoundChain";
+import type { IHumanArmMotionBoundState } from "./IHumanArmMotionBoundState";
 
 /**
  * A configuration to certify, its chains and coordinate terms read once

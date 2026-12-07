@@ -1,5 +1,5 @@
-import type { IClimbStairsCarryBoardingEntry } from "./IClimbStairsCarryBoardingEntry";
 import type { IClimbStairsCarryBoardingBody } from "./IClimbStairsCarryBoardingBody";
+import type { IClimbStairsCarryBoardingEntry } from "./IClimbStairsCarryBoardingEntry";
 
 /**
  * What `boarded` reads: the entry ankles and the ankle's own height.

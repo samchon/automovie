@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanLegReliefWindow } from "@automovie/interface";
+
 import { HUMAN_LEG_GIRTH_CALF_SITE } from "../leg-girth/HUMAN_LEG_GIRTH_CALF_SITE";
 import { HUMAN_LEG_RELIEF_WINDOWS_LATERAL_RISE } from "./HUMAN_LEG_RELIEF_WINDOWS_LATERAL_RISE";
-
 
 /**
  * The lateral head of the gastrocnemius as a relief window in its own frame: its own centre on the

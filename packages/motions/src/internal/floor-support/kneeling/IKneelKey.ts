@@ -1,5 +1,9 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IKneelFootKey } from "./IKneelFootKey";
-import type { IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
 
 /**
  * A key state: the root and both feet.

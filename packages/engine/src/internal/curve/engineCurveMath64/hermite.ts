@@ -1,9 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieCurveMath64 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieCurveMath64,
+} from "@automovie/interface";
 
-import { clone } from "./clone";
 import { add } from "./add";
-import { sub } from "./sub";
+import { clone } from "./clone";
 import { scale } from "./scale";
+import { sub } from "./sub";
 
 /**
  * Convert endpoint values and derivatives to cubic Bernstein coefficients.

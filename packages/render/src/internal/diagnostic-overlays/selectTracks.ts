@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
+
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
-import { MAXIMUM_TRACKS } from "./MAXIMUM_TRACKS";
+import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import type { ITrack } from "./ITrack";
+import { MAXIMUM_TRACKS } from "./MAXIMUM_TRACKS";
 
 /** Resolve the shallowest match of each pattern and share overlapping paths. */
 export function selectTracks(

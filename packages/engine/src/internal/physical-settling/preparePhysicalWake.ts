@@ -1,8 +1,9 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
+
 import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";
+import type { IPhysicalWakeBody } from "./IPhysicalWakeBody";
 import { preparePhysicalSettledRouse } from "./preparePhysicalSettledRouse";
 import { preparePhysicalSettlingPassive } from "./preparePhysicalSettlingPassive";
-import type { IPhysicalWakeBody } from "./IPhysicalWakeBody";
 import { preparePhysicalWakeStruck } from "./preparePhysicalWakeStruck";
 
 /**

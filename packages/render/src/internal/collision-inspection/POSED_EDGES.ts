@@ -1,1 +1,3 @@
-export const POSED_EDGES: unique symbol = Symbol("automovieCollisionPosedEdges");
+export const POSED_EDGES: unique symbol = Symbol(
+  "automovieCollisionPosedEdges",
+);

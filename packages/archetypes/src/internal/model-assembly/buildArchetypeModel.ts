@@ -1,5 +1,10 @@
-import type { AutoMovieAcousticMaterial, IAutoMovieAffordance } from "@automovie/interface";
+import type {
+  AutoMovieAcousticMaterial,
+  IAutoMovieAffordance,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
@@ -8,7 +13,6 @@ import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
 import { buildNativeArchetype } from "./buildNativeArchetype";
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 
 /** Prepare the recorded parts, physical properties and contact fields of a model. */
 export function buildArchetypeModel<Id extends string, Dimension extends string>(
@@ -22,10 +26,7 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
   contact?: AutoMovieArchetypeBuilder.IBuildContact,
 ): AutoMovieArchetype<Id, Dimension> {
   const material: AutoMovieArchetypeMaterial.Kind =
-    AutoMovieArchetypeMaterial.admit(
-      props.material,
-      props.draw.archetype,
-    );
+    AutoMovieArchetypeMaterial.admit(props.material, props.draw.archetype);
   const acoustic: AutoMovieAcousticMaterial | null =
     props.acoustic ?? AutoMovieArchetypeMaterial.ACOUSTIC[material];
   const restitution: number | null = AutoMovieArchetypeMaterial.restitution(

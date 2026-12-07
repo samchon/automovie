@@ -1,11 +1,12 @@
 import { LineMaterial } from "#three-addon/lines/LineMaterial";
 import { LineSegments2 } from "#three-addon/lines/LineSegments2";
 import { LineSegmentsGeometry } from "#three-addon/lines/LineSegmentsGeometry";
-import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
-import { VIEW_SPACE_ENDS } from "./VIEW_SPACE_ENDS";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
+import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
+import { VIEW_SPACE_ENDS } from "./VIEW_SPACE_ENDS";
 
 /**
  * Make the line object inspection marks are drawn with: segments taken in

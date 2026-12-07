@@ -1,4 +1,5 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
+
 import { createDisjointSet } from "../disjoint-set/createDisjointSet";
 import { findDisjointSet } from "../disjoint-set/findDisjointSet";
 import { joinDisjointSet } from "../disjoint-set/joinDisjointSet";

@@ -1,21 +1,27 @@
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanManoeuvre, IAutoMovieVector3, IAutoMovieMotionHumanFormation, IAutoMovieMotionHumanManoeuvreWheel } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanManoeuvre,
+  IAutoMovieMotionHumanManoeuvreWheel,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MANOEUVRES } from "../../ensemble/HUMAN_MANOEUVRES";
+import type { IPrepared as IHumanFormationPrepared } from "../../ensemble/human-formation/IPrepared";
+import { local as humanFormationLocal } from "../../ensemble/human-formation/local";
+import { prepare as humanFormationPrepare } from "../../ensemble/human-formation/prepare";
+import { rear as humanFormationRear } from "../../ensemble/human-formation/rear";
 import { manoeuvreCrossings } from "../../ensemble/manoeuvreCrossings";
 import { manoeuvreSteered } from "../../ensemble/manoeuvreSteered";
 import { manoeuvreWheel } from "../../ensemble/manoeuvreWheel";
-
-import type { IPrepared as IHumanFormationPrepared } from "../../ensemble/human-formation/IPrepared";
-import { prepare as humanFormationPrepare } from "../../ensemble/human-formation/prepare";
-import { travelSpeeds } from "./travelSpeeds";
-import type { IWalk as IHumanManoeuvreWalk } from "./IWalk";
-import { flanked } from "./flanked";
-import type { IWalked } from "./IWalked";
-import { local as humanFormationLocal } from "../../ensemble/human-formation/local";
-import { INTERVAL as IHumanManoeuvreNTERVAL } from "./INTERVAL";
 import { ALONE } from "./ALONE";
-import { rear as humanFormationRear } from "../../ensemble/human-formation/rear";
+import { INTERVAL as IHumanManoeuvreNTERVAL } from "./INTERVAL";
+import type { IWalk as IHumanManoeuvreWalk } from "./IWalk";
+import type { IWalked } from "./IWalked";
 import type { PlanPartsArrive } from "./PlanPartsArrive";
+import { flanked } from "./flanked";
+import { travelSpeeds } from "./travelSpeeds";
 
 /*
  * Manoeuvres planned as each member's own travel, and appended to the members'
@@ -77,9 +83,7 @@ export function plan(
     });
 
   // Where each member stands, and the slot it takes.
-  const column: IHumanFormationPrepared = humanFormationPrepare(
-    manoeuvre.from,
-  );
+  const column: IHumanFormationPrepared = humanFormationPrepare(manoeuvre.from);
   const line: IHumanFormationPrepared = humanFormationPrepare(manoeuvre.to);
   const starts: IAutoMovieVector3[] = members.map(
     (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieVector3 =>

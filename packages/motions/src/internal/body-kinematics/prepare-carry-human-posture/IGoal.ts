@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanLimb,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanCarryHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
 
 /**

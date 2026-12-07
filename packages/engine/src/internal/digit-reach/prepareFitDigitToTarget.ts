@@ -1,6 +1,21 @@
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieFitDigitDescent, IAutoMovieFitDigitToTarget, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMovieJointRotationFrame, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieSkeletonPoseResolution, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieFitDigitDescent,
+  IAutoMovieFitDigitToTarget,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMovieJointRotationFrame,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonPoseResolution,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareResolveHumanoidSurfacePointNormal } from "../humanoid-surfaces/prepareResolveHumanoidSurfacePointNormal";
 import type { IClamp } from "../joint-rom/IClamp";
+import { ROM_TOLERANCE } from "../joint-rom/ROM_TOLERANCE";
 import { prepareConstraintClamp } from "../joint-rom/prepareConstraintClamp";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import type { IDigitTaskDescentReading } from "../kinematics/digit-fit/IDigitTaskDescentReading";
@@ -8,10 +23,20 @@ import type { IDigitTaskDescentResult } from "../kinematics/digit-fit/IDigitTask
 import { prepareDescendDigitTasks } from "../kinematics/digit-fit/prepareDescendDigitTasks";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { indexResolvedBones } from "../kinematics/indexResolvedBones";
+import type { IJacobianVariable } from "../kinematics/jacobian/IJacobianVariable";
+import { prepareDirectionJacobian } from "../kinematics/jacobian/prepareDirectionJacobian";
+import { preparePointJacobian } from "../kinematics/jacobian/preparePointJacobian";
+import { swingTwistRangeOf } from "../kinematics/swing-twist/swingTwistRangeOf";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import { DEG2RAD } from "../rotation/quaternion";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { addScaled, dot, length as lengthVector3, normalize, subtract } from "../vectors/vector3";
+import {
+  addScaled,
+  dot,
+  length as lengthVector3,
+  normalize,
+  subtract,
+} from "../vectors/vector3";
 import { DIGIT_AXES } from "./DIGIT_AXES";
 import type { IDigitAxisReader } from "./IDigitAxisReader";
 import type { IDigitFit } from "./IDigitFit";
@@ -20,11 +45,6 @@ import type { IDigitLink } from "./IDigitLink";
 import type { IDigitVariable } from "./IDigitVariable";
 import { prepareDigitAxes } from "./prepareDigitAxes";
 import { prepareSoftTarget } from "./prepareSoftTarget";
-import { swingTwistRangeOf } from "../kinematics/swing-twist/swingTwistRangeOf";
-import { preparePointJacobian } from "../kinematics/jacobian/preparePointJacobian";
-import { prepareDirectionJacobian } from "../kinematics/jacobian/prepareDirectionJacobian";
-import { ROM_TOLERANCE } from "../joint-rom/ROM_TOLERANCE";
-import type { IJacobianVariable } from "../kinematics/jacobian/IJacobianVariable";
 
 export function prepareFitDigitToTarget(
   input: IDigitFit,
@@ -159,9 +179,7 @@ export function prepareFitDigitToTarget(
   const placeEffector: ReturnType<
     typeof prepareResolveHumanoidSurfacePointNormal
   > =
-    prepareResolveHumanoidSurfacePointNormal(
-      effector,
-    );
+    prepareResolveHumanoidSurfacePointNormal(effector);
 
   const varCount: number = variables.length;
   const linkCount: number = links.length;
@@ -201,7 +219,9 @@ export function prepareFitDigitToTarget(
 
   // The digit's joints for a vector of variables, projected into the range.
   function joints(x: readonly number[]): IAutoMovieJointPose[] {
-    const out: IAutoMovieJointPose[] = new Array<IAutoMovieJointPose>(linkCount);
+    const out: IAutoMovieJointPose[] = new Array<IAutoMovieJointPose>(
+      linkCount,
+    );
     for (let l: number = 0; l < linkCount; ++l) {
       const link: IDigitLink = links[l]!;
       const joint: IAutoMovieJointPose = {
@@ -252,11 +272,7 @@ export function prepareFitDigitToTarget(
       v.range === null ? 0 : (v.range.min + v.range.max) / 2,
   );
   const descendFrom: ReturnType<typeof prepareDescendDigitTasks> =
-    prepareDescendDigitTasks(
-      varCount,
-      project,
-      ROM_TOLERANCE,
-    );
+    prepareDescendDigitTasks(varCount, project, ROM_TOLERANCE);
 
   // The effector's motion for one resolution step of every joint: the
   // nearest the point can be put, so the primary counts as met within it.
@@ -345,9 +361,7 @@ export function prepareFitDigitToTarget(
     // The primary residual, metres: where the effector is less the target.
     // The facing chord and the coupling arc use the distal lever, in metres.
     const targetNormal: IAutoMovieVector3 | undefined =
-      normal === undefined
-        ? undefined
-        : normalize(normal);
+      normal === undefined ? undefined : normalize(normal);
     // A face contact (`plane`) asks the plane and the normal first and the
     // place within the plane second; otherwise the point is first and the
     // normal second.
@@ -367,27 +381,18 @@ export function prepareFitDigitToTarget(
       // unit chord gives twice that cost and increases with the principal
       // angle through pi. Its Jacobian is the transported normal's
       // derivative scaled by the lever, with no singular angular factors.
-      return normalRows(
-        subtract(direction, targetNormal!),
-      );
+      return normalRows(subtract(direction, targetNormal!));
     }
     function tasks(
       frame: IDigitFrame,
       list: readonly IAutoMovieJointPose[],
     ): IDigitTaskDescentReading {
-      const off: IAutoMovieVector3 = subtract(
-        frame.point,
-        target,
-      );
+      const off: IAutoMovieVector3 = subtract(frame.point, target);
       const along: number =
         face === undefined ? 0 : dot(off, face);
       const secondary: number[] = [];
       if (face !== undefined) {
-        const within: IAutoMovieVector3 = addScaled(
-          off,
-          face,
-          -along,
-        );
+        const within: IAutoMovieVector3 = addScaled(off, face, -along);
         secondary.push(within.x, within.y, within.z);
       } else if (targetNormal !== undefined)
         secondary.push(...facingResidual(frame.normal));
@@ -590,10 +595,7 @@ export function prepareFitDigitToTarget(
         if (x !== start) consider(descend(x).values);
       }
     }
-    const left: IAutoMovieVector3 = subtract(
-      shown.point,
-      point,
-    );
+    const left: IAutoMovieVector3 = subtract(shown.point, point);
     return {
       joints: fitted,
       point: shown.point,

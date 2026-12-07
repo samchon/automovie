@@ -1,4 +1,8 @@
-import type { AutoMovieBuiltinTexturePurpose, IAutoMovieMaterialOverlay, IAutoMovieRequiredMaterialTexturePurposes } from "@automovie/interface";
+import type {
+  AutoMovieBuiltinTexturePurpose,
+  IAutoMovieMaterialOverlay,
+  IAutoMovieRequiredMaterialTexturePurposes,
+} from "@automovie/interface";
 
 /**
  * List the built-in lookup textures the used materials and lights reach.

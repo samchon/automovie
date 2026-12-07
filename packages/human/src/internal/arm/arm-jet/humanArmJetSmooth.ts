@@ -8,5 +8,10 @@ export function humanArmJetSmooth(a: AutoMovieScalarJet2): AutoMovieScalarJet2 {
   const t: number = a[0];
   if (t <= 0) return humanArmJetC(0);
   if (t >= 1) return humanArmJetC(1);
-  return humanArmJetApply(a, t * t * (3 - 2 * t), 6 * t - 6 * t * t, 6 - 12 * t);
+  return humanArmJetApply(
+    a,
+    t * t * (3 - 2 * t),
+    6 * t - 6 * t * t,
+    6 - 12 * t,
+  );
 }

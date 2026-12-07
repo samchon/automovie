@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+
 import { findHumanProp } from "../../action-placement/index";
 import { refuseHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";

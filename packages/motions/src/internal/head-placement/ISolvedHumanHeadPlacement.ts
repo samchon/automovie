@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionChain, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
 
 /**

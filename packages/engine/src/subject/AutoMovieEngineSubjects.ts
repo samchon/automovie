@@ -19,22 +19,23 @@ import {
   type IAutoMovieSubjectReviewCurrentContext,
   type IAutoMovieSubjectReviewTarget,
 } from "@automovie/interface";
+
 import {
   AutoMovieEngineSubjectDiffDefaultTolerance,
 } from "../constants/AutoMovieEngineSubjectDiffDefaultTolerance";
+import { mergeContributions as mergeContributionsInternal } from "../internal/subject-contributions/mergeContributions";
 import { address as addressInternal } from "../internal/subject-description/address";
 import { createPartIndex as createPartIndexInternal } from "../internal/subject-description/createPartIndex";
 import { describe as describeInternal } from "../internal/subject-description/describe";
-import { describeAll as describeAllInternal } from "../internal/subject-revision/describeAll";
 import { describeBuilding as describeBuildingInternal } from "../internal/subject-description/describeBuilding";
 import { describeInstance as describeInstanceInternal } from "../internal/subject-description/describeInstance";
 import { describeInstanceSet as describeInstanceSetInternal } from "../internal/subject-description/describeInstanceSet";
 import { describeSpace as describeSpaceInternal } from "../internal/subject-description/describeSpace";
-import { diff as diffInternal } from "../internal/subject-revision/diff";
-import { foldReviewCoverage as foldReviewCoverageInternal } from "../internal/subject-review/foldReviewCoverage";
 import { memberSummary as memberSummaryInternal } from "../internal/subject-description/memberSummary";
-import { mergeContributions as mergeContributionsInternal } from "../internal/subject-contributions/mergeContributions";
+import { foldReviewCoverage as foldReviewCoverageInternal } from "../internal/subject-review/foldReviewCoverage";
 import { resolveReviewUnit as resolveReviewUnitInternal } from "../internal/subject-review/resolveReviewUnit";
+import { describeAll as describeAllInternal } from "../internal/subject-revision/describeAll";
+import { diff as diffInternal } from "../internal/subject-revision/diff";
 
 /** Address, describe, compare and compose subjects in compiled shots. */
 export namespace AutoMovieEngineSubjects {
@@ -87,7 +88,13 @@ export namespace AutoMovieEngineSubjects {
     revision: string,
     memberOffset: number,
   ): IAutoMovieSubjectDescription {
-    return describeBuildingInternal(environment, building, boxes, revision, memberOffset);
+    return describeBuildingInternal(
+      environment,
+      building,
+      boxes,
+      revision,
+      memberOffset,
+    );
   }
 
   /** Describe one compiled instance set. */
@@ -98,7 +105,13 @@ export namespace AutoMovieEngineSubjects {
     revision: string,
     memberOffset: number,
   ): IAutoMovieSubjectDescription {
-    return describeInstanceSetInternal(set, models, space, revision, memberOffset);
+    return describeInstanceSetInternal(
+      set,
+      models,
+      space,
+      revision,
+      memberOffset,
+    );
   }
 
   /** Regenerate and describe one compact instance-set member. */

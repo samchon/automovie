@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionChain, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
 import type { IAttitude } from "./IAttitude";

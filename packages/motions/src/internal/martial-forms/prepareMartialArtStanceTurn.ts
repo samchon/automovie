@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import type { IForm } from "./martial-art-stance-forms/IForm";
 
 /**

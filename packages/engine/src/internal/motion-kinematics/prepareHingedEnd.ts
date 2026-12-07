@@ -1,7 +1,10 @@
-import type { IAutoMovieFitChainToTargetProps, AutoMovieHumanoidBone } from "@automovie/interface";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieFitChainToTargetProps,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import type { IHingedEnd } from "./IHingedEnd";
 
 /**

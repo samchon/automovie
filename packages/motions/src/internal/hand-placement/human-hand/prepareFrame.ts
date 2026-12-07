@@ -1,6 +1,11 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieResolvedBone } from "@automovie/interface";
-import type { HumanWorldFrameKey } from "../../hand-frame/HumanWorldFrameKey";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
+import type { HumanWorldFrameKey } from "../../hand-frame/HumanWorldFrameKey";
 import { prepareFrameRead } from "./prepareFrameRead";
 
 /**

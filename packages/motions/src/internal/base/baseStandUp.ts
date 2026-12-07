@@ -1,13 +1,21 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanEntryState, IAutoMovieVector3, IAutoMovieMotionHumanSeated } from "@automovie/interface";
-import { expectHumanBase } from "../entry-support/expectHumanBase";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareSeatTransitionPart } from "../action-preparation/prepareSeatTransitionPart";
 import { admitSeatTransitionTimes } from "../assisted-transitions/seat/admitSeatTransitionTimes";
 import { admitStationarySeat } from "../assisted-transitions/seat/admitStationarySeat";
-import { prepareSeatTransitionPart } from "../action-preparation/prepareSeatTransitionPart";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
-import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
-import { preparePerched as seatedPreparePerched } from "../seated-placement/seated/preparePerched";
+import { expectHumanBase } from "../entry-support/expectHumanBase";
 import { plan as risePlan } from "../floor-support/recovery/rise/plan";
+import { preparePerched as seatedPreparePerched } from "../seated-placement/seated/preparePerched";
+import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
 
 /**
  * Stand up from a fixed seat over the feet, keeping the entry heading.

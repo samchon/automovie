@@ -1,4 +1,9 @@
-import type { IAutoMovieBone, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMovieJointRotationFrame } from "@automovie/interface";
+import type {
+  IAutoMovieBone,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMovieJointRotationFrame,
+} from "@automovie/interface";
 
 import { prepareConstraintClamp } from "./prepareConstraintClamp";
 import { readJointRomConstraint } from "./readJointRomConstraint";

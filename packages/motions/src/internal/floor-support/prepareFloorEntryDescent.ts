@@ -1,10 +1,11 @@
-import { prepareFloorEntryBlend } from "./prepareFloorEntryBlend";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+
 import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../airborne-motion/gymnastics-flight/prepareFrozen";
+import { prepareFloorEntryBlend } from "./prepareFloorEntryBlend";
 
 /**
  * A floor law's posture with its way down taken from the entry: the law's own

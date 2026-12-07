@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
-import type { IHumanPostureRoute } from "../IHumanPostureRoute";
+
 import type { prepareApplyHumanLimbFit } from "../../limb-chain-placement/prepareApplyHumanLimbFit";
+import type { IHumanPostureRoute } from "../IHumanPostureRoute";
 
 /**
  * A body's posture refit and the individual fits it uses.

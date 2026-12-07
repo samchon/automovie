@@ -1,10 +1,16 @@
-import type { AutoMovieMotionHumanActionKey, IAutoMovieIntent, IAutoMovieMotionHumanSegment, IAutoMovieScheduleEntry } from "@automovie/interface";
-import type { ICarrier } from "./ICarrier";
+import type {
+  AutoMovieMotionHumanActionKey,
+  IAutoMovieIntent,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieScheduleEntry,
+} from "@automovie/interface";
+
+import { prepareReadHumanEntry } from "../human-performance-reading/prepareReadHumanEntry";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { ICarrier } from "./ICarrier";
 import { carrier } from "./carrier";
 import { prepareAdmitStart } from "./prepareAdmitStart";
 import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
-import { prepareReadHumanEntry } from "../human-performance-reading/prepareReadHumanEntry";
 
 /**
  * An intent follows its performer's last placed action whenever it starts,

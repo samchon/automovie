@@ -1,4 +1,5 @@
 import type { IAutoMovieSubjectContribution } from "@automovie/interface";
+
 import { CONTRIBUTION_FIELDS } from "./CONTRIBUTION_FIELDS";
 
 /*

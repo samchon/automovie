@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { preparePhysicalBipedPressureCompute } from "../internal/physical-biped-pressure/preparePhysicalBipedPressureCompute";
 import type { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
-import { preparePhysicalBipedPressureCompute } from "../internal/physical-biped-pressure/preparePhysicalBipedPressureCompute";
 
 /** What {@link AutoMovieEnginePhysicalBipedPressure} returns. */
 export namespace AutoMovieEnginePhysicalBipedPressure {

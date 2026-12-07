@@ -1,7 +1,14 @@
-import { type IAutoMovieAdmitContourEvents64, type IAutoMovieContourLoft64, type IAutoMoviePrepareContourDocument64Document, type IAutoMoviePrepareContourDocument64Observation, type IAutoMoviePrepareContourDocument64Slice, type IAutoMoviePreparedContourEvent64 } from "@automovie/interface";
+import {
+  type IAutoMovieAdmitContourEvents64,
+  type IAutoMovieContourLoft64,
+  type IAutoMoviePrepareContourDocument64Document,
+  type IAutoMoviePrepareContourDocument64Observation,
+  type IAutoMoviePrepareContourDocument64Slice,
+  type IAutoMoviePreparedContourEvent64,
+} from "@automovie/interface";
 
-import { admitContourEvents64 } from "./admitContourEvents64";
 import { clone as clone64 } from "../engineCurveMath64/clone";
+import { admitContourEvents64 } from "./admitContourEvents64";
 
 /** Admit saved contour events and build the local section document. */
 export function prepareContourDocument64(

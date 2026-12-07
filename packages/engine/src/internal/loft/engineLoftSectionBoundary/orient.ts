@@ -1,9 +1,12 @@
-import type { IAutoMovieLoftViewRead, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieLoftViewRead,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
 
 import { CHAIN } from "./CHAIN";
 import { chained } from "./chained";
-import { valid } from "./valid";
 import { copy } from "./copy";
+import { valid } from "./valid";
 
 /**
  * Reflect endpoint inputs along the station, negating first derivatives.

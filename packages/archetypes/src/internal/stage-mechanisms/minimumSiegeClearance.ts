@@ -1,6 +1,5 @@
-import { upSiegeClearance } from "./upSiegeClearance";
-
 import { downSiegeClearance } from "./downSiegeClearance";
+import { upSiegeClearance } from "./upSiegeClearance";
 
 /*
  * Analytic level-ground support over a complete declared rotation about model

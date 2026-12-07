@@ -1,4 +1,8 @@
-import type { IAutoMovieConicFieldJet, IAutoMovieViewConic, IAutoMovieViewSectionField } from "@automovie/interface";
+import type {
+  IAutoMovieConicFieldJet,
+  IAutoMovieViewConic,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
 
 import { patchMatches } from "./patchMatches";
 import { samePrimal } from "./samePrimal";

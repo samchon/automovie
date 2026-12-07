@@ -1,7 +1,7 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 
-import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderReplaceDrawInspectionProps } from "../../draw/IAutoMovieRenderReplaceDrawInspectionProps";
+import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import { applyRenderInspection } from "../inspection-identity/applyRenderInspection";
 
 /**

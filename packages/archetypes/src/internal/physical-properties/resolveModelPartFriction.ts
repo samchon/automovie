@@ -1,6 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 /** Read the supported coefficient pair for the two declared contact surfaces. */
 export function resolveModelPartFriction(material: AutoMovieArchetypeFriction.Material | null, archetype: string, label: string, part: string, surfaces: AutoMovieArchetype.IProps<string, string>["surfaces"], against: AutoMovieArchetypeFriction.Material): AutoMovieArchetypeFriction.ICoefficients {
@@ -11,9 +11,5 @@ export function resolveModelPartFriction(material: AutoMovieArchetypeFriction.Ma
       part,
       surfaces,
     );
-  return AutoMovieArchetypeMaterial.friction(
-    material,
-    against,
-    archetype,
-  );
+  return AutoMovieArchetypeMaterial.friction(material, against, archetype);
 }

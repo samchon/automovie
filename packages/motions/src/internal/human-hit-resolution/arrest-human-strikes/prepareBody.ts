@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieResolveContactEvents } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolveContactEvents,
+} from "@automovie/interface";
 
 import type { IStriking } from "./IStriking";
 import type { Measured } from "./Measured";

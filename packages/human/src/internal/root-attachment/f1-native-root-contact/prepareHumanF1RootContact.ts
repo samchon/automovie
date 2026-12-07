@@ -1,9 +1,18 @@
-import { AutoMovieEngineLoftViewFullSource, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionPointSeed, IAutoMovieHumanF1NativeRoot, IAutoMovieLoftViewFullSource, IAutoMovieViewPart } from "@automovie/interface";
-import type { IHumanF1RootContact } from "./IHumanF1RootContact";
-import { humanNativeRadialContactSeed } from "../../attachment/native-radial-contact/humanNativeRadialContactSeed";
-import type { AutoMovieHumanNativeRadialContact } from "../../../generation/AutoMovieHumanNativeRadialContact";
+import {
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionPointSeed,
+  IAutoMovieHumanF1NativeRoot,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
+import type { AutoMovieHumanNativeRadialContact } from "../../../generation/AutoMovieHumanNativeRadialContact";
+import { humanNativeRadialContactSeed } from "../../attachment/native-radial-contact/humanNativeRadialContactSeed";
+import type { IHumanF1RootContact } from "./IHumanF1RootContact";
 
 /**
  * The seed of a changed or unchanged dependent cutter on `host`, its host face's own source (the nose for the nostrils).
@@ -62,8 +71,7 @@ function derived(
     source.domain[0] + old.to * span,
     {
       at: (s: number) => host.axis.at(s),
-      point: (s: number, t: number): readonly number[] =>
-        hostSource.point(s, t),
+      point: (s: number, t: number): readonly number[] => hostSource.point(s, t),
       domain: hostSource.domain,
     },
   );

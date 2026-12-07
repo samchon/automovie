@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanExerciseKey,
+} from "@automovie/interface";
 
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 
@@ -8,8 +11,5 @@ import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFr
 export function prepareWorkoutSupineBodyweight(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanExerciseKey.IKey {
-  return prepareExerciseKeyFrom(body)(
-    { pitch: -90 },
-    { ankle: -20, elbow: 5 },
-  );
+  return prepareExerciseKeyFrom(body)({ pitch: -90 }, { ankle: -20, elbow: 5 });
 }

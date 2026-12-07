@@ -3,7 +3,14 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+
+import {
+  readHumanMeetingLinkPart,
+} from "../internal/linked-meeting/readHumanMeetingLinkPart";
 import { HUMAN_MEETING_KINDS } from "../internal/meeting-contacts/HUMAN_MEETING_KINDS";
+import {
+  prepareHumanMeetingClasp,
+} from "../internal/meeting-contacts/prepareHumanMeetingClasp";
 import {
   prepareHumanMeetingShare,
 } from "../internal/meeting-contacts/prepareHumanMeetingShare";
@@ -11,21 +18,15 @@ import {
   readHumanMeetingDwellSeconds,
 } from "../internal/meeting-contacts/readHumanMeetingDwellSeconds";
 import {
-  prepareHumanMeetingClasp,
-} from "../internal/meeting-contacts/prepareHumanMeetingClasp";
-import {
-  readHumanMeetingLinkPart,
-} from "../internal/linked-meeting/readHumanMeetingLinkPart";
-import { prepareHumanMeetingLinkPair } from "../internal/prepared-tracks/prepareHumanMeetingLinkPair";
-import {
-  readHumanMeetingWaitSecond,
-} from "../internal/meeting-timing/readHumanMeetingWaitSecond";
+  prepareHumanMeetingMesh,
+} from "../internal/meeting-pose/prepareHumanMeetingMesh";
 import {
   prepareHumanMeetingCue,
 } from "../internal/meeting-timing/prepareHumanMeetingCue";
 import {
-  prepareHumanMeetingMesh,
-} from "../internal/meeting-pose/prepareHumanMeetingMesh";
+  readHumanMeetingWaitSecond,
+} from "../internal/meeting-timing/readHumanMeetingWaitSecond";
+import { prepareHumanMeetingLinkPair } from "../internal/prepared-tracks/prepareHumanMeetingLinkPair";
 
 /**
  * What the performers of one meeting read in common: the meeting's key pose

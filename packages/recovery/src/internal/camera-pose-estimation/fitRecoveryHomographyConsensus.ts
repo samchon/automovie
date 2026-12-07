@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryHomographyConsensusFitting,
   IAutoMovieRecoveryHomographyFitting,
 } from "@automovie/interface";
+
 import {
   isRecoveryCameraNumericalRefusal,
 } from "../camera-constraints/isRecoveryCameraNumericalRefusal";
@@ -110,11 +111,7 @@ export function fitRecoveryHomographyConsensus(
           budget.maxSingularSweeps,
         );
         const next: typeof candidateScore = scoreRecoveryCameraResiduals(
-          measureRecoveryHomographyErrors(
-            refined,
-            first,
-            second,
-          ),
+          measureRecoveryHomographyErrors(refined, first, second),
           policy.maximumHomographyTransferPx,
         );
         const unchanged: boolean =

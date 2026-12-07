@@ -2,10 +2,14 @@ import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { EquineBodyPoseLimb } from "../equine-body-placement/EquineBodyPoseLimb";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
@@ -37,9 +41,7 @@ export function planEquineEncounterRows<Id extends string, D extends string>(
   start: IEquineStanceRowsState,
   cue: AutoMovieArchetypeEquineEncounterCue.Row,
 ): IEquineStanceRowsPlan {
-  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(
-    start.trunk,
-  );
+  const heading: IAutoMovieQuaternion = headingEquineStanceSupport(start.trunk);
   function middle(end: EquineEncounterEnd): IAutoMovieVector3 {
     return pointEquineBodyPose(
       start.trunk,
@@ -85,30 +87,28 @@ export function planEquineEncounterRows<Id extends string, D extends string>(
         });
   const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const contacts = moving.map(
-    (limb: AutoMovieArchetypeQuadrupedBody.Limb) => {
-      const contact: AutoMovieArchetypeEquineEncounterCue.IContact = targets[limb]!;
-      const neutral: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        body.chains[limb][4]!,
-        body.chains[limb][3]!,
-      );
-      return {
-        limb,
-        arc: prepareArcEquineStanceSupport(
-          start.anchors[limb],
-          contact.point,
-          EQUINE_ENCOUNTER_LIFT,
+  const contacts = moving.map((limb: AutoMovieArchetypeQuadrupedBody.Limb) => {
+    const contact: AutoMovieArchetypeEquineEncounterCue.IContact = targets[limb]!;
+    const neutral: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      body.chains[limb][4]!,
+      body.chains[limb][3]!,
+    );
+    return {
+      limb,
+      arc: prepareArcEquineStanceSupport(
+        start.anchors[limb],
+        contact.point,
+        EQUINE_ENCOUNTER_LIFT,
+      ),
+      direction: AutoMovieEngineVector3.prepareLerp(
+        neutral,
+        AutoMovieEngineVector3.scale(
+          contact.normal,
+          -AutoMovieEngineVector3.length(neutral),
         ),
-        direction: AutoMovieEngineVector3.prepareLerp(
-          neutral,
-          AutoMovieEngineVector3.scale(
-            contact.normal,
-            -AutoMovieEngineVector3.length(neutral),
-          ),
-        ),
-      };
-    },
-  );
+      ),
+    };
+  });
   return {
     cue,
     start,

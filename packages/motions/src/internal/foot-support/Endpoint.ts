@@ -3,6 +3,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { EndpointAxis } from "./EndpointAxis";
 
 /**

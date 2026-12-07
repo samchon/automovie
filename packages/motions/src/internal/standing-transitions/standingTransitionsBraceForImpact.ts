@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLexiconPoseParams, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanLexiconPoseParams,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
 import { everydayBrace } from "../everyday/everydayBrace";
 
 /**

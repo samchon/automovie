@@ -67,4 +67,3 @@ export const AD: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> 
     /** Exponential partials with reused scaled first derivatives. */
     exp: expJet,
   };
-

@@ -1,4 +1,8 @@
-import { IAutoMovieSubjectArtifact, IAutoMovieSubjectDescription } from "@automovie/interface";
+import {
+  IAutoMovieSubjectArtifact,
+  IAutoMovieSubjectDescription,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSubjectDescriber } from "../../subject/AutoMovieEngineSubjectDescriber";
 
 export function describeAll(

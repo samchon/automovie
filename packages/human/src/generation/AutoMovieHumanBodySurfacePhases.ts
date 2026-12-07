@@ -57,7 +57,12 @@ export namespace AutoMovieHumanBodySurfacePhases {
     station: number,
     ring: readonly number[],
   ): number[] {
-    return humanBodySurfacePhasesInheritedPhases(context, target, station, ring);
+    return humanBodySurfacePhasesInheritedPhases(
+      context,
+      target,
+      station,
+      ring,
+    );
   }
 
   /** Ring vertices whose phases lie on a forward arc, inclusive, in ring order. */

@@ -1,13 +1,14 @@
 import { type IAutoMovieTemplateScaffoldProps } from "@automovie/template";
+
 import type { AutoMovieCommand } from "../command/AutoMovieCommand";
-import type { IAutoMovieCliProjectNameSelection } from "./IAutoMovieCliProjectNameSelection";
 import { DEFAULT_PROJECT_NAME as DEFAULT_SCAFFOLD_PROJECT_NAME } from "../internal/scaffold/DEFAULT_PROJECT_NAME";
 import { deriveScaffoldProjectName } from "../internal/scaffold/deriveScaffoldProjectName";
+import { promptScaffoldProjectName } from "../internal/scaffold/promptScaffoldProjectName";
 import { readScaffoldAddArguments } from "../internal/scaffold/readScaffoldAddArguments";
 import { readScaffoldCreateArguments } from "../internal/scaffold/readScaffoldCreateArguments";
 import { renderScaffoldNextSteps } from "../internal/scaffold/renderScaffoldNextSteps";
-import { promptScaffoldProjectName } from "../internal/scaffold/promptScaffoldProjectName";
 import { selectScaffoldProjectName } from "../internal/scaffold/selectScaffoldProjectName";
+import type { IAutoMovieCliProjectNameSelection } from "./IAutoMovieCliProjectNameSelection";
 
 /** Parse scaffold commands and prepare installer prompts and next steps. */
 export namespace AutoMovieCliScaffold {

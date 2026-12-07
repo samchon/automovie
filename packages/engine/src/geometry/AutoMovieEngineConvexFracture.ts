@@ -4,7 +4,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type IMotionKeyFraction, addMotionKeyFractions, scaleMotionKeyFraction, compareMotionKeyFractions, divideMotionKeyFractions, multiplyMotionKeyFractions, MOTION_KEY_ZERO, maxMotionKeyFraction, subtractMotionKeyFractions, toMotionKeyFraction, roundMotionKeyFraction } from "../internal/exact-polynomials/motionKeyFraction";
+import {
+  MOTION_KEY_ZERO,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  maxMotionKeyFraction,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+  type IMotionKeyFraction,
+} from "../internal/exact-polynomials/motionKeyFraction";
 import { AutoMovieEnginePhysicalHullFaces } from "../physics/AutoMovieEnginePhysicalHullFaces";
 import { AutoMovieEngineGeometry } from "./AutoMovieEngineGeometry";
 
@@ -167,7 +179,10 @@ function clipCell(
       index,
       plane: {
         normal,
-        offset: addMotionKeyFractions(dot(normal, seed), scaleMotionKeyFraction(squared, 1n, 2n)),
+        offset: addMotionKeyFractions(
+          dot(normal, seed),
+          scaleMotionKeyFraction(squared, 1n, 2n),
+        ),
       },
       squared,
     });
@@ -272,16 +287,28 @@ function side(plane: IPlane, point: IPoint): number {
 
 function dot(a: IPoint, b: IPoint): Scalar {
   return addMotionKeyFractions(
-    addMotionKeyFractions(multiplyMotionKeyFractions(a.x, b.x), multiplyMotionKeyFractions(a.y, b.y)),
+    addMotionKeyFractions(
+      multiplyMotionKeyFractions(a.x, b.x),
+      multiplyMotionKeyFractions(a.y, b.y),
+    ),
     multiplyMotionKeyFractions(a.z, b.z),
   );
 }
 
 function cross(a: IPoint, b: IPoint): IPoint {
   return {
-    x: subtractMotionKeyFractions(multiplyMotionKeyFractions(a.y, b.z), multiplyMotionKeyFractions(a.z, b.y)),
-    y: subtractMotionKeyFractions(multiplyMotionKeyFractions(a.z, b.x), multiplyMotionKeyFractions(a.x, b.z)),
-    z: subtractMotionKeyFractions(multiplyMotionKeyFractions(a.x, b.y), multiplyMotionKeyFractions(a.y, b.x)),
+    x: subtractMotionKeyFractions(
+      multiplyMotionKeyFractions(a.y, b.z),
+      multiplyMotionKeyFractions(a.z, b.y),
+    ),
+    y: subtractMotionKeyFractions(
+      multiplyMotionKeyFractions(a.z, b.x),
+      multiplyMotionKeyFractions(a.x, b.z),
+    ),
+    z: subtractMotionKeyFractions(
+      multiplyMotionKeyFractions(a.x, b.y),
+      multiplyMotionKeyFractions(a.y, b.x),
+    ),
   };
 }
 

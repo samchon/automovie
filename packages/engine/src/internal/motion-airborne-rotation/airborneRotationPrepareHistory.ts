@@ -1,7 +1,7 @@
 import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
-import { prepareAirborneShapeHistory } from "../airborne-motion/airborne-shape-history/prepareAirborneShapeHistory";
 
 import { AutoMovieEngineMotionAirborneRotation } from "../../motion/AutoMovieEngineMotionAirborneRotation";
+import { prepareAirborneShapeHistory } from "../airborne-motion/airborne-shape-history/prepareAirborneShapeHistory";
 
 /**
  * A shape's history: at each second, the composite inertia of the posed bones

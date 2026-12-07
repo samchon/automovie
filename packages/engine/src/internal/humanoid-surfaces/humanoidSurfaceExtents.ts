@@ -1,4 +1,11 @@
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaceExtents, IAutoMovieHumanoidSurfaces, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaceExtents,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { rotateVector } from "../rotation/quaternion";
 import { distance as distanceVector3, dot } from "../vectors/vector3";
@@ -28,10 +35,7 @@ export function humanoidSurfaceExtents(
         name: name as AutoMovieHumanoidRegion,
         bone: frameBone,
         point,
-        normal: rotateVector(
-          bone.worldRotation,
-          frame.normal,
-        ),
+        normal: rotateVector(bone.worldRotation, frame.normal),
       };
     },
   );
@@ -44,10 +48,7 @@ export function humanoidSurfaceExtents(
         other.name !== region.name &&
         dot(other.normal, region.normal) > 0
       ) {
-        const distance: number = distanceVector3(
-          other.point,
-          region.point,
-        );
+        const distance: number = distanceVector3(other.point, region.point);
         nearest[i] = Math.min(nearest[i]!, distance);
         nearest[j] = Math.min(nearest[j]!, distance);
       }

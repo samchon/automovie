@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionPreparationSuccess, IAutoMovieJointCouplingRatio } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
+import type {
+  IAutoMovieJointCouplingRatio,
+  IAutoMovieMotionPreparationSuccess,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionMechanism } from "../../motion/AutoMovieEngineMotionMechanism";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**
  * Couples a pinion, in degrees, and a rack, in metres.

@@ -1,26 +1,46 @@
-import { AutoMovieEngineRigidTransform, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineBoneIndex, AutoMovieEngineMotionSampling, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanEntryState, IAutoMovieRigidTransform, IAutoMovieResolvedBones, IAutoMoviePose, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionHumanLimits, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanLimits,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../foot-support/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-
-import { forward } from "./forward";
-import type { IFootCommandFrame } from "./IFootCommandFrame";
-import { prepareFootCommandFrame } from "./prepareFootCommandFrame";
-import type { IRockerHeight } from "./IRockerHeight";
-import { rockerHeight } from "./rockerHeight";
-import { prepareBounceToe } from "./prepareBounceToe";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { IBounceKey } from "./IBounceKey";
-import { fitFootCommand } from "./fitFootCommand";
+import type { IFootCommandFrame } from "./IFootCommandFrame";
+import type { IRockerHeight } from "./IRockerHeight";
 import { admitBounceRocker } from "./admitBounceRocker";
-import { prepareFootBounceRepeat } from "./prepareFootBounceRepeat";
+import { fitFootCommand } from "./fitFootCommand";
 import { footCommandContact } from "./footCommandContact";
 import { footLiftRefusal } from "./footLiftRefusal";
+import { forward } from "./forward";
+import { prepareBounceToe } from "./prepareBounceToe";
+import { prepareFootBounceRepeat } from "./prepareFootBounceRepeat";
+import { prepareFootCommandFrame } from "./prepareFootCommandFrame";
+import { rockerHeight } from "./rockerHeight";
 
 /**
  * Bounce a seated foot's heel about its planted ball.
@@ -49,9 +69,7 @@ export function footBounce<Instant extends string>(
   const count: number | undefined = counted
     ? AutoMovieMotionHumanRefusal.Bound.integer("count", props.count)
     : undefined;
-  const period: number = counted
-    ? (end - start) / props.count
-    : 1 / props.rate;
+  const period: number = counted ? (end - start) / props.count : 1 / props.rate;
   const beats: number = count ?? Math.floor((end - start) / period);
   if (period <= 0 || beats < 1)
     throw new AutoMovieMotionHumanRefusal({
@@ -96,10 +114,7 @@ export function footBounce<Instant extends string>(
   const toeRange: IAutoMovieMotionHumanLimits.IRange | undefined = joints[toes]?.flexion;
   const ankleRange: IAutoMovieMotionHumanLimits.IRange | undefined =
     joints[`${side}Foot`]?.flexion;
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    heel,
-    ball,
-  );
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(heel, ball);
   const heelHeight: IRockerHeight = rockerHeight(rotation, offset);
   const limit: number = Math.max(
     0,

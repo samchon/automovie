@@ -18,7 +18,10 @@ export function curveConstructionPortCurve(
   count: number,
   period: number | undefined,
 ): IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve> {
-  const columns: ICurveConstructionPortCurveColumns = chartConstructionPortCurve(loop, count);
+  const columns: ICurveConstructionPortCurveColumns = chartConstructionPortCurve(
+    loop,
+    count,
+  );
   const share: IAutoMovieConstructionPortField.IField =
     loop.shape === undefined
       ? constantConstructionPortField(1)

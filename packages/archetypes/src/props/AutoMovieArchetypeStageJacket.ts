@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createStageJacketArchetype } from "../internal/stage-prop-geometry/createStageJacketArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Jacket. */

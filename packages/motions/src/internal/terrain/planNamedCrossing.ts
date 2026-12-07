@@ -1,13 +1,19 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanCrossing } from "@automovie/interface";
-import { planJump } from "../jump/planJump";
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
-import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
-import { prepareCrossingClearance } from "./prepareCrossingClearance";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanCrossing,
+} from "@automovie/interface";
+
 import { preparePlanNamedVault } from "../body-kinematics/preparePlanNamedVault";
 import { plan as stepOverPlan } from "../body-kinematics/step-over/plan";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
+import { planJump } from "../jump/planJump";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type { ILanding } from "./plan-named-crossing/ILanding";
 import { prepareGapLanding } from "./plan-named-crossing/prepareGapLanding";
 import { prepareObstacleLanding } from "./plan-named-crossing/prepareObstacleLanding";
+import { prepareCrossingClearance } from "./prepareCrossingClearance";
 
 /**
  * Cross a named obstacle or a gap between two named decks with the existing

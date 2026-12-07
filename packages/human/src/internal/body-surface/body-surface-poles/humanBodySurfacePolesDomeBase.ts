@@ -1,6 +1,11 @@
-import { humanBodySurfaceReadCapHeight } from "../body-surface-read/humanBodySurfaceReadCapHeight";
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import type { IAutoMovieHumanSurfaceContext, IAutoMovieHumanSurfacePole, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieHumanSurfacePole,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
+import { humanBodySurfaceReadCapHeight } from "../body-surface-read/humanBodySurfaceReadCapHeight";
 import { HUMAN_BODY_SURFACE_POLES_ASPECT } from "./HUMAN_BODY_SURFACE_POLES_ASPECT";
 import { HUMAN_BODY_SURFACE_POLES_FLOOR } from "./HUMAN_BODY_SURFACE_POLES_FLOOR";
 

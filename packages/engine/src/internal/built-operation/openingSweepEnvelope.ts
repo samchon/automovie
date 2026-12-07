@@ -6,8 +6,9 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { requireOpening } from "../built-topology/requireOpening";
+
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
+import { requireOpening } from "../built-topology/requireOpening";
 import { environmentWorldMatrices } from "./environmentWorldMatrices";
 import { requireEnumerableTravel } from "./requireEnumerableTravel";
 import { restingFrame } from "./restingFrame";

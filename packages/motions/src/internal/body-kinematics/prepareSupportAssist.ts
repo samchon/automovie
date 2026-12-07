@@ -5,14 +5,15 @@ import type {
   IAutoMovieMotionMeeting,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareMotionMeetingPlace } from "../meeting-timing/prepareMotionMeetingPlace";
+
 import { SUPPORT_ASSIST_CONTACTS } from "../locomotion/SUPPORT_ASSIST_CONTACTS";
+import { prepareMotionMeetingPlace } from "../meeting-timing/prepareMotionMeetingPlace";
+import type { GripPoint } from "./prepare-support-assist/GripPoint";
 import type {
   OptionalGripReader,
 } from "./prepare-support-assist/OptionalGripReader";
-import { kind } from "./prepare-support-assist/kind";
 import type { Phase } from "./prepare-support-assist/Phase";
-import type { GripPoint } from "./prepare-support-assist/GripPoint";
+import { kind } from "./prepare-support-assist/kind";
 
 /**
  * The synchronized grip's point at the current support key.

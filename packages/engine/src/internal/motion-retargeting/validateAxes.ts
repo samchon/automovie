@@ -1,4 +1,9 @@
-import { AutoMovieHumanoidBone, IAutoMovieJointAxes, type IAutoMovieViolationCollector } from "@automovie/interface";
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointAxes,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 
 export function validateAxes(

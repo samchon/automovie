@@ -1,4 +1,9 @@
-import type { AutoMovieViseme, IAutoMovieDialogueMouthRange, IAutoMovieHumanVisemeWeights } from "@automovie/interface";
+import type {
+  AutoMovieViseme,
+  IAutoMovieDialogueMouthRange,
+  IAutoMovieHumanVisemeWeights,
+} from "@automovie/interface";
+
 import type { AutoMovieEngineSound } from "../../sound/AutoMovieEngineSound";
 import { COARTICULATION } from "./COARTICULATION";
 

@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import type { ISeatedAnkleCrossShape } from "./ISeatedAnkleCrossShape";
-import { prepareSeatedAnkleCrossDistances } from "./prepareSeatedAnkleCrossDistances";
-import { sweepPlane } from "./fit-seated-ankle-cross-sweep/sweepPlane";
 import { projectedGap } from "./fit-seated-ankle-cross-sweep/projectedGap";
+import { sweepPlane } from "./fit-seated-ankle-cross-sweep/sweepPlane";
+import { prepareSeatedAnkleCrossDistances } from "./prepareSeatedAnkleCrossDistances";
 
 /*
  * An axis from a real material witness certifies a pair only when the actual

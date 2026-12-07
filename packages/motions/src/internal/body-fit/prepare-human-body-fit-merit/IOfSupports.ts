@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieVector3,
   AutoMovieHumanoidBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 export interface IOfSupports {

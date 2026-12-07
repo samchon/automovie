@@ -1,11 +1,20 @@
 import { AutoMovieEngineTransform } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedTrack, IAutoMoviePlantChain, IAutoMoviePose, IAutoMoviePrepareChainConstants } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMoviePlantChain,
+  IAutoMoviePose,
+  IAutoMoviePrepareChainConstants,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import type { IPrepareProjectedHumanFrameRow as IRow } from "./IPrepareProjectedHumanFrameRow";
 import { prepareProjectedHumanFrameInclude as include } from "./prepareProjectedHumanFrameInclude";
 import { prepareProjectedHumanFrameProject as project } from "./prepareProjectedHumanFrameProject";
-import type { IPrepareProjectedHumanFrameRow as IRow } from "./IPrepareProjectedHumanFrameRow";
 
 /** Bind the exact joint and writer dependencies of a direct world-space motion. */
 export function prepareProjectedHumanFrame(
@@ -51,10 +60,10 @@ export function prepareProjectedHumanFrame(
   }
   const sample: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareSample> =
     AutoMovieMotionHumanEvaluator.prepareSample(
-    body,
-    { ...motion, tracks: tracks.reverse() },
-    true,
-  );
+      body,
+      { ...motion, tracks: tracks.reverse() },
+      true,
+    );
   const settled: ReadonlySet<AutoMovieHumanoidBone> = new Set(body.settled);
   const rows: readonly IRow[] = bones.flatMap(({ bone }): IRow[] =>
     output.has(bone) ? [{ bone, settled: settled.has(bone) }] : [],
@@ -67,7 +76,9 @@ export function prepareProjectedHumanFrame(
         posture.root,
         humanPostureHeading(posture),
       ),
-      joints: rows.map((row): IAutoMovieJointPose => project(body, posture, row)),
+      joints: rows.map((row): IAutoMovieJointPose =>
+        project(body, posture, row),
+      ),
     };
   };
 }

@@ -20,20 +20,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
-import { HUMAN_DIGIT_NAMES } from "../../hand-kinematics/HUMAN_DIGIT_NAMES";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareFitHumanDigits } from "../../body-kinematics/prepareFitHumanDigits";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { HUMAN_DIGIT_NAMES } from "../../hand-kinematics/HUMAN_DIGIT_NAMES";
 import { readHumanDigitBones } from "../../hand-kinematics/readHumanDigitBones";
-import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
-import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
-import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
+import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
+import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
 import { UP } from "../../reference-frames/UP";
 import { ZERO } from "../../reference-frames/ZERO";
+import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import type { Angles } from "./human-hand-sequence/Angles";
 import type { IBoundContact } from "./human-hand-sequence/IBoundContact";
 import type { IDigit } from "./human-hand-sequence/IDigit";
@@ -166,7 +166,9 @@ export function prepareHumanHandSequence<Instant extends string>(
         goals,
       );
       const result: Angles = anglesOf(fitted.joints);
-      const bones: ReturnType<ReturnType<typeof preparePoseBones>> = bonesOf(fitted);
+      const bones: ReturnType<ReturnType<typeof preparePoseBones>> = bonesOf(
+        fitted,
+      );
       for (const contact of bound) {
         const actual: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareFrame(
           body, side, contact.authored.digit,

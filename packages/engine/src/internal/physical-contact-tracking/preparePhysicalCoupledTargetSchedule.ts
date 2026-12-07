@@ -1,4 +1,5 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
+
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../../physics/AutoMovieEnginePhysicalCoupledTargetError";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";

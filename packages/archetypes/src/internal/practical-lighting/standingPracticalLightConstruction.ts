@@ -1,13 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 import { LIGHT_BASE } from "./LIGHT_BASE";
 import { LIGHT_SHADE_MASS } from "./LIGHT_SHADE_MASS";
 import { LIGHT_STEM } from "./LIGHT_STEM";
-
-import type { PracticalLightConstructionStandingKind } from "./PracticalLightConstructionStandingKind";
 import type { PracticalLightConstructionStandingContact } from "./PracticalLightConstructionStandingContact";
+import type { PracticalLightConstructionStandingKind } from "./PracticalLightConstructionStandingKind";
 import { drawPracticalLightConstruction } from "./drawPracticalLightConstruction";
 
 /**
@@ -19,7 +19,11 @@ export function standingPracticalLightConstruction(
   seed?: number,
 ): AutoMovieArchetype<PracticalLightConstructionStandingContact, AutoMovieArchetypeLight.Dimension> {
   const { builder, d }: ReturnType<typeof drawPracticalLightConstruction<PracticalLightConstructionStandingContact>> =
-    drawPracticalLightConstruction<PracticalLightConstructionStandingContact>(kind, params, seed);
+    drawPracticalLightConstruction<PracticalLightConstructionStandingContact>(
+      kind,
+      params,
+      seed,
+    );
   // A round base on the floor, a stem up to the lampholder, and the shade round it below the lamp's top.
   // The shade weighs its own net weight; the base's net weight is split between the plate and the stem by volume.
   const plate: number = d.base! * LIGHT_BASE;

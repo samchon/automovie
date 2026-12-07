@@ -1,6 +1,14 @@
 import type { Page } from "playwright";
 
+/** Browser presentation trace measurement and parser helpers. */
+export type presentation = {
+  /** Trace a Playwright page playback and summarize compositor presentations. */
+  measurePresentation: typeof measurePresentation;
+  /** Pair Chromium compositor pipeline reports with Viz display timestamps. */
+  reportedPresentation: typeof reportedPresentation;
+};
 const prefix = "automovie.stagedCrowd.";
+
 const displayEvent = "Display::FrameDisplayed";
 
 interface IFrameReport {
@@ -35,14 +43,6 @@ interface IPresentationSummary {
   presentationIntervalsMs: { p50Ms: number; p95Ms: number; p99Ms: number } | null;
 }
 
-/** Browser presentation trace measurement and parser helpers. */
-export type presentation = {
-  /** Trace a Playwright page playback and summarize compositor presentations. */
-  measurePresentation: typeof measurePresentation;
-  /** Pair Chromium compositor pipeline reports with Viz display timestamps. */
-  reportedPresentation: typeof reportedPresentation;
-};
-
 async function measurePresentation<Playback>(page: Page, play: () => Promise<Playback>) {
   const client = await page.context().newCDPSession(page);
   const events: ITraceEvent[] = [];
@@ -58,9 +58,15 @@ async function measurePresentation<Playback>(page: Page, play: () => Promise<Pla
   try {
     await client.send("Tracing.start", {
       transferMode: "ReportEvents",
-      traceConfig: { includedCategories: [
-        "blink.user_timing", "cc", "benchmark", "viz", "disabled-by-default-display.framedisplayed",
-      ] },
+      traceConfig: {
+        includedCategories: [
+          "blink.user_timing",
+          "cc",
+          "benchmark",
+          "viz",
+          "disabled-by-default-display.framedisplayed",
+        ],
+      },
     });
     let playback: Playback;
     try {
@@ -97,7 +103,9 @@ function isTraceEvent(event: unknown): event is ITraceEvent {
 /** Pair Chromium compositor reports and read unique Viz presentations. */
 function reportedPresentation(events: readonly ITraceEvent[]) {
   const start = events.filter(({ name }) => name === prefix + "begin");
-  const end = events.filter(({ name, pid }) => name === prefix + "end" && pid === start[0]?.pid);
+  const end = events.filter(
+    ({ name, pid }) => name === prefix + "end" && pid === start[0]?.pid,
+  );
   if (start.length !== 1 || end.length !== 1)
     return { available: false, reason: "missing or ambiguous shot marks" };
   const [from] = start;
@@ -105,31 +113,51 @@ function reportedPresentation(events: readonly ITraceEvent[]) {
   const boundaries = events.filter(({ name, pid, ts }) =>
     name.startsWith(prefix + "phase.") && pid === from.pid && from.ts <= ts && ts < until.ts,
   ).sort((a, b) => a.ts - b.ts);
-  const pipeline = events.filter(({ name, pid }) => name === "PipelineReporter" && pid === from.pid);
-  const endings = new Map(pipeline.flatMap((event) => {
-    const id = track(event);
-    return id === undefined || event.ph !== "e" ? [] : [[id, event.ts]];
-  }));
+  const pipeline = events.filter(
+    ({ name, pid }) => name === "PipelineReporter" && pid === from.pid,
+  );
+  const endings = new Map(
+    pipeline.flatMap((event) => {
+      const id = track(event);
+      return id === undefined || event.ph !== "e" ? [] : [[id, event.ts]];
+    }),
+  );
   const frames = pipeline.flatMap((event) => {
     if (event.ph !== "b" || event.ts < from.ts || event.ts >= until.ts) return [];
     const report = event.args?.frame_reporter ?? event.args?.chrome_frame_reporter;
     if (report?.layer_tree_host_id === undefined) return [];
     const id = track(event);
-    return [{ report, started: event.ts, ended: id === undefined ? undefined : endings.get(id) }];
+    return [
+      {
+        report,
+        started: event.ts,
+        ended: id === undefined ? undefined : endings.get(id),
+      },
+    ];
   });
   const trees = new Set(frames.map(({ report }) => report.layer_tree_host_id));
   if (trees.size !== 1)
     return { available: false, reason: "missing or ambiguous compositor layer tree" };
   const result = summarize(frames);
-  const last = Math.max(until.ts, ...frames.map(({ ended }) => ended ?? until.ts));
-  const displayed = events.filter(({ name, ts }) => name === displayEvent && from.ts <= ts && ts <= last);
-  const displayTracks = new Set(displayed.map(({ pid, tid }) => `${pid}:${tid}`));
+  const last = Math.max(
+    until.ts,
+    ...frames.map(({ ended }) => ended ?? until.ts),
+  );
+  const displayed = events.filter(
+    ({ name, ts }) => name === displayEvent && from.ts <= ts && ts <= last,
+  );
+  const displayTracks = new Set(
+    displayed.map(({ pid, tid }) => `${pid}:${tid}`),
+  );
   const displayTimes = new Set(displayed.map(({ ts }) => ts));
   const completeTimes = frames.flatMap(({ report, ended }) =>
     report.state === "STATE_PRESENTED_ALL" && report.display_trace_id !== undefined && ended !== undefined && Number.isFinite(ended)
-      ? [ended] : [],
+      ? [ended]
+      : [],
   );
-  const matchedDisplayTimestamps = new Set(completeTimes.filter((time) => displayTimes.has(time))).size;
+  const matchedDisplayTimestamps = new Set(
+    completeTimes.filter((time) => displayTimes.has(time)),
+  ).size;
   const evidence = {
     layerTree: [...trees][0],
     observedVizDisplayTimestamps: displayTimes.size,
@@ -145,7 +173,8 @@ function reportedPresentation(events: readonly ITraceEvent[]) {
       reason: "no uniquely matched renderer and Viz presentation timeline",
     };
   return {
-    ...evidence, available: true,
+    ...evidence,
+    available: true,
     phases: boundaries.map(({ name, ts }, i) => ({
       phase: Number(name.slice((prefix + "phase.").length)),
       ...summarize(frames.filter(({ started }) => ts <= started && started < (boundaries[i + 1]?.ts ?? until.ts))),
@@ -174,15 +203,22 @@ function summarize(frames: readonly ICompositorFrame[]): IPresentationSummary {
     complete.set(report.display_trace_id, Math.min(earlier, ended));
   }
   const times = [...complete.values()].sort((a, b) => a - b);
-  const intervals = times.slice(1).map((time, i) => (time - times[i]) / 1000).sort((a, b) => a - b);
+  const intervals = times.slice(1).map((time, i) => (time - times[i]) / 1000).sort(
+    (a, b) => a - b,
+  );
   return {
-    completePresentations: times.length, partialReports: partial, droppedReports: dropped, unpairedReports: unpaired,
+    completePresentations: times.length,
+    partialReports: partial,
+    droppedReports: dropped,
+    unpairedReports: unpaired,
     duplicatePresentationTimestamps: times.length - new Set(times).size,
-    presentationIntervalsMs: intervals.length === 0 ? null : {
-      p50Ms: intervals[Math.ceil(intervals.length * 0.5) - 1],
-      p95Ms: intervals[Math.ceil(intervals.length * 0.95) - 1],
-      p99Ms: intervals[Math.ceil(intervals.length * 0.99) - 1],
-    },
+    presentationIntervalsMs: intervals.length === 0
+      ? null
+      : {
+          p50Ms: intervals[Math.ceil(intervals.length * 0.5) - 1],
+          p95Ms: intervals[Math.ceil(intervals.length * 0.95) - 1],
+          p99Ms: intervals[Math.ceil(intervals.length * 0.99) - 1],
+        },
   };
 }
 

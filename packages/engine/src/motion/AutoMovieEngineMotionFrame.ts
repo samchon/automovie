@@ -1,10 +1,17 @@
-import type { IAutoMovieMotionEntityReader, IAutoMovieRigidTransform, IAutoMovieMotionFrameSample, IAutoMovieMotionFrameTarget, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../internal/motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
+import type {
+  IAutoMovieMotionEntityReader,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IAt } from "../internal/motion-frame/IAt";
-import { framePrepareTransform } from "../internal/motion-frame/framePrepareTransform";
-import { framePrepareSample } from "../internal/motion-frame/framePrepareSample";
 import { frameAttach } from "../internal/motion-frame/frameAttach";
+import { framePrepareSample } from "../internal/motion-frame/framePrepareSample";
+import { framePrepareTransform } from "../internal/motion-frame/framePrepareTransform";
+import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../internal/motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * Frames named by what carries them, read at film seconds with their motion:

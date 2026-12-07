@@ -1,6 +1,7 @@
 import type { IAutoMovieCompiledEffect } from "@automovie/interface";
-import type { IAutoMovieRenderEffectViewerObject } from "./IAutoMovieRenderEffectViewerObject";
+
 import { buildInstancedEffect as buildInstancedEffectInternal } from "../internal/formation-instancing/buildInstancedEffect";
+import type { IAutoMovieRenderEffectViewerObject } from "./IAutoMovieRenderEffectViewerObject";
 
 /** Public operations for Auto Movie Render Effect. */
 export namespace AutoMovieRenderEffect {

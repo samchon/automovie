@@ -1,3 +1,4 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -7,12 +8,12 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { StrikingLegGoalSide } from "./StrikingLegGoalSide";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { readStrikingLegBendOffset } from "./readStrikingLegBendOffset";
-import { prepareStrikingLegGoal } from "./prepareStrikingLegGoal";
+import type { StrikingLegGoalSide } from "./StrikingLegGoalSide";
 import type { ISlide } from "./prepare-lifted-striking-leg-goals/ISlide";
+import { prepareStrikingLegGoal } from "./prepareStrikingLegGoal";
+import { readStrikingLegBendOffset } from "./readStrikingLegBendOffset";
 
 /**
  * Reuse each foot attitude as its ankle moves and its bearing contact changes.

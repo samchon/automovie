@@ -1,4 +1,7 @@
-import type { IAutoMovieMeshQueryHierarchy, IAutoMovieSpatialQueryEntry } from "@automovie/interface";
+import type {
+  IAutoMovieMeshQueryHierarchy,
+  IAutoMovieSpatialQueryEntry,
+} from "@automovie/interface";
 
 export function collectSpatialQueryCandidates<
   T extends IAutoMovieSpatialQueryEntry,

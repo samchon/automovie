@@ -1,11 +1,12 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IArmAbout } from "./IArmAbout";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import type { IInterval } from "./IInterval";
-import { nearestTurn } from "./nearestTurn";
-import type { IArmAbout } from "./IArmAbout";
 import { OFFSET_GRID } from "./OFFSET_GRID";
+import { nearestTurn } from "./nearestTurn";
 
 /**
  * The largest offset, metres, by which a refused goal moved along its

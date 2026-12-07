@@ -1,9 +1,17 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanApertureEdge, IAutoMovieHumanConstructionPath, IAutoMovieHumanEyelid, IAutoMovieHumanEyelidSurface, IAutoMovieHumanLoftMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanApertureEdge,
+  IAutoMovieHumanConstructionPath,
+  IAutoMovieHumanEyelid,
+  IAutoMovieHumanEyelidSurface,
+  IAutoMovieHumanLoftMesh,
+} from "@automovie/interface";
+
 import type { AutoMovieHumanEyelidProfile } from "../../../generation/AutoMovieHumanEyelidProfile";
 import { humanApertureConstructionGenerate } from "../../root-attachment/aperture-construction/humanApertureConstructionGenerate";
-import { humanEyelidNormalize } from "../eyelid/humanEyelidNormalize";
 import { humanEyelidProfilePrepareProfile } from "../eyelid-profile/humanEyelidProfilePrepareProfile";
+import { humanEyelidNormalize } from "../eyelid/humanEyelidNormalize";
 import { humanEyelidRule } from "../eyelid/humanEyelidRule";
 
 /**
@@ -87,10 +95,5 @@ export function humanEyelidSurfaceLoop(
     for (let r: number = 0; r + 1 < u.length; r++)
       emit(edge.name, v[r]!, u[r]!, u[r + 1]!, v[r]!, u[r + 1]!, v[r + 1]!);
   }
-  return humanApertureConstructionGenerate(
-    mesh,
-    lid.name,
-    open,
-    rows,
-  );
+  return humanApertureConstructionGenerate(mesh, lid.name, open, rows);
 }

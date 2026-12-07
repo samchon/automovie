@@ -15,14 +15,14 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_GAZE_SHARES } from "./HUMAN_GAZE_SHARES";
+import type { IEyeAim } from "./IEyeAim";
 import type { IHumanGazeShares } from "./IHumanGazeShares";
+import { addGazeTwist } from "./addGazeTwist";
 import { blendGazeJoint } from "./blendGazeJoint";
+import { prepareEye } from "./prepareEye";
 import { prepareHumanGazeBones } from "./prepareHumanGazeBones";
 import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
 import { prepareSplitHumanGaze } from "./prepareSplitHumanGaze";
-import { prepareEye } from "./prepareEye";
-import type { IEyeAim } from "./IEyeAim";
-import { addGazeTwist } from "./addGazeTwist";
 
 /**
  * The posture with its gaze on a point: trunk and head blended toward their

@@ -1,5 +1,15 @@
-import { AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
-import type { IAutoMovieHumanHeadEarRidge, IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import {
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadEarRidge,
+  IAutoMovieLoftViewSource,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
  * Publish one complete regular fork from the identical authored ridge.
@@ -38,10 +48,7 @@ export function humanHeadEarRidgePort(
   if (!inputsResult.success)
     throw new Error(`Ear port ${site}: ${inputsResult.reason}`);
   const inputs = inputsResult.value;
-  const jets = AutoMovieEngineLoftViewRead.jets(
-    admitted.source,
-    knot.station,
-  );
+  const jets = AutoMovieEngineLoftViewRead.jets(admitted.source, knot.station);
   const coordinate: IAutoMovieViewOutline.IReading[] = owner.coordinates.map(
     (
       outline: IAutoMovieViewOutline.IOutline,

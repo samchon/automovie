@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { buildCartConstruction } from "./buildCartConstruction";
-
-import { buildCartWagon } from "./buildCartWagon";
-
 import type { AutoMovieArchetypeWagon } from "../../vehicles/AutoMovieArchetypeWagon";
+import { buildCartConstruction } from "./buildCartConstruction";
+import { buildCartWagon } from "./buildCartWagon";
 
 /** Four-wheeled wagon. */
 export function createWagonArchetype(

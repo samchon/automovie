@@ -14,13 +14,13 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
-import { createDoorArchetype } from "../building-openings/createDoorArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { prepareArchetypeShapes } from "../path-clearance/prepareArchetypeShapes";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-
+import { createDoorArchetype } from "../building-openings/createDoorArchetype";
+import { prepareArchetypeShapes } from "../path-clearance/prepareArchetypeShapes";
 import type { IBuildingDoorDoor } from "./IBuildingDoorDoor";
 import { relativeToBuildingDoorFrame as relativeToFrame } from "./relativeToBuildingDoorFrame";
 
@@ -47,10 +47,7 @@ export function buildingDoor(
   const door: AutoMovieArchetype<
     AutoMovieArchetypeDoor.Affordance,
     AutoMovieArchetypeDoor.Dimension
-  > = createDoorArchetype(
-    { ...opening.door, kind: "hinged", id },
-    seed,
-  );
+  > = createDoorArchetype({ ...opening.door, kind: "hinged", id }, seed);
   const hinge: IAutoMovieAffordance = door.affordance("hinge");
   const hingeParts: string[] | undefined = hinge.parts;
   if (hingeParts === undefined)

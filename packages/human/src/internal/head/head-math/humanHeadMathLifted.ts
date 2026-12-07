@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadMath } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHeadMath,
+} from "@automovie/interface";
 
 /** A section point on a side at a height. */
 export function humanHeadMathLifted(

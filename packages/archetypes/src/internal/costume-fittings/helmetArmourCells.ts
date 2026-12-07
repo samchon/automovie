@@ -6,10 +6,10 @@ import type {
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { UP } from "../world-axes/UP";
+import type { IArmourProfileCell } from "./IArmourProfileCell";
+import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 import { minimumDistanceArmourCell } from "./minimumDistanceArmourCell";
 import { radialArmourCell } from "./radialArmourCell";
-import type { IArmourProfileProfile } from "./IArmourProfileProfile";
-import type { IArmourProfileCell } from "./IArmourProfileCell";
 
 /**
  * A real faceted bowl, its declared face/neck openings and a brim.

@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
-import type { IEquineJumpFlight } from "./IEquineJumpFlight";
-import { planEquinePitch } from "../equine-body-placement/planEquinePitch";
 
+import { planEquinePitch } from "../equine-body-placement/planEquinePitch";
+import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
 import type { IEquineFlightClockClock } from "./IEquineFlightClockClock";
+import type { IEquineJumpFlight } from "./IEquineJumpFlight";
 
 /*
  * A planned jump's events on one assembled ride's film clock, and the swings

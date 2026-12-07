@@ -1,10 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicalBipedPressure } from "../../physics/AutoMovieEnginePhysicalBipedPressure";
 import type { AutoMovieEnginePhysicalIcpController } from "../../physics/AutoMovieEnginePhysicalIcpController";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
-import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { preparePhysicalIcpControllerUpdate } from "../icp-controller/preparePhysicalIcpControllerUpdate";
+import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 
 export function preparePhysicalBipedPressureCompute(
   prepared: AutoMovieEnginePhysicalBipedPressure.IPrepareInput,

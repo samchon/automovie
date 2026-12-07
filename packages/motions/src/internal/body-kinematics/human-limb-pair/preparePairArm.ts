@@ -1,11 +1,24 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, AutoMovieHumanLimb, AutoMovieHumanoidBone, IAutoMoviePose, IAutoMovieMotionHumanArmClearance, IAutoMovieJointPose, IAutoMovieResolvedBones, IAutoMovieMotionHumanColliders } from "@automovie/interface";
-import { prepareHumanArmObstacles, preparePosedHumanArmClearance } from "../../arm-clearance/HumanArmClearance";
-import { prepareApplyHumanLimbFit } from "../../limb-chain-placement/prepareApplyHumanLimbFit";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import {
+  prepareHumanArmObstacles,
+  preparePosedHumanArmClearance,
+} from "../../arm-clearance/HumanArmClearance";
 import { prepareHumanArmOvershoot } from "../../arm-trajectory/kinematics/prepareHumanArmOvershoot";
+import { prepareApplyHumanLimbFit } from "../../limb-chain-placement/prepareApplyHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "../../limb-chain-placement/prepareHumanLimbGoalWorld";
 import { prepareReadHumanLimbSeed } from "../prepareReadHumanLimbSeed";
-
 import type { IPairArm } from "./IPairArm";
 import type { IPairBones } from "./IPairBones";
 import { LEFT } from "./LEFT";

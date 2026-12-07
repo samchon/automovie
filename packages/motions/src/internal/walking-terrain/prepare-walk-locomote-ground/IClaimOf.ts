@@ -1,6 +1,6 @@
 import type { IWalkStepFootScheduled } from "../../walk-step-schedule/IWalkStepFootScheduled";
-import type { IReachAt } from "./IReachAt";
 import type { IClaim } from "./IClaim";
+import type { IReachAt } from "./IReachAt";
 
 /**
  * A foot's claim on the pelvis at a second, from the prepared swings; none where

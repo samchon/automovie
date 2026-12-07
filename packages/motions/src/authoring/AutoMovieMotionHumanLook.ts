@@ -11,12 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { planGroupGlances } from "../internal/gaze/planGroupGlances";
-import { prepareHumanOrientingResponse } from "../internal/gaze/prepareHumanOrientingResponse";
-import { prepareMeasureHumanGaze } from "../internal/gaze/prepareMeasureHumanGaze";
+import { prepareHumanGlances } from "../internal/gaze/prepareHumanGlances";
+import { prepareHumanLookAim } from "../internal/gaze/prepareHumanLookAim";
 import { prepareHumanLookAt } from "../internal/gaze/prepareHumanLookAt";
 import { prepareHumanLookTilt } from "../internal/gaze/prepareHumanLookTilt";
-import { prepareHumanLookAim } from "../internal/gaze/prepareHumanLookAim";
-import { prepareHumanGlances } from "../internal/gaze/prepareHumanGlances";
+import { prepareHumanOrientingResponse } from "../internal/gaze/prepareHumanOrientingResponse";
+import { prepareMeasureHumanGaze } from "../internal/gaze/prepareMeasureHumanGaze";
 import { readHumanGazeShare } from "../internal/gaze/readHumanGazeShare";
 
 /**

@@ -1,10 +1,18 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanoidBone, IAutoMovieJointConstraint, IAutoMovieAngleRange } from "@automovie/interface";
-import { readHumanBone } from "../body-kinematics/readHumanBone";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieAngleRange,
+  IAutoMovieJointConstraint,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
 
-import type { IViaPoints } from "./IViaPoints";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
 import type { IKeyed } from "./IKeyed";
+import type { IViaPoints } from "./IViaPoints";
 import { RANGE_TOLERANCE } from "./RANGE_TOLERANCE";
 
 /**

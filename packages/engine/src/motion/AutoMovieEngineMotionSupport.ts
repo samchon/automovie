@@ -4,10 +4,11 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { supportPrepareMasses } from "../internal/motion-support/supportPrepareMasses";
+
 import { supportPrepareCentre } from "../internal/motion-support/supportPrepareCentre";
-import { supportPreparePolygon } from "../internal/motion-support/supportPreparePolygon";
 import { supportPrepareMargin } from "../internal/motion-support/supportPrepareMargin";
+import { supportPrepareMasses } from "../internal/motion-support/supportPrepareMasses";
+import { supportPreparePolygon } from "../internal/motion-support/supportPreparePolygon";
 
 /**
  * Measure static support from link masses and world contact points.

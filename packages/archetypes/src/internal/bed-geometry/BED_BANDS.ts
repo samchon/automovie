@@ -28,12 +28,7 @@ export const BED_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(0.9, 0.9, BED_SIZES),
     length: AutoMovieArchetypeBand.metres(1.9, 1.9, BED_SIZES),
     height: AutoMovieArchetypeBand.metres(0.39, 0.63, BED_HEIGHT),
-    thickness: AutoMovieArchetypeBand.metres(
-      0.15,
-      0.25,
-      BED_MATTRESS,
-      true,
-    ),
+    thickness: AutoMovieArchetypeBand.metres(0.15, 0.25, BED_MATTRESS, true),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       30,
@@ -46,12 +41,7 @@ export const BED_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(1.35, 1.35, BED_SIZES),
     length: AutoMovieArchetypeBand.metres(1.9, 1.9, BED_SIZES),
     height: AutoMovieArchetypeBand.metres(0.39, 0.63, BED_HEIGHT),
-    thickness: AutoMovieArchetypeBand.metres(
-      0.15,
-      0.25,
-      BED_MATTRESS,
-      true,
-    ),
+    thickness: AutoMovieArchetypeBand.metres(0.15, 0.25, BED_MATTRESS, true),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       45,
@@ -61,12 +51,7 @@ export const BED_BANDS: Readonly<
     ),
   },
   mattress: {
-    thickness: AutoMovieArchetypeBand.metres(
-      0.15,
-      0.25,
-      BED_MATTRESS,
-      true,
-    ),
+    thickness: AutoMovieArchetypeBand.metres(0.15, 0.25, BED_MATTRESS, true),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       10,
@@ -86,27 +71,14 @@ export const BED_BANDS: Readonly<
       2.13,
       `${BED_GOBED}: the patient surface`,
     ),
-    overallLength: AutoMovieArchetypeBand.metres(
-      2.394,
-      2.394,
-      BED_GOBED,
-    ),
-    overallWidth: AutoMovieArchetypeBand.metres(
-      1.016,
-      1.016,
-      BED_GOBED,
-    ),
+    overallLength: AutoMovieArchetypeBand.metres(2.394, 2.394, BED_GOBED),
+    overallWidth: AutoMovieArchetypeBand.metres(1.016, 1.016, BED_GOBED),
     litter: AutoMovieArchetypeBand.metres(
       0.368,
       0.737,
       `${BED_GOBED}: the litter top's range`,
     ),
-    thickness: AutoMovieArchetypeBand.metres(
-      0.15,
-      0.15,
-      BED_ISOFLEX,
-      true,
-    ),
+    thickness: AutoMovieArchetypeBand.metres(0.15, 0.15, BED_ISOFLEX, true),
     rail: AutoMovieArchetypeBand.metres(0.22, 0.22, BED_SIDERAIL),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -186,16 +158,8 @@ export const BED_BANDS: Readonly<
     ),
   },
   bunk: {
-    width: AutoMovieArchetypeBand.metres(
-      0.9,
-      0.9,
-      `${BED_MYDAL}: the mattress`,
-    ),
-    length: AutoMovieArchetypeBand.metres(
-      2,
-      2,
-      `${BED_MYDAL}: the mattress`,
-    ),
+    width: AutoMovieArchetypeBand.metres(0.9, 0.9, `${BED_MYDAL}: the mattress`),
+    length: AutoMovieArchetypeBand.metres(2, 2, `${BED_MYDAL}: the mattress`),
     overallLength: AutoMovieArchetypeBand.metres(2.06, 2.06, BED_MYDAL),
     overallWidth: AutoMovieArchetypeBand.metres(0.97, 0.97, BED_MYDAL),
     height: AutoMovieArchetypeBand.metres(1.57, 1.57, BED_MYDAL),

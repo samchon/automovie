@@ -1,14 +1,21 @@
-import type { IAutoMovieArcLengthJet, IAutoMovieHumanArmRootArc, IAutoMovieHumanDeltoidCap, IAutoMovieHumanTrunkAssembly, IAutoMovieHumanTrunkQuadrant, IAutoMovieHumanTrunkSection } from "@automovie/interface";
-import { humanTrunkGuidesJet } from "../../trunk/trunk-guides/humanTrunkGuidesJet";
-import { HUMAN_ARM_ROOT_ARC_CROSS } from "./HUMAN_ARM_ROOT_ARC_CROSS";
-import { HUMAN_ARM_ROOT_ARC_QUARTER } from "./HUMAN_ARM_ROOT_ARC_QUARTER";
+import type {
+  IAutoMovieArcLengthJet,
+  IAutoMovieHumanArmRootArc,
+  IAutoMovieHumanDeltoidCap,
+  IAutoMovieHumanTrunkAssembly,
+  IAutoMovieHumanTrunkQuadrant,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
+
 import { HUMAN_TRUNK_GUIDES_KNOT } from "../../trunk/trunk-guides/HUMAN_TRUNK_GUIDES_KNOT";
 import { HUMAN_TRUNK_GUIDES_SHARE } from "../../trunk/trunk-guides/HUMAN_TRUNK_GUIDES_SHARE";
-import { humanArmRootOvalCurvature } from "../arm-root-oval/humanArmRootOvalCurvature";
+import { humanTrunkGuidesJet } from "../../trunk/trunk-guides/humanTrunkGuidesJet";
 import { humanTrunkQuadrantPhase } from "../../trunk/trunk-quadrant/humanTrunkQuadrantPhase";
 import { humanTrunkQuadrantSector } from "../../trunk/trunk-quadrant/humanTrunkQuadrantSector";
 import { humanTrunkQuadrantSquare } from "../../trunk/trunk-quadrant/humanTrunkQuadrantSquare";
-
+import { humanArmRootOvalCurvature } from "../arm-root-oval/humanArmRootOvalCurvature";
+import { HUMAN_ARM_ROOT_ARC_CROSS } from "./HUMAN_ARM_ROOT_ARC_CROSS";
+import { HUMAN_ARM_ROOT_ARC_QUARTER } from "./HUMAN_ARM_ROOT_ARC_QUARTER";
 
 /**
  * The arc at a height.
@@ -32,14 +39,14 @@ export function humanArmRootArcCreate(
     (1 - torso) * share(s, "front", oval.x + HUMAN_ARM_ROOT_ARC_CROSS * oval.rx);
   const posterior: number =
     torso * own + (1 - torso) * share(s, "back", oval.x - HUMAN_ARM_ROOT_ARC_CROSS * oval.rx);
-  const A: IAutoMovieArcLengthJet = humanTrunkGuidesJet(
-    "anteriorAxillary",
-    { ...s, anterior },
-  );
-  const P: IAutoMovieArcLengthJet = humanTrunkGuidesJet(
-    "posteriorAxillary",
-    { ...s, posterior },
-  );
+  const A: IAutoMovieArcLengthJet = humanTrunkGuidesJet("anteriorAxillary", {
+    ...s,
+    anterior,
+  });
+  const P: IAutoMovieArcLengthJet = humanTrunkGuidesJet("posteriorAxillary", {
+    ...s,
+    posterior,
+  });
   const L: IAutoMovieArcLengthJet = {
     point: [oval.x, extreme],
     tangent: [-1, 0],

@@ -1,4 +1,5 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
+
 import { derivative } from "./derivative";
 
 /** The continuous absolute peak occurs at an endpoint or a stationary point. */

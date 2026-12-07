@@ -1,18 +1,41 @@
-import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaceRays, IAutoMovieHumanoidSurfaceRegions, IAutoMovieHumanoidSurfaces, IAutoMoviePhysicalProfile, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieSkeleton, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaceRays,
+  IAutoMovieHumanoidSurfaceRegions,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
 import { indexResolvedBones } from "../kinematics/indexResolvedBones";
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
 import { preparePhysicalShapeNormal } from "../physical-shape/normal/preparePhysicalShapeNormal";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
-import { inverse as inverseQuaternion, rotateVector } from "../rotation/quaternion";
+import {
+  inverse as inverseQuaternion,
+  rotateVector,
+} from "../rotation/quaternion";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { add, normalize, prepareLerp, scale, subtract } from "../vectors/vector3";
+import {
+  add,
+  normalize,
+  prepareLerp,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import type { IHumanoidSurfaceRayBounds } from "./IHumanoidSurfaceRayBounds";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceRayTrace } from "./IHumanoidSurfaceRayTrace";
 import type { IHumanoidSurfaceSegmentReading } from "./IHumanoidSurfaceSegmentReading";
 import type { IHumanoidSurfaceShapeReading } from "./IHumanoidSurfaceShapeReading";
 import { prepareHumanoidSurfaceRayExit } from "./prepareHumanoidSurfaceRayExit";
-import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
 
 export function prepareHumanoidSurfaceRayTools(
   skeleton: IAutoMovieSkeleton,
@@ -50,8 +73,7 @@ export function prepareHumanoidSurfaceRayTools(
   function at(bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone {
     const r: IAutoMovieResolvedBone | undefined =
       rest[BONE_INDEX[bone]];
-    if (r === undefined)
-      throw new Error(`Surfaces need the rig bone ${bone}`);
+    if (r === undefined) throw new Error(`Surfaces need the rig bone ${bone}`);
     return r;
   }
   function segment(bone: AutoMovieHumanoidBone): IHumanoidSurfaceSegmentReading {
@@ -72,9 +94,7 @@ export function prepareHumanoidSurfaceRayTools(
     forward?: IAutoMovieVector3,
   ): IAutoMovieHumanoidSurfaces.IFrame {
     const r: IAutoMovieResolvedBone = at(bone);
-    const inverse: IAutoMovieQuaternion = inverseQuaternion(
-      r.worldRotation,
-    );
+    const inverse: IAutoMovieQuaternion = inverseQuaternion(r.worldRotation);
     return {
       bone,
       point: rotateVector(
@@ -115,10 +135,7 @@ export function prepareHumanoidSurfaceRayTools(
     }
     if (s.toward === "centre") {
       const b: IHumanoidSurfaceRayBounds = bounds(s.bone);
-      const middle: IAutoMovieVector3 = add(
-        b.min,
-        b.max,
-      );
+      const middle: IAutoMovieVector3 = add(b.min, b.max);
       middle.x *= 0.5;
       middle.y *= 0.5;
       middle.z *= 0.5;

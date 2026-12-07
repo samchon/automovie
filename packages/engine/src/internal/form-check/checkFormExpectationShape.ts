@@ -1,8 +1,16 @@
-import type { IAutoMovieFormCheck, IAutoMovieFormExpectation, IAutoMovieMesh, IAutoMovieMeshPiece, IAutoMovieMeshWinding, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFormCheck,
+  IAutoMovieFormExpectation,
+  IAutoMovieMesh,
+  IAutoMovieMeshPiece,
+  IAutoMovieMeshWinding,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
-import { ascending } from "./ascending";
 import { CHECK_FORM_EXPECTATION_AXES } from "./CHECK_FORM_EXPECTATION_AXES";
+import { ascending } from "./ascending";
 
 /*
  * The findings of every given shape field on one subject's mesh, in field
@@ -37,9 +45,7 @@ export function checkFormExpectationShape(
   }
 
   if (expectation.pieces !== undefined || expectation.genera !== undefined) {
-    const pieces: IAutoMovieMeshPiece[] = measureMeshPieces(
-      mesh,
-    );
+    const pieces: IAutoMovieMeshPiece[] = measureMeshPieces(mesh);
     if (
       expectation.pieces !== undefined &&
       pieces.length !== expectation.pieces

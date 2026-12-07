@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanGestureStroke } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanGestureStroke,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import type { IHandRead as IGestureHandsHandRead } from "./IHandRead";
 import type { FingersGoal } from "./FingersGoal";
+import type { IHandRead as IGestureHandsHandRead } from "./IHandRead";
 
 /**
  * One gesture hand's prepared geometry and independently writable fingers.

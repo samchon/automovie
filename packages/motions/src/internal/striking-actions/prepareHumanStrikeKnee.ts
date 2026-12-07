@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -58,9 +59,7 @@ export function prepareHumanStrikeKnee(
   const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
     context,
   );
-  const side: AutoMovieHumanSide = p.leg === "lead"
-    ? stance.lead
-    : stance.rear;
+  const side: AutoMovieHumanSide = p.leg === "lead" ? stance.lead : stance.rear;
   const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
     context,
     {

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanHeadTapeSource, IAutoMovieHumanHeadTapeStation } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadTapeSource,
+  IAutoMovieHumanHeadTapeStation,
+} from "@automovie/interface";
 
 import type { IHumanHeadTapeSourceLocated } from "./IHumanHeadTapeSourceLocated";
 import type { IHumanHeadTapeSourceResidual } from "./IHumanHeadTapeSourceResidual";
@@ -29,10 +32,7 @@ export function humanHeadTapeSourceLocate(
   if (angle === 0) return { station: plane.range.end };
   if (angle === Math.PI) return { station: plane.range.start };
   function residual(station: number): IHumanHeadTapeSourceResidual {
-    const at: IAutoMovieHumanHeadTapeStation.IValue = readPoint(
-      station,
-      phase,
-    );
+    const at: IAutoMovieHumanHeadTapeStation.IValue = readPoint(station, phase);
     return {
       value: at.point[1] - plane.a - plane.b * at.point[0],
       source: at.source,

@@ -4,9 +4,9 @@ import type {
   IAutoMoviePerformanceMode,
 } from "@automovie/interface";
 
-import { bakeHumanSimulationWindow } from "../simulation-playback/bakeHumanSimulationWindow";
-import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
+import { bakeHumanSimulationWindow } from "../simulation-playback/bakeHumanSimulationWindow";
 
 /**
  * Append the new bake only after the solver completes its window.

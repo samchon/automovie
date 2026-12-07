@@ -1,5 +1,12 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineViewSection, AutoMovieEngineViewSectionConic } from "@automovie/engine";
-import type { IAutoMovieHumanHeadNeckCurves, IAutoMovieViewSection } from "@automovie/interface";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineViewSection,
+  AutoMovieEngineViewSectionConic,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanHeadNeckCurves,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
 
 /**
  * Prepare only the independently determined normal band; lower-radius closure

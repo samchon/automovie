@@ -1,5 +1,5 @@
-import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { isPoint } from "../capture-inspection/isPoint";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { isTrailBaseline } from "./isTrailBaseline";
 import { isTrailProjection } from "./isTrailProjection";
 import { isTrailSupport } from "./isTrailSupport";

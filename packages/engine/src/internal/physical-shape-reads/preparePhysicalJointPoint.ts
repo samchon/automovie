@@ -27,8 +27,7 @@ export function preparePhysicalJointPoint(
     targets: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): IAutoMovieVector3 => {
     const pose: IAutoMovieRigidTransform | undefined = targets[bone];
-    if (!pose)
-      throw new Error(`Physical joint point missing segment ${bone}`);
+    if (!pose) throw new Error(`Physical joint point missing segment ${bone}`);
     return point(pose);
   };
 }

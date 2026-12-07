@@ -74,14 +74,9 @@ export function planProductionJob(
     throw new Error(
       "Render runtime dialogueRuntimeIdentity must be null or one current SHA-256 content identity.",
     );
-  const tier: IAutoMovieProductionRenderTier = normalizeRenderTier(
-    props.tier,
-  );
+  const tier: IAutoMovieProductionRenderTier = normalizeRenderTier(props.tier);
   const frameFormat: IAutoMovieProductionDesign["frameFormat"] =
-    resolveProductionRenderTierFrameFormat(
-      props.production.frameFormat,
-      tier,
-    );
+    resolveProductionRenderTierFrameFormat(props.production.frameFormat, tier);
   const outputRate: IAutoMovieProductionFrameRate =
     AutoMovieEngineProduction.resolveProductionFrameRate(frameFormat);
   if (frameFormat.width % 2 !== 0 || frameFormat.height % 2 !== 0)
@@ -240,9 +235,7 @@ export function planProductionJob(
     chunkFrames: props.chunkFrames,
     chunks,
     tracks: {
-      captions: writeProductionWebVtt(
-        props.timeline,
-      ),
+      captions: writeProductionWebVtt(props.timeline),
       audio: structuredClone(props.timeline.tracks.audio),
       audioAssets,
       effects: props.effects.map(
@@ -252,4 +245,3 @@ export function planProductionJob(
     },
   };
 }
-

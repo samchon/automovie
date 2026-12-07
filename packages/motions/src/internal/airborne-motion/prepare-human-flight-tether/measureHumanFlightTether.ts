@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanFlightTethered } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanFlightTethered,
+} from "@automovie/interface";
 
 import { prepareTether as prepareHumanFlightTetherPrepareTether } from "./prepareTether";
 

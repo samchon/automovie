@@ -41,10 +41,16 @@ export function prepareBuiltRouteFloorEdgeGrid(
     stamp: 0,
   };
   edges.forEach((edge: IBuiltRouteFloorEdge, index: number): void => {
-    visitBuiltRouteFloorGridCells(grid, edge.from, edge.to, 0, (cell: number): boolean => {
-      grid.cells[cell]!.push(index);
-      return true;
-    });
+    visitBuiltRouteFloorGridCells(
+      grid,
+      edge.from,
+      edge.to,
+      0,
+      (cell: number): boolean => {
+        grid.cells[cell]!.push(index);
+        return true;
+      },
+    );
   });
   return grid;
 }

@@ -1,10 +1,20 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
+import {
+  preparePlacedHumanArmColliders,
+  type IPlacedHumanArmColliders,
+} from "../../arm-shape/HumanArmShapes";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { preparePlacedHumanArmColliders, type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
+import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
+import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
+import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import type { IHumanArmViolation } from "./IHumanArmViolation";
 import {
@@ -14,13 +24,6 @@ import {
   prepareHumanArmTrajectoryLimits,
 } from "./prepareHumanArmTrajectoryLimits";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
-import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
-import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
-import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
-import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 
 /**
  * How far the arms' configuration at a waypoint passes the tangle audit's
@@ -67,13 +70,9 @@ export function prepareHumanArmTrajectoryInvalid(
   const deepestAt = c.setups.map((_, a: number) =>
     humanArmTrajectoryPairsPrepareDeepest(c, a, 0),
   );
-  const embeddedAt = c.setups.map((_, a: number) =>
-    prepareEmbedded(c, a, 0),
-  );
+  const embeddedAt = c.setups.map((_, a: number) => prepareEmbedded(c, a, 0));
   const crossingAt =
-    c.setups.length === 2
-      ? prepareCrossing(c, 0)
-      : undefined;
+    c.setups.length === 2 ? prepareCrossing(c, 0) : undefined;
   return (
     k: number,
     forwardCertified: boolean = false,
@@ -142,9 +141,7 @@ export function prepareHumanArmTrajectoryInvalid(
               () =>
                 `a task point lies ${limit.distance.toFixed(1)} mm from its goal`,
             );
-        const shapes: IPlacedHumanArmColliders = placeColliders[a]!(
-          placed[a]!,
-        );
+        const shapes: IPlacedHumanArmColliders = placeColliders[a]!(placed[a]!);
         colliders.push(shapes);
         if (deepest !== undefined)
           // Only a pair its bounds cannot show clear is read exactly: a

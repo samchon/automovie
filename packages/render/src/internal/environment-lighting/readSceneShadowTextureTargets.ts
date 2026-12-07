@@ -1,16 +1,20 @@
 import { AutoMovieEngineRenderShadow } from "@automovie/engine";
-import type { IAutoMovieRenderTextureTarget, IAutoMovieSceneEnvironment } from "@automovie/interface";
+import type {
+  IAutoMovieRenderTextureTarget,
+  IAutoMovieSceneEnvironment,
+} from "@automovie/interface";
 import * as THREE from "three";
+
+import type { IAutoMovieRenderShadowTextureHost } from "../../scene/IAutoMovieRenderShadowTextureHost";
 import { readSceneRenderTarget } from "../material-textures/readSceneRenderTarget";
 import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
 import { isPointLight } from "../three-kinds/isPointLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
-import type { IAutoMovieRenderShadowTextureHost } from "../../scene/IAutoMovieRenderShadowTextureHost";
+import type { IShadowTextureTargetRecord } from "./IShadowTextureTargetRecord";
+import { guardShadowRetirement } from "./guardShadowRetirement";
 import { matchesShadowTextureProfile } from "./matchesShadowTextureProfile";
 import { planShadowTextureTarget } from "./planShadowTextureTarget";
 import { readShadowLightSource } from "./readShadowLightSource";
-import { guardShadowRetirement } from "./guardShadowRetirement";
-import type { IShadowTextureTargetRecord } from "./IShadowTextureTargetRecord";
 
 /**
  * Describe retained light targets and required native shadow factory bounds.

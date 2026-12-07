@@ -1,5 +1,6 @@
 import { AutoMovieEngineMotionTraffic } from "@automovie/engine";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
+
 import { street as streetImplementation } from "../internal/nonhuman-transport/traffic";
 
 /** Group drives on authored streets. */

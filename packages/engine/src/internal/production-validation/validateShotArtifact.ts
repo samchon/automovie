@@ -132,11 +132,7 @@ export function validateShotArtifact(
     violations,
   );
   shot.objectMotions.forEach((clip: IAutoMovieClip, i: number): void =>
-    validateClipArtifact(
-      clip,
-      `$input.objectMotions[${i}]`,
-      violations,
-    ),
+    validateClipArtifact(clip, `$input.objectMotions[${i}]`, violations),
   );
   appendLightMotionsArtifact(
     shot.lightMotions,

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
-import { INSTANCED_TRACK_ROW_STRIDE } from "./INSTANCED_TRACK_ROW_STRIDE";
 import type { IInstancedPolygonTrack } from "./IInstancedPolygonTrack";
 import type { IInstancedTrackPagePlan } from "./IInstancedTrackPagePlan";
+import { INSTANCED_TRACK_ROW_STRIDE } from "./INSTANCED_TRACK_ROW_STRIDE";
 
 /**
  * Pack one time-window page of prepared actor tracks into an RGBA32F

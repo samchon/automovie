@@ -1,5 +1,14 @@
-import type { IAutoMovieMotionHumanImpulse, IAutoMovieHumanoidSurfaces, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanImpulse,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IImpulseSite } from "../IImpulseSite";
 import type { IPerformer } from "./IPerformer";
@@ -18,7 +27,9 @@ export function bindSite(
     const resolve: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
     > =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        region,
+      );
     return {
       force,
       place,

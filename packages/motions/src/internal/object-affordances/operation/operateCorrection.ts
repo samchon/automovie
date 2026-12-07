@@ -15,12 +15,12 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BALANCE_TOLERANCE } from "../../balance-authoring/HUMAN_BALANCE_TOLERANCE";
 import { prepareHumanBalanceSupport } from "../../balance-reading/prepareHumanBalanceSupport";
-import { prepareHumanPostureCorrection } from "../../walking-terrain/posture-correction/prepareHumanPostureCorrection";
 import { prepareHumanTrunkBalance } from "../../body-kinematics/prepareHumanTrunkBalance";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
-import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
-import { prepareSupportOffset } from "../../law/human-physics/prepareSupportOffset";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../../law/human-physics/SupportOffset";
+import { prepareSupportOffset } from "../../law/human-physics/prepareSupportOffset";
+import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
+import { prepareHumanPostureCorrection } from "../../walking-terrain/posture-correction/prepareHumanPostureCorrection";
 
 /**
  * An operated mechanism's balance correction, written with the reach's lean: a

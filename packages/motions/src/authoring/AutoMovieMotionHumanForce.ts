@@ -1,4 +1,3 @@
-import { prepareAuthoredHumanPull } from "../internal/force-authoring/prepareAuthoredHumanPull";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
@@ -7,19 +6,21 @@ import type {
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-import { prepareAuthoredHumanUnbalance } from "../internal/force-authoring/prepareAuthoredHumanUnbalance";
+
+import { readHumanPushImpulse } from "../internal/body-kinematics/readHumanPushImpulse";
 import { prepareAuthoredHumanForceEntry } from "../internal/force-authoring/prepareAuthoredHumanForceEntry";
+import { prepareAuthoredHumanForcePivot } from "../internal/force-authoring/prepareAuthoredHumanForcePivot";
 import {
   prepareAuthoredHumanForceResponse,
 } from "../internal/force-authoring/prepareAuthoredHumanForceResponse";
+import { prepareAuthoredHumanPull } from "../internal/force-authoring/prepareAuthoredHumanPull";
+import { prepareAuthoredHumanUnbalance } from "../internal/force-authoring/prepareAuthoredHumanUnbalance";
 import { readAuthoredHumanForceResponse } from "../internal/force-authoring/readAuthoredHumanForceResponse";
-import { prepareAuthoredHumanForcePivot } from "../internal/force-authoring/prepareAuthoredHumanForcePivot";
-import { readHumanPushImpulse } from "../internal/body-kinematics/readHumanPushImpulse";
-import { readHumanForceDirection } from "../internal/force-authoring/readHumanForceDirection";
-import { prepareHumanForceExchangeDrawn } from "../internal/force-exchange/prepareHumanForceExchangeDrawn";
-import { solveHumanForceBreakingLoad } from "../internal/force-authoring/solveHumanForceBreakingLoad";
 import { readHumanForceBreakingTime } from "../internal/force-authoring/readHumanForceBreakingTime";
+import { readHumanForceDirection } from "../internal/force-authoring/readHumanForceDirection";
 import { readHumanForceResistedOffset } from "../internal/force-authoring/readHumanForceResistedOffset";
+import { solveHumanForceBreakingLoad } from "../internal/force-authoring/solveHumanForceBreakingLoad";
+import { prepareHumanForceExchangeDrawn } from "../internal/force-exchange/prepareHumanForceExchangeDrawn";
 
 /**
  * A force exchanged through grips: the pull one performer exerts on another,

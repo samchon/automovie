@@ -1,6 +1,6 @@
-import type { AutoMovieCliProductionPageTypes } from "./AutoMovieCliProductionPageTypes";
-import { writeProductionModulePage } from "../internal/page/writeProductionModulePage";
 import { planProductionPageViteConfig } from "../internal/page/planProductionPageViteConfig";
+import { writeProductionModulePage } from "../internal/page/writeProductionModulePage";
+import type { AutoMovieCliProductionPageTypes } from "./AutoMovieCliProductionPageTypes";
 
 /** Public operations for generated pages inside a production. */
 export namespace AutoMovieCliProductionPage {

@@ -5,16 +5,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion as Q } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineEnvelope as Envelope } from "../../motion/AutoMovieEngineEnvelope";
 import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../../motion/AutoMovieEngineMotionRotorcraft";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
-import type { IPathCubic as ICatmullRomSegmentPathCubic } from "../motion-path/catmull-rom-segment/IPathCubic";
 import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "../motion-path/bake-motion-path/IPreparedCubic";
 import { prepareCubic as bakeMotionPathPrepareCubic } from "../motion-path/bake-motion-path/prepareCubic";
+import type { IPathCubic as ICatmullRomSegmentPathCubic } from "../motion-path/catmull-rom-segment/IPathCubic";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IRotorcraftAutorotationSpan } from "./IRotorcraftAutorotationSpan";
 import { ROTORCRAFT_AUTOROTATION_LABELS } from "./ROTORCRAFT_AUTOROTATION_LABELS";
 
@@ -94,7 +95,10 @@ export function prepareRotorcraftAutorotation(
 
   for (const [index, key] of keys.entries()) {
     const path: string = index === 0 ? "" : `keys[${index - 1}].`;
-    instants.push({ label: ROTORCRAFT_AUTOROTATION_LABELS[index]!, time: key.time });
+    instants.push({
+      label: ROTORCRAFT_AUTOROTATION_LABELS[index]!,
+      time: key.time,
+    });
     if (key.speed < 0)
       return refuseKernel(
         "rotors",

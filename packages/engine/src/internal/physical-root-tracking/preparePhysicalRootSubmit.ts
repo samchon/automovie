@@ -7,9 +7,9 @@ import type {
 import type { AutoMovieEnginePhysicalRootTracking } from "../../physics/AutoMovieEnginePhysicalRootTracking";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import type { PhysicalRootSupportWrench } from "./PhysicalRootSupportWrench";
 import { distributePhysicalSupportWrench } from "../physical-support-wrench/distributePhysicalSupportWrench";
 import { preparePhysicalRootTransitions } from "../physical-target-tracking/preparePhysicalRootTransitions";
+import type { PhysicalRootSupportWrench } from "./PhysicalRootSupportWrench";
 
 /** Prepare a body's momentum task for the motors' whole-body solve, with its support-wrench diagnostic. */
 export function preparePhysicalRootSubmit(

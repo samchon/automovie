@@ -1,10 +1,22 @@
-import { AutoMovieEngineRigidTransform, AutoMovieEngineVector3, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedLimb, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieMotionFrameSample } from "@automovie/interface";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-
 import type { IBounceKey } from "./IBounceKey";
 
 /** Confirm the fitted forefoot and heel at each distinct rise key. */

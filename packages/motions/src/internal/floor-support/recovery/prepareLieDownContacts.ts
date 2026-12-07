@@ -1,12 +1,13 @@
-import type { ILieDownContactsPrepared } from "./ILieDownContactsPrepared";
 import type {
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanContactWindow,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import {
   prepareHumanMaterialContactFloor,
 } from "../../material-contact/posture/prepareHumanMaterialContactFloor";
+import type { ILieDownContactsPrepared } from "./ILieDownContactsPrepared";
 import { isBearingMaterial } from "./isBearingMaterial";
 
 /**

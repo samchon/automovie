@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionFrameSample, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { addScaled, scale } from "../vectors/vector3";
 import type { IPhysicalPropSlideSegment } from "./IPhysicalPropSlideSegment";
 
@@ -10,16 +15,9 @@ export function preparePhysicalPropSlideParabola(
   acceleration: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
 ): IPhysicalPropSlideSegment {
-  const half: IAutoMovieVector3 = scale(
-    acceleration,
-    0.5,
-  );
+  const half: IAutoMovieVector3 = scale(acceleration, 0.5);
   const positionAt = (seconds: number): IAutoMovieVector3 =>
-    addScaled(
-      position,
-      addScaled(velocity, half, seconds),
-      seconds,
-    );
+    addScaled(position, addScaled(velocity, half, seconds), seconds);
   return {
     position: (t: number): IAutoMovieVector3 => positionAt(t - start),
     at: (t: number): IAutoMovieMotionFrameSample => {
@@ -29,11 +27,7 @@ export function preparePhysicalPropSlideParabola(
           position: positionAt(seconds),
           rotation: { ...rotation },
         },
-        velocity: addScaled(
-          velocity,
-          acceleration,
-          seconds,
-        ),
+        velocity: addScaled(velocity, acceleration, seconds),
         angularVelocity: { x: 0, y: 0, z: 0 },
         acceleration: { ...acceleration },
       };

@@ -1,5 +1,18 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
-import { addMotionKeyFractions, scaleMotionKeyFraction, multiplyMotionKeyFractions, subtractMotionKeyFractions, divideMotionKeyFractions, compareMotionKeyFractions, roundMotionKeyFraction, maxMotionKeyFraction, absMotionKeyFraction, sqrtMotionKeyFraction, type IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+
+import {
+  absMotionKeyFraction,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  maxMotionKeyFraction,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  sqrtMotionKeyFraction,
+  subtractMotionKeyFractions,
+  type IMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { IFirstProjectilePlaneContactPlaneCrossing } from "./IFirstProjectilePlaneContactPlaneCrossing";
 import type { IFirstProjectilePlaneContactPlaneGap } from "./IFirstProjectilePlaneContactPlaneGap";
 import { bracketPlaneRoot } from "./bracketPlaneRoot";
@@ -64,9 +77,14 @@ export function enteringPlaneRoot(
     absMotionKeyFraction(a),
     maxMotionKeyFraction(absMotionKeyFraction(b), absMotionKeyFraction(c)),
   );
-  const linear: number = roundMotionKeyFraction(divideMotionKeyFractions(b, scale));
+  const linear: number = roundMotionKeyFraction(
+    divideMotionKeyFractions(b, scale),
+  );
   const radical: number = sqrtMotionKeyFraction(
-    divideMotionKeyFractions(discriminant, multiplyMotionKeyFractions(scale, scale)),
+    divideMotionKeyFractions(
+      discriminant,
+      multiplyMotionKeyFractions(scale, scale),
+    ),
     0,
   );
   const q: number = -(linear + (b.numerator >= 0n ? radical : -radical)) / 2;

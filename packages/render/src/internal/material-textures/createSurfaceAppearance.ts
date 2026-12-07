@@ -1,15 +1,16 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
+
+import type { AutoMovieRenderSurfaceAppearance } from "../../scene/AutoMovieRenderSurfaceAppearance";
+import type { ISurfaceVertexAdapter } from "../scene-assembly/ISurfaceVertexAdapter";
+import { createSurfaceVertexAdapter } from "../scene-assembly/createSurfaceVertexAdapter";
+import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
-import { createSurfaceVertexAdapter } from "../scene-assembly/createSurfaceVertexAdapter";
-import type { ISurfaceVertexAdapter } from "../scene-assembly/ISurfaceVertexAdapter";
-import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
-import type { AutoMovieRenderSurfaceAppearance } from "../../scene/AutoMovieRenderSurfaceAppearance";
-import { exceedsF32 } from "./exceedsF32";
 import type { ISurfaceAppearanceRecord } from "./ISurfaceAppearanceRecord";
+import { exceedsF32 } from "./exceedsF32";
 
 /**
  * Apply provider-local color and compression to actual vertices, with owned
@@ -146,8 +147,7 @@ export function createSurfaceAppearance(
         position.copyArray(record.positions);
         if (record.moved) {
           position.needsUpdate = true;
-          if (isAutoMovieSkinnedMesh(record.mesh))
-            record.mesh.invalidatePose();
+          if (isAutoMovieSkinnedMesh(record.mesh)) record.mesh.invalidatePose();
         }
         let moved: boolean = false;
         for (let index: number = 0; index < position.count; index++) {
@@ -197,8 +197,7 @@ export function createSurfaceAppearance(
           record.geometry.computeVertexNormals();
           record.geometry.computeBoundingSphere();
           record.geometry.computeBoundingBox();
-          if (isAutoMovieSkinnedMesh(record.mesh))
-            record.mesh.invalidatePose();
+          if (isAutoMovieSkinnedMesh(record.mesh)) record.mesh.invalidatePose();
           else if (isSkinnedMesh(record.mesh))
             PosedSkinnedMesh.clearBounds(record.mesh);
         }
@@ -208,4 +207,3 @@ export function createSurfaceAppearance(
     dispose,
   };
 }
-

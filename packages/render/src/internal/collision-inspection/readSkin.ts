@@ -1,10 +1,11 @@
 import * as THREE from "three";
+
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
-import type { ICollisionTopology } from "./ICollisionTopology";
-import { prepareLazyPosedCollisionSurface } from "./prepareLazyPosedCollisionSurface";
-import { dominantJoints } from "./dominantJoints";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
+import type { ICollisionTopology } from "./ICollisionTopology";
+import { dominantJoints } from "./dominantJoints";
+import { prepareLazyPosedCollisionSurface } from "./prepareLazyPosedCollisionSurface";
 
 /**
  * Read a stock skin's drawn surface under the same admission as its exact bound.

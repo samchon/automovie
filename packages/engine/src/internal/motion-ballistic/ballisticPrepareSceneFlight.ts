@@ -1,13 +1,13 @@
 import type { IAutoMovieProjectile } from "@automovie/interface";
-import { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
-import type { IStagedRoundLookup } from "./IStagedRoundLookup";
-import { prepareStagedRoundLookup } from "./prepareStagedRoundLookup";
-import type { IStagedRoundShape } from "./IStagedRoundShape";
-import { stagedRound } from "./stagedRound";
+import { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
 import type { IStagedRound } from "./IStagedRound";
+import type { IStagedRoundLookup } from "./IStagedRoundLookup";
+import type { IStagedRoundShape } from "./IStagedRoundShape";
 import { SCENE_FLIGHT } from "./SCENE_FLIGHT";
+import { prepareStagedRoundLookup } from "./prepareStagedRoundLookup";
+import { stagedRound } from "./stagedRound";
 
 /**
  * Bind a loose staged sphere and the fixed round props it may contact.

@@ -1,5 +1,5 @@
-import type { IJoints } from "./IJoints";
 import { STAND_ELBOW } from "../../jump/STAND_ELBOW";
+import type { IJoints } from "./IJoints";
 
 /**
  * The relaxed arms' joints at a shoulder abduction: the hands' relaxed shape,

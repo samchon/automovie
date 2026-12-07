@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionSlot } from "@automovie/interface";
+
 import {
   prepareAdmit as prepareAdmitImplementation,
 } from "../internal/keyframes/prepareMotionSlots";

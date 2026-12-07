@@ -1,8 +1,9 @@
 import type {
-  IAutoMovieMotionHumanCrawl,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanCrawl,
 } from "@automovie/interface";
+
 import type { ICrawlSwing } from "./ICrawlSwing";
 
 /*

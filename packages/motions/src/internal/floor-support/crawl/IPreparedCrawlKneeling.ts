@@ -1,13 +1,14 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMovieVector3,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanPosture,
-  AutoMovieHumanSide,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
-import { prepareHumanFootAt } from "./prepareHumanFootAt";
+
 import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
+import { prepareHumanFootAt } from "./prepareHumanFootAt";
+import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
 
 /*
  * The `kneeling` of `crawl.plan`, built from what that plan prepared.

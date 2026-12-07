@@ -1,5 +1,5 @@
-import type { IDefaultSwingTwistFrame } from "../internal/kinematics/swing-twist/IDefaultSwingTwistFrame";
 import { HUMANOID_SWING_TWIST } from "../internal/kinematics/swing-twist/HUMANOID_SWING_TWIST";
+import type { IDefaultSwingTwistFrame } from "../internal/kinematics/swing-twist/IDefaultSwingTwistFrame";
 
 /**
  * The humanoid tables' own frame of every bone whose default constraint gates

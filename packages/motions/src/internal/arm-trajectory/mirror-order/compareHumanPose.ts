@@ -30,9 +30,8 @@ export function compareHumanPose(a: IAutoMoviePose, b: IAutoMoviePose): number {
   const byName = (
     joints: readonly IAutoMovieJointPose[],
   ): IAutoMovieJointPose[] =>
-    [...joints].sort(
-      (x: IAutoMovieJointPose, y: IAutoMovieJointPose): number =>
-        AutoMovieEngineText.compareCodeUnits(x.bone, y.bone),
+    [...joints].sort((x: IAutoMovieJointPose, y: IAutoMovieJointPose): number =>
+      AutoMovieEngineText.compareCodeUnits(x.bone, y.bone),
     );
   return compareLexicographic(
     byName(a.joints),

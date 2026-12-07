@@ -1,12 +1,13 @@
-import { isObjectVisibleInHierarchy } from "./isObjectVisibleInHierarchy";
 import type { IAutoMovieMeshDefect } from "@automovie/interface";
 import * as THREE from "three";
+
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { IAutoMovieRenderInspectionMeasured } from "../../scene/IAutoMovieRenderInspectionMeasured";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isMesh } from "../three-kinds/isMesh";
-import type { IAutoMovieRenderInspectionMeasured } from "../../scene/IAutoMovieRenderInspectionMeasured";
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import { measureInspectionEdges } from "./measureInspectionEdges";
+import { isObjectVisibleInHierarchy } from "./isObjectVisibleInHierarchy";
 import { measureInspectionDefects } from "./measureInspectionDefects";
+import { measureInspectionEdges } from "./measureInspectionEdges";
 
 /** Find and measure the meshes an inspection draws and requests. */
 export function measureInspectionMeshes(

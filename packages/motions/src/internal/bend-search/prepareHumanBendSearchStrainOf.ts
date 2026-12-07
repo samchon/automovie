@@ -7,10 +7,10 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { prepareHumanBendStrain } from "../bend-strain/prepareHumanBendStrain";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
 import { prepareHumanBendChain } from "./prepareHumanBendChain";
-import { prepareHumanBendStrain } from "../bend-strain/prepareHumanBendStrain";
 import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 import { prepareUpper } from "./prepareUpper";
 

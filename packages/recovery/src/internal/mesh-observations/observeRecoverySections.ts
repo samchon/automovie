@@ -17,18 +17,19 @@ import type {
   IAutoMovieRecoverySourceTerminalsObservation,
   IAutoMovieRecoveryTerminalSeed,
 } from "@automovie/interface";
+
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
 import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
-import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
-import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { observeRecoverySection } from "../section-connectivity/observeRecoverySection";
 import {

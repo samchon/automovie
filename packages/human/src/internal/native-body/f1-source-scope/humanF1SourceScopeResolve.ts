@@ -1,9 +1,6 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
+
 import type { AutoMovieHumanF1SourceScope } from "../../../generation/AutoMovieHumanF1SourceScope";
-
-type Scope = AutoMovieHumanF1SourceScope.Scope;
-
-type IResult = AutoMovieHumanF1SourceScope.IResult;
 
 /** Resolve the same cap/kept-wall request for the source producer and its independent reader. */
 export function humanF1SourceScopeResolve(family: IAutoMovieHumanConicLoft.IFamily, scope: Scope): IResult {
@@ -30,3 +27,7 @@ export function humanF1SourceScopeResolve(family: IAutoMovieHumanConicLoft.IFami
     result = { ...family, phase: scope.phase };
   return { family: result, wallDomain: [from, until] };
 }
+
+type Scope = AutoMovieHumanF1SourceScope.Scope;
+
+type IResult = AutoMovieHumanF1SourceScope.IResult;

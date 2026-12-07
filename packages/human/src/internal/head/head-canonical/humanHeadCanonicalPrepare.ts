@@ -1,15 +1,32 @@
-import { AutoMovieEngineViewCurves, AutoMovieEngineViewLoft } from "@automovie/engine";
-import type { IAutoMovieHumanEar, IAutoMovieHumanHeadCanonical, IAutoMovieHumanHeadEarFrame, IAutoMovieHumanHeadEarPlate, IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadNeckLayout, IAutoMovieHumanHeadTape, IAutoMovieHumanNeckConstruction, IAutoMovieHumanNeckSource, IAutoMovieHumanPair, IAutoMovieViewCurves, IAutoMovieViewPart } from "@automovie/interface";
-import { HUMAN_HEAD_MASS_PART_ORDER } from "../head-mass-part/HUMAN_HEAD_MASS_PART_ORDER";
-import { HUMAN_HEAD_MASS_PART_SAMPLES } from "../head-mass-part/HUMAN_HEAD_MASS_PART_SAMPLES";
-import { HUMAN_HEAD_MASS_PART_SPACING } from "../head-mass-part/HUMAN_HEAD_MASS_PART_SPACING";
+import {
+  AutoMovieEngineViewCurves,
+  AutoMovieEngineViewLoft,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanEar,
+  IAutoMovieHumanHeadCanonical,
+  IAutoMovieHumanHeadEarFrame,
+  IAutoMovieHumanHeadEarPlate,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadNeckLayout,
+  IAutoMovieHumanHeadTape,
+  IAutoMovieHumanNeckConstruction,
+  IAutoMovieHumanNeckSource,
+  IAutoMovieHumanPair,
+  IAutoMovieViewCurves,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { humanNeckConstructionDefine } from "../../neck/neck-construction/humanNeckConstructionDefine";
 import { humanHeadCaliperClose } from "../head-caliper/humanHeadCaliperClose";
 import { humanHeadEarFrameOf } from "../head-ear-frame/humanHeadEarFrameOf";
 import { humanHeadEarPlateOf } from "../head-ear-plate/humanHeadEarPlateOf";
+import { HUMAN_HEAD_MASS_PART_ORDER } from "../head-mass-part/HUMAN_HEAD_MASS_PART_ORDER";
+import { HUMAN_HEAD_MASS_PART_SAMPLES } from "../head-mass-part/HUMAN_HEAD_MASS_PART_SAMPLES";
+import { HUMAN_HEAD_MASS_PART_SPACING } from "../head-mass-part/HUMAN_HEAD_MASS_PART_SPACING";
 import { humanHeadMassSourcePrepare } from "../head-mass-source/humanHeadMassSourcePrepare";
 import { humanHeadNeckLayoutCreate } from "../head-neck-layout/humanHeadNeckLayoutCreate";
 import { humanHeadTapeClose } from "../head-tape/humanHeadTapeClose";
-import { humanNeckConstructionDefine } from "../../neck/neck-construction/humanNeckConstructionDefine";
 
 /**
  * Prepare the shared family without forcing an unused upper tape solve.

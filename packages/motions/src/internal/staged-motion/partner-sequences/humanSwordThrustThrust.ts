@@ -15,35 +15,36 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { prepareTurnedHandFrame } from "../../rider-placement/riding/prepareTurnedHandFrame";
 import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
+import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";
 import { prepareStrikingHeldPoint } from "../../striking-held/prepareStrikingHeldPoint";
 import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
 import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
-import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
-import { humanSwordSetup } from "./humanSwordSetup";
-import { humanSwordAim } from "./humanSwordAim";
 import { HUMAN_SWORD_CONE } from "./HUMAN_SWORD_CONE";
 import { HUMAN_SWORD_FIX } from "./HUMAN_SWORD_FIX";
 import { HUMAN_SWORD_REACH } from "./HUMAN_SWORD_REACH";
-import { humanSwordHeld } from "./humanSwordHeld";
-import { humanSwordTimingTimed } from "./humanSwordTimingTimed";
 import { HUMAN_SWORD_SPEED } from "./HUMAN_SWORD_SPEED";
-import { isTakenSwordAttack } from "./isTakenSwordAttack";
-import { humanSwordStopped } from "./humanSwordStopped";
-import { humanSwordWeak } from "./humanSwordWeak";
+import { HUMAN_SWORD_THRUST_CHAMBER } from "./HUMAN_SWORD_THRUST_CHAMBER";
+import { HUMAN_SWORD_THRUST_NEAR } from "./HUMAN_SWORD_THRUST_NEAR";
 import { HumanSwordFollow } from "./HumanSwordFollow";
 import type { IHumanSwordFollowFollower } from "./IHumanSwordFollowFollower";
-import { humanSwordTimingSetting } from "./humanSwordTimingSetting";
-import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
-import { prepareTurnedHandFrame } from "../../rider-placement/riding/prepareTurnedHandFrame";
-import { HUMAN_SWORD_THRUST_NEAR } from "./HUMAN_SWORD_THRUST_NEAR";
-import { HUMAN_SWORD_THRUST_CHAMBER } from "./HUMAN_SWORD_THRUST_CHAMBER";
+import { humanSwordAim } from "./humanSwordAim";
+import { humanSwordHeld } from "./humanSwordHeld";
+import { humanSwordSetup } from "./humanSwordSetup";
+import { humanSwordStopped } from "./humanSwordStopped";
 import { humanSwordThrustRoll } from "./humanSwordThrustRoll";
+import { humanSwordTimingSetting } from "./humanSwordTimingSetting";
+import { humanSwordTimingTimed } from "./humanSwordTimingTimed";
+import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
+import { humanSwordWeak } from "./humanSwordWeak";
+import { isTakenSwordAttack } from "./isTakenSwordAttack";
 
 /**
  * Thrust: the point driven straight onto the target at the decisive instant

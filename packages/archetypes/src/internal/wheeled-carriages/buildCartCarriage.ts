@@ -3,8 +3,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
-import { buildCartGear } from "./buildCartGear";
 import { UP } from "../world-axes/UP";
+import { buildCartGear } from "./buildCartGear";
 
 /**
  * Builds a brougham: a closed body behind a driver's box, on the running gear

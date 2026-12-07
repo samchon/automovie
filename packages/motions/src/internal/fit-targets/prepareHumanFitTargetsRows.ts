@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanJacobianTwist } from "../arm-trajectory/kinematics/prepareHumanJacobianTwist";
 import type { IHumanFitTargetsFrame } from "./IHumanFitTargetsFrame";
 import type { IHumanFitTargetsRead } from "./IHumanFitTargetsRead";
 import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
@@ -20,7 +21,6 @@ import { prepareHumanFitTargetsError } from "./prepareHumanFitTargetsError";
 import { prepareHumanFitTargetsFrame } from "./prepareHumanFitTargetsFrame";
 import { prepareHumanFitTargetsTilt } from "./prepareHumanFitTargetsTilt";
 import { prepareHumanFitTargetsTurn } from "./prepareHumanFitTargetsTurn";
-import { prepareHumanJacobianTwist } from "../arm-trajectory/kinematics/prepareHumanJacobianTwist";
 
 /**
  * The point, point-bound, rotation and normal rows.

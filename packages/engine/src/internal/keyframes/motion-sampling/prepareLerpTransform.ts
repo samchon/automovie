@@ -3,6 +3,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareSlerp } from "../../rotation/quaternion/prepareSlerp";
 import { prepareLerp } from "../../vectors/vector3/prepareLerp";
 import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";

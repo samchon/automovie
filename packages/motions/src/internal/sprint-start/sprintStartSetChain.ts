@@ -1,8 +1,7 @@
-import type { ISprintSetChainPoint } from "./ISprintSetChainPoint";
-
-import type { ISprintSetChainProps } from "./ISprintSetChainProps";
 import type { ISprintSetChain } from "./ISprintSetChain";
 import type { ISprintSetChainMiss } from "./ISprintSetChainMiss";
+import type { ISprintSetChainPoint } from "./ISprintSetChainPoint";
+import type { ISprintSetChainProps } from "./ISprintSetChainProps";
 
 /**
  * Solve the sagittal support chain of the front leg and the trunk.

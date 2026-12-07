@@ -35,12 +35,7 @@ export function bearLeaves(props: IBearLeavesProps): IAutoMoviePlantingLeaf[] {
       );
     const along: number = ((index + 0.5) / count) * props.length;
     const roll: IAutoMovieQuaternion = plantingYaw(
-      seededValue(
-        props.domain.seed,
-        props.key,
-        SALT_LEAF_ROLL,
-        index,
-      ),
+      seededValue(props.domain.seed, props.key, SALT_LEAF_ROLL, index),
       foliage.rollJitter,
     );
     const factor: number = jitter(

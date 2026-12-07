@@ -1,45 +1,61 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3, AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanRise, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieMotionHumanSeated, IAutoMovieMotionHumanPosture, AutoMovieHumanSide, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanBalance } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanRise,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BALANCE_TOLERANCE } from "../../../balance-authoring/HUMAN_BALANCE_TOLERANCE";
-import { motionManner } from "../../../phase-clock/motionManner";
-import { prepareHumanPostureCorrection } from "../../../walking-terrain/posture-correction/prepareHumanPostureCorrection";
-import { prepareStandFeet } from "../../../foot-support/prepareStandFeet";
-import { prepareStandRoot } from "../../../locomotion/prepareStandRoot";
-import { prepareStandingLegs } from "../../../foot-support/prepareStandingLegs";
-import { humanMountOffPlan } from "../../../rider-placement/mount-transfers/humanMountOffPlan";
-import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../../../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFramePoint } from "../../../reference-frames/prepareHumanFramePoint";
-import { prepareBearingTrunkBalance } from "../../bracing/prepareBearingTrunkBalance";
 import { prepareGroundedBalance } from "../../../balance-reading/prepareGroundedBalance";
-import { prepareRiseFeet } from "../prepareRiseFeet";
-import { prepareSeatedRoot } from "../../../seated-placement/prepareSeatedRoot";
-import { balance as riseBalance } from "./balance";
-import { riseBody } from "../riseBody";
-import { riseSeatOff } from "../riseSeatOff";
-
-import { prepareSocket as seatedPrepareSocket } from "../../../seated-placement/seated/prepareSocket";
-import { floor as humanSupportFrameFloor } from "../../../carrier-support/human-support-frame/floor";
-import { popliteal as seatedPopliteal } from "../../../seated-placement/seated/popliteal";
-import { preparePerched as seatedPreparePerched } from "../../../seated-placement/seated/preparePerched";
-import { fixed as humanPhysicsFixed } from "../../../law/human-physics/fixed";
-import { descent as seatedTrajectoryDescent } from "../../../seated-placement/seated-trajectory/descent";
-import type { PlanEntryHeading } from "./PlanEntryHeading";
-import type { IPlanSat } from "./IPlanSat";
-import { EDGE as RISE_EDGE } from "./EDGE";
-import { NUDGE as RISE_NUDGE } from "./NUDGE";
-import { SHANK as RISE_SHANK } from "./SHANK";
-import { flexion as seatedTrajectoryFlexion } from "../../../seated-placement/seated-trajectory/flexion";
-import { DRAW as RISE_DRAW } from "./DRAW";
-import { LIFT as RISE_LIFT } from "./LIFT";
-import type { IBody as IRiseBodyBody } from "../rise-body/IBody";
-import { STOOD as RISE_STOOD } from "./STOOD";
-import { LAG as RISE_LAG } from "./LAG";
+import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
 import { contact as humanSupportFrameContact } from "../../../carrier-support/human-support-frame/contact";
+import { floor as humanSupportFrameFloor } from "../../../carrier-support/human-support-frame/floor";
+import { prepareStandFeet } from "../../../foot-support/prepareStandFeet";
+import { prepareStandingLegs } from "../../../foot-support/prepareStandingLegs";
+import { declared as humanPhysicsDeclared } from "../../../law/human-physics/declared";
+import { fixed as humanPhysicsFixed } from "../../../law/human-physics/fixed";
 import { prepare as humanPhysicsPrepare } from "../../../law/human-physics/prepare";
 import { prepareDuring as humanPhysicsPrepareDuring } from "../../../law/human-physics/prepareDuring";
-import { declared as humanPhysicsDeclared } from "../../../law/human-physics/declared";
+import { prepareStandRoot } from "../../../locomotion/prepareStandRoot";
+import { motionManner } from "../../../phase-clock/motionManner";
+import { prepareHumanFramePoint } from "../../../reference-frames/prepareHumanFramePoint";
+import { prepareHipJoints } from "../../../rider-placement/equestrian/prepareHipJoints";
+import { humanMountOffPlan } from "../../../rider-placement/mount-transfers/humanMountOffPlan";
+import { prepareSeatedRoot } from "../../../seated-placement/prepareSeatedRoot";
+import { descent as seatedTrajectoryDescent } from "../../../seated-placement/seated-trajectory/descent";
+import { flexion as seatedTrajectoryFlexion } from "../../../seated-placement/seated-trajectory/flexion";
+import { popliteal as seatedPopliteal } from "../../../seated-placement/seated/popliteal";
+import { preparePerched as seatedPreparePerched } from "../../../seated-placement/seated/preparePerched";
+import { prepareSocket as seatedPrepareSocket } from "../../../seated-placement/seated/prepareSocket";
+import { prepareHumanPostureCorrection } from "../../../walking-terrain/posture-correction/prepareHumanPostureCorrection";
+import { prepareBearingTrunkBalance } from "../../bracing/prepareBearingTrunkBalance";
+import { prepareRiseFeet } from "../prepareRiseFeet";
+import type { IBody as IRiseBodyBody } from "../rise-body/IBody";
+import { riseBody } from "../riseBody";
+import { riseSeatOff } from "../riseSeatOff";
+import { DRAW as RISE_DRAW } from "./DRAW";
+import { EDGE as RISE_EDGE } from "./EDGE";
+import type { IPlanSat } from "./IPlanSat";
+import { LAG as RISE_LAG } from "./LAG";
+import { LIFT as RISE_LIFT } from "./LIFT";
+import { NUDGE as RISE_NUDGE } from "./NUDGE";
+import type { PlanEntryHeading } from "./PlanEntryHeading";
+import { SHANK as RISE_SHANK } from "./SHANK";
+import { STOOD as RISE_STOOD } from "./STOOD";
+import { balance as riseBalance } from "./balance";
 
 /*
  * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,
@@ -445,7 +461,6 @@ export function plan(
     ...humanPhysicsDeclared(context.params, window),
     contacts,
     base: { kind: "standing" },
-    posture: (t: number): IAutoMovieMotionHumanPosture =>
-      corrected(rose(t), t),
+    posture: (t: number): IAutoMovieMotionHumanPosture => corrected(rose(t), t),
   };
 }

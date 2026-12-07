@@ -15,12 +15,12 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { isMesh } from "../three-kinds/isMesh";
-import { applySceneObjectTransform } from "./applySceneObjectTransform";
-import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
-import { morphTargetDriversOf } from "./morphTargetDriversOf";
 import type { IPreparedPoseMorph } from "./IPreparedPoseMorph";
 import { POSE_IDENTITY_ROOT } from "./POSE_IDENTITY_ROOT";
 import { POSE_UNIT_SCALE } from "./POSE_UNIT_SCALE";
+import { applySceneObjectTransform } from "./applySceneObjectTransform";
+import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
+import { morphTargetDriversOf } from "./morphTargetDriversOf";
 
 /**
  * Apply a IAutoMoviePose to a built model by running the engine's

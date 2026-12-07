@@ -4,12 +4,13 @@ import {
   type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import { ZERO } from "../../reference-frames/ZERO";
 import type { IFractureSupport } from "./IFractureSupport";
 import { checkFractureFloor } from "./checkFractureFloor";
 import { prepareFractureLeg } from "./prepareFractureLeg";
 import { prepareFractureSupport } from "./prepareFractureSupport";
-import { ZERO } from "../../reference-frames/ZERO";
 
 /**
  * Drop the staged pieces vertically from the fracture cue.

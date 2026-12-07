@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
 
 /**
  * The prop a hand holds at the entry.

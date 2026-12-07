@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-
 import { createDesktopKeyboardArchetype } from "../internal/handheld-electronics/createDesktopKeyboardArchetype";
 
 /** A desktop keyboard with measured layouts and interaction surfaces. */

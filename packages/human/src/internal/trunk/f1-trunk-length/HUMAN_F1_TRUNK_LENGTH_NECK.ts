@@ -1,7 +1,6 @@
 import type { AutoMovieHumanF1TrunkLength } from "../../../generation/AutoMovieHumanF1TrunkLength";
 import { HUMAN_F1_TRUNK_LENGTH_BITRAGION } from "./HUMAN_F1_TRUNK_LENGTH_BITRAGION";
 
-
 type INeck = AutoMovieHumanF1TrunkLength.INeck;
 
 /**

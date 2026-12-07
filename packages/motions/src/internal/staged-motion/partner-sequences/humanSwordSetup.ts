@@ -6,10 +6,11 @@ import type {
   IAutoMovieMotionHumanSword,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
-import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
 import { measureStrikingFistRadius } from "../../striking-contact/measureStrikingFistRadius";
+import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 
 /**

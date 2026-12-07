@@ -2,10 +2,11 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { IPhysicalShapeFrame } from "./IPhysicalShapeFrame";
-import { add as addVector3 } from "../../vectors/vector3/add";
+
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import type { IPhysicalShapeFrame } from "./IPhysicalShapeFrame";
 
 /**
  * Prepare a shape's world frame from its parent pose.

@@ -1,14 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-
-import { buildCatBody } from "./buildCatBody";
-import { CAT_BODY_REFERENCE } from "./CAT_BODY_REFERENCE";
-
-import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
-import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
-
 import { AutoMovieArchetypeCat } from "../../animals/AutoMovieArchetypeCat";
+import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
+import { CAT_BODY_REFERENCE } from "./CAT_BODY_REFERENCE";
+import { buildCatBody } from "./buildCatBody";
 
 /** Build one bare adult domestic-cat prototype for ordinary walking shots. */
 export function createCatArchetype(

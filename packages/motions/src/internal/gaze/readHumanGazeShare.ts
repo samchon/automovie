@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanGaze,
+  IAutoMovieMotionHumanLook,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

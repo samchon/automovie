@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBody, IAutoMoviePose, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 /**
  * What a hand's meeting with its thigh is read from.

@@ -6,12 +6,13 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { bindHumanGripFrame } from "../object-grips/bindHumanGripFrame";
+
 import { findHumanPerson } from "../action-placement";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
+import { bindHumanGripFrame } from "../object-grips/bindHumanGripFrame";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
 import { preparePlacedHumanPerformanceBones } from "./preparePlacedHumanPerformanceBones";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A hand's grip-socket point with the hand bone's world rotation.
@@ -34,7 +35,5 @@ export function prepareHumanPerformanceHand(
   const attachment: ReturnType<typeof bindHumanGripFrame> =
     bindHumanGripFrame(body, { side });
   return (t, carrierBones): IAutoMovieRigidTransform =>
-    attachment.frame(
-      carrierBones?.(t, subject, attachment.index) ?? bones(t),
-    );
+    attachment.frame(carrierBones?.(t, subject, attachment.index) ?? bones(t));
 }

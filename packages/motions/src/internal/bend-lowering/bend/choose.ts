@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieMotionHumanBend } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBend,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IChooseBody as IBendChooseBody } from "./IChooseBody";
 

@@ -30,28 +30,29 @@ import type {
   IAutoMovieSwivelNear,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
-import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
-import { listResolvedBones } from "../prop-interception/listResolvedBones";
-import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
+
 import { readHumanArmObstacleBones } from "../arm-clearance/obstacles/readHumanArmObstacleBones";
+import type { IHumanBendStrainHand } from "../bend-strain/IHumanBendStrainHand";
+import { humanBendStrainHandOf } from "../bend-strain/humanBendStrainHandOf";
+import { prepareHumanBendStrain } from "../bend-strain/prepareHumanBendStrain";
+import { prepareHumanBendStrainLeast } from "../bend-strain/prepareHumanBendStrainLeast";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
+import { prepareCentre as autoMovieMotionHumanAuditTangleModelPrepareCentre } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareCentre";
+import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
+import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
+import { listResolvedBones } from "../prop-interception/listResolvedBones";
+import type { IAutoMovieMotionHumanBendSweepResult } from "./IAutoMovieMotionHumanBendSweepResult";
+import type { IFore } from "./IFore";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
-import type { IHumanBendStrainHand } from "../bend-strain/IHumanBendStrainHand";
-import { humanBendStrainHandOf } from "../bend-strain/humanBendStrainHandOf";
-import { prepareHumanBendBound } from "./prepareHumanBendBound";
-import { prepareHumanBendStrain } from "../bend-strain/prepareHumanBendStrain";
-import { prepareHumanBendStrainLeast } from "../bend-strain/prepareHumanBendStrainLeast";
-import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
-import { prepareCentre as autoMovieMotionHumanAuditTangleModelPrepareCentre } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareCentre";
-import { excess } from "./excess";
 import type { IMid } from "./IMid";
-import type { IWall } from "./IWall";
-import type { IFore } from "./IFore";
 import type { IPlacement } from "./IPlacement";
 import type { ITwist } from "./ITwist";
-import type { IAutoMovieMotionHumanBendSweepResult } from "./IAutoMovieMotionHumanBendSweepResult";
+import type { IWall } from "./IWall";
+import { excess } from "./excess";
+import { prepareHumanBendBound } from "./prepareHumanBendBound";
 
 /**
  * Rank candidate elbows on a prepared arm's swivel circle.

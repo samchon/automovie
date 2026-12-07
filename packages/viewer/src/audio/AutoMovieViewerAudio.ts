@@ -1,7 +1,6 @@
-import type { IAutoMovieViewerAudioCue } from "./IAutoMovieViewerAudioCue";
 import { planAudioPlayback } from "../internal/playback/planAudioPlayback";
 import { playAudioCues } from "../internal/playback/playAudioCues";
-
+import type { IAutoMovieViewerAudioCue } from "./IAutoMovieViewerAudioCue";
 
 /** Owns the Viewer audio planning and Web Audio playback operations. */
 export namespace AutoMovieViewerAudio {

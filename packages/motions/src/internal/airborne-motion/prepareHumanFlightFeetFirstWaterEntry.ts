@@ -1,5 +1,16 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
@@ -9,13 +20,13 @@ import { FEET_FIRST_WATER_BODY } from "./FEET_FIRST_WATER_BODY";
 import { FEET_FIRST_WATER_FEET } from "./FEET_FIRST_WATER_FEET";
 import { FEET_FIRST_WATER_PLANTS } from "./FEET_FIRST_WATER_PLANTS";
 import type { FeetFirstFootSocket } from "./FeetFirstFootSocket";
-import { feetFirstWaterRefusal } from "./feetFirstWaterRefusal";
 import type { IFeetFirstWaterEntry } from "./IFeetFirstWaterEntry";
 import type { IFeetFirstWaterPatch } from "./IFeetFirstWaterPatch";
 import type { IFeetFirstWaterPath } from "./IFeetFirstWaterPath";
 import type { IMeasuredFeetFirstFlight } from "./IMeasuredFeetFirstFlight";
-import { prepareFeetFirstWaterMarkers } from "./prepareFeetFirstWaterMarkers";
 import type { PrepareFeetFirstWaterPath } from "./PrepareFeetFirstWaterPath";
+import { feetFirstWaterRefusal } from "./feetFirstWaterRefusal";
+import { prepareFeetFirstWaterMarkers } from "./prepareFeetFirstWaterMarkers";
 import { prepareHumanFlightIncoming } from "./prepareHumanFlightIncoming";
 
 /** Measure the first foot marker of a held direct shape on a bounded water patch. */
@@ -45,7 +56,9 @@ export function prepareHumanFlightFeetFirstWaterEntry(
       Object.values(props.shape.digits ?? {}).some((goal) => goal !== undefined))
     throw feetFirstWaterRefusal("parameter", "shape", "goal", "the entry shape needs direct joint angles");
 
-  const markers: ReturnType<typeof prepareFeetFirstWaterMarkers> = prepareFeetFirstWaterMarkers(body);
+  const markers: ReturnType<typeof prepareFeetFirstWaterMarkers> = prepareFeetFirstWaterMarkers(
+    body,
+  );
   const bonesAt: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
     markers.bones,
@@ -80,8 +93,8 @@ export function prepareHumanFlightFeetFirstWaterEntry(
   delete direct.rotation;
   direct.root = { x: 0, y: 0, z: 0 };
   const atShape: IAutoMovieResolvedBones = bonesAt(assemble(direct).pose);
-  const feet: readonly IAutoMovieVector3[] = FEET_FIRST_WATER_FEET.map((socket) =>
-    markers.socket(atShape, socket),
+  const feet: readonly IAutoMovieVector3[] = FEET_FIRST_WATER_FEET.map(
+    (socket) => markers.socket(atShape, socket),
   );
   let lowest: number = 0;
   for (let i: number = 1; i < feet.length; ++i)

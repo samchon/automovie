@@ -1,7 +1,8 @@
 import type { IAutoMoviePhysicalShapePairContact } from "@automovie/interface";
+
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
-import { physicalShapePenetration } from "../physical-shape/penetration/physicalShapePenetration";
 import type { IPhysicalShapePenetration } from "../physical-shape/penetration/IPhysicalShapePenetration";
+import { physicalShapePenetration } from "../physical-shape/penetration/physicalShapePenetration";
 
 /**
  * Two polytopes are tested by GJK and, when they overlap, measured by EPA

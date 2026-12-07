@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+
 import "../scene-assembly/declareThreeTypeFlags";
 
 /** Whether a render target is a cube target: its texture is a cube texture. */

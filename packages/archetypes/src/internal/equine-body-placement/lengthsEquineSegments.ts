@@ -1,8 +1,7 @@
-import type { IQuadrupedProportionsLengths } from "../quadruped-anatomy/IQuadrupedProportionsLengths";
-
-import type { IEquineSegmentsBreed } from "./IEquineSegmentsBreed";
-import { EQUINE_SEGMENTS_BREEDS } from "./EQUINE_SEGMENTS_BREEDS";
 import { HORSE_LENGTHS } from "../quadruped-anatomy/HORSE_LENGTHS";
+import type { IQuadrupedProportionsLengths } from "../quadruped-anatomy/IQuadrupedProportionsLengths";
+import { EQUINE_SEGMENTS_BREEDS } from "./EQUINE_SEGMENTS_BREEDS";
+import type { IEquineSegmentsBreed } from "./IEquineSegmentsBreed";
 
 /**
  * The bone lengths of an equid of a breed, as fractions of the height at the

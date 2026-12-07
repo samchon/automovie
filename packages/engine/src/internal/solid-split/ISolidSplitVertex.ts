@@ -1,4 +1,7 @@
-import type { IAutoMoviePlanarPoint, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePlanarPoint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { SolidSplitScalar } from "./SolidSplitScalar";
 

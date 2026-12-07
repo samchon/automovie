@@ -3,14 +3,15 @@ import {
   IAutoMovieVector3,
   type IAutoMovieMatrix4,
 } from "@automovie/interface";
+
 import {
-  identity as identityMatrix4,
   compose as composeMatrix4,
+  decompose as decomposeMatrix4,
+  identity as identityMatrix4,
   multiply as multiplyMatrix4,
   position as positionMatrix4,
-  transformPoint as transformPointMatrix4,
   transformDirection as transformDirectionMatrix4,
-  decompose as decomposeMatrix4,
+  transformPoint as transformPointMatrix4,
 } from "../internal/matrix/matrix4";
 
 /**

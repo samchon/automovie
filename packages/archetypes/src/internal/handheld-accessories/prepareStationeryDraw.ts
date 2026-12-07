@@ -1,17 +1,16 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import type { IStationeryDrawModel } from "./IStationeryDrawModel";
-import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
-import type { StationeryDrawAffordance } from "./StationeryDrawAffordance";
-import type { StationeryDrawKind } from "./StationeryDrawKind";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import type { IStationeryDrawPrepareResult } from "./IStationeryDrawPrepareResult";
-import type { StationeryDrawDimension } from "./StationeryDrawDimension";
-import { STATIONERY_DRAW_UNITS } from "./STATIONERY_DRAW_UNITS";
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
-import type { StationeryDrawModel } from "./StationeryDrawModel";
 import { STATIONERY_DRAW_MODELS } from "./STATIONERY_DRAW_MODELS";
+import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
+import { STATIONERY_DRAW_UNITS } from "./STATIONERY_DRAW_UNITS";
+import type { StationeryDrawAffordance } from "./StationeryDrawAffordance";
+import type { StationeryDrawDimension } from "./StationeryDrawDimension";
+import type { StationeryDrawKind } from "./StationeryDrawKind";
+import type { StationeryDrawModel } from "./StationeryDrawModel";
 
 /**
  * Read the model's applicable band values and catalogue figures.

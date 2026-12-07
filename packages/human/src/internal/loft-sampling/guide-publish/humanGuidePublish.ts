@@ -1,5 +1,9 @@
 import { AutoMovieEnginePolarSector } from "@automovie/engine";
-import type { IAutoMovieArcLengthJet, IAutoMoviePolarSector } from "@automovie/interface";
+import type {
+  IAutoMovieArcLengthJet,
+  IAutoMoviePolarSector,
+} from "@automovie/interface";
+
 import { humanSeamPublish } from "../../seam/seam/humanSeamPublish";
 
 /**

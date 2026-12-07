@@ -1,10 +1,18 @@
-import type { IAutoMovieMotionHumanBase, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSit, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanCrossAnkleOverKnee, IAutoMovieMotionHumanSeatedHeelBounce } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanCrossAnkleOverKnee,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSeatedHeelBounce,
+  IAutoMovieMotionHumanSit,
+} from "@automovie/interface";
+
+import { seatedTransitionsCrossAnkleOverKnee } from "../internal/seated-transitions/seatedTransitionsCrossAnkleOverKnee";
+import { seatedTransitionsRise } from "../internal/seated-transitions/seatedTransitionsRise";
+import { seatedTransitionsSeatedHeelBounce } from "../internal/seated-transitions/seatedTransitionsSeatedHeelBounce";
+import { seatedTransitionsShift } from "../internal/seated-transitions/seatedTransitionsShift";
 import { seatedTransitionsSit } from "../internal/seated-transitions/seatedTransitionsSit";
 import { seatedTransitionsSitCarried } from "../internal/seated-transitions/seatedTransitionsSitCarried";
-import { seatedTransitionsRise } from "../internal/seated-transitions/seatedTransitionsRise";
-import { seatedTransitionsShift } from "../internal/seated-transitions/seatedTransitionsShift";
-import { seatedTransitionsCrossAnkleOverKnee } from "../internal/seated-transitions/seatedTransitionsCrossAnkleOverKnee";
-import { seatedTransitionsSeatedHeelBounce } from "../internal/seated-transitions/seatedTransitionsSeatedHeelBounce";
 
 /** Sit, rise or move along a seat. */
 export namespace AutoMovieMotionHumanSeatedTransitions {

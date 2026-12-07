@@ -1,11 +1,19 @@
-import { type AutoMovieBernsteinGrid64, type AutoMovieBernsteinPolynomial64, type AutoMovieVector3Tuple, type IAutoMovieBicubicAtlas64, type IAutoMovieBicubicAtlasPlan64, type IAutoMovieBicubicAtlasTessellation64, type IAutoMoviePrepareBicubicAtlasBoundary64 } from "@automovie/interface";
+import {
+  type AutoMovieBernsteinGrid64,
+  type AutoMovieBernsteinPolynomial64,
+  type AutoMovieVector3Tuple,
+  type IAutoMovieBicubicAtlas64,
+  type IAutoMovieBicubicAtlasPlan64,
+  type IAutoMovieBicubicAtlasTessellation64,
+  type IAutoMoviePrepareBicubicAtlasBoundary64,
+} from "@automovie/interface";
+
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivatives64";
-
-import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
 import { clone as clone64 } from "../engineCurveMath64/clone";
+import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
 
 /**
  * Plan bicubic atlas leaves under a shared cell budget.

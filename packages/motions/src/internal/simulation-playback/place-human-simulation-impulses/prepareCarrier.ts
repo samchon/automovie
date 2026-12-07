@@ -1,5 +1,10 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMoviePhysicalProfile, AutoMovieHumanoidBone, IAutoMovieBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePhysicalProfile,
+} from "@automovie/interface";
 
 import { places as placeHumanSimulationImpulsesPlaces } from "./places";
 
@@ -15,7 +20,9 @@ export function prepareCarrier(
   body: IAutoMovieMotionHumanBody,
   profile: IAutoMoviePhysicalProfile,
 ): (bone: AutoMovieHumanoidBone) => AutoMovieHumanoidBone {
-  const segments: readonly (number | undefined)[] = placeHumanSimulationImpulsesPlaces(profile);
+  const segments: readonly (number | undefined)[] = placeHumanSimulationImpulsesPlaces(
+    profile,
+  );
   return (bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone => {
     let index: number = AutoMovieEngineBoneIndex[bone];
     let at: IAutoMovieBone = body.bones[index]!;

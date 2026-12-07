@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-
 import { refuseQuadrupedLocomotion } from "./refuseQuadrupedLocomotion";
 
 /**

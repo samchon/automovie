@@ -1,17 +1,17 @@
 import type { IAutoMovieVehicleDifferential } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { vehicleWheelchairArchetype } from "../internal/vehicle-structures/vehicleWheelchairArchetype";
 import { WHEELCHAIR_RECIPE_KINDS } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_PLATE } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_PLATE";
 import { WHEELCHAIR_RECIPE_RIM } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RIM";
 import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_SEAT_PLANE";
 import { WHEELCHAIR_RECIPE_UNITS } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_UNITS";
-import { rangesWheelchairRecipe } from "../internal/wheeled-carriages/rangesWheelchairRecipe";
-import { vehicleWheelchairArchetype } from "../internal/vehicle-structures/vehicleWheelchairArchetype";
-
 import { createWheelchairArchetype } from "../internal/wheeled-carriages/createWheelchairArchetype";
+import { rangesWheelchairRecipe } from "../internal/wheeled-carriages/rangesWheelchairRecipe";
 
 /** Public operations for Auto Movie Archetype Wheelchair. */
 export namespace AutoMovieArchetypeWheelchair {

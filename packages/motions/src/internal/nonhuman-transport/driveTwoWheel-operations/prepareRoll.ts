@@ -1,5 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionTrajectory, IAutoMovieMotionVehicle } from "@automovie/interface";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieMotionVehicle,
+} from "@automovie/interface";
 
 /**
  * Prepare the lean's roll acceleration, radians per second squared, in closed form.

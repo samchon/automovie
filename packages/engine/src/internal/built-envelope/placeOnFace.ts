@@ -3,6 +3,7 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add } from "../vectors/vector3/add";
 

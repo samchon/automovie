@@ -1,4 +1,8 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ILocatedOn } from "./ILocatedOn";
 

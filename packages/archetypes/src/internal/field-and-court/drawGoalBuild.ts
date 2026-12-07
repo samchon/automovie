@@ -1,13 +1,13 @@
 import "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
-
-import type { IGoalBuildDrawResult } from "./IGoalBuildDrawResult";
-import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
-import { GOAL_BUILD_NETS } from "./GOAL_BUILD_NETS";
 import { GOAL_BANDS } from "../sport-implements/GOAL_BANDS";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
+import { GOAL_BUILD_NETS } from "./GOAL_BUILD_NETS";
+import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
+import type { IGoalBuildDrawResult } from "./IGoalBuildDrawResult";
 
 /**
  * Draw the supplied profile with its original goal seed and prepare a

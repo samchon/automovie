@@ -6,11 +6,11 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { SOFT_MAX_ANCHORS } from "../soft-body-limits/SOFT_MAX_ANCHORS";
+import { SOFT_MAX_STATES } from "../soft-body-limits/SOFT_MAX_STATES";
 import { validateSoftIdentity } from "../soft-body-validation/validateSoftIdentity";
 import { validateSoftInteger } from "../soft-body-validation/validateSoftInteger";
 import { validateSoftVector } from "../soft-body-validation/validateSoftVector";
-import { SOFT_MAX_ANCHORS } from "../soft-body-limits/SOFT_MAX_ANCHORS";
-import { SOFT_MAX_STATES } from "../soft-body-limits/SOFT_MAX_STATES";
 import { validateSoftBounded } from "./validateSoftBounded";
 
 /**

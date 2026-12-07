@@ -1,15 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareStrikingRollShoulder } from "./prepareStrikingRollShoulder";
-import { prepareStrikingReachMiss } from "./prepareStrikingReachMiss";
-import { STRIKING_ROLL_LIMITS } from "./STRIKING_ROLL_LIMITS";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { STRIKING_ROLL_LIMITS } from "./STRIKING_ROLL_LIMITS";
+import { prepareStrikingReachMiss } from "./prepareStrikingReachMiss";
+import { prepareStrikingRollShoulder } from "./prepareStrikingRollShoulder";
 
 /**
  * Admit a decisive tool frame only within straight-arm reach and the fitted 10

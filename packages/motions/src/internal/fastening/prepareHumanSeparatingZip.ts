@@ -6,12 +6,12 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanHandFasten } from "../prepared-tracks/prepareHumanHandFasten";
-import { fixedFastenProp } from "./prepare-human-fasten-geometry/fixedFastenProp";
 import { fastenAffordance } from "./prepare-human-fasten-geometry/fastenAffordance";
+import { fixedFastenProp } from "./prepare-human-fasten-geometry/fixedFastenProp";
 import type { IZipSlider } from "./prepare-human-separating-zip/IZipSlider";
 import type { IZipWork } from "./prepare-human-separating-zip/IZipWork";
 import { admitGuide } from "./prepare-human-separating-zip/admitGuide";

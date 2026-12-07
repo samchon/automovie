@@ -1,4 +1,8 @@
-import type { IAutoMovieMaterial, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieMaterial,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 /**
  * Model facts needed to resolve a practical track's target and materials.

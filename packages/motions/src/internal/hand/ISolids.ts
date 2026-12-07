@@ -1,4 +1,8 @@
-import type { AutoMovieGripKind, IAutoMovieCurlChainUntilContact, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  AutoMovieGripKind,
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
 /**
  * The solids a site's closure reads, placed at an action second: a prop's

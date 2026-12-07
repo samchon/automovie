@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltEnvelopeCorner,
   IAutoMovieBuiltEnvironment,
 } from "@automovie/interface";
+
 import { envelopeFaceCorners } from "./envelopeFaceCorners";
 import { environmentEnvelopeFaces } from "./environmentEnvelopeFaces";
 

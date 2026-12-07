@@ -1,8 +1,15 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandJoints, IAutoMovieHumanHandMeasures } from "@automovie/interface";
-import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandJoints,
+  IAutoMovieHumanHandMeasures,
+} from "@automovie/interface";
 
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
+import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 
 /**
  * The knuckles and the thumb's base by the hand's anatomy
@@ -25,9 +32,7 @@ export function humanHandJointsKnuckles(
   hand: IAutoMovieHumanHandMeasures,
   roots: AutoMovieVector3Tuple[],
 ): IAutoMovieHumanHandJoints {
-  const along: AutoMovieVector3Tuple = [
-    ...HUMAN_ARM_PRIOR_PRIOR.hand.along,
-  ];
+  const along: AutoMovieVector3Tuple = [...HUMAN_ARM_PRIOR_PRIOR.hand.along];
   const centre: AutoMovieVector3Tuple = crease;
   const reach: number =
     hand.palm - HUMAN_ARM_BONES_STYLION_WRIST - WEB_HEIGHT * (hand.length - hand.palm);

@@ -1,6 +1,10 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieQuaternion } from "@automovie/interface";
-import { prepareSolveHumanHandDirection } from "../../hand-kinematics/prepareSolveHumanHandDirection";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
+import { prepareSolveHumanHandDirection } from "../../hand-kinematics/prepareSolveHumanHandDirection";
 import { prepareRotation } from "./prepareRotation";
 
 /**

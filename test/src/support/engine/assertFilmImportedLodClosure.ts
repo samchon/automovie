@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IFilmImportedLodInputs } from "./IFilmImportedLodInputs";
 import { namedFacts } from "../archetypes/namedFacts";
+import type { IFilmImportedLodInputs } from "./IFilmImportedLodInputs";
 
 /** Assert declared LOD identity and ledger joins through the owning test's mutation callbacks; no asset bytes are loaded or hashed. */
 export function assertFilmImportedLodClosure(

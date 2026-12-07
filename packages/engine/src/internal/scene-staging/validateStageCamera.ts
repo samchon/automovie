@@ -1,13 +1,13 @@
-import { LOOK_DISTANCE_EPSILON } from "./LOOK_DISTANCE_EPSILON";
 import type {
   IAutoMovieStageCamera,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 import { AutoMovieEngineStaging } from "../../film/AutoMovieEngineStaging";
-import { subtract, length } from "../vectors/vector3";
+import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
+import { length, subtract } from "../vectors/vector3";
+import { LOOK_DISTANCE_EPSILON } from "./LOOK_DISTANCE_EPSILON";
 
 /**
  * Validate one staged camera's lens, depth range, depth precision, aim and
@@ -78,10 +78,7 @@ export function validateStageCamera(
       : camera.lookAt.point;
   let direction: IAutoMovieVector3 | undefined;
   if (target !== undefined) {
-    const offset: IAutoMovieVector3 = subtract(
-      target,
-      camera.position,
-    );
+    const offset: IAutoMovieVector3 = subtract(target, camera.position);
     if (length(offset) < LOOK_DISTANCE_EPSILON)
       out.push(
         "range",

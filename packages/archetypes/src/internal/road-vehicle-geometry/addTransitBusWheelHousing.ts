@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { TRANSIT_BUS_ARCH_HALF } from "./TRANSIT_BUS_ARCH_HALF";
 import { TRANSIT_BUS_ARCH_TOP } from "./TRANSIT_BUS_ARCH_TOP";
 import { TRANSIT_BUS_DARK } from "./TRANSIT_BUS_DARK";
@@ -29,7 +30,11 @@ export function addTransitBusWheelHousing(
   );
   builder.box(
     id + "-inner",
-    AutoMovieEngineVector3.create(sheet, height - sheet, 2 * TRANSIT_BUS_ARCH_HALF),
+    AutoMovieEngineVector3.create(
+      sheet,
+      height - sheet,
+      2 * TRANSIT_BUS_ARCH_HALF,
+    ),
     AutoMovieEngineVector3.create(side * (inset + sheet / 2), y - sheet / 2, z),
     TRANSIT_BUS_DARK,
   );

@@ -1,13 +1,21 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanEyeSeat, IAutoMovieHumanEyelid, IAutoMovieHumanLoftAperture } from "@automovie/interface";
-import { HUMAN_EYELID_SAMPLES } from "./HUMAN_EYELID_SAMPLES";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanEyeSeat,
+  IAutoMovieHumanEyelid,
+  IAutoMovieHumanLoftAperture,
+} from "@automovie/interface";
+
+import { humanLoftApertureEvaluate } from "../../loft-sampling/loft-aperture/humanLoftApertureEvaluate";
 import { humanEyeGlobeAnterior } from "../eye-globe/humanEyeGlobeAnterior";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
+import { HUMAN_EYELID_SAMPLES } from "./HUMAN_EYELID_SAMPLES";
 import { humanEyelidPrepareSmoothstep } from "./humanEyelidPrepareSmoothstep";
 import { humanEyelidRule } from "./humanEyelidRule";
 import { humanEyelidSeat } from "./humanEyelidSeat";
-import { humanLoftApertureEvaluate } from "../../loft-sampling/loft-aperture/humanLoftApertureEvaluate";
-
 
 /**
  * Evaluate the lid of an eye aperture.
@@ -33,8 +41,14 @@ export function humanEyelidCreate(
   // Projected coordinates relative to the globe centre.
   const plane: [number, number][] = raw.map(
     (p: AutoMovieVector3Tuple): [number, number] => [
-      AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, globe.centre), globe.lateral),
-      AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, globe.centre), globe.up),
+      AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(p, globe.centre),
+        globe.lateral,
+      ),
+      AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(p, globe.centre),
+        globe.up,
+      ),
     ],
   );
 
@@ -66,12 +80,10 @@ export function humanEyelidCreate(
   const lateral: number = medial === lo ? hi : lo;
 
   // Arc lengths, and which of the two arcs between the canthi is upper.
-  const step: number[] = plane.map(
-    (a: [number, number], i: number): number => {
-      const b: [number, number] = plane[(i + 1) % HUMAN_EYELID_SAMPLES]!;
-      return Math.hypot(b[0] - a[0], b[1] - a[1]);
-    },
-  );
+  const step: number[] = plane.map((a: [number, number], i: number): number => {
+    const b: [number, number] = plane[(i + 1) % HUMAN_EYELID_SAMPLES]!;
+    return Math.hypot(b[0] - a[0], b[1] - a[1]);
+  });
   function along(from: number, to: number): number {
     let s: number = 0;
     for (let i: number = from; i !== to; i = (i + 1) % HUMAN_EYELID_SAMPLES) s += step[i]!;
@@ -97,7 +109,11 @@ export function humanEyelidCreate(
   const smooth = AutoMovieEngineEnvelope.prepareSmooth();
   const radial: number = humanEyeGlobeDimensions.radial;
   const taper = humanEyelidPrepareSmoothstep(0, humanEyelidRule.taper, smooth);
-  const globeBlend = humanEyelidPrepareSmoothstep(0.85 * radial, 0.95 * radial, smooth);
+  const globeBlend = humanEyelidPrepareSmoothstep(
+    0.85 * radial,
+    0.95 * radial,
+    smooth,
+  );
 
   const samples: IAutoMovieHumanEyelid.ISample[] = raw.map(
     (p: AutoMovieVector3Tuple, i: number): IAutoMovieHumanEyelid.ISample => {

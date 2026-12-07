@@ -1,7 +1,12 @@
-import type { IAutoMovieBuiltConnector, IAutoMovieBuiltEnvironment, IAutoMovieConnectorLanding, IAutoMovieDrawingConnectorPlace } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltConnector,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieConnectorLanding,
+  IAutoMovieDrawingConnectorPlace,
+} from "@automovie/interface";
 
-import { buildingOfAny } from "./buildingOfAny";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { buildingOfAny } from "./buildingOfAny";
 
 /*
  * Where a connector is: every region its declared stops stand in, ends and

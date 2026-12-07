@@ -1,6 +1,9 @@
-import { IAutoMovieSkeleton, type IAutoMovieResolvedBone } from "@automovie/interface";
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+import {
+  IAutoMovieSkeleton,
+  type IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
+import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import type { IRestVerticalSpanResult } from "./IRestVerticalSpanResult";
 
 /**

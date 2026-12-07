@@ -1,6 +1,7 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { createTrayArchetype } from "../internal/seeded-parameters/createTrayArchetype";
 import { TRAY_BANDS } from "../internal/tableware-geometry/TRAY_BANDS";
 import { TRAY_CLEARANCE } from "../internal/tableware-geometry/TRAY_CLEARANCE";
 import { TRAY_GRIP } from "../internal/tableware-geometry/TRAY_GRIP";
@@ -9,8 +10,6 @@ import { TRAY_UNITS } from "../internal/tableware-geometry/TRAY_UNITS";
 import { TRAY_WALL } from "../internal/tableware-geometry/TRAY_WALL";
 import { AutoMovieArchetypeCarryBasket } from "./AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
-
-import { createTrayArchetype } from "../internal/seeded-parameters/createTrayArchetype";
 
 /** Constructs the tray archetype from its recipe. */
 export namespace AutoMovieArchetypeTray {

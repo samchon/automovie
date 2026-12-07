@@ -1,4 +1,11 @@
-import type { IAutoMovieBuiltEnvironment, IAutoMovieDrawingDesignIndex, IAutoMovieDrawingFrame, IAutoMovieDrawingGap, IAutoMovieDrawingRegion, IAutoMovieSectionDrawingSpaces } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieDrawingDesignIndex,
+  IAutoMovieDrawingFrame,
+  IAutoMovieDrawingGap,
+  IAutoMovieDrawingRegion,
+  IAutoMovieSectionDrawingSpaces,
+} from "@automovie/interface";
 
 import { sectionDrawingSpaces } from "../drawing-cells/sectionDrawingSpaces";
 
@@ -19,14 +26,12 @@ export function sectionRegions(
   spaces: ReadonlySet<string> | null,
   gaps: IAutoMovieDrawingGap[],
 ): IAutoMovieDrawingRegion[] {
-  const section: IAutoMovieSectionDrawingSpaces.IResult = sectionDrawingSpaces(
-    {
-      environment,
-      frame,
-      design,
-      spaces,
-    },
-  );
+  const section: IAutoMovieSectionDrawingSpaces.IResult = sectionDrawingSpaces({
+    environment,
+    frame,
+    design,
+    spaces,
+  });
   if (section.faceted.length !== 0)
     gaps.push({
       // The same subject and word the quantity report uses, so a sheet and a

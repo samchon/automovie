@@ -4,20 +4,21 @@ import type {
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readPlayedHumanActionEvents } from "../performance-cues/readPlayedHumanActionEvents";
-import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandonedHumanActionEvent";
-import {
-  describeUnplayedHumanActionEvent,
-} from "../performance-cues/describeUnplayedHumanActionEvent";
+import { findHumanAnchor } from "../action-placement";
 import {
   UNPLAYED_HUMAN_ACTION_EVENT_FIX,
 } from "../performance-cues/UNPLAYED_HUMAN_ACTION_EVENT_FIX";
-import { findHumanAnchor } from "../action-placement";
-import { findHumanLayer } from "./findHumanLayer";
-import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
-import { normalizeHumanScheduledInstant } from "./normalizeHumanScheduledInstant";
+import {
+  describeUnplayedHumanActionEvent,
+} from "../performance-cues/describeUnplayedHumanActionEvent";
+import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandonedHumanActionEvent";
+import { readPlayedHumanActionEvents } from "../performance-cues/readPlayedHumanActionEvents";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { findHumanLayer } from "./findHumanLayer";
+import { normalizeHumanScheduledInstant } from "./normalizeHumanScheduledInstant";
+import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 
 /**
  * Resolve a film second or named occurrence. A placed action takes priority
@@ -28,7 +29,9 @@ export function readHumanPerformanceInstant(
   input: AutoMovieMotionHumanScheduledInstant,
   entries?: readonly IAutoMovieScheduleEntry[],
 ): number {
-  const at: IAutoMovieMotionHumanScheduledInstantSource = normalizeHumanScheduledInstant(input);
+  const at: IAutoMovieMotionHumanScheduledInstantSource = normalizeHumanScheduledInstant(
+    input,
+  );
   if (at.type === "film") return at.time;
   const placed = findHumanAnchor(self, at.of);
   // A layer's instants are known once its window is placed; a layer later

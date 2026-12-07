@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { ISupport } from "./ISupport";
 import type { VehicleFittedRide } from "./VehicleFittedRide";
 

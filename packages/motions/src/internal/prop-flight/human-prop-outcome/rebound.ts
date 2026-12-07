@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanProp, IAutoMovieBody, IAutoMovieBodyContact, IAutoMovieMotionHumanPropFlight, IAutoMovieProjectileContinue } from "@automovie/interface";
+import type {
+  IAutoMovieBody,
+  IAutoMovieBodyContact,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieProjectileContinue,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**

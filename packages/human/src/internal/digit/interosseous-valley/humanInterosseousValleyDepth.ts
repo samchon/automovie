@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanInterosseousValley } from "@automovie/interface";
-import { HUMAN_INTEROSSEOUS_VALLEY_DEPTH_SHARE } from "./HUMAN_INTEROSSEOUS_VALLEY_DEPTH_SHARE";
-import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
 
+import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
+import { HUMAN_INTEROSSEOUS_VALLEY_DEPTH_SHARE } from "./HUMAN_INTEROSSEOUS_VALLEY_DEPTH_SHARE";
 
 /**
  * How far the skin sinks into the valley at a place across the hand and a

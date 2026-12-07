@@ -1,10 +1,22 @@
-import { LessEqualDepth, Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshPhongMaterial, MeshStandardMaterial, NoBlending, NormalBlending, Object3D } from "three";
+import {
+  LessEqualDepth,
+  Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  MeshPhongMaterial,
+  MeshStandardMaterial,
+  NoBlending,
+  NormalBlending,
+  Object3D,
+} from "three";
+
+import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
-import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 
 /**
  * Admits the native raycast only for the matching ordinary opaque depth path.

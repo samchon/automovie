@@ -1,8 +1,8 @@
+import { object } from "../properties/object";
 import type { IAccessorSource } from "./IAccessorSource";
 import type { IExternalModelAccessorReader } from "./IExternalModelAccessorReader";
 import { SHAPE_COMPONENTS } from "./SHAPE_COMPONENTS";
 import { accessorReader } from "./accessorReader";
-import { object } from "../properties/object";
 
 /**
  * Copies admitted non-sparse FLOAT values in element order.

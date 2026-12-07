@@ -9,31 +9,32 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
-import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
-import { prepareHumanTrunkPoseHingeRanges } from "../trunk-pose/prepareHumanTrunkPoseHingeRanges";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
-import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
-import { prepareHumanTrunkPoseLean } from "../trunk-pose/prepareHumanTrunkPoseLean";
-import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
+import { readHumanHeadTargetTolerance } from "../head-placement/readHumanHeadTargetTolerance";
+import { rightHumanHeadPlacement } from "../head-placement/rightHumanHeadPlacement";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import { isHumanTrunkHingeEffector } from "./isHumanTrunkHingeEffector";
-import type { IHumanTrunkWithinWristGoal } from "./IHumanTrunkWithinWristGoal";
-import { readHumanHeadTargetTolerance } from "../head-placement/readHumanHeadTargetTolerance";
-import { readHumanTrunkWithinArmReach } from "./readHumanTrunkWithinArmReach";
-import type { IHumanTrunkWithinHinge } from "./IHumanTrunkWithinHinge";
-import { prepareHumanTrunkWithinHinge } from "./prepareHumanTrunkWithinHinge";
+import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
+import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
+import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
+import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
+import { prepareHumanTrunkPoseHingeRanges } from "../trunk-pose/prepareHumanTrunkPoseHingeRanges";
+import { prepareHumanTrunkPoseLean } from "../trunk-pose/prepareHumanTrunkPoseLean";
 import { HUMAN_TRUNK_BACK_HINGE } from "./HUMAN_TRUNK_BACK_HINGE";
-import { prepareHumanTrunkHeldLeanAmount } from "./prepareHumanTrunkHeldLeanAmount";
-import { readHumanTrunkLeanKey } from "./readHumanTrunkLeanKey";
+import type { IHumanTrunkWithinHinge } from "./IHumanTrunkWithinHinge";
 import type { IHumanTrunkWithinHingeKey } from "./IHumanTrunkWithinHingeKey";
+import type { IHumanTrunkWithinWristGoal } from "./IHumanTrunkWithinWristGoal";
 import { clampClosestTrunkHinge } from "./clampClosestTrunkHinge";
-import { rightHumanHeadPlacement } from "../head-placement/rightHumanHeadPlacement";
+import { isHumanTrunkHingeEffector } from "./isHumanTrunkHingeEffector";
+import { prepareHumanTrunkHeldLeanAmount } from "./prepareHumanTrunkHeldLeanAmount";
+import { prepareHumanTrunkWithinHinge } from "./prepareHumanTrunkWithinHinge";
+import { readHumanTrunkLeanKey } from "./readHumanTrunkLeanKey";
+import { readHumanTrunkWithinArmReach } from "./readHumanTrunkWithinArmReach";
 
 /**
  * Leans the trunk by the least forward hinge about the hip joints that keeps
@@ -148,13 +149,16 @@ export function prepareHumanTrunkWithinReach(
   );
   const before: (t: number) => IAutoMovieMotionHumanPosture =
     prepareReadHumanStance(context);
-  const hinges: readonly IHumanTrunkWithinHinge[] = wrists.map((goal: IHumanTrunkWithinWristGoal): IHumanTrunkWithinHinge =>
-    prepareHumanTrunkWithinHinge(context, goal),
+  const hinges: readonly IHumanTrunkWithinHinge[] = wrists.map(
+    (goal: IHumanTrunkWithinWristGoal): IHumanTrunkWithinHinge =>
+      prepareHumanTrunkWithinHinge(context, goal),
   );
   const shared: ReturnType<typeof prepareHumanTrunkPoseHingeRanges> =
     prepareHumanTrunkPoseHingeRanges(
       context.body,
-      hinges.map((hinge: IHumanTrunkWithinHinge): AutoMovieHumanSide | null => hinge.arm),
+      hinges.map(
+        (hinge: IHumanTrunkWithinHinge): AutoMovieHumanSide | null => hinge.arm,
+      ),
       context.subject,
       (i: number): string => `leans[${i}].goal.target`,
       props.leans.some((lean): boolean => lean.goal.effector.type === "back")
@@ -227,10 +231,12 @@ export function prepareHumanTrunkWithinReach(
     },
   );
   const anchors: ReadonlyMap<number, number> = new Map(
-    fitted.map(({ key, low, high }: IHumanTrunkWithinHingeKey): [number, number] => [
-      key.time,
-      clampClosestTrunkHinge([low, high]),
-    ]),
+    fitted.map(
+      ({ key, low, high }: IHumanTrunkWithinHingeKey): [number, number] => [
+        key.time,
+        clampClosestTrunkHinge([low, high]),
+      ],
+    ),
   );
   const changes: readonly IHumanChangeKey[] = fitted.map(
     ({ key, beneath, held, low, high }: IHumanTrunkWithinHingeKey): IHumanChangeKey => {

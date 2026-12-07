@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanRide } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanRide,
+} from "@automovie/interface";
+
 import { prepareHumanRideSeatedRide } from "./humanRideRide-operations/prepareHumanRideSeatedRide";
 
 /**
@@ -9,13 +13,6 @@ export const humanRideRide = {
   interrupts: {
     any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
   },
-  yields: [
-    "head",
-    "leftHand",
-    "rightHand",
-    "leftArm",
-    "rightArm",
-    "trunkTurn",
-  ],
+  yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkTurn"],
   plan: prepareHumanRideSeatedRide,
 } satisfies IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRide.IParams>;

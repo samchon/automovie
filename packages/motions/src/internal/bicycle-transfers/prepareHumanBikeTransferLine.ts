@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { FORWARD } from "../reference-frames/FORWARD";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { BICYCLE_FLOOR_TOLERANCE } from "./BICYCLE_FLOOR_TOLERANCE";
-import { FORWARD } from "../reference-frames/FORWARD";
 
 /**
  * The race line a bicycle transfer meets (World Triathlon Competition Rules

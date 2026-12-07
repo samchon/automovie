@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionProfileMinimumJerk,
 } from "@automovie/interface";
 
-import { createStationaryMotionProfileState } from "./createStationaryMotionProfileState";
-import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
 import type { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
+import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
+import { createStationaryMotionProfileState } from "./createStationaryMotionProfileState";
 
 /** Prepare a minimum-jerk move between two rests over its window. */
 export function prepareMinimumJerkMotionProfile(

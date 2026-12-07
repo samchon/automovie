@@ -26,5 +26,9 @@ export function deerQuadrupedLocomotionArchetype(
     order.push("gallop");
     gaits.gallop = authoredQuadrupedLocomotion(params.gallop, DEER_ROTARY_PHASES, walk, "gallop");
   }
-  return admitQuadrupedLocomotionArchetype({ ...DEER_GAIT_TABLE, order, gaits });
+  return admitQuadrupedLocomotionArchetype({
+    ...DEER_GAIT_TABLE,
+    order,
+    gaits,
+  });
 }

@@ -1,12 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { HeadContext } from "./HeadContext";
-import { prepareSight } from "./prepareSight";
-import { prepareLay } from "./prepareLay";
-import type { ISight } from "./ISight";
-import { HEAD as HAND_TO_FACE_SHEET_HEAD } from "./HEAD";
 import { EYE_DOWN as HAND_TO_FACE_SHEET_EYE_DOWN } from "./EYE_DOWN";
+import { HEAD as HAND_TO_FACE_SHEET_HEAD } from "./HEAD";
+import type { HeadContext } from "./HeadContext";
+import type { ISight } from "./ISight";
+import { prepareLay } from "./prepareLay";
+import { prepareSight } from "./prepareSight";
 
 /*
  * Where a hand-to-face task holds a sheet to be read: the one task whose place
@@ -39,6 +44,9 @@ export function prepareHead(
     );
     const down: number =
       (Math.atan2(-line.y, Math.hypot(line.x, line.z)) * 180) / Math.PI;
-    return Math.max(HAND_TO_FACE_SHEET_HEAD, down - HAND_TO_FACE_SHEET_EYE_DOWN);
+    return Math.max(
+      HAND_TO_FACE_SHEET_HEAD,
+      down - HAND_TO_FACE_SHEET_EYE_DOWN,
+    );
   };
 }

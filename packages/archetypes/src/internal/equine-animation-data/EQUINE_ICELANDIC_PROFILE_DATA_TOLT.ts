@@ -1,6 +1,5 @@
-import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-
+import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
 import { rowEquineIcelandicProfile } from "./rowEquineIcelandicProfile";
 
 /**

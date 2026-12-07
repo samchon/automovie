@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
+} from "@automovie/interface";
 
 import { defaulted } from "./defaulted";
 import { mechanismOf } from "./mechanismOf";

@@ -1,7 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanScene, IAutoMovieRigidTransform } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanScene,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { BITE } from "./BITE";
 
 /** Refuse an edge that does not bite the snow at a film second. */

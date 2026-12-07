@@ -1,7 +1,11 @@
-import type { IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSurfaceContext,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
+
+import { humanLoftMeshZipper } from "../../loft-sampling/loft-mesh/humanLoftMeshZipper";
 import { humanBodySurfacePolesHoling } from "./humanBodySurfacePolesHoling";
 import { humanBodySurfacePolesLeave } from "./humanBodySurfacePolesLeave";
-import { humanLoftMeshZipper } from "../../loft-sampling/loft-mesh/humanLoftMeshZipper";
 
 /**
  * Zipper between two rings of different phase sets (a child's band next to
@@ -24,13 +28,7 @@ export function humanBodySurfacePolesZipped(
     | ((corners: readonly [number, number][]) => string | null)
     | null = humanBodySurfacePolesHoling(context, target);
   if (holed === null) {
-    humanLoftMeshZipper(
-      context.mesh,
-      lower,
-      lowerPhases,
-      upper,
-      upperPhases,
-    );
+    humanLoftMeshZipper(context.mesh, lower, lowerPhases, upper, upperPhases);
     return;
   }
 
@@ -44,13 +42,7 @@ export function humanBodySurfacePolesZipped(
     charts.set(v, [s1, upperPhases[i]!]);
   });
   const start: number = context.mesh.indices.length;
-  humanLoftMeshZipper(
-    context.mesh,
-    lower,
-    lowerPhases,
-    upper,
-    upperPhases,
-  );
+  humanLoftMeshZipper(context.mesh, lower, lowerPhases, upper, upperPhases);
   const made: number[] = context.mesh.indices.splice(start);
   for (let k: number = 0; k < made.length; k += 3) {
     const triangle: number[] = [made[k]!, made[k + 1]!, made[k + 2]!];

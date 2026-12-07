@@ -1,5 +1,8 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import type { IAutoMovieHumanBodyApertures, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyApertures,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 import { humanBodyAperturesSplit } from "./humanBodyAperturesSplit";
 

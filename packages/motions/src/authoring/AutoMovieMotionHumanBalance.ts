@@ -1,24 +1,25 @@
-import {
-  prepareHumanBalanceLateralShift,
-} from "../internal/balance-authoring/prepareHumanBalanceLateralShift";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
-import {
-  prepareAuthoredHumanBalanceSupport,
-} from "../internal/balance-authoring/prepareAuthoredHumanBalanceSupport";
+
 import {
   prepareAuthoredHumanBalanceCentre,
 } from "../internal/balance-authoring/prepareAuthoredHumanBalanceCentre";
-import { prepareHumanBalancePoise } from "../internal/balance-authoring/prepareHumanBalancePoise";
 import {
   prepareAuthoredHumanBalanceMeasure,
 } from "../internal/balance-authoring/prepareAuthoredHumanBalanceMeasure";
+import {
+  prepareAuthoredHumanBalanceSupport,
+} from "../internal/balance-authoring/prepareAuthoredHumanBalanceSupport";
 import { prepareHumanBalanceKeep } from "../internal/balance-authoring/prepareHumanBalanceKeep";
+import {
+  prepareHumanBalanceLateralShift,
+} from "../internal/balance-authoring/prepareHumanBalanceLateralShift";
 import { prepareHumanBalanceLeanInto } from "../internal/balance-authoring/prepareHumanBalanceLeanInto";
+import { prepareHumanBalancePoise } from "../internal/balance-authoring/prepareHumanBalancePoise";
 
 /**
  * The body's balance over its support: the support polygon, the centre of

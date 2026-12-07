@@ -9,14 +9,15 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeEquineBreathing } from "../../animals/AutoMovieArchetypeEquineBreathing";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeEquineBreathing } from "../../animals/AutoMovieArchetypeEquineBreathing";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 import { EQUINE_BREATHING_FLARE } from "./EQUINE_BREATHING_FLARE";
 import { EQUINE_BREATHING_NOSTRILS } from "./EQUINE_BREATHING_NOSTRILS";
@@ -184,8 +185,7 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
       (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
         if (index === trunk)
           return cell === null ? part : { ...part, geometry: cell.geometry };
-        if (nostril[index] === true)
-          return widenedEquineBreathing(part, flare);
+        if (nostril[index] === true) return widenedEquineBreathing(part, flare);
         if (carried[index] === true && part.transform !== null)
           return { ...part, transform: outward(part.transform) };
         return part;

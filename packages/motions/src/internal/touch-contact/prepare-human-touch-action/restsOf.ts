@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanTouchContacts } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanTouchContacts,
+} from "@automovie/interface";
+
 import type { ICarried } from "./ICarried";
 
 /**

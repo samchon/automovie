@@ -1,9 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { chordQuadrupedBarrel } from "../quadruped-anatomy/chordQuadrupedBarrel";
 import { solveQuadrupedRestLimb } from "../quadruped-anatomy/solveQuadrupedRestLimb";
+import type { IQuadrupedAttachmentsBarrel } from "./IQuadrupedAttachmentsBarrel";
 import { axisPointQuadrupedAttachments } from "./axisPointQuadrupedAttachments";
 import { directionQuadrupedAttachments } from "./directionQuadrupedAttachments";
-import type { IQuadrupedAttachmentsBarrel } from "./IQuadrupedAttachmentsBarrel";
 import { roundoffQuadrupedAttachments } from "./roundoffQuadrupedAttachments";
 
 /**
@@ -74,7 +75,10 @@ export function connectQuadrupedAttachments(
     throw new RangeError(
       "Neutral parent barrel must stay in its sagittal plane",
     );
-  const nearest: IAutoMovieVector3 = axisPointQuadrupedAttachments(origin, parent);
+  const nearest: IAutoMovieVector3 = axisPointQuadrupedAttachments(
+    origin,
+    parent,
+  );
   const lateral: number = Math.abs(origin.x - parent.from.x);
   if (parent.section.halfWidth <= lateral)
     throw new RangeError(
@@ -102,5 +106,11 @@ export function connectQuadrupedAttachments(
     directionQuadrupedAttachments(source[2]!, source[3]!),
     directionQuadrupedAttachments(source[3]!, source[4]!),
   ];
-  return solveQuadrupedRestLimb(source, root, source[4]!, distal, fore ? -1 : 1);
+  return solveQuadrupedRestLimb(
+    source,
+    root,
+    source[4]!,
+    distal,
+    fore ? -1 : 1,
+  );
 }

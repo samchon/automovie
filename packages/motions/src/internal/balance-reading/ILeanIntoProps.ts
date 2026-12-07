@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanLeanInto, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanLeanInto,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A displayed wrist can read its action second. A linear wrist additionally

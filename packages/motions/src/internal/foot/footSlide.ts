@@ -1,19 +1,38 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanEntryState, IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-
-import { forward } from "./forward";
 import type { IFootCommandFrame } from "./IFootCommandFrame";
-import { prepareFootCommandFrame } from "./prepareFootCommandFrame";
 import { fitFootCommand } from "./fitFootCommand";
 import { footCommandContact } from "./footCommandContact";
+import { forward } from "./forward";
+import { prepareFootCommandFrame } from "./prepareFootCommandFrame";
 
 /**
  * Slide a planted foot on its support and hold it at the stop.

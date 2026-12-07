@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import { oppositeHumanSide } from "../internal/body-kinematics/oppositeHumanSide";
 import { humanSideSign } from "../internal/body-kinematics/humanSideSign";
+import { oppositeHumanSide } from "../internal/body-kinematics/oppositeHumanSide";
 
 /**
  * Read a performer's anatomical sides: the other one, and which way each lies.

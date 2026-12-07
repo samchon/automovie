@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanFlightTethered, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFlightTethered,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import type { ISpan as IPrepareHumanFlightTetherSpan } from "./ISpan";
 import type { IElastic as IPrepareHumanFlightTetherElastic } from "./IElastic";
+import type { ISpan as IPrepareHumanFlightTetherSpan } from "./ISpan";
 import type { IState as IPrepareHumanFlightTetherState } from "./IState";
 
 /** The prepared tethered fall: free fall, elastic spans and recapture. */

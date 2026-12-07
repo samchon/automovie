@@ -10,12 +10,12 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { environmentWorldMatrices } from "../built-operation/environmentWorldMatrices";
 import { transformPoint } from "../matrix/matrix4/transformPoint";
 import { polygonInside } from "../planar-outline/polygonInside";
 import { inverse as inverseOwner } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { subtract } from "../vectors/vector3/subtract";
-import { environmentWorldMatrices } from "../built-operation/environmentWorldMatrices";
 
 export function validateBuiltPanelFit(
   environment: IAutoMovieBuiltEnvironment,

@@ -1,11 +1,15 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-
+import type { ITransversePoint } from "./ITransversePoint";
 import type { IWaveClock } from "./IWaveClock";
 import type { IWaveResult } from "./IWaveResult";
-import type { ITransversePoint } from "./ITransversePoint";
 
 /** Sfakiotakis, Lane and Davies (1999), DOI 10.1109/48.757275, §III-A and
  * Fig. 5(a), describe body waves by wavelength and amplitude envelope.

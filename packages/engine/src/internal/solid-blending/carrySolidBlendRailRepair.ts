@@ -27,8 +27,18 @@ export function carrySolidBlendRailRepair(
   const beyond = carrySolidBlendRailSquare(part, to, widths, endSign);
   if (across === null || beyond === null) return null;
   // Hestenes' cross parameter reaches 0.4 at the other side of the strip.
-  const left: ICarrySolidBlendRailRibbon | null = carrySolidBlendRailRibbon(parent, from, across, 0.4);
-  const right: ICarrySolidBlendRailRibbon | null = carrySolidBlendRailRibbon(part, to, beyond, 0.4);
+  const left: ICarrySolidBlendRailRibbon | null = carrySolidBlendRailRibbon(
+    parent,
+    from,
+    across,
+    0.4,
+  );
+  const right: ICarrySolidBlendRailRibbon | null = carrySolidBlendRailRibbon(
+    part,
+    to,
+    beyond,
+    0.4,
+  );
   if (left === null || right === null) return null;
   const jet = (u: number, c: number): IAutoMovieSolidSurface.IJet => {
     const s: number = u / span;

@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { ILeggedArticulationKey } from "../leggedArticulation-operations/ILeggedArticulationKey";
 import type { ILeggedFittedArticulationGoal } from "./ILeggedFittedArticulationGoal";
 

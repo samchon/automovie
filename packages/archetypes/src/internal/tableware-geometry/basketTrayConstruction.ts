@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
-
 import { TRAY_CLEARANCE } from "./TRAY_CLEARANCE";
 import { TRAY_GRIP } from "./TRAY_GRIP";
 import { TRAY_WALL } from "./TRAY_WALL";

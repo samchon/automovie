@@ -1,5 +1,5 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type { AutoMovieHumanSide } from "@automovie/interface";
 
 /**
  * The bracing side's thigh bone, by the side.

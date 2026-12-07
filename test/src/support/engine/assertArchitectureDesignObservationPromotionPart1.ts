@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../numeric/nclose";
 import { namedFacts } from "../archetypes/namedFacts";
-import { throwsError } from "../throwsError";
+import { nclose } from "../numeric/nclose";
 import { vclose } from "../numeric/vclose";
+import { throwsError } from "../throwsError";
 import { sameProductData } from "./sameProductData";
 
 /**

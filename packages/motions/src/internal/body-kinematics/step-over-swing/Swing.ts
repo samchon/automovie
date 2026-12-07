@@ -1,4 +1,9 @@
-import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPosture, AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IPlan as IStepOverPathPlan } from "../../foot-support/step-over-path/IPlan";
 

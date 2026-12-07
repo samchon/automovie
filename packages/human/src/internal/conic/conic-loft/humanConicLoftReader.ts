@@ -1,5 +1,8 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type { IAutoMovieHumanConicLoft, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieNaturalCubicSpline,
+} from "@automovie/interface";
 
 /** The family's field vector at one station. */
 export function humanConicLoftReader(

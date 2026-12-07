@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanLegSectionRows } from "@automovie/interface";
+
 import { HUMAN_LEG_SECTION_ROWS_GUIDES } from "../leg-section-rows/HUMAN_LEG_SECTION_ROWS_GUIDES";
 
 /** Section angles of the guides, radians. */

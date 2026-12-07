@@ -1,7 +1,8 @@
+import type { IAutoMovieResolveShadowProfile } from "@automovie/interface";
+
 import type { AutoMovieEngineRenderMeasureTypes } from "../../render/AutoMovieEngineRenderMeasureTypes";
 import type { IMeasureRenderPassesProps } from "./IMeasureRenderPassesProps";
 import type { IMeasureRenderPassesResult } from "./IMeasureRenderPassesResult";
-import type { IAutoMovieResolveShadowProfile } from "@automovie/interface";
 import { measureInventoryFeeds } from "./measureInventoryFeeds";
 
 /**

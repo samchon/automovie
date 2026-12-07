@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { KENDO_ARMOUR_BANDS } from "../internal/sport-implements/KENDO_ARMOUR_BANDS";
 import { KENDO_ARMOUR_PAD } from "../internal/sport-implements/KENDO_ARMOUR_PAD";
 import { KENDO_ARMOUR_UNITS } from "../internal/sport-implements/KENDO_ARMOUR_UNITS";

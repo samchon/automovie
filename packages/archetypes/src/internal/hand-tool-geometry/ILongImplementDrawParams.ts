@@ -1,5 +1,5 @@
-import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 import type { ILongImplementDrawKindParams } from "./ILongImplementDrawKindParams";
+import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 
 /**
  * The parameters: the kind, and any free dimension fixed to a value inside

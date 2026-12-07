@@ -1,13 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
+import { admitArchetypeMassRecord } from "./admitArchetypeMassRecord";
 import { productArchetypeMassArithmetic } from "./productArchetypeMassArithmetic";
 import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
-
-import { admitArchetypeMassRecord } from "./admitArchetypeMassRecord";
-
-import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 
 /**
  * The moment of inertia about a line, such as the axis a bat is swung about

@@ -4,17 +4,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
+import type { QuadrupedEquipmentPart } from "./QuadrupedEquipmentPart";
 import { aboveQuadrupedEquipmentSpheres } from "./aboveQuadrupedEquipmentSpheres";
 import { admitQuadrupedEquipmentBox } from "./admitQuadrupedEquipmentBox";
 import { admitQuadrupedEquipmentRod } from "./admitQuadrupedEquipmentRod";
 import { copyQuadrupedEquipmentSpheres } from "./copyQuadrupedEquipmentSpheres";
-import type { QuadrupedEquipmentPart } from "./QuadrupedEquipmentPart";
 
 /**
  * Begin a preflight without retaining or changing an animal builder.

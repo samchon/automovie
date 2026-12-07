@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanTrunkBuild, IAutoMovieHumanTrunkViews, IAutoMovieLoftContract } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkBuild,
+  IAutoMovieHumanTrunkViews,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
 
 /**
  * Preserve the existing upper scalar support from the canonical head axis;

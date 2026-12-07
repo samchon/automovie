@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanGrasp,
@@ -16,9 +19,9 @@ import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAl
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import { bones as humanClaspClearanceBones } from "../meeting-contacts/human-clasp-clearance/bones";
-import { open as humanClaspOpen } from "../meeting-contacts/human-clasp/open";
 import { REACHED as HUMAN_CLASP_REACHED } from "../meeting-contacts/human-clasp/REACHED";
 import { TURNS as HUMAN_CLASP_TURNS } from "../meeting-contacts/human-clasp/TURNS";
+import { open as humanClaspOpen } from "../meeting-contacts/human-clasp/open";
 import { humanMeetingClaspForward } from "../meeting-contacts/humanMeetingClaspForward";
 import type { IMeetingClaspCandidate } from "./IMeetingClaspCandidate";
 import type { IMeetingClaspCandidates } from "./IMeetingClaspCandidates";

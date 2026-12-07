@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IStaggerRecoveryPhase } from "./IStaggerRecoveryPhase";
 import type { IStaggerRecoveryStep } from "./IStaggerRecoveryStep";
 

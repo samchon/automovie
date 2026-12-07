@@ -1,4 +1,7 @@
-import type { IAutoMovieCurrentSubjectReviewObservation, IAutoMovieSubjectReviewCurrentContext } from "@automovie/interface";
+import type {
+  IAutoMovieCurrentSubjectReviewObservation,
+  IAutoMovieSubjectReviewCurrentContext,
+} from "@automovie/interface";
 
 /*
  * Whether an observation was captured in exactly the current revision, compile,

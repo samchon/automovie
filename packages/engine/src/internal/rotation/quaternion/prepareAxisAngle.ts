@@ -1,10 +1,11 @@
-import { identity } from "./identity";
-import { DEG2RAD } from "./DEG2RAD";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { quaternionNormalizationDivisor } from "../quaternionNormalizationDivisor";
+import { DEG2RAD } from "./DEG2RAD";
+import { identity } from "./identity";
 
 /**
  * Snapshot an axis and return a function that builds its right-handed rotation

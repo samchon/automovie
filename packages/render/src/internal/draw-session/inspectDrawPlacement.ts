@@ -36,25 +36,23 @@ export async function inspectDrawPlacement(
 ): Promise<IAutoMovieRenderInspectionHandle> {
   const previous: IAutoMovieRenderInspectionHandle | null = placement.applied;
   placement.applied = null;
-  const handle: IAutoMovieRenderInspectionHandle = await replaceDrawInspection(
-    {
-      previous,
-      scene: placement.scene.scene,
-      request,
-      renderer: placement.renderer,
-      markKinds: placement.scene.markKinds,
-      references: placement.scene.references,
-      place: (): Promise<IAutoMovieMark[]> =>
-        placeDrawPlacementSecond(
-          placement,
-          request,
-          seconds,
-          preparedPlacement,
-          onPlaced,
-          onTrails,
-        ),
-    },
-  );
+  const handle: IAutoMovieRenderInspectionHandle = await replaceDrawInspection({
+    previous,
+    scene: placement.scene.scene,
+    request,
+    renderer: placement.renderer,
+    markKinds: placement.scene.markKinds,
+    references: placement.scene.references,
+    place: (): Promise<IAutoMovieMark[]> =>
+      placeDrawPlacementSecond(
+        placement,
+        request,
+        seconds,
+        preparedPlacement,
+        onPlaced,
+        onTrails,
+      ),
+  });
   placement.applied = handle;
   return handle;
 }

@@ -2,12 +2,13 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
 import { prepareHumanTrunkPoseBendRoom } from "../trunk-pose/prepareHumanTrunkPoseBendRoom";
 import { prepareHumanTrunkPosePelvisRoom } from "../trunk-pose/prepareHumanTrunkPosePelvisRoom";
-import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 import type { IAuthoredHumanTrunkAnkle } from "./IAuthoredHumanTrunkAnkle";
+import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 
 /**
  * Refuse a stated lean the share's joints cannot take at its peak from the

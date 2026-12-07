@@ -1,8 +1,14 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPreparedDrive, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance } from "@automovie/interface";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedDrive,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { IPressStop } from "./IPressStop";
 
 /**

@@ -1,10 +1,10 @@
 import type { IAutoMovieViewConic } from "@automovie/interface";
+
 import { value as arcValue } from "../engineConicArc/value";
 import { value as hermiteValue } from "../engineConicHermite/value";
-
-import { unread } from "./unread";
 import type { Selection } from "./Selection";
 import { selectPiece } from "./selectPiece";
+import { unread } from "./unread";
 
 /**
  * Read the radial value without phase derivatives.
@@ -25,12 +25,7 @@ export function value(
     return arc.extents[0];
   }
   return kind === "conic"
-    ? arcValue(
-        arc.extents[0],
-        arc.extents[1],
-        arc.shoulder,
-        local,
-      )
+    ? arcValue(arc.extents[0], arc.extents[1], arc.shoulder, local)
     : hermiteValue(
         kind === "start" ? arc.start! : arc.end!,
         kind === "start" ? local : toEnd,

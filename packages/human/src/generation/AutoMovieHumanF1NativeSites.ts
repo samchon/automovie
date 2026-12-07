@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
-import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
+
 import { HUMAN_F1_NATIVE_SITES_F1 } from "../internal/calibration/f1-native-sites/HUMAN_F1_NATIVE_SITES_F1";
 import { HUMAN_F1_NATIVE_SITES_REFERENCE } from "../internal/calibration/f1-native-sites/HUMAN_F1_NATIVE_SITES_REFERENCE";
 import { humanF1NativeSitesCarry } from "../internal/calibration/f1-native-sites/humanF1NativeSitesCarry";
@@ -13,7 +13,7 @@ import { humanF1NativeSitesMaps } from "../internal/calibration/f1-native-sites/
 import { humanF1NativeSitesResolve } from "../internal/calibration/f1-native-sites/humanF1NativeSitesResolve";
 import { humanF1NativeSitesRuns } from "../internal/calibration/f1-native-sites/humanF1NativeSitesRuns";
 import { humanF1NativeSitesWindows } from "../internal/calibration/f1-native-sites/humanF1NativeSitesWindows";
-
+import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
 
 /**
  * The one owner of the native path's measurement sites: where each tissue field is read on its family's path, by the site's published

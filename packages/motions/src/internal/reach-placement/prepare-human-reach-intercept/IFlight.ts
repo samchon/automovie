@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionPropLaunch, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The part of one launch the solve reads: its action-local span, the prop's

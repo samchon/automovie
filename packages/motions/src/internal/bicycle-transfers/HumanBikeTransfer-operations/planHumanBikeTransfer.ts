@@ -1,18 +1,29 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBikeTransfer, IAutoMovieMotionHumanContactWindow, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBikeTransfer,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
-import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { HUMAN_BIKE_TRANSFER_INTERVALS } from "../HUMAN_BIKE_TRANSFER_INTERVALS";
+import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
 import { SIDES } from "../../reference-frames/SIDES";
 import { humanMountOffPlan } from "../../rider-placement/mount-transfers/humanMountOffPlan";
-import { prepareStoppedBicycle } from "../prepareStoppedBicycle";
-import { prepareHumanBikeTransferLine } from "../prepareHumanBikeTransferLine";
+import { popliteal as seatedPopliteal } from "../../seated-placement/seated/popliteal";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import { plan as sitPlan } from "../../seated-placement/sit/plan";
-import { popliteal as seatedPopliteal } from "../../seated-placement/seated/popliteal";
+import { HUMAN_BIKE_TRANSFER_INTERVALS } from "../HUMAN_BIKE_TRANSFER_INTERVALS";
+import { prepareHumanBikeTransferLine } from "../prepareHumanBikeTransferLine";
+import { prepareStoppedBicycle } from "../prepareStoppedBicycle";
 
 /**
  * Enter or leave the same stopped bicycle at a race boundary, using the

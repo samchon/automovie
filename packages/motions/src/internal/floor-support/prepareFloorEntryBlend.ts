@@ -1,28 +1,29 @@
-import { prepareHips } from "./prepareHips";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import type {
-  IPrepareHumanFloorRestRest,
-} from "./IPrepareHumanFloorRestRest";
-import { prepareHumanFloorRest } from "../body-kinematics/prepareHumanFloorRest";
-import {
-  prepareHumanSampledTrajectory,
-} from "../posture-curves/sampling/prepareHumanSampledTrajectory";
+
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanFloorRest } from "../body-kinematics/prepareHumanFloorRest";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
+import {
+  prepareHumanSampledTrajectory,
+} from "../posture-curves/sampling/prepareHumanSampledTrajectory";
+import type {
+  IPrepareHumanFloorRestRest,
+} from "./IPrepareHumanFloorRestRest";
 import { prepareFloorArmSampleCount } from "./prepareFloorArmSampleCount";
+import { prepareHips } from "./prepareHips";
 
 /**
  * Prepare a transition between two fixed postures written by joint angles

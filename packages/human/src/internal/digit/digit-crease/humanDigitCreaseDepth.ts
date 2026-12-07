@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanDigitCrease } from "@automovie/interface";
+
+import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
 import { HUMAN_DIGIT_CREASE_DEPTH_SHARE } from "./HUMAN_DIGIT_CREASE_DEPTH_SHARE";
 import { HUMAN_DIGIT_CREASE_WIDTH_SHARE } from "./HUMAN_DIGIT_CREASE_WIDTH_SHARE";
-import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
-
 
 /**
  * How far the skin sinks into the groove at arc length `s`, mm, toward the

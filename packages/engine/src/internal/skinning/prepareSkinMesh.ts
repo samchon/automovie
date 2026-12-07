@@ -1,4 +1,9 @@
-import type { IAutoMovieMesh, IAutoMovieMeshSkin, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshSkin,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IInfluence } from "./IInfluence";
 import type { IJointTransform } from "./IJointTransform";

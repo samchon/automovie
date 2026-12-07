@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { prepareFixedSurfaceSwim } from "../surface-swim/prepareFixedSurfaceSwim";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAquatic } from "../../sport/AutoMovieMotionHumanAquatic";
+import { prepareFixedSurfaceSwim } from "../surface-swim/prepareFixedSurfaceSwim";
 
 /**
  * Float on the back at the entry location.

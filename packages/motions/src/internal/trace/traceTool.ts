@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTrace, IAutoMovieMotionHumanEffectorHeld, IAutoMovieMotionHumanTracePolyline, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanTrace,
+  IAutoMovieMotionHumanTracePolyline,
+} from "@automovie/interface";
+
 import { prepareHumanToolTrace } from "../trace-placement/prepareHumanToolTrace";
 
 /**

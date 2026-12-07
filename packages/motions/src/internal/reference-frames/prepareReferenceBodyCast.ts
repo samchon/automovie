@@ -7,9 +7,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanCollidersCast } from "../collider-distance/prepareHumanCollidersCast";
-import { prepareReferencePlacedBody } from "./prepareReferencePlacedBody";
 import { prepareReferenceOnlyBodyBones } from "./prepareReferenceOnlyBodyBones";
+import { prepareReferencePlacedBody } from "./prepareReferencePlacedBody";
 
 /** Cast against the selected placed body at an action-local second. */
 export function prepareReferenceBodyCast(

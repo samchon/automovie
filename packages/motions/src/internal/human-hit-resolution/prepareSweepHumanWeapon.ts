@@ -8,14 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import {
   prepareHumanPerformanceProp,
 } from "../human-performance-reading/prepareHumanPerformanceProp";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 import { FAR } from "./prepare-sweep-human-weapon/FAR";
 import { prepareCarried } from "./prepare-sweep-human-weapon/prepareCarried";
-import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A prepared weapon as the engine's contact search sweeps it: its capsule on

@@ -25,23 +25,23 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
-import { standQuietKey } from "../locomotion/standQuietKey";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
+import { standQuietKey } from "../locomotion/standQuietKey";
 import { SIDES } from "../reference-frames/SIDES";
 import { UP } from "../reference-frames/UP";
+import type { IClock as IRopeHoldsClock } from "./rope-holds/IClock";
+import type { IOn as IRopeHoldsOn } from "./rope-holds/IOn";
+import type { IStep as IRopeHoldsStep } from "./rope-holds/IStep";
+import { clock as ropeHoldsClock } from "./rope-holds/clock";
+import { on as ropeHoldsOn } from "./rope-holds/on";
 import type { ILine as IRopeLineLine } from "./rope-line/ILine";
+import { prepareAtHeight } from "./rope-line/prepareAtHeight";
 import { read as ropeLineRead } from "./rope-line/read";
 import { refusal as ropeLineRefusal } from "./rope-line/refusal";
-import { prepareAtHeight } from "./rope-line/prepareAtHeight";
-import type { IOn as IRopeHoldsOn } from "./rope-holds/IOn";
-import { on as ropeHoldsOn } from "./rope-holds/on";
-import type { IStep as IRopeHoldsStep } from "./rope-holds/IStep";
-import type { IClock as IRopeHoldsClock } from "./rope-holds/IClock";
-import { clock as ropeHoldsClock } from "./rope-holds/clock";
 
 /** Land from a near-floor rope lock without changing the entered braking station. */
 export function prepareRopeRappel(
@@ -105,9 +105,7 @@ export function prepareRopeRappel(
   const midpoint: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(points[0], points[1])(
     0.5,
   );
-  const atHeight: ReturnType<typeof prepareAtHeight> = prepareAtHeight(
-    bar,
-  );
+  const atHeight: ReturnType<typeof prepareAtHeight> = prepareAtHeight(bar);
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
   if ([grip, midpoint].some((point): boolean => AutoMovieEngineVector3.distance(point, atHeight(point.y)) > tolerance))
     throw ropeLineRefusal("line", site, "the displayed grip or foot lock misses this line");

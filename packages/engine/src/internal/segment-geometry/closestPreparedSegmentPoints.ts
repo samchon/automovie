@@ -1,11 +1,12 @@
-import type { IPreparedClosestSegment } from "./IPreparedClosestSegment";
-import { solveClosestSegmentParameters } from "./solveClosestSegmentParameters";
-import { segmentResidualDistance } from "./segmentResidualDistance";
 import type {
   IAutoMovieClosestSegmentPoints,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
+import type { IPreparedClosestSegment } from "./IPreparedClosestSegment";
+import { segmentResidualDistance } from "./segmentResidualDistance";
+import { solveClosestSegmentParameters } from "./solveClosestSegmentParameters";
 
 /** Read two segments' closest witnesses and their distance. */
 export function closestPreparedSegmentPoints(

@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { CATCH_GIVE_TIME } from "./CATCH_GIVE_TIME";
 import { motionClock } from "../../phase-clock/motionClock";
+import { CATCH_GIVE_TIME } from "./CATCH_GIVE_TIME";
 
 /**
  * Place the catch phases around the flight's contact, on the action clock.

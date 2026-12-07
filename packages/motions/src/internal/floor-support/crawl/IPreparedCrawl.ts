@@ -1,11 +1,12 @@
-import type { ICrawlDescentInput } from "./ICrawlDescentInput";
 import type {
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionClock,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { IFloorEntryStart } from "../IFloorEntryStart";
+import type { ICrawlDescentInput } from "./ICrawlDescentInput";
 
 /*
  * The `whole` of `crawl.plan`, built from what that plan prepared.

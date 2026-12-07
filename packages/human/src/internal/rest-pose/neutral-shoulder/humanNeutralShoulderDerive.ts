@@ -1,12 +1,17 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanChainRings, IAutoMovieHumanNeutralBody, IAutoMovieHumanNeutralShoulder } from "@automovie/interface";
-import { HUMAN_NEUTRAL_SHOULDER_BIN } from "./HUMAN_NEUTRAL_SHOULDER_BIN";
-import { HUMAN_NEUTRAL_SHOULDER_STRAIGHT } from "./HUMAN_NEUTRAL_SHOULDER_STRAIGHT";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanChainRings,
+  IAutoMovieHumanNeutralBody,
+  IAutoMovieHumanNeutralShoulder,
+} from "@automovie/interface";
+
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { HUMAN_NEUTRAL_TURN_FORWARD } from "../neutral-turn/HUMAN_NEUTRAL_TURN_FORWARD";
 import { humanNeutralTurnFrame } from "../neutral-turn/humanNeutralTurnFrame";
 import { humanNeutralTurnPerpendicular } from "../neutral-turn/humanNeutralTurnPerpendicular";
-import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
-
+import { HUMAN_NEUTRAL_SHOULDER_BIN } from "./HUMAN_NEUTRAL_SHOULDER_BIN";
+import { HUMAN_NEUTRAL_SHOULDER_STRAIGHT } from "./HUMAN_NEUTRAL_SHOULDER_STRAIGHT";
 
 /**
  * Derive one shoulder's neutral.
@@ -45,10 +50,7 @@ export function humanNeutralShoulderDerive(
   const plane: AutoMovieVector3Tuple = bent
     ? humanSegmentFrameUnit(lean)
     : humanSegmentFrameUnit(
-        humanNeutralTurnPerpendicular(
-          HUMAN_NEUTRAL_TURN_FORWARD,
-          upper,
-        ),
+        humanNeutralTurnPerpendicular(HUMAN_NEUTRAL_TURN_FORWARD, upper),
       );
   return {
     turn: humanNeutralTurnFrame(

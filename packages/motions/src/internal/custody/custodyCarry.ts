@@ -1,10 +1,19 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanHeld, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionHumanPreparedHold } from "@automovie/interface";
-import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
-import { humanHeldHold } from "../held-prop/humanHeldHold";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareHumanLevelTrack } from "../prepared-tracks/prepareHumanLevelTrack";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedHold,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { prepareHumanLevelTrack } from "../prepared-tracks/prepareHumanLevelTrack";
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 
 /**
  * Keeps a held prop in its hands through a window, turned with the hand or
@@ -28,10 +37,11 @@ export function custodyCarry<Instant extends string>(
             start,
             end,
             bone: `${held.side}Hand`,
-            axis: AutoMovieEngineQuaternion.rotateVector(
-              held.frame.rotation,
-              { x: 0, y: 1, z: 0 },
-            ),
+            axis: AutoMovieEngineQuaternion.rotateVector(held.frame.rotation, {
+              x: 0,
+              y: 1,
+              z: 0,
+            }),
           }),
         )
       : [],

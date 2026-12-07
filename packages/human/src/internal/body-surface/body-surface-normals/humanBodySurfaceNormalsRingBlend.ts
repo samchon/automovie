@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyCalibration, IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyCalibration,
+  IAutoMovieLoftChain,
+} from "@automovie/interface";
 
 import { HUMAN_BODY_SURFACE_NORMALS_BLEND } from "./HUMAN_BODY_SURFACE_NORMALS_BLEND";
 import { HUMAN_BODY_SURFACE_NORMALS_FOLD } from "./HUMAN_BODY_SURFACE_NORMALS_FOLD";
@@ -85,7 +88,9 @@ export function humanBodySurfaceNormalsRingBlend(
       }
     }
 
-  const cosine: number = Math.cos((HUMAN_BODY_SURFACE_NORMALS_FOLD * Math.PI) / 180);
+  const cosine: number = Math.cos(
+    (HUMAN_BODY_SURFACE_NORMALS_FOLD * Math.PI) / 180,
+  );
   // Each pass reads the last pass's normals and writes only the blended
   // vertices, so their new values are kept aside and written after it.
   const current: number[] = [...normals];

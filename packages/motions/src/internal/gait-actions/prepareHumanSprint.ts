@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+
 import type {
   AutoMovieMotionHumanGait,
 } from "../../locomotion/AutoMovieMotionHumanGait";
@@ -12,5 +13,7 @@ import { withHumanGaitPreset } from "./withHumanGaitPreset";
 export function prepareHumanSprint(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanGait.IRunRow>,
 ): IAutoMovieMotionHumanPrepared {
-  return prepareHumanRunAction(withHumanGaitPreset(context, { pace: "sprint" } as const));
+  return prepareHumanRunAction(
+    withHumanGaitPreset(context, { pace: "sprint" } as const),
+  );
 }

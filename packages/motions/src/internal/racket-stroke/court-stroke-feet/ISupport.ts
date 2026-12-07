@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
+
 import type { ISupportFlight } from "./ISupportFlight";
 
 /**

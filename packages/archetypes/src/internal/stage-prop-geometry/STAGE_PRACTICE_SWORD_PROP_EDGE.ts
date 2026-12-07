@@ -6,4 +6,6 @@ import type { StageBladeConstructionSpan } from "./StageBladeConstructionSpan";
  * of Kendo Shiai and Shinpan, 2023 revision, Article 13: the datotsu-bu is
  * the jin-bu of the monouchi).
  */
-export const STAGE_PRACTICE_SWORD_PROP_EDGE: StageBladeConstructionSpan = [0.77, 1];
+export const STAGE_PRACTICE_SWORD_PROP_EDGE: StageBladeConstructionSpan = [
+  0.77, 1,
+];

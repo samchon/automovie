@@ -7,16 +7,17 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
 } from "@automovie/interface";
+
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import { prepareBeyond as autoMovieMotionHumanAuditTangleModelPrepareBeyond } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareBeyond";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareMotionHumanAuditDepths } from "../collider-audit/prepareMotionHumanAuditDepths";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import {
   prepareHumanLinkCertificateClearance,
 } from "../limb-chain-placement/prepareHumanLinkCertificateClearance";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 import type { IHumanClearancePair } from "../pose-clearance/IHumanClearancePair";
-import { prepareBeyond as autoMovieMotionHumanAuditTangleModelPrepareBeyond } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareBeyond";
 
 /**
  * The room between each of a limb's parts and each part of the rest of the body

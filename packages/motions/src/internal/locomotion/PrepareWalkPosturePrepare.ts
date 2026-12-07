@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, AutoMovieMotionHumanChannel } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
+} from "@automovie/interface";
 
 import type { PrepareWalkPostureRead as ReadPosture } from "./PrepareWalkPostureRead";
 

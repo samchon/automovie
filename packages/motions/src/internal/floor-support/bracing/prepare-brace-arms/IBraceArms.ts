@@ -2,10 +2,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import type { BodyAt as BraceBodyBodyAt } from "../brace-body/BodyAt";
+
 import type {
   prepareBraceHandTargets,
 } from "../../../body-kinematics/prepareBraceHandTargets";
+import type { BodyAt as BraceBodyBodyAt } from "../brace-body/BodyAt";
 
 /** The fixed stages of a brace's arm trajectory. */
 export interface IBraceArms {

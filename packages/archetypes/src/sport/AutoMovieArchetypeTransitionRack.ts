@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-
 import { TRANSITION_RACK_BANDS } from "../internal/sport-implements/TRANSITION_RACK_BANDS";
 import { TRANSITION_RACK_BAR } from "../internal/sport-implements/TRANSITION_RACK_BAR";
 import { TRANSITION_RACK_UNITS } from "../internal/sport-implements/TRANSITION_RACK_UNITS";

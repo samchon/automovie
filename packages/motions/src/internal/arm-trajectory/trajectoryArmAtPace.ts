@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ITrajectoryArmGoalContext } from "../arm-targeting/ITrajectoryArmGoalContext";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
+import type { ITrajectoryArmGoalContext } from "../arm-targeting/ITrajectoryArmGoalContext";
 
 /**
  * Trajectory a law's moving arm goal (`trajectoryArmGoal`) at the law's own pace: the

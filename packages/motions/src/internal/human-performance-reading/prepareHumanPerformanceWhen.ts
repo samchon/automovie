@@ -1,13 +1,14 @@
 import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
+
+import { findHumanPerson } from "../action-placement";
 import {
   prepareAvailableHumanReadTime,
 } from "../frame-composition/prepareAvailableHumanReadTime";
-import { findHumanPerson } from "../action-placement";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * The film second a law reads another performer at: the asked one, or, for a

@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionFrameSample, IAutoMovieMotionPreparationSuccess, IAutoMovieMotionTrajectory, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
@@ -7,11 +14,11 @@ import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-import { preparePhysicalPropRollPhase } from "./preparePhysicalPropRollPhase";
-import { physicalPropRollStop } from "./physicalPropRollStop";
-import { ZERO } from "../vectors/vector3/ZERO";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
+import { ZERO } from "../vectors/vector3/ZERO";
 import { holdPhysicalProp } from "./holdPhysicalProp";
+import { physicalPropRollStop } from "./physicalPropRollStop";
+import { preparePhysicalPropRollPhase } from "./preparePhysicalPropRollPhase";
 
 /** Prepare the contact impulse, rolling resistance and the prop's film clock. */
 export function preparePhysicalPropRoll(
@@ -124,11 +131,7 @@ export function preparePhysicalPropRoll(
   const carry: number =
     gyration <= 1 ? gyration / (1 + gyration) : 1 / (1 + 1 / gyration);
   const slipBrake: number = grip / carry;
-  const lock: number = physicalPropRollStop(
-    slip,
-    pull,
-    slipBrake,
-  );
+  const lock: number = physicalPropRollStop(slip, pull, slipBrake);
   const rolling: number = lock <= horizon ? start + lock : Infinity;
   const skidDuration: number = Math.min(lock, horizon);
   const skid: ((t: number) => IAutoMovieMotionFrameSample) | null =
@@ -193,11 +196,7 @@ export function preparePhysicalPropRoll(
       angularVelocity: rollingSpin(joined),
     };
     const downhill: IAutoMovieVector3 = Vector.scale(pull, 1 / (1 + gyration));
-    const stop: number = physicalPropRollStop(
-      joined,
-      downhill,
-      resistance,
-    );
+    const stop: number = physicalPropRollStop(joined, downhill, resistance);
     const readTo: number = horizon - lock;
     const travel: number = Math.min(readTo, stop);
     const moving: (t: number) => IAutoMovieMotionFrameSample =

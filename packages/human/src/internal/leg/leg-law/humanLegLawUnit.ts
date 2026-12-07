@@ -1,5 +1,6 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
+
 import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
 
 /** Radii of the area-normalized prior shape at uniform phases. */

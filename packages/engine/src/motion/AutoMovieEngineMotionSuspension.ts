@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionSuspension } from "@automovie/interface";
+
 import { SUSPENSION_STEP } from "../internal/motion-suspension/SUSPENSION_STEP";
 import { suspensionPrepare } from "../internal/motion-suspension/suspensionPrepare";
 

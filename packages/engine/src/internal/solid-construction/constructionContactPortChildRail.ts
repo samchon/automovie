@@ -1,9 +1,9 @@
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
 import { CONSTRUCTION_CONTACT_PORT_TURN } from "./CONSTRUCTION_CONTACT_PORT_TURN";
 import type { ConstructionContactPortPoint } from "./ConstructionContactPortPoint";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 export function constructionContactPortChildRail(
   points: readonly ConstructionContactPortPoint[],

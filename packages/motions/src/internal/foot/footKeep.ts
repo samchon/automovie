@@ -1,9 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanEntryState, IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-
 import { forward } from "./forward";
 
 /**
@@ -17,9 +23,7 @@ export function footKeep<Instant extends string>(
   const end: number = props.phases.time(props.end);
   forward(props.end, start, end);
   const foot: IAutoMovieMotionHumanEntryState.IFoot =
-    props.side === "left"
-      ? context.entry.feet.left
-      : context.entry.feet.right;
+    props.side === "left" ? context.entry.feet.left : context.entry.feet.right;
   const support: IAutoMovieMotionHumanEntryState.ISupport | undefined =
     context.entry.supports.find(
       (entry: IAutoMovieMotionHumanEntryState.ISupport): boolean =>

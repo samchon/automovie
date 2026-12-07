@@ -4,14 +4,15 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import {
   prepareHumanPerformanceBones,
 } from "../human-performance-reading/prepareHumanPerformanceBones";
 import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
-import type { HumanSoftBoundaryBoneReader } from "./HumanSoftBoundaryBoneReader";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { HumanSoftBoundaryBoneReader } from "./HumanSoftBoundaryBoneReader";
 
 /** Bind sparse bone demand for fixed anchor geometry and active grip hands across replay steps. */
 export function prepareHumanSoftBoundaryBones(

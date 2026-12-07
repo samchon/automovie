@@ -3,6 +3,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+
 import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import { ORDINARY_QUATERNION_SQUARED_MAX } from "../rotation/ORDINARY_QUATERNION_SQUARED_MAX";
 import { ORDINARY_QUATERNION_SQUARED_MIN } from "../rotation/ORDINARY_QUATERNION_SQUARED_MIN";
@@ -12,117 +13,9 @@ import type { ICoordinateSweepFixed } from "./ICoordinateSweepFixed";
 import type { ICoordinateSweepInput } from "./ICoordinateSweepInput";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
+import { RATIO } from "./RATIO";
 import { prepareClampKeepsJointReading } from "./prepareClampKeepsJointReading";
 import { preparePairJointProjection } from "./preparePairJointProjection";
-import { RATIO } from "./RATIO";
-
-interface ISweepAxis {
-  readonly slot: 0 | 1 | 2;
-  readonly hasFrame: boolean;
-  readonly sign: number;
-  readonly neutral: number;
-  readonly zero: number;
-  readonly half: number;
-}
-
-function makeSweepAxis(
-  slot: 0 | 1 | 2,
-  frame: IAutoMovieAxisFrame | undefined,
-): ISweepAxis {
-  const hasFrame: boolean = frame !== undefined;
-  const sign: number = hasFrame ? frame!.sign : 1;
-  const neutral: number = hasFrame ? frame!.neutral : 0;
-  return {
-    slot,
-    hasFrame,
-    sign,
-    neutral,
-    zero: hasFrame ? sign * 0 + neutral : 0,
-    half: hasFrame ? sign * 180 + neutral : 180,
-  };
-}
-
-function normalizedDot(
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  lx: number,
-  ly: number,
-  lz: number,
-  lw: number,
-): number {
-  let a: number = x;
-  let b: number = y;
-  let c: number = z;
-  let d: number = w;
-  let squared: number = x * x + y * y + z * z + w * w;
-  if (
-    squared < ORDINARY_QUATERNION_SQUARED_MIN ||
-    squared > ORDINARY_QUATERNION_SQUARED_MAX
-  ) {
-    const divisor: number = quaternionNormalizationDivisor(x, y, z, w);
-    if (divisor !== 1) {
-      a = x / divisor;
-      b = y / divisor;
-      c = z / divisor;
-      d = w / divisor;
-      squared = a * a + b * b + c * c + d * d;
-    }
-  }
-  const len: number = Math.sqrt(squared);
-  if (len === 0) return lw;
-  const inv: number = 1 / len;
-  return a * inv * lx + b * inv * ly + c * inv * lz + d * inv * lw;
-}
-
-function movedPose(
-  slot: 0 | 1 | 2,
-  held: IAutoMovieJointPose,
-  value: number,
-): IAutoMovieJointPose {
-  if (slot === 0)
-    return {
-      bone: held.bone,
-      flexion: value,
-      abduction: held.abduction,
-      twist: held.twist,
-    };
-  if (slot === 1)
-    return {
-      bone: held.bone,
-      flexion: held.flexion,
-      abduction: value,
-      twist: held.twist,
-    };
-  return {
-    bone: held.bone,
-    flexion: held.flexion,
-    abduction: held.abduction,
-    twist: value,
-  };
-}
-
-function readSlot(slot: 0 | 1 | 2, joint: IAutoMovieJointPose): number | null {
-  return slot === 0
-    ? joint.flexion
-    : slot === 1
-      ? joint.abduction
-      : joint.twist;
-}
-
-function sameOtherAxes(
-  slot: 0 | 1 | 2,
-  a: IAutoMovieJointPose,
-  b: IAutoMovieJointPose,
-): boolean {
-  if (a.bone !== b.bone) return false;
-  if (slot === 0)
-    return Object.is(a.abduction, b.abduction) && Object.is(a.twist, b.twist);
-  if (slot === 1)
-    return Object.is(a.flexion, b.flexion) && Object.is(a.twist, b.twist);
-  return Object.is(a.flexion, b.flexion) && Object.is(a.abduction, b.abduction);
-}
 
 /**
  * A reader that projects one target by refining a clinical coordinate at a time, for a
@@ -204,7 +97,16 @@ export function prepareSolveJointByCoordinateSweep({
   ): number {
     if (composeInto !== undefined) {
       composeInto(qBuf, 0, f, a, t);
-      return normalizedDot(qBuf[0]!, qBuf[1]!, qBuf[2]!, qBuf[3]!, lx, ly, lz, lw);
+      return normalizedDot(
+        qBuf[0]!,
+        qBuf[1]!,
+        qBuf[2]!,
+        qBuf[3]!,
+        lx,
+        ly,
+        lz,
+        lw,
+      );
     }
     const q: IAutoMovieQuaternion = compose({
       flexion: f,
@@ -554,4 +456,112 @@ export function prepareSolveJointByCoordinateSweep({
     }
     return pair(effector?.joint ?? reference, requested, effector?.quaternion);
   };
+}
+
+interface ISweepAxis {
+  readonly slot: 0 | 1 | 2;
+  readonly hasFrame: boolean;
+  readonly sign: number;
+  readonly neutral: number;
+  readonly zero: number;
+  readonly half: number;
+}
+
+function makeSweepAxis(
+  slot: 0 | 1 | 2,
+  frame: IAutoMovieAxisFrame | undefined,
+): ISweepAxis {
+  const hasFrame: boolean = frame !== undefined;
+  const sign: number = hasFrame ? frame!.sign : 1;
+  const neutral: number = hasFrame ? frame!.neutral : 0;
+  return {
+    slot,
+    hasFrame,
+    sign,
+    neutral,
+    zero: hasFrame ? sign * 0 + neutral : 0,
+    half: hasFrame ? sign * 180 + neutral : 180,
+  };
+}
+
+function normalizedDot(
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  lx: number,
+  ly: number,
+  lz: number,
+  lw: number,
+): number {
+  let a: number = x;
+  let b: number = y;
+  let c: number = z;
+  let d: number = w;
+  let squared: number = x * x + y * y + z * z + w * w;
+  if (
+    squared < ORDINARY_QUATERNION_SQUARED_MIN ||
+    squared > ORDINARY_QUATERNION_SQUARED_MAX
+  ) {
+    const divisor: number = quaternionNormalizationDivisor(x, y, z, w);
+    if (divisor !== 1) {
+      a = x / divisor;
+      b = y / divisor;
+      c = z / divisor;
+      d = w / divisor;
+      squared = a * a + b * b + c * c + d * d;
+    }
+  }
+  const len: number = Math.sqrt(squared);
+  if (len === 0) return lw;
+  const inv: number = 1 / len;
+  return a * inv * lx + b * inv * ly + c * inv * lz + d * inv * lw;
+}
+
+function movedPose(
+  slot: 0 | 1 | 2,
+  held: IAutoMovieJointPose,
+  value: number,
+): IAutoMovieJointPose {
+  if (slot === 0)
+    return {
+      bone: held.bone,
+      flexion: value,
+      abduction: held.abduction,
+      twist: held.twist,
+    };
+  if (slot === 1)
+    return {
+      bone: held.bone,
+      flexion: held.flexion,
+      abduction: value,
+      twist: held.twist,
+    };
+  return {
+    bone: held.bone,
+    flexion: held.flexion,
+    abduction: held.abduction,
+    twist: value,
+  };
+}
+
+function readSlot(slot: 0 | 1 | 2, joint: IAutoMovieJointPose): number | null {
+  return slot === 0
+    ? joint.flexion
+    : slot === 1
+      ? joint.abduction
+      : joint.twist;
+}
+
+function sameOtherAxes(
+  slot: 0 | 1 | 2,
+  a: IAutoMovieJointPose,
+  b: IAutoMovieJointPose,
+): boolean {
+  if (a.bone !== b.bone) return false;
+  if (slot === 0)
+    return Object.is(a.abduction, b.abduction) && Object.is(a.twist, b.twist);
+  if (slot === 1)
+    return Object.is(a.flexion, b.flexion) && Object.is(a.twist, b.twist);
+  return Object.is(a.flexion, b.flexion) && Object.is(a.abduction, b.abduction);
 }

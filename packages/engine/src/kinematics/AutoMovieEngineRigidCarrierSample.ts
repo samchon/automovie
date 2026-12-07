@@ -3,19 +3,19 @@ import {
   type IAutoMovieMotionPlayback,
 } from "@automovie/interface";
 
-import type { IRigidCarrierHold } from "../internal/rigid-carrier/IRigidCarrierHold";
-import type { IRigidCarrierBinding } from "../internal/rigid-carrier/IRigidCarrierBinding";
-import type { IRigidCarrierRead } from "../internal/rigid-carrier/IRigidCarrierRead";
-import type { IRigidCarrierSample } from "../internal/rigid-carrier/IRigidCarrierSample";
-import type { IRigidCarrierAdapted } from "../internal/rigid-carrier/IRigidCarrierAdapted";
 import type { IRigidCarrier } from "../internal/rigid-carrier/IRigidCarrier";
 import type { IRigidCarrierAdaptable } from "../internal/rigid-carrier/IRigidCarrierAdaptable";
-import { bindRigidCarrier } from "../internal/rigid-carrier/bindRigidCarrier";
-import { adaptRigidCarrier } from "../internal/rigid-carrier/adaptRigidCarrier";
-import { rigidCarrierHolds } from "../internal/rigid-carrier/rigidCarrierHolds";
-import { playbackRigidCarrier } from "../internal/rigid-carrier/playbackRigidCarrier";
+import type { IRigidCarrierAdapted } from "../internal/rigid-carrier/IRigidCarrierAdapted";
+import type { IRigidCarrierBinding } from "../internal/rigid-carrier/IRigidCarrierBinding";
+import type { IRigidCarrierHold } from "../internal/rigid-carrier/IRigidCarrierHold";
+import type { IRigidCarrierRead } from "../internal/rigid-carrier/IRigidCarrierRead";
+import type { IRigidCarrierSample } from "../internal/rigid-carrier/IRigidCarrierSample";
 import type { RigidCarrierMotion } from "../internal/rigid-carrier/RigidCarrierMotion";
 import type { RigidCarrierPoint } from "../internal/rigid-carrier/RigidCarrierPoint";
+import { adaptRigidCarrier } from "../internal/rigid-carrier/adaptRigidCarrier";
+import { bindRigidCarrier } from "../internal/rigid-carrier/bindRigidCarrier";
+import { playbackRigidCarrier } from "../internal/rigid-carrier/playbackRigidCarrier";
+import { rigidCarrierHolds } from "../internal/rigid-carrier/rigidCarrierHolds";
 
 /**
  * Carry authored stationary intervals and paired playback across a prop

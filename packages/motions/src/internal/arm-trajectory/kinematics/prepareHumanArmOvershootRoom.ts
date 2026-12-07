@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanShapeFraming } from "../../pose-clearance/prepareHumanShapeFraming";
 import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
-import { prepareHumanShapeFraming } from "../../pose-clearance/prepareHumanShapeFraming";
 
 /**
  * The room of a reading's colliders, read by every candidate: the chest, its

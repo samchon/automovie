@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
-import { coplanarTrianglesOverlap } from "./coplanarTrianglesOverlap";
 import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
+import { coplanarTrianglesOverlap } from "./coplanarTrianglesOverlap";
 import { indexMeshCrossingTriangles } from "./indexMeshCrossingTriangles";
 import { trianglesPierce } from "./trianglesPierce";
 

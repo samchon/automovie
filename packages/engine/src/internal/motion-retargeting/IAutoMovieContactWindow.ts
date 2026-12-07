@@ -1,4 +1,5 @@
 import type { IAutoMoviePlantChain } from "@automovie/interface";
+
 import type { IWindow as IIAutoMovieContactWindowWindow } from "../motion-validation/i-auto-movie-contact-window/IWindow";
 
 /**

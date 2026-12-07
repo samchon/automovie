@@ -1,4 +1,11 @@
-import type { IAutoMovieAcousticPartition, IAutoMovieAcousticReceiver, IAutoMovieAcousticRequest, IAutoMovieAcousticSource, IAutoMovieAcousticSurface } from "@automovie/interface";
+import type {
+  IAutoMovieAcousticPartition,
+  IAutoMovieAcousticReceiver,
+  IAutoMovieAcousticRequest,
+  IAutoMovieAcousticSource,
+  IAutoMovieAcousticSurface,
+} from "@automovie/interface";
+
 import { analysisSettingsTargets } from "../analysis-run/analysisSettingsTargets";
 
 /*

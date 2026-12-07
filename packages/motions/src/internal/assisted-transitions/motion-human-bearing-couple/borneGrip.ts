@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanBearing,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBearing,
 } from "@automovie/interface";
 
 /**

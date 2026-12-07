@@ -1,4 +1,7 @@
-import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface IPosedBody {
   /**

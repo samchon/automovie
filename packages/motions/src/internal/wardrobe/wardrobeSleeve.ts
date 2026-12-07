@@ -14,14 +14,15 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
 import { fitWardrobeGrip } from "../apparel/hands/fitWardrobeGrip";
+import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
 import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
 import { wardrobeOpeningMidpoint } from "../apparel/hands/wardrobeOpeningMidpoint";
-import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
-import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import type { IWardrobeSleeve } from "./IWardrobeSleeve";
 import type { SelectWardrobeSleeveRoll } from "./SelectWardrobeSleeveRoll";
-import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { CLEAR } from "./wardrobe-sleeve/CLEAR";
 
 /**

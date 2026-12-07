@@ -1,5 +1,14 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieHumanPostureRotation, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanJumpAirborne, IAutoMovieMotionHumanPosture, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanPostureRotation,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanJumpAirborne,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanPosturePreparationArticulated } from "../body-kinematics/humanPosturePreparationArticulated";
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 import type { IJumpAirborneShape } from "./IJumpAirborneShape";

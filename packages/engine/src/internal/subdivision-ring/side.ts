@@ -1,4 +1,5 @@
 import type { IAutoMovieSubdivisionRing } from "@automovie/interface";
+
 import { limitSubdivisionRingPoint } from "./limitSubdivisionRingPoint";
 
 /*

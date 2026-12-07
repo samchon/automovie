@@ -1,9 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanRepeat, IAutoMovieMotionHumanRepeatTrace, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanRepeatTrace,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { humanStrokeFramed } from "./humanStrokeFramed";
 import { humanStrokeSide } from "./humanStrokeSide";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 
 /**
  * The one-way distance a stroke's effector travels, metres.

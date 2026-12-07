@@ -1,32 +1,58 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineMotionWarp, AutoMovieEngineRigidTransform, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieMotionFrameSample, IAutoMovieVector3, IAutoMovieMotionHumanWarp, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionWarp, AutoMovieHumanLimb, IAutoMovieMotionHumanPreparedInput, IAutoMovieResolvedBone, IAutoMovieHumanLimbGoal, IAutoMovieSeededChainFit, IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionWarp,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanWarp,
+  IAutoMovieMotionWarp,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieSeededChainFit,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
-import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
+import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
-import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { admitHumanWarpMask } from "./admitHumanWarpMask";
-import { admitHumanWarpWindow } from "./admitHumanWarpWindow";
+import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
+import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
+import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { HUMAN_WARP_STEP } from "./HUMAN_WARP_STEP";
 import type { IHumanWarpMovementReader } from "./IHumanWarpMovementReader";
-import { prepareHumanWarpMovement } from "./prepareHumanWarpMovement";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { prepareHumanWarpEffectorTurn as prepareTurn } from "./prepareHumanWarpEffectorTurn";
-import { PREPARE_HUMAN_WARP_EFFECTOR_FIT_TOLERANCE as FIT_TOLERANCE } from "./PREPARE_HUMAN_WARP_EFFECTOR_FIT_TOLERANCE";
-import { PREPARE_HUMAN_WARP_EFFECTOR_FIT_ROUNDS as FIT_ROUNDS } from "./PREPARE_HUMAN_WARP_EFFECTOR_FIT_ROUNDS";
 import type { IPrepareHumanWarpEffectorSample as IEffectorWarpSample } from "./IPrepareHumanWarpEffectorSample";
+import { PREPARE_HUMAN_WARP_EFFECTOR_FIT_ROUNDS as FIT_ROUNDS } from "./PREPARE_HUMAN_WARP_EFFECTOR_FIT_ROUNDS";
+import { PREPARE_HUMAN_WARP_EFFECTOR_FIT_TOLERANCE as FIT_TOLERANCE } from "./PREPARE_HUMAN_WARP_EFFECTOR_FIT_TOLERANCE";
+import { admitHumanWarpMask } from "./admitHumanWarpMask";
+import { admitHumanWarpWindow } from "./admitHumanWarpWindow";
+import { prepareHumanWarpEffectorTurn as prepareTurn } from "./prepareHumanWarpEffectorTurn";
+import { prepareHumanWarpMovement } from "./prepareHumanWarpMovement";
 
 /** Warp the effector along the target frame while preserving its bound channels. */
 export function prepareHumanWarpEffector<Instant extends string>(
@@ -34,9 +60,14 @@ export function prepareHumanWarpEffector<Instant extends string>(
   props: IAutoMovieMotionHumanWarp.IEffector<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   const start: number = props.phases.time(props.start);
-  const landTime: number = admitHumanWarpWindow(props.phases.time(props.time), start);
+  const landTime: number = admitHumanWarpWindow(
+    props.phases.time(props.time),
+    start,
+  );
   const end: number = props.phases.end;
-  const mask: IAutoMovieMotionWarp.IMask | undefined = admitHumanWarpMask(props.mask);
+  const mask: IAutoMovieMotionWarp.IMask | undefined = admitHumanWarpMask(
+    props.mask,
+  );
   const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
   if (props.effector.type !== "hand" && props.effector.type !== "foot")
     throw new AutoMovieMotionHumanRefusal({
@@ -124,7 +155,12 @@ export function prepareHumanWarpEffector<Instant extends string>(
   const opening: IAutoMovieVector3 = point(start);
   const skew: ((t: number) => number) | undefined =
     mode === "skew"
-      ? AutoMovieEngineMotionWarp.prepareSkew(point, start, landTime, HUMAN_WARP_STEP)
+      ? AutoMovieEngineMotionWarp.prepareSkew(
+          point,
+          start,
+          landTime,
+          HUMAN_WARP_STEP,
+        )
       : undefined;
   const target: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
     context,
@@ -187,10 +223,7 @@ export function prepareHumanWarpEffector<Instant extends string>(
     const { pose, bones, frame, point: now }: IEffectorWarpSample = source(t);
     const origin: IAutoMovieResolvedBone = bones[effectorIndex]!;
     const offset: IAutoMovieVector3 = shift(t, now);
-    const desired: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      now,
-      offset,
-    );
+    const desired: IAutoMovieVector3 = AutoMovieEngineVector3.add(now, offset);
     const relative: (
       world: IAutoMovieRigidTransform,
     ) => IAutoMovieRigidTransform = frame === undefined
@@ -276,9 +309,7 @@ export function prepareHumanWarpEffector<Instant extends string>(
         command: "AutoMovieMotionHumanWarp.effector",
       });
       const fitted: IAutoMovieSeededChainFit = fit(pose, next, []);
-      const closed: IAutoMovieResolvedBone = posed(
-        fitted.pose,
-      )[effectorIndex]!;
+      const closed: IAutoMovieResolvedBone = posed(fitted.pose)[effectorIndex]!;
       const miss: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         desired,
         pointOf(closed),

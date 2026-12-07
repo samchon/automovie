@@ -1,4 +1,9 @@
-import type { IAutoMovieLight, IAutoMovieMeterIlluminance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieLight,
+  IAutoMovieMeterIlluminance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { skyIlluminance } from "../daylight-analysis/skyIlluminance";
 import { environmentContextSolids } from "../environment-context/environmentContextSolids";
 import { length } from "../vectors/vector3/length";
@@ -12,10 +17,7 @@ export function meterIlluminance(
   const normalLength: number = length(props.normal);
   if (normalLength <= 0)
     throw new Error("meterAutoMovieIlluminance: normal must be non-zero.");
-  const normal: IAutoMovieVector3 = scale(
-    props.normal,
-    1 / normalLength,
-  );
+  const normal: IAutoMovieVector3 = scale(props.normal, 1 / normalLength);
 
   const contributions: IAutoMovieMeterIlluminance.IContribution[] =
     props.lights.map(

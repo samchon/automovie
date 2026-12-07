@@ -1,6 +1,6 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import { WARDROBE_FOOT_BISECTIONS } from "../WARDROBE_FOOT_BISECTIONS";
 
+import { WARDROBE_FOOT_BISECTIONS } from "../WARDROBE_FOOT_BISECTIONS";
 import type { IFootwearLean } from "./IFootwearLean";
 
 /** Prepare one supported reach extremum shared by both reach tiers. */

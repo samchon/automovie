@@ -1,8 +1,21 @@
-import { AutoMovieEngineIllinois, AutoMovieEnginePlanarHull, AutoMovieEngineViewCurves, AutoMovieEngineViewOutline, AutoMovieEngineViewSection } from "@automovie/engine";
-import type { IAutoMovieConstructionView, IAutoMovieHumanTrunkTape, IAutoMovieResult, IAutoMovieViewCurves, IAutoMovieViewPart, IAutoMovieViewSection } from "@automovie/interface";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEnginePlanarHull,
+  AutoMovieEngineViewCurves,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  IAutoMovieConstructionView,
+  IAutoMovieHumanTrunkTape,
+  IAutoMovieResult,
+  IAutoMovieViewCurves,
+  IAutoMovieViewPart,
+  IAutoMovieViewSection,
+} from "@automovie/interface";
 
-import { HUMAN_TRUNK_TAPE_PHASES } from "./HUMAN_TRUNK_TAPE_PHASES";
 import { humanResultFailure } from "../../result/humanResultFailure";
+import { HUMAN_TRUNK_TAPE_PHASES } from "./HUMAN_TRUNK_TAPE_PHASES";
 
 /**
  * Solve the base's shoulder at the site.
@@ -148,10 +161,7 @@ export function humanTrunkTapeSolve(
     };
   }
   const hullVertices = AutoMovieEnginePlanarHull.prepareVertices(0, 1);
-  const boundaryLength = AutoMovieEnginePlanarHull.prepareBoundaryLength(
-    0,
-    1,
-  );
+  const boundaryLength = AutoMovieEnginePlanarHull.prepareBoundaryLength(0, 1);
   /**
    * The perimeter of a point set's convex hull (Andrew's monotone chain).
    * Parameter points: The points `[x, z]`.

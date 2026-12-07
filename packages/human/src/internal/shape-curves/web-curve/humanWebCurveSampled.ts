@@ -1,5 +1,11 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanWebCurve } from "@automovie/interface";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanWebCurve,
+} from "@automovie/interface";
 
 import { HUMAN_WEB_CURVE_LEVEL } from "./HUMAN_WEB_CURVE_LEVEL";
 import { HUMAN_WEB_CURVE_LEVEL_SAMPLES } from "./HUMAN_WEB_CURVE_LEVEL_SAMPLES";

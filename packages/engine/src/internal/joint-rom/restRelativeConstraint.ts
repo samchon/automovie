@@ -1,4 +1,8 @@
-import type { IAutoMovieJointConstraint, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
+
 import { shiftRange } from "./shiftRange";
 
 /** Convert clinical limits to ordered ranges on a rig's rest frame. */

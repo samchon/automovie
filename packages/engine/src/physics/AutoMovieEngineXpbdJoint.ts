@@ -6,16 +6,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { XpbdJointPlace } from "../internal/xpbd-joint/XpbdJointPlace";
 import { prepareReadXpbdJointDirections } from "../internal/xpbd-joint/prepareReadXpbdJointDirections";
 import { prepareReadXpbdJointRelation } from "../internal/xpbd-joint/prepareReadXpbdJointRelation";
 import { prepareXpbdJointAxes } from "../internal/xpbd-joint/prepareXpbdJointAxes";
 import { prepareXpbdJointChart } from "../internal/xpbd-joint/prepareXpbdJointChart";
 import { prepareXpbdJointMotorCap } from "../internal/xpbd-joint/prepareXpbdJointMotorCap";
+import { prepareXpbdJointPlace } from "../internal/xpbd-joint/prepareXpbdJointPlace";
 import { prepareXpbdJointTwistLimit } from "../internal/xpbd-joint/prepareXpbdJointTwistLimit";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import type { XpbdJointPlace } from "../internal/xpbd-joint/XpbdJointPlace";
-import { prepareXpbdJointPlace } from "../internal/xpbd-joint/prepareXpbdJointPlace";
 
 /**
  * A joint between two XPBD world bodies, with limits and axis motors.

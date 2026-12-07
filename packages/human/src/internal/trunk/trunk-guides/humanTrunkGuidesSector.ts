@@ -1,8 +1,12 @@
-import type { IAutoMovieHumanTrunkAssembly, IAutoMovieHumanTrunkGuides, IAutoMovieHumanTrunkSection } from "@automovie/interface";
+import type {
+  IAutoMovieHumanTrunkAssembly,
+  IAutoMovieHumanTrunkGuides,
+  IAutoMovieHumanTrunkSection,
+} from "@automovie/interface";
+
+import { humanTrunkQuadrantBetween } from "../trunk-quadrant/humanTrunkQuadrantBetween";
 import { HUMAN_TRUNK_GUIDES_KNOT } from "./HUMAN_TRUNK_GUIDES_KNOT";
 import { humanTrunkGuidesJet } from "./humanTrunkGuidesJet";
-import { humanTrunkQuadrantBetween } from "../trunk-quadrant/humanTrunkQuadrantBetween";
-
 
 /**
  * A sector of a section: its jet at a phase between its guides' knots, per

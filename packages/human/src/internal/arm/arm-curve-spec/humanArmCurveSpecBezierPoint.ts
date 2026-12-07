@@ -1,5 +1,8 @@
 import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmCurveSpec } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmCurveSpec,
+} from "@automovie/interface";
 
 import { humanArmCurveSpecBezierSpans } from "./humanArmCurveSpecBezierSpans";
 
@@ -23,6 +26,9 @@ export function humanArmCurveSpecBezierPoint(
     AutoMovieEngineCurveMath64.mix(p[1]!, p[2]!, t),
     AutoMovieEngineCurveMath64.mix(p[2]!, p[3]!, t),
   ];
-  const b: AutoMovieVector3Tuple[] = [AutoMovieEngineCurveMath64.mix(a[0]!, a[1]!, t), AutoMovieEngineCurveMath64.mix(a[1]!, a[2]!, t)];
+  const b: AutoMovieVector3Tuple[] = [
+    AutoMovieEngineCurveMath64.mix(a[0]!, a[1]!, t),
+    AutoMovieEngineCurveMath64.mix(a[1]!, a[2]!, t),
+  ];
   return AutoMovieEngineCurveMath64.mix(b[0]!, b[1]!, t);
 }

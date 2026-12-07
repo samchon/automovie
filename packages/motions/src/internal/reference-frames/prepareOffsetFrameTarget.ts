@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import type { HumanPostureAt } from "./HumanPostureAt";
-import type { IEntityStage } from "./IEntityStage";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
+import type { IEntityStage } from "./IEntityStage";
 
 /** Apply an authored rigid offset to the fixed, shaped and timed forms of its base. */
 export function prepareOffsetFrameTarget(

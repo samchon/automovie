@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+
 import type { IHumanRideWindowsInput } from "./IHumanRideWindowsInput";
 
 /**

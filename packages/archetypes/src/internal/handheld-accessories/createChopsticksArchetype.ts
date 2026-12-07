@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -61,7 +62,11 @@ export function createChopsticksArchetype(
     "upper",
     r,
     AutoMovieEngineVector3.addScaled(pivot, openAxis, -fulcrum),
-    AutoMovieEngineVector3.addScaled(pivot, openAxis, CHOPSTICKS_SIZE.length - fulcrum),
+    AutoMovieEngineVector3.addScaled(
+      pivot,
+      openAxis,
+      CHOPSTICKS_SIZE.length - fulcrum,
+    ),
     { color: "#a0743c" },
   );
   builder.affordance({

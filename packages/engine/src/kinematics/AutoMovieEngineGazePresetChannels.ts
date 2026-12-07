@@ -1,4 +1,8 @@
-import type { AutoMovieArkitChannel, AutoMovieExpressionPreset } from "@automovie/interface";
+import type {
+  AutoMovieArkitChannel,
+  AutoMovieExpressionPreset,
+} from "@automovie/interface";
+
 import { GAZE_PRESET_CHANNELS } from "../internal/gaze-aim/GAZE_PRESET_CHANNELS";
 
 /**

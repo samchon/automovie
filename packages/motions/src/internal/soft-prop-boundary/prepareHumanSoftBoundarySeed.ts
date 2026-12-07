@@ -7,13 +7,14 @@ import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { createHumanCordRestParticles } from "../object-cords/createHumanCordRestParticles";
-import { prepareDrivenHumanObject } from "../object-articulation/prepareDrivenHumanObject";
+import { findHumanProp } from "../action-placement";
 import {
   prepareHumanPerformanceProp,
 } from "../human-performance-reading/prepareHumanPerformanceProp";
-import { findHumanProp } from "../action-placement";
+import { prepareDrivenHumanObject } from "../object-articulation/prepareDrivenHumanObject";
+import { createHumanCordRestParticles } from "../object-cords/createHumanCordRestParticles";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Seed the first placed cord and keep its subsequent model spans for replay. */
@@ -84,9 +85,7 @@ function prepareHumanSoftPlacedSpan(
   const displayed: ReturnType<typeof prepareHumanPerformanceProp> =
     prepareHumanPerformanceProp(state, binding.owner);
   const driven: ReturnType<typeof prepareDrivenHumanObject> | undefined =
-    owner === undefined
-      ? undefined
-      : prepareDrivenHumanObject(state, owner);
+    owner === undefined ? undefined : prepareDrivenHumanObject(state, owner);
   return (t: number): IAutoMovieMotionHumanObject.ISpanEnds => {
     const frame: IAutoMovieRigidTransform = displayed(t);
     const posed: IAutoMovieMotionHumanProp.IPosed | undefined = driven?.(t);

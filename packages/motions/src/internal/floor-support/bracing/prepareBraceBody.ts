@@ -10,9 +10,8 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BALANCE_TOLERANCE } from "../../balance-authoring/HUMAN_BALANCE_TOLERANCE";
+import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
 import { prepareHumanHandFingers } from "../../hand-kinematics/prepareHumanHandFingers";
-import { prepareHumanPostureCorrection } from "../../walking-terrain/posture-correction/prepareHumanPostureCorrection";
-import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
 import {
   prepareRangeSteppingFoot,
 } from "../../locomotion/prepareRangeSteppingFoot";
@@ -21,10 +20,11 @@ import {
 } from "../../locomotion/prepareRangeSteppingFootPitch";
 import { walkLegDorsal } from "../../locomotion/walkLegDorsal";
 import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
-import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
-import type { IScope as IBraceBodyScope } from "./brace-body/IScope";
+import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
+import { prepareHumanPostureCorrection } from "../../walking-terrain/posture-correction/prepareHumanPostureCorrection";
 import type { BodyAt as BraceBodyBodyAt } from "./brace-body/BodyAt";
 import type { IFoot as IBraceBodyFoot } from "./brace-body/IFoot";
+import type { IScope as IBraceBodyScope } from "./brace-body/IScope";
 
 /**
  * A brace's posture without its arms at a second: the root, lean

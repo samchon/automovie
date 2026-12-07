@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
+import { prepareHumanBendTrunk } from "../../bend-search/prepareHumanBendTrunk";
 import {
   prepareHumanHandTargetFrame,
 } from "../../hand-kinematics/prepareHumanHandTargetFrame";
-import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
-import { prepareHumanBendTrunk } from "../../bend-search/prepareHumanBendTrunk";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /**

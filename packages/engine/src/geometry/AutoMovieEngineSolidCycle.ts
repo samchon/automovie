@@ -5,9 +5,9 @@ import { solidCycleCopy } from "../internal/solid-cycle/solidCycleCopy";
 import { solidCycleDivide } from "../internal/solid-cycle/solidCycleDivide";
 import { solidCycleFoot } from "../internal/solid-cycle/solidCycleFoot";
 import { solidCycleHeld } from "../internal/solid-cycle/solidCycleHeld";
-import { solidCycleRead } from "../internal/solid-cycle/solidCycleRead";
 import { solidCyclePiece } from "../internal/solid-cycle/solidCyclePiece";
 import { solidCyclePrepare } from "../internal/solid-cycle/solidCyclePrepare";
+import { solidCycleRead } from "../internal/solid-cycle/solidCycleRead";
 import { solidCycleShift } from "../internal/solid-cycle/solidCycleShift";
 import { solidCycleStation } from "../internal/solid-cycle/solidCycleStation";
 

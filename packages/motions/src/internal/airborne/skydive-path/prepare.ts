@@ -1,22 +1,28 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanSkydive, IAutoMovieVector3 } from "@automovie/interface";
-import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanSkydive,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { EXIT } from "./EXIT";
+import { FLARE } from "./FLARE";
+import { FORWARD } from "./FORWARD";
+import type { IAt as ISkydivePathAt } from "./IAt";
+import type { ICanopy as ISkydivePathCanopy } from "./ICanopy";
 import type { IPath as ISkydivePathPath } from "./IPath";
-import { refusal as skydivePathRefusal } from "./refusal";
-import { TERMINAL } from "./TERMINAL";
 import { OPEN } from "./OPEN";
 import { SINK } from "./SINK";
-import { FLARE } from "./FLARE";
-import { TOUCH_SINK } from "./TOUCH_SINK";
-import { EXIT } from "./EXIT";
-import { prepareArc as skydivePathPrepareArc } from "./prepareArc";
-import { prepareEased as skydivePathPrepareEased } from "./prepareEased";
-import { FORWARD } from "./FORWARD";
+import { TERMINAL } from "./TERMINAL";
 import { TOUCH_FORWARD } from "./TOUCH_FORWARD";
+import { TOUCH_SINK } from "./TOUCH_SINK";
+import { prepareArc as skydivePathPrepareArc } from "./prepareArc";
 import { prepareCanopy as skydivePathPrepareCanopy } from "./prepareCanopy";
-import type { ICanopy as ISkydivePathCanopy } from "./ICanopy";
-import type { IAt as ISkydivePathAt } from "./IAt";
+import { prepareEased as skydivePathPrepareEased } from "./prepareEased";
+import { refusal as skydivePathRefusal } from "./refusal";
 
 /*
  * A parachute jump's hips path, closed form phase by phase: the freefall falls
@@ -110,7 +116,10 @@ export function prepare(
     glide,
     FORWARD,
   );
-  const openSink: ReturnType<typeof skydivePathPrepareEased> = skydivePathPrepareEased(speed, SINK);
+  const openSink: ReturnType<typeof skydivePathPrepareEased> = skydivePathPrepareEased(
+    speed,
+    SINK,
+  );
   const flareForward: ReturnType<typeof skydivePathPrepareEased> = skydivePathPrepareEased(
     FORWARD,
     TOUCH_FORWARD,

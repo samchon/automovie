@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { sealedAnalysisRun } from "./sealedAnalysisRun";
 import { namedFacts } from "../archetypes/namedFacts";
 import { throwsError } from "../throwsError";
 import { sameProductData } from "./sameProductData";
+import { sealedAnalysisRun } from "./sealedAnalysisRun";
 
 /**
  * Execute the next ordered assertions of test_analysis_run_contract.

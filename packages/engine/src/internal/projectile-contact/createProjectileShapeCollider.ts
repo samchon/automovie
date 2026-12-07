@@ -1,16 +1,27 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieProjectileFirstContact, IAutoMovieProjectileFirstContactShapePose, IAutoMovieProjectileFirstContactCertifiedShapePose, IAutoMovieRigidTransform, IAutoMovieProjectileState, IAutoMovieResolveContactEvents, IAutoMovieVector3, IAutoMoviePhysicalShapeNearest } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeNearest,
+  IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFirstContactCertifiedShapePose,
+  IAutoMovieProjectileFirstContactShapePose,
+  IAutoMovieProjectileState,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
 import { preparePhysicalShapePlacedQuery } from "../physical-shape/query/preparePhysicalShapePlacedQuery";
-import { admitProjectileShapePose } from "./admitProjectileShapePose";
+import { rotateVector } from "../rotation/quaternion";
+import { add } from "../vectors/vector3";
 import type { IFixedRoundCollider } from "./IFixedRoundCollider";
 import type { IPreparedProjectileCollider } from "./IPreparedProjectileCollider";
+import { admitProjectileShapePose } from "./admitProjectileShapePose";
 import { prepareProjectilePlaneDeparture } from "./prepareProjectilePlaneDeparture";
 import { prepareProjectileShapeDeparture } from "./prepareProjectileShapeDeparture";
 import { projectileFixedRound } from "./projectileFixedRound";
 import { readProjectileColliderDeparture } from "./readProjectileColliderDeparture";
-import { add } from "../vectors/vector3";
-import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
-import { rotateVector } from "../rotation/quaternion";
 import { shapeProjectileShapeColliderPose } from "./shapeProjectileShapeColliderPose";
 
 /**
@@ -51,7 +62,9 @@ export function createProjectileShapeCollider(
    * bounded pose path in launch seconds.
    * @returns The collider.
    */
-  const source: IAutoMovieProjectileFirstContactShapePose = shapeProjectileShapeColliderPose(pose);
+  const source: IAutoMovieProjectileFirstContactShapePose = shapeProjectileShapeColliderPose(
+    pose,
+  );
   const motion:
     | IAutoMovieProjectileFirstContactCertifiedShapePose
     | undefined = source.type === "certified" ? source : undefined;
@@ -67,15 +80,11 @@ export function createProjectileShapeCollider(
       ? shape
       : {
           ...shape,
-          transform: admitProjectileShapePose(
-            shape.transform,
-          ),
+          transform: admitProjectileShapePose(shape.transform),
         };
   const still: IAutoMovieRigidTransform | undefined =
     source.type === "static" ? source.pose : undefined;
-  const queryAt = preparePhysicalShapePlacedQuery(
-    geometry,
-  );
+  const queryAt = preparePhysicalShapePlacedQuery(geometry);
   const fixed = still === undefined ? undefined : queryAt(still);
   const nearest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest> =
     (pose, a, b) => (fixed ?? queryAt(pose)).nearest(a, b);

@@ -15,11 +15,11 @@ import type {
 import {
   preparePlanPhysicalRootSupportTargets,
 } from "../physical-support-planning/preparePlanPhysicalRootSupportTargets";
+import { planPhysicalTargetInterval } from "../physical-target-interval/planPhysicalTargetInterval";
+import { preparePhysicalTargetInterval } from "../physical-target-interval/preparePhysicalTargetInterval";
 import type {
   ITrackPhysicalRootSupportTargetsLimb,
 } from "./ITrackPhysicalRootSupportTargetsLimb";
-import { planPhysicalTargetInterval } from "../physical-target-interval/planPhysicalTargetInterval";
-import { preparePhysicalTargetInterval } from "../physical-target-interval/preparePhysicalTargetInterval";
 
 export function prepareTrackPhysicalRootSupportTargets(
   fixed: Pick<
@@ -59,10 +59,7 @@ export function prepareTrackPhysicalRootSupportTargets(
     }));
   const plan: ReturnType<
     typeof preparePlanPhysicalRootSupportTargets
-  > = preparePlanPhysicalRootSupportTargets(
-    body,
-    root,
-  );
+  > = preparePlanPhysicalRootSupportTargets(body, root);
   return (
     input: Omit<
       AutoMovieEnginePhysicsTrackingTypes.IRootSupportTargetsInput,
@@ -111,10 +108,7 @@ export function prepareTrackPhysicalRootSupportTargets(
           nativeRate,
           previous: fitted?.plan,
           initial: body.targets[input.step - 1]!.segments,
-          targets: plan(
-            { targets, excluded: input.excluded },
-            input.root.pose,
-          ),
+          targets: plan({ targets, excluded: input.excluded }, input.root.pose),
         },
         fitted?.sample,
       );

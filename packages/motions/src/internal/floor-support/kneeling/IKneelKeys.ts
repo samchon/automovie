@@ -1,5 +1,9 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IKneelKey } from "./IKneelKey";
-import type { IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
 
 /**
  * The solved key states and the frame they were solved in.

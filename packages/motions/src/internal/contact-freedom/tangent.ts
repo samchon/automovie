@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionContactFreedomRing, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionContactFreedomRing,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A ring's rim tangent in the hand's frame: across the axis and the

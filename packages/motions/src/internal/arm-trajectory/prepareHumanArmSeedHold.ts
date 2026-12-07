@@ -5,11 +5,23 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_SEED_RESTARTS_RESTARTS } from "./HUMAN_ARM_SEED_RESTARTS_RESTARTS";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmContactConfigurations } from "../arm-contact/HumanArmContactConfigurations";
-import { HumanArmWristShell } from "../arm-shape/HumanArmWristShell";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
+import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
+import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
+import { HumanArmWristShell } from "../arm-shape/HumanArmWristShell";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_SEED_RESTARTS_RESTARTS } from "./HUMAN_ARM_SEED_RESTARTS_RESTARTS";
+import type { IProblem as IHumanArmSeedProblem } from "./clearance/human-arm-seed/IProblem";
+import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "./human-arm-trajectory-model/IEvaluation";
+import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "./human-arm-trajectory-model/prepareRanged";
+import { AXES as HUMAN_ARM_TRAJECTORY_PAIRS_AXES } from "./human-arm-trajectory-pairs/AXES";
+import type { ILocated as IHumanArmTrajectoryPairsLocated } from "./human-arm-trajectory-pairs/ILocated";
+import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "./human-arm-trajectory-pairs/prepareLocated";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "./human-arm-trajectory-pairs/preparePad";
+import { tangents as humanArmTrajectoryPairsTangents } from "./human-arm-trajectory-pairs/tangents";
 import { prepareHumanArmSeedContinuation } from "./prepareHumanArmSeedContinuation";
 import type { prepareHumanArmSeedInstant } from "./prepareHumanArmSeedInstant";
 import { prepareHumanArmSeedRestarts } from "./prepareHumanArmSeedRestarts";
@@ -17,21 +29,9 @@ import { prepareHumanArmSeedStarts } from "./prepareHumanArmSeedStarts";
 import {
   prepareHumanArmTrajectoryContactCircle,
 } from "./prepareHumanArmTrajectoryContactCircle";
-import { prepareHumanArmTrajectoryEvaluate } from "./solver/prepareHumanArmTrajectoryEvaluate";
-import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
-import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
 import { prepareSolveHumanArmDifferentialStep } from "./prepareSolveHumanArmDifferentialStep";
-import type { IProblem as IHumanArmSeedProblem } from "./clearance/human-arm-seed/IProblem";
-import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
-import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
+import { prepareHumanArmTrajectoryEvaluate } from "./solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareOptimise } from "./timing/human-arm-optimiser/prepareOptimise";
-import { AXES as HUMAN_ARM_TRAJECTORY_PAIRS_AXES } from "./human-arm-trajectory-pairs/AXES";
-import { tangents as humanArmTrajectoryPairsTangents } from "./human-arm-trajectory-pairs/tangents";
-import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "./human-arm-trajectory-model/IEvaluation";
-import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "./human-arm-trajectory-model/prepareRanged";
-import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "./human-arm-trajectory-pairs/prepareLocated";
-import { preparePad as humanArmTrajectoryPairsPreparePad } from "./human-arm-trajectory-pairs/preparePad";
-import type { ILocated as IHumanArmTrajectoryPairsLocated } from "./human-arm-trajectory-pairs/ILocated";
 
 /**
  * The arms' configuration at one waypoint of the hold with every hand on its

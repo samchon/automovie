@@ -1,5 +1,8 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanSitOnLap,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanSitOnLap } from "@automovie/interface";
 import { interrupts as sitInterrupts } from "../seated-placement/sit/interrupts";
 import { planSitOnLap } from "./planSitOnLap";
 

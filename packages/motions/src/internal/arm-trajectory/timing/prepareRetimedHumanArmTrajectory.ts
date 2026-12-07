@@ -1,12 +1,13 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
-import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
-import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
-import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
+
 import type {
   IHumanPathParameterizationTimed,
 } from "../../path-timing/IHumanPathParameterizationTimed";
+import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
+import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
+import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
+import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
 
 /**
  * Prepare a trajectory retimed onto a span no shorter than its least.

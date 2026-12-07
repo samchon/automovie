@@ -1,4 +1,8 @@
-import type { IAutoMovieProceduralSurface, IAutoMovieSampleProceduralSurface } from "@automovie/interface";
+import type {
+  IAutoMovieProceduralSurface,
+  IAutoMovieSampleProceduralSurface,
+} from "@automovie/interface";
+
 import { proceduralPieceOffset } from "./proceduralPieceOffset";
 
 /*

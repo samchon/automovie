@@ -1,5 +1,11 @@
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEvaluator,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanEvaluator, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { Sample } from "../internal/evaluator/Sample";
 import { evaluatorPrepareRead } from "../internal/evaluator/evaluatorPrepareRead";
 import { evaluatorPrepareSample } from "../internal/evaluator/evaluatorPrepareSample";

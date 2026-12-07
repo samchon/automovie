@@ -1,6 +1,5 @@
-import type { IEquineStirrupSection } from "./IEquineStirrupSection";
-
 import { EQUINE_STIRRUP_LEATHER_RADIUS } from "./EQUINE_STIRRUP_LEATHER_RADIUS";
+import type { IEquineStirrupSection } from "./IEquineStirrupSection";
 
 /**
  * Outer tangent polygon for a circular span. Every straight segment stays

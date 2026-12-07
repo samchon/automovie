@@ -9,17 +9,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionManner } from "../phase-clock/motionManner";
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
-import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
-import type { IPreparedSwimPath } from "./IPreparedSwimPath";
-import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { motionManner } from "../phase-clock/motionManner";
+import type { IPreparedSwimPath } from "./IPreparedSwimPath";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
 import { BUTTERFLY_V50_SPEED } from "./butterfly/BUTTERFLY_V50_SPEED";
 import { butterflyPeriod } from "./butterfly/butterflyPeriod";
+import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
+import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
 
 /**
  * Bind authored waypoints to the native straight crawl or butterfly stroke.

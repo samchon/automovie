@@ -6,9 +6,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import type { ISeatedAnkleCrossShape } from "./ISeatedAnkleCrossShape";
 import type { ISeatedAnkleCrossShapeReader } from "./ISeatedAnkleCrossShapeReader";
-import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import type { ISlot } from "./prepare-seated-ankle-cross-shapes/ISlot";
 
 /**

@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IFixtureDrawContactWriter } from "../mounted-fixtures/IFixtureDrawContactWriter";
-
 import type { IServiceCabinetCabinet } from "./IServiceCabinetCabinet";
-import type { ServiceCabinetFacesContact } from "./ServiceCabinetFacesContact";
 import type { ServiceCabinetFacesChoice } from "./ServiceCabinetFacesChoice";
+import type { ServiceCabinetFacesContact } from "./ServiceCabinetFacesContact";
 
 /**
  * Put the stand and push contacts on the cabinet's front and right side.

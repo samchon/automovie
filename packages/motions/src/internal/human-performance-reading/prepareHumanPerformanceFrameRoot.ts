@@ -2,8 +2,9 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
-import type { IHumanFrame } from "./IHumanFrame";
+
 import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader";
+import type { IHumanFrame } from "./IHumanFrame";
 
 /** The root and yaw from a displayed frame's root channel. */
 export function prepareHumanPerformanceFrameRoot(

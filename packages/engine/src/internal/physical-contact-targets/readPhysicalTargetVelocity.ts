@@ -19,15 +19,9 @@ export function readPhysicalTargetVelocity(
   last: IAutoMovieRigidTransform["rotation"],
   rate: number,
 ): Pick<IAutoMovieSamplePhysicalTarget.IResult, "velocity" | "angularVelocity"> {
-  const velocity: IAutoMovieVector3 = scaleVector3(
-    displacement,
-    rate,
-  );
+  const velocity: IAutoMovieVector3 = scaleVector3(displacement, rate);
   const delta: IAutoMovieRigidTransform["rotation"] =
-    multiply(
-      last,
-      inverse(first),
-    );
+    multiply(last, inverse(first));
   const sign: number = delta.w < 0 ? -1 : 1;
   const norm: number = Math.hypot(delta.x, delta.y, delta.z);
   const scale: number =

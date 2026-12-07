@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
@@ -8,13 +11,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IHumanReachMeasuring as IMeasuring } from "./IHumanReachMeasuring";
 import { readHumanReachDistalShare as distalShare } from "./readHumanReachDistalShare";
 import { readHumanReachEntryHand as handAtEntry } from "./readHumanReachEntryHand";
 import { readHumanReachMiddleBone as middleBone } from "./readHumanReachMiddleBone";
 import { readHumanReachSocketName as socketName } from "./readHumanReachSocketName";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * Where the effector stands on the entry posture, world metres.

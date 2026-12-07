@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import { humanMotionDrives } from "../held-stroke/humanMotionDrives";
+
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
+import { humanMotionDrives } from "../held-stroke/humanMotionDrives";
 import type { IHumanCarryRider as IRider } from "./IHumanCarryRider";
 
 /**

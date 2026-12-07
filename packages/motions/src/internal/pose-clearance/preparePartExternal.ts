@@ -12,12 +12,14 @@ export function preparePartExternal(
 ): readonly (IReadExternalSubject | undefined)[] {
   return subjects.map((subject): IReadExternalSubject | undefined => {
     if (subject === undefined) return undefined;
-    const fixed: () => readonly IAgainst[] | null = prepareFirstHumanBinding((): readonly IAgainst[] | null => {
-      const profile: ReturnType<IHumanClearanceFramedReader["profile"]> = subject.profile();
-      return profile === undefined
-        ? null
-        : prepareExternalAgainst(part, profile);
-    });
+    const fixed: () => readonly IAgainst[] | null = prepareFirstHumanBinding(
+      (): readonly IAgainst[] | null => {
+        const profile: ReturnType<IHumanClearanceFramedReader["profile"]> = subject.profile();
+        return profile === undefined
+          ? null
+          : prepareExternalAgainst(part, profile);
+      },
+    );
     return (framed): IExternalSubject => ({
       framed,
       against: fixed() ?? prepareExternalAgainst(part, framed),

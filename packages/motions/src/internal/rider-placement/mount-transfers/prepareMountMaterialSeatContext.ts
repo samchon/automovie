@@ -4,12 +4,13 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
-import type { MountContext } from "./MountContext";
-import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
+
 import type { IBound } from "./IBound";
-import { bind } from "./bind";
+import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
+import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
 import type { IPrepareMountMaterialSeatSite } from "./IPrepareMountMaterialSeatSite";
+import type { MountContext } from "./MountContext";
+import { bind } from "./bind";
 
 /**
  * Prepare one shared seated material observation for the coupled leg fit.

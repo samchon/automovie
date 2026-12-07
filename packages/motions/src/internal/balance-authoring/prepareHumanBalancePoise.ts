@@ -1,14 +1,15 @@
+import { AutoMovieEngineIllinois } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieRootSearch,
 } from "@automovie/interface";
-import { AutoMovieEngineIllinois } from "@automovie/engine";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanBalancePoiseSample } from "./IHumanBalancePoiseSample";
-import { prepareHumanBalancePoiseSample } from "./prepareHumanBalancePoiseSample";
 import { HUMAN_BALANCE_POISE_BUDGET } from "./HUMAN_BALANCE_POISE_BUDGET";
 import { HUMAN_BALANCE_POISE_TOLERANCE } from "./HUMAN_BALANCE_POISE_TOLERANCE";
+import type { IHumanBalancePoiseSample } from "./IHumanBalancePoiseSample";
+import { prepareHumanBalancePoiseSample } from "./prepareHumanBalancePoiseSample";
 
 /**
  * Find the posture whose centre of mass lies over a support point.

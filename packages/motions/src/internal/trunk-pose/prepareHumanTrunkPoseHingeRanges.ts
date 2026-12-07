@@ -9,14 +9,14 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
+import type { IInterval } from "./IInterval";
+import { OFFSET_RADIANS } from "./OFFSET_RADIANS";
+import { feasibleOffset } from "./feasibleOffset";
+import { intersect } from "./intersect";
+import { nearestTurn } from "./nearestTurn";
 import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
 import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
 import { prepareHumanTrunkPoseShoulder } from "./prepareHumanTrunkPoseShoulder";
-import type { IInterval } from "./IInterval";
-import { intersect } from "./intersect";
-import { nearestTurn } from "./nearestTurn";
-import { feasibleOffset } from "./feasibleOffset";
-import { OFFSET_RADIANS } from "./OFFSET_RADIANS";
 
 /**
  * All shared hinge intervals, in degrees, with absent wrists leaving the

@@ -1,12 +1,16 @@
-import type { IAutoMovieLoftChain, IAutoMovieLoftCoefficientSource, IAutoMovieStationHermite } from "@automovie/interface";
-import { at } from "../../curve/engineViewParameter/at";
-import { closed } from "../engineLoftChain/closed";
-import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftCoefficientSource,
+  IAutoMovieStationHermite,
+} from "@automovie/interface";
 
-import { forward } from "./forward";
-import { endpoint } from "./endpoint";
-import { poleStation } from "./poleStation";
+import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
+import { at } from "../../curve/engineViewParameter/at";
 import { sameParameter } from "../../curve/engineViewParameter/sameParameter";
+import { closed } from "../engineLoftChain/closed";
+import { endpoint } from "./endpoint";
+import { forward } from "./forward";
+import { poleStation } from "./poleStation";
 import { validate } from "./validate";
 
 /**
@@ -47,8 +51,7 @@ export function controls(
     const which: "bottom" | "top" = low ? "bottom" : "top";
     const pole: IAutoMovieLoftCoefficientSource.IEnd | undefined =
       source.ends[which];
-    if (pole === undefined || !closed(chain, which))
-      return null;
+    if (pole === undefined || !closed(chain, which)) return null;
     if (pole.station !== poleStation(source.parameter, which))
       throw new Error("coefficient pole endpoint differs from its parameter");
     if (low ? station < pole.station : station > pole.station) return null;
@@ -67,15 +70,9 @@ export function controls(
     from = a.y;
     to = b.y;
   }
-  const first: number = at(
-    source.parameter,
-    from,
-  );
+  const first: number = at(source.parameter, from);
   const last: number = at(source.parameter, to);
-  const coordinate: number = at(
-    source.parameter,
-    station,
-  );
+  const coordinate: number = at(source.parameter, station);
   if (last <= first)
     throw new Error(
       "coefficient source query has no increasing parameter interval",

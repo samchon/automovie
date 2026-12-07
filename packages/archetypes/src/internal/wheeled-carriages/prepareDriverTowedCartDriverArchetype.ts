@@ -2,7 +2,6 @@ import {
   AutoMovieEngineRigidCarrierSample,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-
 import type {
   IAutoMovieMotionPlayback,
   IAutoMovieRigidTransform,
@@ -11,13 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 
 /**
@@ -54,8 +49,7 @@ export function prepareDriverTowedCartDriverArchetype(
             if (affordance === undefined)
               throw new RangeError(`A cart has no affordance "${id}".`);
             const nominal: IAutoMovieTransform = current.frame(affordance);
-            if (id !== "leftLineGrip" && id !== "rightLineGrip")
-              return nominal;
+            if (id !== "leftLineGrip" && id !== "rightLineGrip") return nominal;
             const line: string =
               id === "leftLineGrip" ? "line-left" : "line-right";
             const segment: ReturnType<typeof current.tail> =

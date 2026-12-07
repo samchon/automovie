@@ -2,11 +2,12 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { findHumanPerson } from "../action-placement";
 import { prepareReadSettledHumanPose } from "../frame-composition/prepareReadSettledHumanPose";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareHumanPerformancePoseOf } from "./prepareHumanPerformancePoseOf";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A person's displayed canonical pose at a film second.

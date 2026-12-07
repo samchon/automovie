@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
 /**
  * Surface bones and knees determine targets; hanging origins also need

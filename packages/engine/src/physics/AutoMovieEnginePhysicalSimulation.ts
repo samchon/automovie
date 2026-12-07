@@ -14,42 +14,42 @@ import type {
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
 
+import { capturePhysicalSimulationCheckpoint } from "../internal/physical-checkpoint/capturePhysicalSimulationCheckpoint";
+import { checkpointPhysicalSimulation } from "../internal/physical-checkpoint/checkpointPhysicalSimulation";
+import { restorePhysicalSimulationCheckpoint } from "../internal/physical-checkpoint/restorePhysicalSimulationCheckpoint";
+import { isPhysicalActuatorChain } from "../internal/physical-contact-targets/isPhysicalActuatorChain";
+import { preparePhysicalTargetSampler } from "../internal/physical-contact-targets/preparePhysicalTargetSampler";
+import {
+  prepareSamplePhysicalAuthoredTargets,
+} from "../internal/physical-contact-targets/prepareSamplePhysicalAuthoredTargets";
+import { prepareFitPhysicalWholeBodyTarget } from "../internal/physical-contact-tracking/prepareFitPhysicalWholeBodyTarget";
+import { admitPhysicalOutcomes } from "../internal/physical-outcomes/admitPhysicalOutcomes";
+import { auditPhysicalOutcomes } from "../internal/physical-outcomes/auditPhysicalOutcomes";
+import { prepareAssertPhysicalReturnPath } from "../internal/physical-outcomes/prepareAssertPhysicalReturnPath";
+import { physicalInputDigest } from "../internal/physical-playback/physicalInputDigest";
+import { prepareSamplePhysicalOwnership } from "../internal/physical-playback/prepareSamplePhysicalOwnership";
+import { admitPhysicalBody } from "../internal/physical-simulation/admitPhysicalBody";
+import { admitPhysicalSimulation } from "../internal/physical-simulation/admitPhysicalSimulation";
+import { admitPhysicalSimulationInput } from "../internal/physical-simulation/admitPhysicalSimulationInput";
+import { admitPhysicalTargets } from "../internal/physical-simulation/admitPhysicalTargets";
+import { bindPhysicalWorld } from "../internal/physical-simulation/bindPhysicalWorld";
+import { computePhysicalSimulation } from "../internal/physical-simulation/computePhysicalSimulation";
+import { hasPhysicalHandoff } from "../internal/physical-simulation/hasPhysicalHandoff";
+import { prepareProjectPhysicalTargets } from "../internal/physical-simulation/prepareProjectPhysicalTargets";
+import { prepareReadPhysicalFrame } from "../internal/physical-simulation/prepareReadPhysicalFrame";
+import { prepareReadPhysicalScene } from "../internal/physical-simulation/prepareReadPhysicalScene";
+import { prepareSeedPhysicalChainTarget } from "../internal/physical-simulation/prepareSeedPhysicalChainTarget";
+import { prepareTrackPhysicalWorld } from "../internal/physical-simulation/prepareTrackPhysicalWorld";
+import {
+  resolvePhysicalPerformanceMode,
+} from "../internal/physical-simulation/resolvePhysicalPerformanceMode";
+import { yieldPhysicalSimulation } from "../internal/physical-simulation/yieldPhysicalSimulation";
 import { AutoMovieEnginePhysicalTracking } from "./AutoMovieEnginePhysicalTracking";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
 import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "./IAutoMovieEnginePhysicalSimulationCheckpointCapture";
-import { admitPhysicalBody } from "../internal/physical-simulation/admitPhysicalBody";
-import { admitPhysicalOutcomes } from "../internal/physical-outcomes/admitPhysicalOutcomes";
-import { admitPhysicalSimulation } from "../internal/physical-simulation/admitPhysicalSimulation";
-import { admitPhysicalTargets } from "../internal/physical-simulation/admitPhysicalTargets";
-import { auditPhysicalOutcomes } from "../internal/physical-outcomes/auditPhysicalOutcomes";
-import { bindPhysicalWorld } from "../internal/physical-simulation/bindPhysicalWorld";
-import { capturePhysicalSimulationCheckpoint } from "../internal/physical-checkpoint/capturePhysicalSimulationCheckpoint";
-import { checkpointPhysicalSimulation } from "../internal/physical-checkpoint/checkpointPhysicalSimulation";
-import { hasPhysicalHandoff } from "../internal/physical-simulation/hasPhysicalHandoff";
-import { isPhysicalActuatorChain } from "../internal/physical-contact-targets/isPhysicalActuatorChain";
-import { physicalInputDigest } from "../internal/physical-playback/physicalInputDigest";
-import { prepareAssertPhysicalReturnPath } from "../internal/physical-outcomes/prepareAssertPhysicalReturnPath";
-import { prepareFitPhysicalWholeBodyTarget } from "../internal/physical-contact-tracking/prepareFitPhysicalWholeBodyTarget";
-import { preparePhysicalTargetSampler } from "../internal/physical-contact-targets/preparePhysicalTargetSampler";
-import { prepareProjectPhysicalTargets } from "../internal/physical-simulation/prepareProjectPhysicalTargets";
-import { prepareReadPhysicalFrame } from "../internal/physical-simulation/prepareReadPhysicalFrame";
-import { prepareReadPhysicalScene } from "../internal/physical-simulation/prepareReadPhysicalScene";
-import {
-  prepareSamplePhysicalAuthoredTargets,
-} from "../internal/physical-contact-targets/prepareSamplePhysicalAuthoredTargets";
-import { prepareSeedPhysicalChainTarget } from "../internal/physical-simulation/prepareSeedPhysicalChainTarget";
-import { prepareTrackPhysicalWorld } from "../internal/physical-simulation/prepareTrackPhysicalWorld";
-import {
-  resolvePhysicalPerformanceMode,
-} from "../internal/physical-simulation/resolvePhysicalPerformanceMode";
-import { restorePhysicalSimulationCheckpoint } from "../internal/physical-checkpoint/restorePhysicalSimulationCheckpoint";
-import { prepareSamplePhysicalOwnership } from "../internal/physical-playback/prepareSamplePhysicalOwnership";
-import { yieldPhysicalSimulation } from "../internal/physical-simulation/yieldPhysicalSimulation";
-import { admitPhysicalSimulationInput } from "../internal/physical-simulation/admitPhysicalSimulationInput";
-import { computePhysicalSimulation } from "../internal/physical-simulation/computePhysicalSimulation";
 
 /**
  * Precompute fixed-step physics, then replay by time. Inputs are sampled bytes,
@@ -327,10 +327,7 @@ export class AutoMovieEnginePhysicalSimulation {
     body: string,
     bone: string,
   ) => (t: number) => IAutoMoviePhysicalOwnershipEvent["kind"] {
-    return prepareSamplePhysicalOwnership(
-      events,
-      duration,
-    );
+    return prepareSamplePhysicalOwnership(events, duration);
   }
 
   /**

@@ -1,6 +1,7 @@
 import { IAutoMovieNode, IAutoMovieTransform } from "@automovie/interface";
-import { deferPreparation } from "./deferPreparation";
+
 import { compose, multiply } from "../../matrix/matrix4";
+import { deferPreparation } from "./deferPreparation";
 
 /**
  * Prepare parent-first world matrix composition over a fixed node hierarchy.

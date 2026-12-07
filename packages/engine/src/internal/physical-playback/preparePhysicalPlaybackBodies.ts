@@ -2,10 +2,10 @@ import type { IAutoMoviePhysicalPlayback } from "@automovie/interface";
 
 import type { IPhysicalPlaybackLayout } from "./IPhysicalPlaybackLayout";
 import { PHYSICAL_PLAYBACK_RECORD_BYTES } from "./PHYSICAL_PLAYBACK_RECORD_BYTES";
+import type { ReadPhysicalPlaybackSegment } from "./ReadPhysicalPlaybackSegment";
 import { prepareCompletedPhysicalPlaybackBreaks } from "./prepareCompletedPhysicalPlaybackBreaks";
 import { preparePhysicalPlaybackRecords } from "./preparePhysicalPlaybackRecords";
 import { preparePhysicalPlaybackSegment } from "./preparePhysicalPlaybackSegment";
-import type { ReadPhysicalPlaybackSegment } from "./ReadPhysicalPlaybackSegment";
 
 /**
  * Prepare every stored segment's reader by body and bone, in first-seen header

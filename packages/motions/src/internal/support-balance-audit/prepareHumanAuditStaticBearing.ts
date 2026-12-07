@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
-import { prepareHumanSupportPatch } from "./prepareHumanSupportPatch";
+
 import { prepareHumanAuditWindowHold } from "../floor-contact-audit/prepareHumanAuditWindowHold";
-import type { IHumanAuditStaticBearing } from "./IHumanAuditStaticBearing";
+import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
 import { BEARING as HUMAN_CONTACT_WINDOW_BEARING } from "../mobility-aids/crutches/human-contact-window/BEARING";
+import type { IHumanAuditStaticBearing } from "./IHumanAuditStaticBearing";
+import { prepareHumanSupportPatch } from "./prepareHumanSupportPatch";
 
 /** Prepare bearing contact frames with declared load. */
 export function prepareHumanAuditStaticBearing(
@@ -45,5 +46,7 @@ export function prepareHumanAuditStaticBearing(
     },
   );
   return (t: number): IHumanAuditStaticBearing[] =>
-    patches.filter((_: IHumanAuditStaticBearing, index: number): boolean => holds[index]!(t));
+    patches.filter((_: IHumanAuditStaticBearing, index: number): boolean =>
+      holds[index]!(t),
+    );
 }

@@ -1,5 +1,10 @@
 import { AutoMovieEngineMotionFrame } from "@automovie/engine";
-import type { IAutoMovieMotionEntityReader, IAutoMovieMotionHumanBase, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEntityReader,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { mean } from "./mean";
 
 /**

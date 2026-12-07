@@ -56,7 +56,9 @@ export function prepareStepPlannerSchedule(
   const bones: readonly string[] = limbs.map(
     (limb: (typeof limbs)[number]): string => limb.bone,
   );
-  const segments: readonly IAutoMovieStepPlanner.IStep[][] = limbs.map((): IAutoMovieStepPlanner.IStep[] => []);
+  const segments: readonly IAutoMovieStepPlanner.IStep[][] = limbs.map(
+    (): IAutoMovieStepPlanner.IStep[] => [],
+  );
   const first: Record<string, IAutoMovieStepPlanner.IPlacement> =
     structuredClone(input.desired(input.start));
   const initial: readonly IAutoMovieStepPlanner.IPlacement[] = bones.map(

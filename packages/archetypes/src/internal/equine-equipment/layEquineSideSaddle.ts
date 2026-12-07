@@ -1,18 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
-import { reinEquineSaddle } from "./reinEquineSaddle";
-import { layEquineStirrup } from "./layEquineStirrup";
-import type { EquineTackDimensions } from "./EquineTackDimensions";
-
-import { EQUINE_SIDE_SADDLE_WIDTH } from "./EQUINE_SIDE_SADDLE_WIDTH";
-import { EQUINE_SIDE_SADDLE_WEIGHT } from "./EQUINE_SIDE_SADDLE_WEIGHT";
 import { EQUINE_SIDE_SADDLE_HEAD } from "./EQUINE_SIDE_SADDLE_HEAD";
 import { EQUINE_SIDE_SADDLE_SHORTER } from "./EQUINE_SIDE_SADDLE_SHORTER";
-import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
+import { EQUINE_SIDE_SADDLE_WEIGHT } from "./EQUINE_SIDE_SADDLE_WEIGHT";
+import { EQUINE_SIDE_SADDLE_WIDTH } from "./EQUINE_SIDE_SADDLE_WIDTH";
+import type { EquineTackDimensions } from "./EquineTackDimensions";
+import { layEquineStirrup } from "./layEquineStirrup";
+import { reinEquineSaddle } from "./reinEquineSaddle";
 
 /**
  * Lay the side saddle, its heads, its stirrup and its reins on an equid under
@@ -68,7 +68,11 @@ export function layEquineSideSaddle(
   builder.rod(
     "fixed-head",
     0.025,
-    AutoMovieEngineVector3.create(EQUINE_SIDE_SADDLE_HEAD.near, top, front - 0.06),
+    AutoMovieEngineVector3.create(
+      EQUINE_SIDE_SADDLE_HEAD.near,
+      top,
+      front - 0.06,
+    ),
     head,
     {
       color: "#3a2a20",

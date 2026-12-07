@@ -7,7 +7,6 @@ import { RACKET_NAMES } from "../internal/racquet-geometry/RACKET_NAMES";
 import { RACKET_PADEL_RIM_SEGMENTS } from "../internal/racquet-geometry/RACKET_PADEL_RIM_SEGMENTS";
 import { RACKET_THICKNESS } from "../internal/racquet-geometry/RACKET_THICKNESS";
 import { RACKET_UNITS } from "../internal/racquet-geometry/RACKET_UNITS";
-
 import { createRacketArchetype } from "../internal/racquet-geometry/createRacketArchetype";
 
 /** Canonical producer and authoring contract for Racket. */

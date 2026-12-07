@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanMountRider,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { prepareHumanMountRiderFreeHands } from "./prepareHumanMountRiderFreeHands";
 import { prepareHumanMountRiderHeld } from "./prepareHumanMountRiderHeld";
 

@@ -13,10 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 import { IDENTITY } from "../reference-frames/IDENTITY";
-import { HUMAN_REACH_OPPOSED } from "./HUMAN_REACH_OPPOSED";
 import { ZERO } from "../reference-frames/ZERO";
+import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
+import { HUMAN_REACH_OPPOSED } from "./HUMAN_REACH_OPPOSED";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { humanReachTrajectoryPartner } from "./humanReachTrajectoryPartner";
 import { humanReachTrajectoryTracked } from "./humanReachTrajectoryTracked";

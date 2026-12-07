@@ -1,4 +1,8 @@
-import { IAutoMovieJointPose, IAutoMoviePose, IAutoMovieTransform } from "@automovie/interface";
+import {
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 /**
  * Prepare the union of a nonempty list of admitted same-skeleton poses by bone

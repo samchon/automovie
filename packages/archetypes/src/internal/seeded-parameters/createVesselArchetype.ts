@@ -1,16 +1,10 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { admitVariantOption } from "./admitVariantOption";
-
 import { AutoMovieArchetypeAshtray } from "../../props/AutoMovieArchetypeAshtray";
-
 import { AutoMovieArchetypeBowl } from "../../props/AutoMovieArchetypeBowl";
-
 import { AutoMovieArchetypeCookingPot } from "../../props/AutoMovieArchetypeCookingPot";
-
 import { AutoMovieArchetypeVase } from "../../props/AutoMovieArchetypeVase";
-
 import { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
+import { admitVariantOption } from "./admitVariantOption";
 
 /** Build the named vessel selected by a saved recipe. */
 export function createVesselArchetype(

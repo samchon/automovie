@@ -1,3 +1,9 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -19,42 +25,37 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
+import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
+import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
+import { preparePlants as pickUpAdjustPreparePlants } from "../pickup/pick-up-adjust/preparePlants";
+import type { IStance as IPickUpPostureStance } from "../pickup/pick-up-posture/IStance";
+import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
+import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
+import { prepareCarriedHandPlan } from "../prop-custody/prepareCarriedHandPlan";
+import { readCarriedTargetBone } from "../prop-custody/readCarriedTargetBone";
+import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
+import { prepareReachableStrikingRoll } from "../striking-held/prepareReachableStrikingRoll";
+import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
+import { readStrikingHeldTool } from "../striking-held/readStrikingHeldTool";
+import { humanReachStance } from "../whole-body-reach/humanReachStance";
 import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
 import type { IPutDownRoute } from "./IPutDownRoute";
 import type { IPutDownTravel } from "./IPutDownTravel";
 import type { IPutDownWrist } from "./IPutDownWrist";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
-import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
+import { admitPutDown } from "./admitPutDown";
 import { preparePutDownTargetCheckContact } from "./preparePutDownTargetCheckContact";
 import { preparePutDownTargetSeated } from "./preparePutDownTargetSeated";
-import { putDownTargetTranslation } from "./putDownTargetTranslation";
-import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
-import { humanReachStance } from "../whole-body-reach/humanReachStance";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
-import { prepareCarriedHandPlan } from "../prop-custody/prepareCarriedHandPlan";
-import { readCarriedTargetBone } from "../prop-custody/readCarriedTargetBone";
-import { prepareReachableStrikingRoll } from "../striking-held/prepareReachableStrikingRoll";
-import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
-import { readStrikingHeldTool } from "../striking-held/readStrikingHeldTool";
-import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
-import { admitPutDown } from "./admitPutDown";
 import { preparePutDownTravel } from "./preparePutDownTravel";
 import { preparePutDownWrist } from "./preparePutDownWrist";
-import type { IStance as IPickUpPostureStance } from "../pickup/pick-up-posture/IStance";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
-import { preparePlants as pickUpAdjustPreparePlants } from "../pickup/pick-up-adjust/preparePlants";
+import { putDownTargetTranslation } from "./putDownTargetTranslation";
 
 /**
  * Plan a put down.
@@ -308,15 +309,9 @@ export function preparePutDownPlan(
     "relaxed",
   );
   const openAt: ReturnType<typeof preparePrehensionShape> =
-    preparePrehensionShape(
-      { entry: closed, open: flat, closed: flat },
-      1,
-    );
+    preparePrehensionShape({ entry: closed, open: flat, closed: flat }, 1);
   const returnShape: ReturnType<typeof preparePrehensionShape> =
-    preparePrehensionShape(
-      { entry: flat, open: relaxed, closed: relaxed },
-      1,
-    );
+    preparePrehensionShape({ entry: flat, open: relaxed, closed: relaxed }, 1);
   const part: IAutoMovieMotionHumanContactWindow["part"] =
     side === "left" ? "leftHand" : "rightHand";
   const feet: IAutoMovieMotionHumanEntryState.ISupport[] =

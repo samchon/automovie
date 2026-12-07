@@ -3,10 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type ISupportContactStance } from "./ISupportContactStance";
 import type { ISupportTrajectoryStaged } from "../locomotion/ISupportTrajectoryStaged";
 import type { PrepareSupportIntervalMaterial } from "../locomotion/PrepareSupportIntervalMaterial";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactStance } from "./ISupportContactStance";
 import type { SupportWindowsObserve } from "./SupportWindowsObserve";
 
 /*

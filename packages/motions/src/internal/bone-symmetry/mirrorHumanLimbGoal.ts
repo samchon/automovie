@@ -2,12 +2,13 @@ import type {
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
+
 import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
-import { turn as humanArmMirrorTurn } from "../arm-trajectory/human-arm-mirror/turn";
-import { opposite as humanArmMirrorOpposite } from "../arm-trajectory/human-arm-mirror/opposite";
-import { reflected as humanArmMirrorReflected } from "../arm-trajectory/human-arm-mirror/reflected";
-import { pressed as humanArmMirrorPressed } from "../arm-trajectory/human-arm-mirror/pressed";
 import { framed as humanArmMirrorFramed } from "../arm-trajectory/human-arm-mirror/framed";
+import { opposite as humanArmMirrorOpposite } from "../arm-trajectory/human-arm-mirror/opposite";
+import { pressed as humanArmMirrorPressed } from "../arm-trajectory/human-arm-mirror/pressed";
+import { reflected as humanArmMirrorReflected } from "../arm-trajectory/human-arm-mirror/reflected";
+import { turn as humanArmMirrorTurn } from "../arm-trajectory/human-arm-mirror/turn";
 
 /**
  * A limb goal's mirror image: its points and its contact with their lateral

@@ -4,12 +4,13 @@ import type {
   IAutoMovieFluidSurface,
 } from "@automovie/interface";
 import type * as THREE from "three";
-import type { IAutoMovieRenderFluidSprayObject } from "./IAutoMovieRenderFluidSprayObject";
-import type { IAutoMovieRenderFluidSurfaceObject } from "./IAutoMovieRenderFluidSurfaceObject";
+
 import type { IBuildFluidSprayObjectProps } from "../internal/soft-surface/IBuildFluidSprayObjectProps";
 import type { IBuildFluidSurfaceObjectProps } from "../internal/soft-surface/IBuildFluidSurfaceObjectProps";
 import { buildFluidSpray } from "../internal/soft-surface/buildFluidSpray";
 import { buildFluidSurface } from "../internal/soft-surface/buildFluidSurface";
+import type { IAutoMovieRenderFluidSprayObject } from "./IAutoMovieRenderFluidSprayObject";
+import type { IAutoMovieRenderFluidSurfaceObject } from "./IAutoMovieRenderFluidSurfaceObject";
 
 /** Public operations for Auto Movie Render Fluid Surface. */
 export namespace AutoMovieRenderFluidSurface {

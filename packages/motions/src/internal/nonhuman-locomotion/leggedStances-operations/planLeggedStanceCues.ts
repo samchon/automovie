@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
+
 import type { ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
 import type { ILeggedTablePair } from "../leggedTable-operations/ILeggedTablePair";
 

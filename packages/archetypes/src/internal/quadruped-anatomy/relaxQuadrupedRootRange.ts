@@ -1,12 +1,11 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
-
+import type { IQuadrupedRootRangeBound } from "./IQuadrupedRootRangeBound";
 import type { IQuadrupedRootRangeConstraint } from "./IQuadrupedRootRangeConstraint";
 import type { IQuadrupedRootRangeRelaxed } from "./IQuadrupedRootRangeRelaxed";
-import type { IQuadrupedRootRangeBound } from "./IQuadrupedRootRangeBound";
 import { boundsQuadrupedRootRange } from "./boundsQuadrupedRootRange";
-import { limbBoundsQuadrupedRootRange } from "./limbBoundsQuadrupedRootRange";
 import { intersectQuadrupedRootRange } from "./intersectQuadrupedRootRange";
+import { limbBoundsQuadrupedRootRange } from "./limbBoundsQuadrupedRootRange";
 
 /**
  * Intersect as `intersect` does, first unfolding a swinging limb that cannot
@@ -47,7 +46,10 @@ export function relaxQuadrupedRootRange(
     pass < AutoMovieArchetypeQuadrupedBody.LIMBS.length;
     pass++
   ) {
-    const bound: IQuadrupedRootRangeBound = boundsQuadrupedRootRange(current, floorMinimum);
+    const bound: IQuadrupedRootRangeBound = boundsQuadrupedRootRange(
+      current,
+      floorMinimum,
+    );
     const limb: AutoMovieArchetypeQuadrupedBody.Limb | undefined =
       bound.highest;
     if (bound.minimum <= bound.maximum || limb === undefined) break;

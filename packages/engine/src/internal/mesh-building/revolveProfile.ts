@@ -1,4 +1,9 @@
-import type { IAutoMovieMesh, IAutoMovieProfilePoint, IAutoMovieRevolveProfile } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieProfilePoint,
+  IAutoMovieRevolveProfile,
+} from "@automovie/interface";
+
 import { countAtLeast } from "../form-check/countAtLeast";
 import { meshOf } from "./meshOf";
 

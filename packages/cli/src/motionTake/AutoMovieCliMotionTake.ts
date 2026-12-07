@@ -1,5 +1,11 @@
 import { AutoMovieEngineMotionTake } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformer, IAutoMoviePose, IAutoMovieMotionHumanSegment, IAutoMovieMotionTake } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionTake,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
 import { openMotionTake } from "../internal/motionTake/openMotionTake";
 import { runMotionTakeCommand } from "../internal/motionTake/runMotionTakeCommand";
 

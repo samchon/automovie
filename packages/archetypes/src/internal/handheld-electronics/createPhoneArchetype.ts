@@ -1,16 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
+import { AutoMovieArchetypePhone } from "../../props/AutoMovieArchetypePhone";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 import { caseBodyHandheldDevice } from "./caseBodyHandheldDevice";
 import { drawHandheldDevice } from "./drawHandheldDevice";
 import { frontHandheldDevice } from "./frontHandheldDevice";
 import { smallGripsHandheldDevice } from "./smallGripsHandheldDevice";
-
-import { AutoMovieArchetypePhone } from "../../props/AutoMovieArchetypePhone";
 
 /** Build the phone upright on its bottom edge, facing model `+Z`. */
 export function createPhoneArchetype(

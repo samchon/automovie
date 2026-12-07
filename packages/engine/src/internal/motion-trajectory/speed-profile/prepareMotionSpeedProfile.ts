@@ -1,10 +1,11 @@
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
+
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
-import { prepareMotionSpeedReachingPhases } from "./prepareMotionSpeedReachingPhases";
-import type { IMotionSpeedReaching } from "./IMotionSpeedReaching";
 import type { IMotionSpeedMoving } from "./IMotionSpeedMoving";
-import { prepareMotionSpeedMoving } from "./prepareMotionSpeedMoving";
+import type { IMotionSpeedReaching } from "./IMotionSpeedReaching";
 import { prepareMotionSpeedArrival } from "./prepareMotionSpeedArrival";
+import { prepareMotionSpeedMoving } from "./prepareMotionSpeedMoving";
+import { prepareMotionSpeedReachingPhases } from "./prepareMotionSpeedReachingPhases";
 
 /** Solve the phase layout before exposing the speed profile and its inverse. */
 export function prepareMotionSpeedProfile(
@@ -173,7 +174,9 @@ export function prepareMotionSpeedProfile(
   const length: number = s;
   const first: number = props.start;
   const last: number = t;
-  const moving: readonly IMotionSpeedMoving[] = phases.map(prepareMotionSpeedMoving);
+  const moving: readonly IMotionSpeedMoving[] = phases.map(
+    prepareMotionSpeedMoving,
+  );
   const arrivals: readonly ((distance: number) => number)[] =
     phases.map(prepareMotionSpeedArrival);
   const inTime: IMotionSpeedReaching = prepareMotionSpeedReachingPhases(

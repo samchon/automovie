@@ -1,5 +1,5 @@
-import { collectCollisionParts as collectCollisionPartsImplementation } from "../collision-inspection/collectCollisionParts";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import { collectCollisionParts as collectCollisionPartsImplementation } from "../collision-inspection/collectCollisionParts";
 
 /**
  * Collect visible collision parts in traversal order.

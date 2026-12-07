@@ -1,4 +1,7 @@
-import type { IAutoMovieDrawingScheduleBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieDrawingScheduleBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { axisValues } from "../drawing-projection/axisValues";
 import { drawingRange } from "../drawing-projection/drawingRange";
@@ -10,15 +13,9 @@ import { roundDrawingVector } from "../drawing-rounding/roundDrawingVector";
 export function boxOf(
   points: readonly IAutoMovieVector3[],
 ): IAutoMovieDrawingScheduleBox {
-  const x: { min: number; max: number } = drawingRange(
-    axisValues(points, "x"),
-  );
-  const y: { min: number; max: number } = drawingRange(
-    axisValues(points, "y"),
-  );
-  const z: { min: number; max: number } = drawingRange(
-    axisValues(points, "z"),
-  );
+  const x: { min: number; max: number } = drawingRange(axisValues(points, "x"));
+  const y: { min: number; max: number } = drawingRange(axisValues(points, "y"));
+  const z: { min: number; max: number } = drawingRange(axisValues(points, "z"));
   return {
     min: roundDrawingVector({
       x: x.min,

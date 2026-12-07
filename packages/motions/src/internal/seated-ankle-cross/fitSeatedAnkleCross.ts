@@ -16,22 +16,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { RADIANS } from "../angle-units/RADIANS";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { ISeatedAnkleCrossLegPose } from "./ISeatedAnkleCrossLegPose";
 import type { ISeatedAnkleCrossShape } from "./ISeatedAnkleCrossShape";
+import { SEATED_ANKLE_CROSS_ANGLES } from "./SEATED_ANKLE_CROSS_ANGLES";
+import { SEATED_ANKLE_CROSS_SURFACE_PRECISION } from "./SEATED_ANKLE_CROSS_SURFACE_PRECISION";
+import type { IReading } from "./fit-seated-ankle-cross/IReading";
+import { angleTravel } from "./fit-seated-ankle-cross/angleTravel";
+import { liftedAbove } from "./fit-seated-ankle-cross/liftedAbove";
+import { upperSurface } from "./fit-seated-ankle-cross/upperSurface";
+import { fitSeatedAnkleCrossSweep } from "./fitSeatedAnkleCrossSweep";
 import { prepareSeatedAnkleCrossDistances } from "./prepareSeatedAnkleCrossDistances";
 import { prepareSeatedAnkleCrossFrames } from "./prepareSeatedAnkleCrossFrames";
 import { prepareSeatedAnkleCrossInterpolation } from "./prepareSeatedAnkleCrossInterpolation";
 import { prepareSeatedAnkleCrossShapes } from "./prepareSeatedAnkleCrossShapes";
 import { seatedAnkleCrossBoundsGap } from "./seatedAnkleCrossBoundsGap";
-import { SEATED_ANKLE_CROSS_ANGLES } from "./SEATED_ANKLE_CROSS_ANGLES";
-import { RADIANS } from "../angle-units/RADIANS";
-import { SEATED_ANKLE_CROSS_SURFACE_PRECISION } from "./SEATED_ANKLE_CROSS_SURFACE_PRECISION";
-import { fitSeatedAnkleCrossSweep } from "./fitSeatedAnkleCrossSweep";
-import { upperSurface } from "./fit-seated-ankle-cross/upperSurface";
-import type { IReading } from "./fit-seated-ankle-cross/IReading";
-import { angleTravel } from "./fit-seated-ankle-cross/angleTravel";
-import { liftedAbove } from "./fit-seated-ankle-cross/liftedAbove";
 
 /**
  * Fit and certify a seated ankle path over the carrying leg.

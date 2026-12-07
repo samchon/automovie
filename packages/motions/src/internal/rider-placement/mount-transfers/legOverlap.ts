@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
-import { humanFitExteriorPrepare } from "../../body-fit/exterior/humanFitExteriorPrepare";
+
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../body-fit/HUMAN_BODY_FIT_TOLERANCE";
+import { humanFitExteriorPrepare } from "../../body-fit/exterior/humanFitExteriorPrepare";
 
 export function legOverlap(
   parts: readonly IAutoMovieMotionHumanColliders.IPlaced[],

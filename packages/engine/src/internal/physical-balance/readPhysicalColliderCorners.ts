@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { preparePhysicalShapeGjkSolid } from "../physical-shape/gjk/preparePhysicalShapeGjkSolid";
 import { PHYSICAL_COLLIDER_CORNERS_LOCAL } from "./PHYSICAL_COLLIDER_CORNERS_LOCAL";
 

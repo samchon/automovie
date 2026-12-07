@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanEnsemble, IAutoMovieVector3, IAutoMovieMotionHumanFormation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * One member's walk to its new slot.

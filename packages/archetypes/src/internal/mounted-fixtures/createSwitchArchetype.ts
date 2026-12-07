@@ -1,14 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeSwitch } from "../../architecture/AutoMovieArchetypeSwitch";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { SWITCH_BANDS } from "./SWITCH_BANDS";
 import { SWITCH_UNITS } from "./SWITCH_UNITS";
 
@@ -32,10 +28,7 @@ export function createSwitchArchetype(
     );
   const kind: AutoMovieArchetypeSwitch.Kind = params.kind;
   const d: Record<AutoMovieArchetypeSwitch.Dimension, number> =
-    draw.dimensions(
-      SWITCH_BANDS[kind],
-      SWITCH_BANDS,
-    );
+    draw.dimensions(SWITCH_BANDS[kind], SWITCH_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeSwitch.Affordance,
     AutoMovieArchetypeSwitch.Dimension
