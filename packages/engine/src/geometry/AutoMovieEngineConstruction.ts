@@ -1414,7 +1414,8 @@ export namespace AutoMovieEngineConstruction {
             );
       const stations: number[] = Array.from(
         { length: node.rows + 1 },
-        (_: unknown, i: number): number => (band.length * i) / node.rows,
+        (_: unknown, i: number): number =>
+          i === node.rows ? band.length : (band.length * i) / node.rows,
       );
       const published: IAutoMovieLoftChain = {
         ...(shaped === null ? band.chain : shaped.chain),
@@ -2240,7 +2241,7 @@ export namespace AutoMovieEngineConstruction {
             stations: Array.from(
               { length: node.rows + 1 },
               (_: unknown, i: number): number =>
-                cut !== undefined && i === node.rows
+                i === node.rows
                   ? c.band.length
                   : (c.band.length * i) / node.rows,
             ),
