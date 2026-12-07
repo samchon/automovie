@@ -11,7 +11,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { strict as assert } from "node:assert/strict";
+import assert from "node:assert/strict";
 
 /** Measure the smallest signed gap between the two displayed phalanx chains. */
 export function prepareGuitarChordGap(

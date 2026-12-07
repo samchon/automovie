@@ -20,7 +20,7 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPhases,
 } from "../../../../index";
-import { strict as assert } from "node:assert/strict";
+import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
 import { vclose } from "@automovie/config";

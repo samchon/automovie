@@ -11,7 +11,7 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
 } from "../../../../index";
-import { strict as assert } from "node:assert/strict";
+import assert from "node:assert/strict";
 
 import { wardrobeTemplatePlanFixtures } from "./wardrobeTemplatePlanFixtures";
 import { motionActionContext } from "../motionActionContext";
