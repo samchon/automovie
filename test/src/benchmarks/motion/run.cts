@@ -19,12 +19,14 @@ import type {
 import type * as Archetypes from "@automovie/archetypes";
 import type * as Engine from "@automovie/engine";
 import type * as Gallery from "@automovie/gallery";
+import type { IPlaygroundComposition } from "@automovie/gallery";
+import type * as GalleryChecks from "@automovie/gallery/checks";
+import type { checkSceneTakes } from "@automovie/gallery/checks";
+import type * as GalleryCompute from "@automovie/gallery/compute";
 import type {
-  IPlaygroundComposition,
   PlaygroundBodies,
   PlaygroundPerformance,
-  checkSceneTakes,
-} from "@automovie/gallery";
+} from "@automovie/gallery/compute";
 import type * as Motions from "@automovie/motions";
 import type * as Render from "@automovie/render";
 import type * as THREE from "three";
@@ -98,9 +100,10 @@ interface ITestFixture {
 interface IHumanSource {
   engine: typeof Engine;
   gallery: typeof Gallery;
+  galleryCompute: typeof GalleryCompute;
+  galleryChecks: typeof GalleryChecks | undefined;
   PlaygroundBodies: typeof PlaygroundBodies;
   PlaygroundPerformance: typeof PlaygroundPerformance;
-  checkSceneTakes: typeof checkSceneTakes | undefined;
 }
 
 interface IOfficeControlSource {
@@ -292,6 +295,11 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
     path.join(benchmarkRoot, "test", "src", "support"),
   ];
   const virtualGalleryEntry = path.join(root, "gallery", "src", "index.ts");
+  const virtualGalleryEntries = new Map<string, string>([
+    ["@automovie/gallery", virtualGalleryEntry],
+    ["@automovie/gallery/compute", path.join(root, "gallery", "src", "compute.ts")],
+    ["@automovie/gallery/checks", path.join(root, "gallery", "src", "checks.ts")],
+  ]);
   const legacyGalleryModules: readonly (readonly string[])[] = [
     ["website", "src", "baked", "BakedTake.ts"],
     ["website", "src", "playground", "package", "PlaygroundBodies.ts"],
@@ -336,8 +344,9 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
       isMain: boolean,
       options?: unknown,
     ): string => {
-      if (request === "@automovie/gallery") {
-        return virtualGalleryEntry;
+      const galleryEntry = virtualGalleryEntries.get(request);
+      if (galleryEntry !== undefined) {
+        return fs.existsSync(galleryEntry) ? galleryEntry : virtualGalleryEntry;
       }
       try {
         return originalResolve.call(moduleInternals, request, parent, isMain, options);
@@ -1483,13 +1492,17 @@ function measureXpbdSettle(count: number, seed: number, engine: typeof Engine): 
 function measureGallery(
   workload: "office" | GalleryWorkload,
   gallery: typeof Gallery,
+  galleryCompute: typeof GalleryCompute,
+  galleryChecks: typeof GalleryChecks,
   takes: readonly {
     job: checkSceneTakes.ITakeJob;
     composition: IMeasured<IPlaygroundComposition>;
     inputHash?: string;
   }[],
 ): boolean {
-  const { TakeCompute, BakedTake, sceneChecks, SCENE_FPS, checkSceneTakes: sceneTakeChecks } = gallery;
+  const { BakedTake, SCENE_FPS } = gallery;
+  const { TakeCompute } = galleryCompute;
+  const { sceneChecks, checkSceneTakes: sceneTakeChecks } = galleryChecks;
   let accepted = true;
   for (const { job, composition, inputHash = hash(JSON.stringify(composition.value)) } of takes) {
     print(workload === "office" ? "gallery-start" : "start", {
@@ -1519,17 +1532,18 @@ function measureGallery(
 
 function measureOffice(
   source: IHumanSource,
-  checkSceneTakesApi: NonNullable<IHumanSource["checkSceneTakes"]>,
+  galleryChecks: typeof GalleryChecks,
   seed: number,
   verifyGallery: boolean,
 ): boolean {
+  const { checkSceneTakes: checkSceneTakesApi } = galleryChecks;
   const job = checkSceneTakesApi.list(["office"])[0]!;
   const composition = measure(() => checkSceneTakesApi.compose(job));
   const inputHash = hash(JSON.stringify(composition.value));
   try {
     measureComposition(composition.value, "office", seed, source, inputHash);
   } catch (error: unknown) {
-    const { PlaygroundChain } = source.gallery;
+    const { PlaygroundChain } = source.galleryCompute;
     if (!(error instanceof PlaygroundChain.MissingAction)) throw error;
     print("office-refusal", {
       job, inputHash,
@@ -1537,7 +1551,7 @@ function measureOffice(
     });
     return false;
   }
-  return !verifyGallery || measureGallery("office", source.gallery, [{ job, composition, inputHash }]);
+  return !verifyGallery || measureGallery("office", source.gallery, source.galleryCompute, galleryChecks, [{ job, composition, inputHash }]);
 }
 
 function measureStagedCrowd(specification: StagedCrowdScenario.IStagedCrowdSpecification, representation: Representation, source: IStagedSource): void {
@@ -1880,21 +1894,25 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
     if (isTestWorkload(workload)) return {
       kind: "test" as const, workload, fixture: loadTestFixture(workload, benchmark), motions: fromRoot("./packages/motions/src/index.ts"),
     };
-    const loadGallery = (): typeof Gallery =>
-      (root === benchmarkRoot ? fromRunner("@automovie/gallery") : fromRoot("@automovie/gallery")) as typeof Gallery;
+    function loadModule<T>(specifier: string): T {
+      return (root === benchmarkRoot ? fromRunner(specifier) : fromRoot(specifier)) as T;
+    }
     if (workload === "office-40") {
-      const gallery = loadGallery();
+      const galleryCompute = loadModule<typeof GalleryCompute>("@automovie/gallery/compute");
       return {
         kind: "office-control" as const, engine, motions: fromRoot("./packages/motions/src/index.ts"),
-        PlaygroundBodies: gallery.PlaygroundBodies,
+        PlaygroundBodies: galleryCompute.PlaygroundBodies,
       };
     }
-    const gallery = loadGallery();
+    const gallery = loadModule<typeof Gallery>("@automovie/gallery");
+    const galleryCompute = loadModule<typeof GalleryCompute>("@automovie/gallery/compute");
+    const galleryChecks = workload === "humans"
+      ? undefined
+      : loadModule<typeof GalleryChecks>("@automovie/gallery/checks");
     return {
-      kind: "humans" as const, engine, gallery,
-      PlaygroundBodies: gallery.PlaygroundBodies,
-      PlaygroundPerformance: gallery.PlaygroundPerformance,
-      checkSceneTakes: workload === "humans" ? undefined : gallery.checkSceneTakes,
+      kind: "humans" as const, engine, gallery, galleryCompute, galleryChecks,
+      PlaygroundBodies: galleryCompute.PlaygroundBodies,
+      PlaygroundPerformance: galleryCompute.PlaygroundPerformance,
     };
   });
   const source = load.value;
@@ -1937,17 +1955,18 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
       await measureTestFixture(source.workload, source);
     } else if (source.kind === "office-control") {
       measureOfficeControl(seed, source);
-    } else if (source.checkSceneTakes !== undefined) {
-      const takeSource: NonNullable<IHumanSource["checkSceneTakes"]> = source.checkSceneTakes;
+    } else if (source.galleryChecks !== undefined) {
+      const galleryChecks = source.galleryChecks;
+      const takeSource = galleryChecks.checkSceneTakes;
       if (isGalleryWorkload(workload)) {
         const jobs = takeSource.list(galleryScenes[workload]);
         print("gallery-jobs", { workload, jobs });
         const takes = jobs.map((job) => ({
           job, composition: measure(() => takeSource.compose(job)),
         }));
-        if (!measureGallery(workload, source.gallery, takes)) process.exitCode = 1;
+        if (!measureGallery(workload, source.gallery, source.galleryCompute, galleryChecks, takes)) process.exitCode = 1;
       } else if (workload === "office") {
-        if (!measureOffice(source, takeSource, seed, observe === undefined))
+        if (!measureOffice(source, galleryChecks, seed, observe === undefined))
           process.exitCode = 1;
       } else {
         // The published contact take exercises a clasp across a supported seat change.
