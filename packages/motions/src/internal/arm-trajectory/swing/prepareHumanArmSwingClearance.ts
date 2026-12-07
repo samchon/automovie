@@ -63,6 +63,9 @@ interface IBodySwingCache {
   readonly preparePose: IAutoMovieMotionHumanBody["poseResolution"]["preparePose"];
   readonly projection: IAutoMovieMotionHumanBody["projection"];
   readonly relaxed: IAutoMovieMotionHumanBody["relaxed"];
+  readonly rest: IAutoMovieMotionHumanBody["rest"];
+  readonly upright: IAutoMovieMotionHumanBody["upright"];
+  readonly measure: IAutoMovieMotionHumanBody["measure"];
   readonly tangle: IAutoMovieMotionHumanBody["tangle"];
   readonly colliders: IAutoMovieMotionHumanBody["colliders"];
   readonly resolve: ReturnType<typeof prepareResolveHumanPosture>;
@@ -93,6 +96,9 @@ function readBodySwingCache(body: IAutoMovieMotionHumanBody): IBodySwingCache {
     existing.preparePose === body.poseResolution.preparePose &&
     existing.projection === body.projection &&
     existing.relaxed === body.relaxed &&
+    existing.rest === body.rest &&
+    existing.upright === body.upright &&
+    existing.measure === body.measure &&
     existing.tangle === body.tangle &&
     existing.colliders === body.colliders
   )
@@ -104,6 +110,9 @@ function readBodySwingCache(body: IAutoMovieMotionHumanBody): IBodySwingCache {
     preparePose: body.poseResolution.preparePose,
     projection: body.projection,
     relaxed: body.relaxed,
+    rest: body.rest,
+    upright: body.upright,
+    measure: body.measure,
     tangle: body.tangle,
     colliders: body.colliders,
     resolve: prepareResolveHumanPosture(body),

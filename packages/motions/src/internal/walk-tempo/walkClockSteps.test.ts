@@ -31,9 +31,9 @@ test("refits a timed flight only when its stance inputs change", () => {
   const to = { x: 0, y: 0, z: 3 };
   const cases = [
     { law: humanGaitDoubleTime, station: 1.45, beat: 1 / 3, reads: 5 },
-    { law: humanGaitDoubleTime, station: 1.66, beat: 0.36, reads: 6 },
-    { law: humanGaitDoubleTime, station: null, beat: null, reads: 5 },
-    { law: humanGaitMarch, station: 2.66, beat: 0.5, reads: 3 },
+    { law: humanGaitDoubleTime, station: 1.66, beat: 0.36, reads: 3 },
+    { law: humanGaitDoubleTime, station: null, beat: null, reads: 2 },
+    { law: humanGaitMarch, station: 2.66, beat: 0.5, reads: 0 },
   ];
   const ends: number[] = [];
   for (const { law, station, beat, reads } of cases) {
@@ -67,8 +67,11 @@ test("refits a timed flight only when its stance inputs change", () => {
     };
     hipReads = 0;
     const plan = law.plan(context);
-    // The ordinary plan reads the rest hip three times. Flight reads it once
-    // more to bind leg lengths and once per distinct stance to set pelvis height.
+    // The first plan on a body reads the rest hip three times to cache its
+    // quiet-stance arm-clearance baseline (zero times on subsequent plans for
+    // the same body). Flight reads it once to bind leg lengths and once per
+    // distinct stance to set pelvis height (1+1 in cases 1 and 3, 1+2 in case
+    // 2 where the refit changes stance inputs, 0 in march).
     assert.equal(hipReads, reads);
     ends.push(plan.end);
     const times = [0, ...plan.events.map(({ time }) => time), plan.end / 2, plan.end];
