@@ -800,7 +800,6 @@ export namespace AutoMovieHumanF1Placing {
       frame: "nose",
       local: [0.07974522228289005, 0.996815278536125, 0],
     },
-    "nose.dorsum.axis": { frame: "head", local: [1, 0, 0] },
     "nose.floor.axis": {
       frame: "nose",
       local: [0.07974522228289005, 0.996815278536125, 0],

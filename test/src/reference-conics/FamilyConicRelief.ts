@@ -569,16 +569,35 @@ export namespace FamilyConicRelief {
       cutoffMm !== undefined &&
       girthMm > 0;
     if (!hasFeatureLines) {
+      // At an open end (`fade[0] === 0` with an overhang past the part's first
+      // observed station), decoupling the three zero guard rows (r = 0..2) from
+      // the station curvature penalty imposes the natural free-end condition
+      // (h'' = 0) instead of a Dirichlet bending moment that curls the open-end
+      // wall back toward zero (e.g. trunk.low's rear buttock at s = 28..34).
+      const minRowS: number = rows.reduce(
+        (m: number, row: IRow): number => Math.min(m, row.s),
+        Infinity,
+      );
+      const rowStep: number =
+        (window.stations[1] - window.stations[0]) / (R - 3);
+      const openBottom: boolean =
+        window.fade !== undefined &&
+        window.fade[0] === 0 &&
+        Number.isFinite(minRowS) &&
+        minRowS >= window.stations[0] + 4 * rowStep;
+      const startRow: number = openBottom ? 3 : 0;
+      const colLimit: number = window.periodic === true ? Cn - 3 : Cn - 2;
       for (let r: number = 0; r < R; ++r)
         for (let c: number = 0; c < Cn; ++c) {
-          if (r + 2 < R)
+          if (r >= startRow && r + 2 < R)
             penalise([r * Cn + c, (r + 1) * Cn + c, (r + 2) * Cn + c], along);
-          if (c + 2 < Cn)
+          if (c < colLimit)
             penalise([r * Cn + c, r * Cn + c + 1, r * Cn + c + 2], across);
         }
     } else {
       // Minimal isotropic floor on control differences to guarantee full rank even in clamped corners.
       const floorFair: number = FAIR * density;
+      const colLimit: number = window.periodic === true ? Cn - 3 : Cn - 2;
       for (let r: number = 0; r < R; ++r)
         for (let c: number = 0; c < Cn; ++c) {
           if (r + 2 < R)
@@ -586,7 +605,7 @@ export namespace FamilyConicRelief {
               [r * Cn + c, (r + 1) * Cn + c, (r + 2) * Cn + c],
               floorFair,
             );
-          if (c + 2 < Cn)
+          if (c < colLimit)
             penalise(
               [r * Cn + c, r * Cn + c + 1, r * Cn + c + 2],
               floorFair,
