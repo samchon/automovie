@@ -30,8 +30,9 @@ import { pointsOf } from "./pointsOf";
 import { withParts } from "./withParts";
 
 /**
- * The recourse of every goal stage beyond the arm's reach within its margin at
- * its arrival on the displayed body beneath, climbing the ladder in order:
+ * The recourse of every goal, trace and between-stroke stage beyond the arm's
+ * reach within its margin at its arrival on the displayed body beneath,
+ * climbing the ladder in order:
  * a lean is listed for the
  * trunk's one lean of the arm's goals (`AutoMovieMotionHumanTrunk.within`), from the stage's reach to the upright instant (the arm's return,
  * or the action's end), held to the action's end at the need read at the
@@ -195,6 +196,220 @@ export function recourse(
             ),
           ],
         };
+      }
+      if (stage.type === "stroke") {
+        const reachTime: number = props.phases.time(stage.start);
+        const leaveTime: number = props.phases.time(stage.end);
+        const passed: IClimb = {
+          ...so,
+          opened: leaveTime,
+          openedName: stage.end,
+        };
+        if (stage.stroke.type !== "between") return passed;
+        const endpoints: readonly IStrokeEndpoint[] = [
+          { axis: "from", goal: stage.stroke.from },
+          { axis: "to", goal: stage.stroke.to },
+        ];
+        const leansOf = (): IAutoMovieMotionHumanTrunk.IWithinLean[] =>
+          endpoints
+            .filter(
+              ({ goal }: IStrokeEndpoint): boolean =>
+                !(
+                  humanReachTrajectoryLive(context, goal.target) &&
+                  humanReachTrajectoryPartner(context, goal.target) ===
+                    undefined
+                ),
+            )
+            .map(
+              ({ goal }: IStrokeEndpoint): IAutoMovieMotionHumanTrunk.IWithinLean => ({
+                goal,
+                side: props.side,
+                start: so.opened,
+                time: reachTime,
+                holdEnd: leaveTime,
+                end: Math.max(upright, leaveTime),
+              }),
+            );
+        if (stated && ladder[0] === "lean") {
+          const offered: IAutoMovieMotionHumanTrunk.IWithinLean[] = leansOf();
+          return offered.length === 0
+            ? passed
+            : { ...passed, leans: [...passed.leans, ...offered] };
+        }
+        const posture: IAutoMovieMotionHumanPosture = (
+          so.fixedLower === undefined
+            ? beneath
+            : prepareHumanBeneath(withParts(context, [so.fixedLower]))
+        )(reachTime);
+        const misses: IStrokeMiss[] = [];
+        for (const { axis, goal } of endpoints) {
+          const frame: IAutoMovieRigidTransform = prepareHumanFrame(
+            context,
+            goal.target,
+          )(() => posture).at(reachTime);
+          const target: IAutoMovieVector3 =
+            goal.offset === undefined
+              ? frame.position
+              : AutoMovieEngineRigidTransform.preparePoint(frame)(
+                  goal.offset.position,
+                );
+          const { root: shoulder, distance }: IAutoMovieMotionHumanReach.ICheck =
+            check(posture, target);
+          const reach: number = admittedReach(
+            context,
+            {
+              limb: arm,
+              side: props.side,
+              effector: goal.effector,
+              ...(goal.margin === undefined ? {} : { margin: goal.margin }),
+            },
+            uses,
+          );
+          if (distance > reach)
+            misses.push({
+              axis,
+              gap: { shoulder, target, reach, pivot: posture.root },
+              distance,
+              own:
+                humanReachTrajectoryLive(context, goal.target) &&
+                humanReachTrajectoryPartner(context, goal.target) === undefined,
+            });
+        }
+        if (misses.length === 0) return passed;
+        const worst: IStrokeMiss = misses.reduce(
+          (best: IStrokeMiss, next: IStrokeMiss): IStrokeMiss =>
+            next.distance - next.gap.reach > best.distance - best.gap.reach
+              ? next
+              : best,
+        );
+        const own: boolean = misses.some(
+          (miss: IStrokeMiss): boolean => miss.own,
+        );
+        const on: IClimb = own ? passed : climbed(passed);
+        for (const rung of own ? [] : ladder) {
+          if (rung === "lean")
+            return {
+              ...on,
+              leans: [...on.leans, ...leansOf()],
+            };
+          if (rung === "lower") {
+            if (on.fixedLower !== undefined) continue;
+            let drop: number | null = 0;
+            for (const { gap } of misses) {
+              const needed: number | null =
+                gap.target.y > gap.shoulder.y
+                  ? null
+                  : prepareHumanTrunkReachLower(gap.reach)(gap);
+              if (needed === null) {
+                drop = null;
+                break;
+              }
+              drop = Math.max(drop, needed);
+            }
+            if (drop === null) continue;
+            return {
+              ...on,
+              lower: recruit(
+                on.lower,
+                drop,
+                so.openedName,
+                so.opened,
+                reachTime,
+                leaveTime,
+              ),
+            };
+          }
+          if (rung === "turn") {
+            let yaw: number | null = null;
+            for (const { gap } of misses) {
+              const needed: number | null = turning(gap);
+              if (
+                needed === null ||
+                (yaw !== null && Math.sign(needed) !== Math.sign(yaw))
+              ) {
+                yaw = null;
+                break;
+              }
+              if (yaw === null || Math.abs(needed) > Math.abs(yaw))
+                yaw = needed;
+            }
+            if (yaw === null) continue;
+            return {
+              ...on,
+              turn: recruit(
+                on.turn,
+                yaw,
+                so.openedName,
+                so.opened,
+                reachTime,
+                leaveTime,
+              ),
+            };
+          }
+          if (rung === "step") {
+            if (on.stepped !== undefined) return on;
+            const stance: IAutoMovieMotionHumanStep.IStance =
+              AutoMovieMotionHumanStep.stance(context, {
+                goals: endpoints.map(
+                  ({ goal }: IStrokeEndpoint): IAutoMovieMotionHumanEffectorGoal =>
+                    goal,
+                ),
+                candidates: ["stay", "step"],
+              });
+            if (stance.candidate === "stay") continue;
+            return {
+              ...on,
+              stepped: {
+                root: stance.root,
+                from: so.openedName,
+                to: stage.start,
+              },
+            };
+          }
+          // A rise onto the toes only lifts the shoulder.
+          if (rung === "rise") {
+            let angle: number | null = 0;
+            for (const { gap } of misses) {
+              const needed: number | null =
+                gap.target.y > gap.shoulder.y ? rising(gap) : null;
+              if (needed === null) {
+                angle = null;
+                break;
+              }
+              angle = Math.max(angle, needed);
+            }
+            if (angle === null) continue;
+            return {
+              ...on,
+              risen:
+                on.risen === undefined
+                  ? {
+                      angle,
+                      from: so.openedName,
+                      peak: stage.start,
+                      until: stage.end,
+                    }
+                  : {
+                      ...on.risen,
+                      angle: Math.max(on.risen.angle, angle),
+                      until: stage.end,
+                    },
+            };
+          }
+        }
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: `stages[${i}].stroke.${worst.axis}.target`,
+          value: worst.distance,
+          feasible: {
+            kind: "range",
+            minimum: 0,
+            maximum: worst.gap.reach,
+            unit: "m",
+          },
+          reason: `at ${reachTime} s the ${props.side} arm reaches ${mm(worst.gap.reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(worst.distance)} mm away with no recourse left to close the gap`,
+          fix: "bring the target nearer, widen the margin, or add a rung such as lean to the recourse",
+        });
       }
       if (stage.type !== "goal") return so;
       const reachTime: number = props.phases.time(stage.start);
@@ -460,4 +675,28 @@ export function recourse(
   if (climb.climbed && valued !== undefined && first !== undefined)
     parts[0] = { ...first, defaults: [...first.defaults, valued.use] };
   return parts;
+}
+
+/** One endpoint of a between-stroke stage. */
+interface IStrokeEndpoint {
+  /** Which endpoint of the stroke the goal names. */
+  axis: "from" | "to";
+
+  /** The endpoint's effector goal. */
+  goal: IAutoMovieMotionHumanEffectorGoal;
+}
+
+/** A between-stroke endpoint that lies beyond the arm's standing reach. */
+interface IStrokeMiss {
+  /** Which endpoint of the stroke missed reach. */
+  axis: "from" | "to";
+
+  /** The reach gap at the stroke's arrival. */
+  gap: IGap;
+
+  /** The endpoint's distance from the shoulder, metres. */
+  distance: number;
+
+  /** Whether the endpoint targets the performer's own body. */
+  own: boolean;
 }

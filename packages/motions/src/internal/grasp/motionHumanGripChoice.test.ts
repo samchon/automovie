@@ -327,6 +327,95 @@ describe("motionHumanGripChoice", () => {
       assert.ok(off <= 0.01, `the arm shows the taken grasp ${off} degrees off`);
     }
   });
+
+  test("limits palm-cleared fixed-wrist early return to footwear heel pinches", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const wallModel = (
+      siteId: string,
+      wearSocket: boolean,
+    ): IAutoMovieMotionHumanObject.IModel => {
+      const along: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+      const out: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+      const shapes: IAutoMoviePhysicalShape[] = [
+        {
+          id: "upper",
+          kind: "box",
+          material: "leather",
+          halfExtents: { x: 0.006, y: 0.0225, z: 0.182 },
+          transform: { position: { x: 0.0675, y: 0.0345, z: 0 }, rotation: IDENTITY },
+        },
+        {
+          id: "sole",
+          kind: "box",
+          material: "rubber",
+          halfExtents: { x: 0.0735, y: 0.006, z: 0.182 },
+          transform: { position: { x: 0, y: 0.006, z: 0 }, rotation: IDENTITY },
+        },
+        {
+          id: "heel",
+          kind: "box",
+          material: "leather",
+          halfExtents: { x: 0.0615, y: 0.0225, z: 0.006 },
+          transform: { position: { x: 0, y: 0.0345, z: -0.176 }, rotation: IDENTITY },
+        },
+      ];
+      const affordances: IAutoMovieAffordance[] = [
+        {
+          id: siteId,
+          kind: "handle",
+          symmetry: "none",
+          extent: null,
+          grip: "precision",
+          aperture: 0.012,
+          frame: {
+            translation: { x: 0.0675, y: 0.057, z: -0.155 },
+            rotation: AutoMovieEngineMath.quaternionFromBasis(
+              along,
+              out,
+              AutoMovieEngineVector3.cross(along, out),
+            ),
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        },
+        ...(wearSocket
+          ? [
+              {
+                id: "wear",
+                kind: "socket" as const,
+                symmetry: "none" as const,
+                extent: null,
+                frame: {
+                  translation: { x: 0, y: 0.02, z: 0 },
+                  rotation: IDENTITY,
+                  scale: { x: 1, y: 1, z: 1 },
+                },
+              },
+            ]
+          : []),
+      ];
+      return { affordances, shapes: () => shapes };
+    };
+    const choose = (siteId: string, wearSocket: boolean) => {
+      const wallProp = AutoMovieMotionHumanObject.prop(
+        "item",
+        wallModel(siteId, wearSocket),
+        { at: { x: 0.15, y: 0.9, z: 0.35 }, yaw: 0 },
+      );
+      const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+        body,
+        {},
+        { props: [wallProp] },
+      );
+      return motionHumanGripChoice(context, {
+        prop: "item",
+        site: siteId,
+        side: "left",
+        time: 0,
+      });
+    };
+    assert.equal(choose("heelLeft", true).fixedWrist, true);
+    assert.equal(choose("edge", false).fixedWrist, undefined);
+  });
 });
 
 function degrees(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {

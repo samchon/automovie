@@ -110,16 +110,20 @@ export function motionHumanGripChoice(
     side,
     target,
   );
-  // A declared pinch whose palm enters the part it pinches (a wall broader
-  // than the round bar the target models) is taken with its palm moved onto
-  // the part's surface (`prepareHumanGripPalmClear`) and its wrist fixed: the
-  // reach lays that grasp from its prepared opening posture, and ranking
-  // another entry would pick an approach unrelated to the pinch.
+  // A footwear heel-counter pinch whose palm enters the wall it pinches is
+  // taken with its palm moved onto the wall's surface
+  // (`prepareHumanGripPalmClear`) and its wrist fixed: the footwear reach lays
+  // that grasp from its prepared opening posture, whereas ranking an unbraced
+  // entry would pick an approach unrelated to the pinch. Other precision grips
+  // remain in the reachability search below so an unreachable declared wrist is
+  // not forced fixed on a standing base.
   if (
     props.use === undefined &&
     grip === "precision" &&
     target.grip === "precision" &&
-    (affordance?.symmetry ?? "none") === "none"
+    (affordance?.symmetry ?? "none") === "none" &&
+    (props.site === "heelLeft" || props.site === "heelRight") &&
+    affordances?.some(({ id, kind }) => id === "wear" && kind === "socket")
   ) {
     const declaredWrist: IAutoMovieMotionHumanHand.IWrist = wristAt(0, 0);
     const clearWrist: IAutoMovieMotionHumanHand.IWrist =

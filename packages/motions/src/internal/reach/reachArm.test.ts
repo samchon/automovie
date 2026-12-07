@@ -173,6 +173,42 @@ describe("reachArm", async () => {
     assert.equal(refusal?.axis, "stages[0].goal.target");
   });
 
+  test("recruits recourse for a between-stroke whose turning endpoint lies beyond reach", () => {
+    const beyond: IAutoMovieMotionHumanEffectorGoal = far();
+    const strokeStage: IAutoMovieMotionHumanReach.IStage<string> = {
+      type: "stroke",
+      stroke: { type: "between", from: goal, to: beyond },
+      effector: goal.effector,
+      count: 2,
+      start: "contact",
+      end: "release",
+    };
+    const leaned = sampled(
+      reachArm(context, {
+        ...props,
+        stages: [strokeStage],
+        recourse: ["rise", "lean"],
+      }),
+    );
+    const advanced = (time: number): number =>
+      demand.map(display(leaned(time)))[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z;
+    assert.ok(advanced(phases.time("contact")) > shoulder.z);
+    assert.ok(advanced(phases.time("release")) > shoulder.z);
+    assert.ok(Math.abs(advanced(last) - shoulder.z) < NEAR);
+
+    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () =>
+        reachArm(context, {
+          ...props,
+          stages: [strokeStage],
+          recourse: [],
+        }),
+    );
+    assert.equal(refusal?.kind, "reach");
+    assert.equal(refusal?.axis, "stages[0].stroke.to.target");
+  });
+
   test("refuses no stages and stages out of clock order", () => {
     for (const stages of [
       [],
