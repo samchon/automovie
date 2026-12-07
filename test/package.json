@@ -8,7 +8,6 @@
     "test": "ttsx src/index.ts",
     "build": "ttsc --noEmit",
     "start": "ttsx src/index.ts",
-    "sweep:parts": "esbuild src/sweep/generateLawSweepParts.ts --bundle --platform=node --format=cjs --log-level=warning --outfile=bin/sweep-parts.cjs && node bin/sweep-parts.cjs",
     "evidence": "evidence"
   },
   "author": "Samchon",
